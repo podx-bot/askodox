@@ -13,6 +13,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/push_registration.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge;
+import '../pos/data/pos_hardware.dart' show askodoxDecodeForScan, askodoxDecodeAllBarcodesPixels;
 import '../pos/data/pos_repository.dart';
 import '../shop_cameras/shop_cameras_logic.dart';
 import '../shop_cameras/shop_cameras_screen.dart' show askodoxShopCamPrefsKey;
@@ -1652,13 +1653,17 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             return false;
           }
         },
-        counterSee: (cam, box, mask, seq) async {
+        counterSee: (cam, box, mask, seq, crossed) async {
           final jpeg = await sources.picture(cam, sub: false);
           if (jpeg == null) return 'fail';
           final safe = await askodoxEyesCounterPicture(jpeg, box, mask);
           if (safe == null) return 'none'; // the face check failed: nothing leaves this phone
           try {
-            final out = await _repo.counterSee(widget.businessId, _h._phone.secret, base64Encode(safe), seq);
+            // board 12: barcodes are read HERE (only their numbers leave the phone) and name the item for sure
+            final codes = await askodoxEyesCounterCodes(safe);
+            final out =
+                await _repo.counterSee(widget.businessId, _h._phone.secret, base64Encode(safe), seq,
+                    barcodes: codes, crossed: crossed);
             if (out['stopped'] == true) return 'stopped';
             return out['seen'] == true || out['again'] == true ? 'seen' : 'none';
           } catch (_) {
@@ -3094,4 +3099,15 @@ class _EyesHold {
   AskodoxAiNightCheck? _nightCheck; // camera AI: a cat / dog at night holds the alarm back (design camera-ai-modes 7)
   Timer? _refresh;
   String _runNote = '';
+}
+
+/// Board 12: the product barcodes in the counter picture, read on this phone (a background isolate). Empty when none
+/// or when the phone can't read them -- the photo alone still asks.
+Future<List<String>> askodoxEyesCounterCodes(Uint8List jpeg) async {
+  try {
+    final image = await askodoxDecodeForScan(jpeg, maxSide: 2000);
+    return askodoxCounterProductCodes(await compute(askodoxDecodeAllBarcodesPixels, image));
+  } catch (_) {
+    return const [];
+  }
 }

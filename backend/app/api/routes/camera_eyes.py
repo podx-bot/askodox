@@ -241,6 +241,7 @@ class CounterStateIn(BaseModel):
 class CounterSeeIn(PictureIn):
     seq: int = Field(ge=0, le=2**53)
     barcodes: List[str] = Field(default_factory=list, max_length=8)  # board 12: read on the camera phone itself
+    crossed: int = Field(default=0, ge=0, le=200)  # board 11: things counted crossing the counter's line
 
 
 class CounterLineIn(BaseModel):
@@ -285,7 +286,7 @@ def counter_see(business_id: str, body: CounterSeeIn, request: Request) -> dict:
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     out = _run(_counter(request).see, business_id, _user(request), _secret(request), _picture(body.data), body.mime,
-               body.seq, images, _push(request), [str(c)[:64] for c in body.barcodes])
+               body.seq, images, _push(request), [str(c)[:64] for c in body.barcodes], body.crossed)
     if out.get("seen"):
         try:
             from app.api.routes.shop_plans import shop_plans

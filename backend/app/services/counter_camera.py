@@ -325,9 +325,11 @@ class CounterCamera:
         return out
 
     def see(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str, seq: int,
-            image_service: Any, push: Any = None, barcodes: Sequence[str] = ()) -> Dict[str, Any]:
+            image_service: Any, push: Any = None, barcodes: Sequence[str] = (), crossed: int = 0) -> Dict[str, Any]:
         """ONE hand-over picture (PIN pad pixelated, faces blurred, cropped to the counter) -> one ask, or nothing.
-        Board 12: ``barcodes`` read on the camera phone itself name the item for sure (the photo still counts)."""
+        Board 12: ``barcodes`` read on the camera phone itself name the item for sure (the photo still counts).
+        Board 11: ``crossed`` = things the phone numbered crossing the counter's line (shown next to the bill, never
+        billed by itself)."""
         device = None
         if self.eyes is not None:
             device = self.eyes._device(business_id, user, secret)
@@ -361,11 +363,11 @@ class CounterCamera:
         with self.store._tx() as conn:
             try:
                 conn.execute("INSERT INTO counter_camera_asks (id, business_id, seq, at, local_date, seen_by, lines_json,"
-                             " asks_json, others_json, open_bill, status, news_json, codes_json) VALUES (?, ?, ?, ?, ?,"
-                             " ?, ?, ?, ?, ?, 'pending', ?, ?)",
+                             " asks_json, others_json, open_bill, status, news_json, codes_json, moving) VALUES (?, ?, ?,"
+                             " ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)",
                              (ask_id, business_id, int(seq), _iso(at), self._today(), user, json.dumps(ask["lines"]),
                               json.dumps(ask["questions"]), json.dumps(ask["others"]), 1 if ask["open_bill"] else 0,
-                              json.dumps(news), json.dumps(ask["known"])))
+                              json.dumps(news), json.dumps(ask["known"]), max(0, min(int(crossed or 0), 200))))
             except sqlite3.IntegrityError:
                 row = conn.execute("SELECT id FROM counter_camera_asks WHERE business_id = ? AND seq = ?",
                                    (business_id, int(seq))).fetchone()
@@ -492,7 +494,7 @@ class CounterCamera:
                 for n in json.loads(row["news_json"] or "[]")]
         return {"id": row["id"], "at": row["at"], "status": row["status"], "lines": lines, "questions": questions,
                 "open_bill": bool(row["open_bill"]), "others": json.loads(row["others_json"]),
-                "new_items": news, "moving": bool(row["moving"]),
+                "new_items": news, "moving": int(row["moving"] or 0),
                 "total_paise": total, "upi": upi, "can_stop": role in BOSSES, "can_teach": role in BOSSES}
 
     def asks(self, business_id: str, user: str, ask_id: str = "") -> Dict[str, Any]:
@@ -689,8 +691,13 @@ class CounterCamera:
             if said == "no":
                 conn.execute("INSERT OR REPLACE INTO counter_camera_names (business_id, name_key, said, by_user, at)"
                              " VALUES (?, ?, 'no', ?, ?)", (business_id, key, user, _iso(now)))
-                conn.execute("UPDATE counter_camera_asks SET news_json = ? WHERE id = ?",
-                             (json.dumps([n for n in news if n is not entry]), ask_id))
+                left = [n for n in news if n is not entry]
+                conn.execute("UPDATE counter_camera_asks SET news_json = ? WHERE id = ?", (json.dumps(left), ask_id))
+                if (not left and not json.loads(row["lines_json"]) and not json.loads(row["asks_json"])
+                        and row["status"] == "pending"):
+                    # only a new thing was on the card and it is not for sale: nothing is left to ask
+                    conn.execute("UPDATE counter_camera_asks SET status = 'done', answer_by = ?, answered_at = ?"
+                                 " WHERE id = ?", (user, _iso(now), ask_id))
                 return {"said": "no"}
         price = int(price_paise) if price_paise is not None else entry.get("guess_paise")
         if not price or price <= 0:

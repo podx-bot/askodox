@@ -258,6 +258,8 @@ def test_a_new_thing_is_asked_once_at_the_shops_own_price(env):
         cam.teach(biz, OWNER, a, "dragon fruit", "yes")
     assert e.value.code == "price"
     assert cam.teach(biz, OWNER, a, "Dragon Fruit", "no") == {"said": "no"}
+    # only the new thing was on that card, so nothing is left to ask
+    assert all(x["id"] != a for x in cam.asks(biz, OWNER)["asks"] if x["status"] in ("pending", "answering"))
     assert _see_codes(env, fruit, 4, []) == {"seen": False}
 
     # a new packet with its own barcode: the price the owner said, the barcode kept, the seen count billed
@@ -271,3 +273,14 @@ def test_a_new_thing_is_asked_once_at_the_shops_own_price(env):
     assert cam.answer(biz, OWNER, b, "yes", total_paise=4000)["status"] == "billed"
     seen_again = _ask(env, _see_codes(env, {"items": []}, 6, ["8909999000017"])["ask_id"])
     assert seen_again["questions"][0]["product_id"] == chips and seen_again["new_items"] == []
+
+
+def test_the_moving_count_rides_with_the_card_as_a_hint(env):
+    env["cam"].set_state(env["biz"], OWNER, True)
+    out = env["cam"].see(env["biz"], OWNER, env["secret"], b"jpeg", "image/jpeg", 1,
+                         FakeImages({"items": [_named("Tea", 2)]}), None, (), crossed=4)
+    ask = _ask(env, out["ask_id"])
+    assert ask["moving"] == 4 and ask["lines"][0]["qty_milli"] == 2000  # the count stays the photo's, never the hint's
+    out = env["cam"].see(env["biz"], OWNER, env["secret"], b"jpeg", "image/jpeg", 2,
+                         FakeImages({"items": [_named("Coffee", 1)]}), None, (), crossed=999)
+    assert _ask(env, out["ask_id"])["moving"] == 200
