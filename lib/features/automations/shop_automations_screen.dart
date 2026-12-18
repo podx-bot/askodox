@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../pos/data/pos_repository.dart';
@@ -16,6 +17,47 @@ final askodoxShopAutomationsProvider = FutureProvider.autoDispose.family<Askodox
 String askodoxQtyText(Object? milli) {
   final qty = ((milli as num?) ?? 0) / 1000;
   return qty == qty.roundToDouble() ? '${qty.toInt()}' : qty.toStringAsFixed(qty * 10 == (qty * 10).roundToDouble() ? 1 : 2);
+}
+
+/// One order line (owner 2026-12-18, stock loop): what is on the shelf, when it runs out by the shop's own sales
+/// speed, and how much to order.
+String askodoxStockLineText(AskodoxJson l, bool te) {
+  final unit = '${l['unit'] ?? ''}';
+  final have = '${askodoxQtyText(l['stock_milli'])} $unit'.trim();
+  final order = '${askodoxQtyText(l['qty_milli'])} $unit'.trim();
+  final days = l['days_left'];
+  final String when;
+  if (days is! num) {
+    when = '';
+  } else if (days <= 0) {
+    when = te ? ' · అయిపోయింది' : ' · ran out';
+  } else if (days < 1.5) {
+    when = te ? ' · రేపటికి అయిపోతుంది' : ' · runs out by tomorrow';
+  } else {
+    when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : ' · runs out in ${days.toInt()} days';
+  }
+  return te ? '${l['name']}: ఉన్నది $have$when · ఆర్డర్ $order' : '${l['name']}: have $have$when · order $order';
+}
+
+/// A fast mover: how much goes a day and how long the shelf lasts.
+String askodoxFastText(AskodoxJson f, bool te) {
+  final unit = '${f['unit'] ?? ''}';
+  final day = '${askodoxQtyText(f['per_day_milli'])} $unit'.trim();
+  final days = f['days_left'];
+  final last = days is num
+      ? (te ? ' · ${days.toInt()} రోజులకు సరిపోతుంది' : ' · lasts ${days.toInt()} days')
+      : '';
+  return te ? '${f['name']}: రోజుకు $day$last' : '${f['name']}: $day a day$last';
+}
+
+/// An item that did not sell at all in the window: what sits on the shelf and its worth; an offer is only suggested.
+String askodoxSlowText(AskodoxJson s, int days, bool te) {
+  final unit = '${s['unit'] ?? ''}';
+  final have = '${askodoxQtyText(s['stock_milli'])} $unit'.trim();
+  final rupees = askodoxPosInt(s['value_paise']) ~/ 100;
+  return te
+      ? '${s['name']}: $days రోజులుగా ఒక్కటీ అమ్ముడుపోలేదు. $have ఉన్నాయి (₹$rupees). ధర తగ్గించి ఆఫర్ పెట్టొచ్చు.'
+      : '${s['name']}: not one sold in $days days. $have on the shelf (₹$rupees). A lower price could move it.';
 }
 
 /// The 10-digit number as a WhatsApp link with the draft text; null when the number cannot be dialled.
@@ -101,11 +143,15 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           final suppliers = askodoxPosList(low['suppliers']);
           final loose = askodoxPosList(low['no_supplier']);
           final people = askodoxPosList(back['people']);
+          final speed = askodoxPosMap(data['stock_speed']);
+          final fast = askodoxPosList(speed['fast']);
+          final slow = askodoxPosList(speed['slow']);
+          final window = askodoxPosInt(speed['days']);
           if (!_messageSet && back['draft'] is Map) {
             _message.text = '${(back['draft'] as Map)[te ? 'te' : 'en'] ?? ''}';
             _messageSet = true;
           }
-          if (suppliers.isEmpty && loose.isEmpty && people.isEmpty) {
+          if (suppliers.isEmpty && loose.isEmpty && people.isEmpty && fast.isEmpty && slow.isEmpty) {
             return Center(
                 child: Padding(
               padding: const EdgeInsets.all(24),
@@ -129,6 +175,27 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                           'Record one purchase bill and the next draft comes by itself.'),
                 ),
               ),
+            if (fast.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(te ? 'వేగంగా అమ్ముడవుతున్నవి' : 'Selling fast',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Card(
+                key: const Key('askodoxAutoFast'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final f in fast)
+                      Padding(padding: const EdgeInsets.only(top: 4), child: Text(askodoxFastText(f, te))),
+                  ]),
+                ),
+              ),
+            ],
+            if (slow.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(te ? 'నెమ్మదిగా అమ్ముడవుతున్నవి' : 'Not selling',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              for (final s in slow) _slowCard(s, window, te),
+            ],
             if (people.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -167,9 +234,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           for (final l in lines)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(te
-                  ? '${l['name']}: ఉన్నది ${askodoxQtyText(l['stock_milli'])} · order ${askodoxQtyText(l['qty_milli'])} ${l['unit']}'
-                  : '${l['name']}: have ${askodoxQtyText(l['stock_milli'])} · order ${askodoxQtyText(l['qty_milli'])} ${l['unit']}'),
+              child: Text(askodoxStockLineText(l, te)),
             ),
           const SizedBox(height: 8),
           FilledButton(
@@ -177,6 +242,24 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               onPressed: _busy ? null : () => _draft(group, te),
               child: Text(te ? 'Order draft చేయి (పంపదు)' : 'Make an order draft (not sent)')),
           _putAwayRow('low_stock', '${group['ref']}', te),
+        ]),
+      ),
+    );
+  }
+
+  Widget _slowCard(AskodoxJson item, int days, bool te) {
+    return Card(
+      key: ValueKey('askodoxAutoSlow-${item['product_id']}'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(askodoxSlowText(item, days, te)),
+          const SizedBox(height: 6),
+          FilledButton.tonal(
+              key: ValueKey('askodoxAutoSlowPrice-${item['product_id']}'),
+              onPressed: () => context.push('/pos/${widget.businessId}/items'),
+              child: Text(te ? 'ధర మార్చు' : 'Change the price')),
+          _putAwayRow('slow_stock', '${item['ref']}', te),
         ]),
       ),
     );

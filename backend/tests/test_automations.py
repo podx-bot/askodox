@@ -241,3 +241,94 @@ def test_cost_guard_job_is_registered():
 
     jobs = {name: every for name, every, _ in default_jobs()}
     assert jobs.get("ai_cost_guard", 0) >= 600
+
+
+# ------------------------------------------------ stock loop (counter camera P8, owner 2026-12-18) --
+def _sell(store, biz, pid, qty_milli, when):
+    """A sale move as the bill writes it (stock out, kind 'sale'), dated `when`."""
+    with store._connect() as conn:
+        conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, ref_id, reason, at,"
+                     " created_by) VALUES (?, ?, ?, 'sale', ?, '', ?, ?)",
+                     (biz, pid, -qty_milli, "inv-" + uuid.uuid4().hex[:6], when.astimezone(timezone.utc).isoformat(), OWNER))
+        conn.commit()
+
+
+def _age(store, biz, when):
+    """Moves every first stock move back to `when` (the item has been in the shop that long)."""
+    with store._connect() as conn:
+        conn.execute("UPDATE pos_stock_moves SET at = ? WHERE business_id = ? AND kind IN ('purchase', 'opening')",
+                     (when.astimezone(timezone.utc).isoformat(), biz))
+        conn.commit()
+
+
+def test_speed_makes_an_order_card_with_no_low_mark_and_covers_two_weeks(env):
+    auto, store, pur, biz, _ = env
+    sugar = store.add_product(biz, OWNER, {"name": "Sugar", "unit": "kg", "price_paise": 4500, "track_stock": True})["id"]
+    sup = pur.add_supplier(biz, OWNER, {"name": "Balaji Wholesale"})["id"]
+    pur.record_purchase(biz, OWNER, {"client_txn_id": "bill-" + uuid.uuid4().hex, "supplier_id": sup,
+                                     "supplier_bill_no": "7", "lines": [{"product_id": sugar, "qty_milli": 60000,
+                                                                          "cost_paise": 4000}]})
+    _age(store, biz, THURSDAY - timedelta(days=40))
+    for day in range(1, 29):  # 2 kg a day for the last 28 days: 56 kg gone, 4 kg left = 2 days
+        _sell(store, biz, sugar, 2000, THURSDAY - timedelta(days=day, hours=-1))
+    out = auto.low_stock(store, biz, OWNER)
+    line = out["suppliers"][0]["lines"][0]
+    assert line["name"] == "Sugar" and line["why"] == "speed" and line["days_left"] == 2
+    assert line["per_day_milli"] == 2000 and line["qty_milli"] == 2000 * 14 - 4000, "two weeks of sales, minus the shelf"
+    assert out["cover_days"] == 14
+    speed = auto.stock_speed(store, biz, OWNER)
+    assert speed["fast"][0]["name"] == "Sugar" and speed["slow"] == []
+    made = auto.low_stock_draft(store, pur, biz, OWNER, sup)
+    assert made["sent"] is False and made["order"]["lines"][0]["qty_milli"] == 24000
+
+
+def test_slow_item_is_only_named_after_a_full_window_and_can_be_put_away(env):
+    auto, store, pur, biz, now = env
+    rice, oil, salt, sup = _stocked(store, pur, biz)
+    _age(store, biz, THURSDAY - timedelta(days=10))
+    assert auto.stock_speed(store, biz, OWNER)["slow"] == [], "10 days in the shop is too soon to call it slow"
+    _age(store, biz, THURSDAY - timedelta(days=60))
+    _sell(store, biz, rice, 1000, THURSDAY - timedelta(days=3))
+    slow = auto.stock_speed(store, biz, OWNER)["slow"]
+    assert [s["name"] for s in slow] == ["Oil 1L"], "rice sold; salt has nothing on the shelf"
+    assert slow[0]["value_paise"] == 60 * 15000 and slow[0]["kind"] == "slow_stock"
+    auto.dismiss(OWNER, "slow_stock", slow[0]["ref"], forever=False)
+    assert auto.stock_speed(store, biz, OWNER)["slow"] == [], "not today"
+    now[0] = THURSDAY + timedelta(days=1)
+    assert [s["name"] for s in auto.stock_speed(store, biz, OWNER)["slow"]] == ["Oil 1L"], "back tomorrow"
+    with pytest.raises(PosError):
+        auto.stock_speed(store, biz, CASHIER)
+
+
+def test_cancelled_and_returned_sales_do_not_count_as_speed(env):
+    auto, store, pur, biz, _ = env
+    rice, oil, salt, sup = _stocked(store, pur, biz)
+    _age(store, biz, THURSDAY - timedelta(days=60))
+    for day in range(1, 11):
+        _sell(store, biz, oil, 5000, THURSDAY - timedelta(days=day))
+    with store._connect() as conn:  # every one of those bills was cancelled
+        conn.execute("INSERT INTO pos_stock_moves (business_id, product_id, qty_milli, kind, ref_id, reason, at,"
+                     " created_by) VALUES (?, ?, ?, 'cancel', 'x', '', ?, ?)",
+                     (biz, oil, 50000, (THURSDAY - timedelta(hours=2)).astimezone(timezone.utc).isoformat(), OWNER))
+        conn.commit()
+    speed = {r["name"]: r for r in auto.stock_speed(store, biz, OWNER)["fast"]}
+    assert "Oil 1L" not in speed, "net nothing left the shelf"
+
+
+def test_speed_numbers_are_command_center_settings(env):
+    auto, store, pur, biz, _ = env
+    sugar = store.add_product(biz, OWNER, {"name": "Sugar", "unit": "kg", "price_paise": 4500, "track_stock": True})["id"]
+    sup = pur.add_supplier(biz, OWNER, {"name": "Balaji Wholesale"})["id"]
+    pur.record_purchase(biz, OWNER, {"client_txn_id": "bill-" + uuid.uuid4().hex, "supplier_id": sup,
+                                     "supplier_bill_no": "8", "lines": [{"product_id": sugar, "qty_milli": 40000,
+                                                                          "cost_paise": 4000}]})
+    _age(store, biz, THURSDAY - timedelta(days=40))
+    for day in range(1, 11):  # 1 kg a day over the last 10 days, measured over 28 -> 0.36 kg a day, 83 days left
+        _sell(store, biz, sugar, 1000, THURSDAY - timedelta(days=day))
+    assert auto.low_stock(store, biz, OWNER)["suppliers"] == []
+    platform_settings.set_source(lambda: [
+        {"status": "ACTIVE", "data": {"key": "automation.stock_speed_days", "value": 7}},
+        {"status": "ACTIVE", "data": {"key": "automation.stock_soon_days", "value": 60}}], key=uuid.uuid4().hex)
+    platform_settings.invalidate()
+    line = auto.low_stock(store, biz, OWNER)["suppliers"][0]["lines"][0]
+    assert line["per_day_milli"] == 1000 and line["days_left"] == 30
