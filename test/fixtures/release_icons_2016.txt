@@ -1,3 +1,4 @@
+Icons.access_time
 Icons.accessibility_new
 Icons.accessibility_new_rounded
 Icons.account_balance
@@ -38,11 +39,15 @@ Icons.apps
 Icons.apps_rounded
 Icons.architecture
 Icons.arrow_back
+Icons.arrow_back_ios_new_rounded
 Icons.arrow_back_rounded
 Icons.arrow_downward_rounded
+Icons.arrow_drop_down
 Icons.arrow_forward
 Icons.arrow_forward_ios_rounded
 Icons.arrow_forward_rounded
+Icons.arrow_left
+Icons.arrow_right
 Icons.arrow_upward_rounded
 Icons.article_outlined
 Icons.assignment_ind_outlined
@@ -138,6 +143,7 @@ Icons.circle
 Icons.circle_outlined
 Icons.clean_hands_outlined
 Icons.cleaning_services_rounded
+Icons.clear
 Icons.close
 Icons.close_rounded
 Icons.cloud_done_outlined
@@ -197,6 +203,7 @@ Icons.drag_indicator
 Icons.dynamic_feed_outlined
 Icons.eco_outlined
 Icons.eco_rounded
+Icons.edit
 Icons.edit_calendar_rounded
 Icons.edit_location_alt_outlined
 Icons.edit_note
@@ -303,6 +310,7 @@ Icons.inbox_outlined
 Icons.inbox_rounded
 Icons.info_outline
 Icons.info_outline_rounded
+Icons.info_outlined
 Icons.info_rounded
 Icons.insert_drive_file_outlined
 Icons.insights
@@ -315,6 +323,8 @@ Icons.ios_share
 Icons.keyboard
 Icons.keyboard_arrow_down_rounded
 Icons.keyboard_arrow_up_rounded
+Icons.keyboard_control
+Icons.keyboard_outlined
 Icons.keyboard_rounded
 Icons.kitchen_outlined
 Icons.language
