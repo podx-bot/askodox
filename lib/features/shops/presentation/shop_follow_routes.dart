@@ -38,6 +38,7 @@ import '../../face_talk/face_talk_screen.dart';
 import '../../people_market/directory_screen.dart';
 import '../../people_market/posts_screens.dart';
 import '../../people_market/rx_screens.dart';
+import '../../../config/router/old_shop_pages.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -167,10 +168,13 @@ final askodoxShopFollowRoutes = <GoRoute>[
       path: '/shops/:id/post',
       builder: (context, state) => AskodoxShopPostScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/me/shop-feed', builder: (context, state) => const AskodoxShopFeedScreen()),
-  // My business (Phase 1): the simple desk -- details, calculator bill + QR, today's post.
+  // A new shop (`?new=1`). The old "My business" hub is gone (owner 2026-12-18): without `new=1` this lands on the
+  // shop side page.
   GoRoute(
       path: '/me/business',
-      builder: (context, state) => AskodoxMyBusinessScreen(startNew: state.uri.queryParameters['new'] == '1')),
+      builder: (context, state) => state.uri.queryParameters['new'] == '1'
+          ? const AskodoxMyBusinessScreen(startNew: true)
+          : const AskodoxOldShopPageHop(to: '/mode?seller=1')),
   GoRoute(
       path: '/me/business/:id/profile',
       // ?qa=1 (owner push "A customer asked"): the customer questions open at once.

@@ -170,7 +170,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/mode',
-                  builder: (context, state) => const AskodoxMoneyHomeScreen(section: 'side'))
+                  builder: (context, state) => AskodoxMoneyHomeScreen(
+                      section: 'side',
+                      openShop: state.uri.queryParameters['shop'],
+                      openSeller: state.uri.queryParameters['seller'] == '1'))
             ]),
             StatefulShellBranch(routes: [
               GoRoute(
