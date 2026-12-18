@@ -90,12 +90,12 @@ def test_routing_is_off_until_a_boss_says_yes_and_the_old_push_stays(shop):
 def test_offered_jobs_follow_the_shop_and_never_promise_what_has_no_signal(shop):
     jobs, biz, store, db, _ = shop
     view = jobs.view(biz, OWNER)
-    assert view["offered"] == ["bill", "goods_in"]  # kirana has an unloading spot; no DVR racks yet
-    assert any(n["job"] == "stock" for n in view["needs"]) and any(n["job"] == "bill" for n in view["needs"])
+    assert view["offered"] == ["bill", "goods_in", "security"]  # kirana has an unloading spot; no DVR racks yet
+    assert {n["job"] for n in view["needs"]} == {"stock", "bill", "floor"}  # DVR-only checks are said plainly
     assert {j["key"] for j in view["jobs"]} == set(cj.JOBS) and len(view["not_yet"]) >= 5
     _cams(db, store, biz)
     view = jobs.view(biz, OWNER)
-    assert view["offered"] == ["bill", "goods_in", "stock"] and view["needs"] == []
+    assert view["offered"] == ["bill", "goods_in", "stock", "floor", "security"] and view["needs"] == []
     helper = next(p for p in view["people"] if p["role"] == "attendant")
     assert helper["suggest"] == ["goods_in", "stock"]
 
@@ -353,7 +353,7 @@ def test_phone_items_are_never_passed_on_or_red(shop):
     assert [u for u, _ in push.notes] == [CASHIER]
     assert jobs.view(biz, OWNER)["items"][0]["level"] == "orange"
     view = jobs.view(biz, OWNER)
-    assert view["has_staff"] is True and view["waits"] == {"bill": 10, "goods_in": 15, "stock": 30}
+    assert view["has_staff"] is True and view["waits"] == {"bill": 10, "goods_in": 15, "stock": 30, "floor": 15}
 
 
 def test_stop_closes_open_work_and_the_tick_sends_nothing(shop):

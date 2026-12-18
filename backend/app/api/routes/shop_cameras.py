@@ -39,7 +39,7 @@ def _run(fn, *args, **kwargs):
 class CameraIn(BaseModel):
     cam_no: int = Field(ge=1, le=64)
     name: str = Field(default="", max_length=40)
-    role: str = Field(default="other", pattern="^(door|rack|counter|other)$")
+    role: str = Field(default="other", pattern="^(door|rack|counter|gate|kitchen|store_room|other)$")
     racks: List[str] = Field(default_factory=list, max_length=8)
 
 
@@ -68,7 +68,7 @@ def put_setup(business_id: str, body: SetupIn, request: Request) -> dict:
 class PictureIn(BaseModel):
     data: str = Field(max_length=2_100_000)
     mime: str = Field(default="image/jpeg", max_length=40)
-    trigger: str = Field(default="timer", max_length=10)  # timer | motion | manual (a hand photo: never a moment)
+    trigger: str = Field(default="timer", max_length=10)  # timer | motion | relook | manual (a hand photo: never a moment)
 
 
 @router.post("/api/pos/businesses/{business_id}/cameras/{cam_no}/read")
@@ -92,8 +92,8 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
         from app.services import camera_trial
 
         if camera_trial.service(container).free_read(business_id):
-            out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
-                       "motion" if body.trigger == "motion" else "timer")
+            out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images, body.trigger)
+            _red(container, business_id, cam_no, out)
             _jobs(container, business_id, cam_no, out)
             _moment(container, business_id, user, cam_no, body.trigger, data, out)
             return out
@@ -108,16 +108,31 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
-                   "motion" if body.trigger == "motion" else "timer")
+        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images, body.trigger)
     except Exception:
         credits.release(user, ref)
         raise
     if out.get("people") is None and all(v == "unknown" for v in (out.get("racks") or {}).values()):
         credits.release(user, ref)
+    _red(container, business_id, cam_no, out)
     _jobs(container, business_id, cam_no, out)
     _moment(container, business_id, user, cam_no, body.trigger, data, out)
     return out
+
+
+def _red(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) -> None:
+    """Camera team slice 4 (section 7.2 / 7.5): smoke and a person at night. Called straight from here, never behind
+    camera-job routing, a trial, hour caps or the no-reopen wait. ``relook`` asks the phone for a second look."""
+    try:
+        from app.services import camera_jobs
+        from app.services.push_service import push_service
+
+        red = camera_jobs.service(container).red_from_reading(business_id, int(cam_no), out, push_service(container))
+        if red.get("relook"):
+            out["relook"] = True
+            out["relook_in_sec"] = 120
+    except Exception:
+        pass
 
 
 def _jobs(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) -> None:

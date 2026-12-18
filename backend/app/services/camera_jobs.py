@@ -26,10 +26,20 @@ PERSON_HOUR_CAP = 6
 SHOP_HOUR_CAP = 30
 DEFAULT_EVERY_MIN = 15
 # Slice 2b (docs/designs/camera-alerts/, section 8 binding): pass a DVR item on when a NEWER reading still sees it.
-PASS_DEFAULT = {"bill": 10, "goods_in": 15, "stock": 30}
+PASS_DEFAULT = {"bill": 10, "goods_in": 15, "stock": 30, "floor": 15}
 NIGHT_AFTER_MIN = 30     # the day's summary comes this long after the shop's closing time
 NIGHT_LATE_MIN = 120     # ... and never later than this after it (server down = no late summary at 3 AM)
 NIGHT_BACK_HOURS = 36
+# Slice 4 (docs/designs/camera-team-more, section 7 binding): smoke and a person at night are RED and go to everyone.
+RED_KINDS = ("smoke", "night_person")
+RED_GAP_MIN = 10          # one red alarm a shop per kind per 10 minutes
+RED_FRESH_MIN = 10        # the first sighting is confirmed only by a reading of the same camera this fresh
+SNOOZE_MIN = 60           # "కాదు": that camera's check sleeps this long
+NIGHT_MAX = 6             # night-person alarms a night
+EYES_GAP_MIN = 10         # camera eyes rang this recently: no second alarm for the same night
+QUEUE_DEFAULT, QUEUE_MIN, QUEUE_MAX = 4, 2, 20
+READS_KEEP_DAYS = 30
+NIGHT_ROLES = ("door", "gate", "store_room")
 
 # Jobs with a live signal today. te, en, what the person does (te, en).
 JOBS: Dict[str, Dict[str, str]] = {
@@ -39,12 +49,18 @@ JOBS: Dict[str, Dict[str, str]] = {
                  "do_te": "వచ్చిన సరుకు లెక్క చూసి సర్దండి", "do_en": "Count the goods that came and put them away"},
     "stock": {"te": "ర్యాక్ నింపడం", "en": "Fill the racks",
               "do_te": "ఖాళీ అయిన ర్యాక్ నింపండి", "do_en": "Fill the empty rack"},
+    "floor": {"te": "నేల శుభ్రత", "en": "Floor",
+              "do_te": "కెమెరా చూపిన చోట నేల శుభ్రం చేయండి", "do_en": "Clean the floor where the camera shows"},
+    "security": {"te": "సెక్యూరిటీ", "en": "Security",
+                 "do_te": "వెంటనే వెళ్ళి చూడండి", "do_en": "Go and look at once"},
 }
 # Said plainly on the page, never offered as a job (board 24 needs detectors that do not exist yet).
 NOT_YET = (
-    ("గేటు", "Gate"), ("క్యాష్ డ్రాయర్", "Cash drawer"), ("వంటగది", "Kitchen"), ("టేబుల్స్", "Tables"),
-    ("ఫ్లోర్ శుభ్రత", "Floor cleaning"), ("మంట / పొగ", "Fire / smoke"), ("గొడవ", "Fights"),
-    ("కార్ట్ vs బిల్లు", "Cart vs bill"), ("ఎక్స్‌పైరీ", "Expiry"),
+    ("గేటు ఫోటో చెక్", "Gate photo check"), ("ఎక్స్‌పైరీ", "Expiry"),
+    ("DVR తో క్యాష్ డ్రాయర్ (కౌంటర్ ఫోన్ కెమెరా కళ్ళు చూస్తాయి)", "Cash drawer from the DVR (the counter phone's camera eyes do it)"),
+    ("DVR తో టేబుల్స్ (కెమెరా కళ్ళు చూస్తాయి)", "Tables from the DVR (camera eyes do it)"),
+    ("గొడవ", "Fights"), ("పాడైన సరుకు", "Spoiled goods"), ("పై కెమెరాతో కార్ట్ vs బిల్లు", "Cart vs bill from a ceiling camera"),
+    ("ముఖం గుర్తింపు (ఎప్పటికీ చేయం)", "Face recognition (never)"),
 )
 ROLE_SUGGEST: Dict[str, Tuple[str, ...]] = {"cashier": ("bill",), "attendant": ("goods_in", "stock")}
 KINDS: Dict[str, Dict[str, str]] = {
@@ -54,9 +70,18 @@ KINDS: Dict[str, Dict[str, str]] = {
     "counter_empty": {"job": "bill", "src": "dvr", "te": "కౌంటర్‌లో ఎవరూ లేరు, కస్టమర్లు ఉన్నారు",
                       "en": "Nobody at the counter while customers wait"},
     "rack_empty": {"job": "stock", "src": "dvr", "te": "ర్యాక్ ఖాళీ", "en": "Rack is empty"},
+    "floor_mess": {"job": "floor", "src": "dvr", "te": "నేల మీద ఏదో ఒలికింది / పగిలింది",
+                   "en": "Something spilled or broke on the floor",
+                   "after_te": "తుడిచాక కెమెరానే ✓ పెడుతుంది", "after_en": "The camera ticks it once it is clean"},
+    "queue": {"job": "bill", "src": "dvr", "te": "కౌంటర్ దగ్గర లైన్ పెద్దగా ఉంది, ఇంకో కౌంటర్ తెరవండి",
+              "en": "Long line at the counter: open another counter"},
+    "smoke": {"job": "security", "src": "dvr", "te": "కెమెరాలో పొగ / మంట లాగా ఉంది",
+              "en": "Smoke or flame seen on a camera"},
+    "night_person": {"job": "security", "src": "dvr", "te": "షాపు మూసిన సమయంలో కెమెరాలో మనిషి కనిపించారు",
+                     "en": "A person is seen on a camera while the shop is closed"},
 }
 TO_WORDS = {"job": ("ఆ పని వాళ్ళకు", "to the people with this job"), "manager": ("మేనేజర్‌కు", "to the manager"),
-            "owner": ("యజమానికి", "to the owner")}
+            "owner": ("యజమానికి", "to the owner"), "all": ("అందరికీ", "to everyone")}
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS camera_job_staff (business_id TEXT NOT NULL, phone_key TEXT NOT NULL, job TEXT NOT NULL,"
@@ -80,11 +105,21 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS camera_job_team_answers (business_id TEXT NOT NULL, user TEXT NOT NULL,"
     " day TEXT NOT NULL, q TEXT NOT NULL, answer TEXT NOT NULL, at TEXT NOT NULL,"
     " PRIMARY KEY (business_id, user, day, q))",
+    # Slice 4: "కాదు" on a red alarm puts that camera's check to sleep; red alarms sent (gap + night cap).
+    "CREATE TABLE IF NOT EXISTS camera_job_snooze (business_id TEXT NOT NULL, cam_no INTEGER NOT NULL,"
+    " kind TEXT NOT NULL, until TEXT NOT NULL, PRIMARY KEY (business_id, cam_no, kind))",
+    "CREATE TABLE IF NOT EXISTS camera_job_red_sends (business_id TEXT NOT NULL, kind TEXT NOT NULL, at TEXT NOT NULL,"
+    " night_day TEXT NOT NULL)",
 )
 # Columns added after slice 2 shipped (ALTER, because CREATE TABLE IF NOT EXISTS never adds a column).
 ADDED_COLUMNS = (
     ("camera_job_items", "seen_at", "TEXT"), ("camera_job_items", "step", "INTEGER NOT NULL DEFAULT 0"),
     ("camera_job_items", "stepped_at", "TEXT"), ("camera_job_routing", "night_off", "INTEGER NOT NULL DEFAULT 0"),
+    ("camera_job_routing", "smoke_off", "INTEGER NOT NULL DEFAULT 0"),
+    ("camera_job_routing", "queue_people", f"INTEGER NOT NULL DEFAULT {QUEUE_DEFAULT}"),
+    ("camera_job_routing", "night_watch", "INTEGER NOT NULL DEFAULT 0"),
+    ("camera_job_routing", "open_hhmm", "TEXT NOT NULL DEFAULT ''"),
+    ("camera_job_routing", "close_hhmm", "TEXT NOT NULL DEFAULT ''"),
 )
 
 
@@ -134,6 +169,14 @@ def _parse(value: Any) -> Optional[datetime]:
     return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
 
 
+def _checks(value: Any) -> Dict[str, Any]:
+    try:
+        data = json.loads(value or "{}")
+    except (TypeError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def member_id(business_id: str, key: str) -> str:
     """The API never carries a staff member's full number: an opaque id per shop."""
     return hashlib.sha1(f"{business_id}:{key}".encode("utf-8")).hexdigest()[:12]
@@ -171,12 +214,34 @@ def night_words(items: Sequence[Any]) -> Optional[str]:
     return " ".join(te) + " " + " ".join(en)
 
 
+def hhmm(value: Any) -> Optional[str]:
+    text = str(value or "").strip()
+    parts = text.split(":")
+    if len(parts) != 2 or not all(p.isdigit() for p in parts):
+        return None
+    h, m = int(parts[0]), int(parts[1])
+    return f"{h:02d}:{m:02d}" if 0 <= h <= 23 and 0 <= m <= 59 else None
+
+
+def closed_now(open_at: str, close_at: str, now: Optional[datetime] = None) -> bool:
+    """True between the shop's closing and opening time (India time); a shop open past midnight wraps."""
+    o, c = hhmm(open_at), hhmm(close_at)
+    if not o or not c or o == c:
+        return False
+    t = (now or _now()).astimezone(IST).strftime("%H:%M")
+    if o < c:
+        return not (o <= t < c)
+    return c <= t < o
+
+
 def item_level(i: Dict[str, Any]) -> str:
     """red / orange / green / grey, worked out on read (section 8.3), never stored."""
     if i.get("status") == "done":
         return "green"
     if i.get("status") == "closed":
         return "grey"
+    if i.get("kind") in RED_KINDS:
+        return "red"
     if i.get("status") == "open" and int(i.get("step") or 0) >= 1:
         return "red"
     return "orange"
@@ -247,16 +312,22 @@ class CameraJobs:
         except Exception:
             places = []
         racks = counter_cam = False
+        dvr = counters = 0
         with self._connect() as conn:
             if _has(conn, "shop_cameras"):
                 for r in conn.execute("SELECT role, racks FROM shop_cameras WHERE business_id = ?", (business_id,)):
                     racks = racks or bool(json.loads(r["racks"] or "[]"))
                     counter_cam = counter_cam or r["role"] == "counter"
+                    dvr += 1
+                    counters += 1 if r["role"] == "counter" else 0
         jobs = ["bill"]
         if any(p.startswith("unload") for p in places):
             jobs.append("goods_in")
         if racks:
             jobs.append("stock")
+        if dvr:
+            jobs.append("floor")
+        jobs.append("security")
         needs = []
         if not counter_cam:
             needs.append({"job": "bill", "te": "ఫోన్ కెమెరాతో: కెమెరా కళ్ళలో కౌంటర్ చోటు, స్టాఫ్ చోటు పెట్టి,"
@@ -265,7 +336,13 @@ class CameraJobs:
         if "stock" not in jobs:
             needs.append({"job": "stock", "te": "ర్యాక్ ఖాళీ అలర్ట్‌కు DVR కెమెరాలో ర్యాక్ పేర్లు పెట్టండి",
                           "en": "For empty-rack alerts, name the racks on a DVR camera", "route": "cameras"})
-        return {"jobs": jobs, "needs": needs, "eyes_places": len([p for p in places if p])}
+        if not dvr:  # section 7.9: say it plainly; camera eyes on a phone already does the counter, tables, the night
+            needs.append({"job": "floor", "te": "పొగ / మంట, నేల, పెద్ద లైన్, రాత్రి మనిషి చెక్‌లకు DVR / IP కెమెరా కావాలి."
+                          " ఫోన్ కెమెరా కళ్ళు ఇప్పటికే కౌంటర్, సరుకు, టేబుల్స్, రాత్రి చూస్తాయి",
+                          "en": "Smoke, floor, long-line and night checks need a DVR / IP camera. Camera eyes on a phone"
+                          " already watch the counter, goods, tables and the night", "route": "cameras"})
+        return {"jobs": jobs, "needs": needs, "eyes_places": len([p for p in places if p]), "dvr": dvr,
+                "counters": counters}
 
     # ------------------------------------------------------------------------------------------ boss: assignment
     def assign(self, business_id: str, user: str, answer: str, members: Dict[str, Sequence[str]]) -> Dict[str, Any]:
@@ -334,7 +411,8 @@ class CameraJobs:
             my_jobs = self._jobs_of(conn, business_id, my_key)
             items = [dict(r) for r in conn.execute("SELECT * FROM camera_job_items WHERE business_id = ? AND day = ?"
                                                    " ORDER BY id DESC LIMIT 200", (business_id, day))]
-            routing = conn.execute("SELECT on_, by_role, at, night_off FROM camera_job_routing WHERE business_id = ?",
+            routing = conn.execute("SELECT on_, by_role, at, night_off, smoke_off, queue_people, night_watch,"
+                                   " open_hhmm, close_hhmm FROM camera_job_routing WHERE business_id = ?",
                                    (business_id,)).fetchone()
             staff_rows = conn.execute("SELECT phone_key, job FROM camera_job_staff WHERE business_id = ?",
                                       (business_id,)).fetchall()
@@ -346,7 +424,8 @@ class CameraJobs:
         took = [(_parse(i["done_at"]) - _parse(i["opened_at"])).total_seconds() / 60 for i in items
                 if i["done_how"] in ("camera", "hand") and _parse(i["done_at"]) and _parse(i["opened_at"])]
         totals["avg_fix_min"] = max(1, round(sum(took) / len(took))) if took else None
-        shown = items if boss else [i for i in items if i["job"] in my_jobs and i["status"] in ("open", "going")]
+        shown = items if boss else [i for i in items if (i["job"] in my_jobs or i["kind"] in RED_KINDS)
+                                    and i["status"] in ("open", "going")]
         out: Dict[str, Any] = {
             "role": role, "boss": boss, "on": bool(routing and routing["on_"]), "my_jobs": my_jobs,
             "jobs": [{"key": k, **v} for k, v in JOBS.items()], "totals": totals,
@@ -368,7 +447,14 @@ class CameraJobs:
                                "suggest": suggest, "can_change": role == "owner" or m["role"] not in BOSSES})
             out.update({"offered": offered["jobs"], "needs": offered["needs"], "people": people,
                         "decided": routing is not None, "night_on": not (routing and routing["night_off"]),
-                        "waits": {j: pass_min(j) for j in JOBS}, "has_staff": bool(people)})
+                        "waits": {j: pass_min(j) for j in JOBS if j != "security"}, "has_staff": bool(people),
+                        "checks": {"dvr": offered["dvr"], "counters": offered["counters"],
+                                   "smoke_on": not (routing and routing["smoke_off"]),
+                                   "night_watch": bool(routing and routing["night_watch"]),
+                                   "open": (routing["open_hhmm"] if routing else "") or "",
+                                   "close": (routing["close_hhmm"] if routing else "") or "",
+                                   "queue_people": int(routing["queue_people"]) if routing else QUEUE_DEFAULT,
+                                   "queue_ready": offered["counters"] >= 2}})
             try:
                 out["team"] = self._team(business_id, user, offered, items, day)
             except Exception:  # the report never breaks the jobs page
@@ -492,7 +578,8 @@ class CameraJobs:
                 "status": i["status"], "opened_at": i["opened_at"], "done_at": i["done_at"], "done_how": i["done_how"],
                 "cams": len(cams), "te": k.get("te", ""), "en": k.get("en", ""),
                 "to_te": TO_WORDS.get(i["to_kind"], ("", ""))[0], "to_en": TO_WORDS.get(i["to_kind"], ("", ""))[1],
-                "camera_clears": i["src"] == "dvr", "level": item_level(i), "passed": int(i.get("step") or 0) >= 1}
+                "camera_clears": i["src"] == "dvr", "level": item_level(i), "passed": int(i.get("step") or 0) >= 1,
+                "red": i["kind"] in RED_KINDS, "after_te": k.get("after_te", ""), "after_en": k.get("after_en", "")}
 
     # ------------------------------------------------------------------------------------------ staff taps
     def mark(self, business_id: str, user: str, item_id: int, what: str) -> Dict[str, Any]:
@@ -502,7 +589,8 @@ class CameraJobs:
                                (int(item_id), business_id)).fetchone()
             if row is None:
                 raise JobsError(404, "item", "This work is not here any more.")
-            if role not in BOSSES and row["job"] not in self._jobs_of(conn, business_id, self._my_key(business_id, user)):
+            if role not in BOSSES and row["kind"] not in RED_KINDS and \
+                    row["job"] not in self._jobs_of(conn, business_id, self._my_key(business_id, user)):
                 raise JobsError(403, "permission", "This work is for another job.")
             if what == "going":
                 cur = conn.execute("UPDATE camera_job_items SET status = 'going' WHERE id = ? AND status = 'open'",
@@ -531,13 +619,22 @@ class CameraJobs:
         with self._connect() as conn:
             if not _has(conn, "shop_cameras"):
                 return []
-            cam = conn.execute("SELECT role FROM shop_cameras WHERE business_id = ? AND cam_no = ?",
+            cam = conn.execute("SELECT role, name FROM shop_cameras WHERE business_id = ? AND cam_no = ?",
                                (business_id, int(cam_no))).fetchone()
-            prev = conn.execute("SELECT racks, people, counter_staffed FROM shop_camera_reads WHERE business_id = ? AND"
-                                " cam_no = ? ORDER BY id DESC LIMIT 1 OFFSET 1", (business_id, int(cam_no))).fetchone()
+            prev = conn.execute("SELECT racks, people, counter_staffed, checks FROM shop_camera_reads WHERE"
+                                " business_id = ? AND cam_no = ? ORDER BY id DESC LIMIT 1 OFFSET 1",
+                                (business_id, int(cam_no))).fetchone()
+            counters = conn.execute("SELECT COUNT(*) FROM shop_cameras WHERE business_id = ? AND role = 'counter'",
+                                    (business_id,)).fetchone()[0]
+            routing = conn.execute("SELECT queue_people FROM camera_job_routing WHERE business_id = ?",
+                                   (business_id,)).fetchone()
+            counter_empty_open = conn.execute("SELECT 1 FROM camera_job_items WHERE business_id = ? AND"
+                                              " kind = 'counter_empty' AND status IN ('open', 'going')",
+                                              (business_id,)).fetchone() is not None
         if cam is None:
             return []
         prev_racks = json.loads(prev["racks"] or "{}") if prev else {}
+        prev_checks = _checks(prev["checks"] if prev else None)
         made: List[int] = []
         for name, state in (reading.get("racks") or {}).items():
             if state == "empty" and prev_racks.get(name) == "empty":
@@ -556,6 +653,25 @@ class CameraJobs:
                     made.append(item)
             elif staffed is True or staffed == 1:
                 self._clear(business_id, "counter_empty", place, int(cam_no))
+            # section 7.4: a long line only matters when the shop HAS another counter to open
+            limit = max(QUEUE_MIN, min(QUEUE_MAX, int(routing["queue_people"]) if routing else QUEUE_DEFAULT))
+            queue, prev_queue = reading.get("queue"), prev_checks.get("queue")
+            if counters >= 2 and not counter_empty_open and isinstance(queue, int) and queue >= limit and \
+                    isinstance(prev_queue, int) and prev_queue >= limit:
+                item = self._open(business_id, "queue", "queue", int(cam_no))
+                if item:
+                    made.append(item)
+            elif isinstance(queue, int) and queue < limit:
+                self._clear(business_id, "queue", "queue", int(cam_no))
+        # section 7.3: a spill / broken thing on the walking floor, seen twice; a clean reading ticks it
+        floor, prev_floor = reading.get("floor"), prev_checks.get("floor")
+        spot = str(cam["name"] or f"Camera {int(cam_no)}")[:40]
+        if floor in ("spill", "broken") and prev_floor in ("spill", "broken"):
+            item = self._open(business_id, "floor_mess", spot, int(cam_no))
+            if item:
+                made.append(item)
+        elif floor == "none":
+            self._clear(business_id, "floor_mess", spot, int(cam_no))
         if made:
             self._send(business_id, made, push)
         return made
@@ -608,6 +724,224 @@ class CameraJobs:
             else:
                 conn.execute("UPDATE camera_job_items SET status = 'done', done_at = ?, done_how = 'camera' WHERE id = ?"
                              " AND status IN ('open', 'going')", (_iso(_now()), row["id"]))
+
+    # ------------------------------------------------------------------------------------------ red: smoke, night person
+    def red_from_reading(self, business_id: str, cam_no: int, reading: Dict[str, Any], push: Any = None) -> Dict[str, Any]:
+        """Section 7.2 / 7.5. Never behind routing, a trial, hour caps or the no-reopen wait. A first sighting only asks
+        the phone for a second look (``relook``); the second sighting of the same camera rings everyone."""
+        trigger = str(reading.get("trigger") or "timer")
+        if trigger not in ("timer", "motion", "relook"):
+            return {}  # a hand photo never rings an alarm
+        now = _now()
+        with self._connect() as conn:
+            if not _has(conn, "shop_cameras") or not _has(conn, "shop_camera_reads"):
+                return {}
+            cam = conn.execute("SELECT role, name FROM shop_cameras WHERE business_id = ? AND cam_no = ?",
+                               (business_id, int(cam_no))).fetchone()
+            prev = conn.execute("SELECT at, people, checks FROM shop_camera_reads WHERE business_id = ? AND cam_no = ?"
+                                " ORDER BY id DESC LIMIT 1 OFFSET 1", (business_id, int(cam_no))).fetchone()
+            routing = conn.execute("SELECT smoke_off, night_watch, open_hhmm, close_hhmm FROM camera_job_routing"
+                                   " WHERE business_id = ?", (business_id,)).fetchone()
+            sleeping = {r["kind"] for r in conn.execute(
+                "SELECT kind FROM camera_job_snooze WHERE business_id = ? AND cam_no = ? AND until > ?",
+                (business_id, int(cam_no), _iso(now)))}
+        if cam is None:
+            return {}
+        name = str(cam["name"] or f"Camera {int(cam_no)}")[:40]
+        prev_checks = _checks(prev["checks"] if prev else None)
+        prev_at = None
+        if prev is not None:
+            try:
+                prev_at = datetime.fromisoformat(str(prev["at"]))
+                prev_at = prev_at if prev_at.tzinfo else prev_at.replace(tzinfo=IST)
+            except (TypeError, ValueError):
+                prev_at = None
+        fresh = prev_at is not None and now - prev_at <= timedelta(minutes=RED_FRESH_MIN)
+        out: Dict[str, Any] = {}
+        # smoke / flame: every camera (a kitchen too: stove flames are excluded in the reading's own words)
+        if not (routing and routing["smoke_off"]) and "smoke" not in sleeping:
+            smoke = reading.get("smoke")
+            if smoke is True:
+                if fresh and prev_checks.get("smoke") is True:
+                    out["smoke"] = self._red(business_id, "smoke", int(cam_no), name, push)
+                else:
+                    out["relook"] = True
+            elif smoke is False and prev_checks.get("smoke") is False:
+                self._red_gone(business_id, "smoke", int(cam_no))
+        # a person while the shop is closed: only after a boss turned it on with the shop's own hours
+        if routing and routing["night_watch"] and cam["role"] in NIGHT_ROLES and "night_person" not in sleeping \
+                and closed_now(routing["open_hhmm"], routing["close_hhmm"], now):
+            people = reading.get("people")
+            if isinstance(people, int) and people >= 1:
+                if fresh and isinstance(prev["people"], int) and prev["people"] >= 1:
+                    if not self._eyes_quiet(business_id, now):
+                        out["night_person"] = self._red(business_id, "night_person", int(cam_no), name, push)
+                else:
+                    out["relook"] = True
+            elif people == 0 and prev is not None and prev["people"] == 0:
+                self._red_gone(business_id, "night_person", int(cam_no))
+        if out.get("relook"):
+            try:
+                from app.services.shop_cameras import mark_relook
+
+                mark_relook(self.db_path, business_id, int(cam_no))
+            except Exception:
+                pass
+        return out
+
+    def _eyes_quiet(self, business_id: str, now: datetime) -> bool:
+        """Camera eyes' "quiet tonight" also stops the night-person alarm, and so does an eyes alarm minutes ago."""
+        try:
+            from app.services.camera_eyes import night_day
+        except Exception:
+            return False
+        with self._connect() as conn:
+            if _has(conn, "camera_eye_quiet") and conn.execute(
+                    "SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND night_day = ?",
+                    (business_id, night_day(now))).fetchone():
+                return True
+            if _has(conn, "camera_eye_alerts") and conn.execute(
+                    "SELECT 1 FROM camera_eye_alerts WHERE business_id = ? AND at > ?",
+                    (business_id, _iso(now - timedelta(minutes=EYES_GAP_MIN)))).fetchone():
+                return True
+        return False
+
+    def _red(self, business_id: str, kind: str, cam: int, name: str, push: Any) -> Dict[str, Any]:
+        """Open (or join) the shop's one red item of this kind and ring everyone, within the 10-minute gap."""
+        k = KINDS[kind]
+        now = _now()
+        with self._connect() as conn:
+            row = conn.execute("SELECT id, cams_json FROM camera_job_items WHERE business_id = ? AND kind = ? AND"
+                               " place = 'shop' AND status IN ('open', 'going')", (business_id, kind)).fetchone()
+            if row is not None:  # another camera only joins (place is the whole shop)
+                cams = sorted(set(json.loads(row["cams_json"] or "[]")) | {cam})
+                conn.execute("UPDATE camera_job_items SET cams_json = ?, seen_at = ? WHERE id = ?",
+                             (json.dumps(cams), _iso(now), row["id"]))
+                item_id = int(row["id"])
+            else:
+                cur = conn.execute("INSERT OR IGNORE INTO camera_job_items (business_id, job, kind, place, src, status,"
+                                   " opened_at, seen_at, cams_json, day, to_kind) VALUES (?, ?, ?, 'shop', 'dvr', 'open',"
+                                   " ?, ?, ?, ?, 'all')", (business_id, k["job"], kind, _iso(now), _iso(now),
+                                                           json.dumps([cam]), now.astimezone(IST).date().isoformat()))
+                item_id = int(cur.lastrowid)
+            if conn.execute("SELECT 1 FROM camera_job_red_sends WHERE business_id = ? AND kind = ? AND at > ?",
+                            (business_id, kind, _iso(now - timedelta(minutes=RED_GAP_MIN)))).fetchone():
+                return {"item": item_id, "sent": 0, "reason": "too_soon"}
+            try:
+                from app.services.camera_eyes import night_day
+
+                tonight = night_day(now)
+            except Exception:
+                tonight = now.astimezone(IST).date().isoformat()
+            if kind == "night_person" and conn.execute(
+                    "SELECT COUNT(*) FROM camera_job_red_sends WHERE business_id = ? AND kind = ? AND night_day = ?",
+                    (business_id, kind, tonight)).fetchone()[0] >= NIGHT_MAX:
+                return {"item": item_id, "sent": 0, "reason": "night_cap"}
+            conn.execute("INSERT INTO camera_job_red_sends (business_id, kind, at, night_day) VALUES (?, ?, ?, ?)",
+                         (business_id, kind, _iso(now), tonight))
+            conn.execute("UPDATE camera_job_items SET sent_at = ?, to_kind = 'all' WHERE id = ?", (_iso(now), item_id))
+        if kind == "smoke":
+            title = "పొగ / మంట?"
+            text = (f"{name}: కెమెరాలో పొగ / మంట లాగా ఉంది: వెంటనే చూడండి. నిజమైన మంట అయితే 101 కి కాల్ చేయండి."
+                    f" ఇది ఫైర్ అలారం కాదు. {name}: smoke or flame seen on camera. Look at once; for a real fire call"
+                    " 101. This is not a fire alarm.")
+        else:
+            title = "రాత్రి షాపులో మనిషి?"
+            text = (f"{name}: షాపు మూసిన సమయంలో కెమెరాలో మనిషి కనిపించారు. వెంటనే చూడండి. {name}: a person is seen"
+                    " while the shop is closed. Look at once.")
+        sent = 0
+        if push is not None:
+            for u in self._everyone(business_id):
+                try:
+                    sent += int(push.send_data(u, data={"type": "alarm", "title": title, "text": text,
+                                                        "route": f"/pos/{business_id}/camera-jobs"},
+                                               event_key=f"camera_red:{business_id}:{item_id}:{_iso(now)}",
+                                               ttl_seconds=600) or 0)
+                except Exception:
+                    pass
+        return {"item": item_id, "sent": sent, "reason": "sent"}
+
+    def _everyone(self, business_id: str) -> List[str]:
+        """Owner, managers and every active, not paused member with an app login."""
+        owner = self._owner(business_id)
+        users = [owner] if owner else []
+        users += [m["user"] for m in self._members(business_id) if m["user"] and not m["paused"]]
+        return sorted(set(users))
+
+    def _red_gone(self, business_id: str, kind: str, cam: int) -> None:
+        """Two clear readings of a camera that saw it: it went away (never counted as "done by camera")."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT id, cams_json FROM camera_job_items WHERE business_id = ? AND kind = ? AND"
+                               " place = 'shop' AND status IN ('open', 'going')", (business_id, kind)).fetchone()
+            if row is None:
+                return
+            cams = set(json.loads(row["cams_json"] or "[]"))
+            if cam not in cams:
+                return
+            cams.discard(cam)
+            if cams:
+                conn.execute("UPDATE camera_job_items SET cams_json = ? WHERE id = ?", (json.dumps(sorted(cams)), row["id"]))
+            else:
+                conn.execute("UPDATE camera_job_items SET status = 'closed', done_at = ?, done_how = 'gone' WHERE id = ?",
+                             (_iso(_now()), row["id"]))
+
+    def red_answer(self, business_id: str, user: str, item_id: int, answer: str) -> Dict[str, Any]:
+        """"కాదు" (anyone in the shop): that camera's check sleeps an hour. "ఆపు" (a boss): the check is off for the shop
+        until a boss turns it on again on the page."""
+        role = self._role(business_id, user)
+        if answer not in ("no", "stop"):
+            raise JobsError(400, "answer", "Answer no or stop.")
+        if answer == "stop" and role not in BOSSES:
+            raise JobsError(403, "permission", "Only the owner or a manager stops this check.")
+        now = _now()
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM camera_job_items WHERE id = ? AND business_id = ?",
+                               (int(item_id), business_id)).fetchone()
+            if row is None or row["kind"] not in RED_KINDS:
+                raise JobsError(404, "item", "This alarm is not here any more.")
+            for cam in json.loads(row["cams_json"] or "[]"):
+                conn.execute("INSERT INTO camera_job_snooze (business_id, cam_no, kind, until) VALUES (?, ?, ?, ?)"
+                             " ON CONFLICT(business_id, cam_no, kind) DO UPDATE SET until = excluded.until",
+                             (business_id, int(cam), row["kind"], _iso(now + timedelta(minutes=SNOOZE_MIN))))
+            conn.execute("UPDATE camera_job_items SET status = 'closed', done_at = ?, done_how = 'not' WHERE id = ? AND"
+                         " status IN ('open', 'going')", (_iso(now), row["id"]))
+            if answer == "stop":
+                column = "smoke_off = 1" if row["kind"] == "smoke" else "night_watch = 0"
+                conn.execute("INSERT OR IGNORE INTO camera_job_routing (business_id, on_, by_role, at) VALUES"
+                             " (?, 0, ?, ?)", (business_id, role, _iso(now)))
+                conn.execute(f"UPDATE camera_job_routing SET {column} WHERE business_id = ?", (business_id,))
+        return self.view(business_id, user)
+
+    def checks_set(self, business_id: str, user: str, *, smoke: Optional[str] = None, night: Optional[str] = None,
+                   open_at: str = "", close_at: str = "", queue_people: Optional[int] = None) -> Dict[str, Any]:
+        """A boss turns the smoke check on / off, the night-person check on (with the shop's hours) / off, and sets
+        how many people in line count as a long line."""
+        role = self._role(business_id, user)
+        if role not in BOSSES:
+            raise JobsError(403, "permission", "Only the owner or a manager changes camera checks.")
+        sets: List[str] = []
+        args: List[Any] = []
+        if smoke in ("on", "off"):
+            sets.append("smoke_off = ?")
+            args.append(0 if smoke == "on" else 1)
+        if night == "on":
+            o, c = hhmm(open_at), hhmm(close_at)
+            if not o or not c or o == c:
+                raise JobsError(400, "hours", "Give the shop's opening and closing time.")
+            sets += ["night_watch = 1", "open_hhmm = ?", "close_hhmm = ?"]
+            args += [o, c]
+        elif night == "off":
+            sets.append("night_watch = 0")
+        if queue_people is not None:
+            sets.append("queue_people = ?")
+            args.append(max(QUEUE_MIN, min(QUEUE_MAX, int(queue_people))))
+        with self._connect() as conn:
+            conn.execute("INSERT OR IGNORE INTO camera_job_routing (business_id, on_, by_role, at) VALUES (?, 0, ?, ?)",
+                         (business_id, role, _iso(_now())))
+            if sets:
+                conn.execute(f"UPDATE camera_job_routing SET {', '.join(sets)} WHERE business_id = ?",
+                             (*args, business_id))
+        return self.view(business_id, user)
 
     # ------------------------------------------------------------------------------------------ who gets the push
     def _targets(self, business_id: str, job: str, after: str = "", skip: Iterable[str] = ()) -> Tuple[List[str], str]:
@@ -685,6 +1019,8 @@ class CameraJobs:
                         f"{en}: still like this at the last camera check. Please help.")
             else:
                 body = f"{te}. {JOBS[job]['do_te']}. {en}."
+                if first.get("after_te"):
+                    body += f" {first['after_te']}. {first['after_en']}."
             step = 0 if not pass_on else int(claimed[0]["step"]) + 1
             for u in users:
                 try:
@@ -709,7 +1045,7 @@ class CameraJobs:
             rows = conn.execute(
                 "SELECT i.id, i.business_id, i.job, i.seen_at, COALESCE(i.stepped_at, i.sent_at) last FROM"
                 " camera_job_items i JOIN camera_job_routing r ON r.business_id = i.business_id AND r.on_ = 1"
-                " WHERE i.src = 'dvr' AND i.status = 'open' AND i.sent_at IS NOT NULL AND i.to_kind != 'owner'"
+                " WHERE i.src = 'dvr' AND i.status = 'open' AND i.sent_at IS NOT NULL AND i.to_kind NOT IN ('owner', 'all')"
                 " AND i.seen_at > COALESCE(i.stepped_at, i.sent_at)").fetchall()
             every: Dict[str, int] = {}
             if rows and _has(conn, "shop_camera_settings"):
@@ -732,6 +1068,7 @@ class CameraJobs:
             rows = conn.execute(
                 "SELECT i.id, i.business_id FROM camera_job_items i JOIN camera_job_routing r ON"
                 " r.business_id = i.business_id AND r.on_ = 1 WHERE i.status = 'open' AND i.sent_at IS NULL AND"
+                " i.kind NOT IN ('smoke', 'night_person') AND"
                 " i.opened_at > ? ORDER BY CASE i.job WHEN 'bill' THEN 0 ELSE 1 END, i.id",
                 (_iso(_now() - timedelta(hours=1)),)).fetchall()
         by_shop: Dict[str, List[int]] = {}
@@ -844,6 +1181,12 @@ class CameraJobs:
             purged = conn.execute("DELETE FROM camera_job_items WHERE opened_at < ?", (cut,)).rowcount
             conn.execute("DELETE FROM camera_job_sends WHERE at < ?", (_iso(now - timedelta(days=1)),))
             conn.execute("DELETE FROM camera_job_item_sends WHERE item_id NOT IN (SELECT id FROM camera_job_items)")
+            conn.execute("DELETE FROM camera_job_snooze WHERE until < ?", (_iso(now),))
+            conn.execute("DELETE FROM camera_job_red_sends WHERE at < ?", (_iso(now - timedelta(days=2)),))
+            if _has(conn, "shop_camera_reads"):  # section 7.7: camera readings are kept 30 days
+                purged += conn.execute("DELETE FROM shop_camera_reads WHERE day < ?",
+                                       ((now - timedelta(days=READS_KEEP_DAYS)).astimezone(IST).date().isoformat(),
+                                        )).rowcount
         # close-stale ran first, so nothing closed above is passed on (section 8)
         passed = self.pass_on(push) if push is not None else 0
         resent = self.resend(push) if push is not None else 0
