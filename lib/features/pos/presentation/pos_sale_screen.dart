@@ -20,6 +20,7 @@ import '../data/pos_raster.dart';
 import '../data/pos_repository.dart';
 import '../domain/escpos.dart';
 import '../../fast_bill/bill_pad_logic.dart';
+import '../../fast_bill/counter_ask.dart';
 import '../../fast_bill/delivery_live.dart';
 import '../../fast_bill/delivery_live_logic.dart' show askodoxSplitBillPlace;
 import '../../fast_bill/fast_bill_desk.dart';
@@ -104,8 +105,12 @@ const _weighed = {'kg', 'g', 'l', 'ml'};
 /// from the server; without internet the sale is kept on this phone with this
 /// device's own bill number and sent later.
 class AskodoxPosSaleScreen extends ConsumerStatefulWidget {
-  const AskodoxPosSaleScreen({super.key, required this.businessId, this.leadId, this.customerId, this.say});
+  const AskodoxPosSaleScreen(
+      {super.key, required this.businessId, this.leadId, this.customerId, this.say, this.ask});
   final String businessId;
+
+  /// Counter camera: the push's "బిల్లు వేయనా?" ask, shown first on the card.
+  final String? ask;
 
   /// Words said in the chat ("chicken biryani 2, cash bill"): put in the order box and shown for review once loaded.
   final String? say;
@@ -1024,12 +1029,31 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   static const _barPattern = '/pos/:id/sale';
 
+  final _counterKey = GlobalKey<AskodoxCounterAskState>();
+
+  /// Counter camera's కాదు (or an item to look at, or బాకీ): the camera's lines go on the bill to fix by hand.
+  void _fromCounter(List<AskodoxJson> lines) {
+    final byId = {for (final p in _products) '${p['id']}': p};
+    for (final l in lines) {
+      final p = byId['${l['product_id']}'];
+      final qty = askodoxPosInt(l['qty_milli']);
+      if (p == null || qty <= 0) continue;
+      if (p['track_serials'] == true || askodoxPosList(p['packs']).isNotEmpty) {
+        unawaited(_choose(p));
+      } else {
+        _setQty(p, (_plain('${p['id']}')?.qtyMilli ?? 0) + qty);
+      }
+    }
+  }
+
   /// The shop's combo offers were read (a bill is made by itself only when none of them can apply).
   bool _combosRead = false;
 
   /// The bottom bar's words (owner 2026-12-16: the bar only talked, nothing came on the bill): an order is put on the
   /// bill here; a question goes on to the page help.
   bool _fromBar(String words) {
+    // counter camera: అవును / కాదు / ఆపు answer the card first (binding 15)
+    if (_counterKey.currentState?.hear(words) ?? false) return true;
     if (_products.isEmpty || _issuing || askodoxFastIsQuestion(words)) return false;
     if (askodoxFastIsCancel(words) && ref.read(askodoxFastBillDeskProvider(widget.businessId)).takeBack() != null) return true;
     if (_fastWay(words)) return true;
@@ -1882,6 +1906,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       // Owner 2026-11-23 (drew an arrow from the two boxes down to the total): the tiles fill the screen, the speak /
       // type boxes sit at the bottom right above Total + Pay -- where the thumb is, like the chat.
       body: Column(children: [
+        AskodoxCounterAsk(
+            key: _counterKey, businessId: widget.businessId, askId: widget.ask, onOpenBill: _fromCounter),
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())

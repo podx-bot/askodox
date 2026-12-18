@@ -31,6 +31,29 @@ The shop's items:
 %s"""
 
 
+def sellable(conn: Any, business_id: str) -> List[Dict[str, Any]]:
+    """The shop's items a camera may name (shared by the Show photo and the counter camera): active, sold (not
+    buy-only), not the "Amount" line. ``plain`` = a card may bill it at its own price without asking anything
+    (no ask-the-price, no numbered piece / batch, no box / pack size)."""
+    from app.services.pos_quick_bill import AMOUNT_ONLY
+
+    packed = {r[0] for r in conn.execute("SELECT DISTINCT product_id FROM pos_product_packs WHERE business_id = ?",
+                                         (business_id,))}
+    out = []
+    for r in conn.execute(
+            "SELECT id, name, name_te, unit, price_paise, COALESCE(ask_price, 0) AS ask_price,"
+            " COALESCE(track_serials, 0) AS track_serials, COALESCE(track_batches, 0) AS track_batches"
+            " FROM pos_products WHERE business_id = ? AND active = 1 AND COALESCE(buy_only, 0) = 0 ORDER BY name, id",
+            (business_id,)):
+        p = dict(r)
+        if AMOUNT_ONLY.match(p["name"] or ""):
+            continue
+        p["plain"] = bool((p["price_paise"] or 0) > 0 and not p["ask_price"] and not p["track_serials"]
+                          and not p["track_batches"] and p["id"] not in packed)
+        out.append(p)
+    return out
+
+
 def weighed(unit: Any) -> bool:
     return str(unit or "").lower() in WEIGHED
 

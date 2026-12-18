@@ -1449,8 +1449,11 @@ class PosStore:
         for r in rows:
             by_way.setdefault(r["way"], []).append(int(r["took_ms"]))
         person = [ms for way, values in by_way.items() if way != "camera" for ms in values]
+        from app.services.counter_camera import CounterCamera
+
         return {"ways": {way: sums(values) for way, values in by_way.items()}, "by_person": sums(person),
-                "camera": sums(by_way.get("camera", []))}
+                "camera": sums(by_way.get("camera", [])),
+                "camera_asks": CounterCamera.day_counts(conn, business_id, local_date) if local_date else None}
 
     def _issue(self, conn: sqlite3.Connection, business_id: str, user: str, role: str, data: Dict[str, Any],
                txn: str, digest: str) -> str:

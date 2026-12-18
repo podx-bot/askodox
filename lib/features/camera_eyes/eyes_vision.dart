@@ -134,3 +134,22 @@ class AskodoxEyesDisplayReader {
 
   Future<void> close() => _reader.close();
 }
+
+/// Counter camera (design counter-camera, binding 14): the ONE hand-over picture. The card machine's PIN pad [mask] is
+/// pixelated first, then faces on the WHOLE picture (null = the face check failed: nothing leaves this phone), then
+/// it is cut to the counter [box] grown by 10%.
+Future<Uint8List?> askodoxEyesCounterPicture(List<int> jpeg, AskodoxEyesBox box, AskodoxEyesBox? mask) async {
+  var pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  if (mask != null) askodoxEyesPixelate(pic, [askodoxEyesPixelBox(mask, pic.width, pic.height)], block: 24);
+  final safe = await askodoxEyesBlurForGuess(img.encodeJpg(pic, quality: 92));
+  if (safe == null) return null;
+  pic = img.decodeImage(safe);
+  if (pic == null) return null;
+  const grow = 0.1;
+  final dx = (box.r - box.l) * grow, dy = (box.b - box.t) * grow;
+  final zone = AskodoxEyesBox((box.l - dx).clamp(0.0, 1.0), (box.t - dy).clamp(0.0, 1.0), (box.r + dx).clamp(0.0, 1.0),
+      (box.b + dy).clamp(0.0, 1.0));
+  final (x, y, w, h) = askodoxEyesPixelBox(zone, pic.width, pic.height);
+  return img.encodeJpg(img.copyCrop(pic, x: x, y: y, width: w, height: h), quality: 85);
+}
