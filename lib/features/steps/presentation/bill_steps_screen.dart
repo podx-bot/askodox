@@ -263,6 +263,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus(); // found by the search box: the keyboard goes, the pad is back
+    _started();
     final unit = '${m['unit'] ?? 'pcs'}';
     final first = askodoxPadCountFirst(_typed, unit);
     setState(() {
@@ -294,6 +295,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   /// One key of the page's number pad.
   void _padKey(String k) {
+    if (k != 'C' && k != 'del') _started();
     final id = _sel;
     setState(() {
       if (id == null || _item(id) == null) {
@@ -557,8 +559,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       return;
     }
     HapticFeedback.mediumImpact();
+    final timing = _billTiming();
     final bill = AskodoxFastBill(
       byVoice: _byVoice,
+      way: timing['way'] as String?,
+      tookMs: timing['took_ms'] as int?,
       lines: [
         for (final e in _qty.entries)
           if (e.value > 0)
@@ -645,11 +650,26 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   /// Items of this bill were said (not only tapped): one voice entry of the shop's plan.
   bool _byVoice = false;
 
+  /// When this bill was started (first tap, key or word), for the seconds-per-bill count (owner 2026-12-18).
+  DateTime? _billStart;
+
+  void _started() => _billStart ??= DateTime.now();
+
+  /// The way and the milliseconds sent with a new bill (not with a change of a saved one).
+  Map<String, Object> _billTiming() {
+    final start = _billStart;
+    if (start == null) return const {};
+    final ms = DateTime.now().difference(start).inMilliseconds;
+    if (ms <= 0 || ms > 15 * 60 * 1000) return const {};
+    return {'way': _byVoice ? 'voice' : 'tap', 'took_ms': ms};
+  }
+
   void _heard(String words, [bool complete = true]) {
     final te = _te;
     _live = null;
     if (words.trim().isEmpty || _menu == null || _cancelled(words)) return;
     if (_step == 3) _newBill(); // the next customer's words start the next bill
+    _started();
     if (_items.isEmpty) {
       // The items did not load (no net): "2 tea" must never become Rs 2.
       final paise = _menuError != null ? null : askodoxFastAmount(words);
@@ -802,6 +822,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         'phone': phone,
         'rate_bp': _gstShop && _hasTypedLines ? _rateBp : 0,
         'client_txn_id': _txn,
+        if (old == null) ..._billTiming(),
       });
       if (!mounted) return;
       setState(() {
@@ -1231,6 +1252,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   void _newBill() {
+    _billStart = null;
     setState(() {
       _byVoice = false;
       _live = null;

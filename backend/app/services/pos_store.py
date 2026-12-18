@@ -294,7 +294,16 @@ EXTRA_SCHEMA = [
     " status TEXT NOT NULL, purchase_id TEXT, invoice_id TEXT, updated_at TEXT NOT NULL,"
     " PRIMARY KEY (business_id, product_id, serial))",
     "CREATE INDEX IF NOT EXISTS idx_pos_serials_lookup ON pos_serials(business_id, serial)",
+    # Counter camera P0 (owner 2026-12-18, "10x faster, measured"): how long a person spent making one bill and how
+    # (tap | pad | voice | photo | camera). Written once with the new invoice; never slows or blocks a bill.
+    "CREATE TABLE IF NOT EXISTS pos_bill_timing (invoice_id TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
+    " way TEXT NOT NULL, took_ms INTEGER NOT NULL, local_date TEXT NOT NULL, at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_bill_timing_day ON pos_bill_timing(business_id, local_date)",
 ]
+
+# Counter camera P0: the ways a bill can be made; anything else is not timed.
+BILL_WAYS = ("tap", "pad", "voice", "photo", "camera")
+MAX_BILL_MS = 15 * 60 * 1000
 
 
 def imei_valid(value: str) -> bool:
@@ -1375,10 +1384,73 @@ class PosStore:
                 replay = True
             else:
                 invoice_id = self._issue(conn, business_id, user, role, data, txn, digest)
+                self.time_bill(conn, business_id, invoice_id, data.get("way"), data.get("took_ms"))
                 replay = False
         out = self.invoice(business_id, user, invoice_id)
         out["replayed"] = replay
         return out
+
+    def time_bill(self, conn: sqlite3.Connection, business_id: str, invoice_id: str, way: Any, took_ms: Any) -> None:
+        """Counter camera P0: one timing row for a NEW bill (a replay writes nothing). Bad values are dropped."""
+        if way not in BILL_WAYS or isinstance(took_ms, bool) or not isinstance(took_ms, (int, float)):
+            return
+        ms = int(took_ms)
+        if not 0 < ms <= MAX_BILL_MS:
+            return
+        row = conn.execute("SELECT local_date FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
+        if row is None:
+            return
+        conn.execute("INSERT OR IGNORE INTO pos_bill_timing (invoice_id, business_id, way, took_ms, local_date, at)"
+                     " VALUES (?, ?, ?, ?, ?, ?)", (invoice_id, business_id, way, ms, row["local_date"],
+                                                    self.clock().isoformat()))
+
+    def price_preview(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The bill's exact totals (GST on top, rate by quantity, round-off) without making it: the real issue runs
+        inside a transaction that is always rolled back (counter camera card, design counter-camera 5)."""
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            role = self._require(conn, business_id, user, "sell")
+            invoice_id = self._issue(conn, business_id, user, role, {"pay_full_method": "cash", **data,
+                                                                                "client_txn_id": "preview"}, "preview",
+                                     "preview")
+            row = conn.execute("SELECT totals FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
+            totals = json.loads(row["totals"])
+            return {"grand_total_paise": int(totals["grand_total_paise"]), "tax_paise": int(totals.get("tax_paise") or 0)}
+        finally:
+            conn.execute("ROLLBACK")
+            conn.close()
+
+    def bill_speed(self, business_id: str, user: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
+        with self._connect() as conn:
+            self._require(conn, business_id, user, "view")
+            return self._bill_speed(conn, business_id, days=days, local_date=local_date)
+
+    def _bill_speed(self, conn: sqlite3.Connection, business_id: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
+        """Seconds a person spent per bill, by way: {ways: {way: {bills, avg_s, median_s}}, all: {...}}."""
+        if local_date:
+            rows = conn.execute("SELECT way, took_ms FROM pos_bill_timing WHERE business_id = ? AND local_date = ?",
+                                (business_id, local_date)).fetchall()
+        else:
+            since = (self.clock().astimezone(IST).date() - timedelta(days=max(1, min(int(days), 90)) - 1)).isoformat()
+            rows = conn.execute("SELECT way, took_ms FROM pos_bill_timing WHERE business_id = ? AND local_date >= ?",
+                                (business_id, since)).fetchall()
+
+        def sums(values: List[int]) -> Dict[str, Any]:
+            if not values:
+                return {"bills": 0, "avg_s": None, "median_s": None}
+            ordered = sorted(values)
+            mid = len(ordered) // 2
+            median = ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+            return {"bills": len(values), "avg_s": round(sum(values) / len(values) / 1000, 1),
+                    "median_s": round(median / 1000, 1)}
+
+        by_way: Dict[str, List[int]] = {}
+        for r in rows:
+            by_way.setdefault(r["way"], []).append(int(r["took_ms"]))
+        person = [ms for way, values in by_way.items() if way != "camera" for ms in values]
+        return {"ways": {way: sums(values) for way, values in by_way.items()}, "by_person": sums(person),
+                "camera": sums(by_way.get("camera", []))}
 
     def _issue(self, conn: sqlite3.Connection, business_id: str, user: str, role: str, data: Dict[str, Any],
                txn: str, digest: str) -> str:
@@ -2050,6 +2122,7 @@ class PosStore:
             "payments": by_method,
             "note": "UPI / card / bank amounts are what the cashier confirmed; match them with your bank statement.",
             "closed": dict(closed) if closed else None,
+            "bill_speed": self._bill_speed(conn, business_id, local_date=local_date),
         }
 
     def close_day(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
