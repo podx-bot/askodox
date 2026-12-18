@@ -80,7 +80,7 @@ String askodoxSkillStatusText(String status, {required bool te}) => switch (stat
 String askodoxSkillKindText(String kind, {required bool te}) => switch (kind) {
       'code' => te ? 'కొత్త tool · server లో' : 'New tool · on the server',
       'kit' => te ? 'బిజినెస్ kit' : 'Business kit',
-      _ => 'Skill',
+      _ => te ? 'ఆటో పని' : 'Auto job',
     };
 
 /// The server's reason when a skill could not be made: the honest sentence, without the internal page marker.

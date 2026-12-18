@@ -202,7 +202,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
             s.isDraft
                 ? (s.isKit
                     ? (te ? 'కొత్త kit రెడీ · మీ అవును కోసం' : 'New kit ready · waiting for your yes')
-                    : (te ? 'కొత్త skill తయారు చేశాను' : 'I made a new skill'))
+                    : (te ? 'కొత్త ఆటో పని సిద్ధం చేశాను' : 'I made a new auto job'))
                 : askodoxSkillStatusText(s.status, te: te),
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText),
           ),
