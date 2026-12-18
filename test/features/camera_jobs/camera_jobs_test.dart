@@ -24,6 +24,13 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
+  Future<AskodoxJson> cameraJobsNight(String id, String answer) async {
+    calls.add('night $answer');
+    view = {...view, 'night_on': answer == 'yes'};
+    return view;
+  }
+
+  @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
     calls.add('$what $item');
     view = {...view, 'items': <Object>[]};
@@ -132,5 +139,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.calls, ['going 7']);
     expect(find.text('Nothing to do right now.'), findsOneWidget);
+  });
+
+  testWidgets('a passed-on item is red with a plain line; the day summary can be stopped and started', (tester) async {
+    final boss = _boss(on: true);
+    boss['items'] = [
+      {...(boss['items'] as List).first as Map<String, Object?>, 'level': 'red', 'passed': true, 'src': 'dvr',
+       'camera_clears': true},
+    ];
+    boss['waits'] = {'bill': 10, 'goods_in': 15, 'stock': 30};
+    boss['has_staff'] = true;
+    boss['totals'] = {'made': 3, 'camera': 1, 'hand': 1, 'time': 0, 'open': 1, 'passed': 1, 'avg_fix_min': 6};
+    final repo = await _pump(tester, _Repo(boss));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('askodoxJobsLevel-7-red')), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
+    expect(find.textContaining('Still like this at the last camera check'), findsOneWidget);
+    expect(find.textContaining('Billing counter 10 min'), findsOneWidget);
+    expect(find.textContaining('Phone camera work does not go on'), findsOneWidget);
+    expect(find.textContaining('about 6 minutes to finish'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxJobsNightStop')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxJobsNightYes')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxJobsNightYes')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['night stop', 'night yes']);
   });
 }
