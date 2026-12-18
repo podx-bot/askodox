@@ -97,6 +97,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   String _padText = '';
   bool _seeing = false;
   final _search = TextEditingController();
+  final _tiles = ScrollController();
   String _q = '';
   String? _said;
   bool _busy = false;
@@ -185,6 +186,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   void dispose() {
     AskodoxEyeBarWords.releaseQuick(_pattern, _fromBar);
     _search.dispose();
+    _tiles.dispose();
     for (final r in _calcRows) {
       r.dispose();
     }
@@ -653,7 +655,11 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   /// When this bill was started (first tap, key or word), for the seconds-per-bill count (owner 2026-12-18).
   DateTime? _billStart;
 
-  void _started() => _billStart ??= DateTime.now();
+  void _started() {
+    // The next customer's first tap: the last bill's card (already saved) goes by itself (owner 2026-12-18).
+    if (_billStart == null) _desk.clearDone();
+    _billStart ??= DateTime.now();
+  }
 
   /// The way and the milliseconds sent with a new bill (not with a change of a saved one).
   Map<String, Object> _billTiming() {
@@ -1253,6 +1259,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
   void _newBill() {
     _billStart = null;
+    // The tiles start from the top again: the usual-bill chips are never half hidden under the card.
+    if (_tiles.hasClients) _tiles.jumpTo(0);
     setState(() {
       _byVoice = false;
       _live = null;
@@ -1729,7 +1737,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 '${m['name']} ${m['name_te'] ?? ''}'.toLowerCase().contains(q) || '${m['item_no'] ?? ''}' == q)
             .toList();
     final scale = (MediaQuery.textScalerOf(context).scale(14) / 14).clamp(1.0, 1.6);
-    return CustomScrollView(slivers: [
+    return CustomScrollView(controller: _tiles, slivers: [
       SliverToBoxAdapter(child: _usual(te)),
       if (_items.length > 12)
         SliverToBoxAdapter(

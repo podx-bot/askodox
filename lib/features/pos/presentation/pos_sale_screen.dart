@@ -299,6 +299,8 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   void _started(String way) {
     if (_cart.isNotEmpty && _billStart == null) return; // a held bill opened again
+    // The next customer's first tap: the last bill's card (already saved) goes by itself (owner 2026-12-18).
+    if (_billStart == null) ref.read(askodoxFastBillDeskProvider(widget.businessId)).clearDone();
     _billStart ??= DateTime.now();
     _billWay ??= way;
   }
