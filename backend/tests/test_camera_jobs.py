@@ -270,3 +270,185 @@ def test_tile_tool_and_data_notice(shop):
                                         (biz,)).fetchone()[0])
     assert tools == ["payalerts", "camerajobs"]
     assert any(r["id"] == "camera_jobs" for r in data_notices.RETENTION)
+
+
+# ---------------------------------------------------------------------------------- slice 2b (camera alerts)
+def _counter_open(jobs, biz, db, store, clock, push):
+    _cams(db, store, biz)
+    _yes(jobs, biz)
+    t = clock["now"]
+    jobs.from_reading(biz, 2, _read(db, biz, 2, t, people=3, staffed=0), push)
+    clock["now"] = t + timedelta(minutes=15)
+    made = jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    assert len(made) == 1 and [u for u, _ in push.notes] == [CASHIER]
+    return t
+
+
+def test_dvr_item_goes_on_only_after_a_newer_reading_still_sees_it(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    t = _counter_open(jobs, biz, db, store, clock, push)
+    clock["now"] = t + timedelta(minutes=35)
+    assert jobs.tick(push)["passed"] == 0  # no newer reading: maybe already fixed, nobody is nagged
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    assert jobs.tick(push)["passed"] == 1
+    assert push.notes[-1][0] == MANAGER and "సహాయం" in push.notes[-1][1]["body"]
+    assert "ఎవరూ వెళ్ళలేదు" not in push.notes[-1][1]["body"]  # no blame
+    item = jobs.view(biz, OWNER)["items"][0]
+    assert item["level"] == "red" and item["passed"] is True and item["to_en"] == "to the manager"
+    assert jobs.tick(push)["passed"] == 0  # same reading again: nothing
+    clock["now"] = t + timedelta(minutes=52)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=4, staffed=0), push)
+    assert jobs.tick(push)["passed"] == 1 and push.notes[-1][0] == OWNER
+    clock["now"] = t + timedelta(minutes=70)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=4, staffed=0), push)
+    assert jobs.tick(push)["passed"] == 0  # the owner is the last one; never resent
+    keys = [kw["event_key"] for _, kw in push.notes]
+    assert len(keys) == len(set(keys)) == 3
+    # the camera sees someone at the counter: green
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"] + timedelta(minutes=1), people=2, staffed=1), push)
+    assert jobs.view(biz, OWNER)["items"][0]["level"] == "green"
+
+
+def test_on_my_way_stops_passing_on_and_reads_orange(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    t = _counter_open(jobs, biz, db, store, clock, push)
+    item = jobs.view(biz, CASHIER)["items"][0]
+    jobs.mark(biz, CASHIER, item["id"], "going")
+    clock["now"] = t + timedelta(minutes=35)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    assert jobs.tick(push)["passed"] == 0 and len(push.notes) == 1
+    assert jobs.view(biz, OWNER)["items"][0]["level"] == "orange"
+
+
+def test_no_manager_goes_straight_to_the_owner_and_a_manager_holding_the_job_is_not_told_twice(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    _cams(db, store, biz)
+    view = jobs.view(biz, OWNER)
+    plan = {p["id"]: (["bill"] if p["role"] == "manager" else []) for p in view["people"]}
+    jobs.assign(biz, OWNER, "yes", plan)
+    t = clock["now"]
+    jobs.from_reading(biz, 2, _read(db, biz, 2, t, people=3, staffed=0), push)
+    clock["now"] = t + timedelta(minutes=15)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    assert [u for u, _ in push.notes] == [MANAGER]
+    clock["now"] = t + timedelta(minutes=35)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    jobs.tick(push)
+    assert [u for u, _ in push.notes] == [MANAGER, OWNER]
+
+
+def test_phone_items_are_never_passed_on_or_red(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    _yes(jobs, biz)
+    assert jobs.signal(biz, "counter_wait", push) is True
+    t = clock["now"]
+    for minutes in (12, 16, 19):
+        clock["now"] = t + timedelta(minutes=minutes)
+        jobs.signal(biz, "counter_wait", push)  # the same hint again only joins the open item
+        jobs.tick(push)
+    assert [u for u, _ in push.notes] == [CASHIER]
+    assert jobs.view(biz, OWNER)["items"][0]["level"] == "orange"
+    view = jobs.view(biz, OWNER)
+    assert view["has_staff"] is True and view["waits"] == {"bill": 10, "goods_in": 15, "stock": 30}
+
+
+def test_stop_closes_open_work_and_the_tick_sends_nothing(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    t = _counter_open(jobs, biz, db, store, clock, push)
+    jobs.assign(biz, OWNER, "stop", {})
+    clock["now"] = t + timedelta(minutes=35)
+    jobs.from_reading(biz, 2, _read(db, biz, 2, clock["now"], people=3, staffed=0), push)
+    assert jobs.tick(push)["passed"] == 0 and len(push.notes) == 1
+    assert jobs.view(biz, OWNER)["items"][0]["status"] == "closed"
+
+
+def test_a_first_push_stopped_by_the_cap_is_sent_later(shop, monkeypatch):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    _yes(jobs, biz)
+    monkeypatch.setattr(cj, "SHOP_HOUR_CAP", 0)
+    jobs.signal(biz, "counter_wait", push)
+    assert push.notes == []
+    monkeypatch.setattr(cj, "SHOP_HOUR_CAP", 30)
+    assert jobs.tick(push)["resent"] == 1 and [u for u, _ in push.notes] == [CASHIER]
+    assert jobs.tick(push)["resent"] == 0
+
+
+def test_night_summary_once_after_closing_and_stop(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    t = _counter_open(jobs, biz, db, store, clock, push)
+    item = jobs.view(biz, CASHIER)["items"][0]
+    clock["now"] = t + timedelta(minutes=20)
+    jobs.mark(biz, CASHIER, item["id"], "done")
+    clock["now"] = datetime(2026, 12, 18, 22, 10, tzinfo=cj.IST)
+    assert jobs.tick(push)["night"] == 0  # 22:00 + 30 min not yet
+    clock["now"] = datetime(2026, 12, 18, 22, 40, tzinfo=cj.IST)
+    assert jobs.tick(push)["night"] == 2  # owner + manager
+    body = push.notes[-1][1]["body"]
+    assert "కెమెరా పనులు 1" in body and "సుమారు 5 నిమిషాలు" in body
+    assert jobs.tick(push)["night"] == 0
+    assert "CASHIER" not in body and CASHIER not in body  # counts only
+    # stop: no summary the next night
+    jobs.night_switch(biz, OWNER, "stop")
+    assert jobs.view(biz, OWNER)["night_on"] is False
+    clock["now"] = datetime(2026, 12, 19, 11, 0, tzinfo=cj.IST)
+    jobs.signal(biz, "counter_wait", push)
+    clock["now"] = datetime(2026, 12, 19, 22, 40, tzinfo=cj.IST)
+    assert jobs.tick(push)["night"] == 0
+    with pytest.raises(JobsError):
+        jobs.night_switch(biz, CASHIER, "yes")
+
+
+def test_night_summary_after_midnight_closing_and_no_late_summary(shop):
+    jobs, biz, store, db, clock = shop
+    push = FakePush()
+    _yes(jobs, biz)
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS pos_closing_time (business_id TEXT PRIMARY KEY, hhmm TEXT NOT NULL,"
+                     " set_by TEXT NOT NULL, sent_day TEXT NOT NULL DEFAULT '')")
+        conn.execute("INSERT INTO pos_closing_time (business_id, hhmm, set_by) VALUES (?, '01:00', ?)", (biz, OWNER))
+    clock["now"] = datetime(2026, 12, 18, 23, 0, tzinfo=cj.IST)
+    jobs.signal(biz, "counter_wait", push)
+    clock["now"] = datetime(2026, 12, 19, 1, 35, tzinfo=cj.IST)
+    assert jobs.tick(push)["night"] == 2
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT sent_day FROM camera_job_nights").fetchone()[0] == "2026-12-18"
+    # server down at closing: nothing at 4 AM
+    clock["now"] = datetime(2026, 12, 20, 4, 0, tzinfo=cj.IST)
+    jobs.signal(biz, "arrival", push)
+    assert jobs.tick(push)["night"] == 0
+
+
+def test_new_columns_are_added_to_an_old_table_without_a_burst(tmp_path, monkeypatch):
+    db = str(tmp_path / "old.db")
+    store = PosStore(db)
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE camera_job_items (id INTEGER PRIMARY KEY AUTOINCREMENT, business_id TEXT NOT NULL,"
+                     " job TEXT NOT NULL, kind TEXT NOT NULL, place TEXT NOT NULL, src TEXT NOT NULL, status TEXT NOT NULL,"
+                     " opened_at TEXT NOT NULL, sent_at TEXT, done_at TEXT, done_how TEXT, cams_json TEXT NOT NULL"
+                     " DEFAULT '[]', to_kind TEXT NOT NULL DEFAULT '', day TEXT NOT NULL)")
+        conn.execute("CREATE TABLE camera_job_routing (business_id TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0,"
+                     " by_role TEXT NOT NULL DEFAULT '', at TEXT NOT NULL DEFAULT '')")
+        conn.execute("INSERT INTO camera_job_items (business_id, job, kind, place, src, status, opened_at, sent_at, day)"
+                     " VALUES ('b', 'stock', 'rack_empty', 'Rice', 'dvr', 'open', 'x', 'x', 'd')")
+    CameraJobs(db, store)
+    with sqlite3.connect(db) as conn:
+        row = conn.execute("SELECT step, stepped_at, seen_at FROM camera_job_items").fetchone()
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_job_routing)")}
+    assert row[0] == 0 and row[1] and row[2] is None and "night_off" in cols
+    CameraJobs(db, store)  # second start: nothing changes, no error
+
+
+def test_levels_and_night_words():
+    assert cj.item_level({"status": "done"}) == "green"
+    assert cj.item_level({"status": "closed"}) == "grey"
+    assert cj.item_level({"status": "open", "step": 1}) == "red"
+    assert cj.item_level({"status": "going", "step": 2}) == "orange"
+    assert cj.item_level({"status": "open", "step": None}) == "orange"
+    assert cj.night_words([]) is None

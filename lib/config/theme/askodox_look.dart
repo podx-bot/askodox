@@ -40,6 +40,8 @@ abstract final class AskodoxLook {
   static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : const Color(0xFFFFFFFF);
   static const accentText = Color(0xFF0F5E63);
   static const good = Color(0xFF167A4B);
+  /// Something that cannot wait (camera alerts passed on); text on light cards.
+  static const bad = Color(0xFFB42318);
 
   /// What used to be white: a card's face, and the letters / icons on a filled button.
   static const sheet = cardA;

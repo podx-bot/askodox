@@ -1394,6 +1394,10 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "trial.cam_price_low_inr": (0, 1000000, 0),
     "trial.cam_price_high_inr": (0, 1000000, 0),
     "trial.free_reads_day": (0, 5000, 300),  # DVR readings a shop a day on ASKODOX during a trial
+    # Camera alerts (docs/designs/camera-alerts): minutes before a DVR item nobody took goes on to the next person.
+    "jobs.pass_min_bill": (1, 240, 10),
+    "jobs.pass_min_goods_in": (1, 240, 15),
+    "jobs.pass_min_stock": (1, 480, 30),
     # Assisted service requests (recharge / bills by shops): timers + trust numbers (assisted_services.SETTINGS).
     "svc.accept_seconds": (30, 900, 120),
     "svc.complete_minutes": (2, 120, 10),

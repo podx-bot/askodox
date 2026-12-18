@@ -1294,6 +1294,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cameraJobs(String id) => _send('GET', '${_b(id)}/camera-jobs');
   Future<AskodoxJson> cameraJobsAssign(String id, String answer, Map<String, List<String>> members) =>
       _send('POST', '${_b(id)}/camera-jobs/assign', body: {'answer': answer, 'members': members});
+  Future<AskodoxJson> cameraJobsNight(String id, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/night', body: {'answer': answer});
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) =>
       _send('POST', '${_b(id)}/camera-jobs/$item/${what == 'going' ? 'going' : 'done'}');
   /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
