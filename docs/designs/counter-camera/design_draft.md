@@ -86,6 +86,26 @@ Voice fix sentence on కాదు, learning lookalikes after 2 answers, rush ba
 trust / auto-bill, CCTV-only shops with many counters at once (works per camera already, but not tested), and the
 10x number itself (needs a week of P0 numbers + the pilot).
 
+## Next phases after P1 (owner 2026-12-18, PLAN ONLY, not built; needs its own design + review before building)
+From the owner's supermarket-checkout reel (tracked numbered boxes, a counting line, barcodes, teach from one marked
+photo) and his words "one reading when bought wholesale, one when sold" + "inventory, stock analysis, purchasing,
+selling". Canvas board 10 shows it in Telugu.
+- P5 moving goods: every item gets a track number on the camera phone (blobs on the 48x32 grid followed frame to
+  frame); it joins the bill only after it crosses a counting line and is seen for ~12 looks, so nothing is counted
+  twice. For belts / busy counters where goods come one by one (the P1 single still snap stays for "put down, still").
+  Done = 0 double counts in 100 pilot bills.
+- P6 barcode + teach from one photo: packed goods' barcodes read from the same snap with the pure-Dart zxing reader
+  the POS already uses (no new plugin, so a Shorebird patch is enough) and matched to `pos_products.barcode` /
+  pack barcodes. Loose / own items: the owner says yes to ONE reference photo per item (kept, product crop only, no
+  people), sent with the AI read as examples. Done = 90%+ right names in a kirana pilot.
+- P7 both ends: the existing unloading-spot camera (trips / bags) + the supplier bill photo -> a purchase bill draft
+  (`pos_purchases.record_purchase`) behind "స్టాక్‌లో వేయనా?"; counter yes-bills already take stock out. Camera count vs
+  bill count gaps are told as a caution, never blame. Done = one week in / out matches a hand count.
+- P8 stock loop: stock left always; fast / slow movers, days until it runs out, the gap (in - sold - on hand);
+  reorder "ఈ వారం N ఆర్డర్ ఇవ్వనా?" (quantity from sales speed) -> a draft PO (`create_po`, builds on the low_stock
+  automation), sent to the supplier only on the owner's yes; slow movers -> an offer suggestion. Done = two weeks of
+  reorder suggestions the owner accepts or corrects.
+
 ## Measuring 10x (the plan, unchanged from the canvas)
 Baseline = P0 `took_ms` of tap / pad / voice / photo bills; camera = `shown_ms` of yes answers. Same shop, same kind of
 day, at least 100 bills each side. Speed = baseline mean / camera mean; claimed only when >= 10. Errors counted: కాదు
