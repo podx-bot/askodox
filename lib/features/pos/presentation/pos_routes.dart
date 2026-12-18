@@ -71,6 +71,7 @@ import '../../morning_brief/morning_brief_screen.dart';
 import '../../table_watch/table_watch_screen.dart';
 import '../../table_watch/table_report_screen.dart';
 import '../../camera_eyes/camera_eyes_screen.dart';
+import '../../camera_trial/camera_trial_screen.dart';
 import '../../camera_work/camera_work_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../shop_plans/shop_plans_screen.dart';
@@ -242,6 +243,7 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera-trial', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-trial', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-work', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-work', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-ai', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-ai', query: state.uri.query)),
   GoRoute(path: '/my-shop/print', builder: (context, state) => AskodoxShopToolScreen(tool: 'print', query: state.uri.query)),
@@ -440,6 +442,10 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/pos/:id/camera-eyes',
       builder: (context, state) => AskodoxCameraEyesScreen(
           businessId: state.pathParameters['id']!, card: state.uri.queryParameters['card'] ?? '')),
+  // Owner 2026-12-18: the camera trial (2-3 day look with the shop's yes, report, estimate, setup plan).
+  GoRoute(
+      path: '/pos/:id/camera-trial',
+      builder: (context, state) => AskodoxCameraTrialScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-12-16: the person's own phone records the unloading while the trips are counted; saved on that phone.
   GoRoute(
       path: '/pos/:id/unload-live',

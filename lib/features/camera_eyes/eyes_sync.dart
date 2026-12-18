@@ -32,6 +32,12 @@ class AskodoxEyesBookStore {
     if (b != null) await askodoxEyesWrite(askodoxEyesBookPrefs, businessId, b.toJson());
   }
 
+  /// The shop said no to the camera trial: this phone's copy of the book goes (the saved one is removed by the caller).
+  static void drop(String businessId) {
+    _books.remove(businessId);
+    _syncing.remove(businessId);
+  }
+
   /// Tests only.
   @visibleForTesting
   static void forget() {

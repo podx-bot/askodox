@@ -554,7 +554,7 @@ class CameraEyes:
                              " business_id = ? ORDER BY id LIMIT ?)", (business_id, extra))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
         hint = hint if hint in HINTS else None
-        if (news or hint) and push is not None:
+        if (news or hint) and push is not None and not self._trial_quiet(business_id):
             # A hint picks fixed words and its own once-a-day / once-an-hour key; the box itself stays sealed.
             if hint:
                 te, en = HINTS[hint]
@@ -667,6 +667,8 @@ class CameraEyes:
         now = _now()
         day = night_day(now)
         name = re.sub(r"\s+", " ", str(cam_name or "")).strip()[:40]
+        if self._trial_quiet(business_id):  # camera trial (owner 2026-12-18): no alerts from a trial's phone
+            return {"sent": 0, "reason": "trial"}
         with self._connect() as conn:
             if kind == "motion" and conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND"
                                                  " night_day = ?", (business_id, day)).fetchone():
@@ -685,6 +687,16 @@ class CameraEyes:
         sent = self._send_alarm(business_id, push, alert_id, kind_text(kind, name, now), device["push_token"])
         return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
 
+    def _trial_quiet(self, business_id: str) -> bool:
+        """Camera trial (docs/designs/camera-trial 14.2): a camera phone registered after the shop's yes to a watching
+        trial sends no tray lines or alarms; a phone the shop had before keeps its alarms."""
+        from app.services.camera_trial import CameraTrial
+
+        try:
+            return CameraTrial(self.db_path, self.store).quiet(business_id)
+        except Exception:
+            return False
+
     def watch(self, push: Any = None) -> Dict[str, Any]:
         """Periodic: an ARMED camera phone that went quiet inside its guard hours -> ONE alarm a night; purge."""
         now = _now()
@@ -697,6 +709,8 @@ class CameraEyes:
             seen = row["last_seen"]
             day = night_day(now)
             if not seen or seen >= _iso(now - timedelta(minutes=DOWN_AFTER_MIN)) or row["down_sent_night"] == day:
+                continue
+            if self._trial_quiet(row["business_id"]):
                 continue
             with self._connect() as conn:
                 if conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND night_day = ?",
