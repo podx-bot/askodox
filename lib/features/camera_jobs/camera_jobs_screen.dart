@@ -573,10 +573,12 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                   : 'When $queue or more people are seen in line twice, I tell the billing people to open another counter.')),
           IconButton(
               key: const Key('askodoxChecksQueueLess'),
+              tooltip: _te ? 'ఒక్కరు తక్కువ' : 'One less',
               onPressed: _busy || queue <= 2 ? null : () => _checks({'queue_people': queue - 1}),
               icon: const Icon(Icons.remove_circle_outline)),
           IconButton(
               key: const Key('askodoxChecksQueueMore'),
+              tooltip: _te ? 'ఒక్కరు ఎక్కువ' : 'One more',
               onPressed: _busy || queue >= 20 ? null : () => _checks({'queue_people': queue + 1}),
               icon: const Icon(Icons.add_circle_outline)),
         ])
