@@ -88,6 +88,16 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
 
     credits = ai_credits(container)
     ref = f"cam:{uuid.uuid4().hex}"
+    try:  # camera trial (owner 2026-12-18): readings during a watching trial are on ASKODOX, capped a day
+        from app.services import camera_trial
+
+        if camera_trial.service(container).free_read(business_id):
+            return _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
+                        "motion" if body.trigger == "motion" else "timer")
+    except HTTPException:
+        raise
+    except Exception:
+        pass
     try:  # one AI Credits image use per picture (free while charging is OFF), given back when nothing was read
         credits.reserve(user, "photo_read", ref, business_id=business_id)
     except CreditsError as error:

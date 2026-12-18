@@ -231,6 +231,8 @@ class AskodoxEyesRunner {
   final _dayWatch = AskodoxEyesDayWatch();
   String _statsDay = '', _reportSent = '';
   int _doorIn = 0, _salesN = 0, _salesG = 0, _trips = 0;
+  /// Camera trial (owner 2026-12-18): the day's numbers per hour (0-23, phone time) for the report's graph.
+  final _hDoor = List<int>.filled(24, 0), _hVisits = List<int>.filled(24, 0), _hPeak = List<int>.filled(24, 0);
   DateTime? _lastSales, _lastNudge;
   Duration _offset = Duration.zero;
   int _helperTurn = 0, _unread = 0;
@@ -377,6 +379,9 @@ class AskodoxEyesRunner {
     if (day == _statsDay) return;
     _statsDay = day;
     _doorIn = _salesN = _salesG = 0;
+    for (final h in [_hDoor, _hVisits, _hPeak]) {
+      h.fillRange(0, 24, 0);
+    }
     for (final sp in _spots) {
       sp.day
         ..visits = 0
@@ -456,7 +461,10 @@ class AskodoxEyesRunner {
         row['in'] = (row['in'] as int) + ins;
         row['out'] = (row['out'] as int) + outs;
         _countsChanged = true;
-        if (c.cam.place == 'door') _doorIn += ins;
+        if (c.cam.place == 'door') {
+          _doorIn += ins;
+          _hDoor[now.hour] += ins;
+        }
         if (c.cam.place == 'unload' && ins > 0) {
           _trips += ins;
           for (final sp in c.spots) {
@@ -491,6 +499,10 @@ class AskodoxEyesRunner {
       final v = change.ended;
       if (v != null) {
         sp.day.add(v);
+        if (sp.spot.place != 'table' && sp.spot.place != 'drawer') {
+          _hVisits[now.hour]++;
+          if (v.peak > _hPeak[now.hour]) _hPeak[now.hour] = v.peak;
+        }
         final row = today.putIfAbsent(sp.key, () => {'place': sp.spot.place, 'busy_s': 0, 'visits': 0});
         row['visits'] = ((row['visits'] as int?) ?? 0) + 1;
         row['busy_s'] = ((row['busy_s'] as int?) ?? 0) + v.seconds;
@@ -701,6 +713,7 @@ class AskodoxEyesRunner {
           if (sp.spot.place == 'drawer') sp.day.visits
       ].fold<int>(0, (a, b) => a + b),
       'door_in': _doorIn,
+      'hours': {'door_in': List<int>.of(_hDoor), 'visits': List<int>.of(_hVisits), 'peak': List<int>.of(_hPeak)},
       'sales_n': _salesN,
       'sales_g': _salesG,
     }, news: true, hint: 'day_report');

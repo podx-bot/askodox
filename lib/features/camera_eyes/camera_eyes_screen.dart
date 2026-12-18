@@ -971,6 +971,20 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     } else if (_side == 'helper') {
       body.add(AskodoxEyesHelperPhone(onStop: () => setState(() => _side = '')));
     } else {
+      // Owner 2026-12-18: the trial page (ask, watch 2-3 days, report, estimate) is one tap from the owner side.
+      body.add(Card(
+        key: const ValueKey('askodoxEyesTrial'),
+        margin: const EdgeInsets.only(bottom: 12),
+        child: ListTile(
+          leading: const Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
+          title: Text(te ? 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం' : 'Camera trial: see first, decide later'),
+          subtitle: Text(te
+              ? 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.'
+              : 'With your permission we watch 2-3 days and give a report with graphs and a cost estimate. Say no and it is all deleted.'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/pos/${widget.businessId}/camera-trial'),
+        ),
+      ));
       body.addAll(_ownerSide(te));
     }
     if (_note.isNotEmpty) body.add(Text(_note, key: const ValueKey('askodoxEyesScreenNote')));
