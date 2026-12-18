@@ -1061,7 +1061,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   alignment: Alignment.center,
                   decoration: const BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
                   child: Text('$step',
-                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                      style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 11, fontWeight: FontWeight.w900)),
                 ),
               ),
             if (_editing) _hideBadge(shop, layout, p.id),
