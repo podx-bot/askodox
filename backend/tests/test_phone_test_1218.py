@@ -60,3 +60,11 @@ def test_the_smart_trick_card_line_is_in_the_readers_language():
         smart_tricks.EVIDENCE_RULE
     # A language without its own line gets none, never the English one.
     assert intelligence_gate.build("மின் கட்டணம் குறைப்பது எப்படி", "ta", info_card="smart_tricks")["evidence_rule"] == ""
+
+
+def test_both_answer_prompts_ask_for_concrete_words():
+    import inspect
+    from app.services import universal_ai_assistant_service as svc
+
+    assert "never 'a few rupees'" in svc.CONCRETE_LANGUAGE_RULES
+    assert inspect.getsource(svc).count("+ CONCRETE_LANGUAGE_RULES") == 2
