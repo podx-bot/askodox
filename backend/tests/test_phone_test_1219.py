@@ -38,3 +38,17 @@ def test_the_illustrator_is_told_how_to_draw_them():
 
 def test_kept_stories_of_the_old_drawing_are_drawn_again():
     assert explainer.question_key("గడియారంలో టైమ్ ఎలా చూడాలో నేర్పించు", "te") != ""
+
+
+def test_a_sign_the_indian_font_lacks_is_said_in_words():
+    from app.services import diagram_file
+    assert diagram_file.glyph_safe("10 Ω రెసిస్టర్") == "10 ఓమ్ రెసిస్టర్"
+    assert diagram_file.glyph_safe("10 Ω") == "10 Ω"  # the plain font has it
+
+
+def test_picture_titles_follow_the_reply_language():
+    from app.services import universal_ai_assistant_service as uas
+    import inspect
+    src = inspect.getsource(uas)
+    assert "The TITLE and the " in src and "line are written in the SAME language and letters" in src
+    assert "(title and sentence in the reply's own language and letters)" in src

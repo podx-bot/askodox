@@ -213,6 +213,7 @@ GUIDE_ANSWER_RULES = (
     "or type in each field that matters, using the user's own situation from the conversation. When the steps are done "
     "with HANDS on real things (an experiment, a craft, cooking, fitting or repairing something, an exercise): write them "
     "as 3-6 picture lines '@@ <one emoji> | <title, max 4 words> | <one sentence: what the hands do and what is seen>' "
+    "(title and sentence in the reply's own language and letters) "
     "instead of numbered steps (the app draws each one), the last line = the result they will see; first one plain line "
     "with the things needed.\n"
     "3. Watch out -- ONLY real risks of THIS task (common mistakes, things that must match, what NOT to click), at most "
@@ -512,7 +513,9 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "something, a maths or science idea taught in steps such as tan / cos on a right triangle) -- and whenever in "
     "doubt between the two -- draw a PICTURE STORY instead of the '>>' line: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
     "<one short sentence, max 18 words>', in order, e.g. '@@ 🏭 | Factory & packing | Rice, spices and medicines "
-    "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. "
+    "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. The TITLE and the "
+    "sentence of every '@@' line are written in the SAME language and letters as the rest of the reply (a Telugu "
+    "reply = Telugu titles; the example above is English only because these instructions are). "
 )
 
 # Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).

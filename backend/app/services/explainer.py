@@ -882,6 +882,7 @@ def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: st
         diagram["show"] = [s[:1] if len({g["icon"] for g in s}) > 1 else s for s in diagram["show"]]
     urls = []
     for i, slide in enumerate(slides):
+        slide = {**slide, "title": diagram_file.glyph_safe(slide["title"])}
         try:
             times = None if fractions_said(slide["caption"]) else product_said(slide["caption"])
             if times:
