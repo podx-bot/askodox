@@ -13,9 +13,11 @@ import 'conversation_language.dart';
 ///   the existing order request, which the seller must Accept/Decline.
 /// * [openLink] -- an online (normal or affiliate) destination.
 /// * [watchVideo] -- a video / social result.
-enum ChatResultAction { connect, sendRequest, openLink, watchVideo }
+/// * [ondcCart] -- an ONDC network shop's item (owner 2026-12-19): the ONDC order sheet (shop's real price, one yes).
+enum ChatResultAction { connect, sendRequest, openLink, watchVideo, ondcCart }
 
 ChatResultAction chatResultActionFor(UniversalMatch match) {
+  if (match.openStrategy == 'ondc_cart' && match.ondc != null) return ChatResultAction.ondcCart;
   final source = match.source.toLowerCase();
   if (source == 'video') return ChatResultAction.watchVideo;
   // Online pages and nearby shops not registered on ASKODOX are links: there
@@ -104,7 +106,8 @@ class AskodoxChatResults {
   List<UniversalMatch> get local => [
         for (final m in matches)
           if (chatResultActionFor(m) == ChatResultAction.connect ||
-              chatResultActionFor(m) == ChatResultAction.sendRequest)
+              chatResultActionFor(m) == ChatResultAction.sendRequest ||
+              chatResultActionFor(m) == ChatResultAction.ondcCart)
             m,
       ];
 
@@ -204,6 +207,8 @@ enum AskodoxResultSegment {
   askodoxMatches,
   registered,
   individual,
+  // ONDC network shops (owner 2026-12-19): right after our own sellers.
+  ondc,
   used,
   surplus,
   deals,
@@ -240,12 +245,15 @@ AskodoxResultSegment askodoxSegmentOf(UniversalMatch match) {
       return AskodoxResultSegment.jobs;
     case 'partner':
       return AskodoxResultSegment.partner;
+    case 'ondc':
+      return AskodoxResultSegment.ondc;
   }
   return switch (chatResultActionFor(match)) {
     ChatResultAction.watchVideo => AskodoxResultSegment.video,
     ChatResultAction.openLink => AskodoxResultSegment.online,
     ChatResultAction.connect => AskodoxResultSegment.askodoxMatches,
     ChatResultAction.sendRequest => AskodoxResultSegment.registered,
+    ChatResultAction.ondcCart => AskodoxResultSegment.ondc,
   };
 }
 
@@ -260,6 +268,7 @@ String askodoxSegmentLabel(String segment) => switch (segment) {
       'wider_local' => 'Wider local area',
       'jobs' => 'Job opening (from a job site)',
       'partner' => 'Partner store (affiliate link)',
+      'ondc' => 'Shop on the government ONDC network',
       'sponsored' => 'Sponsored (paid placement)',
       _ => segment,
     };
@@ -291,6 +300,7 @@ String askodoxSegmentTitle(
       AskodoxResultSegment.askodoxMatches => 'ASKODOX మ్యాచ్‌లు',
       AskodoxResultSegment.registered => 'ASKODOX విక్రేతలు',
       AskodoxResultSegment.individual => 'వ్యక్తిగత విక్రేతలు',
+      AskodoxResultSegment.ondc => 'దగ్గర్లో షాప్‌లు (ప్రభుత్వ ONDC నెట్‌వర్క్)',
       AskodoxResultSegment.used => 'వాడిన / సెకండ్ హ్యాండ్',
       AskodoxResultSegment.surplus => 'సర్ప్లస్ / క్లియరెన్స్ / ఓపెన్-బాక్స్',
       AskodoxResultSegment.deals => 'డీల్స్ & ఆఫర్లు',
@@ -309,6 +319,7 @@ String askodoxSegmentTitle(
     AskodoxResultSegment.askodoxMatches => 'ASKODOX matches',
     AskodoxResultSegment.registered => 'ASKODOX sellers',
     AskodoxResultSegment.individual => 'Individual sellers',
+    AskodoxResultSegment.ondc => 'Nearby shops (government ONDC network)',
     AskodoxResultSegment.used => 'Used / second-hand',
     AskodoxResultSegment.surplus => 'Surplus / clearance / open-box',
     AskodoxResultSegment.deals => 'Deals & offers',
@@ -853,7 +864,8 @@ AskodoxCompareKind _compareKindBySegment(UniversalMatch match) => switch (askodo
       AskodoxResultSegment.registered ||
       AskodoxResultSegment.individual ||
       AskodoxResultSegment.nearbyExternal ||
-      AskodoxResultSegment.widerLocal =>
+      AskodoxResultSegment.widerLocal ||
+      AskodoxResultSegment.ondc =>
         AskodoxCompareKind.local,
       AskodoxResultSegment.jobs => AskodoxCompareKind.jobs,
       AskodoxResultSegment.deals => AskodoxCompareKind.deals,
