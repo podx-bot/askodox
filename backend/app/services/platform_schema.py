@@ -855,8 +855,8 @@ _register(Resource(
     ),
 ))
 
-_RESULT_SECTIONS = ("local", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
-                    "sponsored")
+_RESULT_SECTIONS = ("local", "ondc", "deals", "online", "affiliate", "partner", "content", "videos", "shorts",
+                    "jobs", "sponsored")
 
 _register(Resource(
     name="result_orchestration", label="Result order", group="Catalog", prefix="ro",
@@ -1413,6 +1413,9 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # Store compare (owner 2026-12-10): stores searched for one product ask, web-search calls for one ask.
     "compare.max_stores": (1, 10, 6),
     "compare.max_calls": (1, 8, 5),
+    # ONDC buyer app (owner 2026-12-19): how long the chat waits for ONDC shops, rows shown, our finder fee %.
+    "ondc.wait_ms": (500, 6000, 2500),
+    "ondc.max_rows": (3, 30, 12),
     # Automations (owner 2026-11-25 / 26): every number here, never in the app.
     "automation.habit_times": (2, 12, 3),  # same shop, same weekday, this many times = a habit
     "automation.winback_days": (3, 120, 15),  # a regular with no bill for this many days

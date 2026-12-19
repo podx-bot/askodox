@@ -9,6 +9,7 @@ import '../../notifications/application/askodox_notifications.dart' show askodox
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
@@ -4525,6 +4526,14 @@ class _AskodoxPrimaryHomeScreenState
     String reply;
     if (target == null) {
       reply = _te ? 'పంపడానికి ASKODOX ఎంపిక ఏదీ లేదు.' : 'There is no ASKODOX option to send a request to.';
+    } else if (chatResultActionFor(target) == ChatResultAction.ondcCart) {
+      // ONDC shop (owner 2026-12-19): a typed "yes / order it" opens the same order sheet as the card's Cart button;
+      // the order itself waits for the yes inside it (the shop's real price first).
+      _focusedMatch = target;
+      unawaited(askodoxOpenOndcSheet(context, target, te: _te));
+      reply = _te
+          ? '"${target.title}" కి షాప్ అసలు ధర అడుగుతున్నాను. చూసి అవును అనండి.'
+          : 'Asking the shop for the real price of "${target.title}". Check it and say yes.';
     } else if (_requestSentMatchKeys.contains(_matchKey(results.dealId, target))) {
       final orderId = _orderByMatchKey[_matchKey(results.dealId, target)];
       reply = _te
@@ -8862,6 +8871,7 @@ class _ChatResultsView extends StatelessWidget {
         AskodoxResultSegment.registered =>
           Icons.verified_rounded,
         AskodoxResultSegment.individual => Icons.person_rounded,
+        AskodoxResultSegment.ondc => Icons.storefront_rounded,
         AskodoxResultSegment.used => Icons.recycling_rounded,
         AskodoxResultSegment.surplus => Icons.inventory_2_rounded,
         AskodoxResultSegment.deals => Icons.local_offer_rounded,
@@ -9723,6 +9733,15 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                         style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
                       ),
               ),
+            // ONDC network shop (owner 2026-12-19): the shop's real price + one yes in the ONDC order sheet.
+            if (action == ChatResultAction.ondcCart)
+              FilledButton.icon(
+                key: ValueKey('askodoxOndcCart-${match.id}'),
+                onPressed: () => askodoxOpenOndcSheet(context, match, te: te),
+                style: _compact,
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
+                label: Text(te ? 'కార్ట్' : 'Cart'),
+              ),
             if (match.destinationUrl?.trim().isNotEmpty == true)
               OutlinedButton.icon(
                 key: ValueKey('askodoxOpen-${match.id}'),
@@ -9980,6 +9999,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         'external' => _te ? 'దగ్గరలోని షాప్' : 'Nearby shop',
         'nearby' => _te ? 'దగ్గరలో' : 'Nearby',
         'demo_discovery' => _te ? 'డెమో' : 'Demo',
+        'ondc' => 'ONDC',
         _ => _te ? 'లోకల్' : 'Local',
       };
 

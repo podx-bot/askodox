@@ -209,6 +209,7 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.nearby_external": "Nearby/wider external shops (Google Places)",
     "results.online": "Online product results (web discovery)",
     "results.affiliate": "Affiliate partner results",
+    "results.ondc": "ONDC network shops in chat results (only while ASKODOX_ONDC_MODE is on)",
     "results.sponsored": "Sponsored campaign results (labelled, after organic results)",
     "results.used": "Used / second-hand results",
     "results.surplus": "Surplus / clearance / open-box results",
