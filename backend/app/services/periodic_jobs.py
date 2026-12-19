@@ -284,6 +284,20 @@ def _db_backup(container: Any) -> Any:
     return auto_backup.run(container.settings.database_path)
 
 
+def _tts_cache_trim(container: Any) -> Any:
+    """Owner 2026-12-19: the ElevenLabs voice cache on the volume gets a ceiling (oldest-heard lines go first)."""
+    import os
+
+    from app.services import elevenlabs_tts
+
+    folder = os.path.join(os.path.dirname(os.path.abspath(container.settings.database_path)), "tts_cache")
+    result = elevenlabs_tts.trim_disk_cache(folder)
+    if result["removed"]:
+        print(f"ASKODOX VOICE CACHE trimmed removed={result['removed']} freed={result['freed']} "
+              f"left_bytes={result['bytes']} limit={result['limit']}", flush=True)
+    return result
+
+
 def _field_seal(container: Any) -> Any:
     """Seal personal columns written before encryption existed (a few hundred rows a run)."""
     from app.services import field_crypt
@@ -464,6 +478,13 @@ def _print_purge(container: Any) -> Any:
     return pos_print.tick(container)
 
 
+def _media_store(container: Any) -> Any:
+    """Owner 2026-12-19: videos move from the server disk to the bucket (disk copy removed only once it opens there)."""
+    from app.services import media_store
+
+    return media_store.run_soon(container.settings.database_path)
+
+
 def _usage_flush(container: Any) -> Any:
     """Usage report (owner 2026-12-16): the counts of the last minute go to the database."""
     from app.services.usage_report import usage_report
@@ -494,6 +515,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
+            ("tts_cache_trim", 3600.0, _tts_cache_trim), ("media_store", 300.0, _media_store),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests),

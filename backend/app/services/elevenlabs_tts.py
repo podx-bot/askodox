@@ -51,6 +51,11 @@ MAX_CHARS = 2500
 MAX_AUDIO_BYTES = 3 * 1024 * 1024
 CACHE_SIZE = 256
 DISK_MAX_CHARS = 160
+# Owner 2026-12-19 (yes to "a limit on the voice cache"): the MP3s kept on the volume had no ceiling. Above this many MB the
+# least recently heard ones are removed (down to 80 %), so the disk never fills; a removed line is simply made again.
+DISK_CACHE_MB_DEFAULT = 250
+DISK_TOUCH_SECONDS = 86400  # a hit marks the file "heard now" at most once a day (no disk write on every play)
+PART_MAX_AGE_SECONDS = 3600  # a half-written file this old was left by a crash
 
 # (female, male) voice ids per ISO 639-1 language.
 VOICES: Dict[str, tuple[str, str]] = {
@@ -210,9 +215,15 @@ class ElevenLabsTTS:
         try:
             with open(path, "rb") as handle:
                 data = handle.read()
-            return data or None
         except OSError:
             return None
+        if data:
+            try:  # least-recently-heard order for trim_disk_cache
+                if time.time() - os.stat(path).st_mtime > DISK_TOUCH_SECONDS:
+                    os.utime(path, None)
+            except OSError:
+                pass
+        return data or None
 
     def _disk_put(self, cache_key: str, audio: bytes) -> None:
         path = self._disk_path(cache_key)
@@ -331,3 +342,61 @@ class ElevenLabsTTS:
                 "content": audio, "mime_type": "audio/mpeg", "model": model or self.model, "voice_id": voice_id,
                 "language_code": language, "tts_path": "elevenlabs", "cache_hit": cache_hit,
                 "elapsed_ms": elapsed_ms}
+
+
+def disk_cache_limit_bytes() -> int:
+    """ASKODOX_TTS_CACHE_MB (default 250, at least 20)."""
+    try:
+        mb = int((os.environ.get("ASKODOX_TTS_CACHE_MB", "") or "").strip() or DISK_CACHE_MB_DEFAULT)
+    except ValueError:
+        mb = DISK_CACHE_MB_DEFAULT
+    return max(20, mb) * 1024 * 1024
+
+
+def trim_disk_cache(cache_dir: Optional[str], max_bytes: Optional[int] = None, *, keep_ratio: float = 0.8,
+                    now: Optional[float] = None) -> Dict[str, Any]:
+    """Keeps the voice cache on the volume under ``max_bytes``: when it is over, the least recently heard MP3s are
+    removed until it is at ``keep_ratio`` of the limit. Half-written files older than an hour are removed too.
+    Only ``<cache_dir>/<xx>/<digest>.mp3`` shapes are touched; anything else in the folder is left alone."""
+    limit = int(max_bytes if max_bytes is not None else disk_cache_limit_bytes())
+    out: Dict[str, Any] = {"files": 0, "bytes": 0, "removed": 0, "freed": 0, "limit": limit}
+    if not cache_dir or not os.path.isdir(cache_dir):
+        return out
+    clock = time.time() if now is None else now
+    files = []
+    for sub in os.scandir(cache_dir):
+        if not sub.is_dir(follow_symlinks=False) or len(sub.name) != 2:
+            continue
+        for entry in os.scandir(sub.path):
+            if not entry.is_file(follow_symlinks=False):
+                continue
+            try:
+                info = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if entry.name.endswith(".part"):
+                if clock - info.st_mtime > PART_MAX_AGE_SECONDS:
+                    try:
+                        os.remove(entry.path)
+                    except OSError:
+                        pass
+                continue
+            if entry.name.endswith(".mp3"):
+                files.append((info.st_mtime, info.st_size, entry.path))
+    total = sum(size for _, size, _ in files)
+    out.update(files=len(files), bytes=total)
+    if total <= limit:
+        return out
+    target = int(limit * keep_ratio)
+    for _, size, path in sorted(files):
+        if total <= target:
+            break
+        try:
+            os.remove(path)
+        except OSError:
+            continue
+        total -= size
+        out["removed"] += 1
+        out["freed"] += size
+    out.update(files=len(files) - out["removed"], bytes=total)
+    return out

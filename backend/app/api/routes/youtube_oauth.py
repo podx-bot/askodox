@@ -152,8 +152,10 @@ def studio_to_youtube(purchase_id: int, body: UploadBody, request: Request) -> d
     refresh = store.refresh_token()
     if not refresh:
         raise HTTPException(status_code=409, detail="YouTube connect కాలేదు -- ముందు Connect చేయండి")
+    from app.services import media_store
+
     path = os.path.join(native_video._folder(request), str(row["edited_file"]))
-    if not os.path.exists(path):
+    if not media_store.ensure_local(request.app.state.container.settings.database_path, path):
         raise HTTPException(status_code=404, detail="వీడియో ఫైల్ లేదు -- మళ్లీ ఎడిట్ చేయండి")
     caption = sv.captions(row)["youtube"]
     try:

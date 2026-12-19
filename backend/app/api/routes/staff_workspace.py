@@ -31,7 +31,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.affiliate_catalog import _audit, _brief, catalog
@@ -1043,7 +1043,7 @@ def list_reels(request: Request, item_id: int | None = None) -> dict:
 
 
 @router.get("/admin/cc/workspace/reels/{video_id}/file")
-def reel_file(video_id: str, request: Request) -> FileResponse:
+def reel_file(video_id: str, request: Request) -> Response:
     """The reel's mp4 for staff preview (before approval too)."""
     principal = _workspace(request)
     if not _types(principal):
@@ -1054,10 +1054,13 @@ def reel_file(video_id: str, request: Request) -> FileResponse:
         raise HTTPException(status_code=404, detail="Reel not found")
     folder = os.path.join(os.path.dirname(os.path.abspath(request.app.state.container.settings.database_path)),
                           "video_uploads")
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
+    from app.services import media_store
+
+    answer = media_store.response(request.app.state.container.settings.database_path, os.path.join(folder, name),
+                                  media_type="video/mp4", headers={"Cache-Control": "no-store"})
+    if answer is None:
         raise HTTPException(status_code=404, detail="The reel file is not ready yet")
-    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+    return answer
 
 
 class ReelReviewBody(BaseModel):
