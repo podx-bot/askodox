@@ -22,3 +22,11 @@ def test_new_number_redoes_the_whole_answer_and_pages_named_in_reply_language():
     text = brain.CONCRETE_LANGUAGE_RULES
     assert "give the WHOLE answer again at once" in text and "never ask which part" in text
     assert "బాకీ గుర్తులు" in text
+
+
+def test_english_two_word_chips_leave_a_telugu_reply():
+    from app.services import reply_suggestions as rs
+
+    reply = "ఇరవై ఐదు వేల లోపు TV లు ఇవి."
+    chips = ["Compare top 2", "Cheapest option", "Nearby shops", "Show more", "దగ్గర షాపులు", "Samsung Galaxy"]
+    assert rs.one_script(chips, reply) == ["దగ్గర షాపులు", "Samsung Galaxy"]
