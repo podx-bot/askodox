@@ -1,0 +1,47 @@
+name: Camera demo test (every role's camera with demo footage)
+
+# Owner 2026-12-19: "put demo cameras like real videos: the cashier camera, the sales camera, the CEO's camera, down
+# to the boy -- how each should work and how it works". Stage footage = free real photos / videos from Wikimedia
+# Commons (credits kept). Results go to a public release camera-demo-<stage>-<run> (demo pictures only).
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/camera-demo*"]
+    paths:
+      - "tool/camera_demo/**"
+      - ".github/workflows/camera-demo.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: camera-demo-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  footage:
+    if: ${{ hashFiles('tool/camera_demo/STAGE_FOOTAGE') != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pillow
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Free real photos / videos from Wikimedia Commons
+        run: python tool/camera_demo/fetch_commons.py --out out/footage --per 8
+      - name: Contact sheets
+        run: python tool/camera_demo/sheets.py out/footage out/sheets
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          zip -qr footage.zip footage
+          tag="camera-demo-footage-${{ github.run_id }}"
+          gh release create "$tag" --prerelease --title "Camera demo footage ${{ github.run_id }}" \
+            --notes "Free Wikimedia Commons files for the camera demo test; credits.json lists author + licence." \
+            --target "${{ github.sha }}" footage.zip footage/credits.json sheets/*.jpg
+          echo "::notice title=footage::https://github.com/${{ github.repository }}/releases/tag/$tag"
