@@ -162,6 +162,9 @@ class GoogleMapsService:
                 name = str(component.get("long_name") or "").strip()
                 if not name:
                     continue
+                if "postal_code" in types:  # ONDC search needs the pincode (design docs/designs/ondc-buyer 8.9)
+                    parts.setdefault("pincode", name)
+                    continue
                 if "area" not in parts and any(t in types for t in self._AREA_TYPES):
                     parts["area"] = name
                 elif "city" not in parts and "locality" in types:

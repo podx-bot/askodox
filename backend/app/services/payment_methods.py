@@ -96,7 +96,11 @@ class PaymentMethods:
 
     # --------------------------------------------------------------- owner
     def list(self, user_id: str) -> List[Dict[str, Any]]:
-        with closing(self._connect()) as conn:
+        # read only: a pooled connection (load test 2026-12-19: a fresh connection read the whole schema each time,
+        # on every order the shop accepted)
+        from app.services.pos_store import _pool_for
+
+        with closing(_pool_for(self.db_path).get()) as conn:
             rows = conn.execute("SELECT * FROM user_payment_methods WHERE user_id = ? AND active = 1"
                                 " ORDER BY is_default DESC, created_at", (user_id,)).fetchall()
         return [self._out(r, full=True) for r in rows]

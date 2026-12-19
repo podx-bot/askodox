@@ -876,7 +876,7 @@ def discover_results(payload: UniversalDealCreateRequest, request: Request) -> d
     trace_key = f"browse:{_uuid.uuid4().hex[:16]}"
     gate = "" if viewer else "guest browsing (no sign-in needed to view results)"
     _trace_request(container, trace_key, payload, viewer, auth_gate=gate)
-    discovered = _discover(container, demand, trace_key=trace_key)
+    discovered = _discover(container, demand, trace_key=trace_key, ondc_user=_ondc_viewer(container, request, viewer))
     _trace_results(container, trace_key, discovered)
     matches = discovered["matches"]
     advisor = _advisor_for(container, demand, payload)
@@ -1084,7 +1084,8 @@ def get_matches(deal_id: int, request: Request) -> dict:
     matches.extend(_demo_discovery_matches(container, demand, existing_ids))
 
     primary_count = len(matches)
-    discovered = _discover(container, demand, matches, trace_key=f"deal:{deal_id}")
+    discovered = _discover(container, demand, matches, trace_key=f"deal:{deal_id}",
+                           ondc_user=_ondc_viewer(container, request, authenticated_user))
     matches = discovered["matches"]
     local_match_count = discovered["local_match_count"]
     source_status = discovered["source_status"]
@@ -1170,7 +1171,26 @@ def _result_contract(container, demand: dict, discovered: dict, advisor: dict | 
 _ONLINE_CHANNEL_SOURCES = {"online", "video", "content", "sponsored"}
 
 
-def _discover(container, demand: dict, matches: list[dict] | None = None, *, trace_key: str = "") -> dict:
+def _ondc_viewer(container, request: Request, viewer: str) -> str:
+    """The signed-in viewer when ONDC rows may be shown (design docs/designs/ondc-buyer 8.7): the mode lets this person
+    in AND the app can open the ONDC sheet (header ``X-Askodox-Ondc: 1``; older apps would treat the row as a
+    connect card). '' = no ONDC search at all."""
+    if not viewer or request.headers.get("x-askodox-ondc") != "1":
+        return ""
+    try:
+        from app.services.ondc.config import config
+
+        if not config().on:
+            return ""
+        from app.services.ondc.service import allowed
+
+        return viewer if allowed(container, viewer) else ""
+    except Exception:
+        return ""
+
+
+def _discover(container, demand: dict, matches: list[dict] | None = None, *, trace_key: str = "",
+              ondc_user: str = "") -> dict:
     """The ONE universal discovery pipeline (any category): affiliate +
     ASKODOX registered + nearby/wider local + used/surplus/deals + online +
     videos, filtered by admin switches, de-duplicated across sources.
@@ -1196,6 +1216,12 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
     from app.services.universal_multi_source_result_service import NEED_SERVICE, need_kind
 
     service_need = need_kind(demand) == NEED_SERVICE
+    # ONDC network shops (owner 2026-12-19, design docs/designs/ondc-buyer 8.8): started NOW in a thread, joined after
+    # our own sellers so the chat never waits for ONDC on top of the other sources. ``ondc_user`` is set by the
+    # callers only for a signed-in viewer the mode lets in, on an app that can open the ONDC sheet.
+    from app.services.ondc import discover as _ondc
+
+    ondc_runner, ondc_not_run = _ondc.start(container, demand, flags, user_id=ondc_user, service_need=service_need)
     if (affiliate_config is not None and flags.get("results.affiliate", True)
             and str(demand.get("side") or "").upper() != "OFFER" and not service_need):
         category = str(demand.get("domain") or "").strip().lower()
@@ -1282,6 +1308,12 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         seen.add(str(item.get("id")))
         if url_key:
             seen_urls.add(url_key)
+        matches.append(item)
+    ondc_rows, ondc_status, ondc_info = _ondc.finish(ondc_runner, ondc_not_run)
+    for item in ondc_rows:
+        if str(item.get("id")) in seen:
+            continue
+        seen.add(str(item.get("id")))
         matches.append(item)
     # Approved marketplaces (Amazon.in / Flipkart / Meesho) and the staff
     # Affiliate Product Manager come after local + registered + normal
@@ -1506,13 +1538,15 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
 
         if flags.get("offers.merchant", True):
             annotate_merchant_offers(container, matches)
-        record_search(container, demand, matches, trace_key=trace_key)
+        record_search(container, demand, [m for m in matches if not m.get("test")], trace_key=trace_key)
     except Exception as error:  # the platform layer never breaks discovery
         errors.append(f"platform:{type(error).__name__}")
     local_match_count = sum(
         1 for item in matches if item.get("match_source") in {"interest", "demo_discovery", "registered"}
     )
     source_status = _flagged_source_status(discovery.source_status(), flags)
+    if ondc_status != "off":  # ONDC unconfigured / not for this viewer = no key at all (old traces unchanged)
+        source_status["ondc"] = ondc_status
     counts = {
         "registered": sum(1 for m in matches if m.get("match_source") == "registered"),
         "interest": sum(1 for m in matches if m.get("match_source") == "interest"),
@@ -1526,6 +1560,7 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         "videos": sum(1 for m in matches if m.get("match_source") == "video"),
         "marketplace": sum(1 for m in matches if m.get("marketplace")),
         "catalog": sum(1 for m in matches if m.get("origin") == "affiliate_catalog"),
+        "ondc": sum(1 for m in matches if m.get("origin") == "ondc"),
     }
     if not online_on:
         fallback_decision = "online switched off by admin"
@@ -1546,6 +1581,7 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         "rejected": price_rejected[:30],
         "fallback_decision": fallback_decision,
         "marketplaces": marketplace_info,
+        "ondc": ondc_info,
         "sources": source_info,
         "errors": errors,
         "latency_ms": round((_time.perf_counter() - started) * 1000),

@@ -87,6 +87,7 @@ class UniversalMatch {
     this.deepLink,
     this.webFallbackUrl,
     this.openStrategy,
+    this.ondc,
     this.disclosure,
     this.affiliate = false,
     this.ratingAverage,
@@ -182,6 +183,10 @@ class UniversalMatch {
   final String? deepLink;
   final String? webFallbackUrl;
   final String? openStrategy;
+
+  /// An ONDC network shop's item (owner 2026-12-19, backend services/ondc): only ids + what the order sheet shows;
+  /// the server keeps the price and the seller's address itself.
+  final Map<String, Object?>? ondc;
   final String? disclosure;
   final bool affiliate;
 
@@ -314,6 +319,7 @@ class UniversalMatch {
           deepLink: json['deep_link']?.toString(),
           webFallbackUrl: json['web_fallback_url']?.toString(),
           openStrategy: json['open_strategy']?.toString(),
+          ondc: json['ondc'] is Map ? Map<String, Object?>.from(json['ondc']! as Map) : null,
           disclosure: json['disclosure']?.toString(),
           affiliate: json['affiliate'] == true,
           ratingAverage: (json['rating_average'] as num?)?.toDouble(),
@@ -392,6 +398,7 @@ class UniversalMatch {
         'deep_link': deepLink,
         'web_fallback_url': webFallbackUrl,
         'open_strategy': openStrategy,
+        if (ondc != null) 'ondc': ondc,
         'disclosure': disclosure,
         'affiliate': affiliate,
         'rating_average': ratingAverage,
@@ -576,6 +583,8 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
         timeout: const Duration(seconds: 30),
         retryCount: 1,
         authToken: authToken,
+        // This app opens the ONDC order sheet (owner 2026-12-19); older apps never get ONDC rows.
+        headers: const {'X-Askodox-Ondc': '1'},
       );
 
   ApiRequestOptions get _acceptOptions => ApiRequestOptions(authToken: authToken);

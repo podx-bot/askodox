@@ -86,3 +86,68 @@ def test_store_still_works_through_many_open_close_rounds(tmp_path):
         store.add_product(biz, OWNER, {"name": f"Item {n}", "unit": "pcs", "price_paise": 100 + n})
     with sqlite3.connect(str(tmp_path / "rounds.db")) as raw:
         assert raw.execute("SELECT COUNT(*) FROM pos_products WHERE business_id = ?", (biz,)).fetchone()[0] == 80
+
+
+def test_a_buyers_look_with_nothing_due_takes_no_write_lock(tmp_path):
+    """Load test 2026-12-19 (400 people): every tracking look queued behind the one writer though nothing was due."""
+    now = [T0]
+    store = PosStore(str(tmp_path / "pos.db"), clock=lambda: now[0])
+    desk = PosFrontDesk(store, PosRestaurant(store), notify=lambda *a, **k: None, pay_to=lambda *a: [])
+    biz, tea = _shop(store, None, "Shop A")
+    mine = desk.place(CUSTOMER, f"{QR_PREFIX}{biz}", {"items": [{"product_id": tea}], "client_txn_id": "txn-a-000002",
+                                                      "kind": "takeaway"})
+    locks = []
+    real_tx = store._tx
+    store._tx = lambda: (locks.append(1), real_tx())[1]
+    now[0] = T0 + timedelta(seconds=10)
+    desk.view_mine(CUSTOMER, mine["id"])
+    assert locks == []  # placed 10 s ago: nothing to move, no lock
+    now[0] = T0 + timedelta(seconds=75)
+    desk.view_mine(CUSTOMER, mine["id"])
+    assert locks and desk.order(biz, OWNER, mine["id"])["escalated"] is True  # due: locked and moved as before
+
+
+def test_ratings_tables_are_built_once_per_file(tmp_path):
+    from app.services.pos_ratings import PosRatings
+
+    store = PosStore(str(tmp_path / "pos.db"))
+    PosRatings(store)
+    locks = []
+    real_tx = store._tx
+    store._tx = lambda: (locks.append(1), real_tx())[1]
+    PosRatings(store)
+    assert locks == []
+    os.remove(store.db_path)
+    fresh = PosStore(store.db_path)
+    PosRatings(fresh)  # a new file at the same path is built again
+    with fresh._connect() as conn:
+        assert conn.execute("SELECT name FROM sqlite_master WHERE name = 'pos_ratings'").fetchone() is not None
+
+
+def test_shop_page_counts_wait_in_memory_and_are_never_lost(tmp_path):
+    from app.services import shop_links
+    from app.services.shop_links import ShopLinks
+
+    store = PosStore(str(tmp_path / "pos.db"))
+    links = ShopLinks(store)
+    biz = store.create_business(OWNER, {"name": "Shop C", "state_code": "37"})["id"]
+    for _ in range(3):
+        links.count(biz, "view")
+    with store._connect() as conn:
+        assert links._stats(conn, biz)["today"].get("view") == 3  # the owner sees them before they are written
+    assert shop_links.counts_flush() >= 1
+    with store._connect() as conn:
+        assert conn.execute("SELECT n FROM shop_link_counts WHERE business_id = ?", (biz,)).fetchone()[0] == 3
+        assert links._stats(conn, biz)["today"].get("view") == 3  # written once, counted once
+
+
+def test_a_feature_switch_is_read_at_most_every_few_seconds_and_changes_at_once(tmp_path):
+    from app.repositories.command_center_repository import FEATURE_FLAGS, CommandCenterRepository
+
+    repo = CommandCenterRepository(str(tmp_path / "cc.db"))
+    key = next(iter(FEATURE_FLAGS))
+    first = repo.is_enabled(key)
+    repo.set_flag(key, not first, "staff-1")
+    assert repo.is_enabled(key) is (not first)  # a change here is seen at once
+    repo.set_flag(key, first, "staff-1")
+    assert repo.is_enabled(key) is first

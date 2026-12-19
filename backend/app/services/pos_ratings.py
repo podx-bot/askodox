@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional
 
 from app.services import business_kit
 from app.services.shop_follows import PROFILE_PRIVATE, category_labels
-from app.services.pos_store import PosError, PosStore, phone_key
+from app.services.pos_store import PosError, PosStore, phone_key, schema_once
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS pos_ratings (business_id TEXT NOT NULL, user_id TEXT NOT NULL, ref TEXT NOT NULL,"
@@ -64,9 +64,7 @@ class PosRatings:
     def __init__(self, store: PosStore, clock=None) -> None:
         self.store = store
         self.clock = clock or _now
-        with self.store._tx() as conn:
-            for sql in SCHEMA:
-                conn.execute(sql)
+        schema_once(self.store, "pos_ratings", lambda conn: [conn.execute(sql) for sql in SCHEMA])
 
     # ------------------------------------------------------------------ who may rate
     def _name(self, conn: sqlite3.Connection, user: str) -> str:
