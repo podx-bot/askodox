@@ -45,3 +45,89 @@ jobs:
             --notes "Free Wikimedia Commons files for the camera demo test; credits.json lists author + licence." \
             --target "${{ github.sha }}" footage.zip footage/credits.json sheets/*.jpg
           echo "::notice title=footage::https://github.com/${{ github.repository }}/releases/tag/$tag"
+
+  roles:
+    if: ${{ !contains(github.event.head_commit.message, '[footage]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      FLUTTER_VERSION: 3.47.9
+      DEMO_SECRET: camera-demo-only-secret-not-a-real-key-0001
+      PODX_DATABASE_PATH: /tmp/camera_demo/askodox.db
+      CAMERA_DEMO_PUSHES: /tmp/camera_demo/pushes.jsonl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt scipy pillow
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Demo CCTV pictures -> one-picture-a-second camera videos
+        run: |
+          python tool/camera_demo/fetch_images.py out/src
+          python tool/camera_demo/frames.py out/src out/frames
+      - name: Start the TEST server (real Claude Haiku for the camera reads; never the live server)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          mkdir -p /tmp/camera_demo out/run
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" HOST=0.0.0.0 nohup python tool/camera_demo/serve.py > out/run/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+      - name: Demo shops, staff, counter camera on, camera jobs by role
+        run: python tool/camera_demo/run.py setup --secret "$DEMO_SECRET" --frames out/frames --out out/run
+      - name: The camera phone loop watches each role's demo video (real HTTP to the test server)
+        run: |
+          flutter pub get
+          CAMERA_DEMO_CONFIG=$PWD/out/run/config.json flutter test test/camera_demo/camera_demo_test.dart -r expanded
+      - name: The shop's other cameras + what each person's phone gets
+        run: python tool/camera_demo/run.py server --config out/run/config.json
+      - name: Build the app (debug, talks only to the test server 10.0.2.2:8765)
+        run: |
+          python3 tool/firebase_android_config.py write || true
+          flutter build apk --debug --target-platform android-x64 \
+            --dart-define=APP_ENV=staging --dart-define=BACKEND_PROVIDER=rest \
+            --dart-define=API_BASE_URL=http://10.0.2.2:8765 --dart-define=ASKODOX_API_BASE_URL=http://10.0.2.2:8765 \
+            --dart-define=ASKODOX_PHASE2=true
+          mkdir -p app && cp build/app/outputs/flutter-apk/app-debug.apk app/askodox-demo.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Each person's phone screen (pixel 6, Telugu)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            adb install -r -g app/askodox-demo.apk
+            python tool/camera_demo/screens.py --config out/run/config.json --server out/run/server.json --out out/run/screens
+      - name: Haiku reads used (cost check)
+        if: always()
+        run: |
+          grep -c "provider=anthropic model" out/run/server.log || true
+          grep -E "Traceback|Error" out/run/server.log | sort | uniq -c | sort -rn | head -30 || true
+      - name: Publish (public release, demo pictures only)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$CAMERA_DEMO_PUSHES" out/run/ 2>/dev/null || true
+          cd out && zip -qr run.zip run -x 'run/*.db*' && zip -qr frames.zip frames -i 'frames/scenes.json' 'frames/*.jpg' 'frames/*/0001.jpg' && cd ..
+          tag="camera-demo-${{ github.run_id }}"
+          gh release create "$tag" --prerelease --title "Camera demo test ${{ github.run_id }}" \
+            --notes "Every role's camera fed with demo CCTV pictures (made with ElevenLabs), on a TEST server. Demo data only." \
+            --target "${{ github.sha }}" out/run.zip out/frames.zip
+          echo "::notice title=report::https://github.com/${{ github.repository }}/releases/tag/$tag"
