@@ -338,6 +338,130 @@ def _pipe(d, w, h, it):
         d.rectangle([0, y, w, y + U * .5], fill=_dark(c))
 
 
+# Phone test 2026-12-19: the moon was drawn as a ringed planet, a clock's hands as an alarm clock and a stopwatch
+# beside it, and a circuit as loose wires -- each taught the thing wrong. These three draw the thing itself.
+
+def _moon(d, w, h, it):
+    """The moon as seen from Earth: ``lit`` 0 (new) .. .5 (half) .. 1 (full), ``side`` = the lit side."""
+    lit = min(max(_f(it.get("lit"), 1), 0), 1)
+    right = str(it.get("side") or "right").lower() != "left"
+    box = [2, 2, w - 3, h - 3]
+    cx, r = w / 2, (w - 5) / 2
+    bright, dark = (246, 240, 214), (78, 82, 96)
+    d.ellipse(box, fill=dark, outline=(120, 124, 136), width=int(w * .015) + 1)
+    if lit <= 0:
+        return
+    d.pieslice(box, -90 if right else 90, 90 if right else 270, fill=bright)
+    a = abs(1 - 2 * lit) * r
+    if a > 1:
+        d.ellipse([cx - a, 2, cx + a, h - 3], fill=bright if lit > .5 else dark)
+    for x, y, s in ((.36, .3, .1), (.6, .6, .13), (.44, .7, .07)):
+        if (x > .5) == right or lit > .5:
+            d.ellipse([w * x, h * y, w * (x + s), h * (y + s)], fill=(226, 218, 190) if lit > .2 else dark)
+
+
+def _clock(d, w, h, it):
+    """A wall clock showing ``time`` "H:MM": numbers 1-12, a mark for every minute, the short hour hand and the long
+    minute hand. ``hl`` hour | minute | marks = the part the scene talks about, drawn orange."""
+    m = re.match(r"^\s*(\d{1,2})[:.](\d{2})\s*$", str(it.get("time") or "3:00"))
+    hour, minute = (int(m.group(1)) % 12, min(int(m.group(2)), 59)) if m else (3, 0)
+    hl = str(it.get("hl") or "").lower()
+    cx, cy, r = w / 2, h / 2, w / 2 - 3
+    orange = (245, 134, 32)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(255, 255, 255), outline=(15, 118, 124), width=int(w * .04) + 2)
+    for i in range(60):
+        a = math.pi * i / 30
+        big = i % 5 == 0
+        r0 = r * (.84 if big else .89)
+        color = orange if hl == "marks" else INK
+        d.line([(cx + math.sin(a) * r0, cy - math.cos(a) * r0), (cx + math.sin(a) * r * .94, cy - math.cos(a) * r * .94)],
+               fill=color, width=int(w * (.014 if big else .006)) + 1)
+    font = diagram_file._font(max(10, int(w * .09)), "12")
+    for n in range(1, 13):
+        a = math.pi * n / 6
+        d.text((cx + math.sin(a) * r * .7, cy - math.cos(a) * r * .7), str(n), font=font, fill=INK, anchor="mm")
+    hand_h = math.pi * (hour + minute / 60) / 6
+    hand_m = math.pi * minute / 30
+    for angle, length, width, part in ((hand_m, .78, .028, "minute"), (hand_h, .48, .05, "hour")):
+        color = orange if hl == part else (43, 26, 11) if part == "hour" else (44, 120, 214)
+        d.line([(cx, cy), (cx + math.sin(angle) * r * length, cy - math.cos(angle) * r * length)], fill=color,
+               width=int(w * width) + 2)
+    d.ellipse([cx - w * .035, cy - w * .035, cx + w * .035, cy + w * .035], fill=INK)
+
+
+_WIRE = (214, 56, 50)
+_CIRCUIT_PARTS = ("battery", "resistor", "bulb", "switch", "meter", "motor")
+
+
+def _circuit_part(d, kind, x, y, s, it, t):
+    on = it.get("on", True) is not False
+    if kind == "battery":
+        d.rectangle([x - s * .5, y - s * .45, x + s * .5, y + s * .45], fill=(255, 252, 245))
+        d.line([(x - s * .5, y), (x - s * .12, y)], fill=_WIRE, width=t)  # the wire reaches each plate
+        d.line([(x + s * .12, y), (x + s * .5, y)], fill=_WIRE, width=t)
+        d.line([(x - s * .12, y - s * .4), (x - s * .12, y + s * .4)], fill=INK, width=t)
+        d.line([(x + s * .12, y - s * .22), (x + s * .12, y + s * .22)], fill=INK, width=t * 2)
+        f = diagram_file._font(max(10, int(s * .3)), "+")
+        d.text((x - s * .32, y - s * .3), "+", font=f, fill=(214, 56, 50), anchor="mm")
+        d.text((x + s * .34, y - s * .3), "-", font=f, fill=INK, anchor="mm")
+    elif kind == "resistor":
+        d.rectangle([x - s * .5, y - s * .3, x + s * .5, y + s * .3], fill=(255, 252, 245))
+        pts = [(x - s * .5 + s * i / 8, y + (0 if i in (0, 8) else (-s * .22 if i % 2 else s * .22))) for i in range(9)]
+        d.line(pts, fill=(146, 94, 52), width=t, joint="curve")
+    elif kind == "bulb":
+        if on:
+            for i in range(8):
+                a = math.pi * i / 4
+                d.line([(x + math.cos(a) * s * .42, y + math.sin(a) * s * .42), (x + math.cos(a) * s * .56, y + math.sin(a) * s * .56)],
+                       fill=(250, 180, 40), width=t)
+        d.ellipse([x - s * .32, y - s * .32, x + s * .32, y + s * .32], fill=(255, 226, 96) if on else (226, 232, 238),
+                  outline=INK, width=t)
+        d.line([(x - s * .22, y - s * .22), (x + s * .22, y + s * .22)], fill=INK, width=max(2, t // 2))
+        d.line([(x - s * .22, y + s * .22), (x + s * .22, y - s * .22)], fill=INK, width=max(2, t // 2))
+    elif kind == "switch":
+        d.rectangle([x - s * .5, y - s * .45, x + s * .5, y + s * .2], fill=(255, 252, 245))
+        d.line([(x - s * .5, y), (x - s * .35, y)], fill=_WIRE, width=t)
+        d.line([(x + s * .35, y), (x + s * .5, y)], fill=_WIRE, width=t)
+        d.ellipse([x - s * .42, y - s * .07, x - s * .28, y + s * .07], fill=INK)
+        d.ellipse([x + s * .28, y - s * .07, x + s * .42, y + s * .07], fill=INK)
+        end = (x + s * .35, y) if on else (x + s * .25, y - s * .38)
+        d.line([(x - s * .35, y), end], fill=INK, width=t)
+    else:  # meter / motor: a circle with its letter
+        d.ellipse([x - s * .34, y - s * .34, x + s * .34, y + s * .34], fill=(255, 255, 255), outline=INK, width=t)
+        f = diagram_file._font(max(10, int(s * .32)), "A")
+        d.text((x, y), "A" if kind == "meter" else "M", font=f, fill=INK, anchor="mm")
+
+
+def _circuit(d, w, h, it):
+    """A CLOSED series circuit: the wire goes round once through every part in ``parts`` (battery first), so the
+    current has a full path. ``names`` = a short name under each part; ``flow`` true = arrows of the current
+    (+ side round to - side). The loop is drawn whole by code: a part never floats off the wire."""
+    raw = list(it.get("parts") or ["battery", "bulb"])[:4]
+    names = list(it.get("names") or [])
+    pairs = [(str(p).lower(), str(names[i]) if i < len(names) else "") for i, p in enumerate(raw)
+             if str(p).lower() in _CIRCUIT_PARTS]
+    battery = next((pair for pair in pairs if pair[0] == "battery"), ("battery", ""))
+    others = [pair for pair in pairs if pair[0] != "battery"][:3] or [("bulb", "")]
+    left, right, top, bottom = w * .1, w * .9, h * .2, h * .78
+    t = int(w * .012) + 2
+    d.rectangle([left, top, right, bottom], outline=_WIRE, width=t)
+    s = min(w * .16, (bottom - top) * .55)
+    spots = [((left + right) / 2, bottom)] + [(left + (right - left) * (i + 1) / (len(others) + 1), top)
+                                              for i in range(len(others))]
+    for (kind, name), (x, y) in zip([battery] + others, spots):
+        _circuit_part(d, kind, x, y, s, it, t)
+        if name:  # each name in its own font: "10 Ω" next to a Telugu name must not lose its Ω
+            d.text((x, y + s * .62 if y == bottom else y - s * .62), name, font=diagram_file._font(max(10, int(s * .22)), name),
+                   fill=INK, anchor="mm")
+    if it.get("flow"):
+        for x, y, ang in (((left + spots[1][0]) / 2 if len(spots) > 1 else (left + right) / 2, top, 0), (right, (top + bottom) / 2, 90), (left, (top + bottom) / 2, 270)):
+            a = math.radians(ang)
+            tip = (x + math.cos(a) * s * .2, y + math.sin(a) * s * .2)
+            d.line([(x - math.cos(a) * s * .2, y - math.sin(a) * s * .2), tip], fill=(44, 120, 214), width=t)
+            for da in (2.6, -2.6):
+                d.line([tip, (tip[0] + math.cos(a + da) * s * .14, tip[1] + math.sin(a + da) * s * .14)], fill=(44, 120, 214), width=t)
+
+
 # kind -> (draws itself, height / width)
 THINGS: dict[str, tuple[Callable[..., None], float]] = {
     "sun": (_sun, 1), "cloud": (_cloud, .62), "drop": (_drop, 1.4), "ball": (_ball, 1), "earth": (_earth, 1), "planet": (_planet, .7),
@@ -346,6 +470,7 @@ THINGS: dict[str, tuple[Callable[..., None], float]] = {
     "block": (_block, 1), "ramp": (_ramp, .5), "battery": (_battery, .42), "bulb": (_bulb, 1.25), "magnet": (_magnet, .3),
     "spring": (_spring, .3), "coil": (_coil, .4), "wheel": (_wheel, 1), "gear": (_gear, 1), "rocket": (_rocket, 2.1), "atom": (_atom, 1),
     "cell": (_cell, .8), "hill": (_hill, .6), "pipe": (_pipe, .25),
+    "moon": (_moon, 1), "clock": (_clock, 1), "circuit": (_circuit, .62),
 }
 LINES = ("ray", "split", "arrow", "line", "wave", "wire", "rainbow", "rain", "steam", "orbit")
 
@@ -374,9 +499,12 @@ def clean_items(raw: Any) -> list[dict[str, Any]]:
             continue
         kind = str(it.get("k") or "").strip().lower()
         row: dict[str, Any] = {"k": kind, "label": " ".join(str(it.get("label") or "").split())[:34]}
-        for key in ("color", "on", "snow", "dash"):
+        for key in ("color", "on", "snow", "dash", "lit", "side", "time", "hl", "flow"):
             if it.get(key) is not None:
                 row[key] = it[key]
+        for key in ("parts", "names"):
+            if isinstance(it.get(key), list):
+                row[key] = [" ".join(str(v).split())[:20] for v in it[key][:4]]
         if kind in THINGS or kind == "pic":
             at = _point([it.get("x"), it.get("y")])
             if at is None:

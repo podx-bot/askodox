@@ -89,7 +89,15 @@ picture so that a person who cannot read understands what happens. Return ONLY o
 CANVAS: 100 wide, 75 high, (0,0) top-left. x, y = the MIDDLE of a thing, s = its width, h = height (optional), tilt =
 degrees clockwise. The top 10 is the title's: keep things below y 12. Later items are drawn in front.
 THINGS (k): %(things)s. fill 0-1 = how full (bowl, glass, flask, tube); on false = bulb not lit / rocket engine off;
-color = red orange yellow green blue indigo violet pink brown grey black white teal water. Anything else = {"k": "pic",
+color = red orange yellow green blue indigo violet pink brown grey black white teal water.
+THE MOON is "moon" (never "planet": planet = a ringed planet like Saturn): lit 0-1 = how much of it we see lit from
+Earth (0 new moon, 0.25 crescent, 0.5 half, 1 full), side "right" / "left" = its lit side; phases = several moons in a row.
+A CLOCK is ONE "clock" with time "H:MM" where its hands point (3:00, 7:30) and hl "hour" / "minute" / "marks" = the
+part the sentence talks about (short hand = hour, long hand = minute, the small marks = minutes); its hands are never
+separate pictures. AN ELECTRIC CIRCUIT is ONE "circuit" (x, y, s 60-80): parts = in order from "battery", "switch",
+"resistor", "bulb", "meter", "motor"; names = a short name / value for each part ("5 V", "10 Ω"); on false = switch
+open, bulb dark; flow true = arrows of the current. The wire is drawn as a full closed loop: never wires by hand.
+Anything else = {"k": "pic",
 "icon": "<one emoji>", "x", "y", "s"} (people, animals, plants, food, vehicles, tools, hands).
 LINES: ray (light, points = where it goes and BENDS), split (one light opening into seven colours), arrow (force, motion,
 flow), wave (sound, radio), wire (points), line, all with "from"/"to" or "points" [[x,y],...], "dash": true for hidden /
@@ -710,8 +718,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    # "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"7|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "8" = moon / clock / circuit drawn as themselves (2026-12-19). "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"8|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
