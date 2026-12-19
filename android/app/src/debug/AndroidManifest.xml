@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Debug only: plain http to the demo-world test server on the emulator's host (see the xml file). -->
+    <application android:networkSecurityConfig="@xml/network_security_config"/>
 </manifest>
