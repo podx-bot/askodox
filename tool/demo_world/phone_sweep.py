@@ -33,6 +33,8 @@ SHOP_PARAM = re.compile(r"^/(pos|desk|biz|me/business|me/payment-alerts|me/money
 SKIP = ("/admin", "/print/", "/staff-workspace")  # staff console pages need a Command Center login
 FLUTTER_ERR = re.compile(r"EXCEPTION CAUGHT BY|Unhandled Exception|overflowed by|FATAL EXCEPTION|ANR in " + PKG
                          + r"|Another exception was thrown")
+WHY = re.compile(r"FATAL|Fatal signal|AndroidRuntime|backtrace|SIGSEGV|SIGABRT|tombstone|E/flutter|Unhandled|died|Killing|"
+                 r"lowmemorykiller|lmkd|Process .* has died|ANR in|OutOfMemory|Abort message", re.I)
 NOISE = re.compile(r"SocketException|Connection refused|HandshakeException|Failed host lookup|ClientException")
 
 
@@ -92,6 +94,13 @@ class Phone:
             json.dump(out, f, ensure_ascii=False, indent=1)
         return out
 
+    def exit_info(self) -> List[str]:
+        """Android 11+: why the app's last process ended (crash, native crash, low memory, killed, exit itself)."""
+        out = adb("shell", "dumpsys", "activity", "exit-info", PKG, timeout=30)
+        keep = [ln.strip()[:240] for ln in out.splitlines()
+                if re.search(r"reason=|description=|status=|importance=|timestamp=|subreason=", ln)]
+        return ["EXIT " + x for x in keep[:12]]
+
     def alive(self) -> bool:
         return bool(adb("shell", "pidof", PKG).strip())
 
@@ -119,7 +128,9 @@ class Phone:
             self.dead_starts = 0
             return True
         log = adb("logcat", "-d", "-v", "brief", timeout=30).splitlines()
-        why = [ln[:240] for ln in log if re.search(r"FATAL|AndroidRuntime|E/flutter|Exception|Error|died|Kill", ln)][:30]
+        why = [ln[:240] for ln in log if WHY.search(ln) and (PKG in ln or "flutter" in ln or "libc" in ln or "DEBUG" in ln
+                                                           or "ActivityManager" in ln or "lowmemory" in ln.lower())][:40]
+        why += self.exit_info()
         self.dead_starts += 1
         self.results.append({"persona": self.persona, "pattern": "(app start)", "route": route or "/", "ok": False,
                              "problems": ["APP DID NOT START"] + why[:6], "trace": "\n".join(why), "shot": self.shot("no_start"),
@@ -191,7 +202,7 @@ class Phone:
                              **({"trace": trace} if problems and trace else {})})
         if not alive:
             # what Android said when the app closed (the cleared log of this page)
-            why = [ln[:240] for ln in log.splitlines() if re.search(r"FATAL|AndroidRuntime|died|Kill|lowmemory", ln)][:20]
+            why = [ln[:240] for ln in log.splitlines() if WHY.search(ln)][:30] + self.exit_info()
             if why:
                 self.results[-1]["trace"] = "\n".join(why)
             if not self.start():
