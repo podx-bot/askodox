@@ -83,7 +83,10 @@ def one_script(chips: list[str], reply: str) -> list[str]:
     def other(chip: str) -> bool:
         if _NATIVE.search(chip):
             return not native
-        return native and len(re.findall(r"[A-Za-z]{2,}", chip)) >= 3
+        words = re.findall(r"[A-Za-z]{2,}", chip)
+        # Phone test 2026-12-19 (Telugu TV answer): "Compare top 2", "Cheapest option", "Show more" stayed. Two
+        # English words with an everyday lowercase word are a sentence too; a name ("Samsung Galaxy") stays.
+        return native and (len(words) >= 3 or (len(words) == 2 and any(w.islower() for w in words)))
 
     same = [c for c in chips if not other(c)]
     return same if len(same) >= MIN_CHIPS else chips
