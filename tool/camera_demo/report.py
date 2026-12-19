@@ -96,7 +96,6 @@ def wrap(text: str, width: int) -> list:
 def card(lines: list, w: int, h: int, title: str) -> Image.Image:
     im = Image.new("RGB", (w, h), (18, 30, 38))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([12, 12, w - 12, h - 12], 28, outline=(90, 200, 190), width=3)
     say(d, (40, 36), title, 30, True, fill=(120, 230, 215))
     y = 96
     for ln in lines:
@@ -120,7 +119,7 @@ def panel(frame: Image.Image, right: Image.Image, title: str, result: str, level
     rh = 860
     right = right.copy()
     right.thumbnail((480, rh))
-    H = max(frame.height + 170, right.height + 170)
+    H = max(frame.height + 170, right.height + 170, 90 + frame.height + 54 + 38 * len(wrap(result, 60)) + 30, right.height + 180)
     W = fw + 520 + 60
     im = Image.new("RGB", (W, H), (245, 243, 236))
     d = ImageDraw.Draw(im)
