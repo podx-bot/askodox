@@ -77,6 +77,10 @@ class Phone:
         self.shot_n = 0
         self.no_key: Dict[str, int] = defaultdict(int)
         self.info: Dict[str, Any] = {}
+        self.dead_starts = 0
+        self.persona = ""
+        self.cur_persona: Dict[str, Any] = {}
+        self.cur_seller = False
         self.t0 = time.time()
 
     def save(self, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -102,13 +106,25 @@ class Phone:
         adb("shell", f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/askodox_prefs.xml > "
                      f"shared_prefs/FlutterSharedPreferences.xml'")
 
-    def start(self, route: Optional[str] = None) -> None:
+    def start(self, route: Optional[str] = None) -> bool:
+        """Cold start. If the app does not stay up, the reason (Android's crash lines) is kept as a result."""
         adb("shell", "am", "force-stop", PKG)
+        adb("logcat", "-c")
         args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
         if route:
             args += ["--es", "askodox_route", route]
         adb(*args, timeout=90)
         time.sleep(self.a.first_wait)
+        if self.alive():
+            self.dead_starts = 0
+            return True
+        log = adb("logcat", "-d", "-v", "brief", timeout=30).splitlines()
+        why = [ln[:240] for ln in log if re.search(r"FATAL|AndroidRuntime|E/flutter|Exception|Error|died|Kill", ln)][:30]
+        self.dead_starts += 1
+        self.results.append({"persona": self.persona, "pattern": "(app start)", "route": route or "/", "ok": False,
+                             "problems": ["APP DID NOT START"] + why[:6], "trace": "\n".join(why), "shot": self.shot("no_start"),
+                             "ms": 0})
+        return False
 
     def server_errors(self) -> List[str]:
         try:
@@ -174,10 +190,17 @@ class Phone:
                              "problems": problems, "shot": shot, "ms": int((time.time() - t0) * 1000),
                              **({"trace": trace} if problems and trace else {})})
         if not alive:
-            self.start()
+            # what Android said when the app closed (the cleared log of this page)
+            why = [ln[:240] for ln in log.splitlines() if re.search(r"FATAL|AndroidRuntime|died|Kill|lowmemory", ln)][:20]
+            if why:
+                self.results[-1]["trace"] = "\n".join(why)
+            if not self.start():
+                self.sign_in(self.cur_persona, self.cur_seller)  # the app may have signed itself out: sign in again
+                self.start()
 
     def monkey(self, persona: Dict[str, Any], events: int) -> None:
         """Random taps / swipes inside the app (like Firebase's Robo test): any crash or freeze is noted."""
+        self.persona, self.cur_persona, self.cur_seller = "monkey", persona, True
         self.sign_in(persona, True)
         self.start()
         adb("logcat", "-c")
@@ -199,10 +222,16 @@ class Phone:
                              "problems": problems[:12], "shot": self.shot("monkey_end"), "ms": 0})
 
     def sweep(self, persona_name: str, persona: Dict[str, Any], routes: List[tuple], seller: bool) -> None:
+        self.persona, self.cur_persona, self.cur_seller = persona_name, persona, seller
         self.sign_in(persona, seller)
         self.start()
         self.shot(f"{persona_name}_home")
         for n, (pattern, route) in enumerate(routes):
+            if self.dead_starts >= 3:
+                self.results.append({"persona": persona_name, "pattern": "(stopped)", "route": route, "ok": False,
+                                     "problems": [f"APP DOES NOT START ANY MORE: {len(routes) - n} pages not opened"],
+                                     "shot": "", "ms": 0})
+                break
             if n and n % 30 == 0:  # a fresh start now and then: the page stack stays small
                 self.start()
             self.visit(persona_name, pattern, route, sample=(n % 25 == 0))
