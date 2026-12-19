@@ -115,9 +115,21 @@ class Phone:
         adb("shell", f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/askodox_prefs.xml > "
                      f"shared_prefs/FlutterSharedPreferences.xml'")
 
+    def clear_dialogs(self) -> None:
+        """Google's "turn on location" box (asked by the app) can stay on top after the app is stopped and then
+        swallows the next start: close it with Back."""
+        for _ in range(3):
+            top = adb("shell", "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -2")
+            if "LocationSettingsChecker" in top or ("com.google.android.gms" in top and PKG not in top):
+                adb("shell", "input", "keyevent", "KEYCODE_BACK")
+                time.sleep(1)
+            else:
+                return
+
     def start(self, route: Optional[str] = None) -> bool:
         """Cold start. If the app does not stay up, the reason (Android's crash lines) is kept as a result."""
         adb("shell", "am", "force-stop", PKG)
+        self.clear_dialogs()
         adb("logcat", "-c")
         args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
         if route:
@@ -232,12 +244,16 @@ class Phone:
         if "NOT RESPONDING" in out:
             problems.append("FROZE (ANR)")
         lines = log.splitlines()
+        traces = []
         for i, ln in enumerate(lines):
             if ("EXCEPTION CAUGHT BY" in ln or "Unhandled Exception" in ln) and not NOISE.search(ln):
                 problems.append(" | ".join(x.split(":", 1)[-1].strip() for x in lines[i:i + 3])[:300])
+                traces.append("\n".join(x.split(":", 1)[-1].rstrip() for x in lines[i:i + 45]
+                                        if "package:podx/" in x or "Exception" in x or "Error" in x)[:2500])
         problems += ["SERVER " + s for s in self.server_errors()[:5]]
         self.results.append({"persona": "monkey", "pattern": f"random {events} taps", "route": "-", "ok": not problems,
-                             "problems": problems[:12], "shot": self.shot("monkey_end"), "ms": 0})
+                             "problems": problems[:12], "trace": "\n----\n".join(traces[:4]),
+                             "shot": self.shot("monkey_end"), "ms": 0})
 
     def sweep(self, persona_name: str, persona: Dict[str, Any], routes: List[tuple], seller: bool) -> None:
         self.persona, self.cur_persona, self.cur_seller = persona_name, persona, seller

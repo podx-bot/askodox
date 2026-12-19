@@ -160,13 +160,15 @@ jobs:
           FONT: ${{ matrix.font }}
           LANG_CODE: ${{ matrix.lang }}
           PROFILE_ID: ${{ matrix.id }}
-          MAX_PAGES: ${{ github.event.inputs.max_pages || '40' }}
+          MAX_PAGES: ${{ github.event.inputs.max_pages || '0' }}
         run: |
           cat > phone.sh <<SH
           set -u
           adb install -r -g app/askodox-demo.apk
           if [ -n "${FONT}" ]; then adb shell settings put system font_scale ${FONT}; fi
           adb shell settings put global window_animation_scale 0
+          adb shell settings put secure location_mode 3 || true
+          adb shell cmd location set-location-enabled true || true
           python tool/demo_world/phone_sweep.py --routes app/routes.json --personas out/personas.json \
             --secret "$DEMO_SECRET" --profile "${PROFILE_ID}" --server-log out/server.log --out out/phone \
             --lang "${LANG_CODE}" --max "${MAX_PAGES}"
