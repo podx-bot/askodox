@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -284,7 +285,7 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         key: const Key('askodoxDealPayTo'),
         margin: const EdgeInsets.only(top: 6, bottom: 4),
         padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(color: const Color(0xFFE2EFE7), borderRadius: BorderRadius.circular(10)),
+        decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFE2EFE7)), borderRadius: BorderRadius.circular(10)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(te ? 'విక్రేతకు నేరుగా కట్టండి (ASKODOX డబ్బు పట్టుకోదు)' : 'Pay the seller directly (ASKODOX never holds money)',
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
@@ -407,13 +408,13 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDF3E5),
+        color: AskodoxLook.adapt(const Color(0xFFFDF3E5)),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFEBD9BF)),
+        border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.handshake_outlined, size: 18, color: Color(0xFF0F5E63)),
+          Icon(Icons.handshake_outlined, size: 18, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -432,11 +433,11 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
         if (d != null && _paymentLabel(d.order.paymentState) != null)
           Text(_paymentLabel(d.order.paymentState)!,
               key: const Key('askodoxDealPayment'),
-              style: const TextStyle(fontSize: 12, color: Color(0xFF54412D))),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54412D)))),
         if (d != null && d.payTo.isNotEmpty) _payToBlock(d.payTo, te),
         if (d != null && d.order.price != null)
           Text('${te ? 'ధర' : 'Price'}: ₹${d.order.price!.toStringAsFixed(0)}',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF54412D))),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54412D)))),
         if (d != null)
           for (final m in d.messages.reversed.take(4).toList().reversed)
             Padding(
@@ -450,13 +451,13 @@ class _AskodoxDealPanelState extends ConsumerState<AskodoxDealPanel> {
               widget.sellerView
                   ? (te ? 'కస్టమర్ మీ సమాధానం కోసం వేచి ఉన్నారు.' : 'The customer is waiting for your reply.')
                   : (te ? 'విక్రేత ఇంకా స్పందించలేదు.' : 'The seller has not responded yet.'),
-              style: const TextStyle(fontSize: 12, color: Color(0xFFCF2F17)),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFCF2F17))),
             ),
           ),
         if (_error != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(_error!, style: const TextStyle(fontSize: 12, color: Color(0xFFCF2F17))),
+            child: Text(_error!, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFFCF2F17)))),
           ),
         if (buttons.isNotEmpty) ...[
           const SizedBox(height: 8),

@@ -67,13 +67,13 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(title,
               key: const Key('askodoxPlanLimitTitle'),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
           const SizedBox(height: 6),
           Text(
               !owner
                   ? (te ? 'షాపు ఓనర్‌కి చెప్పండి. అప్పటివరకు టైప్ చేస్తే ఫ్రీ.' : 'Tell the shop\'s owner. Until then typing is free.')
                   : (te ? 'మీ లెక్కలన్నీ అలాగే ఉన్నాయి. ఎలా కొనసాగిద్దాం?' : 'Everything you saved is safe. How shall we go on?'),
-              style: const TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 16),
           if (owner)
             FilledButton(
@@ -103,7 +103,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
             onPressed: () => Navigator.of(context).pop(),
             child: Text(byHand ? (te ? 'టైప్ చేసుకుంటా (ఫ్రీ)' : 'I will type it (free)') : (te ? 'సరే' : 'OK')),
           ),
-          if (_note.isNotEmpty) Text(_note, style: const TextStyle(color: AskodoxLook.warnStrong)),
+          if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnStrong)),
         ]),
       ),
     );

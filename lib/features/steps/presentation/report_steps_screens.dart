@@ -95,7 +95,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
             key: const Key('askodoxGstStepsSplitSheet'),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(label, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(label, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 8),
               for (final (k, name) in const [
                 ('taxable_paise', 'Taxable'),
@@ -127,7 +127,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
 
   Widget _head(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 14, 2, 4),
-        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
       );
 
   Future<void> _change() async {
@@ -167,7 +167,7 @@ class _GstState extends ConsumerState<AskodoxGstStepsScreen> {
                       child: Text('${te ? 'పన్ను విధించదగిన విలువ' : 'Taxable value'} ${askodoxStepRupees(taxable)}',
                           key: const Key('askodoxGstStepsTaxable'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(height: 10),
                     if (rows.isEmpty)
@@ -458,7 +458,7 @@ class _BillHistoryState extends ConsumerState<AskodoxBillHistoryStepsScreen> {
       child: Text(parts.join(' · '),
           key: const Key('askodoxBillHistoryStepsTotals'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
     );
   }
 
@@ -693,7 +693,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       child: Text('${d['bills']} ${te ? 'బిల్లులు' : 'bills'} · ${te ? 'బాకీ' : 'Baaki'} ${askodoxStepRupees(askodoxPosInt(d['dues_paise']))}',
                           key: const Key('askodoxSalesStepsSplit'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
                     if (askodoxPosInt(d['returns_paise']) > 0 || askodoxPosInt(d['cancelled']) > 0)
                       Text(
@@ -704,7 +704,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                         ].join(' · '),
                         key: const Key('askodoxSalesStepsReturns'),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700),
+                        style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700),
                       ),
                     if ('${d['period'] ?? _period}' != 'day' && days.length > 1) ...[
                       const SizedBox(height: 10),
@@ -745,7 +745,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                       ),
                     if (recent.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Text(te ? 'ఇటీవలి బిల్లులు' : 'Latest bills', style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+                      Text(te ? 'ఇటీవలి బిల్లులు' : 'Latest bills', style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
                       for (final b in recent.take(5)) _billRow(b, te),
                       if (recent.length > 5)
                         AskodoxStepPersonRow(
@@ -762,7 +762,7 @@ class _SalesState extends ConsumerState<AskodoxSalesStepsScreen> {
                         child: Text(
                             te ? 'మీ బిల్లుల నుంచి మాత్రమే. UPI / కార్డ్ మొత్తాలు క్యాషియర్ నమోదు చేసినవి.' : '${d['note']}',
                             key: const Key('askodoxSalesStepsNote'),
-                            style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                       ),
                   ]),
                 ),

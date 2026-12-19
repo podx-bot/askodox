@@ -282,7 +282,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
                 prefixText: money ? '₹ ' : null,
                 suffixIcon: v.text.trim().isEmpty
                     ? null
-                    : const Icon(Icons.check_rounded, color: AskodoxLook.accentText, size: 20),
+                    : Icon(Icons.check_rounded, color: AskodoxLook.accentText, size: 20),
               ),
             ),
           ),
@@ -313,7 +313,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(te ? 'కొత్త పని' : 'New job',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
           const SizedBox(height: 10),
           box(_item, te ? 'పని / ఏమిటి' : 'Work / what', const Key('askodoxDeliveryItem')),
           Row(children: [
@@ -335,7 +335,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
                 ? 'కస్టమర్ డబ్బు UPI తో నేరుగా మీ ఖాతాకే వస్తుంది. ASKODOX డబ్బు పట్టుకోదు.'
                 : 'The customer\'s money comes by UPI straight to your account. ASKODOX never holds it.',
             key: const Key('askodoxDeliveryMoneyNote'),
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ),
       if (_km != null)
         Container(
@@ -343,7 +343,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(14)),
           child: Row(children: [
-            const Icon(Icons.route_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.route_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Flexible(
               child: Text('≈ ${_km!.toStringAsFixed(1)} km${_minutes == null ? '' : ' · $_minutes ${te ? 'ని.' : 'min'}'}',
@@ -446,7 +446,7 @@ class _DeliveryJobsState extends ConsumerState<AskodoxDeliveryJobsScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text('✓ ${job['assignee_label']} ${te ? 'కి ఇచ్చారు' : 'is going'}',
-                  key: const Key('askodoxDeliveryGiven'), style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepDone)),
+                  key: const Key('askodoxDeliveryGiven'), style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepDone)),
             ),
           if ('${job['share_text'] ?? ''}'.isNotEmpty && job['status'] != 'done' && job['status'] != 'cancelled') ...[
             const SizedBox(height: 10),

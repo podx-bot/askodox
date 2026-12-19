@@ -183,7 +183,7 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(te ? 'లొకేషన్ లేదు: అన్ని చోట్ల పోస్ట్‌లు చూపిస్తున్నాను.' : 'No location: showing posts from everywhere.',
-                style: const TextStyle(color: askodoxStepWarn)),
+                style: TextStyle(color: askodoxStepWarn)),
           ),
         const SizedBox(height: 10),
         if (_error != null && _out == null)
@@ -214,12 +214,12 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${p['title']}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                       Text('${p['price'] ?? ''}${p['kind'] == 'rent' ? (te ? ' / నెల' : ' / month') : ''}',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepGreen)),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepGreen)),
                       Text(
                           [askodoxPostKindName('${p['kind']}', te), askodoxKm(p['distance_km']), '${p['area'] ?? ''}']
                               .where((x) => x.isNotEmpty)
                               .join(' · '),
-                          style: const TextStyle(color: askodoxStepMuted)),
+                          style: TextStyle(color: askodoxStepMuted)),
                     ]),
                   ),
                   const Icon(Icons.chevron_right_rounded),
@@ -425,7 +425,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
             ),
             const SizedBox(height: 8),
             Text(te ? 'మీ ఫోన్ నంబర్ ఎవరికీ కనిపించదు. కొనేవారు ఇక్కడే మెసేజ్ చేస్తారు.' : 'Your phone number stays hidden. Buyers message you here.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxPostNewFill'),
@@ -447,7 +447,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text('${_draft?['reply']}', key: const Key('askodoxPostNewReply'),
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
               ),
             TextField(
               key: const Key('askodoxPostNewTitle'),
@@ -480,7 +480,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
             ),
             const SizedBox(height: 8),
             Text(te ? '30 రోజులు కనిపిస్తుంది. డబ్బు ASKODOX ద్వారా కాదు, నేరుగా.' : 'Shown for 30 days. Money is between you two, not through ASKODOX.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ]),
           bottom: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -739,7 +739,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
       ],
       const SizedBox(height: 14),
       Text(te ? 'అడిగినవారు' : 'People who asked', style: const TextStyle(fontWeight: FontWeight.w800)),
-      if (_threads.isEmpty) Text(te ? 'ఇంకా ఎవరూ అడగలేదు.' : 'Nobody has asked yet.', style: const TextStyle(color: askodoxStepMuted)),
+      if (_threads.isEmpty) Text(te ? 'ఇంకా ఎవరూ అడగలేదు.' : 'Nobody has asked yet.', style: TextStyle(color: askodoxStepMuted)),
       for (final t in _threads)
         Card(
           key: Key('askodoxPostThread-${t['thread_id']}'),
@@ -750,7 +750,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
               InkWell(
                 onTap: () => context.push('/posts/${widget.postId}/talk/${t['thread_id']}'),
                 child: Row(children: [
-                  const Icon(Icons.chat_bubble_outline_rounded, color: askodoxStepInfo),
+                  Icon(Icons.chat_bubble_outline_rounded, color: askodoxStepInfo),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -850,7 +850,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
       ],
       const SizedBox(height: 14),
       if (p['reported'] == true)
-        Text(te ? 'మీరు రిపోర్ట్ చేశారు.' : 'You reported this post.', style: const TextStyle(color: askodoxStepMuted))
+        Text(te ? 'మీరు రిపోర్ట్ చేశారు.' : 'You reported this post.', style: TextStyle(color: askodoxStepMuted))
       else
         TextButton.icon(
           key: const Key('askodoxPostReport'),
@@ -889,13 +889,13 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                     Expanded(
                       child: Text('${p['price'] ?? ''}${p['kind'] == 'rent' ? (te ? ' / నెల' : ' / month') : ''}',
                           key: const Key('askodoxPostPrice'),
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepGreen)),
+                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepGreen)),
                     ),
                     AskodoxStepPill(_statusName('${p['status']}', '${p['kind']}', te),
                         kind: '${p['status']}' == 'live' ? 'good' : 'grey'),
                   ]),
                   Text([askodoxKm(p['distance_km']), '${p['area'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
-                      style: const TextStyle(color: askodoxStepMuted)),
+                      style: TextStyle(color: askodoxStepMuted)),
                   const SizedBox(height: 8),
                   for (final f in askodoxPostFields['${p['kind']}'] ?? const <(String, String, String)>[])
                     if ('${askodoxPosMap(p['details'])[f.$1] ?? ''}'.isNotEmpty)

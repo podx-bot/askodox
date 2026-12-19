@@ -105,7 +105,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
     Widget row(String k, Widget v) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
-            Text(k, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            Text(k, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             const Spacer(),
             v,
           ]),
@@ -126,7 +126,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'నంబర్' : 'Number', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                Text(te ? 'నంబర్' : 'Number', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                 Text(shown, key: const Key('askodoxServiceShopNumber'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1)),
               ]),
@@ -141,10 +141,10 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
           if (r['worker'] is Map && (r['worker'] as Map)['me'] != true)
             Text('${te ? 'పంపింది' : 'With'}: ${(r['worker'] as Map)['name']}',
                 key: const Key('askodoxServiceShopWorker'),
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           if (r['team'] == true && r['worker'] == null && r['accepted'] != true)
             Text(te ? 'స్టాఫ్ ఎవరూ తీసుకోలేదు — మీరే చేయొచ్చు' : 'No staff took it -- you can do it',
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           row(te ? 'ఆపరేటర్' : 'Operator',
               Text('${r['operator_label'] ?? ''}${'${r['circle'] ?? ''}'.isNotEmpty ? ' · ${r['circle']}' : ''}',
@@ -183,12 +183,12 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
             ),
           if (offered && acceptLeft != null)
             row(te ? 'Accept చేయడానికి' : 'Accept within', Text(askodoxServiceClock(acceptLeft),
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
           if (!offered && left != null && state != 'disputed')
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: row(te ? 'మిగిలిన సమయం' : 'Time left', Text(askodoxServiceClock(left),
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
             ),
           if (state == 'disputed')
             Container(
@@ -197,13 +197,13 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(10)),
               child: Text(te ? '⚠️ రీఛార్జ్ రాలేదు అంటున్నారు. చెక్ చేయండి; చేయలేకపోతే 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి.'
                   : '⚠️ The customer says it did not come. Check; else send the money back to the same UPI within 24 h.',
-                  style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
             ),
           const SizedBox(height: 10),
           if (offered)
             FilledButton(
               key: const Key('askodoxServiceAccept'),
-              style: button.copyWith(backgroundColor: const WidgetStatePropertyAll(AskodoxLook.accentText)),
+              style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy ? null : () => _act('accept'),
               child: Text(te ? 'Accept — నేను చేస్తాను' : 'Accept -- I will do it',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -231,7 +231,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
             const SizedBox(height: 8),
             FilledButton(
               key: const Key('askodoxServiceDone'),
-              style: button.copyWith(backgroundColor: const WidgetStatePropertyAll(AskodoxLook.accentText)),
+              style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy || state == 'accepted' ? null : () => _act('done', {'txn_id': _txn.text.trim()}),
               child: Text(te ? 'రీఛార్జ్ అయింది' : 'Recharge done',
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -248,7 +248,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
             ),
           if (askodoxProofCount(r['proofs'], 'user') > 0)
             Text(te ? 'కస్టమర్ స్క్రీన్‌షాట్ పంపారు (స్టాఫ్ చూస్తారు)' : 'The customer sent a screenshot (staff will look)',
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
           const SizedBox(height: 6),
           OutlinedButton(
             key: const Key('askodoxServiceCannot'),
@@ -258,7 +258,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                 offered || state == 'accepted'
                     ? (te ? 'చేయలేను' : 'Cannot do it')
                     : (te ? 'చేయలేకపోయాను → డబ్బు వెనక్కి పంపాను' : 'Could not do it -> sent the money back'),
-                style: const TextStyle(color: AskodoxLook.warnStrong)),
+                style: TextStyle(color: AskodoxLook.warnStrong)),
           ),
         ]),
       ),

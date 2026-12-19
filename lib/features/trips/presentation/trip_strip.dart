@@ -158,9 +158,9 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         key: const Key('askodoxTripPill'),
         backgroundColor: AskodoxLook.accentText,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        avatar: const Icon(Icons.directions_car, color: AskodoxLook.sheet, size: 18),
+        avatar: Icon(Icons.directions_car, color: AskodoxLook.sheet, size: 18),
         label: Text([if (pill.isNotEmpty) pill, word].join(' · '),
-            style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+            style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
         onPressed: () => showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
@@ -181,7 +181,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         key: key,
         color: AskodoxLook.sheet,
         margin: const EdgeInsets.only(top: 6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line)),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
@@ -194,7 +194,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       Text(te ? 'ట్రిప్ సమయంలో లొకేషన్ షేర్' : 'Location shared during trips',
           style: const TextStyle(fontWeight: FontWeight.w800)),
       const SizedBox(height: 4),
-      Text('${text[te ? 'te' : 'en'] ?? ''}', style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+      Text('${text[te ? 'te' : 'en'] ?? ''}', style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       FilledButton(
         key: const Key('askodoxTripConsentAgree'),
@@ -239,7 +239,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           key: ValueKey('askodoxOfferTimer-$id'),
           radius: 16,
           backgroundColor: left > 5 ? AskodoxLook.accent : AskodoxLook.line,
-          child: Text('$left', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+          child: Text('$left', style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
         ),
       ]),
       if (o['fee_paise'] is num && (o['fee_paise'] as num) > 0)
@@ -247,7 +247,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       const SizedBox(height: 6),
       if (engine == 'network' && prices != null) ...[
         Text(te ? 'ASKODOX సూచించిన ధరలు (అంచనా) — నొక్కితే ఒప్పుకున్నట్టే' : 'ASKODOX suggested prices (estimate) — tap to take it',
-            style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         const SizedBox(height: 4),
         Wrap(children: [
           priceChip(te ? 'సరైన' : 'Fair', prices['fair'], 'accept'),
@@ -338,20 +338,20 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text('${steps[step]} · ${te ? 'లొకేషన్ షేర్ అవుతోంది' : 'location shared'}',
-              style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
         ),
       Row(children: [
         if ('${d['maps_url'] ?? ''}'.isNotEmpty)
           TextButton.icon(
             key: ValueKey('askodoxTripDirections-$id'),
-            icon: const Icon(Icons.navigation, color: AskodoxLook.accentText),
+            icon: Icon(Icons.navigation, color: AskodoxLook.accentText),
             label: Text(te ? 'దారి' : 'Directions'),
             onPressed: () => launchUrl(Uri.parse('${d['maps_url']}'), mode: LaunchMode.externalApplication),
           ),
         if ('${d['customer_phone'] ?? ''}'.isNotEmpty)
           TextButton.icon(
             key: ValueKey('askodoxTripCallCustomer-$id'),
-            icon: const Icon(Icons.call, color: AskodoxLook.accentText),
+            icon: Icon(Icons.call, color: AskodoxLook.accentText),
             label: Text(te ? 'కాల్' : 'Call'),
             onPressed: () => launchUrl(Uri.parse('tel:${d['customer_phone']}')),
           ),
@@ -376,7 +376,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           IconButton(
             key: ValueKey('askodoxTripPhoto-$id'),
             tooltip: te ? 'ఫోటో' : 'Photo',
-            icon: const Icon(Icons.photo_camera, color: AskodoxLook.accentText),
+            icon: Icon(Icons.photo_camera, color: AskodoxLook.accentText),
             onPressed: _busy ? null : () => _photo(id, needs),
           ),
         ]),

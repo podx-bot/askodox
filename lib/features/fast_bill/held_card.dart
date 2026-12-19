@@ -52,7 +52,7 @@ class _AskodoxHeldCardState extends State<AskodoxHeldCard> {
 
   @override
   Widget build(BuildContext context) {
-    const white = TextStyle(color: AskodoxLook.sheet);
+    final white = TextStyle(color: AskodoxLook.sheet);
     final style = TextButton.styleFrom(foregroundColor: AskodoxLook.sheet, minimumSize: const Size(64, 48));
     return Container(
       key: const Key('askodoxHeldCard'),

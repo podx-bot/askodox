@@ -361,7 +361,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                 key: const ValueKey('askodoxShopCamTrial'),
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  leading: const Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
+                  leading: Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
                   title: Text(te ? 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం' : 'Camera trial: see first, decide later'),
                   subtitle: Text(te
                       ? 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.'
@@ -375,7 +375,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                 key: const ValueKey('askodoxShopCamEyes'),
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
-                  leading: const Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
+                  leading: Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
                   title: Text(te ? 'కెమెరా కళ్ళు (కొత్తది)' : 'Camera eyes (new)'),
                   subtitle: Text(te
                       ? 'CCTV లేకపోయినా: పాత ఫోన్లే కెమెరాలు (అదే Wi-Fi లో ఎన్నైనా), లేదా DVR. సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది; recording షాప్ ఫోన్ లోనే.'

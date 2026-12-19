@@ -172,11 +172,11 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
         padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(key: const Key('askodoxPageAdvice'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(te ? 'మీ సలహా చెప్పండి' : 'Tell us your advice',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           const SizedBox(height: 4),
           Text(te ? 'ఏం అర్థం కాలేదు? ఎలా ఉంటే బాగుంటుంది? మాట్లాడండి, రాయండి, ఫోటో / వీడియో పెట్టండి.'
                   : 'What was unclear? How would it be better? Speak, type, or add a photo / video.',
-              style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           Row(children: [
             Expanded(
@@ -216,14 +216,14 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added',
-                  key: const Key('askodoxPageAdviceCount'), style: const TextStyle(color: AskodoxLook.accentText)),
+                  key: const Key('askodoxPageAdviceCount'), style: TextStyle(color: AskodoxLook.accentText)),
             ),
           if (_note.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(_note, key: const Key('askodoxPageAdviceNote'), style: const TextStyle(color: AskodoxLook.warnText))),
+                child: Text(_note, key: const Key('askodoxPageAdviceNote'), style: TextStyle(color: AskodoxLook.warnText))),
           const SizedBox(height: 8),
-          Text(askodoxPageFeedbackConsent(te), style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          Text(askodoxPageFeedbackConsent(te), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           FilledButton.icon(
             key: const Key('askodoxPageAdviceSend'),

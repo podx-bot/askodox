@@ -103,13 +103,13 @@ class _ReturnTile extends StatelessWidget {
           ]),
           const SizedBox(height: 4),
           Text([for (final l in lines) '${l['name']} × ${((l['qty_milli'] as num? ?? 0) / 1000).toStringAsFixed(0)}'].join(', ')),
-          if (reason != null) Text(te ? reason.$2 : reason.$1, style: const TextStyle(color: AskodoxLook.muted)),
+          if (reason != null) Text(te ? reason.$2 : reason.$1, style: TextStyle(color: AskodoxLook.muted)),
           if (r['bring_self'] == true)
-            Text(te ? 'కస్టమర్ స్వయంగా తెస్తారు' : 'Customer brings it', style: const TextStyle(color: AskodoxLook.muted))
+            Text(te ? 'కస్టమర్ స్వయంగా తెస్తారు' : 'Customer brings it', style: TextStyle(color: AskodoxLook.muted))
           else if (pickup.length >= 16)
             Text('${te ? 'పికప్' : 'Pickup'} ${pickup.substring(0, 10)} ${pickup.substring(11, 16)} · ${r['address'] ?? ''}',
-                style: const TextStyle(color: AskodoxLook.muted)),
-          if (why.isNotEmpty) Text(why, style: const TextStyle(color: AskodoxLook.warnText)),
+                style: TextStyle(color: AskodoxLook.muted)),
+          if (why.isNotEmpty) Text(why, style: TextStyle(color: AskodoxLook.warnText)),
           if (askodoxReturnPhotoWord('${r['photo_verdict'] ?? ''}', te).isNotEmpty)
             Text(askodoxReturnPhotoWord('${r['photo_verdict']}', te),
                 key: Key('askodoxReturnPhotoWord-${r['id']}'),
@@ -117,10 +117,10 @@ class _ReturnTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: '${r['photo_verdict']}' == 'not_seen' ? AskodoxLook.warnText : AskodoxLook.accentText)),
           if ('${r['photo_note'] ?? ''}'.isNotEmpty)
-            Text('${r['photo_note']}', style: const TextStyle(color: AskodoxLook.muted)),
+            Text('${r['photo_note']}', style: TextStyle(color: AskodoxLook.muted)),
           if (r['from_bill_link'] == true)
             Text(te ? 'వాట్సాప్ బిల్లు లింక్ నుంచి అడిగారు' : 'Asked from the WhatsApp bill link',
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
           if (photo != null && r['photos'] is List && (r['photos'] as List).isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -131,7 +131,7 @@ class _ReturnTile extends StatelessWidget {
             ),
           if (status == 'refunded')
             Text('${_rupees(r['refund_paise'])} · ${'${r['refund_method'] ?? ''}'.toUpperCase()}',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
           if (actions.isNotEmpty) ...[const SizedBox(height: 8), Wrap(spacing: 8, runSpacing: 8, children: actions)],
         ]),
       ),
@@ -156,7 +156,7 @@ class _ReturnPhotoThumbState extends State<_ReturnPhotoThumb> {
         builder: (context, snap) {
           final b64 = snap.data;
           if (b64 == null || b64.isEmpty) {
-            return const SizedBox(
+            return SizedBox(
                 width: 72, height: 72, child: Center(child: Icon(Icons.photo_outlined, color: AskodoxLook.muted)));
           }
           final bytes = base64Decode(b64);
@@ -293,15 +293,15 @@ class _MyReturnsState extends ConsumerState<AskodoxMyReturnsScreen> {
               te
                   ? 'ఏ సమయంలో అయినా అడగండి — రాత్రి కూడా. షాపు నియమాలు ఉంటే వెంటనే జవాబు; పికప్ మీరు చెప్పిన సమయానికి.'
                   : 'Ask any time, even at night. Shop rules answer at once; pickup comes at the time you choose.',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           if (_note.isNotEmpty)
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(_note, key: const Key('askodoxReturnNote'), style: const TextStyle(color: AskodoxLook.warnText))),
+                child: Text(_note, key: const Key('askodoxReturnNote'), style: TextStyle(color: AskodoxLook.warnText))),
           if (_loading) const Center(child: CircularProgressIndicator()),
           if (!_loading && _rows.isEmpty)
-            Text(te ? 'ఇంకా రిటర్న్స్ లేవు.' : 'No returns yet.', style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? 'ఇంకా రిటర్న్స్ లేవు.' : 'No returns yet.', style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             _ReturnTile(r: r, te: te, actions: [
               if ('${r['status']}' == 'asked' || '${r['status']}' == 'accepted')
@@ -427,7 +427,7 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                     child: InkWell(
                       key: Key('askodoxReturnPhotoRemove-$i'),
                       onTap: () => setState(() => _photos.removeAt(i)),
-                      child: const Icon(Icons.cancel, size: 20, color: AskodoxLook.warnStrong),
+                      child: Icon(Icons.cancel, size: 20, color: AskodoxLook.warnStrong),
                     ),
                   ),
                 ]),
@@ -475,8 +475,8 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                   likely == 'accepted'
                       ? (te ? 'షాపు నియమాల ప్రకారం వెంటనే అంగీకారం వస్తుంది.' : 'The shop\'s rules will accept this at once.')
                       : (te ? 'షాపు యజమాని అవును / కాదు చెబుతారు.' : 'The shop owner will say yes or no.'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
-            if (_note.isNotEmpty) Text(_note, style: const TextStyle(color: AskodoxLook.warnText)),
+                  style: TextStyle(color: AskodoxLook.muted)),
+            if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxReturnSend'),
@@ -591,7 +591,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(te ? 'మీ రిటర్న్ నియమాలు' : 'Your return rules', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(rulesLine, key: const Key('askodoxShopReturnRules'), style: const TextStyle(color: AskodoxLook.muted)),
+                Text(rulesLine, key: const Key('askodoxShopReturnRules'), style: TextStyle(color: AskodoxLook.muted)),
                 const SizedBox(height: 8),
                 TextField(
                   key: const Key('askodoxShopReturnSay'),
@@ -615,10 +615,10 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (_note.isNotEmpty) Text(_note, style: const TextStyle(color: AskodoxLook.warnText)),
+          if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
           if (_loading) const Center(child: CircularProgressIndicator()),
           if (!_loading && _rows.isEmpty)
-            Text(te ? 'రిటర్న్స్ ఏవీ లేవు.' : 'No returns.', style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? 'రిటర్న్స్ ఏవీ లేవు.' : 'No returns.', style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             _ReturnTile(
                 r: r,

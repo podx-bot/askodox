@@ -10,15 +10,35 @@ import 'askodox_fonts.dart';
 /// theme, or these tokens. Since 1B (2026-11-27) the colours written on the pages are this look's colours too (codemod, value to value),
 /// so the look is always on. Paper (QR posters, bills, PDFs, print) stays light: wrap it in [AskodoxPaper].
 abstract final class AskodoxLook {
-  // Page: a soft light at the top fading into the page colour.
-  static const bgTop = Color(0xFFFFFBF3);
-  static const bg = Color(0xFFFFF6E8);
+  /// Light or dark (owner 2026-12-19: "a dark theme for whoever wants it, a white one for whoever wants it"). Set ONLY by
+  /// [askodoxApplyDark] (askodox_theme_mode.dart), which also redraws every page. The colours below that change with it
+  /// are getters; colours that must look the same in both (paper, camera, picture guides, brand) stay `const`.
+  static bool get isDark => _dark;
+  static bool _dark = false;
+
+  /// The ONLY switch. Returns true when it changed.
+  static bool setDark(bool dark) {
+    if (_dark == dark) return false;
+    _dark = dark;
+    return true;
+  }
+
+  static Color _pick(Color light, Color dark) => _dark ? dark : light;
+
+  // Page: a soft light at the top fading into the page colour. Dark: a deep teal-grey, never pure black (owner
+  // 2026-11-27: a fully black page felt uncomfortable).
+  static Color get bgTop => _pick(const Color(0xFFFFFBF3), const Color(0xFF1D2A2B));
+  static Color get bg => _pick(const Color(0xFFFFF6E8), const Color(0xFF162122));
 
   // Cards.
-  static const cardA = Color(0xFFFFFFFF);
-  static const cardB = Color(0xFFFFFBF4);
-  static const raised = Color(0xFFFFF0DA);
-  static const line = Color(0xFFEBD9BF);
+  static Color get cardA => _pick(const Color(0xFFFFFFFF), const Color(0xFF213031));
+  static Color get cardB => _pick(const Color(0xFFFFFBF4), const Color(0xFF1E2C2D));
+  static Color get raised => _pick(const Color(0xFFFFF0DA), const Color(0xFF2A3B3C));
+  static Color get line => _pick(const Color(0xFFEBD9BF), const Color(0xFF365052));
+
+  /// The header bar: deep teal in both looks (a little deeper at night), white letters on it.
+  static Color get headerBar => _pick(const Color(0xFF0F5E63), const Color(0xFF0E4447));
+  static const headerInk = Color(0xFFFFFFFF);
 
   // The brand lockup (AskodoxBrand): the logo's deep violet, its bright arrow, and the light shade on dark surfaces.
   static const brandInk = Color(0xFF3B1E9E);
@@ -26,11 +46,11 @@ abstract final class AskodoxLook {
   static const brandLight = Color(0xFFD4BCFF);
 
   // Text.
-  static const text = Color(0xFF2B1A0B);
-  static const muted = Color(0xFF6B5A47);
+  static Color get text => _pick(const Color(0xFF2B1A0B), const Color(0xFFF2ECE3));
+  static Color get muted => _pick(const Color(0xFF6B5A47), const Color(0xFFB9B0A4));
 
   // The one accent (buttons, chips, the number that matters) and the "all good" colour.
-  static const accent = Color(0xFFFF8A3D);
+  static Color get accent => _pick(const Color(0xFFFF8A3D), const Color(0xFFFF9A55));
   static const onAccent = Color(0xFF2B1200);
 
   /// Dark ink for letters / icons on a LIGHT fill (saffron, mint, sky ...). Owner 2026-12-10: white on a light fill was unreadable.
@@ -38,29 +58,29 @@ abstract final class AskodoxLook {
 
   /// The ink that can be read on [fill]: dark ink on light fills, white on dark ones.
   static Color inkOn(Color fill) => fill.computeLuminance() > 0.35 ? inkOnLight : const Color(0xFFFFFFFF);
-  static const accentText = Color(0xFF0F5E63);
+  static Color get accentText => _pick(const Color(0xFF0F5E63), const Color(0xFF72D0D3));
   /// Page tile tones on the home grid (owner 2026-12-18 step groups): one name per tone, so a new tile never writes
   /// its own colour.
-  static const tileTeal = accentText;
+  static const tileTeal = Color(0xFF0F5E63);
   static const tileGreen = Color(0xFF2B823E);
   static const tileOrange = Color(0xFFCA4816);
   static const tileRust = Color(0xFFC15315);
   static const tileSea = Color(0xFF297F74);
   static const tilePine = Color(0xFF27815C);
-  static const good = Color(0xFF167A4B);
+  static Color get good => _pick(const Color(0xFF167A4B), const Color(0xFF63D29C));
   /// Something that cannot wait (camera alerts passed on); text on light cards.
-  static const bad = Color(0xFFB42318);
+  static Color get bad => _pick(const Color(0xFFB42318), const Color(0xFFFF8A80));
 
   /// What used to be white: a card's face, and the letters / icons on a filled button.
-  static const sheet = cardA;
+  static Color get sheet => cardA;
   static const sheet70 = Color(0xB3FFFFFF);
   static const sheet54 = Color(0x8AFFFFFF);
 
   /// A soft teal tint behind teal icons, and the "check this" (warning) card.
-  static const tealTint = Color(0xFFCCFBF1);
-  static const warnBg = Color(0xFFFEF3C7);
-  static const warnText = Color(0xFF78350F);
-  static const warnStrong = Color(0xFFB45309);
+  static Color get tealTint => _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
+  static Color get warnBg => _pick(const Color(0xFFFEF3C7), const Color(0xFF3B3216));
+  static Color get warnText => _pick(const Color(0xFF78350F), const Color(0xFFF6D88E));
+  static Color get warnStrong => _pick(const Color(0xFFB45309), const Color(0xFFF2A65A));
 
   /// Camera screens stay dark around the live picture (cash live count, scanners).
   static const camBg = Color(0xFF1C1917);
@@ -114,18 +134,30 @@ abstract final class AskodoxLook {
   /// Money and counts line up in columns.
   static const figures = <FontFeature>[FontFeature.tabularFigures()];
 
-  static const cardGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [cardA, cardB],
-  );
+  static LinearGradient get cardGradient => LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [cardA, cardB],
+      );
 
-  static const pageGradient = RadialGradient(
-    center: Alignment(0, -1),
-    radius: 1.1,
-    colors: [bgTop, bg],
-    stops: [0, .62],
-  );
+  static RadialGradient get pageGradient => RadialGradient(
+        center: const Alignment(0, -1),
+        radius: 1.1,
+        colors: [bgTop, bg],
+        stops: const [0, .62],
+      );
+
+  /// A colour written by hand on a page (from before the light / dark choice), as it should look now: itself in the
+  /// light look; in the dark look its lightness turns over (cream pages -> deep teal-grey, brown letters -> soft
+  /// white) while its hue stays, so pairs written together keep their contrast. Never black: the darkest is 12 %.
+  static Color adapt(Color c) {
+    if (!_dark) return c;
+    final hsl = HSLColor.fromColor(c);
+    final l = (.12 + (1 - hsl.lightness) * .80).clamp(0.0, 1.0);
+    // Very light tints (cream, pale mint) become calm dark surfaces, not loud dark colours.
+    final s = hsl.lightness > .85 ? hsl.saturation * .35 : hsl.saturation;
+    return hsl.withLightness(l).withSaturation(s.clamp(0.0, 1.0)).toColor().withValues(alpha: c.a);
+  }
 
   /// WCAG contrast ratio of two colours (4.5 is the least for small text).
   static double contrast(Color a, Color b) {
@@ -139,10 +171,11 @@ abstract final class AskodoxLook {
 
 /// The whole app's theme in the new look. Used by `AppTheme.light` and `askodoxInnerTheme` when `askodoxNewLookOn`.
 ThemeData askodoxLookTheme() {
-  const text = AskodoxLook.text;
+  final text = AskodoxLook.text;
+  final brightness = AskodoxLook.isDark ? Brightness.dark : Brightness.light;
   final scheme = ColorScheme.fromSeed(
     seedColor: AskodoxLook.accent,
-    brightness: Brightness.light,
+    brightness: brightness,
   ).copyWith(
     primary: AskodoxLook.accent,
     onPrimary: AskodoxLook.onAccent,
@@ -156,7 +189,7 @@ ThemeData askodoxLookTheme() {
   final radius14 = BorderRadius.circular(16);
   final fieldBorder = OutlineInputBorder(
     borderRadius: radius14,
-    borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5),
+    borderSide: BorderSide(color: AskodoxLook.line, width: 1.5),
   );
   const label = TextStyle(
     fontFamily: AskodoxLook.font,
@@ -165,24 +198,24 @@ ThemeData askodoxLookTheme() {
   );
   return ThemeData(
     useMaterial3: true,
-    brightness: Brightness.light,
+    brightness: brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: AskodoxLook.bg,
     canvasColor: AskodoxLook.bg,
-    textTheme: ThemeData(brightness: Brightness.light).textTheme.apply(
+    textTheme: ThemeData(brightness: brightness).textTheme.apply(
           fontFamily: AskodoxLook.font,
           fontFamilyFallback: askodoxFontFallback,
           bodyColor: text,
           displayColor: text,
         ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       centerTitle: false,
       elevation: 0,
       scrolledUnderElevation: 0,
       backgroundColor: AskodoxLook.bg,
       foregroundColor: text,
       surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
+      systemOverlayStyle: AskodoxLook.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
         fontFamily: AskodoxLook.font,
         fontFamilyFallback: askodoxFontFallback,
@@ -199,7 +232,7 @@ ThemeData askodoxLookTheme() {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+        side: BorderSide(color: AskodoxLook.line, width: 1.5),
       ),
     ),
     dialogTheme: DialogThemeData(
@@ -207,13 +240,13 @@ ThemeData askodoxLookTheme() {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AskodoxLook.cardA,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
-    dividerTheme: const DividerThemeData(color: AskodoxLook.line, thickness: 1, space: 1),
-    listTileTheme: const ListTileThemeData(
+    dividerTheme: DividerThemeData(color: AskodoxLook.line, thickness: 1, space: 1),
+    listTileTheme: ListTileThemeData(
       iconColor: AskodoxLook.accentText,
       textColor: text,
       titleTextStyle: TextStyle(
@@ -243,7 +276,7 @@ ThemeData askodoxLookTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: text,
         minimumSize: const Size(48, 48),
-        side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+        side: BorderSide(color: AskodoxLook.line, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: radius14),
         textStyle: label,
       ),
@@ -253,30 +286,30 @@ ThemeData askodoxLookTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AskodoxLook.bg,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         fontFamily: AskodoxLook.font,
         fontFamilyFallback: askodoxFontFallback,
         color: AskodoxLook.accentText,
         fontWeight: FontWeight.w700,
       ),
-      side: const BorderSide(color: AskodoxLook.accent),
+      side: BorderSide(color: AskodoxLook.accent),
       shape: const StadiumBorder(),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AskodoxLook.cardA,
-      hintStyle: const TextStyle(fontFamilyFallback: askodoxFontFallback, color: AskodoxLook.muted),
+      hintStyle: TextStyle(fontFamilyFallback: askodoxFontFallback, color: AskodoxLook.muted),
       border: fieldBorder,
       enabledBorder: fieldBorder,
       focusedBorder: OutlineInputBorder(
         borderRadius: radius14,
-        borderSide: const BorderSide(color: AskodoxLook.accentText, width: 2),
+        borderSide: BorderSide(color: AskodoxLook.accentText, width: 2),
       ),
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : const Color(0xFFCBB896),
+        (s) => s.contains(WidgetState.selected) ? AskodoxLook.good : AskodoxLook.adapt(const Color(0xFFCBB896)),
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
@@ -284,12 +317,12 @@ ThemeData askodoxLookTheme() {
       height: 72,
       backgroundColor: AskodoxLook.cardB,
       indicatorColor: AskodoxLook.raised,
-      labelTextStyle: const WidgetStatePropertyAll(
+      labelTextStyle: WidgetStatePropertyAll(
         TextStyle(fontFamily: AskodoxLook.font, fontFamilyFallback: askodoxFontFallback, color: text),
       ),
-      iconTheme: const WidgetStatePropertyAll(IconThemeData(color: text)),
+      iconTheme: WidgetStatePropertyAll(IconThemeData(color: text)),
     ),
-    expansionTileTheme: const ExpansionTileThemeData(
+    expansionTileTheme: ExpansionTileThemeData(
       shape: Border(),
       collapsedShape: Border(),
       iconColor: text,

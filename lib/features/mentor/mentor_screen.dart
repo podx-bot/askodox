@@ -240,7 +240,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
         te
             ? 'మీ నిజమైన లెక్కలు చూసి సలహా ఇస్తాను, దానికి సెటప్ కూడా రెడీ చేస్తాను. మీరు అవును / కాదు / ఆపు చెప్తే చాలు. కింద బార్‌లో అడగండి లేదా మైక్ నొక్కి చెప్పండి.'
             : 'I read your real numbers, give advice and get its setup ready. You only say yes / no / stop. Ask in the bar below or tap the mic.',
-        style: const TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted),
+        style: TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted),
       ),
       const SizedBox(height: 10),
       if (follow is Map)
@@ -286,7 +286,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
         for (final t in topics)
           ActionChip(
             key: Key('askodoxMentorTopic-${t.id}'),
-            avatar: const Icon(Icons.lightbulb_outline_rounded, size: 18, color: AskodoxLook.accentText),
+            avatar: Icon(Icons.lightbulb_outline_rounded, size: 18, color: AskodoxLook.accentText),
             label: Text(t.name),
             onPressed: _asking ? null : () => unawaited(_ask(topic: t.id)),
           ),
@@ -296,7 +296,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
       if (_note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(_note, key: const Key('askodoxMentorNote'), style: const TextStyle(color: AskodoxLook.text, fontSize: 15)),
+          child: Text(_note, key: const Key('askodoxMentorNote'), style: TextStyle(color: AskodoxLook.text, fontSize: 15)),
         ),
       if (_answer != null && !_asking) _answerCard(_answer!, te),
     ]);
@@ -309,16 +309,16 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
             color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (a.question.isNotEmpty)
-            Text(a.question, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            Text(a.question, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           for (final line in a.lines)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Padding(
+                Padding(
                     padding: EdgeInsets.only(top: 3), child: Icon(Icons.check_circle_rounded, size: 18, color: AskodoxLook.accentText)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(line, style: const TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.text))),
+                Expanded(child: Text(line, style: TextStyle(fontSize: 16, height: 1.45, color: AskodoxLook.text))),
               ]),
             ),
           if (a.steps.isNotEmpty) ...[
@@ -333,7 +333,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
           ],
           if (a.askBack.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(a.askBack, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+            Text(a.askBack, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
           ],
           if (a.setup != null) ...[
             const SizedBox(height: 12),

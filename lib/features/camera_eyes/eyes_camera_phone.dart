@@ -349,14 +349,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               ? '$pool కెమెరాలు: ఒక్కోటి సుమారు ప్రతి ${gap.round()} సెకన్లకు ఒకసారి చూస్తుంది (ముఖ్యమైనవి తరచుగా).'
               : '$pool cameras: each is looked at about every ${gap.round()} s (the important ones more often).',
           key: const ValueKey('askodoxEyesPoolGap'),
-          style: const TextStyle(color: AskodoxLook.muted));
+          style: TextStyle(color: AskodoxLook.muted));
     }
     final off = askodoxEyesOffProposal(runner.poolCams);
     final gap = [for (final c in slow) runner.gapSeconds(c.no)].fold<int>(0, (a, b) => b > a ? b : a);
     final line = askodoxEyesTooManyLine(
         slow: [for (final c in slow) c.label(te)], off: [for (final c in off) c.label(te)], gapS: gap, lang: te ? 'te' : 'en');
     if (off.isEmpty) {
-      return Text(line, key: const ValueKey('askodoxEyesTooMany'), style: const TextStyle(color: AskodoxLook.warnStrong));
+      return Text(line, key: const ValueKey('askodoxEyesTooMany'), style: TextStyle(color: AskodoxLook.warnStrong));
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -2209,9 +2209,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (_h._rtspTrouble != AskodoxRtspTrouble.none)
           Text(askodoxRtspTroubleWords(_h._rtspTrouble, lang, brand: brand),
-              key: const ValueKey('askodoxEyesRtspTrouble'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+              key: const ValueKey('askodoxEyesRtspTrouble'), style: TextStyle(color: AskodoxLook.warnStrong)),
         if (help != null)
-          Text(help, key: const ValueKey('askodoxEyesRtspHelp'), style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          Text(help, key: const ValueKey('askodoxEyesRtspHelp'), style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         if (typing)
           TextField(
             key: const ValueKey('askodoxEyesRtspUrl'),
@@ -2239,7 +2239,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   ? 'RTSP కెమెరాలు బొమ్మ (grey) మాత్రమే ఇస్తాయి: లెక్కలు, రాత్రి కాపలా చేస్తాయి, కాటా అంకెలు చదవవు. కాటా కి ఫోన్ కెమెరా / DVR కెమెరా వాడండి.'
                   : 'RTSP cameras give a grey picture only: they count and guard at night, but cannot read scale digits. Use the phone camera / a DVR camera for the scale.',
               key: const ValueKey('askodoxEyesRtspNoScale'),
-              style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         ),
       ]),
     );
@@ -2370,7 +2370,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                 ]),
         ));
         if (f == null && _h._onvifLooked) {
-          cards.add(Text(_installerNote, style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+          cards.add(Text(_installerNote, style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }
       case _Step.rtsp:
         cards.add(_rtspCard(te));
@@ -2412,7 +2412,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             te
                 ? 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు), ఫోటోలు ASKODOX కి వెళ్ళవు.'
                 : 'It counts live. Recording stays on this phone only (last 2 days, changeable); no photos go to ASKODOX.',
-            style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+            style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
       case _Step.frontCam:
         final fctrl = _h._frontCam?.controller;
         final standOk = _h._stand == AskodoxEyesStand.ok || _h._stand == AskodoxEyesStand.waiting;
@@ -2490,7 +2490,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             te
                 ? 'పాత ఫోన్లు చిన్న బొమ్మలు shop Wi-Fi లోనే ఈ ఫోన్ కి పంపుతాయి. Bluetooth బొమ్మలకి చాలా నెమ్మది, అందుకే Wi-Fi / hotspot.'
                 : 'Old phones send small pictures to this phone over the shop Wi-Fi only. Bluetooth is too slow for pictures, so Wi-Fi / hotspot.',
-            style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+            style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
       case _Step.password:
         cards.add(AskodoxEyesAsk(
           key: const ValueKey('askodoxEyesPassword'),
@@ -2560,7 +2560,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               te
                   ? 'ఫోటో ఈ ఫోన్ లోనే ఉంటుంది. గుర్తించడానికి ఒక్క ఫోటో AI కి వెళ్తుంది, ముఖాలు ఈ ఫోన్ లోనే మసకబారుస్తాను.'
                   : 'The picture stays on this phone. One picture goes to the AI to guess, with faces blurred on this phone first.',
-              style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }
       case _Step.spots:
         final cam = _spotCam;
@@ -2662,13 +2662,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     ? 'బిల్లు కౌంటర్: సరుకు పెట్టి ఆగినప్పుడు ఒక్క ఫోటో వెళ్తుంది. PIN ప్యాడ్, ముఖాలు ఈ ఫోన్ లోనే మసక చేస్తాను. ఫోటో దాచను.'
                     : 'Bill counter: one picture goes when goods are put down and stay still. The PIN pad and faces are blurred on this phone first. The picture is not kept.',
                 key: const ValueKey('askodoxEyesCounterPrivacy'),
-                style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+                style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
           }
           cards.add(Text(
               te
                   ? 'నారింజ డబ్బా = ఇంకా ఖాళీ ఫోటో లేదు. ముఖాలు, మనుషుల పేర్లు ఏమీ గుర్తుపెట్టుకోను: ఎంతసేపు నిండింది అనే అంకెలు మాత్రమే.'
                   : 'Orange box = no empty picture yet. No faces or names are kept: only how long a spot was taken.',
-              style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }
       case _Step.scale:
         cards.add(AskodoxEyesAsk(
@@ -2892,7 +2892,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   te
                       ? 'ఫోన్ కెమెరా screen ఆన్ లో ఉన్నంతసేపే చూస్తుంది. ASKODOX ని మూయకండి.'
                       : 'The phone camera watches only while the screen is on. Keep ASKODOX open.',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             if (_h._dual.keep && _ownPhoneOn)
               Text(
                   runner != null && _h._keep.on
@@ -2907,7 +2907,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                               ? 'ఈ page తెరిచే ఉంచండి, screen ఆఫ్ అయినా పర్వాలేదు. Recent apps నుండి ASKODOX ని తీసేయకండి.'
                               : 'Keep this page open; the screen may go off. Do not clear ASKODOX from recent apps.')),
                   key: const ValueKey('askodoxEyesKeepLine'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             if (_h._dual.keep && _ownPhoneOn && _h._batteryAsk.show(unrestricted: _h._batteryFree, now: DateTime.now()))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
@@ -2930,29 +2930,29 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                       ? '$noRef చోట్లకి ఖాళీ ఫోటో లేదు: అవి ఇంకా ఏమీ లెక్కపెట్టవు. Setup లో "అవును, ఖాళీ" నొక్కండి.'
                       : '$noRef spots have no empty picture yet: they count nothing. Press "Yes, empty" in setup.',
                   key: const ValueKey('askodoxEyesNoRef'),
-                  style: const TextStyle(color: AskodoxLook.warnStrong)),
+                  style: TextStyle(color: AskodoxLook.warnStrong)),
             for (final l in _helperLines(te)) Text(l, key: ValueKey('askodoxEyesHelperLine-$l')),
             for (final (i, l) in _rtspLines(te).indexed)
-              Text(l, key: ValueKey('askodoxEyesRtspLine-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+              Text(l, key: ValueKey('askodoxEyesRtspLine-$i'), style: TextStyle(color: AskodoxLook.warnStrong)),
             if (_h._runner case final r? when r.counterStale)
               Text(
                   te
                       ? 'బిల్లు కౌంటర్ 3 గంటలుగా ఖాళీగా కనిపించలేదు. ఖాళీ కౌంటర్ ఫోటో మళ్ళీ తీయండి (Setup లో "అవును, ఖాళీ").'
                       : 'The bill counter has not looked empty for 3 hours. Take the empty counter picture again in setup.',
                   key: const ValueKey('askodoxEyesCounterStale'),
-                  style: const TextStyle(color: AskodoxLook.warnStrong)),
+                  style: TextStyle(color: AskodoxLook.warnStrong)),
             if (_h._runner case final r? when r.counterAsks > 0 || r.counterStopped)
               Text(
                   r.counterStopped
                       ? (te ? 'బిల్లు కౌంటర్: ఈ రోజు ఆపారు.' : 'Bill counter: stopped for today.')
                       : (te ? 'బిల్లు కౌంటర్: ${r.counterAsks} సార్లు బిల్లు వేయనా అని అడిగాను.' : 'Bill counter: asked ${r.counterAsks} times.'),
                   key: const ValueKey('askodoxEyesCounterLine'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             if (_tooManyCard(te) case final w?) w,
             if (_ptzCard(te) case final w?) w,
             if (_peopleCard(te) case final w?) w,
             for (final (i, l) in _loadLines(te).indexed)
-              Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+              Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(te ? 'Recording (ఈ ఫోన్ లో మాత్రమే):' : 'Recording (on this phone only):'),
@@ -2977,7 +2977,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                           names: {for (final c in _h._phone.cams) c.no: c.label(te)}))),
                 ),
             ],
-            if (_h._runNote.isNotEmpty) Text(_h._runNote, style: const TextStyle(color: AskodoxLook.muted)),
+            if (_h._runNote.isNotEmpty) Text(_h._runNote, style: TextStyle(color: AskodoxLook.muted)),
           ]),
         ));
     }

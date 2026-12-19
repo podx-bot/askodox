@@ -143,7 +143,7 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
 
   Widget _questions() => Column(key: const Key('askodoxPageHelpQuestions'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(_say('What do you need?', 'ఏం కావాలి?'),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
         const SizedBox(height: 10),
         for (final (i, q) in _all.indexed)
           Padding(
@@ -160,9 +160,9 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
                   child: Row(children: [
                     Expanded(
                       child: Text(_say(q.askEn, q.askTe),
-                          style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                          style: TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
                     ),
-                    const Icon(Icons.chevron_right_rounded, color: AskodoxLook.accentText),
+                    Icon(Icons.chevron_right_rounded, color: AskodoxLook.accentText),
                   ]),
                 ),
               ),
@@ -178,7 +178,7 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(16)),
-          child: Text(_say(q.askEn, q.askTe), style: const TextStyle(fontSize: 15.5, color: AskodoxLook.sheet)),
+          child: Text(_say(q.askEn, q.askTe), style: TextStyle(fontSize: 15.5, color: AskodoxLook.sheet)),
         ),
       ),
       const SizedBox(height: 14),
@@ -190,7 +190,7 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
           if (lines.isNotEmpty)
             Text(lines.first,
                 key: const Key('askodoxPageHelpLead'),
-                style: const TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                style: TextStyle(fontSize: 17, height: 1.4, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           for (final (i, s) in lines.skip(1).indexed)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -199,11 +199,11 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
                   width: 28,
                   height: 28,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
-                  child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
+                  decoration: BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
+                  child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: Text(s, style: const TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text))),
+                Expanded(child: Text(s, style: TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text))),
               ]),
             ),
         ]),
@@ -244,19 +244,19 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
+              Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(help == null ? '' : _say(help.titleEn, help.titleTe),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
               ),
               IconButton(
                 key: const Key('askodoxPageHelpClose'),
                 tooltip: _te ? 'మూసేయి' : 'Close',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close_rounded, color: AskodoxLook.muted),
+                icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
               ),
             ]),
             const SizedBox(height: 4),

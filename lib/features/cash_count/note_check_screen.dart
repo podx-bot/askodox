@@ -89,7 +89,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
             width: 56,
             height: 56,
             child: photo == null
-                ? const ColoredBox(color: AskodoxLook.raised, child: Icon(Icons.photo_camera_outlined, color: AskodoxLook.muted))
+                ? ColoredBox(color: AskodoxLook.raised, child: Icon(Icons.photo_camera_outlined, color: AskodoxLook.muted))
                 : Image.memory(photo.bytes, fit: BoxFit.cover),
           ),
         ),
@@ -98,7 +98,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(askodoxNoteStepTitle(kind, te), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text(askodoxNoteStepText(kind, te), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            Text(askodoxNoteStepText(kind, te), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           ]),
         ),
         IconButton(
@@ -157,13 +157,13 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
                   te
                       ? 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.'
                       : 'One note, 3 photos. I look for the marks the RBI lists.',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
               const SizedBox(height: 12),
               for (final kind in askodoxNoteCheckKinds) _step(kind, te),
               if (_note.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(_note, key: const Key('askodoxNoteNote'), style: const TextStyle(color: AskodoxLook.accentText)),
+                  child: Text(_note, key: const Key('askodoxNoteNote'), style: TextStyle(color: AskodoxLook.accentText)),
                 ),
               if (result != null) _resultCard(result, te),
               const SizedBox(height: 10),
@@ -171,7 +171,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
                   te
                       ? 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ magnetic / infra-red గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.'
                       : 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.',
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
           Padding(

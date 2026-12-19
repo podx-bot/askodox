@@ -281,7 +281,7 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
               borderRadius: BorderRadius.circular(12),
               child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(ctrl))),
     ));
-    final muted = const TextStyle(color: AskodoxLook.muted, fontSize: 12);
+    final muted = TextStyle(color: AskodoxLook.muted, fontSize: 12);
     if (_charging == false) {
       cards.add(Text(
           te

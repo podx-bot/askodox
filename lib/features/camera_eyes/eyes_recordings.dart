@@ -146,7 +146,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                     ),
                   if (frame != null)
                     Text('${_hour?.day ?? ''}  ${askodoxEyesRecTime(frame)}',
-                        style: const TextStyle(color: AskodoxLook.muted)),
+                        style: TextStyle(color: AskodoxLook.muted)),
                   if (_frames.length > 1)
                     Slider(
                       key: const ValueKey('askodoxEyesRecSlider'),
@@ -184,7 +184,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                       te
                           ? 'కదలిక ఉన్నప్పుడు సెకనుకి ఒక బొమ్మ, లేనప్పుడు నిమిషానికి ఒకటి. ఈ ఫోన్ లో మాత్రమే ఉంటుంది; పాతది తానే తీసేస్తుంది.'
                           : 'One picture a second while something moves, one a minute otherwise. Only on this phone; the oldest is removed by itself.',
-                      style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+                      style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
                 ]),
     );
   }

@@ -102,26 +102,26 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (token.isNotEmpty) ...[
           Text(te ? 'మీ టోకెన్' : 'Your token',
-              textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+              textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
           Text(token,
               key: const Key('askodoxPrintToken'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: askodoxStepInk)),
         ],
         Text(stateLine,
             key: const Key('askodoxPrintState'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInfo)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInfo)),
         const SizedBox(height: 8),
         for (final f in askodoxPosList(p['files']))
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Text('📄 ${f['name']} · ${askodoxPrintFileLine(f, te)}',
-                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: askodoxStepInk)),
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: askodoxStepInk)),
           ),
         if (p['files_gone'] == true)
           Text(te ? 'ఫైళ్ళు ASKODOX నుంచి తీసేశాం' : 'Your files are removed from ASKODOX',
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(child: Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontWeight: FontWeight.w800))),
@@ -137,7 +137,7 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(te ? 'ప్రింట్ అయ్యాక కౌంటర్‌లో కట్టండి.' : 'Pay at the counter after printing.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ),
         if (payFirst && pay == null) ...[
           const SizedBox(height: 10),
@@ -152,16 +152,16 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
         if (payFirst && pay != null) ...[
           const Divider(height: 22),
           Text(te ? 'ఇంత కట్టండి (పైసలతో సహా)' : 'Pay exactly this (with the paise)',
-              textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+              textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
           Text(askodoxPaise(askodoxPosInt(pay['amount_paise'])),
               key: const Key('askodoxPrintPayAmount'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
+              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
           if ('${pay['payee'] ?? ''}'.isNotEmpty)
             Text('${te ? 'ఎవరికి' : 'To'}: ${pay['payee']}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
           if ('${pay['upi_id'] ?? ''}'.isNotEmpty)
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Flexible(child: SelectableText('${pay['upi_id']}', style: const TextStyle(color: askodoxStepInk))),
+              Flexible(child: SelectableText('${pay['upi_id']}', style: TextStyle(color: askodoxStepInk))),
               IconButton(
                 key: const Key('askodoxPrintCopyUpi'),
                 tooltip: te ? 'UPI ID కాపీ' : 'Copy the UPI id',
@@ -173,7 +173,7 @@ class _PrintTrackCardState extends ConsumerState<AskodoxPrintTrackCard> {
               ),
             ]),
           Text(te ? 'డబ్బు నేరుగా షాప్ UPI కి వెళ్తుంది. ASKODOX దగ్గర ఉంచదు.' : 'The money goes straight to the shop\'s UPI. ASKODOX never holds it.',
-              textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
           const SizedBox(height: 8),
           if ('${pay['upi_link'] ?? ''}'.isNotEmpty)
             OutlinedButton.icon(

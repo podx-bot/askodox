@@ -274,7 +274,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
                         if ('${p['src'] ?? ''}'.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(left: 12, top: 2),
-                            child: Text('${p['src']}', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                            child: Text('${p['src']}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                           ),
                       ],
                     ),
@@ -291,7 +291,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(_t('ఈ భాషలో ఇంకా సిద్ధం కాలేదు, ఇప్పటికి English లో.', 'Shown in English for now.'),
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           ),
         if (_maps(card['related']).isNotEmpty) ...[
           const SizedBox(height: 10),
@@ -327,7 +327,7 @@ class _AskodoxMoneyStudyScreenState extends ConsumerState<AskodoxMoneyStudyScree
           ),
         ],
         const SizedBox(height: 10),
-        Text('${card['note'] ?? ''}', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+        Text('${card['note'] ?? ''}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       ],
     );
   }
@@ -750,7 +750,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
           if (figures.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('${data['message'] ?? ''}', style: const TextStyle(color: AskodoxLook.muted)),
+              child: Text('${data['message'] ?? ''}', style: TextStyle(color: AskodoxLook.muted)),
             ),
           for (final p in pictures) AskodoxStudyPicture(pic: p.cast<String, Object?>(), te: _te),
           for (final f in figures)
@@ -771,14 +771,14 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
                         : null,
                     child: Text(
                       '${'${f['year'] ?? ''}'.isEmpty ? _t('సంవత్సరం లేదు', 'year not given') : f['year']} · ${f['source_title'] ?? ''}',
-                      style: const TextStyle(fontSize: 12, color: AskodoxLook.accentText),
+                      style: TextStyle(fontSize: 12, color: AskodoxLook.accentText),
                     ),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: 6),
-          Text('${data['note'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+          Text('${data['note'] ?? ''}', style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
         ],
       ),
     );
@@ -797,7 +797,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
             const SizedBox(height: 4),
             Text(_t('ఒకటి నొక్కండి లేదా పేరు రాయండి. 3 కంపెనీలు పక్కపక్కన చూడొచ్చు.',
                     'Tap one or type a name. Up to 3 companies side by side.'),
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             Wrap(
               spacing: 6,
@@ -834,7 +834,7 @@ class _AskodoxInsurerNumbersState extends ConsumerState<AskodoxInsurerNumbers> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(_t('$_busy నంబర్లు వెతుకుతున్నాం...', 'Looking up $_busy...'),
-                    style: const TextStyle(color: AskodoxLook.muted)),
+                    style: TextStyle(color: AskodoxLook.muted)),
               ),
             for (final f in _found) _company(f),
           ],

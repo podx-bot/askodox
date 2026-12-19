@@ -80,8 +80,8 @@ Future<String?> _askSheet(BuildContext context, String title, String line, List<
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
-            if (line.isNotEmpty) Text(line, style: const TextStyle(fontSize: 15, color: askodoxStepMuted)),
+            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            if (line.isNotEmpty) Text(line, style: TextStyle(fontSize: 15, color: askodoxStepMuted)),
             const SizedBox(height: 12),
             for (final (value, label, key, main) in buttons) ...[
               main
@@ -120,7 +120,7 @@ Widget _sheetBox(String label, String initial, ValueChanged<String> onChanged,
 
 /// "Pays by day 5" / "Nights: 2" with − and + beside it.
 Widget _stepper(String text, VoidCallback? less, VoidCallback? more, {String keyBase = ''}) => Row(children: [
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk))),
+      Expanded(child: Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk))),
       IconButton(
           key: keyBase.isEmpty ? null : Key('$keyBase-less'),
           tooltip: askodoxIconTip(Icons.remove),
@@ -333,7 +333,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
             if (who.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(who, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                child: Text(who, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
               ),
             if (_money(j, te).isNotEmpty)
               Padding(
@@ -343,7 +343,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
               ),
             if (balance > 0)
               Text('${te ? 'మిగతా' : 'Balance'} ${askodoxStepRupees(balance)}',
-                  style: const TextStyle(fontSize: 16, color: askodoxStepWarn, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontSize: 16, color: askodoxStepWarn, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
               for (final s in moves)
@@ -784,7 +784,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'కొత్త నెల ప్లాన్' : 'New monthly plan',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 10),
             _sheetBox(te ? 'పేరు (రోజూ 1 లీటర్ పాలు, 10వ తరగతి ట్యూషన్…)' : 'Name (1 L milk daily, Class 10 tuition…)', '',
                 (v) => name = v,
@@ -1217,7 +1217,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(te ? 'బుక్ చేసేది' : 'Bookable thing',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 10),
               _sheetBox(te ? 'పేరు (రూమ్ 101, కుర్చీ 1, డా. రావు OP, హాల్)' : 'Name (Room 101, Chair 1, Dr Rao OP, Hall)', name,
                   (v) => name = v,
@@ -1387,7 +1387,7 @@ class _BookingStepsState extends ConsumerState<AskodoxBookingStepsScreen> {
             Text('${b['item']} · ${b['customer_name']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(line, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: askodoxStepMuted)),
+              child: Text(line, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [

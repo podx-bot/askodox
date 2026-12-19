@@ -217,7 +217,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${te ? 'ఉదయం వచ్చింది' : 'Came this morning'}: ${askodoxYieldKg(v.morning)} kg   ·   ${te ? 'అమ్మింది' : 'Sold'}: ${askodoxYieldKg(v.sold)} kg',
-                      key: const Key('askodoxLiveSummary'), style: const TextStyle(color: AskodoxLook.muted)),
+                      key: const Key('askodoxLiveSummary'), style: TextStyle(color: AskodoxLook.muted)),
                   const SizedBox(height: 6),
                   Text(te ? 'ఇప్పుడు షాప్‌లో ఉండాల్సింది' : 'Should be in the shop now'),
                   Text('${askodoxYieldKg(v.left)} kg',
@@ -234,7 +234,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(te ? 'మీరు పెట్టిన ${askodoxYieldKg(v.minGrams)} kg కంటే తక్కువ అయింది, ఆర్డర్ చేయండి.' : 'Under the ${askodoxYieldKg(v.minGrams)} kg you set: time to order.',
-                          key: const Key('askodoxLiveLow'), style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                          key: const Key('askodoxLiveLow'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                     ),
                 ]),
               ),

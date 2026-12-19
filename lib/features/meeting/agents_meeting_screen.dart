@@ -209,16 +209,16 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(a.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+              child: Text(a.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
             ),
             IconButton(
               tooltip: te ? 'వినిపించు' : 'Hear it',
               onPressed: () => unawaited(_say('${a.report} ${a.ask}')),
-              icon: const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.muted),
+              icon: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.muted),
             ),
           ]),
           const SizedBox(height: 8),
-          Text(a.report, style: const TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.text)),
+          Text(a.report, style: TextStyle(fontSize: 15, height: 1.45, color: AskodoxLook.text)),
           if (a.asks) ...[
             const SizedBox(height: 10),
             Text(a.ask, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -273,7 +273,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
         decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(22), border: Border.all(color: AskodoxLook.line)),
         child: Row(children: [
           Container(
-            decoration: const BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
             child: IconTheme(
               data: const IconThemeData(color: AskodoxLook.onAccent),
               child: AskodoxQuestionMic(
@@ -284,7 +284,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
           Expanded(
             child: Text(
               te ? 'ఏ agent కైనా పని చెప్పండి… “బాకీ వాళ్లకి reminder పంపు”' : 'Tell any agent a job… “send the baaki reminders”',
-              style: const TextStyle(fontSize: 14, color: AskodoxLook.muted),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
             ),
           ),
         ]),

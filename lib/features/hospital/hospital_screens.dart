@@ -205,7 +205,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
             ),
           ),
         const SizedBox(height: 6),
-        Text('${answer['note']}', style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+        Text('${answer['note']}', style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ]);
     } else {
       result = const SizedBox.shrink();
@@ -597,7 +597,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           te
               ? 'మందు, డోస్, టైమ్ డాక్టర్ మాత్రమే నిర్ణయిస్తారు — ASKODOX రాసుకుని గుర్తు చేస్తుంది.'
               : 'Only the doctor decides medicine, dose and time -- ASKODOX records and reminds.',
-          style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       if (saved != null) ...[
         const SizedBox(height: 12),
         Card(
@@ -606,7 +606,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(te ? 'పంపాం ✓ · పేషెంట్ ఫోన్‌కి షెడ్యూల్' : 'Sent ✓ · schedule on the patient\'s phone',
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               for (final l in askodoxPosList(saved['lines']))
                 Row(children: [
                   Expanded(child: Text('${l['medicine']}')),
@@ -746,7 +746,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
                                 te
                                     ? 'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే'
                                     : 'Out of stock: a substitute only after the doctor says OK',
-                                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                           ]),
                         ),
                       ),
@@ -786,7 +786,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${v['day']} · ${v['hospital']}', style: const TextStyle(color: AskodoxLook.muted)),
+                      Text('${v['day']} · ${v['hospital']}', style: TextStyle(color: AskodoxLook.muted)),
                       Text('${v['doctor'] ?? ''} · #${v['number']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       Text('${v['complaint']}'),
                       for (final l in askodoxPosList(askodoxPosMap(v['prescription'])['lines']))

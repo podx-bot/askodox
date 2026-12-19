@@ -71,14 +71,14 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
                   border: Border.all(color: AskodoxLook.line),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.open_in_new_rounded, size: 13, color: AskodoxLook.accentText),
+                  Icon(Icons.open_in_new_rounded, size: 13, color: AskodoxLook.accentText),
                   const SizedBox(width: 4),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 140),
                     child: Text(askodoxReplyLinkLabel(matches[i]),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.text, height: 1.1)),
                   ),
                 ]),

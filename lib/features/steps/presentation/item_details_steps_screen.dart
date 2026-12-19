@@ -126,13 +126,13 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 4),
-              Text(te ? 'కస్టమర్లు ఈ ధర చూస్తారు.' : 'Customers will see this price.', style: const TextStyle(color: askodoxStepMuted)),
+              Text(te ? 'కస్టమర్లు ఈ ధర చూస్తారు.' : 'Customers will see this price.', style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 8),
               Text(what,
                   key: const Key('askodoxItemDetailsStepsPriceWhat'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 14),
               SizedBox(
                 height: 54,
@@ -168,13 +168,13 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     );
   }
 
-  Widget _sheetTitle(String text) => Text(text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk));
+  Widget _sheetTitle(String text) => Text(text, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk));
 
   Widget _problemLine(String? problem) => problem == null
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(problem, style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
+          child: Text(problem, style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
         );
 
   InputDecoration _boxLook(String label, {String? hint}) =>
@@ -201,7 +201,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _sheetTitle(te ? 'స్టాక్ మార్చు' : 'Change the stock'),
               Text('${te ? 'ఇప్పుడు' : 'Now'}: ${p['stock_milli'] == null ? '—' : askodoxQty(askodoxPosInt(p['stock_milli']), unit)}',
-                  style: const TextStyle(color: askodoxStepMuted)),
+                  style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final (value, en, tel) in const [
@@ -297,16 +297,16 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               _sheetTitle(te ? 'యూనిట్లు (బాక్స్ / పీస్)' : 'Units (box / pieces)'),
-              Text('${te ? 'ప్రాథమిక యూనిట్' : 'Base unit'}: $unit', style: const TextStyle(color: askodoxStepMuted)),
+              Text('${te ? 'ప్రాథమిక యూనిట్' : 'Base unit'}: $unit', style: TextStyle(color: askodoxStepMuted)),
               for (final k in packs)
                 Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('1 ${k['name']} = ${askodoxQty(askodoxPosInt(k['factor_milli']), unit)}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                       Text(
                           k['price_paise'] == null ? (te ? 'ధర: లెక్క ప్రకారం' : 'price: worked out') : askodoxPaise(askodoxPosInt(k['price_paise'])),
-                          style: const TextStyle(color: askodoxStepMuted)),
+                          style: TextStyle(color: askodoxStepMuted)),
                     ]),
                   ),
                   IconButton(
@@ -420,7 +420,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                     te
                         ? 'ASKODOX లో కస్టమర్లు చూసే ధర. షాప్ ధరకే ఉంచొచ్చు, లేదా వేరేది పెట్టొచ్చు (ఉదా: డెలివరీ ఖర్చు కోసం).'
                         : 'The price customers see in ASKODOX. Keep your shop price, or set another one (for example to cover delivery).',
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
                 SwitchListTile(
                   key: const Key('askodoxPosSamePrice'),
                   contentPadding: EdgeInsets.zero,
@@ -555,7 +555,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                     te
                         ? 'కౌంటర్ బిల్లులో ఈ ఐటమ్ వేసినప్పుడు తగ్గింపు దానంతట అదే పడుతుంది.'
                         : 'On a counter bill the discount is applied to this item by itself.',
-                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 _problemLine(problem),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -646,7 +646,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               _sheetTitle(te ? 'ఎక్కడ అమ్మాలి?' : 'Where is it sold?'),
               if (info != null)
                 Text([_stateText('${info['state']}', te), ...askodoxPosList(info['reasons']).map((r) => '$r')].join(' · '),
-                    key: const Key('askodoxPosChannelState'), style: const TextStyle(color: askodoxStepMuted)),
+                    key: const Key('askodoxPosChannelState'), style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 10),
               for (final value in const ['default', 'pos', 'online', 'both'])
                 Padding(
@@ -798,11 +798,11 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
     if (rows.isEmpty) return const [];
     return [
       const SizedBox(height: 10),
-      Text(te ? 'ఈ సరుకు' : 'This item', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+      Text(te ? 'ఈ సరుకు' : 'This item', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: askodoxStepInk)),
       const SizedBox(height: 6),
       ...rows,
       const SizedBox(height: 6),
-      Text(te ? 'వివరాలు' : 'Details', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+      Text(te ? 'వివరాలు' : 'Details', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: askodoxStepInk)),
       const SizedBox(height: 6),
     ];
   }
@@ -876,7 +876,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(_label(spec), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text(te ? guide.te : guide.en, style: const TextStyle(color: askodoxStepMuted)),
+              Text(te ? guide.te : guide.en, style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 12),
               if (isChoice)
                 Wrap(spacing: 8, runSpacing: 8, children: [

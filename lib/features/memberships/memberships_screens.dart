@@ -48,15 +48,15 @@ Widget _failed(Object error, bool te, VoidCallback again) => Center(
       ),
     );
 
-Widget _number(String label, Object? value, {Color color = AskodoxLook.text}) => Expanded(
+Widget _number(String label, Object? value, {Color? color}) => Expanded(
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: Column(children: [
             Text('${askodoxTermInt(value)}',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: color, fontFeatures: AskodoxLook.figures)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: color ?? AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
+            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           ]),
         ),
       ),
@@ -68,7 +68,7 @@ const _draftNoteEn = 'ASKODOX drafts · it goes only when you send it';
 Widget _draftNote(bool te) => Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Text(te ? _draftNoteTe : _draftNoteEn,
-          textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     );
 
 // ------------------------------------------------------------------------------------------------ members
@@ -272,7 +272,7 @@ class _AskodoxTermMemberSheetState extends ConsumerState<AskodoxTermMemberSheet>
               decoration: InputDecoration(labelText: te ? 'ఫీజు ₹' : 'Fee ₹')),
           const SizedBox(height: 8),
           Text('${te ? 'ముగింపు తేదీ' : 'Ends on'}: ${askodoxDayText(askodoxIsoDay(end))}',
-              key: const Key('askodoxTermEnd'), style: const TextStyle(color: AskodoxLook.muted)),
+              key: const Key('askodoxTermEnd'), style: TextStyle(color: AskodoxLook.muted)),
           SwitchListTile(
             key: const Key('askodoxTermPaid'),
             contentPadding: EdgeInsets.zero,
@@ -350,7 +350,7 @@ class _AskodoxTermRenewSheetState extends ConsumerState<AskodoxTermRenewSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${widget.member['name'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           Text('${te ? 'ముగింపు' : 'Ends'}: ${askodoxDayText(widget.member['end_date'])}',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           _termChips(terms, _months, te, (t) => setState(() => _months = t), 'askodoxRenewMonths'),
           const SizedBox(height: 8),
@@ -438,10 +438,10 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   child: Column(children: [
                     Text(te ? 'ఈ రోజు కౌంటర్ కోడ్' : 'Today\'s counter code',
-                        style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                        style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                     Text('${data['code'] ?? ''}',
                         key: const Key('askodoxAttendanceCode'),
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 8, color: AskodoxLook.accentText,
                             fontFeatures: AskodoxLook.figures)),
                     Text(
@@ -449,7 +449,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                             ? 'సభ్యుడు తన ASKODOX లో "నా సభ్యత్వాలు" తెరిచి ఈ కోడ్ టైప్ చేస్తే హాజరు పడుతుంది. రోజూ మారుతుంది.'
                             : 'A member opens "My memberships" in ASKODOX and types this code. It changes every day.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                        style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                   ]),
                 ),
               ),
@@ -460,7 +460,7 @@ class AskodoxMembersAttendanceScreen extends ConsumerWidget {
                   ListTile(
                     key: ValueKey('askodoxCame-${c['member_id']}'),
                     dense: true,
-                    leading: const Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
+                    leading: Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
                     title: Text('${c['name'] ?? ''}'),
                     trailing: TextButton(
                         onPressed: () => mark('${c['member_id']}', false), child: Text(te ? 'తీసేయి' : 'Undo')),
@@ -535,7 +535,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(te ? 'ఈ నెల వసూలైనది' : 'Collected this month',
-                        style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                        style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                     Text(askodoxTermRupees(data['collected_paise']),
                         key: const Key('askodoxMembersCollected'),
                         style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
@@ -544,7 +544,7 @@ class AskodoxMembersReportScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
                         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text(te ? 'వారం ${i + 1}' : 'Week ${i + 1}', style: const TextStyle(color: AskodoxLook.muted)),
+                          Text(te ? 'వారం ${i + 1}' : 'Week ${i + 1}', style: TextStyle(color: AskodoxLook.muted)),
                           Text(askodoxTermRupees(weeks[i]), style: const TextStyle(fontFeatures: AskodoxLook.figures)),
                         ]),
                       ),
@@ -667,11 +667,11 @@ class _AskodoxMyMembershipsScreenState extends ConsumerState<AskodoxMyMembership
               days >= 0
                   ? (te ? '${askodoxDayText(m['end_date'])} వరకు · $days రోజులు మిగిలాయి' : 'Until ${askodoxDayText(m['end_date'])} · $days days left')
                   : (te ? '${askodoxDayText(m['end_date'])} తో ముగిసింది' : 'Ended on ${askodoxDayText(m['end_date'])}'),
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           if (came)
             Row(children: [
-              const Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
+              Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
               const SizedBox(width: 8),
               Text(te ? 'ఈ రోజు హాజరు పడింది' : 'Marked as came today'),
             ])

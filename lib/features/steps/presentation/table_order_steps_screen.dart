@@ -450,7 +450,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
           AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(order['estimate_paise'])),
               key: const Key('askodoxTableOrderStepsTotal'), label: te ? 'అంచనా' : 'Estimate'),
           if ('${order['note'] ?? ''}'.isNotEmpty)
-            Text('${order['note']}', textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted)),
+            Text('${order['note']}', textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted)),
           const SizedBox(height: 8),
           if (open)
             OutlinedButton.icon(

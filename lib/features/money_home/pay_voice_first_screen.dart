@@ -313,7 +313,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     final done = steps.where((s) => s.done).length;
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(te ? 'పేమెంట్ వాయిస్' : 'Payment voice',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
       const SizedBox(height: 6),
       LinearProgressIndicator(
           key: const Key('askodoxPayVoiceFirstProgress'),
@@ -322,7 +322,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           borderRadius: BorderRadius.circular(6)),
       const SizedBox(height: 4),
       Text(te ? '$done / ${steps.length} అయ్యాయి' : '$done of ${steps.length} done',
-          style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
     ]);
     if (next == null) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -331,7 +331,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         Text(_doneLine(),
             key: const Key('askodoxPayVoiceFirstDone'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
         const Spacer(),
         _big(te ? 'అవును, ముందుకు' : 'Yes, go on', const Key('askodoxPayVoiceFirstContinue'), _leave),
       ]);
@@ -351,10 +351,10 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
           Text(_askHeard ? (te ? '"100 రూపాయలు అందింది" వినిపించిందా?' : 'Did you hear "100 rupees received"?')
                   : askodoxPayVoiceTitle(shown, te: te, reason: widget.reason),
               key: const Key('askodoxPayVoiceFirstTitle'),
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
           const SizedBox(height: 8),
           if (!_askHeard)
-            Text(askodoxPayVoiceWhy(shown, te: te), style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+            Text(askodoxPayVoiceWhy(shown, te: te), style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
           const SizedBox(height: 14),
           for (var i = 0; i < taps.length; i++)
             Container(
@@ -366,7 +366,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AskodoxLook.line)),
               child: Text('${te ? 'స్టెప్' : 'Step'} ${i + 1}:  ${taps[i]}',
-                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
             ),
           const SizedBox(height: 4),
           Align(

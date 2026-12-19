@@ -266,6 +266,13 @@ void main() {
       expect(find.byKey(Key(key)), findsNothing, reason: '$key: the bottom bar is gone in the chat-first design');
     }
     expect(tester.getRect(find.byKey(const Key('askodoxHeaderNewChat'))).right, lessThanOrEqualTo(360.5));
+    // Owner 2026-12-19: the name starts next to the ☰ (not in the middle) and a clear gap stays before whatever
+    // follows it (the friend's round photo or +), so the photo never reads as part of the logo.
+    final menu = tester.getRect(find.byKey(const Key('askodoxHeaderMenu')));
+    final brand = tester.getRect(find.byKey(const Key('askodoxBrand')));
+    final next = tester.getRect(find.byKey(const Key('askodoxHeaderNewChat')));
+    expect(brand.left - menu.right, lessThanOrEqualTo(14.5));
+    expect(next.left - brand.right, greaterThanOrEqualTo(askodoxHeaderBrandGap));
     expect(tester.takeException(), isNull);
   });
 

@@ -37,7 +37,9 @@ Widget _failed(Object error, bool te, VoidCallback again) => Center(
       ),
     );
 
-Widget _chip(String text, {Color color = AskodoxLook.accentText}) => Container(
+Widget _chip(String text, {Color? color}) => _chipIn(text, color ?? AskodoxLook.accentText);
+
+Widget _chipIn(String text, Color color) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
       child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
@@ -109,7 +111,7 @@ class _TodayTab extends ConsumerWidget {
                       ? 'ఇప్పుడు ఏ ఫాలో-అప్ ప్లాన్ లేదు. షాప్ / డాక్టర్ ప్లాన్ పెడితే ఇక్కడ కనిపిస్తుంది.'
                       : 'No follow-up plan yet. When a shop or doctor sets one, it shows here.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             ),
           );
         }
@@ -209,7 +211,7 @@ class _TodayTab extends ConsumerWidget {
                       ? 'ఎప్పుడు, ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి. "ఆపేయి" అంటే వెంటనే ఆగుతుంది.'
                       : 'You choose how often you are reminded. "Off" stops it at once.',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ),
           ]),
         );
@@ -230,13 +232,13 @@ class _TodayTab extends ConsumerWidget {
           Row(children: [
             Flexible(child: _chip('${item['shop']}')),
             const Spacer(),
-            if (slot.isNotEmpty) Text(slot, style: const TextStyle(color: AskodoxLook.muted)),
+            if (slot.isNotEmpty) Text(slot, style: TextStyle(color: AskodoxLook.muted)),
           ]),
           const SizedBox(height: 6),
           Text('${item['task']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           if (item['source'] == 'doctor')
             Text(te ? 'డాక్టర్ రాసినట్టే' : 'As the doctor wrote',
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           if (open)
             Row(children: [
@@ -339,9 +341,9 @@ class _ProgressTab extends ConsumerWidget {
                   Row(children: [
                     Expanded(child: Text('${p['title']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
                     Text(askodoxFuFollowedText(p['followed_pct'], te),
-                        style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                   ]),
-                  Text('${p['shop']}', style: const TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+                  Text('${p['shop']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
                   for (final s in askodoxPosList(p['series'])) ...[
                     const SizedBox(height: 10),
                     Text('${s['task']}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -421,7 +423,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                         Text('${askodoxFuInt(counts[band])}',
                             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color)),
                         Text(askodoxFuBandLabel(band, te),
-                            textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+                            textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
                       ]),
                     ),
                   ),
@@ -440,7 +442,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    Text(te ? 'ఎందుకు చేయట్లేదు:' : 'Why not:', style: const TextStyle(color: AskodoxLook.muted)),
+                    Text(te ? 'ఎందుకు చేయట్లేదు:' : 'Why not:', style: TextStyle(color: AskodoxLook.muted)),
                     for (final r in reasons) _chip('${r['label']} · ${r['count']}', color: AskodoxLook.accentText),
                   ]),
                 ),
@@ -463,7 +465,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                           ? 'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత కూడా కస్టమర్‌తో కనెక్ట్‌గా ఉండండి. "కొత్త ప్లాన్" నొక్కండి.'
                           : 'Stay with the customer after the sale or treatment. Tap "New plan".',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AskodoxLook.muted)),
+                      style: TextStyle(color: AskodoxLook.muted)),
                 ),
               for (final p in plans)
                 Card(

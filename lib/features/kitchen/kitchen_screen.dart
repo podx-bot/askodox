@@ -96,7 +96,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
     final items = [...book.items]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return [
       Text(te ? 'మీ ఇంటి లెక్క మీరే పెట్టండి' : 'Put in your own home figures',
-          style: const TextStyle(color: AskodoxLook.muted)),
+          style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       if (items.isEmpty)
         Card(
@@ -116,7 +116,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
             onTap: () => _open(i),
             title: Text(i.name),
             subtitle: Text(i.finished ? (te ? 'అయిపోయింది' : 'Finished') : (askodoxKitchenLow(i) ? (te ? 'తక్కువ' : 'Running low') : ''),
-                style: const TextStyle(color: AskodoxLook.accentText)),
+                style: TextStyle(color: AskodoxLook.accentText)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                   key: ValueKey('askodoxKitchenMinus-${i.id}'),
@@ -175,7 +175,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
           te
               ? 'కుటుంబంలో ఎవరైనా వాడినా స్టాక్ మార్చొచ్చు. ఈ లిస్ట్ ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటుంది.'
               : 'Anyone at home can change the stock. This list stays on this phone, in your account only.',
-          style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       const AskodoxEstimateNote(),
     ];

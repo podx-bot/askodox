@@ -91,7 +91,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(te ? 'ఇప్పుడు ఏమీ ముగుస్తున్నది కనిపించడం లేదు.' : 'Nothing is running out or ending right now.',
-                        key: const Key('askodoxHomeHubNothing'), style: const TextStyle(color: AskodoxLook.muted)),
+                        key: const Key('askodoxHomeHubNothing'), style: TextStyle(color: AskodoxLook.muted)),
                   ),
                 for (var i = 0; i < reminders.length; i++)
                   ListTile(
@@ -112,7 +112,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
                   ? 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లోనే ఉంటాయి. కుటుంబంతో ఏది పంచుకోవాలో మీరే ఎంచుకుంటారు.'
                   : 'Your bills and photos stay on this phone. You choose what to share with the family.',
               key: const Key('askodoxHomeHubPrivacy'),
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           const AskodoxEstimateNote(),
         ]),

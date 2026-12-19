@@ -178,11 +178,11 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Row(children: [
-            const Icon(Icons.push_pin_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.push_pin_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(pin.label(te),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
           ]),
         ),
         if (pinned && current.indexWhere((p) => p.id == pin.id) > 0)
@@ -313,7 +313,7 @@ Future<void> _showReservation(BuildContext context, WidgetRef ref, AskodoxJson r
         ),
         ListTile(
           key: const Key('askodoxReservationCancel'),
-          leading: const Icon(Icons.close_rounded, color: Color(0xFFCF3117)),
+          leading: Icon(Icons.close_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
           title: Text(te ? 'రిజర్వేషన్ రద్దు చేయి' : 'Cancel this reservation'),
           onTap: () => Navigator.pop(sheet, true),
         ),
@@ -363,7 +363,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 4),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
             child: Container(
-                width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF7B5E42), borderRadius: BorderRadius.circular(4))),
+                width: 42, height: 4, decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF7B5E42)), borderRadius: BorderRadius.circular(4))),
           ),
         ),
       );
@@ -389,9 +389,9 @@ class AskodoxChatPinStrip extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: ActionChip(
                     key: ValueKey('askodoxLiveOrder-${o['id']}'),
-                    backgroundColor: const Color(0xFFE2EFE7),
+                    backgroundColor: AskodoxLook.adapt(const Color(0xFFE2EFE7)),
                     avatar: Icon('${o['kind']}' == 'dine_in' ? Icons.table_restaurant_outlined : Icons.receipt_long_outlined,
-                        size: 16, color: const Color(0xFF2B8251)),
+                        size: 16, color: AskodoxLook.adapt(const Color(0xFF2B8251))),
                     label: Text(
                         o['shop_orders'] == true
                             ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : 'Running orders (${o['count']})')

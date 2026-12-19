@@ -72,7 +72,7 @@ class AskodoxReportFace extends StatelessWidget {
                   te
                       ? '${askodoxPosInt(sales['bills'])} బిల్లులు · సగటు ${_rs(sales['avg_bill_paise'])}'
                       : '${askodoxPosInt(sales['bills'])} bills · avg ${_rs(sales['avg_bill_paise'])}',
-                  style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w600)),
             ]),
           ),
           FilledButton.icon(
@@ -121,7 +121,7 @@ class AskodoxReportRangeLine extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w800)),
         if (best.isNotEmpty && bestDate.isNotEmpty)
           Text(te ? '🏆 ఎక్కువ అమ్మిన రోజు $bestDate — ${_rs(best['paise'])}' : '🏆 Best day $bestDate — ${_rs(best['paise'])}',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone)),
+              style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone)),
       ]),
     );
   }
@@ -157,7 +157,7 @@ class AskodoxReportProblem extends StatelessWidget {
         ]),
         if (why.isNotEmpty && why != 'null') ...[
           const SizedBox(height: 4),
-          Text('${te ? 'కారణం' : 'Why'}: $why', style: const TextStyle(color: askodoxStepMuted)),
+          Text('${te ? 'కారణం' : 'Why'}: $why', style: TextStyle(color: askodoxStepMuted)),
         ],
         const SizedBox(height: 4),
         Text('💡 ${te ? p['do_te'] : p['do_en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -177,12 +177,13 @@ class AskodoxReportProblem extends StatelessWidget {
 
 /// One part of the report: a row on the page; the tap opens [sheet] in a bottom sheet.
 class AskodoxReportPart {
-  const AskodoxReportPart(this.id, this.title, this.sub, this.amount, this.sheet, {this.amountColor = askodoxStepInfo});
+  const AskodoxReportPart(this.id, this.title, this.sub, this.amount, this.sheet, {Color? amountColor}) : _amountColor = amountColor;
   final String id;
   final String title;
   final String sub;
   final String amount;
-  final Color amountColor;
+  final Color? _amountColor;
+  Color get amountColor => _amountColor ?? askodoxStepInfo;
   final List<Widget> Function() sheet;
 }
 
@@ -199,10 +200,10 @@ class AskodoxReportParts extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 6),
         child: Row(children: [
-          const Icon(Icons.insights_outlined, size: 18, color: askodoxStepMuted),
+          Icon(Icons.insights_outlined, size: 18, color: askodoxStepMuted),
           const SizedBox(width: 6),
           Text(te ? 'పూర్తి రిపోర్ట్' : 'Full report',
-              style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+              style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
         ]),
       ),
       for (final part in parts)
@@ -446,7 +447,7 @@ List<AskodoxReportPart> askodoxReportRangeParts(AskodoxJson r, bool te) {
             _line('${p['name']}', '✅ ${askodoxPosInt(p['present'])}  ⏰ ${askodoxPosInt(p['late'])}  🌴 ${askodoxPosInt(p['leave'])}'),
           const SizedBox(height: 6),
           Text(te ? '✅ వచ్చిన రోజులు  ⏰ ఆలస్యం  🌴 సెలవు' : '✅ days present  ⏰ late  🌴 leave',
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ],
       ),
     if (topCustomers.isNotEmpty)
@@ -475,7 +476,7 @@ Widget _stat(String label, String value, Color color) => Expanded(
         decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
           FittedBox(child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: color))),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, color: askodoxStepMuted)),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: askodoxStepMuted)),
         ]),
       ),
     );
@@ -581,7 +582,7 @@ class AskodoxReportHours extends StatelessWidget {
           for (final h in shown)
             Expanded(
                 child: Text(askodoxPosInt(h['hour']) % 2 == from % 2 ? _hour(askodoxPosInt(h['hour'])) : '',
-                    textAlign: TextAlign.center, style: const TextStyle(fontSize: 8.5, color: askodoxStepMuted))),
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 8.5, color: askodoxStepMuted))),
         ]),
         const SizedBox(height: 4),
         Text(
@@ -629,9 +630,9 @@ class AskodoxReportDays extends StatelessWidget {
           ]),
         ),
         Row(children: [
-          Text(_md(series.first['date']), style: const TextStyle(fontSize: 10, color: askodoxStepMuted)),
+          Text(_md(series.first['date']), style: TextStyle(fontSize: 10, color: askodoxStepMuted)),
           const Spacer(),
-          Text(_md(series.last['date']), style: const TextStyle(fontSize: 10, color: askodoxStepMuted)),
+          Text(_md(series.last['date']), style: TextStyle(fontSize: 10, color: askodoxStepMuted)),
         ]),
       ]),
     );

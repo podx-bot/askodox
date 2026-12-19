@@ -28,8 +28,8 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
   final VoidCallback onExpand;
   final bool expanded;
 
-  static const _ink = Color(0xFF2B1A0B);
-  static const _accent = Color(0xFF0F5E63);
+  static Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+  static Color get _accent => AskodoxLook.adapt(const Color(0xFF0F5E63));
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +61,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           iconSize: 20,
           onPressed: onMinimize,
-          icon: const Icon(Icons.keyboard_arrow_up_rounded, color: _ink),
+          icon: Icon(Icons.keyboard_arrow_up_rounded, color: _ink),
         ),
       ]),
     );
@@ -82,7 +82,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: on ? _accent : AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? _accent : const Color(0xFFEBD9BF)),
+            border: Border.all(color: on ? _accent : AskodoxLook.adapt(const Color(0xFFEBD9BF))),
           ),
           alignment: Alignment.center,
           child: Text(
@@ -90,7 +90,7 @@ class AskodoxResultBoardTabRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: on ? AskodoxLook.sheet : (count == 0 && tab != AskodoxBoardTab.all ? const Color(0xFF795D41) : _ink),
+              color: on ? AskodoxLook.sheet : (count == 0 && tab != AskodoxBoardTab.all ? AskodoxLook.adapt(const Color(0xFF795D41)) : _ink),
             ),
           ),
         ),

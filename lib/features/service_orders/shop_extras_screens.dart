@@ -153,7 +153,7 @@ class _ChartsState extends ConsumerState<AskodoxSizeChartsScreen> {
           ]),
           const SizedBox(height: 10),
           Text(te ? 'మెనూలో ప్రతి వస్తువుకీ ఈ చార్ట్ చూపిస్తాం.' : 'Buyers see this chart on every item.',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxSizeChartNext'),
@@ -444,7 +444,7 @@ class _CompareState extends ConsumerState<AskodoxCompareScreen> {
               Expanded(
                 child: Column(children: [
                   Text('${i['name']}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900)),
-                  Text(askodoxRupeesText(askodoxPosInt(i['price_paise'])), style: const TextStyle(color: askodoxStepDone)),
+                  Text(askodoxRupeesText(askodoxPosInt(i['price_paise'])), style: TextStyle(color: askodoxStepDone)),
                 ]),
               ),
           ]),
@@ -613,7 +613,7 @@ class _ExchangeAskState extends ConsumerState<AskodoxExchangeAskScreen> {
           ]),
           const SizedBox(height: 8),
           Text(te ? 'ముందు, వెనక, స్క్రీన్ ఆన్ చేసి — 3 ఫోటోలు చాలు.' : 'Front, back and the screen switched on: 3 photos are enough.',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxExchangeNext'),
@@ -755,7 +755,7 @@ class _MyExchangesState extends ConsumerState<AskodoxMyExchangesScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${r['shop'] ?? ''}', style: const TextStyle(color: askodoxStepMuted)),
+                            Text('${r['shop'] ?? ''}', style: TextStyle(color: askodoxStepMuted)),
                             Text('${r['model']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                             AskodoxStepPill(askodoxExchangeStatus('${r['status']}', te),
                                 kind: '${r['status']}' == 'offered' ? 'warn' : ('${r['status']}' == 'accepted' ? 'good' : 'info')),
@@ -973,9 +973,9 @@ class _ShopExchangeState extends ConsumerState<AskodoxShopExchangeScreen> {
                   Text('${a['model']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                   Text(_answerWords(askodoxPosMap(a['answers']), questions, te)),
                   if ('${a['look_note'] ?? ''}'.isNotEmpty)
-                    Text('${a['look_note']}', style: const TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
+                    Text('${a['look_note']}', style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
                   Text(askodoxExchangeRange(askodoxPosInt(a['low_paise']), askodoxPosInt(a['high_paise']), te),
-                      style: const TextStyle(color: askodoxStepMuted)),
+                      style: TextStyle(color: askodoxStepMuted)),
                   Wrap(spacing: 6, children: [
                     for (final p in askodoxPosList(a['photos']))
                       ActionChip(

@@ -135,7 +135,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               border: Border.all(color: AskodoxLook.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              const Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accent),
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accent),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -152,9 +152,9 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               ),
             ]),
             Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            if (why.isNotEmpty) Text(why, style: const TextStyle(color: AskodoxLook.muted)),
+            if (why.isNotEmpty) Text(why, style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 2),
-            Text(free, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            Text(free, style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 6, children: [
               FilledButton(

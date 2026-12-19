@@ -95,7 +95,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         leading: photo == null
-            ? const Icon(Icons.photo_camera_rounded, color: AskodoxLook.accentText)
+            ? Icon(Icons.photo_camera_rounded, color: AskodoxLook.accentText)
             : ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(photo.bytes, width: 48, height: 48, fit: BoxFit.cover)),
         title: Text(label),
         trailing: Icon(photo == null ? Icons.add_a_photo_outlined : Icons.check_circle, color: photo == null ? AskodoxLook.muted : AskodoxLook.good),
@@ -114,7 +114,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
       appBar: AskodoxAppBar(title: Text(te ? 'వస్తువు చెక్' : 'Product check')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Text(te ? 'అసలా నకిలీనా అని ఫోన్ ఖచ్చితంగా చెప్పలేదు. లేబుల్, సీల్, తేదీ చూసి అనుమానాలు చెబుతుంది.' : 'A phone cannot prove a product is real. It reads the label, seal and dates and tells you what looks off.',
-            style: const TextStyle(color: AskodoxLook.muted)),
+            style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 12),
         for (final kind in askodoxProductCheckKinds) _slot(kind, te),
         FilledButton(
@@ -123,7 +123,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
           onPressed: _checking || !_photos.containsKey('back') ? null : _check,
           child: Text(_checking ? (te ? 'చూస్తోంది…' : 'Checking…') : (te ? 'చెక్ చేయి' : 'Check')),
         ),
-        if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: const TextStyle(color: AskodoxLook.warnText))),
+        if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: TextStyle(color: AskodoxLook.warnText))),
         if (r != null) ...[
           const SizedBox(height: 16),
           Text(askodoxProductCheckVerdict('${r['verdict']}', te),
@@ -133,13 +133,13 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
           if ('${r['brand'] ?? ''}${r['product'] ?? ''}'.isNotEmpty) Text('${r['brand'] ?? ''} ${r['product'] ?? ''}'.trim()),
           if (exp['state'] == 'expired')
             Text(te ? '⛔ గడువు తీరింది (${exp['until']}) — వాడకండి' : '⛔ Expired (${exp['until']}) -- do not use',
-                style: const TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w800))
+                style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w800))
           else if (exp['state'] == 'ok')
             Text(te ? 'గడువు: ${exp['until']}' : 'Use by: ${exp['until']}'),
           const SizedBox(height: 8),
           for (final c in (r['checks'] as List? ?? const []).whereType<Map>())
             Text('${c['state'] == 'pass' ? '✓' : c['state'] == 'fail' ? '✗' : '?'}  ${askodoxProductCheckName('${c['id']}', te)}'),
-          for (final n in (r['notes'] as List? ?? const [])) Text('• $n', style: const TextStyle(color: AskodoxLook.muted)),
+          for (final n in (r['notes'] as List? ?? const [])) Text('• $n', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           Text(te ? 'ఇలా ఖచ్చితంగా చెక్ చేయండి' : 'How to be sure', style: const TextStyle(fontWeight: FontWeight.w800)),
           for (final v in (r[te ? 'verify_te' : 'verify_en'] as List? ?? const [])) Text('• $v'),

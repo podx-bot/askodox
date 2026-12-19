@@ -463,7 +463,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           child: Column(key: const Key('askodoxGuideQuick'), mainAxisSize: MainAxisSize.min, children: [
             ListTile(
               key: const Key('askodoxGuideQuickOnce'),
-              leading: const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
+              leading: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
               title: Text(te ? 'ఈ పేజీ ఒక్కసారి చూపించు' : 'Show this page once'),
               subtitle: Text(te ? 'పేజీ ఏంటో చెప్పి, ఒక్కో బాక్స్ చూపిస్తా' : 'What it is for, then each box'),
               onTap: () => Navigator.of(sheet).pop('once'),
@@ -471,7 +471,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             if (askodoxQuestionsFor(pattern).isNotEmpty)
               ListTile(
                 key: const Key('askodoxGuideQuickAsk'),
-                leading: const Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
+                leading: Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
                 title: Text(te ? 'ఈ పేజీ గురించి అడగండి' : 'Ask about this page'),
                 subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : 'Ready questions, answered at once'),
                 onTap: () => Navigator.of(sheet).pop('ask'),
@@ -1601,7 +1601,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               button: true,
               label: te ? 'అడగండి' : 'Ask',
               child: Material(
-                color: const Color(0xFF2B8257),
+                color: AskodoxLook.adapt(const Color(0xFF2B8257)),
                 elevation: 3,
                 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(left: Radius.circular(22))),
                 child: InkWell(
@@ -1613,9 +1613,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                       : Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
+                      Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
                       Text(te ? 'అడుగు' : 'Ask',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
                     ]),
                   ),
                 ),
@@ -2054,7 +2054,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.78),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.visibility_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.visibility_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Expanded(
               child: Text(te ? 'ఈ పేజీ గురించి మాట్లాడదాం' : 'Let us talk about this page',

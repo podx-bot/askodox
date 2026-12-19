@@ -74,7 +74,7 @@ class AskodoxCounterKindChips extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: FittedBox(
                         child: Text(te ? tel : en,
-                            style: const TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                            style: TextStyle(fontSize: 14, height: 1.3, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                       ),
                     ),
                   ]),
@@ -410,7 +410,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
 
   Widget _head(String text) => Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 6),
-      child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.text)));
+      child: Text(text, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.text)));
 
   @override
   Widget build(BuildContext context) {
@@ -481,7 +481,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
               // Say it: "98480 22338, Gandhi nagar 3rd line" fills the number and the place (owner 2026-12-17).
               Material(
                 color: AskodoxLook.sheet,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
                 child: Row(children: [
                   AskodoxQuestionMic(key: const Key('askodoxCounterSayPlace'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: _heard),
                   Expanded(
@@ -508,7 +508,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                       key: Key('askodoxCounterKnown-${r['phone']}'),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      leading: const Icon(Icons.person_outline, color: AskodoxLook.accentText),
+                      leading: Icon(Icons.person_outline, color: AskodoxLook.accentText),
                       title: Text('${r['name']}'.isEmpty ? '${r['phone']}' : '${r['name']} · ${r['phone']}',
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                       subtitle: Text([
@@ -520,7 +520,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                 ],
               ] else ...[
                 Row(children: [
-                  const Icon(Icons.person_outline, color: AskodoxLook.accentText),
+                  Icon(Icons.person_outline, color: AskodoxLook.accentText),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(_phone, key: const Key('askodoxCounterPhone'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
@@ -586,7 +586,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
               ]),
               if (_riderOpen && _people.isEmpty)
                 Text(te ? 'మీ డెలివరీ వాళ్ళని స్టాఫ్ పేజీలో చేర్చితే ఇక్కడ కనబడతారు.' : 'Add your delivery people on the Staff page and they show here.',
-                    style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
             ]),
           ),
         ),
@@ -735,7 +735,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.check_circle, color: AskodoxLook.good, size: 30),
+            Icon(Icons.check_circle, color: AskodoxLook.good, size: 30),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(widget.fromOrders ? (te ? 'డెలివరీ' : 'Delivery') : (te ? 'ఆర్డర్ వెళ్ళింది' : 'The order is sent'),
@@ -746,7 +746,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
           if (km is num) Text(te ? 'దూరం $km km · ${_job['minutes'] ?? '-'} నిమిషాలు' : '$km km · ${_job['minutes'] ?? '-'} min'),
           if (unbilled)
             Text(te ? 'బిల్లు అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ / UPI నొక్కండి.' : 'Not billed. Tap Cash / UPI in Live orders.',
-                style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w800)),
+                style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w800)),
           if (nobody) ...[const SizedBox(height: 8), outside],
           if ('${_job['share_text'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 12),

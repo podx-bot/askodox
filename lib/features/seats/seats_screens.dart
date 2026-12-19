@@ -423,7 +423,7 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
       appBar: AskodoxAppBar(title: Text('${_show['title'] ?? (te ? 'సీట్లు' : 'Seats')}')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-          if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: const TextStyle(color: AskodoxLook.muted)),
+          if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           if (map.isEmpty && _error.isEmpty) const Center(child: CircularProgressIndicator()),
           if (map.isNotEmpty)
@@ -455,7 +455,7 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(te ? 'డబ్బు నేరుగా షాప్‌కే కడతారు; ASKODOX డబ్బు పట్టుకోదు.' : 'You pay the business directly; ASKODOX never holds the money.',
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ),
         ]),
       ),

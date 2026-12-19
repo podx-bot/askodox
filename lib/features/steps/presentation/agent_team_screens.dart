@@ -124,7 +124,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
             Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
                 child: Text(te ? 'ఏదీ ఆగలేదు ✓' : 'Nothing is waiting ✓',
-                    key: const Key('askodoxAgentInboxEmpty'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, color: askodoxStepDone))),
+                    key: const Key('askodoxAgentInboxEmpty'), textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: askodoxStepDone))),
           for (final a in _pending)
             Container(
               key: ValueKey('askodoxAgentInboxItem-${a['id']}'),
@@ -132,9 +132,9 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(16), border: Border.all(color: askodoxStepWarn, width: 2)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${_agentName(settings, '${a['agent']}', te)} · ${_day(a['proposed_at'])}', style: const TextStyle(fontSize: 12, color: askodoxStepWarn, fontWeight: FontWeight.w700)),
+                Text('${_agentName(settings, '${a['agent']}', te)} · ${_day(a['proposed_at'])}', style: TextStyle(fontSize: 12, color: askodoxStepWarn, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('${a['summary']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                Text('${a['summary']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 if (canDecide) ...[
                   const SizedBox(height: 10),
                   Row(children: [
@@ -156,17 +156,17 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
                   Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(te ? 'ఇది యజమాని చెప్పాలి.' : 'Only the owner says yes to this.',
-                          key: const Key('askodoxAgentInboxOwnerOnly'), style: const TextStyle(fontSize: 13, color: askodoxStepMuted))),
+                          key: const Key('askodoxAgentInboxOwnerOnly'), style: TextStyle(fontSize: 13, color: askodoxStepMuted))),
               ]),
             ),
           if (_earlier.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(te ? 'ఇంతకు ముందు' : 'Earlier', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+            Text(te ? 'ఇంతకు ముందు' : 'Earlier', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
             for (final a in _earlier)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(children: [
-                  Expanded(child: Text('${a['summary']}', style: const TextStyle(fontSize: 14, color: askodoxStepInk))),
+                  Expanded(child: Text('${a['summary']}', style: TextStyle(fontSize: 14, color: askodoxStepInk))),
                   const SizedBox(width: 8),
                   AskodoxStepPill(_statusWord('${a['status']}', te), kind: _statusKind('${a['status']}')),
                 ]),
@@ -178,7 +178,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
                   ? 'ఎవరు OK చెప్పొచ్చు: ${settings['approvers'] == 'owner' ? 'యజమాని మాత్రమే' : 'యజమాని, మేనేజర్'}. OK చెప్పినవారి పేరు మీదే పని జరుగుతుంది.'
                   : 'Who may say yes: ${settings['approvers'] == 'owner' ? 'the owner only' : 'the owner and managers'}. It runs under the name of whoever said yes.',
               key: const Key('askodoxAgentInboxRule'),
-              style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ]),
       ),
     );
@@ -260,11 +260,11 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${a['summary']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                      Text('${a['summary']}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepInk)),
                       Text(
                           '${_day(a['proposed_at'])} · ${_agentName(_settings, '${a['agent']}', te)}'
                           '${a['mine'] == true ? (te ? ' · మీరు' : ' · you') : ''}',
-                          style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                          style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                     ])),
                     const SizedBox(width: 8),
                     AskodoxStepPill(_statusWord('${a['status']}', te), kind: _statusKind('${a['status']}')),
@@ -343,7 +343,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
           SwitchListTile(
             key: ValueKey('askodoxAgentSettingsSwitch-${a['id']}'),
             contentPadding: EdgeInsets.zero,
-            title: Text('${te ? a['name_te'] : a['name_en']}', style: const TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w700)),
+            title: Text('${te ? a['name_te'] : a['name_en']}', style: TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w700)),
             value: !off.contains('${a['id']}'),
             onChanged: owner
                 ? (on) {
@@ -358,7 +358,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
                 : null,
           ),
         const SizedBox(height: 14),
-        Text(te ? 'ఎవరు OK చెప్పొచ్చు' : 'Who may say yes', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+        Text(te ? 'ఎవరు OK చెప్పొచ్చు' : 'Who may say yes', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 8),
         AskodoxStepToggle(
             options: [('owner', te ? 'యజమాని మాత్రమే' : 'Owner only'), ('owner_manager', te ? 'యజమాని + మేనేజర్' : 'Owner + manager')],
@@ -371,7 +371,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
             te
                 ? 'OK కావాల్సినప్పుడు మాత్రమే పుష్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.'
                 : 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.',
-            style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ]),
     );
   }

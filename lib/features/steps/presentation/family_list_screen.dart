@@ -119,7 +119,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           Text(te ? 'ఇంట్లో వాళ్ళని చేర్చండి' : 'Add someone from home', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text(te ? 'వాళ్ళు ASKODOX లో ఈ నంబర్‌తో సైన్ ఇన్ అయితే లిస్ట్ కనిపిస్తుంది.' : 'They see the list when they sign in to ASKODOX with this number.',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
           const SizedBox(height: 10),
           TextField(
             key: const Key('askodoxFamilyPersonPhone'),
@@ -289,7 +289,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
             Padding(
               padding: const EdgeInsets.all(24),
               child: Text(te ? 'మైక్ నొక్కి "చక్కెర, పాలు" అని చెప్పండి — లిస్ట్‌లో పడతాయి.' : 'Tap the mic and say "sugar, milk" — they go on the list.',
-                  textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted)),
+                  textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted)),
             ),
           for (final i in items) _row(i),
         ]),

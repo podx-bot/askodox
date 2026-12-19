@@ -45,7 +45,7 @@ class _FareCardState extends State<AskodoxFareCard> {
           child: Column(children: [
             Text('₹$value',
                 style: TextStyle(fontSize: big ? 22 : 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
           ]),
         );
     return Card(
@@ -93,7 +93,7 @@ class _FareCardState extends State<AskodoxFareCard> {
                     'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.'
                 : 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
                     'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.',
-            style: const TextStyle(fontSize: 12, height: 1.35, color: AskodoxLook.muted),
+            style: TextStyle(fontSize: 12, height: 1.35, color: AskodoxLook.muted),
           ),
           if (widget.onFind != null) ...[
             const SizedBox(height: 10),
