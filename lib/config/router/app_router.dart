@@ -70,6 +70,7 @@ import '../../features/services/presentation/service_request_screen.dart';
 import '../../features/services/presentation/service_shop_screen.dart';
 import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
+import '../../features/web_app/web_app_routes.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(authSessionProvider);
@@ -322,6 +323,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Owner 2026-11-18: the full POS + CRM ship in Phase 1 (a few customer-side pages in the list, e.g. the
       // buyer agent and self-shopping, stay closed by askodoxRouteShownNow).
       ...askodoxPosRoutes,
+      // The iPhone web app's setup + payment voice pages (owner 2026-12-14).
+      ...askodoxWebAppRoutes,
       GoRoute(path: '/me/ai-credits', builder: (context, state) => const AskodoxAiCreditsScreen()),
       if (askodoxPhase2) ...[
         GoRoute(path: '/videos/native', builder: (context, state) => const NativeVideoScreen()),
