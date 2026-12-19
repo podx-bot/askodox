@@ -428,7 +428,7 @@ class _TargetCard extends ConsumerWidget {
     }
     return _card(
       key: const Key('askodoxBoardTarget'),
-      icon: Icons.flag_rounded,
+      icon: Icons.flag_outlined,
       title: te ? 'నెల టార్గెట్ కొండ' : 'Month target mountain',
       action: target > 0
           ? IconButton(
