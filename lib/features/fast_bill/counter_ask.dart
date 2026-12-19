@@ -438,7 +438,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
             const SizedBox(height: 8),
             if (!teach)
               Text(te ? 'కొత్త సరుకు: ${n['name']}. యజమాని ధర చెప్పాలి.' : 'New item: ${n['name']}. The owner sets its price.',
-                  key: Key('askodoxCounterNew-$i'), style: const TextStyle(color: AskodoxLook.muted))
+                  key: Key('askodoxCounterNew-$i'), style: TextStyle(color: AskodoxLook.muted))
             else ...[
               Text(askodoxCounterNewText(n, te: te),
                   key: Key('askodoxCounterNew-$i'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -455,7 +455,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
               if (n['from_buy'] == true && askodoxPosInt(n['guess_paise'] ?? 0) > 0)
                 Text(te ? 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చి అవును చెప్పండి.'
                         : 'I guessed the price from your last purchase bill. If it is wrong, change it and say yes.',
-                    style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+                    style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
               Wrap(spacing: 8, children: [
                 FilledButton.tonal(
                   key: Key('askodoxCounterNewYes-$i'),
@@ -474,7 +474,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(te ? 'ఈ సరుకు బిల్లులో చూడండి.' : 'Look at this item on the bill.',
-                  style: const TextStyle(color: AskodoxLook.warnStrong)),
+                  style: TextStyle(color: AskodoxLook.warnStrong)),
             ),
           if (_total != null && !open) ...[
             const SizedBox(height: 6),
@@ -486,7 +486,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                       ? 'నోటిఫికేషన్‌లో ${askodoxPaise(askodoxPosInt(_upi!['amount_paise']))} వచ్చింది${'${_upi!['app'] ?? ''}'.isEmpty ? '' : ' (${_upi!['app']})'}.'
                       : 'A notification says ${askodoxPaise(askodoxPosInt(_upi!['amount_paise']))} came in${'${_upi!['app'] ?? ''}'.isEmpty ? '' : ' (${_upi!['app']})'}.',
                   key: const Key('askodoxCounterUpi'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             Wrap(spacing: 6, children: [
               _chip('askodoxCounterPayCash', te ? 'నగదు' : 'Cash', _pay == 'cash', () => setState(() => _pay = 'cash')),
               _chip('askodoxCounterPayUpi', 'UPI', _pay == 'upi', () => setState(() => _pay = 'upi')),
@@ -497,7 +497,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
           if (_note.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(_note, key: const Key('askodoxCounterNote'), style: const TextStyle(color: AskodoxLook.warnStrong)),
+              child: Text(_note, key: const Key('askodoxCounterNote'), style: TextStyle(color: AskodoxLook.warnStrong)),
             ),
           if (!onlyNew) const SizedBox(height: 8),
           if (!onlyNew) Wrap(spacing: 8, runSpacing: 6, children: [

@@ -235,7 +235,7 @@ class _AskodoxScratchCardState extends State<AskodoxScratchCard> {
                 if (!_revealed)
                   CustomPaint(painter: _CoverPainter(_scratches), child: Center(
                     child: Text(askodoxChatLabel('scratch_hint', widget.lang),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
                   )),
               ]),
             ),

@@ -136,7 +136,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${job['label']} · ${job['shop']}', style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepMuted)),
+            Text('${job['label']} · ${job['shop']}', style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepMuted)),
             Text('${job['from']} → ${job['to']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (collect > 0) Text('${te ? 'కట్టించుకోవాలి' : 'Collect'} ${askodoxRupee(collect)}', style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
@@ -294,7 +294,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${job['shop']} · ${job['label']}', style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepMuted)),
+            Text('${job['shop']} · ${job['label']}', style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepMuted)),
             Text('${job['from']} → ${job['to']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text([
               if (job['km'] != null) '≈ ${(job['km'] as num).toStringAsFixed(1)} km',

@@ -395,7 +395,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
     final pet = _pet;
     final player = _player;
     final photo = pet?.photo;
-    const words = TextStyle(fontSize: 17, color: AskodoxLook.text, height: 1.35);
+    final words = TextStyle(fontSize: 17, color: AskodoxLook.text, height: 1.35);
     final making = pet == null ? const <AskodoxOwnPetAction>[] : pet.actions.where((a) => a.state == 'making').toList();
     return SingleChildScrollView(
       key: const Key('askodoxOwnPetSheet'),
@@ -405,7 +405,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
           pet?.memory ?? false
               ? _t(_lang, 'In loving memory', 'తీపి గుర్తు', 'प्यारी याद')
               : _t(_lang, 'My pet', 'నా పెట్', 'मेरा पेट'),
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AskodoxLook.text),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AskodoxLook.text),
         ),
         const SizedBox(height: 10),
         if (player != null)
@@ -510,7 +510,7 @@ class _AskodoxOwnPetSheetState extends ConsumerState<AskodoxOwnPetSheet> {
               'మీ ఫోటోతో AI వీడియో చేస్తుంది. ఎంచుకున్న ఫోటో ఒక్కటే, మీరు తీసేసే వరకు ఉంటుంది.',
               'आपकी फोटो से AI वीडियो बनाता है। सिर्फ़ चुनी फोटो रहती है, जब तक आप हटाएँ नहीं।'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, color: AskodoxLook.muted),
+          style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
         ),
       ]),
     );

@@ -280,14 +280,14 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
       const SizedBox(height: 6),
       Center(
         child: Text(te ? '${askodoxPosInt(_day?['invoices'])} బిల్లులు ఈ రోజు' : '${askodoxPosInt(_day?['invoices'])} bills today',
-            style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ),
       if (_speedLine(te).isNotEmpty)
         Center(
           child: Text(_speedLine(te),
               key: const Key('askodoxDayStepsSpeed'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ),
       const SizedBox(height: 18),
       AskodoxStepChoice(
@@ -364,7 +364,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
                   : 'Credit notes (returns) ${askodoxStepRupees(askodoxPosInt(d['credit_notes_paise']))}',
               key: const Key('askodoxDayStepsCredit'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepWarn)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepWarn)),
         ),
       const SizedBox(height: 12),
       if (closed.isNotEmpty)
@@ -376,7 +376,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
                   : 'Expected cash ${askodoxStepRupees(askodoxPosInt(closed['expected_cash_paise']))} · counted ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))}',
               key: const Key('askodoxDayStepsExpected'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 14, color: askodoxStepInk)),
         ),
       if (closed.isNotEmpty)
         Center(
@@ -390,7 +390,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
       Text(te ? 'ఈ రోజు ముగిసింది (మార్చలేం).' : 'This day is closed (final).',
           key: const Key('askodoxDayStepsClosed'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
       if ('${d['note'] ?? ''}'.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -398,7 +398,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
               te ? 'UPI / కార్డ్ / బ్యాంక్ మొత్తాలు క్యాషియర్ నిర్ధారించినవి; బ్యాంక్ స్టేట్‌మెంట్‌తో పోల్చండి.' : '${d['note']}',
               key: const Key('askodoxDayStepsNote'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ),
     ]);
   }

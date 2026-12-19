@@ -229,7 +229,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(14)),
-        child: Text(text, style: const TextStyle(color: askodoxStepMuted, fontSize: 13, height: 1.35)),
+        child: Text(text, style: TextStyle(color: askodoxStepMuted, fontSize: 13, height: 1.35)),
       );
 
   Widget _askBody(Map<String, Object?> item) {
@@ -244,9 +244,9 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.check_circle_rounded, size: 18, color: askodoxStepGreen),
+            Icon(Icons.check_circle_rounded, size: 18, color: askodoxStepGreen),
             const SizedBox(width: 8),
-            Expanded(child: Text(p, style: const TextStyle(fontSize: 15, color: askodoxStepInk, height: 1.3))),
+            Expanded(child: Text(p, style: TextStyle(fontSize: 15, color: askodoxStepInk, height: 1.3))),
           ]),
         ),
       if (canAsk) ...[
@@ -296,11 +296,11 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_t('Answer', 'జవాబు'),
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 10),
           Text('${answer['answer'] ?? ''}',
               key: const ValueKey('askodoxFinanceAnswer'),
-              style: const TextStyle(fontSize: 18, height: 1.4, color: askodoxStepInk, fontWeight: FontWeight.w600)),
+              style: TextStyle(fontSize: 18, height: 1.4, color: askodoxStepInk, fontWeight: FontWeight.w600)),
           if (found) ...[
             const SizedBox(height: 10),
             AskodoxStepPill(askodoxFinanceSourceLabel(answer, _te), key: const ValueKey('askodoxFinanceSource')),
@@ -309,17 +309,17 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
             const SizedBox(height: 12),
             Text('${answer['not_advice']}',
                 key: const ValueKey('askodoxFinanceNotAdvice'),
-                style: const TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
           ],
           // Owner 2026-12-07: never stop at "not in the document" -- the general answer, labelled.
           if (!found && '${answer['general'] ?? ''}'.trim().isNotEmpty) ...[
             const SizedBox(height: 12),
             Text('${answer['general']}',
                 key: const ValueKey('askodoxFinanceGeneral'),
-                style: const TextStyle(fontSize: 16, height: 1.4, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 16, height: 1.4, color: askodoxStepInk)),
             const SizedBox(height: 6),
             Text('${answer['general_note'] ?? ''}',
-                style: const TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, height: 1.35, color: AskodoxLook.muted)),
           ],
         ]),
       ),
@@ -342,12 +342,12 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
               border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(16), color: AskodoxLook.sheet),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_t('Shall our executive call you and tell you?', 'మా ఎగ్జిక్యూటివ్ కాల్ చేసి చెప్పమంటారా?'),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
             const SizedBox(height: 6),
             Text(
                 _t('Only if you say yes, your number goes to our executive for this one call. No one else gets it.',
                     'మీరు "అవును" అంటేనే మీ నంబర్ ఈ ఒక్క కాల్ కోసం మా ఎగ్జిక్యూటివ్‌కి వెళ్తుంది. ఇంకెవరికీ ఇవ్వం.'),
-                style: const TextStyle(fontSize: 13, color: askodoxStepMuted, height: 1.35)),
+                style: TextStyle(fontSize: 13, color: askodoxStepMuted, height: 1.35)),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final (key, en, te) in const [
@@ -385,7 +385,7 @@ class _FinanceItemState extends ConsumerState<AskodoxFinanceItemScreen> {
               _ => _t('Our executive will call you soon.', 'మా ఎగ్జిక్యూటివ్ త్వరలో కాల్ చేస్తారు.'),
             },
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: askodoxStepInk)),
         const SizedBox(height: 8),
         Center(
           child: TextButton(

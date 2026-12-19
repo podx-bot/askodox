@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 import '../../core/flags/askodox_release_phase.dart';
 import 'askodox_mascot.dart';
@@ -29,7 +30,7 @@ class AskodoxFieldGuideButton extends StatelessWidget {
     final telugu = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     return IconButton(
       tooltip: telugu ? 'ఇక్కడ ఏం రాయాలి?' : 'What goes here?',
-      icon: const Icon(Icons.help_outline, size: 20, color: Color(0xFF0F5E63)),
+      icon: Icon(Icons.help_outline, size: 20, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
       onPressed: () => askodoxShowFieldGuide(
         context,
         title: telugu ? titleTe : titleEn,
@@ -54,7 +55,7 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
             if (askodoxGuidesOn)
               const AskodoxMascot(size: 34)
             else
-              const Icon(Icons.lightbulb_outline_rounded, color: Color(0xFF0F5E63), size: 28),
+              Icon(Icons.lightbulb_outline_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), size: 28),
             const SizedBox(width: 10),
             Expanded(child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
           ]),
@@ -65,7 +66,7 @@ Future<void> askodoxShowFieldGuide(BuildContext context, {required String title,
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(10)),
               child: Text('${telugu ? 'ఉదాహరణ' : 'Example'}: $example', style: const TextStyle(fontSize: 13.5)),
             ),
           ],

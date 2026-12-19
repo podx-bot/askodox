@@ -188,7 +188,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             if ('${w['state']}' == 'called')
               Text(te ? 'టేబుల్ ${w['table_name']} కి పిలిచాం' : 'Called to table ${w['table_name']}',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxTableWaitSeat'),
@@ -305,12 +305,12 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         : [for (final n in askodoxPosList(data['next'])) if (!_skipped.contains('${n['wait_id']}')) n];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
       Text(te ? 'ఎవరు కూర్చున్నారు, ఎంతసేపైంది' : 'Who is sitting, and for how long',
-          style: const TextStyle(color: AskodoxLook.muted)),
+          style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       Text('$sitting / ${tables.length}',
           key: const Key('askodoxTableWatchBusy'),
           style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
-      Text(te ? 'నిండిన టేబుల్స్' : 'Busy tables', style: const TextStyle(color: AskodoxLook.muted)),
+      Text(te ? 'నిండిన టేబుల్స్' : 'Busy tables', style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 12),
       if (next.isNotEmpty) _nextCard(next.first, te),
       Row(children: [
@@ -372,7 +372,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   'A billed table shows "Clean it"; if it is not cleaned in ${askodoxPosInt(data['clean_alert_minutes'])} '
                   'minutes the waiter is reminded.',
           key: const Key('askodoxTableWatchNote'),
-          style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ]);
   }
 

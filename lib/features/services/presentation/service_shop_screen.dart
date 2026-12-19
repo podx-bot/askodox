@@ -221,7 +221,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: AskodoxLook.warnStrong)),
+          if (_error.isNotEmpty) Text(_error, style: TextStyle(color: AskodoxLook.warnStrong)),
           // Owner 2026-12-04: our own staff do the recharges; each one says when they are working.
           if (teams.isNotEmpty)
             Card(
@@ -310,7 +310,7 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
               te
                   ? 'డబ్బు ఎప్పుడూ ఈ షాప్ UPI కే. పని మాత్రం ఖాళీగా ఉన్న స్టాఫ్ కి వెళ్తుంది; ఎవరూ తీసుకోకపోతే మీకు చెబుతుంది.'
                   : 'The money always comes to this shop\'s UPI. The work goes to free staff; if nobody takes it, you are told.',
-              style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           for (final w in workers)
             ListTile(
               key: ValueKey('askodoxServiceWorker-${w['id']}'),
@@ -389,17 +389,17 @@ class _ServiceShopState extends ConsumerState<AskodoxServiceShopScreen> {
           ]),
           if (shop['effect'] != 'active')
             Text(te ? 'స్ట్రైక్స్ వల్ల రీఛార్జ్ సర్వీస్ ఆగింది — ASKODOX ని సంప్రదించండి' : 'Paused by strikes -- contact ASKODOX',
-                style: const TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           if ('${shop['upi_vpa'] ?? ''}'.isEmpty)
             Text(te ? 'UPI ID పెట్టేవరకు రిక్వెస్ట్‌లు రావు' : 'No requests until your UPI ID is set',
-                style: const TextStyle(color: AskodoxLook.warnText)),
+                style: TextStyle(color: AskodoxLook.warnText)),
           if (shop['has_location'] != true)
             Text(te ? 'షాప్ స్థలం పెట్టండి (⚙️) — దగ్గర్లో వాళ్ళకి మీరు కనిపిస్తారు' : 'Set the shop place (⚙️) to be found nearby',
-                style: const TextStyle(color: AskodoxLook.warnText)),
+                style: TextStyle(color: AskodoxLook.warnText)),
           const SizedBox(height: 6),
           Text('${te ? 'ఈ రోజు' : 'Today'}: ${sum['count'] ?? 0} · ${rs(sum['amount_paise'])}'),
           Text('${te ? 'కమిషన్ (అంచనా)' : 'Commission (estimate)'}: ${rs(sum['commission_paise'])}',
-              style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
           if (sum['wallets'] is List && (sum['wallets'] as List).length > 1)
             for (final w in (sum['wallets'] as List).whereType<Map>())
               Text('${w['label']} wallet: ${rs(w['paise'])}'

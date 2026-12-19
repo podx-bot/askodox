@@ -455,7 +455,7 @@ class _AskodoxTalkRoomScreenState extends ConsumerState<AskodoxTalkRoomScreen> {
             Text(te ? 'మీ పేరు: ${_room!.alias}' : 'You are: ${_room!.aliasEn ?? _room!.alias}',
                 key: const Key('askodoxTalkYou'), style: const TextStyle(fontSize: 12, color: Color(0xFF58432F))),
         ]),
-        actions: const [AskodoxHubIcons(current: 'talk')],
+        actions: [AskodoxHubIcons(current: 'talk')],
       ),
       body: Column(children: [
         Container(

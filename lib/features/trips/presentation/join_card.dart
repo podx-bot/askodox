@@ -90,14 +90,14 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
       key: const Key('askodoxJoinCard'),
       color: AskodoxLook.sheet,
       margin: const EdgeInsets.only(top: 8, bottom: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
+          Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
           if ('${invite['body'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text('${invite['body']}', style: const TextStyle(color: AskodoxLook.muted)),
+            Text('${invite['body']}', style: TextStyle(color: AskodoxLook.muted)),
           ],
           if (_done.isNotEmpty)
             Padding(
@@ -116,7 +116,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
               if ('${invite['share_text'] ?? ''}'.isNotEmpty)
                 IconButton(tooltip: askodoxIconTip(Icons.share), 
                   key: const Key('askodoxJoinShare'),
-                  icon: const Icon(Icons.share, color: AskodoxLook.accentText),
+                  icon: Icon(Icons.share, color: AskodoxLook.accentText),
                   onPressed: () => askodoxShareText('${invite['share_text']}'),
                 ),
             ])

@@ -306,7 +306,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
             ],
             const SizedBox(height: 12),
             Text(te ? 'షాపు ధర చెప్పాకే పని మొదలు. డబ్బు నేరుగా షాపుకే.' : 'Work starts only after you say yes to the price. Pay the shop directly.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxServiceSend'),
@@ -420,7 +420,7 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('${o['shop'] ?? ''} · #${o['token']}', style: const TextStyle(color: askodoxStepMuted)),
+                            Text('${o['shop'] ?? ''} · #${o['token']}', style: TextStyle(color: askodoxStepMuted)),
                             Text('${o['item']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                             const SizedBox(height: 4),
                             AskodoxStepPill(askodoxServiceStatus('${o['status']}', te),
@@ -432,7 +432,7 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
                             ],
                             if (askodoxPosMap(o['proof'])['after'] == true)
                               Text(te ? 'పని తర్వాత ఫోటో ఉంది' : 'After-work photo added',
-                                  style: const TextStyle(color: askodoxStepDone)),
+                                  style: TextStyle(color: askodoxStepDone)),
                             if ('${o['status']}' == 'quoted') ...[
                               const SizedBox(height: 8),
                               Text('${o['reply'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -867,7 +867,7 @@ class _MeasureState extends ConsumerState<AskodoxMeasurementsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(te ? 'ఇవి మీవే. ఎప్పుడైనా తీసేయొచ్చు; మీరు ఎంచుకున్న షాపుకే వెళ్తాయి.' : 'These are yours. Delete any time; they go only to a shop you pick.',
-                        style: const TextStyle(color: askodoxStepMuted)),
+                        style: TextStyle(color: askodoxStepMuted)),
                   ] else ...[
                     if (sets.isEmpty)
                       Padding(

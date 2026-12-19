@@ -142,10 +142,10 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       );
 
   Widget _title(String t) =>
-      Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text));
+      Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text));
 
   Widget _muted(String t) =>
-      Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: const TextStyle(color: AskodoxLook.muted)));
+      Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: TextStyle(color: AskodoxLook.muted)));
 
   int _n(Object? v) => int.tryParse('${v ?? ''}') ?? 0;
 
@@ -259,11 +259,11 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${_te ? r['te'] : r['en']}',
-                  style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                  style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
               for (final l in lines) _muted(l),
             ]),
           ),
-          if (route.isNotEmpty) const Icon(Icons.chevron_right, color: AskodoxLook.muted),
+          if (route.isNotEmpty) Icon(Icons.chevron_right, color: AskodoxLook.muted),
         ]),
       ),
     );
@@ -278,7 +278,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       decoration: BoxDecoration(
           color: AskodoxLook.warnBg, border: Border.all(color: AskodoxLook.line), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${_te ? q['te'] : q['en']}', style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
+        Text('${_te ? q['te'] : q['en']}', style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
         _muted(_te
             ? 'కాదు అంటే రేపు మళ్లీ అడుగుతా. ఆపు అంటే ఈ ప్రశ్నలు అడగను.'
             : 'No asks again tomorrow. Stop asks no more of these.'),
@@ -328,7 +328,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             Text(
                 '${'${p['label']}'.isEmpty ? askodoxJobsRoleWord('${p['role']}', te: _te) : p['label']}'
                 ' · ${askodoxJobsRoleWord('${p['role']}', te: _te)} · ...${p['last4']}',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
             if (p['signed_in'] != true)
               _muted(_te ? 'ఇంకా ASKODOX తెరవలేదు: తెరిచాకే అలర్ట్ వస్తుంది' : 'Has not opened ASKODOX yet: alerts start once they do'),
             Wrap(spacing: 6, runSpacing: 4, children: [
@@ -417,8 +417,8 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading: const Icon(Icons.info_outline, color: AskodoxLook.warnStrong),
-          title: Text('${_te ? n['te'] : n['en']}', style: const TextStyle(color: AskodoxLook.text)),
+          leading: Icon(Icons.info_outline, color: AskodoxLook.warnStrong),
+          title: Text('${_te ? n['te'] : n['en']}', style: TextStyle(color: AskodoxLook.text)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/pos/${widget.businessId}/${n['route']}'),
         ),
@@ -558,7 +558,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
             ? 'ఇవి DVR / IP కెమెరాతోనే పనిచేస్తాయి. ఫోన్ కెమెరా కళ్ళు ఇప్పటికే కౌంటర్, సరుకు, టేబుల్స్, రాత్రి చూస్తాయి.'
             : 'These need a DVR / IP camera. Camera eyes on a phone already watch the counter, goods, tables and the night.'),
       const SizedBox(height: 8),
-      Text(_te ? 'పొగ / మంట' : 'Smoke / flame', style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+      Text(_te ? 'పొగ / మంట' : 'Smoke / flame', style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
       _muted(smokeOn
           ? (_te
               ? 'ఒక కెమెరా రెండుసార్లు పొగ / మంట చూస్తేనే షాపులో అందరికీ అలారం. పూజ దీపం, అగరబత్తి, పొయ్యి మంట లెక్కలోకి రావు. ఇది ఫైర్ అలారం కాదు.'
@@ -578,7 +578,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       ),
       const SizedBox(height: 10),
       Text(_te ? 'రాత్రి షాపులో మనిషి' : 'A person at night',
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+          style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
       if (nightOn) ...[
         _muted(_te
             ? 'షాపు మూసిన సమయంలో (${c['close']} నుండి ${c['open']} వరకు) గేటు / డోర్ / స్టోర్ రూమ్ కెమెరాలో రెండుసార్లు మనిషి కనిపిస్తే అందరికీ అలారం.'
@@ -611,7 +611,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
       ],
       const SizedBox(height: 10),
       Text(_te ? 'కౌంటర్ దగ్గర పెద్ద లైన్' : 'A long line at the counter',
-          style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+          style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
       if (c['queue_ready'] == true)
         Row(children: [
           Expanded(
@@ -733,17 +733,17 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         builder: (sheet, scroll) => ListView(key: const Key('askodoxJobsChainList'), controller: scroll, padding: const EdgeInsets.all(14), children: [
           _title(_te ? 'నా అన్ని షాపులు, ఈ రోజు' : 'All my shops, today'),
           Text('${_te ? chain['help_te'] : chain['help_en']}',
-              style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
+              style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.warnText)),
           for (final part in const ['mine', 'watched'])
             if (_list(chain[part]).isNotEmpty) ...[
               const SizedBox(height: 10),
               Text(part == 'mine' ? (_te ? 'నా షాపులు' : 'My shops') : (_te ? 'నేను చూసే షాపులు' : 'Shops I watch'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
               for (final r in _list(chain[part]))
                 ListTile(
                   key: ValueKey('askodoxJobsChain-${r['id']}'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text('${r['name']}', style: const TextStyle(color: AskodoxLook.text)),
+                  title: Text('${r['name']}', style: TextStyle(color: AskodoxLook.text)),
                   subtitle: _muted(_te
                       ? 'ఎర్ర అలారం ${_n(r['red'])} · తెరిచి ${_n(r['open'])} · కెమెరా చూసి ${_n(r['camera'])}'
                           ' · చేత్తో ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · సగటు ${_n(r['avg_fix_min'])} ని.'}'
@@ -751,7 +751,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
                       : 'Red ${_n(r['red'])} · open ${_n(r['open'])} · seen done ${_n(r['camera'])}'
                           ' · by hand ${_n(r['hand'])}${r['avg_fix_min'] == null ? '' : ' · avg ${_n(r['avg_fix_min'])} min'}'
                           ' · bills ${_n(r['bills'])}'),
-                  trailing: const Icon(Icons.chevron_right, color: AskodoxLook.muted),
+                  trailing: Icon(Icons.chevron_right, color: AskodoxLook.muted),
                   onTap: () {
                     Navigator.of(sheet).pop();
                     context.push('/pos/${r['id']}/camera-jobs');
@@ -809,7 +809,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
         for (final f in found)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${_te ? f['te'] : f['en']}', style: const TextStyle(color: AskodoxLook.text)),
+            child: Text('${_te ? f['te'] : f['en']}', style: TextStyle(color: AskodoxLook.text)),
           ),
     ]);
   }
@@ -846,7 +846,7 @@ class _AskodoxCameraJobsScreenState extends ConsumerState<AskodoxCameraJobsScree
   Widget build(BuildContext context) {
     final boss = _view['boss'] == true;
     final body = <Widget>[
-      if (_note.isNotEmpty) _card([Text(_note, style: const TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
+      if (_note.isNotEmpty) _card([Text(_note, style: TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
       if (_view.isNotEmpty) ...[
         if (boss && _view['chain_ok'] == true)
           Align(

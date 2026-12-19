@@ -319,7 +319,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
       color: AskodoxLook.sheet,
       child: Container(
         constraints: const BoxConstraints(minHeight: askodoxEyeBarHeight),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
         child: AskodoxPageChatBar(
           keyPrefix: 'askodoxEyeBar',
@@ -415,7 +415,7 @@ class AskodoxEyeLine extends StatelessWidget {
                     width: 48,
                     height: 48,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                           center: Alignment(-0.4, -0.4),
@@ -427,14 +427,14 @@ class AskodoxEyeLine extends StatelessWidget {
                 ),
               )
             else
-              const Padding(
+              Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(text,
-                  style: const TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
+                  style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
                   maxLines: 9,
                   overflow: TextOverflow.ellipsis),
               if (chips.isNotEmpty && onChip != null)
@@ -468,13 +468,13 @@ class AskodoxEyeLine extends StatelessWidget {
               key: const Key('askodoxEyeLineHear'),
               tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
               onPressed: onHear,
-              icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
             ),
             IconButton(
               key: const Key('askodoxEyeLineClose'),
               tooltip: te ? 'మూసేయి' : 'Close',
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, color: AskodoxLook.muted),
+              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),
           ]),
         ),

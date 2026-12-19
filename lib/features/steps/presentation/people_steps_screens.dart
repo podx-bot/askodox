@@ -157,7 +157,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
       ),
       if (_gstin.trim().isEmpty) ...[
         Text(te ? 'కస్టమర్ రాష్ట్రం (GSTIN లేకపోతే)' : "Customer's State (when no GSTIN)",
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 4, children: [
           for (final (code, tel, en) in askodoxGstStateChoices)
@@ -488,7 +488,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${f['note']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text('${f['note']}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               Text(
                   [
                     askodoxCrmWhen(f['due_at']),
@@ -593,7 +593,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
 
   Widget _head(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
-        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
       );
 
   Widget _none(String key, String text) =>
@@ -709,7 +709,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
             te ? 'ఓపెన్ ఫిర్యాదులు ${pipe['complaints_active'] ?? 0}' : 'Open complaints ${pipe['complaints_active'] ?? 0}',
             key: const Key('askodoxCrmTodayComplaints'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+            style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
       ),
       _head(te ? 'ఫాలో-అప్‌లు' : 'Follow-ups'),
       if (due.isEmpty) _none('askodoxCrmFollowupsNone', te ? 'ఈరోజు ఫాలో-అప్ ఏమీ లేదు.' : 'No follow-up due today.'),
@@ -742,7 +742,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
             name: r.message,
             sub: te ? 'నొక్కితే ఎంక్వైరీగా సేవ్' : 'Tap to save it as an enquiry',
             amount: '',
-            action: const Icon(Icons.mark_email_unread_outlined, color: askodoxStepInfo),
+            action: Icon(Icons.mark_email_unread_outlined, color: askodoxStepInfo),
             onTap: () => _saveRequest(r),
           ),
       ],
@@ -759,7 +759,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text('${te ? 'వాటి విలువ' : 'Worth'} ${askodoxPaise(openValue)} · ${te ? 'మొత్తం' : 'all'} ${quotes.length}',
-            textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+            textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
       ),
       const SizedBox(height: 10),
       if (quotes.isEmpty)
@@ -829,7 +829,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
       Text('$_from → $_to',
           key: const Key('askodoxCrmReportDates'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
       const SizedBox(height: 10),
       AskodoxStepBlocks([
         (te ? 'Leads' : 'Leads', '${r['leads'] ?? 0}', askodoxStepInfo),
@@ -880,7 +880,7 @@ class _EnquiriesStepsState extends ConsumerState<AskodoxEnquiriesStepsScreen> {
           onTap: () => context.push('/pos/$_id/crm/customer/${c['customer_id']}'),
         ),
       if ('${r['basis'] ?? ''}'.isNotEmpty)
-        Padding(padding: const EdgeInsets.only(top: 8), child: Text('${r['basis']}', style: const TextStyle(fontSize: 12, color: askodoxStepMuted))),
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text('${r['basis']}', style: TextStyle(fontSize: 12, color: askodoxStepMuted))),
     ];
   }
 
@@ -1122,11 +1122,11 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 const SizedBox(height: 8),
                 Text(body,
                     key: Key('${keyPrefix}What'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
                 const SizedBox(height: 14),
                 SizedBox(
                   height: 54,
@@ -1181,14 +1181,14 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text(name, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 Text(
                     [
                       if (works.isNotEmpty) works,
                       '${w['jobs'] ?? 0} ${te ? 'పనులు' : 'jobs'}',
                       if (w['rating'] != null) '${w['rating']} ⭐',
                     ].join(' · '),
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
                 const SizedBox(height: 8),
                 AskodoxStepPill(
                     joined
@@ -1199,7 +1199,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text('${te ? 'మీరు అడిగింది' : 'You asked'}: ${w['asks']}',
-                        style: const TextStyle(color: askodoxStepMuted)),
+                        style: TextStyle(color: askodoxStepMuted)),
                   ),
                 const SizedBox(height: 14),
                 Wrap(spacing: 10, runSpacing: 10, children: [
@@ -1231,7 +1231,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 if (posts.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text(te ? 'ఈ నెల పోస్టింగ్' : 'Posted this month',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
                   for (final p in posts)
                     Text(
                       '${p['site']} · ${p['shift'] == 'night' ? (te ? 'రాత్రి' : 'night') : (te ? 'పగలు' : 'day')} · '
@@ -1242,7 +1242,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 if (people && suggested.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text(te ? 'మీరు చూసినవి టిక్ పెట్టండి' : 'Tick what you have checked',
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                      style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
                   for (final c in suggested)
                     CheckboxListTile(
                       key: Key('askodoxTeamCheck-$user-${c['key']}'),
@@ -1337,13 +1337,13 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(te ? '$name చెప్పే 6 అంకెల కోడ్' : "$name's 6-digit code",
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 4),
               Text(
                   te
                       ? 'వాళ్ళ ASKODOX "నా పని" పేజీలో కోడ్ వస్తుంది. ఒక్కసారే పనిచేస్తుంది; 10 నిమిషాలు చూడటానికి మాత్రమే — సేవ్ / షేర్ లేదు.'
                       : 'They get it on their ASKODOX "My work" page. It works once; you can only look, for 10 minutes — no save, no share.',
-                  style: const TextStyle(color: askodoxStepMuted)),
+                  style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 10),
               TextFormField(
                 key: const Key('askodoxTeamDocsCode'),
@@ -1394,7 +1394,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             for (final (title, picture) in pages) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                child: Text(title, style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepInk)),
               ),
               picture,
             ],
@@ -1429,13 +1429,13 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(te ? '$name నెలవారీ పోస్టింగ్' : 'Monthly posting for $name',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 const SizedBox(height: 4),
                 Text(
                     te
                         ? 'ఈ నెల ఈ సైట్‌లో పని. వాళ్ళు అక్కడ ముఖం చూపించి హాజరు వేస్తారు; ఆ రోజులు మీకు ఇక్కడ కనిపిస్తాయి.'
                         : 'Work at this site this month. They mark attendance there with a live face check; you see the days here.',
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
                 const SizedBox(height: 10),
                 TextFormField(
                   key: const Key('askodoxTeamPostSite'),
@@ -1497,14 +1497,14 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${o['label'] ?? ''} ${(te ? o['work_te'] : o['work_en']) ?? ''}'.trim(),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               Text(
                   [
                     for (final k in const ['place', 'at_text', 'details'])
                       if ('${o[k] ?? ''}'.trim().isNotEmpty) '${o[k]}'.trim(),
                     if (price > 0) askodoxStepRupees(price),
                   ].join(' · '),
-                  style: const TextStyle(color: askodoxStepMuted)),
+                  style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 8),
               AskodoxStepPill('${_teamOrderStatus(status, te)}${worker.isNotEmpty ? ' · $worker' : ''}',
                   kind: switch (status) { 'open' => 'warn', 'done' => 'good', _ => 'info' }),
@@ -1525,12 +1525,12 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                       '⚠ ${c['text']}${'${c['reply'] ?? ''}'.isNotEmpty ? '\n${te ? 'మీ జవాబు' : 'Your reply'}: ${c['reply']}' : ''}',
-                      style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
                 ),
               if (status == 'open' && sell) ...[
                 const SizedBox(height: 14),
                 Text(te ? 'ఎవరికి ఇవ్వాలి?' : 'Give it to',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 const SizedBox(height: 6),
                 if (team.isEmpty)
                   Text(te ? 'మీ టీమ్‌లో ఇంకా ఎవరూ చేరలేదు.' : 'Nobody has joined your team yet.',
@@ -1713,7 +1713,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text(_teamHalf(data['adding_note'], te),
-                  key: const Key('askodoxTeamStepsAddingNote'), style: const TextStyle(fontSize: 12.5, color: askodoxStepWarn)),
+                  key: const Key('askodoxTeamStepsAddingNote'), style: TextStyle(fontSize: 12.5, color: askodoxStepWarn)),
             ),
           TextField(
             key: const Key('askodoxTeamStepsAsks'),
@@ -1772,7 +1772,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                   ? 'ఒప్పుకుంటే మీకు మెసేజ్ వస్తుంది; అప్పుడు మీ టీమ్‌లో కనిపిస్తారు.'
                   : 'You get a message when they accept; then they show in your team.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxTeamStepsFindAnother'),
@@ -1804,9 +1804,9 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 ? 'GST లేదా Udyam నంబర్ ఉన్న businesses మాత్రమే కొత్త పని వాళ్ళను చూడగలవు. మీ సిబ్బందిని Staff పేజీలో ఫోన్ నంబర్ తో చేర్చుకోవచ్చు.'
                 : 'Only businesses with a GST or Udyam number can find new workers. Add your own staff by phone on the Staff page.',
             key: const Key('askodoxTeamStepsGate'),
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
         const SizedBox(height: 10),
-        Text('${data['udyam_help'] ?? ''}', style: const TextStyle(color: askodoxStepGreen)),
+        Text('${data['udyam_help'] ?? ''}', style: TextStyle(color: askodoxStepGreen)),
         const SizedBox(height: 16),
         if (_owner) ...[
           SizedBox(
@@ -2048,7 +2048,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                     te
                         ? 'సేవ్ చేశాక మిగతా పని రకాల ధరలు ఇక్కడ పెట్టవచ్చు.'
                         : 'After saving, the prices of the other kinds of work can be set here.',
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
               ),
             for (final t in types)
               Padding(
@@ -2103,7 +2103,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
               helper: te ? 'కస్టమర్ వచ్చి అడగగలిగే చోటు' : 'Where a customer can come and ask'),
         ),
         const SizedBox(height: 6),
-        Text('${data['udyam_help'] ?? ''}', style: const TextStyle(color: askodoxStepGreen)),
+        Text('${data['udyam_help'] ?? ''}', style: TextStyle(color: askodoxStepGreen)),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxTeamStepsRegNext1'),

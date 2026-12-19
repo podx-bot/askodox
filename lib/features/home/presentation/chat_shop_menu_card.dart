@@ -346,7 +346,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       ]..sort((a, b) => ((_qty['${b['id']}'] ?? 0) > 0 ? 1 : 0).compareTo((_qty['${a['id']}'] ?? 0) > 0 ? 1 : 0));
 
   Widget _foodDot(String type) {
-    final color = type == 'veg' ? const Color(0xFF2B8251) : (type == 'egg' ? const Color(0xFFC15315) : const Color(0xFFCF2C17));
+    final color = type == 'veg' ? AskodoxLook.adapt(const Color(0xFF2B8251)) : (type == 'egg' ? AskodoxLook.adapt(const Color(0xFFC15315)) : AskodoxLook.adapt(const Color(0xFFCF2C17)));
     return Container(
       width: 14,
       height: 14,
@@ -387,7 +387,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 Text('${widget.card['name'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 Row(children: [
                   Text(open ? (te ? 'ఇప్పుడు తెరిచి ఉంది · ASKODOX లో' : 'Open now · on ASKODOX') : (te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now'),
-                      style: TextStyle(fontSize: 12, color: open ? const Color(0xFF2B824C) : const Color(0xFFC15315))),
+                      style: TextStyle(fontSize: 12, color: open ? AskodoxLook.adapt(const Color(0xFF2B824C)) : AskodoxLook.adapt(const Color(0xFFC15315)))),
                   const SizedBox(width: 6),
                   askodoxRatingLine(widget.card['rating'], size: 12),
                 ]),
@@ -475,9 +475,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   if (_hasFoodMarks) ...[
-                    _foodChip('veg', te ? 'వెజ్' : 'Veg', const Color(0xFF2B8251)),
+                    _foodChip('veg', te ? 'వెజ్' : 'Veg', AskodoxLook.adapt(const Color(0xFF2B8251))),
                     const SizedBox(width: 6),
-                    _foodChip('nonveg', te ? 'నాన్-వెజ్' : 'Non-veg', const Color(0xFFCF2C17)),
+                    _foodChip('nonveg', te ? 'నాన్-వెజ్' : 'Non-veg', AskodoxLook.adapt(const Color(0xFFCF2C17))),
                     const SizedBox(width: 10),
                   ],
                   if (_groups.length > 1)
@@ -512,13 +512,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       Text(
                           '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${te && '${m['name_te'] ?? ''}'.isNotEmpty ? m['name_te'] : m['name']}',
                           style: TextStyle(
-                              fontWeight: FontWeight.w700, color: m['available'] == true ? null : const Color(0xFF54402D))),
+                              fontWeight: FontWeight.w700, color: m['available'] == true ? null : AskodoxLook.adapt(const Color(0xFF54402D)))),
                       Row(children: [
                         Text(
                             m['available'] == true
                                 ? _rupees(askodoxPosInt(m['price_paise']))
                                 : (te ? 'ఈరోజు అయిపోయింది' : 'finished today'),
-                            style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                            style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                         const SizedBox(width: 8),
                         askodoxRatingLine(m['rating'], size: 11),
                         if (askodoxOfferLabel(m, te).isNotEmpty) ...[
@@ -526,7 +526,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                           Flexible(
                             child: Text('🏷 ${askodoxOfferLabel(m, te)}',
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF2B8251), fontWeight: FontWeight.w700)),
+                                style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF2B8251)), fontWeight: FontWeight.w700)),
                           ),
                         ],
                       ]),
@@ -545,7 +545,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                             padding: const EdgeInsets.all(7),
                             child: Icon(Icons.remove,
                                 size: 18,
-                                color: (_qty['${m['id']}'] ?? 0) == 0 ? const Color(0xFF7B5E42) : const Color(0xFF2B1A0B)),
+                                color: (_qty['${m['id']}'] ?? 0) == 0 ? AskodoxLook.adapt(const Color(0xFF7B5E42)) : AskodoxLook.adapt(const Color(0xFF2B1A0B))),
                           ),
                         ),
                         SizedBox(
@@ -557,9 +557,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                           key: Key('askodoxChatShopMenu${(_qty['${m['id']}'] ?? 0) == 0 ? 'Add' : 'More'}-${m['id']}'),
                           customBorder: const CircleBorder(),
                           onTap: () => _change('${m['id']}', 1),
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(7),
-                            child: Icon(Icons.add, size: 18, color: Color(0xFF0F5E63)),
+                            child: Icon(Icons.add, size: 18, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                           ),
                         ),
                       ]),

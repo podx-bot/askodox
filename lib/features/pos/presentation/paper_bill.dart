@@ -73,7 +73,7 @@ class AskodoxPaperBill extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
             decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(4)),
             child: Text(cancelled ? (te ? 'రద్దైన బిల్' : 'CANCELLED') : _title,
-                style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, fontSize: 12.5)),
+                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, fontSize: 12.5)),
           ),
         ),
         const SizedBox(height: 6),

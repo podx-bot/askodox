@@ -592,7 +592,7 @@ class AskodoxBizTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: tone.fg, borderRadius: BorderRadius.circular(9)),
-                    child: Text(badge!, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: Text(badge!, style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 ),
             ]),
@@ -798,7 +798,7 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: _askPurple, borderRadius: BorderRadius.circular(8)),
-              child: const Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
+              child: Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
             ),
           ),
           onSend: (words) => unawaited(_send(words)),

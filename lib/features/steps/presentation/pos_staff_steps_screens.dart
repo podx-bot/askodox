@@ -124,7 +124,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_nameOf(m), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${askodoxStaffRoleLabel('${m['role']}', te)} · ••••$last4', style: const TextStyle(color: askodoxStepMuted)),
+            Text('${askodoxStaffRoleLabel('${m['role']}', te)} · ••••$last4', style: TextStyle(color: askodoxStepMuted)),
             if (active) ...[
               const SizedBox(height: 8),
               // Owner 2026-12-14: payment sound = ONE switch, the first thing in the sheet (never a hidden tick).
@@ -145,7 +145,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
               ),
               const SizedBox(height: 6),
               Text(_canOpenLine(m, te),
-                  key: Key('askodoxPosStaffStepsCanOpen-$last4'), style: const TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w600)),
+                  key: Key('askodoxPosStaffStepsCanOpen-$last4'), style: TextStyle(color: askodoxStepInk, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 12),
             if (!active)
@@ -278,8 +278,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(te ? 'పేరు & ఏవి తెరవచ్చు' : 'Name & what they can open',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
-                Text('${askodoxStaffRoleLabel(role, te)} · ••••$last4', style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text('${askodoxStaffRoleLabel(role, te)} · ••••$last4', style: TextStyle(color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('askodoxStaffName'),
@@ -307,7 +307,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                     te
                         ? 'పేమెంట్ సౌండ్ కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).'
                         : 'Payment sound has its own switch (top of this person\'s sheet).',
-                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPosSaveMember'),
@@ -355,11 +355,11 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 8),
               Text(what,
                   key: const Key('askodoxStaffEditWhat'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 14),
               SizedBox(
                 height: 54,
@@ -574,7 +574,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 ].join('\n'),
                 key: const Key('askodoxPosStaffStepsDoneTools'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
           ),
           if (_added() case final m?)
             Padding(
@@ -633,7 +633,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 te ? 'కొత్త ఆర్డర్ వస్తే వీళ్ల ఫోన్లలో మోగుతుంది. ఎవరో ఒకరు నొక్కితే చాలు.' : 'A new order rings these phones; one tap from any is enough.',
                 key: const Key('askodoxPosStaffStepsAccepting'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ),
           for (final m in [...current, ...removed])
             AskodoxStepPersonRow(

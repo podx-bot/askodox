@@ -35,7 +35,7 @@ class AskodoxBrand extends StatelessWidget {
         fontWeight: FontWeight.w900,
         letterSpacing: fontSize * 0.12,
         height: 1.0,
-        color: onDark ? AskodoxLook.sheet : brandInk,
+        color: onDark ? AskodoxLook.headerInk : brandInk,
       );
 
   static const Color brandInk = AskodoxLook.brandInk;
@@ -44,6 +44,9 @@ class AskodoxBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // In the dark look the violet name cannot be read on the dark page: it takes its light shades (paper, which is
+    // always light, keeps the violet).
+    final onDark = this.onDark || Theme.of(context).brightness == Brightness.dark;
     final fontSize = size * 0.68;
     final word = Text.rich(
       TextSpan(children: [

@@ -93,14 +93,14 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
         key: key,
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: const Color(0xFF594430)),
+          Icon(icon, size: 18, color: AskodoxLook.adapt(const Color(0xFF594430))),
           const SizedBox(width: 8),
-          SizedBox(width: 92, child: Text(label, style: const TextStyle(color: Color(0xFF594430)))),
+          SizedBox(width: 92, child: Text(label, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF594430))))),
           Expanded(
             child: Text(value ?? _t('Not added', 'ఇవ్వలేదు'),
                 style: TextStyle(
                     fontWeight: value == null ? FontWeight.w400 : FontWeight.w700,
-                    color: value == null ? const Color(0xFFFBEAD2) : null)),
+                    color: value == null ? AskodoxLook.adapt(const Color(0xFFFBEAD2)) : null)),
           ),
         ]),
       );
@@ -169,7 +169,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
       elevation: 0,
       color: AskodoxLook.sheet,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+          borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -200,7 +200,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
                     style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
                 if (profile.mobile != null)
                   Text(profile.mobile!, key: const Key('askodoxProfileMobile'),
-                      style: const TextStyle(color: Color(0xFF594430))),
+                      style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF594430)))),
               ]),
             ),
             IconButton(
@@ -243,7 +243,7 @@ class _AskodoxProfileHeaderState extends ConsumerState<AskodoxProfileHeader> {
               _row(Icons.inventory_2_outlined, _t('Listings', 'లిస్టింగ్‌లు'), '${profile.listings}'),
           ],
           if (_message != null)
-            Text(_message!, style: const TextStyle(color: Color(0xFFCF3117))),
+            Text(_message!, style: TextStyle(color: AskodoxLook.adapt(const Color(0xFFCF3117)))),
         ]),
       ),
     );

@@ -36,11 +36,11 @@ import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-const _navInk = Color(0xFF2B1A0B);
-const _navAccent = Color(0xFF0F5E63);
+Color get _navInk => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+Color get _navAccent => AskodoxLook.adapt(const Color(0xFF0F5E63));
 // Buy / sell switch (owner 2026-11-21): purple = Buyer side, green = Seller side.
-const _buyerColor = Color(0xFF0F5E63);
-const _sellerColor = Color(0xFF2A8450);
+Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
 
 /// The customer shell. Every bottom item has ONE distinct purpose:
 /// Home (ask ASKODOX) · Explore (past conversations and saved options) ·
@@ -48,6 +48,10 @@ const _sellerColor = Color(0xFF2A8450);
 /// Profile (me, roles, settings). The header bell opens Orders too.
 /// Chat-first (owner 2026-11-29): no bottom bar. Home is the chat; everything else opens from the menu or from the chat.
 const bool askodoxChatFirstShell = true;
+
+
+/// The least space between the ASKODOX name and whatever sits after it in the header (owner 2026-12-19).
+const double askodoxHeaderBrandGap = 16;
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({required this.shell, super.key});
@@ -194,7 +198,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         width: 384,
         child: AskodoxMenuBox(te: te, onPick: (value) => unawaited(askodoxRunMenuChoice(context, ref, value, te: te))),
       ),
-      const VerticalDivider(width: 1, thickness: 1, color: AskodoxLook.line),
+      VerticalDivider(width: 1, thickness: 1, color: AskodoxLook.line),
       // Phone-made pages stay readable on a 13" screen: the app column is at most 960 wide, centred.
       Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960), child: app))),
     ]);
@@ -222,14 +226,14 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final buddyCorner = shell.currentIndex == 0 && askodoxBuddyCornerShown(ref.watch(askodoxBuddyProvider));
     // Header + bottom bar keep the original light look; inner pages get the redesign theme.
     return Theme(data: AppTheme.light, child: Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: AskodoxLook.bg,
       // CHAT-FIRST HEADER (owner 2026-11-29, design canvas option C "Home chat"): a teal bar with ONLY the menu, the name and
       // a new chat. Location, language, notifications, Money and the buy / sell side live in the menu (header_menu.dart).
       appBar: AskodoxAppBar(
         // The wordmark below IS the logo here: no second logo tile in front of the ☰ (owner phone 2026-12-09).
         brandTile: false,
-        backgroundColor: AskodoxLook.accentText,
-        foregroundColor: AskodoxLook.sheet,
+        backgroundColor: AskodoxLook.headerBar,
+        foregroundColor: AskodoxLook.headerInk,
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
@@ -237,10 +241,13 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
         titleSpacing: 14,
         title: Row(children: [
           if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe),
-          // The friend's corner sits on the right; the same gap on the left keeps the name in the middle (wide phones).
-          if (buddyCorner && MediaQuery.sizeOf(context).width >= 360) const SizedBox(width: askodoxBuddyCornerSize + 4),
+          // Owner 2026-12-19 (phone screenshot): the name sat in the middle, right against the friend's round photo,
+          // so the photo read as part of the logo. The name now starts next to the ☰ and a clear gap
+          // ([askodoxHeaderBrandGap]) always stays before the photo / + on every width (FittedBox shrinks the name).
+          const SizedBox(width: 12),
           Expanded(
-            child: Center(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
               child: FittedBox(
                 key: const Key('askodoxHeaderWordmark'),
                 fit: BoxFit.scaleDown,
@@ -248,14 +255,15 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               ),
             ),
           ),
+          const SizedBox(key: Key('askodoxHeaderBrandGap'), width: askodoxHeaderBrandGap),
           // Talk / Radio / the game come back beside the name only in a Phase 2 build.
           if (askodoxPhase2)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(right: 6),
               child: FittedBox(
                 key: Key('askodoxHeaderHub'),
                 fit: BoxFit.scaleDown,
-                child: AskodoxHubIcons(color: AskodoxLook.sheet),
+                child: AskodoxHubIcons(color: AskodoxLook.headerInk),
               ),
             ),
           // Owner 2026-12-12: the talking friend's small face, on the chat tab only.
@@ -373,7 +381,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
       // Owner 2026-11-23: the switch touched the screen edge and "అమ్ము" was cut on curved / rounded screens -- the
       // bar keeps clear of both edges.
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFEBD9BF)))),
+      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))))),
       child: Row(children: [
         _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, isTe ? 'హోమ్' : 'Home', onHome),
         // The ONE "Ask" button: one tap = speak to ASKODOX (tap again to stop
@@ -393,18 +401,18 @@ class _PrimaryBottomBar extends ConsumerWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: live.listening ? const Color(0xFFCF1D17) : (seller ? _sellerColor : _buyerColor),
+                  color: live.listening ? AskodoxLook.adapt(const Color(0xFFCF1D17)) : (seller ? _sellerColor : _buyerColor),
                   border: Border.all(color: AskodoxLook.sheet, width: 3),
                   boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12)],
                 ),
                 child: live.listening
-                    ? const Icon(Icons.stop_rounded, color: AskodoxLook.sheet, size: 30)
+                    ? Icon(Icons.stop_rounded, color: AskodoxLook.sheet, size: 30)
                     : FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Text(isTe ? 'అడగండి' : 'Ask',
-                              style: const TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w900)),
+                              style: TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w900)),
                         ),
                       ),
               ),

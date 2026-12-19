@@ -1366,6 +1366,8 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఉత్తుత్తి కస్టమర్‌తో బిల్లు చేయడం నేర్చుకోండి: ఏం ఇచ్చారో నొక్కండి, తర్వాత ఎలా కట్టారో నొక్కండి. ఏదీ సేవ్ కాదు.',
     'తప్పు నొక్కినా పర్వాలేదు: ఏది నొక్కాలో, ఎందుకో చెప్తుంది. మూడు చిన్న పాఠాలు: క్యాష్, ఆన్‌లైన్, బాకీ.',
   ]),
+  '/me/theme': _themeHelp,
+  '/me/theme/:set': _themeHelp,
   '/me/guide/phone-settings': _H('Phone settings in pictures', 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో', [
     'Each picture looks like your phone\'s own settings page. Tap the ringed thing on your phone, then tap Next.',
     'Tap "I will open it" and ASKODOX opens the right settings page for you.',
@@ -2333,3 +2335,12 @@ AskodoxScreenHelp? askodoxEyeHelpFor(String pattern) {
   if (askodoxScreenHelpIsExempt(pattern)) return _teamToolHelp;
   return null;
 }
+
+/// Owner 2026-12-19: light / dark / same as phone.
+const _themeHelp = _H('Theme', 'థీమ్', [
+  'Tap Light, Dark or Same as phone. The whole app changes at once and stays that way on this phone.',
+  'Same as phone: dark when your phone is in dark mode, light when it is not. The ☰ menu has the same three buttons.',
+], [
+  'వైట్, డార్క్, ఫోన్ లాగా లో ఒకటి నొక్కండి. యాప్ మొత్తం వెంటనే మారుతుంది, ఈ ఫోన్‌లో అలానే ఉంటుంది.',
+  'ఫోన్ లాగా: మీ ఫోన్‌లో డార్క్ మోడ్ ఆన్ అయితే డార్క్, లేకపోతే వైట్. ☰ మెనూలో కూడా ఇవే మూడు బటన్లు ఉన్నాయి.',
+]);

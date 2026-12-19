@@ -249,7 +249,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
               '${sample['name']}: ${askodoxRupee(sample['price_paise'])} → '
               '${askodoxRupee(askodoxBulkNewPrice(askodoxPosInt(sample['price_paise']), _mode, value, _round))}',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: askodoxStepMuted, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, color: askodoxStepMuted, fontWeight: FontWeight.w700),
             ),
           ),
         const SizedBox(height: 10),
@@ -309,7 +309,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
             trailing: Text.rich(TextSpan(children: [
               TextSpan(
                   text: askodoxRupee(l['old_paise']),
-                  style: const TextStyle(color: askodoxStepMuted, decoration: TextDecoration.lineThrough)),
+                  style: TextStyle(color: askodoxStepMuted, decoration: TextDecoration.lineThrough)),
               const TextSpan(text: '  →  '),
               TextSpan(
                   text: askodoxRupee(l['new_paise']),
@@ -340,10 +340,10 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
           const SizedBox(height: 16),
           Text(te ? '$n ధరలు మారాయి' : '$n prices changed',
               key: const Key('askodoxBulkPriceDone'),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 6),
           Text(te ? 'కొత్త బిల్లుల నుంచి కొత్త ధరలు' : 'New bills use the new prices',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
         ]),
       ),
       bottom: AskodoxStepBottom(

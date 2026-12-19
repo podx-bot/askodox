@@ -328,7 +328,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         padding: const EdgeInsets.all(14),
         child: ready
             ? Row(children: [
-                const Icon(Icons.check_circle, color: AskodoxLook.good),
+                Icon(Icons.check_circle, color: AskodoxLook.good),
                 const SizedBox(width: 10),
                 Expanded(
                     child: Text(te ? 'పేమెంట్ అలర్ట్స్ ఆన్ ✓ (${m.apps.length} యాప్‌లు)' : 'Payment alerts are on ✓ (${m.apps.length} apps)',
@@ -346,7 +346,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
                 Text(te ? 'మీ ఫోన్‌లో ఉన్న పేమెంట్ / బ్యాంక్ / SMS యాప్‌లన్నీ చేర్చి, అలర్ట్స్ ఆన్ చేస్తుంది. తర్వాత ASKODOX ని ఆన్ చేయమని లిస్ట్ తెరుస్తుంది.' : 'Adds every payment / bank / SMS app on this phone and switches the alerts on, then opens the list where you switch ASKODOX on.',
-                    style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 if (_found(m).isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Wrap(spacing: 8, runSpacing: 8, children: [
@@ -358,7 +358,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: AskodoxLook.line, width: 1.5)),
                         child: Text('${a['label']}',
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
                       ),
                   ]),
                 ],
@@ -844,7 +844,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                       _ => te ? 'UPI / బ్యాంక్ యాప్‌లు' : 'UPI / bank apps',
                     },
                     key: Key('askodoxMineAppGroup-$g'),
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
               ),
               Text(
                   switch (g) {
@@ -854,7 +854,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                         : 'Only bank mails reaching any account in this phone\'s mail app. Another Gmail: add it in the Gmail app and set its notifications to "All".',
                     _ => te ? 'PhonePe, GPay, Paytm, బ్యాంక్ యాప్‌ల నోటిఫికేషన్లు.' : 'Notifications of PhonePe, GPay, Paytm and bank apps.',
                   },
-                  style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
               for (final e in entries)
                 if (_group(askodoxMoneyAppKind(e.key, e.value)) == g) _appRow(m, e.key, e.value, te),
             ],
@@ -916,7 +916,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           if (toShop)
             Padding(
               padding: const EdgeInsets.only(left: 6),
-              child: Text(te ? 'షాప్' : 'Shop', style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+              child: Text(te ? 'షాప్' : 'Shop', style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
             ),
           if (state.isNotEmpty)
             Padding(
@@ -1279,7 +1279,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 'not' => te ? 'ఇంకా కట్టలేదు — 2 రోజుల ముందు, ఆ రోజు గుర్తు చేస్తాను' : 'Not paid yet — reminded 2 days before and on the day',
                 _ => te ? 'ఈ కంపెనీ బిల్లులు ఇక గుర్తు చేయను' : "This company's bills are not reminded any more",
               },
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AskodoxLook.good)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AskodoxLook.good)),
         ),
     ]);
   }

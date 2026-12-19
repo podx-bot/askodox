@@ -121,7 +121,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
     return Scaffold(
       appBar: AskodoxAppBar(
         title: Text(te ? 'రేడియో' : 'Radio'),
-        actions: const [AskodoxHubIcons(current: 'radio')],
+        actions: [AskodoxHubIcons(current: 'radio')],
       ),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),

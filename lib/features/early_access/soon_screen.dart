@@ -220,7 +220,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   border: Border.all(color: AskodoxLook.line)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accent),
+                  Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accent),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(te ? 'తయారవుతోంది — త్వరలో వస్తుంది' : 'Being built — coming soon',
@@ -238,7 +238,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                     te
                         ? 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.'
                         : 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.',
-                    style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 // A page the interview opened for this person and they said "later" to: open it again in one tap.
                 if (askodoxEarlyAccessRowFor(widget.to) case final row?) ...[
                   const SizedBox(height: 10),

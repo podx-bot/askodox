@@ -520,17 +520,17 @@ class _PayMailState extends ConsumerState<AskodoxPayMailScreen> {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('⚠️ ${w('fakeTitle')} · ${amount(f)}', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+              Text('⚠️ ${w('fakeTitle')} · ${amount(f)}', style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
               const SizedBox(height: 6),
-              Text(w('fakeWhy'), style: const TextStyle(color: AskodoxLook.warnText)),
+              Text(w('fakeWhy'), style: TextStyle(color: AskodoxLook.warnText)),
               const SizedBox(height: 10),
               if (_kept.contains('${f['id']}'))
                 const SizedBox.shrink()
               else if (_blocked.contains('${f['id']}'))
                 Text('✓ ${w('blocked')}', key: ValueKey('askodoxPayMailBlocked-${f['id']}'),
-                    style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700))
+                    style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700))
               else ...[
-                Text(w('askBlock'), style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.warnText)),
+                Text(w('askBlock'), style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.warnText)),
                 const SizedBox(height: 8),
                 _yesNoStop(
                     keyBase: 'askodoxPayMailBlock-${f['id']}-',

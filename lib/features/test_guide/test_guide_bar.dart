@@ -216,7 +216,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Text(
                 run.finished ? (_te ? 'టెస్ట్ ✓' : 'Test ✓') : (_te ? 'టెస్ట్ ${run.test?.no}' : 'Test ${run.test?.no}'),
-                style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
           ),
         ),
       );
@@ -236,7 +236,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
       color: AskodoxLook.sheet,
       elevation: 6,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.accentText, width: 1.5)),
+          borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.accentText, width: 1.5)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -244,7 +244,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
             Expanded(
                 child: Text(header,
                     key: const Key('askodoxTestGuideHeader'),
-                    style: const TextStyle(fontWeight: FontWeight.w900, color: AskodoxLook.accentText))),
+                    style: TextStyle(fontWeight: FontWeight.w900, color: AskodoxLook.accentText))),
             _small(te ? 'మళ్ళీ చెప్పు' : 'Again', const Key('askodoxTestGuideAgain'), () => _speak(run, again: true)),
             _small(te ? 'దాచు' : 'Hide', const Key('askodoxTestGuideHide'), () => controller.collapse(true)),
           ]),
@@ -258,7 +258,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
                 key: const Key('askodoxTestGuideSaved'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.good)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.good)),
           const SizedBox(height: 6),
           if (_noting) _notePanel(run) else _buttons(run),
         ]),
@@ -269,7 +269,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
   Widget _body(AskodoxTestRun run) {
     final te = _te;
     final t = run.test;
-    const big = TextStyle(fontSize: 16, height: 1.35, color: AskodoxLook.text, fontWeight: FontWeight.w600);
+    final big = TextStyle(fontSize: 16, height: 1.35, color: AskodoxLook.text, fontWeight: FontWeight.w600);
     if (t == null) {
       return Text(
           te
@@ -356,7 +356,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     final te = _te;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(te ? 'ఏం జరిగిందో మైక్ నొక్కి చెప్పండి (లేదా టైప్ చేయండి).' : 'Tap the mic and say what happened (or type it).',
-          style: const TextStyle(fontSize: 13.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 13.5, color: AskodoxLook.muted)),
       Row(children: [
         AskodoxQuestionMic(
             key: const Key('askodoxTestGuideMic'),

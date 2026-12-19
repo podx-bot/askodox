@@ -1,3 +1,4 @@
+import 'config/theme/askodox_theme_choice.dart';
 import 'features/phone_os/phone_os.dart' show askodoxLiveMicBroken;
 import 'core/flags/early_access.dart';
 import 'dart:async';
@@ -78,6 +79,8 @@ void main() {
   // owner 2026-12-10: show when a Shorebird patch is downloading / ready / in (reads only, never blocks start).
   unawaited(AskodoxPatchWatcher.instance.start());
   runApp(const AskodoxAppRestart(child: _AnalyticsBootstrap()));
+  // Owner 2026-12-19: light / dark / same as phone, read once (never blocks the first screen).
+  unawaited(askodoxLoadThemeChoice());
   // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
   // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
   unawaited(_startFontLoader());

@@ -155,19 +155,19 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       );
 
   Widget _title(String t) =>
-      Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text));
+      Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text));
 
-  Widget _line(String t, {IconData icon = Icons.check_circle_outline, Color color = AskodoxLook.good}) => Padding(
+  Widget _line(String t, {IconData icon = Icons.check_circle_outline, Color? color}) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: color),
+          Icon(icon, size: 18, color: color ?? AskodoxLook.good),
           const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(color: AskodoxLook.text))),
+          Expanded(child: Text(t, style: TextStyle(color: AskodoxLook.text))),
         ]),
       );
 
   Widget _muted(String t) =>
-      Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: const TextStyle(color: AskodoxLook.muted)));
+      Padding(padding: const EdgeInsets.only(top: 6), child: Text(t, style: TextStyle(color: AskodoxLook.muted)));
 
   Map<String, Object?> get _kit => _view['kit'] is Map ? Map<String, Object?>.from(_view['kit'] as Map) : const {};
 
@@ -192,7 +192,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
             Text(
                 '${askodoxTrialPlanName('${p['key']}', te: _te)}: ${p['cameras']} ${_te ? 'కెమెరాలు' : 'cameras'}'
                 '${(int.tryParse('${p['buy']}') ?? 0) > 0 ? (_te ? ' (${p['buy']} కొత్తవి)' : ' (${p['buy']} new)') : ''}',
-                style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
             _muted(askodoxTrialMoney(p, te: _te)),
             _muted(_te ? 'సెటప్: సుమారు ${p['setup_days']} రోజులు' : 'Setup: about ${p['setup_days']} days'),
             if (pick)
@@ -231,7 +231,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
       _line(_te ? '"కాదు" అంటే ట్రయల్‌లో చూసినవన్నీ తొలగిస్తాం.' : 'Say "no" and everything seen in the trial is deleted.'),
       const SizedBox(height: 10),
       Text(_te ? 'ఖర్చు అంచనా (ముందుగానే)' : 'Cost estimate (up front)',
-          style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
       _plans(pick: false),
       const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -291,7 +291,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
               child: Container(height: 8, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4))),
             ),
           ),
-          SizedBox(width: 28, child: Text(' $v', style: const TextStyle(fontSize: 11, color: AskodoxLook.muted))),
+          SizedBox(width: 28, child: Text(' $v', style: TextStyle(fontSize: 11, color: AskodoxLook.muted))),
         ]);
     return Column(children: [
       for (final h in hours)
@@ -300,7 +300,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
           child: Row(children: [
             SizedBox(
                 width: 44,
-                child: Text(askodoxTrialHourLabel(h.hour), style: const TextStyle(fontSize: 12, color: AskodoxLook.text))),
+                child: Text(askodoxTrialHourLabel(h.hour), style: TextStyle(fontSize: 12, color: AskodoxLook.text))),
             Expanded(child: Column(children: [bar(h.seen, AskodoxLook.brandViolet), bar(h.bills, AskodoxLook.accent)])),
           ]),
         ),
@@ -437,9 +437,9 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${m['camera'] ?? ''} · ${count(m)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
-                Text(_txt(m), style: const TextStyle(color: AskodoxLook.text)),
-                Text(_ist('${m['at'] ?? ''}'), style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+                Text(_txt(m), style: TextStyle(color: AskodoxLook.text)),
+                Text(_ist('${m['at'] ?? ''}'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
               ]),
             ),
           ]),
@@ -464,8 +464,8 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
             SizedBox(
                 width: 54,
                 child: Text('${_te ? 'రోజు' : 'Day'} ${st['day']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text))),
-            Expanded(child: Text(_txt(st), style: const TextStyle(color: AskodoxLook.text))),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: AskodoxLook.text))),
+            Expanded(child: Text(_txt(st), style: TextStyle(color: AskodoxLook.text))),
             if (askodoxTrialStepRoute(widget.businessId, '${st['page'] ?? ''}') case final route?)
               IconButton(
                   tooltip: _te ? 'తెరువు' : 'Open',
@@ -504,7 +504,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
   @override
   Widget build(BuildContext context) {
     final body = <Widget>[
-      if (_note.isNotEmpty) _card([Text(_note, style: const TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
+      if (_note.isNotEmpty) _card([Text(_note, style: TextStyle(color: AskodoxLook.warnText))], color: AskodoxLook.warnBg),
       if (_view.isNotEmpty)
         ...switch (_state) {
           'watching' => [_watchingCard(), if (_report != null) _reportCards()],

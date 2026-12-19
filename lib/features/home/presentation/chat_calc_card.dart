@@ -203,12 +203,12 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       return _box([
         Text('${_c['name']} · ${qty(_c['batch'])} ${_c['batch_unit'] ?? ''} · v${_c['version'] ?? 1}',
             key: const Key('askodoxSopTitle'),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 6),
         for (final l in lines) _row('${l['name']}', '${qty(l['qty'])} ${l['unit'] ?? ''}'.trim()),
         if (steps.isNotEmpty) ...[
-          const Divider(color: AskodoxLook.line),
-          Text(steps, style: const TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
+          Divider(color: AskodoxLook.line),
+          Text(steps, style: TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -229,7 +229,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       return _box([
         for (final b in bills)
           _row('${b['at']}${'${b['customer']}'.isEmpty ? '' : ' · ${b['customer']}'}', _rupees(askodoxPosInt(b['total_paise']))),
-        if (bills.isNotEmpty) const Divider(color: AskodoxLook.line),
+        if (bills.isNotEmpty) Divider(color: AskodoxLook.line),
         _row(te ? 'మొత్తం' : 'Total', _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
       ]);
     }
@@ -238,15 +238,15 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
     return _box([
       if ('${_c['customer'] ?? ''}'.isNotEmpty)
         Text('${_c['customer']}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
       for (final l in lines) _row('${l['name']}${_qty(l)}', _rupees(askodoxPosInt(l['amount_paise']))),
-      const Divider(color: AskodoxLook.line),
+      Divider(color: AskodoxLook.line),
       _row(te ? 'మొత్తం' : 'Total', _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
       const SizedBox(height: 10),
       if (_saveNote.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_saveNote, key: const Key('askodoxCalcSaveNote'), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          child: Text(_saveNote, key: const Key('askodoxCalcSaveNote'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         ),
       if (!_saved && !_dropped)
         Row(children: [
@@ -268,10 +268,10 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
               key: const Key('askodoxCalcDontSave'),
               style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                  side: BorderSide(color: AskodoxLook.line, width: 1.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: _saving ? null : () => _confirm(false),
-              child: Text(te ? 'వద్దు' : "Don't save", style: const TextStyle(color: AskodoxLook.text)),
+              child: Text(te ? 'వద్దు' : "Don't save", style: TextStyle(color: AskodoxLook.text)),
             ),
           ),
         ]),
@@ -295,10 +295,10 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
             key: const Key('askodoxCalcQr'),
             style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                side: BorderSide(color: AskodoxLook.line, width: 1.5),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: () => setState(() => _qr = !_qr),
-            child: Text(te ? 'QR చూపించు' : 'Show QR', style: const TextStyle(color: AskodoxLook.text)),
+            child: Text(te ? 'QR చూపించు' : 'Show QR', style: TextStyle(color: AskodoxLook.text)),
           ),
         ),
       ]),

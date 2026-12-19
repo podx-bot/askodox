@@ -187,7 +187,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
 
   Widget _head(String text) => Padding(
         padding: const EdgeInsets.fromLTRB(2, 14, 2, 4),
-        child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+        child: Text(text, style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
       );
 
   @override
@@ -229,7 +229,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
                     : 'Bills ${s['bills'] ?? 0} · Due ${askodoxPaise(due)} · Open leads ${s['open_leads'] ?? 0} · Complaints ${s['open_complaints'] ?? 0}',
                 key: const Key('askodoxCrmCustomerStepsSplit'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
           ),
           _head(te ? 'బిల్లులు' : 'Bills'),
           for (final b in askodoxPosList(d['invoices']).take(20))

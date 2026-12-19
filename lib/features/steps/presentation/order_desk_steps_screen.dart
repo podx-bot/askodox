@@ -653,7 +653,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                       ? 'మీ ఇష్టం: $usual${usualItem == null ? '' : ' (నొక్కితే ఒకటి)'}'
                       : 'Your usual: $usual${usualItem == null ? '' : ' (tap to add)'}',
               ].join(' · '),
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk),
             ),
           ),
         ),
@@ -665,7 +665,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Row(children: [
-              Text(te ? 'షాప్ పేజీ' : 'Shop page', style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+              Text(te ? 'షాప్ పేజీ' : 'Shop page', style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
               const SizedBox(width: 8),
               askodoxRatingLine(biz['rating']),
             ]),
@@ -815,7 +815,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             gst
                 ? (te ? 'GST బిల్లులో చూపిస్తారు. డబ్బు నేరుగా షాప్ UPI కి.' : 'GST is shown on the bill. You pay the shop directly.')
                 : (te ? 'ఈ షాప్‌కి GST లేదు. డబ్బు నేరుగా షాప్ UPI కి.' : 'This shop has no GST. You pay the shop directly.'),
-            style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ),
     ]);
   }

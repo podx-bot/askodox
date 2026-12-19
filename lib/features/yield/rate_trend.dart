@@ -153,13 +153,13 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                         ),
                         const SizedBox(height: 4),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
                         ]),
                         const SizedBox(height: 6),
                         Row(children: [
-                          Text('━ ${te ? 'అమ్మే రేటు' : 'Selling rate'}', style: const TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+                          Text('━ ${te ? 'అమ్మే రేటు' : 'Selling rate'}', style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 16),
-                          Text('━ ${te ? 'అసలు ఖర్చు' : 'Real cost'}', style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                          Text('━ ${te ? 'అసలు ఖర్చు' : 'Real cost'}', style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                         ]),
                       ]),
                     ),
@@ -170,7 +170,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                       child: Column(children: [
                         Row(children: [
                           for (final h in te ? ['రోజు', 'ఖర్చు', 'అమ్మే', 'లాభం'] : ['Day', 'Cost', 'Sell', 'Profit'])
-                            Expanded(child: Text(h, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.muted))),
+                            Expanded(child: Text(h, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.muted))),
                         ]),
                         for (final d in days.reversed.take(5))
                           Padding(
@@ -206,7 +206,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                     ),
                   if (min <= 0)
                     Text(te ? 'కనిష్ట లాభం యీల్డ్ పేజీలో మీరే పెట్టండి. అప్పుడు తగ్గిన రోజులు ఇక్కడ చెబుతాం.' : 'Set your minimum profit on the Yield page and the days under it show here.',
-                        key: const Key('askodoxTrendNoMin'), style: const TextStyle(color: AskodoxLook.muted)),
+                        key: const Key('askodoxTrendNoMin'), style: TextStyle(color: AskodoxLook.muted)),
                 ],
                 const SizedBox(height: 12),
                 const AskodoxEstimateNote(),

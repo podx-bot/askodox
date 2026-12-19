@@ -308,6 +308,19 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "anonymous topic rooms to chat with other people (18+)"),
     ("profile", "/profile", "Profile", "Profile",
      "the user's profile, addresses, phone numbers, staff workspace, settings"),
+    # Owner 2026-12-19: light / dark / same as phone. The app SETS the asked one when the page opens (it can be
+    # changed back there, nothing else changes), so the reply may say it is set.
+    ("theme_dark", "/me/theme/dark", "Dark theme", "డార్క్ థీమ్",
+     "the person wants the app DARK: 'dark theme pettu', 'night mode', 'black screen kavali', 'eyes are hurting at "
+     "night, make it dark' -- sets the dark look"),
+    ("theme_light", "/me/theme/light", "Light theme", "వైట్ థీమ్",
+     "the person wants the app LIGHT / white again: 'white theme', 'light mode', 'dark theesey' -- sets the light look"),
+    ("theme_phone", "/me/theme/phone", "Theme like the phone", "ఫోన్ లాగా థీమ్",
+     "the person wants the app to follow the phone's own dark mode setting: 'phone lage', 'same as phone', "
+     "'automatic theme' -- dark when the phone is dark, light when it is not"),
+    ("theme", "/me/theme", "Theme", "థీమ్",
+     "the person asks about the app's colours / theme without saying which one: 'theme marchali', 'colours change "
+     "cheyyali' -- opens the three choices"),
 )
 
 _BY_KEY = {row[0]: row for row in CATALOG}
@@ -327,6 +340,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
     "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
+    "theme", "theme_dark", "theme_light", "theme_phone",  # owner 2026-12-19
 })
 
 

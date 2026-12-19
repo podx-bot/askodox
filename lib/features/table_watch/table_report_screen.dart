@@ -105,7 +105,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
                 Text(value,
                     key: Key(key),
                     style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
-                Text(label, style: const TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+                Text(label, style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
               ]),
             ),
           ),
@@ -143,7 +143,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    Text('${askodoxPosInt(h['hour'])}', style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                    Text('${askodoxPosInt(h['hour'])}', style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
                   ]),
                 ),
               ),
@@ -181,7 +181,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
               : 'Only what the app saw is counted: orders billed on a table, "they left", the waiting list. '
                   'Counter bills made without the table are not in it.',
           key: const Key('askodoxTableReportNote'),
-          style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ];
   }
 }

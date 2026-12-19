@@ -182,14 +182,14 @@ class _GroupBuyState extends ConsumerState<AskodoxGroupBuyScreen> {
                   onPressed: _busy ? null : _join,
                   child: Text(te ? 'చేరు' : 'Join'),
                 ),
-                if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: const TextStyle(color: AskodoxLook.warnText))),
+                if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: TextStyle(color: AskodoxLook.warnText))),
               ]),
             ),
           ),
           const SizedBox(height: 12),
           if (_groups.isEmpty)
             Text(te ? 'షాపు ఐటమ్‌పై "కలిసి కొను" నొక్కితే గ్రూప్ మొదలవుతుంది.' : 'Tap "Buy together" on a shop item to start a group.',
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
           for (final g in _groups)
             Card(
               key: Key('askodoxGroupBuyCard-${g['code']}'),
@@ -203,7 +203,7 @@ class _GroupBuyState extends ConsumerState<AskodoxGroupBuyScreen> {
                   LinearProgressIndicator(value: askodoxGroupProgress(g), minHeight: 8, borderRadius: BorderRadius.circular(8)),
                   Text('${(g['total'] as num? ?? 0).toStringAsFixed(0)} / ${(g['target'] as num? ?? 0).toStringAsFixed(0)} · '
                       '${g['members']} ${te ? 'మంది' : 'people'} · ${askodoxPaise(askodoxPosInt(g['deal_paise']))} ${te ? 'ఒక్కోటి' : 'each'}',
-                      style: const TextStyle(color: AskodoxLook.muted)),
+                      style: TextStyle(color: AskodoxLook.muted)),
                   const SizedBox(height: 8),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     OutlinedButton.icon(

@@ -185,13 +185,13 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                   ? 'ఈరోజు కోళ్లకి రావాల్సిన దానికంటే తక్కువ లెక్క తేలింది (అమ్మింది + మిగిలింది). ఎక్కడో తేడా ఉంది, ఒకసారి చూడండి.'
                   : 'Today\'s lots gave less than they should (sold + left). Something is off, please check once.',
               key: const Key('askodoxYieldLeak'),
-              style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         ),
       if (check == 'ok')
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(te ? 'ఈరోజు లెక్క సరిపోయింది.' : 'Today\'s count adds up.',
-              key: const Key('askodoxYieldCheckOk'), style: const TextStyle(color: AskodoxLook.good)),
+              key: const Key('askodoxYieldCheckOk'), style: TextStyle(color: AskodoxLook.good)),
         ),
       if (learned != null) ...[
         const SizedBox(height: 10),
@@ -221,13 +221,13 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
     final asking = _asking;
     Widget known(String key, String text, VoidCallback again) => InputChip(
           key: Key(key),
-          avatar: const Icon(Icons.check_circle, size: 18, color: AskodoxLook.good),
+          avatar: Icon(Icons.check_circle, size: 18, color: AskodoxLook.good),
           label: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           onPressed: again,
         );
     return [
       Text(asking < 3 ? '${asking + 1} / 3 · ${te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"}' : (te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"),
-          style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
+          style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
       if (lot != AskodoxYieldGuideCard.empty)
         Wrap(spacing: 6, children: [
           if (lot.liveGrams > 0)
@@ -268,7 +268,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                 color: _typed.isEmpty ? AskodoxLook.muted : AskodoxLook.text)),
         if (_heard.isNotEmpty)
           Text(te ? '"$_heard" అర్థం కాలేదు. ఒక్క నంబర్ చెప్పండి, ఉదా: 120' : '"$_heard" was not clear. Say one number, like 120',
-              style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         AskodoxBillPad(
             dot: asking < 2,
@@ -313,7 +313,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
               : 'About ${askodoxYieldKg(r.mid)} kg (${askodoxYieldKg(r.low)} – ${askodoxYieldKg(r.high)}) · cost a kg ${askodoxYieldRupees(cost)}'),
           if (min > 0)
             Text(te ? 'మీ లాభంతో అమ్మే రేటు: ${askodoxYieldRupees(cost + min)}' : 'Selling rate with your profit: ${askodoxYieldRupees(cost + min)}',
-                style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
         ]),
       );
     }
@@ -323,7 +323,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       Text(te ? 'మొత్తం కొనుగోలు: ${askodoxYieldRupees(total)}' : 'Bought for: ${askodoxYieldRupees(total)}',
           key: const Key('askodoxYieldGuideTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       Text(te ? 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):' : 'Estimate (the real weight may differ a little):',
-          style: const TextStyle(color: AskodoxLook.muted)),
+          style: TextStyle(color: AskodoxLook.muted)),
       form(te ? 'స్కిన్ తో' : 'With skin', guide.withSkinBp, 'askodoxYieldGuideSkin'),
       form(te ? 'స్కిన్ లేకుండా' : 'Without skin', guide.skinlessBp, 'askodoxYieldGuideSkinless'),
       const SizedBox(height: 10),

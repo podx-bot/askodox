@@ -597,7 +597,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             for (final s in shown) _saleRow(s, products, te),
             if (open.length > shown.length)
               Text(te ? '+ ఇంకా ${open.length - shown.length}' : '+ ${open.length - shown.length} more',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
           ]),
         );
     }
@@ -806,7 +806,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         key: const ValueKey('askodoxEyesSaved'),
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
-          leading: const Icon(Icons.check_circle_outline, color: AskodoxLook.good),
+          leading: Icon(Icons.check_circle_outline, color: AskodoxLook.good),
           title: Text(te ? 'Lot లో రాశాను ✓' : 'Saved as a lot ✓'),
           subtitle: Text(te ? 'Chicken yield guide తెరవండి' : 'Open the Chicken yield guide'),
           trailing: const Icon(Icons.chevron_right_rounded),
@@ -866,7 +866,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       ));
       out.add(Text(
           te ? 'కాదు = ఈ రాత్రికి ఆపు · ఆపు = alert లు ఆపు (మళ్ళీ కింద on చేయవచ్చు)' : 'No = stop for tonight · Stop = alerts off (turn on again below)',
-          style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+          style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     }
     for (final o in _book.offline.reversed.take(3)) {
       final parts = o.split('|');
@@ -965,7 +965,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           te
               ? 'ఫోటోలు, వీడియో, ముఖాలు షాప్ ఫోన్ / DVR లోనే ఉంటాయి. ASKODOX కి లెక్కలు మాత్రమే, తాళం వేసి వస్తాయి.'
               : 'Photos, video and faces stay on the shop phone / DVR. ASKODOX only gets numbers, locked.',
-          style: const TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+          style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     } else if (_side == 'camera') {
       body.add(AskodoxEyesCameraPhone(businessId: widget.businessId, plan: _plan));
     } else if (_side == 'helper') {
@@ -976,7 +976,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         key: const ValueKey('askodoxEyesTrial'),
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
-          leading: const Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
+          leading: Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
           title: Text(te ? 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం' : 'Camera trial: see first, decide later'),
           subtitle: Text(te
               ? 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.'

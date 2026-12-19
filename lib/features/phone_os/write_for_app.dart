@@ -200,7 +200,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
               te
                   ? 'ASKODOX తనంతట తాను ఏదీ పంపదు. పంపు మీరే నొక్కుతారు. మీ మాటలు ఎక్కడా దాచం.'
                   : 'ASKODOX never sends anything by itself; you press Send. Your words are not kept.',
-              style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         ]),
       ),
     );

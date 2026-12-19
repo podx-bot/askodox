@@ -236,9 +236,9 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
           ]),
           const SizedBox(height: 6),
           Text(te ? 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే సంప్రదిస్తాం.' : 'If your kind is not here, tell us below. We note your request and will contact you soon.',
-              key: const Key('askodoxStoryKindsNote'), style: const TextStyle(color: AskodoxLook.muted)),
+              key: const Key('askodoxStoryKindsNote'), style: TextStyle(color: AskodoxLook.muted)),
           const Divider(height: 24),
-          Text(te ? 'మాట్లాడితే చాలు · తెలుగులో' : 'Just speak · in your language', style: const TextStyle(color: AskodoxLook.muted)),
+          Text(te ? 'మాట్లాడితే చాలు · తెలుగులో' : 'Just speak · in your language', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           for (var i = 0; i < askodoxStoryQuestions.length; i++) ...[
             if (i <= story.answers.length) _bubble(te ? askodoxStoryQuestions[i].te : askodoxStoryQuestions[i].en, false, 'q$i'),
@@ -254,7 +254,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
                   const SizedBox(height: 8),
                   if (story.chips.isEmpty)
                     Text(te ? 'మీ మాటల నుంచి ఇంకా ఏదీ తీసుకోలేదు.' : 'Nothing taken from your words yet.',
-                        key: const Key('askodoxStoryNoChips'), style: const TextStyle(color: AskodoxLook.muted)),
+                        key: const Key('askodoxStoryNoChips'), style: TextStyle(color: AskodoxLook.muted)),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final k in askodoxStoryKeys)
                       if (story.chips[k] != null)
@@ -278,7 +278,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
                       key: const Key('askodoxStoryMic'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: (w) => _heard(w, te)),
             ),
             const SizedBox(height: 8),
-            Center(child: Text(te ? 'లేదా టైప్ చేయండి' : 'Or type', style: const TextStyle(color: AskodoxLook.muted))),
+            Center(child: Text(te ? 'లేదా టైప్ చేయండి' : 'Or type', style: TextStyle(color: AskodoxLook.muted))),
             TextField(
               key: const Key('askodoxStoryField'),
               controller: _typed,
@@ -313,7 +313,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
           ],
           const SizedBox(height: 12),
           Text(te ? 'ఈ సమాధానాలు ఈ ఫోన్‌లోనే ఉంటాయి. చిప్ తప్పయితే ✕ నొక్కి తీసేయండి.' : 'These answers stay on this phone. Tap ✕ on a wrong chip to remove it.',
-              key: const Key('askodoxStoryPrivacy'), style: const TextStyle(color: AskodoxLook.muted)),
+              key: const Key('askodoxStoryPrivacy'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
         ]),

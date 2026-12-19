@@ -110,7 +110,7 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('🤝 ${widget.item['name'] ?? ''}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           Text('${te ? 'షాపు ధర' : 'Shop price'} ${askodoxPaise(askodoxPosInt(widget.item['price_paise']))} · ×${widget.qty.round()}',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           if (ask == null) ...[
             TextField(
@@ -136,7 +136,7 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
             if (status == 'countered') ...[
               const SizedBox(height: 6),
               Text('${te ? 'షాపు ధర' : 'Shop\'s price'}: ${askodoxPaise(askodoxPosInt(ask['deal_paise']))}',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
@@ -155,9 +155,9 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
               ]),
             ] else if (status == 'asked')
               Text(te ? 'జవాబు రాగానే నోటిఫికేషన్ వస్తుంది. ఒప్పుకుంటే ఆ ధర ఈ షాపు ఆర్డర్‌లో వస్తుంది.' : 'You get a notification. If they agree, that price comes in your order here.',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
           ],
-          if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: const TextStyle(color: AskodoxLook.warnText))),
+          if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: TextStyle(color: AskodoxLook.warnText))),
         ]),
       ),
     );
@@ -277,7 +277,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(te ? 'మీ బేరం నియమం' : 'Your price rule', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(_rulesLine(te), key: const Key('askodoxShopBargainRules'), style: const TextStyle(color: AskodoxLook.muted)),
+                Text(_rulesLine(te), key: const Key('askodoxShopBargainRules'), style: TextStyle(color: AskodoxLook.muted)),
                 const SizedBox(height: 8),
                 TextField(
                   key: const Key('askodoxShopBargainSay'),
@@ -301,9 +301,9 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (_note.isNotEmpty) Text(_note, style: const TextStyle(color: AskodoxLook.warnText)),
+          if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
           if (_loading) const Center(child: CircularProgressIndicator()),
-          if (!_loading && _rows.isEmpty) Text(te ? 'బేరాలు ఏవీ లేవు.' : 'No price asks.', style: const TextStyle(color: AskodoxLook.muted)),
+          if (!_loading && _rows.isEmpty) Text(te ? 'బేరాలు ఏవీ లేవు.' : 'No price asks.', style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -312,11 +312,11 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('${r['name']} × ${(r['qty'] as num? ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800))),
-                    Text(askodoxBargainWord('${r['status']}', te), style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                    Text(askodoxBargainWord('${r['status']}', te), style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                   ]),
                   Text('${te ? 'మెనూ' : 'Menu'} ${askodoxPaise(askodoxPosInt(r['list_paise']))} · ${te ? 'అడిగింది' : 'Asked'} ${askodoxPaise(askodoxPosInt(r['offer_paise']))}'
                       '${askodoxPosInt(r['deal_paise']) > 0 ? ' · ${te ? 'ఒప్పందం' : 'Deal'} ${askodoxPaise(askodoxPosInt(r['deal_paise']))}' : ''}'),
-                  if ('${r['decided_by']}' == 'rules') Text(te ? 'మీ నియమం ప్రకారం ASKODOX జవాబు ఇచ్చింది' : 'Answered by your rule', style: const TextStyle(color: AskodoxLook.muted)),
+                  if ('${r['decided_by']}' == 'rules') Text(te ? 'మీ నియమం ప్రకారం ASKODOX జవాబు ఇచ్చింది' : 'Answered by your rule', style: TextStyle(color: AskodoxLook.muted)),
                   if ('${r['status']}' == 'asked') ...[
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [

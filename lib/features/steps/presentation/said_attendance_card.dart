@@ -172,7 +172,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
       foregroundColor: AskodoxLook.text,
       backgroundColor: AskodoxLook.sheet,
       minimumSize: const Size.fromHeight(56),
-      side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+      side: BorderSide(color: AskodoxLook.line, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16));
 
@@ -195,11 +195,11 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
         padding: const EdgeInsets.all(14),
         decoration: _card,
         child: Row(children: [
-          const Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
+          Icon(Icons.check_circle_rounded, color: AskodoxLook.good),
           const SizedBox(width: 10),
           Expanded(
             child: Text(te ? '$_doneName: ఈరోజు హాజరు వేశాను — వచ్చారు ✓' : '$_doneName: marked present today ✓',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
           ),
         ]),
       );
@@ -217,7 +217,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
         decoration: _card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(already ? (te ? '$name ఈరోజు ఇప్పటికే వచ్చారు ✓' : '$name is already present today ✓') : (te ? '$name: వచ్చారు' : '$name: came today'),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
           if (!already) ...[
             const SizedBox(height: 10),
             FilledButton.icon(
@@ -240,7 +240,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
       decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(te ? 'ఈ పేరు స్టాఫ్ లిస్ట్ లో లేదు. ముందు జోడిద్దాం:' : 'This name is not on the staff list. Add them first:',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 10),
         TextField(key: const Key('askodoxSaidAttName'), controller: _name, decoration: box(te ? 'పేరు' : 'Name')),
         const SizedBox(height: 8),

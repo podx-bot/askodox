@@ -142,7 +142,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
       Text('${'${r['customer'] ?? ''}'.isEmpty ? (te ? 'కస్టమర్' : 'Customer') : r['customer']} · ${askodoxStepRupees(askodoxPosInt(r['due_paise']))}',
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
       Text('${r['number']} · ${te ? 'కట్టాల్సిన తేదీ' : 'Pay by'} ${r['pay_date']} (${_when(r)})',
-          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
       const SizedBox(height: 12),
       if (_canSend(r))
         Builder(
@@ -453,7 +453,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                             ].join(' · '),
                             key: const Key('askodoxStockStepsMethod'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                       ),
                     if (value != null)
                       Padding(
@@ -484,7 +484,7 @@ class _StockState extends ConsumerState<AskodoxStockStepsScreen> {
                         ].join(' · '),
                         amount: askodoxQty(askodoxPosInt(i['qty_milli']), '${i['unit']}'),
                         amountColor: i['expired'] == true ? askodoxStepBad : askodoxStepWarn,
-                        action: i['expired'] == true ? const Icon(Icons.dangerous_outlined, color: askodoxStepBad, size: 20) : null,
+                        action: i['expired'] == true ? Icon(Icons.dangerous_outlined, color: askodoxStepBad, size: 20) : null,
                         onTap: () {},
                       ),
                   ]),
@@ -613,7 +613,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
       Text('${income ? '+' : '−'}${askodoxStepRupees(askodoxPosInt(e['amount_paise']))}',
           style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: income ? askodoxStepDone : askodoxStepBad)),
       Text('${'${e['note'] ?? ''}'.isNotEmpty ? '${e['note']} · ' : ''}${askodoxCashCategory('${e['category']}', te)} · ${e['local_date']}',
-          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
       const SizedBox(height: 12),
       if (e['auto'] == true)
         Text(te ? 'ఇది బిల్లుల నుంచి ఆటోగా వచ్చింది.' : 'This comes from your bills automatically.')
@@ -664,7 +664,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
                           '${te ? 'ఆదాయం' : 'In'} ${askodoxStepRupees(askodoxPosInt(d['income_paise']))} · ${te ? 'ఖర్చు' : 'Out'} ${askodoxStepRupees(askodoxPosInt(d['expense_paise']))}',
                           key: const Key('askodoxCashbookStepsSplit'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
                     const SizedBox(height: 10),
                     if (entries.isEmpty)

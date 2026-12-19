@@ -248,7 +248,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           padding: const EdgeInsets.all(24),
           child: Center(
             child: Text(te ? 'షాప్ లింక్‌ని షాప్ ఓనర్ మాత్రమే తయారు చేయగలరు.' : 'Only the shop owner can make the shop link.',
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, color: askodoxStepMuted)),
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: askodoxStepMuted)),
           ),
         ),
       );
@@ -321,12 +321,12 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         value: _show[key] ?? true,
         onChanged: (v) => setState(() => _show[key] = v),
         secondary: Icon(icon, color: _tone, size: 28),
-        title: Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+        title: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         subtitle: onSubTap == null
-            ? Text(sub, style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted))
+            ? Text(sub, style: TextStyle(fontSize: 12.5, color: askodoxStepMuted))
             : InkWell(
                 onTap: onSubTap,
-                child: Text(sub, style: const TextStyle(fontSize: 12.5, color: askodoxStepInfo, fontWeight: FontWeight.w700))),
+                child: Text(sub, style: TextStyle(fontSize: 12.5, color: askodoxStepInfo, fontWeight: FontWeight.w700))),
       ),
     );
   }
@@ -397,7 +397,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
                 border: Border.all(color: _color == entry.key ? askodoxStepInk : AskodoxLook.sheet, width: 3),
                 boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4)],
               ),
-              child: _color == entry.key ? const Icon(Icons.check_rounded, color: AskodoxLook.sheet) : null,
+              child: _color == entry.key ? Icon(Icons.check_rounded, color: AskodoxLook.sheet) : null,
             ),
           ),
       ]),
@@ -424,13 +424,13 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: _tone, borderRadius: BorderRadius.circular(18)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_shop, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w900)),
+          Text(_shop, style: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text('askodox.com/s/${askodoxCleanSlug(_slug.text)}',
-              style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: AskodoxLook.sheet, fontSize: 13, fontWeight: FontWeight.w600)),
           if (_offer.text.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('🎁 ${_offer.text.trim()}', style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13.5)),
+            Text('🎁 ${_offer.text.trim()}', style: TextStyle(color: AskodoxLook.sheet, fontSize: 13.5)),
           ],
         ]),
       ),
@@ -445,7 +445,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     final installs = askodoxLinkCount(stats, 'month', const ['install']);
     final today = askodoxLinkCount(stats, 'today', const ['view']);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 22, 16, 16), children: [
-      Center(child: enabled ? const AskodoxStepDoneMark(size: 96) : const Icon(Icons.link_off_rounded, size: 80, color: askodoxStepBad)),
+      Center(child: enabled ? const AskodoxStepDoneMark(size: 96) : Icon(Icons.link_off_rounded, size: 80, color: askodoxStepBad)),
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -471,7 +471,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
               ? (te ? 'WhatsApp గ్రూపులు, స్టేటస్, Instagram bio లో పెట్టండి — QR పోస్టర్ కౌంటర్ దగ్గర.' : 'Put it in WhatsApp groups, status, Instagram bio — the QR poster at the counter.')
               : (te ? 'లింక్ ఆఫ్‌లో ఉంది — కస్టమర్లకు కనిపించదు (⋮ లో ఆన్ చేయండి).' : 'The link is off — customers cannot open it (turn it on in ⋮).'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       const SizedBox(height: 18),
       Wrap(alignment: WrapAlignment.spaceEvenly, spacing: 6, runSpacing: 10, children: [
         AskodoxStepRoundAction(
@@ -508,7 +508,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           te ? 'మీ లింక్ నుంచి ASKODOX యాప్ వేసుకున్నవాళ్లు (30 రోజులు): $installs' : 'People who installed ASKODOX from your link (30 days): $installs',
           key: const Key('askodoxShopLinkInstalls'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepInk)),
     ]);
   }
 }

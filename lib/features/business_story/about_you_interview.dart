@@ -65,7 +65,7 @@ class AskodoxAboutYouChipStrip extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: ActionChip(
           key: const Key('askodoxAboutYouChip'),
-          avatar: const Icon(Icons.waving_hand_rounded, size: 18, color: AskodoxLook.accentText),
+          avatar: Icon(Icons.waving_hand_rounded, size: 18, color: AskodoxLook.accentText),
           label: Text(te ? 'మీ గురించి చెప్పండి' : 'Tell me about you'),
           onPressed: () => askodoxSignupInterviewOn ? context.push('/me/interview') : askodoxOpenAboutYou(context),
         ),
@@ -186,7 +186,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
       foregroundColor: AskodoxLook.text,
       backgroundColor: AskodoxLook.sheet,
       minimumSize: const Size.fromHeight(56),
-      side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+      side: BorderSide(color: AskodoxLook.line, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16));
 
@@ -196,7 +196,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
             color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AskodoxLook.line, width: 1.5)),
-        child: Text(text, style: const TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)),
+        child: Text(text, style: TextStyle(fontSize: 16, height: 1.4, color: AskodoxLook.text)),
       );
 
   @override
@@ -247,17 +247,17 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
               border: Border.all(color: AskodoxLook.line, width: 1.5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(te ? 'నేను అర్థం చేసుకున్నది' : 'What I understood',
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
             const SizedBox(height: 4),
             Text(
                 picked.isEmpty
                     ? (te ? 'ఇంకా ఏ రకమూ లేదు' : 'No kind yet')
                     : (te ? '${picked.length} రకాల పని' : '${picked.length} kind${picked.length == 1 ? '' : 's'} of work'),
                 key: const Key('askodoxAboutYouCount'),
-                style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             if (_note != null) ...[
               const SizedBox(height: 6),
-              Text(_note!, key: const Key('askodoxAboutYouNote'), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+              Text(_note!, key: const Key('askodoxAboutYouNote'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ],
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -280,7 +280,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
                 te
                     ? 'ఈ పేరు, పనులు సేవ్ చేయనా? మీ పనికి సరిపడే సహాయాలు ముందు చూపిస్తాను.'
                     : 'Save the name and these kinds? Help that fits your work comes first.',
-                style: const TextStyle(fontSize: 14, color: AskodoxLook.text)),
+                style: TextStyle(fontSize: 14, color: AskodoxLook.text)),
           ]),
         ),
       ]);

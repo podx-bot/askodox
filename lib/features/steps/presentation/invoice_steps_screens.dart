@@ -203,7 +203,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
         if (cancelled)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${inv['cancel_reason'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
+            child: Text('${inv['cancel_reason'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
           ),
         if (due > 0)
           Padding(
@@ -211,7 +211,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             child: Text(te ? 'బాకీ ${askodoxBillRupees(due)}' : 'Baaki ${askodoxBillRupees(due)}',
                 key: const Key('askodoxInvoiceStepsDue'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w800, fontSize: 16)),
+                style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w800, fontSize: 16)),
           ),
         if (canSend || notPrinted)
           Padding(

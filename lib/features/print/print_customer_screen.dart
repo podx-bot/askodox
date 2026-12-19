@@ -283,7 +283,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           border: Border.all(color: askodoxStepLine, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 6),
         if (rates.colours.length > 1)
           _chips<String>([('bw', 'B&W'), ('colour', te ? 'కలర్' : 'Colour')], f.colour, (v) => f.colour = v,
@@ -297,11 +297,11 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(te ? 'ఈ రకం ఈ షాప్‌లో లేదు · వేరేది ఎంచుకోండి' : 'This shop does not print this kind · pick another',
-                style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
           ),
         const SizedBox(height: 6),
         Row(children: [
-          Text(te ? 'కాపీలు' : 'Copies', style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+          Text(te ? 'కాపీలు' : 'Copies', style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepMuted)),
           const SizedBox(width: 8),
           TextButton(
             key: Key('askodoxPrintLess-$i'),
@@ -444,7 +444,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             for (var i = 0; i < _files.length; i++) _howCard(i, _files[i], te),
             const SizedBox(height: 4),
             Text(te ? 'మీరు షాప్‌లో ఉన్నారా?' : 'Are you in the shop?',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 6),
             _chips<String>([
               ('yes', te ? 'అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా' : 'Yes · I pay at the counter after'),
@@ -454,7 +454,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(te ? 'Word / Excel ఫైళ్ళు: డబ్బు కౌంటర్‌లోనే.' : 'Word / Excel files: pay at the counter.',
-                    style: const TextStyle(color: askodoxStepMuted)),
+                    style: TextStyle(color: askodoxStepMuted)),
               ),
           ]),
           bottom: AskodoxStepBottom(
@@ -476,7 +476,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(_quote?['total_paise'])),
                 key: const Key('askodoxPrintTotal'), label: te ? 'మొత్తం (షాప్ రేట్లతో)' : 'Total (the shop\'s rates)'),
             const SizedBox(height: 6),
-            Text('${_quote?['summary'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(color: askodoxStepMuted)),
+            Text('${_quote?['summary'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
             for (final l in askodoxPosList(_quote?['lines']))
               Padding(

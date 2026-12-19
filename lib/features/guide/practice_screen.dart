@@ -187,11 +187,11 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
         color: AskodoxLook.warnBg,
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
         child: Row(children: [
-          const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.warnText, size: 20),
+          Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.warnText, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(_te ? 'ప్రాక్టీస్ · ఏదీ సేవ్ కాదు' : 'Practice · nothing is saved',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
           ),
           TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(_te ? 'బయటికి' : 'Leave')),
         ]),
@@ -210,13 +210,13 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
           Icon(_noteWrong ? Icons.warning_amber_rounded : Icons.touch_app_rounded,
               color: _noteWrong ? AskodoxLook.camRec : AskodoxLook.accentText),
           const SizedBox(width: 10),
-          Expanded(child: Text(_note, style: const TextStyle(fontSize: 16, height: 1.35, color: AskodoxLook.text))),
+          Expanded(child: Text(_note, style: TextStyle(fontSize: 16, height: 1.35, color: AskodoxLook.text))),
           IconButton(
             key: const Key('askodoxPracticeHear'),
             tooltip: _te ? 'వినిపించు' : 'Hear it',
             onPressed: () => unawaited(
                 ref.read(askodoxGuideSpeakerProvider)(_note, _te ? 'te' : 'en').catchError((Object _) {})),
-            icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+            icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
           ),
         ]),
       );
@@ -242,13 +242,13 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
                 Text(item.name(_te),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 Text('₹${item.rupees} · ${item.unit(_te)}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
               ]),
             ),
             if (n > 0)
-              Text('× $n', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AskodoxLook.good)),
+              Text('× $n', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AskodoxLook.good)),
           ]),
         ),
       ),
@@ -298,8 +298,8 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
               child: Container(
                 width: 96,
                 height: 96,
-                decoration: const BoxDecoration(color: AskodoxLook.good, shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, size: 60, color: AskodoxLook.sheet),
+                decoration: BoxDecoration(color: AskodoxLook.good, shape: BoxShape.circle),
+                child: Icon(Icons.check_rounded, size: 60, color: AskodoxLook.sheet),
               ),
             ),
           ],
@@ -337,7 +337,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
             child: Text('${_te ? 'మొత్తం' : 'Total'} ₹$_total',
                 key: const Key('askodoxPracticeTotal'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
           ),
       ]),
       bottom: _step == 2

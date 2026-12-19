@@ -283,19 +283,19 @@ class _AskodoxPaymentsHubScreenState extends ConsumerState<AskodoxPaymentsHubScr
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              const Icon(Icons.qr_code_2_rounded, color: AskodoxLook.sheet, size: 40),
+              Icon(Icons.qr_code_2_rounded, color: AskodoxLook.sheet, size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(te ? 'నా QR / ఖాతాలు' : 'My QR / accounts',
-                      style: const TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w800)),
                   // Owner 2026-11-17: ONE place for the QR and the accounts (no separate "My accounts" button).
                   Text(te ? 'QR చూపించు · UPI / బ్యాంక్ చేర్చు, మార్చు' : 'Show the QR · add / change UPI and bank',
                       key: const Key('askodoxPaymentsHubAccounts'),
                       style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12.5)),
                 ]),
               ),
-              const Icon(Icons.chevron_right, color: AskodoxLook.sheet),
+              Icon(Icons.chevron_right, color: AskodoxLook.sheet),
             ]),
           ),
         ),

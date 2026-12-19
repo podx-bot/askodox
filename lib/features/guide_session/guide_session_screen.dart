@@ -336,7 +336,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 ),
             ]),
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: askodoxStepBad))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: askodoxStepBad))),
           ]),
         );
       case _Phase.consent:
@@ -399,7 +399,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(color: askodoxStepInk, borderRadius: BorderRadius.circular(18)),
-                      child: Text(_lastSaid, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 14)))),
+                      child: Text(_lastSaid, style: TextStyle(color: AskodoxLook.sheet, fontSize: 14)))),
             if (_facts.isNotEmpty)
               _card(
                   '${te ? 'నాకు అర్థమైనది' : 'What I understood'}: ${_facts.map((f) => '${f['value']}').join(', ')}', askodoxStepGreenSoft,
@@ -434,7 +434,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
               const SizedBox(height: 14),
               _gapBox(te),
             ],
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: askodoxStepBad))),
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: askodoxStepBad))),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxGuideNext'),
@@ -505,7 +505,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         child: Column(children: [
           Text(te ? 'మీ కోసం ఇది తయారవుతోంది' : 'This is being made for you', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(te ? 'తయారైనప్పుడు మీకు చెప్తాం.' : 'We will tell you when it is ready.', style: const TextStyle(color: askodoxStepMuted)),
+          Text(te ? 'తయారైనప్పుడు మీకు చెప్తాం.' : 'We will tell you when it is ready.', style: TextStyle(color: askodoxStepMuted)),
         ]),
       );
 
@@ -514,7 +514,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14.5, height: 1.5, color: askodoxStepInk))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14.5, height: 1.5, color: askodoxStepInk))),
           if (action != null) action,
         ]),
       );

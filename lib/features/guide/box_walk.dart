@@ -253,7 +253,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
         Expanded(
           child: Text(_te ? 'బాక్స్ ${_i + 1} / $n' : 'Box ${_i + 1} of $n',
               key: const Key('askodoxBoxWalkCount'),
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
         ),
         if (widget.hear != null)
           askodoxLayerIcon('askodoxBoxWalkHear', Icons.volume_up_rounded, _te ? 'వినిపించు' : 'Hear it',
@@ -265,10 +265,10 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
             key: const Key('askodoxBoxWalkIntro'),
             maxLines: 4,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13.5, height: 1.3, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 13.5, height: 1.3, color: AskodoxLook.muted)),
       ],
       const SizedBox(height: 4),
-      Text(w.line, key: const Key('askodoxBoxWalkLine'), style: const TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
+      Text(w.line, key: const Key('askodoxBoxWalkLine'), style: TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
       if (_wrong != null) ...[
         const SizedBox(height: 6),
         Text('${_te ? 'ఇలా కాదు. ' : 'Not like this. '}${_wrong!.line(_te)}',
@@ -278,7 +278,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
       if (w.examples.isNotEmpty) ...[
         const SizedBox(height: 6),
         Text(_te ? 'ఉదాహరణలు — నొక్కితే నింపుతా:' : 'Examples — tap one to fill it:',
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (k, e) in w.examples.indexed)
@@ -296,7 +296,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
   }
 
   Widget _readBackCard() => _card(Column(key: const Key('askodoxBoxWalkReadBack'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(askodoxWalkReadBack(widget.boxes, _te), style: const TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
+        Text(askodoxWalkReadBack(widget.boxes, _te), style: TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, children: [
           _button('askodoxBoxWalkYes', _te ? 'అవును' : 'Yes', () {

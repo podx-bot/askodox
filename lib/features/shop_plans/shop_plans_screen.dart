@@ -165,7 +165,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(te ? 'ఇప్పుడు అన్నీ ఫ్రీ. ఏ లిమిట్ నడవడం లేదు.' : 'Everything is free now. No limit runs.',
-                key: const Key('askodoxPlansOff'), style: const TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+                key: const Key('askodoxPlansOff'), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           ),
         for (final term in view.terms) _Term(term: term, te: te),
         if (view.on && view.terms.isEmpty) _Taste(view: view, te: te),
@@ -185,7 +185,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(te ? 'ఈ వెర్షన్‌లో కొనడం ఇంకా రాలేదు.' : 'Buying is not in this version yet.',
-                key: const Key('askodoxPlansNoPlay'), style: const TextStyle(fontSize: 16, color: AskodoxLook.warnText)),
+                key: const Key('askodoxPlansNoPlay'), style: TextStyle(fontSize: 16, color: AskodoxLook.warnText)),
           ),
         for (final code in askodoxPlanOrder)
           if (codes[code] != null)
@@ -204,14 +204,14 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
               te
                   ? 'Payment voice, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.'
                   : 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.',
-              style: const TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Text(
               te
                   ? 'ప్లాన్ 30 రోజులకి. దాని credits ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ credits మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.'
                   : 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.',
               key: const Key('askodoxPlansTerms'),
-              style: const TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
         ])),
         TextButton(
           key: const Key('askodoxPlansRecharge'),
@@ -240,8 +240,8 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('✓  ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 17, height: 1.35, color: AskodoxLook.text))),
+          Text('✓  ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 17, height: 1.35, color: AskodoxLook.text))),
         ]),
       );
 }
@@ -282,7 +282,7 @@ class _Plan extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(99)),
-                child: Text(tag, style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700)),
+                child: Text(tag, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700)),
               ),
           ]),
         ),
@@ -290,23 +290,23 @@ class _Plan extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxCredits(askodoxPosInt(plan['credits_paise'])),
-                style: const TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+                style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
             Text(te ? 'credits, ప్రతి నెలా' : 'credits every month', style: const TextStyle(fontSize: 17)),
             const SizedBox(height: 10),
             Text('${_rs(plan['full_price_paise'])} / ${te ? 'నెల' : 'month'}',
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-            Text(askodoxPlanWho(code, te), style: const TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+            Text(askodoxPlanWho(code, te), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (final line in askodoxPlanLines(plan, te)) _Line(line),
             if (running)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(te ? 'ఇప్పుడు ఇదే నడుస్తోంది' : 'This one runs now',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               ),
             const SizedBox(height: 12),
             if (!owner)
-              Text(te ? 'షాపు ఓనర్ మాత్రమే తీసుకోగలరు.' : 'Only the shop\'s owner can take it.', style: const TextStyle(color: AskodoxLook.muted))
+              Text(te ? 'షాపు ఓనర్ మాత్రమే తీసుకోగలరు.' : 'Only the shop\'s owner can take it.', style: TextStyle(color: AskodoxLook.muted))
             else ...[
               if (off > 0 && plan['can_buy'] == true)
                 Padding(
@@ -314,7 +314,7 @@ class _Plan extends StatelessWidget {
                   child: Text(
                       te ? 'ముందు కట్టినది తగ్గించాక: ${_rs(plan['price_paise'])}' : 'After what you paid before: ${_rs(plan['price_paise'])}',
                       key: ValueKey('askodoxPlanOff-$code'),
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
                 ),
               if ('${plan['starts_after'] ?? ''}'.isNotEmpty && plan['can_buy'] == true)
                 Padding(
@@ -374,7 +374,7 @@ class _Term extends StatelessWidget {
               running
                   ? (te ? '${_day(term['ends_at'])} వరకు' : 'Until ${_day(term['ends_at'])}')
                   : (te ? '${_day(term['starts_at'])} న మొదలవుతుంది' : 'Begins on ${_day(term['starts_at'])}'),
-              style: const TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
         if (running) ...[
           if (given > 0)
             _Bar(

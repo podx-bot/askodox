@@ -37,7 +37,7 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'కొత్త సప్లయర్' : 'New supplier',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 10),
             TextFormField(
               key: const Key('askodoxSupplierName'),
@@ -66,7 +66,7 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
             ),
             if (gstin.trim().isEmpty) ...[
               Text(te ? 'సప్లయర్ రాష్ట్రం (GSTIN లేకపోతే)' : "Supplier's State (when no GSTIN)",
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final (code, tel, en) in askodoxGstStateChoices)

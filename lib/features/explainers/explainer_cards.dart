@@ -291,7 +291,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
               te
                   ? 'మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి ఇస్తాం.'
                   : 'We note your request, will get back to you soon and update the app for it.',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Text(te ? 'మిమ్మల్ని ఎలా సంప్రదించాలి?' : 'How should we reach you?', style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
@@ -318,7 +318,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(te ? e.problemTe : e.problemEn, style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? e.problemTe : e.problemEn, style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (var i = 0; i < e.steps.length; i++) _step(context, e, i, te, shopId),
           ],

@@ -206,12 +206,12 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   CircleAvatar(
                       radius: 14,
                       backgroundColor: AskodoxLook.tealTint,
-                      child: Text('${i + 1}', style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w800))),
+                      child: Text('${i + 1}', style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w800))),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-                      Text(body, style: const TextStyle(color: AskodoxLook.muted)),
+                      Text(body, style: TextStyle(color: AskodoxLook.muted)),
                     ]),
                   ),
                 ]),
@@ -223,7 +223,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   te
                       ? 'కట్ట పక్క నుంచి తీసినా, నోట్లు పూర్తిగా ఒకదాని మీద ఒకటి ఉన్నా లెక్క రాదు. 100 కంటే ఎక్కువ నోట్లు అయితే వీడియో మేలు.'
                       : 'A bundle shot from the side, or notes fully on top of each other, cannot be counted. Over 100 notes: use a video.',
-                  style: const TextStyle(color: AskodoxLook.warnText)),
+                  style: TextStyle(color: AskodoxLook.warnText)),
             ),
             const SizedBox(height: 14),
             Row(children: [
@@ -272,7 +272,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 2),
-                    Text(body, style: const TextStyle(color: AskodoxLook.muted, fontSize: 13.5)),
+                    Text(body, style: TextStyle(color: AskodoxLook.muted, fontSize: 13.5)),
                   ]),
                 ),
               ]),
@@ -359,7 +359,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
             child: slips.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(te ? 'ఇంకా ఏదీ సేవ్ చేయలేదు.' : 'Nothing saved yet.', style: const TextStyle(color: AskodoxLook.muted)))
+                    child: Text(te ? 'ఇంకా ఏదీ సేవ్ చేయలేదు.' : 'Nothing saved yet.', style: TextStyle(color: AskodoxLook.muted)))
                 : ListView(shrinkWrap: true, children: [
                     for (final s in slips)
                       ListTile(
@@ -420,7 +420,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
             width: 86,
             child: Text(askodoxCashRupees(l.amountPaise),
                 textAlign: TextAlign.right,
-                style: const TextStyle(color: AskodoxLook.muted, fontFeatures: AskodoxLook.figures))),
+                style: TextStyle(color: AskodoxLook.muted, fontFeatures: AskodoxLook.figures))),
       ]),
     );
   }
@@ -467,11 +467,11 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                         hasCount
                             ? '$pieces ${te ? 'పీసులు' : 'pieces'}'
                             : (te ? 'ఎలా లెక్క పెడతారు? కింద ఒకటి ఎంచుకోండి.' : 'How will you count? Pick one below.'),
-                        style: const TextStyle(color: AskodoxLook.muted)),
+                        style: TextStyle(color: AskodoxLook.muted)),
                   ),
                   Text(askodoxCashRupees(total),
                       key: const Key('askodoxCashTotal'),
-                      style: const TextStyle(
+                      style: TextStyle(
                           fontSize: 30, fontWeight: FontWeight.w900, color: AskodoxLook.accentText, fontFeatures: AskodoxLook.figures)),
                 ]),
               ),
@@ -501,7 +501,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                           ? 'వీడియో లెక్క సుమారు మాత్రమే: ${_video!.range()} మధ్య ఉండొచ్చు. పెద్ద మొత్తం అయితే - / + తో సరిచేయండి.'
                           : 'A video count is approximate: likely ${_video!.range()}. For big amounts, fix it with - / +.',
                       key: const Key('askodoxCashVideoRange'),
-                      style: const TextStyle(color: AskodoxLook.muted)),
+                      style: TextStyle(color: AskodoxLook.muted)),
                 ),
               if (_video != null && _video!.unclear > 0 && _video!.likelyValue > 0)
                 Container(
@@ -514,7 +514,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                         te
                             ? '${_video!.unclear} నోట్ల అంకె కనిపించలేదు (వేగంగా తిప్పారు). రంగుని బట్టి ${askodoxCashRupees(_video!.likelyValue * 100)} లా ఉన్నాయి — కలపాలా?'
                             : '${_video!.unclear} notes could not be read (flipped fast). They look like ${askodoxCashRupees(_video!.likelyValue * 100)} — add them?',
-                        style: const TextStyle(color: AskodoxLook.warnText)),
+                        style: TextStyle(color: AskodoxLook.warnText)),
                     const SizedBox(height: 8),
                     Row(children: [
                       FilledButton(
@@ -559,7 +559,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
               if (_note.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text(_note, key: const Key('askodoxCashNote'), style: const TextStyle(color: AskodoxLook.accentText)),
+                  child: Text(_note, key: const Key('askodoxCashNote'), style: TextStyle(color: AskodoxLook.accentText)),
                 ),
               const SizedBox(height: 12),
               for (final l in _lines) _line(l, te),
@@ -576,7 +576,7 @@ class _AskodoxCashCountScreenState extends ConsumerState<AskodoxCashCountScreen>
                   te
                       ? 'ఫోటో / వీడియో ఎక్కడా సేవ్ అవ్వదు. ఫోన్ నకిలీ నోటును నిర్ధారించలేదు; పెద్ద మొత్తాలకు బ్యాంక్ లెక్కే ఫైనల్.'
                       : 'The photo / video is never kept. A phone cannot confirm a fake note; for large amounts the bank\'s count is final.',
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
           Padding(

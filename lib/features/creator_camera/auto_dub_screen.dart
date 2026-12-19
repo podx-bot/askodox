@@ -323,7 +323,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(_note, style: const TextStyle(color: AskodoxLook.warnText, fontSize: 14)),
+          child: Text(_note, style: TextStyle(color: AskodoxLook.warnText, fontSize: 14)),
         );
 
   Widget _voiceView() {
@@ -403,12 +403,12 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
                     decoration: const InputDecoration.collapsed(hintText: ''),
                   ),
                 ),
-                if (askodoxDubLineBlank(l.controller.text)) const Icon(Icons.edit_note_rounded, color: AskodoxLook.warnText),
+                if (askodoxDubLineBlank(l.controller.text)) Icon(Icons.edit_note_rounded, color: AskodoxLook.warnText),
               ]),
             ),
           if (blanks)
             Text(_t('[ ] ఉన్న లైన్లను నింపే వరకు చెప్పను.', 'Lines with a [ ] blank are not spoken until you fill them.'),
-                style: const TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
+                style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(12),

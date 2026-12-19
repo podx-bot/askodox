@@ -255,7 +255,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text(te ? 'జీతం ఎలా?' : 'How is the salary?',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 const SizedBox(height: 10),
                 AskodoxStepToggle(
                   options: [('month', te ? 'నెలకు' : 'Per month'), ('day', te ? 'రోజుకు' : 'Per day')],
@@ -289,7 +289,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                     te
                         ? 'నెల జీతం: నెలలో రోజులతో భాగించి, వచ్చిన రోజులకు + షాప్ సెలవులకు. రోజు జీతం: వచ్చిన రోజులకు మాత్రమే.'
                         : 'A month salary is split by the days of the month and paid for days present + shop holidays. A day salary pays days present only.',
-                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPersonStepsPayOk'),
@@ -336,11 +336,11 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 8),
               Text(what,
                   key: const Key('askodoxPersonStepsPayWhat'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 14),
               SizedBox(
                 height: 54,
@@ -379,12 +379,12 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   /// The month's salary line by line, as the old page showed it: days x a day's pay, OT, paid shop holidays, bonus,
   /// advance, and what is left to give.
   Widget _salaryLines(AskodoxJson salary, bool te) {
-    Widget line(String a, String b, {Color color = askodoxStepInk, bool bold = false}) => Padding(
+    Widget line(String a, String b, {Color? color, bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(children: [
             Expanded(
                 child: Text(a, style: TextStyle(color: askodoxStepMuted, fontWeight: bold ? FontWeight.w900 : FontWeight.w600))),
-            Text(b, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: bold ? 17 : 14)),
+            Text(b, style: TextStyle(color: color ?? askodoxStepInk, fontWeight: FontWeight.w900, fontSize: bold ? 17 : 14)),
           ]),
         );
     final perDay = askodoxStepRupees(askodoxPosInt(salary['per_day_paise']));
@@ -508,7 +508,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                               : 'Present ${askodoxPosInt(counts['present'])} · Absent ${askodoxPosInt(counts['absent'])} · OT ${_otHours(counts)} h · Advance ${askodoxStepRupees(askodoxPosInt(d['advance_paise']))}',
                           key: const Key('askodoxPersonStepsSplit'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
                     if (salary['set'] != true)
                       Padding(
@@ -547,7 +547,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                                 : 'As the shop marked it: present, absent, overtime, leave. Wrong? Tell the owner.',
                             key: const Key('askodoxPersonStepsMineHint'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                       ),
                     for (final day in days)
                       AskodoxStepPersonRow(

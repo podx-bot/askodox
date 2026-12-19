@@ -818,7 +818,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         _t('Pick a friend. Talk to it: it answers you, does what you ask, eats and laughs.',
             'ఒక బొమ్మను ఎంచుకో. మాట్లాడితే జవాబు ఇస్తుంది, అడిగింది చేస్తుంది, తింటుంది, నవ్వుతుంది.',
             'एक दोस्त चुनो। बात करो तो जवाब देता है, जो कहो वह करता है, खाता है, हँसता है।'),
-        style: const TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
+        style: TextStyle(fontSize: 16, color: AskodoxLook.text, height: 1.35),
       ),
       const SizedBox(height: 12),
       GridView.count(
@@ -852,7 +852,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                           ? const AskodoxBrownieFace(loops: ['idle'])
                           : AskodoxBuddyFace(animal: animal, pose: 'idle')),
                   Text(askodoxBuddyKinds[animal]![_lang]!,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                 ]),
               ),
             ),
@@ -886,7 +886,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         child: Row(children: [
-          Text(_t('Tummy', 'కడుపు', 'पेट'), style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+          Text(_t('Tummy', 'కడుపు', 'पेट'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
           const SizedBox(width: 8),
           Expanded(
             child: ClipRRect(
@@ -971,7 +971,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
           child: Text(_note, key: const Key('askodoxBuddyNote'),
-              textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+              textAlign: TextAlign.center, style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
         ),
       if (_note.isEmpty && _ask == null && !_feeding && _clipPlayer == null && me.animal == askodoxBrownie)
         // Always there, so her picture never jumps when a talk starts.
@@ -983,7 +983,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                   'ऐसे कहिए: "गाना गाओ", "भाषण दो", "नाचो", "मैं संगीत बजाता हूँ, तुम नाचो"'),
               key: const Key('askodoxBrownieHints'),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
         ),
       if (_ask != null) Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: _askCard(_ask!)),
       if (_feeding && _ask == null)
@@ -1064,7 +1064,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                     fit: BoxFit.scaleDown,
                     child: Text(label,
                         maxLines: 1,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                   ),
                 ]),
               ),
@@ -1082,7 +1082,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           border: Border.all(color: AskodoxLook.line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(ask.question, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          Text(ask.question, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           const SizedBox(height: 10),
           Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: [
             if (ask.stop)

@@ -128,7 +128,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
             Text(askodoxPaise(askodoxPosInt(askodoxPosMap(widget.order['print'])['total_paise'])),
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
             Text(te ? 'ఎలా వచ్చింది? (మీ ఖాతాలో చూసి నొక్కండి)' : 'How did it come? (check your account first)',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: Key('askodoxPrintMoneyCash-$_id'),
@@ -192,11 +192,11 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
           const Text('🖨 ', style: TextStyle(fontSize: 22)),
           Expanded(
             child: Text('${te ? 'టోకెన్' : 'Token'} $token${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           ),
           Text(askodoxPaise(askodoxPosInt(p['total_paise'])), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         ]),
-        Text('${p['summary'] ?? ''}', style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+        Text('${p['summary'] ?? ''}', style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         for (final f in files)
           Text('📄 ${f['name']} · ${askodoxPrintFileLine(f, te)}${f['gone'] == true ? (te ? ' · తీసేశాం' : ' · removed') : ''}',
@@ -208,7 +208,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
                 fontWeight: FontWeight.w800, color: p['billed'] == true ? askodoxStepDone : askodoxStepWarn)),
         if (state == 'printing')
           Text(te ? 'ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి' : 'Delete the file from Downloads after printing',
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (placed && widget.onOpen != null)

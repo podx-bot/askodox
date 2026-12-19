@@ -31,8 +31,8 @@ Future<String?> _crmAsk(BuildContext context, String title, String line, List<(S
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
-            if (line.isNotEmpty) Text(line, style: const TextStyle(fontSize: 15, color: askodoxStepMuted)),
+            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            if (line.isNotEmpty) Text(line, style: TextStyle(fontSize: 15, color: askodoxStepMuted)),
             const SizedBox(height: 12),
             for (final (value, label, key, main) in buttons) ...[
               main

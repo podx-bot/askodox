@@ -272,7 +272,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: _green, borderRadius: BorderRadius.circular(14)),
-              child: Text(_last, textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w900)),
+              child: Text(_last, textAlign: TextAlign.center, style: TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w900)),
             ),
           ],
           const SizedBox(height: 20),

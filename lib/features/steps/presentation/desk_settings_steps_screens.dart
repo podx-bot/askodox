@@ -154,7 +154,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
             Text(te ? step.$3 : step.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
             Text(te ? 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.' : 'Choose nobody and the people of that role are told.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 6),
             for (final p in people)
               CheckboxListTile(

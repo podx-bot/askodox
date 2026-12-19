@@ -227,8 +227,8 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: const Color(0xFF297F74), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.volume_up_rounded, color: AskodoxLook.sheet),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF297F74)), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.volume_up_rounded, color: AskodoxLook.sheet),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -240,7 +240,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                           : te
                               ? '${_kinds.length} లో $count ఆన్ · ${_personal ? 'నా ఫోన్' : 'షాప్ కౌంటర్'}'
                               : '$count of ${_kinds.length} on · ${_personal ? 'my phone' : 'shop counter'}',
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                      style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 ]),
               ),
             ]),
@@ -249,7 +249,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                 te
                     ? 'ఏది వచ్చినప్పుడు ఫోన్ చెప్పాలో నొక్కి ఆన్ / ఆఫ్ చేయండి. ▶ నొక్కితే ఎలా చెబుతుందో వినిపిస్తుంది. ఫేక్ మెసేజ్ హెచ్చరిక ఎప్పుడూ ఆన్.'
                     : 'Tap a line to switch it on / off. ▶ plays the words. The fake-message warning is always on.',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             const SizedBox(height: 10),
             if (_loadFailed)
               Padding(
@@ -259,7 +259,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                         ? 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.'
                         : "Couldn't read what this phone saved. These are the usual settings only.",
                     key: const Key('askodoxVoiceLoadFailed'),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315), fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
               ),
             if (on == null)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
@@ -288,7 +288,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     te
                         ? 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆపండి.'
                         : 'All on. On a day with no payment nothing is said. Tap one to switch it off.',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                    style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 const SizedBox(height: 8),
                 for (final k in askodoxBrandVoiceKinds) _row(k, on[k.id] ?? true, te, language),
               ],
@@ -373,7 +373,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
   Widget _row(AskodoxVoiceKind k, bool active, bool te, String language) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: active ? const Color(0xFFE2EFEB) : const Color(0xFFFFF6E8),
+          color: active ? AskodoxLook.adapt(const Color(0xFFE2EFEB)) : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             key: ValueKey('askodoxVoiceKind-${k.id}'),
@@ -390,9 +390,9 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     value: active,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     activeThumbColor: AskodoxLook.sheet,
-                    activeTrackColor: k.locked ? const Color(0xFFC15315) : const Color(0xFF2B8244),
+                    activeTrackColor: k.locked ? AskodoxLook.adapt(const Color(0xFFC15315)) : AskodoxLook.adapt(const Color(0xFF2B8244)),
                     inactiveThumbColor: AskodoxLook.sheet,
-                    inactiveTrackColor: const Color(0xFF7B5E42),
+                    inactiveTrackColor: AskodoxLook.adapt(const Color(0xFF7B5E42)),
                     onChanged: k.locked ? null : (_) => _toggle(k),
                   ),
                 ),
@@ -403,23 +403,23 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     if (k.locked)
                       Text(te ? 'ఎప్పుడూ ఆన్ (మార్చలేరు)' : 'Always on (cannot be changed)',
                           key: ValueKey('askodoxVoiceKindLocked-${k.id}'),
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFC15315), fontWeight: FontWeight.w800)),
+                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w800)),
                     Text(k.sample(te),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: active ? const Color(0xFF2B8267) : const Color(0xFF5F4933))),
+                        style: TextStyle(fontSize: 12, color: active ? AskodoxLook.adapt(const Color(0xFF2B8267)) : AskodoxLook.adapt(const Color(0xFF5F4933)))),
                   ]),
                 ),
                 const SizedBox(width: 8),
                 Text(active ? (te ? 'ఆన్' : 'ON') : (te ? 'ఆఫ్' : 'OFF'),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: active ? const Color(0xFF2B8244) : const Color(0xFF5F4933))),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: active ? AskodoxLook.adapt(const Color(0xFF2B8244)) : AskodoxLook.adapt(const Color(0xFF5F4933)))),
                 IconButton(
                   key: ValueKey('askodoxVoiceKindPlay-${k.id}'),
                   tooltip: te ? 'వినండి' : 'Listen',
                   onPressed: _playing == null ? () => _play(k, language) : null,
                   icon: _playing == k.id
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF297F74)),
+                      : Icon(Icons.play_circle_fill_rounded, color: AskodoxLook.adapt(const Color(0xFF297F74))),
                 ),
               ]),
             ),

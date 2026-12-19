@@ -105,7 +105,7 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           const SizedBox(width: 12),
           Expanded(
             child: Text(askodoxBuddyLine('morning', widget.lang),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
         ]),
         actions: [
@@ -162,7 +162,7 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Text(_cheer,
                     key: const Key('askodoxBuddyCheer'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               ),
             ),
           ),
@@ -179,13 +179,13 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
               child: Stack(children: [
                 Positioned.fill(
                   child: Container(
-                    decoration: const BoxDecoration(color: AskodoxLook.bgTop, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AskodoxLook.bgTop, shape: BoxShape.circle),
                     padding: const EdgeInsets.all(3),
                     child: ClipOval(child: face),
                   ),
                 ),
                 if (hello)
-                  const Positioned(
+                  Positioned(
                     right: 0,
                     top: 0,
                     child: SizedBox(

@@ -277,7 +277,7 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
       if (_note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_note, key: const Key('askodoxEyesDayCloseNote'), style: const TextStyle(color: AskodoxLook.muted)),
+          child: Text(_note, key: const Key('askodoxEyesDayCloseNote'), style: TextStyle(color: AskodoxLook.muted)),
         ),
     ]);
   }

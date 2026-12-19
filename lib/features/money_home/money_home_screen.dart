@@ -29,9 +29,9 @@ import 'shop_setup_card.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _buyerColor = Color(0xFF0F5E63);
-const _sellerColor = Color(0xFF2A8450);
-const _ink = Color(0xFF2B1A0B);
+Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 
 /// "Money" on the bottom bar, in BOTH sides (owner 2026-11-22):
 /// - Buyer side = the person's own money: one card (this month in / out + the latest two) and their pages;
@@ -169,7 +169,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           const SizedBox(width: 6),
           Expanded(
             child: Text(te ? 'ఇప్పుడు ముందు' : 'Now first',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
           ),
           TextButton(
             key: const Key('askodoxSideNowOff'),
@@ -311,7 +311,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.storefront_rounded, size: 48, color: _sellerColor),
+            Icon(Icons.storefront_rounded, size: 48, color: _sellerColor),
             const SizedBox(height: 10),
             Text(te ? 'షాప్ డబ్బు చూడటానికి సైన్ ఇన్ చేయండి' : 'Sign in to see your shop money',
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
@@ -352,17 +352,17 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       onTap: () => context.push('/money?owner=me&lock=1'),
       title: te ? 'నా డబ్బు · ఈ నెల' : 'My money · this month',
       numbers: [
-        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), const Color(0xFF2B8244)),
-        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), const Color(0xFFCF2F17)),
+        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
       ],
       lines: [
         for (final i in latest)
           (i.title.isEmpty ? (te ? 'పేమెంట్' : 'Payment') : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
-              i.direction == 'in' ? const Color(0xFF2B8244) : const Color(0xFFCF2F17)),
+              i.direction == 'in' ? AskodoxLook.adapt(const Color(0xFF2B8244)) : AskodoxLook.adapt(const Color(0xFFCF2F17))),
         if (latest.isEmpty)
           (m?.enabled == true
               ? (te ? 'ఇంకా పేమెంట్లు రాలేదు' : 'No payments yet')
-              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', const Color(0xFF54402D)),
+              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', AskodoxLook.adapt(const Color(0xFF54402D))),
       ],
     );
   }
@@ -376,8 +376,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         numbers: const [],
         lines: [
           (te ? 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.' : 'Order status, shops you follow and their updates — all here.',
-              '', const Color(0xFF54402D)),
-          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', const Color(0xFF54402D)),
+              '', AskodoxLook.adapt(const Color(0xFF54402D))),
+          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', AskodoxLook.adapt(const Color(0xFF54402D))),
         ],
       );
 
@@ -394,19 +394,19 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       numbers: _side
           ? [
               (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-                  const Color(0xFF0F5E63)),
+                  AskodoxLook.adapt(const Color(0xFF0F5E63))),
             ]
           : [
         (te ? 'ఈ రోజు అమ్మకం' : 'Today', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
-            const Color(0xFF2B8244)),
+            AskodoxLook.adapt(const Color(0xFF2B8244))),
         (te ? 'బాకీ' : 'Dues', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
-            const Color(0xFFC15315)),
+            AskodoxLook.adapt(const Color(0xFFC15315))),
         (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-            const Color(0xFF0F5E63)),
+            AskodoxLook.adapt(const Color(0xFF0F5E63))),
       ],
       lines: _side
           ? [(te ? 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్' : 'Orders, items, staff, customers, settings', '',
-              const Color(0xFF54402D))]
+              AskodoxLook.adapt(const Color(0xFF54402D)))]
           : const [],
     );
   }
@@ -472,7 +472,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         for (final (label, value, c) in numbers)
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+                              Text(label, style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -486,7 +486,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         Row(children: [
                           Expanded(
                             child: Text(text,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: _ink)),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: _ink)),
                           ),
                           if (amount.isNotEmpty)
                             Text(amount, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c)),
@@ -588,7 +588,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                       width: i == page ? 18 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                          color: i == page ? color : const Color(0xFF7A5E42), borderRadius: BorderRadius.circular(4)),
+                          color: i == page ? color : AskodoxLook.adapt(const Color(0xFF7A5E42)), borderRadius: BorderRadius.circular(4)),
                     ),
                 ]),
               ),
@@ -786,7 +786,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 color: AskodoxLook.warnBg,
                 shape: BoxShape.circle,
                 border: Border.all(color: AskodoxLook.accent, width: 1.5)),
-            child: const Icon(Icons.construction_rounded, size: 15, color: AskodoxLook.warnStrong),
+            child: Icon(Icons.construction_rounded, size: 15, color: AskodoxLook.warnStrong),
           ),
         ),
       );
@@ -800,8 +800,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           child: Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(color: Color(0xFF54402D), shape: BoxShape.circle),
-            child: const Icon(Icons.remove_rounded, size: 16, color: AskodoxLook.sheet),
+            decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF54402D)), shape: BoxShape.circle),
+            child: Icon(Icons.remove_rounded, size: 16, color: AskodoxLook.sheet),
           ),
         ),
       );
@@ -911,7 +911,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
+                style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
           ),
         ]),
       );
@@ -926,7 +926,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           width: 56,
           height: 56,
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(16)),
           child: GridView.count(
             crossAxisCount: 2,
             mainAxisSpacing: 3,
@@ -950,7 +950,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
+              style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
         ),
       ]),
     );
@@ -1000,7 +1000,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                               textAlign: TextAlign.center,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
                         ),
                         IconButton(
                           key: const Key('askodoxMoneyFolderRename'),
@@ -1014,7 +1014,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                               ? 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.'
                               : 'Hold and drag a page out to put it on the screen; inside the folder to change its place.',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                       const SizedBox(height: 6),
                       // A step group can hold up to ten pages: on a small screen the folder scrolls instead of overflowing.
                       ConstrainedBox(
@@ -1078,7 +1078,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   width: 20,
                   height: 20,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
                   child: Text('$step',
                       style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 11, fontWeight: FontWeight.w900)),
                 ),
@@ -1317,7 +1317,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               te
                   ? 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.'
                   : 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+              style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
         ])),
           ),
         ),
@@ -1408,7 +1408,7 @@ class AskodoxShopChips extends StatelessWidget {
     final working = [for (final s in shops) if ('${s['role']}' != 'owner') s];
     Widget heading(String text) => Padding(
         padding: const EdgeInsets.only(right: 6),
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))));
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF54402D)))));
     Widget chip(AskodoxJson s) {
       final sid = '${s['id']}';
       return Padding(

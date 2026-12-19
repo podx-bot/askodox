@@ -103,8 +103,8 @@ class AskodoxFastBillCard extends ConsumerWidget {
               te
                   ? 'ఈ బిల్లు అవ్వలేదు: ${bill.summary} · ${askodoxStepRupees(bill.totalPaise)}'
                   : 'This bill was not made: ${bill.summary} · ${askodoxStepRupees(bill.totalPaise)}',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
-          if (bill.error != null) Text(bill.error!.message(te), style: const TextStyle(color: AskodoxLook.warnText)),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+          if (bill.error != null) Text(bill.error!.message(te), style: TextStyle(color: AskodoxLook.warnText)),
           Row(children: [
             TextButton(
               key: const Key('askodoxFastBillFix'),
@@ -146,7 +146,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
       AskodoxFastStage.kept => te ? 'బిల్లు అయింది · క్యాష్ · net వచ్చాక వెళ్తుంది' : 'Bill made · cash · sent when the net is back',
       _ => te ? 'బిల్లు అయింది · క్యాష్' : 'Bill made · cash',
     };
-    const white = TextStyle(color: AskodoxLook.sheet);
+    final white = TextStyle(color: AskodoxLook.sheet);
     return Container(
       key: const Key('askodoxFastBillCard'),
       padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
@@ -405,7 +405,7 @@ class AskodoxBillPad extends StatelessWidget {
             height: keyHeight,
             child: Material(
               color: AskodoxLook.bg,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: AskodoxLook.line)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: AskodoxLook.line)),
               child: InkWell(
                 key: Key('askodoxPadKey-$k'),
                 borderRadius: BorderRadius.circular(12),
@@ -416,10 +416,10 @@ class AskodoxBillPad extends StatelessWidget {
                 child: Center(
                   child: k == 'del'
                       ? Semantics(
-                          label: te ? 'తగ్గించు' : 'Take away', child: const Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
+                          label: te ? 'తగ్గించు' : 'Take away', child: Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
                       : Semantics(
                           label: k == 'C' ? (te ? 'ఖాళీ చేయి' : 'Clear') : null,
-                          child: Text(k, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
+                          child: Text(k, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
                 ),
               ),
             ),

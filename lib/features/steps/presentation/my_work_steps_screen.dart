@@ -152,7 +152,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              if (line.isNotEmpty) Text(line, style: const TextStyle(color: askodoxStepMuted)),
+              if (line.isNotEmpty) Text(line, style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 12),
               for (final (value, label, main) in buttons) ...[
                 main
@@ -341,7 +341,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'నా documents' : 'My documents', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             Text(te ? 'మీరు ఇచ్చే కోడ్ తోనే చూస్తారు. ఫోటో తీయడానికి నొక్కండి.' : 'Seen only with your code. Tap to take a photo.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             for (final k in _docKinds)
               ListTile(
@@ -435,7 +435,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             te
                 ? 'దూరం 10 km, పగలు. ఇవి తర్వాత ⋮ లో మార్చొచ్చు.'
                 : 'Distance 10 km, day time. Change these later from ⋮.',
-            style: const TextStyle(color: askodoxStepMuted)),
+            style: TextStyle(color: askodoxStepMuted)),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxMyWorkStepsSave'),
@@ -675,7 +675,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                 te
                     ? 'మీ కార్డ్ (పేరు, పని, ఊరు, రేటింగ్) మాత్రమే businesses కి వెళ్తుంది. ఫోన్ నంబర్ మీరు చేరిన తర్వాతే.'
                     : 'Only your card (name, work, town, rating) goes to businesses. Your number only after you join.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('askodoxWorkSave'),

@@ -263,7 +263,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: on ? AskodoxLook.accent : AskodoxLook.line, width: on ? 2.5 : 1.5)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(fontSize: 14, color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
+              Text(label, style: TextStyle(fontSize: 14, color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
               Text(value.isEmpty ? '–' : value, style: const TextStyle(fontSize: 24, height: 1.2, fontWeight: FontWeight.w900)),
             ]),
           ),
@@ -396,7 +396,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
           child: ListView(padding: const EdgeInsets.all(16), children: [
             Text(te ? 'మొత్తం ${total.count} · ${askodoxYieldKg(total.grams)} కిలో' : '${total.count} in all · ${askodoxYieldKg(total.grams)} kg',
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-            Text(te ? '${total.trips} ట్రిప్పులు' : '${total.trips} trips', style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? '${total.trips} ట్రిప్పులు' : '${total.trips} trips', style: TextStyle(color: AskodoxLook.muted)),
             if (_item.isEmpty) ...[
               const SizedBox(height: 14),
               Text(te ? 'ఏం దింపారు?' : 'What was it?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -411,7 +411,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             ] else if (total.grams <= 0) ...[
               const SizedBox(height: 14),
               Text(te ? 'బరువు లేకుండా లెక్క వేయలేను. వెనక్కి వెళ్ళి బరువు రాయండి.' : 'It needs the weight. Go back and enter it.',
-                  style: const TextStyle(fontSize: 16, color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 16, color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
             ] else ...[
               const SizedBox(height: 14),
               Text(te ? '${askodoxYieldItemName(_item, te)}: కిలో ఎంతకి కొన్నారు?' : '${askodoxYieldItemName(_item, te)}: what did a kilo cost?',

@@ -223,7 +223,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_nameOf(p), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
               Text([askodoxStaffRoleLabel(role, te), if (last4.isNotEmpty) '••$last4'].join(' · '),
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
           Column(mainAxisSize: MainAxisSize.min, children: [
@@ -249,7 +249,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           Text(phoneText, key: Key('askodoxSoundPhone-$key'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: phoneColor)),
         if (!isOwnerRow && hears && p['gets_owner_money'] == false)
           Text(te ? '• మీ ఫోన్‌కి వచ్చే డబ్బు వీళ్లకు వినిపించదు (మీరు ఎంచుకున్నది)' : '• Money reaching your phone is not said to them (your choice)',
-              style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         // Owner 2026-11-15: only money roles are a payment SOURCE; the others only hear (no "tells" line for them).
         if (!isOwnerRow && p['signed_in'] == true && p['can_tell'] == true) ...[
           const SizedBox(height: 2),
@@ -258,7 +258,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
               child: Text(
                   te ? '📤 వీళ్ల ఫోన్‌కి వచ్చే షాపు డబ్బు: ${_tellsWord(tells, te)}' : '📤 Shop money reaching their phone: ${_tellsWord(tells, te)}',
                   key: Key('askodoxSoundTells-$key'),
-                  style: const TextStyle(fontSize: 13, color: AskodoxLook.text)),
+                  style: TextStyle(fontSize: 13, color: AskodoxLook.text)),
             ),
             if (owner && tells != 'all')
               switch ('${p['ask'] ?? ''}') {
@@ -266,14 +266,14 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                     key: Key('askodoxSoundAsk-$key'),
                     onPressed: _busy ? null : () => unawaited(_ask(p)),
                     child: Text(te ? 'అందరికీ చెప్పమని అడుగు' : 'Ask them to share')),
-                'asked' => Text(te ? 'అడిగారు ✓' : 'Asked ✓', style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                'asked' => Text(te ? 'అడిగారు ✓' : 'Asked ✓', style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 _ => const SizedBox.shrink(),
               },
           ]),
         ],
         if (isOwnerRow && p['me'] == true && tells.isNotEmpty)
           Text(te ? 'మీ ఫోన్‌కి వచ్చే డబ్బు: ${_tellsWord(tells, te)} (ఆన్ ఉన్నవాళ్లకు)' : 'Money reaching your phone: ${_tellsWord(tells, te)} (people switched on)',
-              style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ]),
     );
   }
@@ -301,7 +301,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: color)),
-                    Text(sub, style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                    Text(sub, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                   ]),
                 ),
                 if (on) Text('✓', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: color)),
@@ -323,11 +323,11 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (asked)
           Text(te ? 'యజమాని అడుగుతున్నారు:' : 'The owner is asking:',
-              key: const Key('askodoxSoundAsked'), style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+              key: const Key('askodoxSoundAsked'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
         Text(te ? 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్ / మెయిల్) ఎవరికి వినిపించాలి?' : 'Who should hear the shop money that reaches your phone (SMS / app / mail)?',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         Text(te ? 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్ కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.' : 'Money of your own accounts always stays with you; only accounts switched on for the shop go.',
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         choice('all', te ? 'అందరికీ' : 'Everyone', te ? 'షాపులో సౌండ్ ఆన్ ఉన్న అందరి ఫోన్లలో' : 'On every phone switched on in the shop', AskodoxLook.good),
         choice('owner', te ? 'యజమానికి మాత్రమే' : 'The owner only', te ? 'యజమాని ఫోన్‌లో మాత్రమే' : 'Only on the owner\'s phone', AskodoxLook.accentText),
         choice('none', te ? 'ఎవరికీ వద్దు' : 'Nobody', te ? 'మీ ఫోన్ మాత్రమే చెబుతుంది (షాపు హిస్టరీలో ఉంటుంది)' : 'Only your phone speaks (still in the shop history)', AskodoxLook.warnStrong),
@@ -419,7 +419,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
             te
                 ? 'ఒక్కొక్కరికి ఒక్క స్విచ్: ఆన్ = డబ్బు వస్తే వాళ్ల ఫోన్ చెబుతుంది, ఆఫ్ = చెప్పదు. క్యాషియరా, అటెండెంటా అన్నది లెక్క లేదు.'
                 : 'One switch per person: ON = their phone says the shop\'s payments, OFF = it does not. Their job does not matter.',
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ),
       for (final p in people) _personRow(p, data),
       if (me != null && !owner && me['can_tell'] == true) _mine(me),

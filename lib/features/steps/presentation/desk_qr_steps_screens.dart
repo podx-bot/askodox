@@ -144,7 +144,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
         if (tables.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 16, 2, 4),
-            child: Text(te ? 'టేబుల్స్ — నొక్కితే ఆ టేబుల్ QR' : 'Tables — tap for that table\'s QR', style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+            child: Text(te ? 'టేబుల్స్ — నొక్కితే ఆ టేబుల్ QR' : 'Tables — tap for that table\'s QR', style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
           ),
           for (final t in tables)
             AskodoxStepPersonRow(

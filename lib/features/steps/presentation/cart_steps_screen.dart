@@ -209,13 +209,13 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
           Row(children: [
             Expanded(
                 child: Text('${s['name'] ?? ''}',
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: askodoxStepInk))),
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: askodoxStepInk))),
             Text(askodoxPaise(askodoxPosInt(s['total_paise'])), style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           if (promise.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(promise, key: Key('askodoxCartPromise_$bid'), style: const TextStyle(color: askodoxStepInfo)),
+              child: Text(promise, key: Key('askodoxCartPromise_$bid'), style: TextStyle(color: askodoxStepInfo)),
             ),
           for (final l in askodoxPosList(s['lines']))
             Row(children: [
@@ -235,7 +235,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
               ),
             ]),
           for (final p in askodoxPosList(s['problems']))
-            Text('${p['text'] ?? ''}', style: const TextStyle(color: askodoxStepWarn)),
+            Text('${p['text'] ?? ''}', style: TextStyle(color: askodoxStepWarn)),
         ]),
       ),
     );

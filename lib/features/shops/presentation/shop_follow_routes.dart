@@ -18,6 +18,7 @@ import '../../hospital/hospital_screens.dart';
 import '../../buddy/buddy_screen.dart';
 import '../../guide/guide_help_screen.dart';
 import '../../guide/practice_screen.dart';
+import '../../settings/theme_screen.dart';
 import '../../guide/picture_guide_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
@@ -109,6 +110,9 @@ final askodoxShopFollowRoutes = <GoRoute>[
       path: '/me/guide-help',
       builder: (context, state) => AskodoxGuideHelpScreen(from: state.uri.queryParameters['from'] ?? '')),
   GoRoute(path: '/me/practice', builder: (context, state) => const AskodoxPracticeScreen()),
+  // Owner 2026-12-19: light / dark / same as phone; the chat opens '/me/theme/<choice>' and it is set at once.
+  GoRoute(path: '/me/theme', builder: (context, state) => const AskodoxThemeScreen()),
+  GoRoute(path: '/me/theme/:set', builder: (context, state) => AskodoxThemeScreen(set: state.pathParameters['set'] ?? '')),
   GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
   GoRoute(
       path: '/me/guide/gmail-app',

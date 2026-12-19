@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,7 +11,7 @@ import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
 
 /// The recording red, kept in ONE place (stop icon + the running clock).
-const _stopRed = Color(0xFFCF1D17);
+Color get _stopRed => AskodoxLook.adapt(const Color(0xFFCF1D17));
 
 /// How many screens with their own question mic are showing (the video Q&A
 /// page). While one is, the centre ASKODOX mic records INTO that question
@@ -209,10 +210,10 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
           _MicPhase.transcribing =>
             const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           _MicPhase.recording => Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.stop_circle_rounded, color: _stopRed, size: 20),
+              Icon(Icons.stop_circle_rounded, color: _stopRed, size: 20),
               Text(askodoxMicClock(_clock.elapsed),
                   key: const Key('askodoxQuestionMicClock'),
-                  style: const TextStyle(fontSize: 10, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
+                  style: TextStyle(fontSize: 10, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
             ]),
           _MicPhase.idle => const Icon(Icons.mic_rounded),
         },

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 import '../../../core/net/net_quality.dart';
 import '../domain/offline_questions.dart';
@@ -11,8 +12,8 @@ class AskodoxOfflineAskStrip extends StatelessWidget {
   final String lang;
   final void Function(String question) onAsk;
 
-  static const _ink = Color(0xFFBC5415);
-  static const _paper = Color(0xFFF8ECDA);
+  static Color get _ink => AskodoxLook.adapt(const Color(0xFFBC5415));
+  static Color get _paper => AskodoxLook.adapt(const Color(0xFFF8ECDA));
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<AskodoxNet>(
@@ -45,7 +46,7 @@ class AskodoxOfflineAskStrip extends StatelessWidget {
                       child: Chip(
                         key: const Key('askodoxOfflineHeld'),
                         avatar: Icon(offline ? Icons.schedule_rounded : Icons.sync_rounded, size: 16, color: _ink),
-                        label: Text(held, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _ink)),
+                        label: Text(held, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _ink)),
                         backgroundColor: _paper,
                         visualDensity: VisualDensity.compact,
                         side: BorderSide.none,

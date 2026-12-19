@@ -76,11 +76,11 @@ Future<String?> askodoxAskYesNoStop(BuildContext context,
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(color: askodoxStepWarn.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-              child: const Text('TEST — డబ్బు కదలదు (no real money)',
+              child: Text('TEST — డబ్బు కదలదు (no real money)',
                   style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepWarn)),
             ),
           if (title.isNotEmpty)
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           if (title.isNotEmpty) const SizedBox(height: 8),
           ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.5),

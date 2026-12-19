@@ -123,10 +123,10 @@ class _PackCheckCardState extends ConsumerState<AskodoxPackCheckCard> {
           if (seen.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(seen)),
           const SizedBox(height: 10),
           if (answer == 'yes')
-            Text(te ? 'మీరు అవును అన్నారు ✓' : 'You said yes ✓', style: const TextStyle(color: AskodoxLook.good))
+            Text(te ? 'మీరు అవును అన్నారు ✓' : 'You said yes ✓', style: TextStyle(color: AskodoxLook.good))
           else if (answer == 'no')
             Text(te ? 'మీరు కాదు అన్నారు — షాపు మార్చి కొత్త ఫోటో పంపుతుంది.' : 'You said no -- the shop will change it and send a new photo.',
-                style: const TextStyle(color: AskodoxLook.warnText))
+                style: TextStyle(color: AskodoxLook.warnText))
           else
             Row(children: [
               Expanded(

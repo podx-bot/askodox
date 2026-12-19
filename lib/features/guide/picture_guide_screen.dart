@@ -214,7 +214,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
             key: const Key('askodoxPicGuideHear'),
             tooltip: _te ? 'వినిపించు' : 'Hear it',
             onPressed: () => _speak(asked: true),
-            icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText)),
+            icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText)),
       ]),
       body: SafeArea(
         child: _stopped || _done ? _endCard() : _stepView(),
@@ -232,7 +232,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           Icon(_stopped ? Icons.pause_circle_outline_rounded : Icons.check_circle_rounded,
               size: 64, color: _stopped ? AskodoxLook.muted : AskodoxLook.good),
           const SizedBox(height: 16),
-          Text(text, key: const Key('askodoxPicGuideEnd'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, color: AskodoxLook.text)),
+          Text(text, key: const Key('askodoxPicGuideEnd'), textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
           const SizedBox(height: 20),
           if (askTest)
             Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
@@ -269,7 +269,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
         child: Row(children: [
           Text(_te ? 'బొమ్మ ${_at + 1} / ${_steps.length}' : 'Picture ${_at + 1} of ${_steps.length}',
-              key: const Key('askodoxPicGuideCount'), style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600)),
+              key: const Key('askodoxPicGuideCount'), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600)),
           const Spacer(),
           IconButton(
               key: const Key('askodoxPicGuideSay'),
@@ -306,7 +306,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           border: Border.all(color: askodoxWalkGold, width: 1.5),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(step.say(_te), key: const Key('askodoxPicGuideLine'), style: const TextStyle(fontSize: 17, height: 1.35, color: AskodoxLook.text)),
+          Text(step.say(_te), key: const Key('askodoxPicGuideLine'), style: TextStyle(fontSize: 17, height: 1.35, color: AskodoxLook.text)),
           if (step.action != AskodoxPicAction.none) ...[
             const SizedBox(height: 10),
             FilledButton.tonalIcon(

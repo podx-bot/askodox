@@ -202,7 +202,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
+            Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
             for (final (key, en, tel) in [
               ('all', 'All ${all.length}', 'అన్నీ ${all.length}'),
               if (food) ('veg', 'Veg', 'వెజ్'),

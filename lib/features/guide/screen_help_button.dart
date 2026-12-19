@@ -213,12 +213,12 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
           child: SafeArea(
             top: false,
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              const Material(
+              Material(
                 color: AskodoxLook.sheet,
                 elevation: 3,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.horizontal(right: Radius.circular(22)),
-                  side: BorderSide(color: Color(0xFFEBD9BF)),
+                  side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
                 ),
                 child: Padding(padding: EdgeInsets.fromLTRB(4, 4, 6, 4), child: AskodoxMascot(size: 30)),
               ),
@@ -238,7 +238,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
                       if (panel.example != null) ...[
                         const SizedBox(height: 6),
                         Text('${te ? 'ఉదాహరణ' : 'Example'}: ${panel.example}',
-                            style: const TextStyle(fontSize: 13.5, color: Color(0xFF0F5E63))),
+                            style: TextStyle(fontSize: 13.5, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
                       ],
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         if (panel.help != null)
@@ -264,12 +264,12 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
           child: SafeArea(
             top: false,
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              const Material(
+              Material(
                 color: AskodoxLook.sheet,
                 elevation: 3,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.horizontal(right: Radius.circular(22)),
-                  side: BorderSide(color: Color(0xFFEBD9BF)),
+                  side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
                 ),
                 child: Padding(padding: EdgeInsets.fromLTRB(4, 4, 6, 4), child: AskodoxMascot(size: 30)),
               ),
@@ -322,7 +322,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
                   borderRadius: path == '/profile'
                       ? const BorderRadius.horizontal(left: Radius.circular(22))
                       : const BorderRadius.horizontal(right: Radius.circular(22)),
-                  side: const BorderSide(color: Color(0xFFEBD9BF)),
+                  side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
                 ),
                 child: InkWell(
                   key: const Key('askodoxScreenHelpButton'),
@@ -355,6 +355,6 @@ class _GuideLabel extends StatelessWidget {
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     // Owner 2026-11-24: one button "చెప్పు" -- first tap explains this page, inside it the mic takes a command.
     return Text(te ? 'చెప్పు' : 'Tell',
-        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF0F5E63)));
+        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF0F5E63))));
   }
 }

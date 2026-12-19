@@ -78,7 +78,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                         classRows.isEmpty
                             ? (te ? 'మొదట క్లాస్ చేర్చండి, తర్వాత పిల్లలను.' : 'Add a class first, then the students.')
                             : (te ? 'ఈరోజు చూడాల్సిన సమస్య ఏదీ లేదు.' : 'Nothing needs you today.'),
-                        style: const TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
                   ),
                 ),
               for (final p in problems) _problemCard(context, p, te, ref),
@@ -118,7 +118,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${askodoxSchoolProblemTitle(key, te)} · ${askodoxSchoolInt(p['count'])}',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+              style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -215,7 +215,7 @@ class _DraftNote extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = _te(context);
     return Text(te ? 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు పంపితేనే వెళ్తుంది' : 'ASKODOX drafts · it goes only when you send it',
-        textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted));
+        textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted));
   }
 }
 
@@ -408,7 +408,7 @@ class _RegisterSheetState extends ConsumerState<_RegisterSheet> {
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${widget.classRow['name']} · ${te ? 'ఈరోజు హాజరు' : 'Today'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          Text(te ? 'రానివారిని మాత్రమే నొక్కండి' : 'Tap only those who did not come', style: const TextStyle(color: AskodoxLook.muted)),
+          Text(te ? 'రానివారిని మాత్రమే నొక్కండి' : 'Tap only those who did not come', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Flexible(
             child: ListView(shrinkWrap: true, children: [

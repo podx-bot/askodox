@@ -133,11 +133,11 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
         ),
         if (_at == null && !_loading)
           Text(te ? 'లొకేషన్ లేదు: దూరం చూపించలేను.' : 'No location: distances are not shown.',
-              style: const TextStyle(color: askodoxStepWarn)),
+              style: TextStyle(color: askodoxStepWarn)),
         if ('${_out?['reply'] ?? ''}'.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text('${_out?['reply']}', key: const Key('askodoxDirReply'), style: const TextStyle(color: askodoxStepMuted)),
+            child: Text('${_out?['reply']}', key: const Key('askodoxDirReply'), style: TextStyle(color: askodoxStepMuted)),
           ),
         if (_error != null && _out == null)
           AskodoxPosError(error: _error!, onRetry: _load)
@@ -148,7 +148,7 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
             key: Key('askodoxDirShop-${s['id']}'),
             margin: const EdgeInsets.only(bottom: 8),
             child: ListTile(
-              leading: const Icon(Icons.storefront_rounded, color: askodoxStepInfo),
+              leading: Icon(Icons.storefront_rounded, color: askodoxStepInfo),
               title: Text('${s['name']}', style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text([

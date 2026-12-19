@@ -380,14 +380,14 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
             radius: 22,
             backgroundColor: const Color(0xFFEBD9BF),
             child: Text(_nameOf(person).characters.first.toUpperCase(),
-                style: const TextStyle(color: askodoxStepInfo, fontWeight: FontWeight.w800, fontSize: 18)),
+                style: TextStyle(color: askodoxStepInfo, fontWeight: FontWeight.w800, fontSize: 18)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_nameOf(person), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+              Text(_nameOf(person), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
               Text(te ? 'బాకీ ${askodoxStepRupees(due)}' : 'Due ${askodoxStepRupees(due)}',
-                  style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
             ]),
           ),
         ]),

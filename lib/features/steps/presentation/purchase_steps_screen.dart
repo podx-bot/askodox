@@ -515,7 +515,7 @@ class _PurchaseStepsState extends ConsumerState<AskodoxPurchaseStepsScreen> {
           te
               ? 'GST నమోదైన సప్లయర్ బిల్లుకే GST లెక్కిస్తాం. ఇన్‌పుట్ ట్యాక్స్ క్రెడిట్ అర్హత మీ అకౌంటెంట్ నిర్ణయం.'
               : 'GST is counted only for a registered supplier. Input tax credit eligibility is your accountant\'s call.',
-          style: const TextStyle(fontSize: 12, color: askodoxStepMuted),
+          style: TextStyle(fontSize: 12, color: askodoxStepMuted),
         ),
       ]),
       bottom: AskodoxStepBottom(
