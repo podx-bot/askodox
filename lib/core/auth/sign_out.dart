@@ -32,6 +32,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.earlyaccess.full.v1', // Early Access: staff view + pages the interview opened (owner 2026-12-09)
   'askodox.earlyaccess.unlocked.v1',
   'askodox.earlyaccess.card.stop.v1',
+  'askodox.todayboard.v1', // today board: month target said yes to, savings jar (owner 2026-12-19)
   'askodox.buddy.v1', // the talking friend: animal, name, belly, last payment cheer, hello (owner 2026-12-12)
   'askodox.guide.help.v1', // guide help kinds, pages stopped, the new-account question (owner 2026-12-14)
   'askodox.onboarding.complete',
