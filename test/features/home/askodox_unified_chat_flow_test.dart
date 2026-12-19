@@ -2647,8 +2647,8 @@ void main() {
     await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
-    expect(find.textContaining('ధృవీకరించిన స్థానిక match దొరకలేదు'), findsOneWidget);
-    expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
+    expect(find.textContaining('ధృవీకరించిన దగ్గరి షాపు దొరకలేదు'), findsOneWidget);
+    expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
   });
 
@@ -2681,7 +2681,7 @@ void main() {
       await h.pump(tester); // no Preferred Language chosen = Automatic
       await h.send(tester, 'నాకు Vijayawada లో mixer grinder కావాలి, చూపించండి');
       expect(h.assistant.requests.last['locale'], 'te');
-      expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsWidgets);
+      expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsWidgets);
       expect(find.text('తెరవండి'), findsWidgets);
       expect(find.text('Open'), findsNothing);
 
