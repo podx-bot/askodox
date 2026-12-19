@@ -49,10 +49,14 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
   }
 
   Future<void> _refresh({bool sayFirst = false}) async {
+    // The page can close while these run (demo world test 2026-12-19: "ref after the widget was disposed").
+    final bridge = ref.read(askodoxPaymentAlertsBridgeProvider);
     await ref.read(askodoxPhoneOsProvider.notifier).refresh();
+    if (!mounted) return;
     await ref.read(askodoxBubbleProvider.notifier).sync();
+    if (!mounted) return;
     try {
-      final s = await ref.read(askodoxPaymentAlertsBridgeProvider).status();
+      final s = await bridge.status();
       if (mounted) setState(() => _alerts = s);
     } catch (_) {}
     if (sayFirst && mounted) unawaited(_say(_te ? 'ఒక్కసారే setup. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.' : 'One-time setup. I will tell and show each one.'));
