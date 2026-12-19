@@ -26,7 +26,8 @@ import re
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from contextlib import closing
+from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.services import courier_track, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services.account_identity import phone_key
@@ -47,6 +48,7 @@ SCHEMA = [
     " UNIQUE (business_id, client_txn_id))",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_biz ON pos_desk_orders(business_id, stage)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_user ON pos_desk_orders(customer_user, placed_at)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_desk_stage ON pos_desk_orders(stage, updated_at)",
     "CREATE TABLE IF NOT EXISTS pos_desk_events (id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL,"
     " business_id TEXT NOT NULL, stage TEXT NOT NULL, actor TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', at TEXT NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_pos_desk_events ON pos_desk_events(order_id)",
@@ -1909,11 +1911,15 @@ class PosFrontDesk:
             self._event(conn, d["id"], d["business_id"], "placed", "system", "owner alerted: nobody accepted in 1 minute")
         return due
 
-    def lapse_awaiting(self, conn: sqlite3.Connection) -> int:
+    def lapse_awaiting(self, conn: sqlite3.Connection, business_id: Optional[str] = None) -> int:
         """A safe-pay order whose money never came in 15 minutes lapses (nothing was taken; the items are free again)."""
         cutoff = (self._now() - HOLD_AWAITING).isoformat()
-        rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE stage = 'awaiting_pay' AND placed_at <= ?",
-                                              (cutoff,))]
+        sql = "SELECT * FROM pos_desk_orders WHERE stage = 'awaiting_pay' AND placed_at <= ?"
+        args: List[Any] = [cutoff]
+        if business_id:
+            sql += " AND business_id = ?"
+            args.append(business_id)
+        rows = [dict(r) for r in conn.execute(sql, args)]
         for r in rows:
             self._set_stage(conn, r, "cancelled", "system", "payment not done in 15 minutes", reason="payment not done")
         return len(rows)
@@ -2152,14 +2158,22 @@ class PosFrontDesk:
                    f"/desk/{row['business_id']}", f"desk:{order_id}:gotit")
         return self.view_mine(user, order_id)
 
-    def escalate_due(self) -> int:
-        """Called by the periodic runner and lazily by every desk / tracking read."""
-        with self.store._tx() as conn:
-            self.lapse_awaiting(conn)
-            moved = self._auto_steps(conn)
-            due = self._escalate(conn)
-            owners = {d["id"]: (conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?",
-                                             (d["business_id"],)).fetchone() or [None])[0] for d in due}
+    def escalate_due(self, business_ids: Optional[Iterable[str]] = None) -> int:
+        """All shops: the periodic job ``desk_escalate`` (every 20 s). One buyer's tracking read passes only the shops of
+        that buyer's own orders (load test 2026-12-19: every buyer's look used to lock and scan EVERY shop's orders,
+        so 30 people tracking at once queued the whole server behind one write lock)."""
+        scopes: List[Optional[str]] = [None] if business_ids is None else sorted({b for b in business_ids if b})
+        moved: List[tuple] = []
+        due: List[Dict[str, Any]] = []
+        owners: Dict[str, Any] = {}
+        for scope in scopes:
+            with self.store._tx() as conn:
+                self.lapse_awaiting(conn, scope)
+                moved += self._auto_steps(conn, scope)
+                got = self._escalate(conn, scope)
+                due += got
+                owners.update({d["id"]: (conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?",
+                                                      (d["business_id"],)).fetchone() or [None])[0] for d in got})
         for d in due:
             if owners.get(d["id"]):
                 self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ అంగీకరించలేదు",
@@ -2168,15 +2182,26 @@ class PosFrontDesk:
         return len(due)
 
     # ------------------------------------------------------------------ customer side
+    def _open_shops(self, user: str, order_id: str = "") -> List[str]:
+        """The shops of this buyer's orders that can still move (read only, no lock)."""
+        with closing(self.store._connect()) as conn:
+            if order_id:
+                rows = conn.execute("SELECT business_id FROM pos_desk_orders WHERE id = ? AND customer_user = ?",
+                                    (order_id, user)).fetchall()
+            else:
+                rows = conn.execute("SELECT DISTINCT business_id FROM pos_desk_orders WHERE customer_user = ? AND stage NOT IN"
+                                    " ('done', 'cancelled', 'rejected') ORDER BY placed_at DESC LIMIT 20", (user,)).fetchall()
+        return [r["business_id"] for r in rows]
+
     def mine(self, user: str) -> List[Dict[str, Any]]:
-        self.escalate_due()
+        self.escalate_due(self._open_shops(user))
         with self.store._connect() as conn:
             rows = [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders WHERE customer_user = ? ORDER BY placed_at DESC"
                                                   " LIMIT 20", (user,))]
             return [self._view(conn, r, user) for r in rows]
 
     def view_mine(self, user: str, order_id: str) -> Dict[str, Any]:
-        self.escalate_due()
+        self.escalate_due(self._open_shops(user, order_id))
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
             if row is None:

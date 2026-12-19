@@ -356,6 +356,15 @@ def _site_sync(container: Any) -> Any:
     return PosSiteImport(store, desk).sync_due()
 
 
+def _desk_escalate(container: Any) -> Any:
+    """Load test 2026-12-19: orders nobody accepted in a minute -> the owner is told; safe-pay orders whose money never
+    came lapse; steps that move by time move -- for EVERY shop, here, instead of inside each buyer's tracking read."""
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None:
+        return {"skipped": "no order desk yet"}
+    return {"owners_told": desk.escalate_due()}
+
+
 def _service_requests(container: Any) -> Any:
     """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
     from app.api.routes.assisted_services import services
@@ -518,7 +527,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("tts_cache_trim", 3600.0, _tts_cache_trim), ("media_store", 300.0, _media_store),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
-            ("service_requests", 30.0, _service_requests),
+            ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
