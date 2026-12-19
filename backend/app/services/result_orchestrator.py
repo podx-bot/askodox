@@ -27,22 +27,23 @@ from typing import Any, Dict, Iterable, List, Optional
 from app.services.provider_failure import FAILURE_STATES
 
 CONTRACT_VERSION = 2
-SECTION_KINDS = ("local", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
+SECTION_KINDS = ("local", "ondc", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
                  "sponsored")
 # Owner 2026-11-10: nearby first, then shop links that earn ASKODOX a commission (affiliate, partner), then
 # paid placements (always labelled), then deals, other web pages, reviews / news, videos. Staff can still
 # fix another order in the Command Center (``result_orchestration.section_order``).
-DEFAULT_ORDER = ("local", "affiliate", "partner", "sponsored", "deals", "online", "content", "videos", "shorts",
-                 "jobs")
+# Owner 2026-12-19: ONDC network shops come right after our own sellers (design docs/designs/ondc-buyer 8.11).
+DEFAULT_ORDER = ("local", "ondc", "affiliate", "partner", "sponsored", "deals", "online", "content", "videos",
+                 "shorts", "jobs")
 LOCAL_SEGMENTS = {"registered", "individual", "nearby_external", "wider_local", "askodox", "local"}
 DEALS_SEGMENTS = {"deals", "used", "surplus", "offers"}
 # Which source_status keys feed each section (for "why is it empty").
 SECTION_SOURCES = {
-    "local": ("askodox", "nearby"), "deals": ("used_deals",), "online": ("online", "marketplaces"),
+    "local": ("askodox", "nearby"), "ondc": ("ondc",), "deals": ("used_deals",), "online": ("online", "marketplaces"),
     "affiliate": ("online",), "partner": ("partner",), "videos": ("videos",), "shorts": ("videos",),
     "jobs": ("jobs",), "sponsored": ("sponsored",), "content": ("content",),
 }
-GROUP_TO_SECTIONS = {"local": ("local",), "deals": ("deals",), "online": ("online", "affiliate"),
+GROUP_TO_SECTIONS = {"local": ("local", "ondc"), "deals": ("deals",), "online": ("online", "affiliate"),
                      "videos": ("videos", "shorts"), "jobs": ("jobs",)}
 
 
@@ -58,6 +59,8 @@ def section_of(row: Dict[str, Any]) -> str:
         return "content"
     if segment == "jobs" or source == "jobs":
         return "jobs"
+    if segment == "ondc" or source == "ondc":
+        return "ondc"
     if segment == "partner":
         return "partner"
     if segment in DEALS_SEGMENTS:
@@ -227,7 +230,7 @@ def build(matches: Iterable[Dict[str, Any]], *, demand: Dict[str, Any], source_s
     # Owner 2026-11-21: nearby / ASKODOX shops first, "For your reference" links second, and what the customer
     # ASKED for (videos, deals ...) third -- ahead of the other sections (unless staff fixed an order).
     if requested and not settings.get("section_order"):
-        head = [k for k in order if k in ("local", "affiliate")]
+        head = [k for k in order if k in ("local", "ondc", "affiliate")]
         asked = [k for k in order if k in requested and k not in head]
         order = head + asked + [k for k in order if k not in head and k not in asked]
 

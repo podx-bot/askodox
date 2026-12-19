@@ -12,6 +12,7 @@ import 'my_business_screens.dart';
 import 'shop_follow_screens.dart';
 import 'shop_post_screens.dart';
 import '../../service_orders/service_steps_screens.dart';
+import '../../ondc/ondc_orders_screen.dart';
 import '../../service_orders/shop_extras_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
@@ -81,6 +82,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
       builder: (context, state) => AskodoxServiceAskStepsScreen(
           businessId: state.pathParameters['id']!, kind: state.uri.queryParameters['kind'] ?? '')),
   GoRoute(path: '/me/service-orders', builder: (context, state) => const AskodoxMyServiceOrdersScreen()),
+  // ONDC network orders (owner 2026-12-19; backend /api/ondc/orders).
+  GoRoute(path: '/me/ondc-orders', builder: (context, state) => const AskodoxOndcOrdersScreen()),
   GoRoute(path: '/me/measurements', builder: (context, state) => const AskodoxMeasurementsScreen()),
   GoRoute(
       path: '/shops/:id/products/:pid/size',

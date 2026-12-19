@@ -128,6 +128,22 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/shop-plan/used', body: {'kind': kind, 'ref': ref});
   Future<AskodoxJson> shopPlanGoOn(String id, bool on) => _send('PUT', '${_b(id)}/shop-plan/go-on', body: {'on': on});
 
+  // ---- ONDC network shops (owner 2026-12-19; backend app/api/routes/ondc.py, design docs/designs/ondc-buyer/).
+  Future<AskodoxJson> ondcMe() => _send('GET', '/api/ondc/me');
+
+  /// The shop's real price for these items (nothing about the buyer is sent).
+  Future<AskodoxJson> ondcQuote(AskodoxJson body) =>
+      _send('POST', '/api/ondc/quote', body: body, timeout: const Duration(seconds: 25));
+
+  /// The ONE yes. A different total from the shop = 409 `changed` with the new order view in the exception's extra.
+  Future<AskodoxJson> ondcConfirm(String orderId, AskodoxJson body) =>
+      _send('POST', '/api/ondc/orders/$orderId/confirm', body: body, timeout: const Duration(seconds: 45));
+  Future<List<AskodoxJson>> ondcOrders() async => askodoxPosList((await _send('GET', '/api/ondc/orders'))['orders']);
+  Future<AskodoxJson> ondcOrder(String orderId, {bool ask = true}) =>
+      _send('GET', '/api/ondc/orders/$orderId', query: {'ask': ask}, timeout: const Duration(seconds: 20));
+  Future<AskodoxJson> ondcCancel(String orderId, String reasonId) => _send('POST', '/api/ondc/orders/$orderId/cancel',
+      body: {'reason_id': reasonId}, timeout: const Duration(seconds: 25));
+
   Future<AskodoxJson> cartView() => _send('GET', '/api/me/cart');
   Future<AskodoxJson> cartSet(String businessId, String productId, double qty, {String note = ''}) =>
       _send('POST', '/api/me/cart/items', body: {'business_id': businessId, 'product_id': productId, 'qty': qty, 'note': note});

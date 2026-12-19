@@ -484,6 +484,17 @@ def _ops_alerts(container: Any) -> Any:
     return ops_alerts.run_soon(container)
 
 
+def _ondc_tick(container: Any) -> Any:
+    """ONDC orders the seller never confirmed: ask, then cancel 999 + tell the buyer; purge old catalog rows."""
+    from app.services.ondc.config import config
+
+    if not config().on:
+        return {"off": True}
+    from app.services.ondc.service import ondc_buyer
+
+    return ondc_buyer(container).tick()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -507,4 +518,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("camera_jobs_tick", 60.0, _camera_jobs_tick),
             ("due_reminders", 3600.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
-            ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge)]
+            ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
+            ("ondc_tick", 60.0, _ondc_tick)]
