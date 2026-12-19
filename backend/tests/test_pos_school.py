@@ -137,3 +137,48 @@ def test_guardian_consent_is_recorded_and_an_unticked_box_is_refused(env):
     assert ok["guardian_consent"] is True
     old_app = school.add_student(biz, OWNER, {"class_id": cls, "name": "Child Seven"})
     assert old_app["guardian_consent"] is False
+
+
+def test_the_school_page_opened_twice_at_once_on_a_fresh_file_never_fails(tmp_path):
+    """Demo world test 2026-12-19: the school page asks two things at once; on a new file both requests added the
+    guardian consent column and the second one failed (500). The tables are now built once per file."""
+    import threading
+
+    from app.services import pos_school
+
+    store = PosStore(str(tmp_path / "fresh.db"))
+    biz = store.create_business(OWNER, {"name": "Sample School", "state_code": "37"})["id"]
+    errors = []
+    start = threading.Barrier(8)
+
+    def open_page():
+        try:
+            start.wait()
+            PosSchool(store).classes(biz, OWNER)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=open_page) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    with store._connect() as conn:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(pos_school_students)").fetchall()}
+    assert "guardian_consent_at" in cols
+    assert pos_school._schema_key(store) in pos_school._SCHEMA_READY
+
+
+def test_an_old_file_without_the_consent_column_gets_it(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE pos_school_students (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, class_id TEXT NOT NULL,"
+                     " name TEXT NOT NULL, parent_name TEXT NOT NULL DEFAULT '', parent_phone TEXT NOT NULL DEFAULT '',"
+                     " hostel INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL)")
+    store = PosStore(str(path))
+    PosSchool(store)
+    with store._connect() as conn:
+        assert "guardian_consent_at" in {r[1] for r in conn.execute("PRAGMA table_info(pos_school_students)").fetchall()}

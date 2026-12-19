@@ -19,12 +19,14 @@ Nothing here sends a message, charges or pays: every draft waits for the owner's
 """
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
+import threading
 import urllib.parse
 import uuid
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from app.services.pos_store import IST, PosError
 
@@ -101,17 +103,52 @@ def _day(value: Any, today: date) -> date:
     return day
 
 
-class PosSchool:
-    def __init__(self, store: Any, *, clock: Optional[Callable[[], datetime]] = None) -> None:
-        self.store = store
-        self.clock = clock or (lambda: datetime.now(timezone.utc))
+# The school page asks for its classes and today's register at once. Each request used to build the tables and add
+# the guardian consent column; on a fresh file both saw the column missing and the second ALTER failed with a 500
+# (demo world test 2026-12-19). The tables are now built once per database file, under a lock.
+_SCHEMA_LOCK = threading.Lock()
+_SCHEMA_READY: Set[Tuple[str, int, int]] = set()
+
+
+def _schema_key(store: Any) -> Optional[Tuple[str, int, int]]:
+    """The database file by path AND identity, so a file replaced at the same path is built again."""
+    path = str(getattr(store, "db_path", "") or "")
+    try:
+        st = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return (path, st.st_dev, st.st_ino)
+
+
+def _ensure_schema(store: Any) -> None:
+    key = _schema_key(store)
+    if key and key in _SCHEMA_READY:
+        return
+    with _SCHEMA_LOCK:
+        key = _schema_key(store)
+        if key and key in _SCHEMA_READY:
+            return
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
             # Guardian consent (owner 2026-12-01, DPDP Rules 2025 rule 10): the school records that the parent agreed.
             have = {r[1] for r in conn.execute("PRAGMA table_info(pos_school_students)").fetchall()}
             if "guardian_consent_at" not in have:
-                conn.execute("ALTER TABLE pos_school_students ADD COLUMN guardian_consent_at TEXT NOT NULL DEFAULT ''")
+                try:
+                    conn.execute("ALTER TABLE pos_school_students ADD COLUMN guardian_consent_at TEXT NOT NULL DEFAULT ''")
+                except sqlite3.OperationalError as exc:  # another server process added it first
+                    if "duplicate column" not in str(exc).lower():
+                        raise
+        key = _schema_key(store)
+        if key:
+            _SCHEMA_READY.add(key)
+
+
+class PosSchool:
+    def __init__(self, store: Any, *, clock: Optional[Callable[[], datetime]] = None) -> None:
+        self.store = store
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        _ensure_schema(store)
 
     def _now(self) -> str:
         return self.clock().isoformat()
