@@ -189,7 +189,7 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
             ? (telugu ? ' మీ అభ్యర్థన సేవ్ అయింది (అప్‌డేట్స్‌లో చూడండి).' : ' Your request is saved (see Updates).')
             : '';
     return telugu
-        ? 'ప్రస్తుతం ధృవీకరించిన స్థానిక match దొరకలేదు.$next ఈలోగా ఆన్‌లైన్ ఎంపికలు, వీడియోలు ఇవి.'
+        ? 'ప్రస్తుతం ధృవీకరించిన దగ్గరి షాపు దొరకలేదు.$next ఈలోగా ఆన్‌లైన్ ఎంపికలు, వీడియోలు ఇవి.'
         : 'No verified local match yet.$next Meanwhile here are online options and videos.';
   }
   // The full, honest status (what was searched, broadcast count, open
@@ -299,7 +299,7 @@ String askodoxSegmentTitle(
       AskodoxResultSegment.jobs => 'ఉద్యోగ అవకాశాలు',
       AskodoxResultSegment.online => hasLocal
           ? 'ఆన్‌లైన్ ఎంపికలు'
-          : 'స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు',
+          : 'దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు',
       AskodoxResultSegment.partner => 'భాగస్వామి స్టోర్లు',
       AskodoxResultSegment.sponsored => 'స్పాన్సర్డ్',
       AskodoxResultSegment.video => 'వీడియోలు & రివ్యూలు',
