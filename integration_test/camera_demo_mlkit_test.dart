@@ -34,6 +34,22 @@ void main() {
     final reader = AskodoxEyesDisplayReader();
     final raw = TextRecognizer(script: TextRecognitionScript.latin);
     final dir = await getTemporaryDirectory();
+    // A sideloaded app gets the text model from Google Play services after install (manifest DEPENDENCIES = ocr);
+    // until it lands every read throws "Waiting for the text optional module". Wait for it, up to 8 minutes.
+    final warm = File('${dir.path}/demo_warm.jpg')
+      ..writeAsBytesSync(askodoxEyesCrop(await _get('scale/${(scale['frames'] as List).first['f']}'), digits, maxW: 640, quality: 92)!);
+    var waited = 0;
+    for (; waited < 96; waited++) {
+      try {
+        await raw.processImage(InputImage.fromFilePath(warm.path));
+        break;
+      } catch (e) {
+        if (!'$e'.contains('optional module')) rethrow;
+        await Future<void>.delayed(const Duration(seconds: 5));
+      }
+    }
+    // ignore: avoid_print
+    print('CAMERA_DEMO_MLKIT ${jsonEncode({'check': 'model_wait_s', 'seconds': waited * 5})}');
     final seen = <String>{};
     for (final f in scale['frames'] as List) {
       final label = (f as Map)['label'] as String;
@@ -59,5 +75,5 @@ void main() {
       // ignore: avoid_print
       print('CAMERA_DEMO_MLKIT ${jsonEncode({'check': 'counter_picture', 'file': f, 'sent': pic != null, 'bytes': pic?.length})}');
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 15)));
 }
