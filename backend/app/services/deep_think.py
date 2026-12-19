@@ -144,6 +144,8 @@ def previous_question(history: list[dict[str, str]] | None) -> str:
     return ""
 
 
-def should_offer(level: str, mode: str, deep: bool) -> bool:
-    """Offer only on HARD jobs (owner 2026-12-04: "for heavy works") that were not already the full answer."""
-    return not deep and str(level or "") == "hard"
+def should_offer(level: str, mode: str, deep: bool, fuller: bool | None = None) -> bool:
+    """Offer only on HARD jobs (owner 2026-12-04: "for heavy works") that were not already the full answer, and only
+    when the planner judged that a fuller version really gives more (phone test 2026-12-19: "shall I do it fully?"
+    under a loan-fraud warning and a child's-fever answer made no sense). ``fuller`` None = an older caller."""
+    return not deep and str(level or "") == "hard" and fuller is not False

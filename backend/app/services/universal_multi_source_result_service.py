@@ -445,6 +445,9 @@ class UniversalMultiSourceResultService:
                     "place": location_text or None,
                     "message": (f"No suitable option near {location_text or 'you'}, "
                                 f"expanding to the wider {level} (~{int(scope_km)} km).") if expanded else "",
+                    # Phone test 2026-12-19: this line was English on a Telugu screen.
+                    "message_te": (f"{(location_text or 'మీ').split(',')[0]} దగ్గర సరిపోయేవి దొరకలేదు, అందుకే "
+                                   f"{int(scope_km)} కి.మీ. దూరం వరకు చూపిస్తున్నాను.") if expanded else "",
                 }
                 return items
         self.scope = {"level": ladder[-1][0], "radius_km": max(radius_km, ladder[-1][1] or radius_km),
