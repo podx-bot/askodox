@@ -89,7 +89,8 @@ MAX_OPEN_PER_CUSTOMER = 3
 STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
     "placed": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
     "accepting": ("Order sent. Waiting for the shop to accept.", "ఆర్డర్ పంపాం. షాప్ అంగీకరించే వరకు వేచి ఉండండి."),
-    "accepted": ("Accepted. The kitchen has confirmed your items.", "అంగీకరించారు. వంటగది మీ ఐటమ్స్ నిర్ధారించింది."),
+    # camera demo 2026-12-19: a kirana order told the buyer "the kitchen confirmed" -- every kind of shop, so "the shop"
+    "accepted": ("Accepted. The shop has confirmed your items.", "అంగీకరించారు. షాప్ మీ ఐటమ్స్ నిర్ధారించింది."),
     "preparing": ("Being prepared.", "తయారవుతోంది."),
     "ready": ("Ready.", "సిద్ధంగా ఉంది."),
     "packed": ("Packed.", "ప్యాక్ చేశారు."),
@@ -104,6 +105,7 @@ STAGE_TEXT: Dict[str, tuple] = {  # (English, Telugu)
     "awaiting_pay": ("Waiting for your payment.", "మీ పేమెంట్ కోసం వేచి ఉంది."),
 }
 _THANKS = ("served", "handed", "delivered", "done")
+KITCHEN_TEMPLATES = ("restaurant", "bakery")  # shop types whose accepted order is cooked (the rest are packed)
 _FLOOR = ("tables", "kitchen", "sell", "deliver")
 ROUTE_EVENTS = ("new", "kitchen", "ready", "delivery")
 
@@ -2413,7 +2415,11 @@ class PosFrontDesk:
         self._bill_on_accept(business_id, owner, row)
         with self.store._connect() as conn:  # the kitchen people the owner chose (or the kitchen role) hear it now
             kitchen = self._targets(conn, business_id, "kitchen")
-        self._push([u for u in kitchen if u != user], "వంటగదికి ఆర్డర్ · Kitchen order",
+            biz = conn.execute("SELECT template FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
+        # a food shop's order goes to its kitchen; a kirana / pharmacy / any other shop's order is packed, not cooked
+        cooks = ((biz["template"] if biz else "") or "") in KITCHEN_TEMPLATES
+        self._push([u for u in kitchen if u != user],
+                   "వంటగదికి ఆర్డర్ · Kitchen order" if cooks else "ఆర్డర్ సిద్ధం చేయండి · Get the order ready",
                    ", ".join(f"{i['name']} ×{i['qty_milli'] // 1000}" for i in kept)[:140], f"/desk/{business_id}", f"desk:{order_id}:kitchen")
         return self.order(business_id, user, order_id)
 

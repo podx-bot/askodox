@@ -139,6 +139,31 @@ void main() {
       }
     });
 
+    test('one person far away (a small patch, under 6% of the picture) walking for 3 looks = one alert', () {
+      // camera demo 2026-12-19: a person with a torch in a closed shop's wide CCTV view moved only 3-5% of the cells
+      final g = AskodoxEyesNightGuard();
+      List<int> person(int x) => [
+            for (var i = 0; i < 384; i++) (i % 24 >= x && i % 24 < x + 2 && i ~/ 24 >= 6 && i ~/ 24 < 10) ? 150 : 40
+          ];
+      final t = DateTime(2026, 12, 11, 2);
+      expect(g.feed(List<int>.filled(384, 40), t), isFalse);
+      expect(g.feed(person(4), t), isFalse);
+      expect(g.feed(person(8), t), isFalse);
+      expect(g.feed(person(12), t), isTrue);
+    });
+
+    test('scattered noise (many single cells, no patch) is not a person', () {
+      final g = AskodoxEyesNightGuard();
+      // 14 lone cells (3.6%) flicker on every look, none touching another
+      List<int> noisy(int k) => [for (var i = 0; i < 384; i++) (i % 27 == k && (i ~/ 24).isEven) ? 120 : 40];
+      final t = DateTime(2026, 12, 11, 2);
+      g.feed(List<int>.filled(384, 40), t);
+      for (var k = 0; k < 6; k++) {
+        expect(g.feed(noisy(k), t), isFalse);
+      }
+      expect(askodoxEyesBiggestPatch([true, true, false, false, false, true], 3), 3);
+    });
+
     test('an IR switch (whole picture brighter) is not movement; unloading mutes it', () {
       final g = AskodoxEyesNightGuard();
       final t = DateTime(2026, 12, 11, 5);

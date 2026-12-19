@@ -392,9 +392,50 @@ bool askodoxEyesInNight(String from, String to, DateTime ist) {
 
 /// Night guard for one camera. Movement = enough cells changed in 3 of the last 4 looks. A whole-picture brightness
 /// jump (the camera's IR day / night switch, a light) is skipped; after an alert the camera is quiet 10 minutes.
+/// A night look also counts as movement when ONE patch of at least this many touching cells changed (camera demo,
+/// 2026-12-19: a lone person walking in a closed shop seen by a wide CCTV view changes only 3-5% of the picture, under
+/// the 6% share, so no alarm rang). Sensor noise and rain are scattered single cells, never one patch of 6; the
+/// 3-of-4-looks rule still has to hold.
+const askodoxNightPatchCells = 6;
+
+/// The biggest patch of touching (8 neighbours) [changed] cells on a [w]-wide grid.
+int askodoxEyesBiggestPatch(List<bool> changed, int w) {
+  if (w <= 0) return 0;
+  final h = changed.length ~/ w;
+  final seen = List<bool>.filled(changed.length, false);
+  var best = 0;
+  for (var start = 0; start < w * h; start++) {
+    if (!changed[start] || seen[start]) continue;
+    final stack = [start];
+    seen[start] = true;
+    var n = 0;
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      n++;
+      final x = i % w, y = i ~/ w;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final nx = x + dx, ny = y + dy;
+          if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          final j = ny * w + nx;
+          if (changed[j] && !seen[j]) {
+            seen[j] = true;
+            stack.add(j);
+          }
+        }
+      }
+    }
+    if (n > best) best = n;
+  }
+  return best;
+}
+
 class AskodoxEyesNightGuard {
-  AskodoxEyesNightGuard({this.threshold = 0.06});
+  AskodoxEyesNightGuard({this.threshold = 0.06, this.w = 24});
   final double threshold;
+
+  /// The width of the motion grid the looks come in (24 x 16 on the camera phone).
+  final int w;
   List<int>? _last;
   final _looks = <bool>[];
   DateTime? _quietUntil;
@@ -423,11 +464,9 @@ class AskodoxEyesNightGuard {
       _skip--;
       return false;
     }
-    var changed = 0;
-    for (var i = 0; i < grey.length; i++) {
-      if ((grey[i] - before[i]).abs() >= 28) changed++;
-    }
-    _looks.add(changed / grey.length >= threshold);
+    final moved = [for (var i = 0; i < grey.length; i++) (grey[i] - before[i]).abs() >= 28];
+    final changed = moved.where((m) => m).length;
+    _looks.add(changed / grey.length >= threshold || askodoxEyesBiggestPatch(moved, w) >= askodoxNightPatchCells);
     if (_looks.length > 4) _looks.removeAt(0);
     if (unloadingRecently) return false;
     if (_quietUntil != null && at.isBefore(_quietUntil!)) return false;
