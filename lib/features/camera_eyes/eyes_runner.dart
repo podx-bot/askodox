@@ -129,7 +129,7 @@ class _CamState {
   final AskodoxEyesCam cam;
   final AskodoxEyesTracker? tracker;
   final List<_SpotState> spots;
-  final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold);
+  final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold, w: askodoxMotionW);
   List<double>? background;
   int gen = 0;
   int zoneMax = 0;
