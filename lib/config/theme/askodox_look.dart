@@ -169,6 +169,52 @@ abstract final class AskodoxLook {
   }
 }
 
+/// Picture colours of the today board (owner 2026-12-19): sky, hill, jar, flowers. Like the camera colours they are the
+/// same in the light and the dark look, because they draw a picture, not the page.
+abstract final class AskodoxBoardArt {
+  static const bud = Color(0xFFF2A65A);
+  static const coin = Color(0xFFF2C14E);
+  static const dawnGround = Color(0xFF9CCB95);
+  static const dawnMid = Color(0xFFFFE3B3);
+  static const dawnTop = Color(0xFFF6B48B);
+  static const dot = Color(0x33000000);
+  static const eveningGround = Color(0xFF6E9E6B);
+  static const eveningMid = Color(0xFFF9C784);
+  static const eveningTop = Color(0xFFF08A5D);
+  static const flagOff = Color(0xFFBDBDBD);
+  static const flagOn = Color(0xFFFF8A3D);
+  static const gold = Color(0xFFFFD36E);
+  static const hill = Color(0xFF6A9C7A);
+  static const hillNight = Color(0xFF4E7A5C);
+  static const hillSky = Color(0xFFDDF0FA);
+  static const hillSkyNight = Color(0xFF233B4A);
+  static const jarGlass = Color(0x14000000);
+  static const jarGlassNight = Color(0x22FFFFFF);
+  static const jarMoney = Color(0xFF2B8244);
+  static const jarRim = Color(0xFF8AA3A8);
+  static const labelNight = Color(0xFFF2ECE3);
+  static const leaf = Color(0xFF6DB56E);
+  static const moon = Color(0xFFF4F1DE);
+  static const morningGround = Color(0xFF8CC98A);
+  static const morningMid = Color(0xFFFFE6AE);
+  static const morningTop = Color(0xFF86CDF2);
+  static const nightGround = Color(0xFF2F4A3A);
+  static const nightMid = Color(0xFF2E4372);
+  static const nightTop = Color(0xFF1B2A4A);
+  static const noonGround = Color(0xFF7DBE7C);
+  static const noonMid = Color(0xFFBFE4F7);
+  static const noonTop = Color(0xFF5DB4EA);
+  static const petal = Color(0xFFE85D75);
+  static const pole = Color(0xFF2B1A0B);
+  static const ringTrack = Color(0x55FFFFFF);
+  static const shadow = Color(0x99000000);
+  static const starTrail = Color(0xCCFFFFFF);
+  static const stem = Color(0xFF3F8F4E);
+  static const sun = Color(0xFFFFC93C);
+  static const teal = Color(0xFF0F5E63);
+  static const white = Color(0xFFFFFFFF);
+}
+
 /// The whole app's theme in the new look. Used by `AppTheme.light` and `askodoxInnerTheme` when `askodoxNewLookOn`.
 ThemeData askodoxLookTheme() {
   final text = AskodoxLook.text;

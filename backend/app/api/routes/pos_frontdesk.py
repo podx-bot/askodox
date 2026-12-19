@@ -1596,6 +1596,19 @@ def business_hub(business_id: str, request: Request) -> dict:
     return out
 
 
+@router.get("/businesses/{business_id}/hub/month")
+def business_hub_month(business_id: str, request: Request) -> dict:
+    """This month's sales by day + last month's total for the today board (owner 2026-12-19). Reports people only:
+    a cashier or helper does not see the month's money."""
+    from app.services import pos_hub
+
+    user = _user(request, "hub_month", 120)
+    store = _store(request)
+    with store._connect() as conn:
+        _call(store._require, conn, business_id, user, "reports")
+        return pos_hub.month_sales(conn, business_id)
+
+
 @router.post("/businesses/{business_id}/ask")
 def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
     """The ASK bar: one sentence -> open a page, answer from the shop's own numbers, or ONE change waiting for ✓."""

@@ -310,6 +310,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the user's profile, addresses, phone numbers, staff workspace, settings"),
     # Owner 2026-12-19: light / dark / same as phone. The app SETS the asked one when the page opens (it can be
     # changed back there, nothing else changes), so the reply may say it is set.
+    # Owner 2026-12-19: the today board (shop time, today's numbers, month target mountain, savings jar, attendance garden).
+    ("shop_today_board", "/my-shop/today", "Today board", "ఈ రోజు బోర్డు",
+     "the shop's today board: 'ee roju board', 'today board', 'how is today going', 'naa target entha ayindi', "
+     "'savings jar', 'who came on time this week', 'live work' -- shop time, today's sales / cash / UPI / low stock, "
+     "the month's target, the savings jar and the attendance garden on one page"),
     ("theme_dark", "/me/theme/dark", "Dark theme", "డార్క్ థీమ్",
      "the person wants the app DARK: 'dark theme pettu', 'night mode', 'black screen kavali', 'eyes are hurting at "
      "night, make it dark' -- sets the dark look"),

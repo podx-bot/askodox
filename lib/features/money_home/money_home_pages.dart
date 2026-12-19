@@ -455,6 +455,8 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       who: 'owner'),
   _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
       who: 'owner'),
+  // Owner 2026-12-19: the today board (shop time, today's numbers, month target, savings jar, attendance garden).
+  _SellerSpec('s.today', 'pos.today', 'Today board', 'ఈ రోజు బోర్డు', Icons.dashboard_outlined, AskodoxLook.tileTeal),
   _SellerSpec('s.brief', 'pos.brief', 'Today in the shop', 'షాప్‌లో ఈ రోజు', Icons.wb_sunny_outlined,
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.noticed', 'pos.automations', 'ASKODOX noticed', 'ASKODOX గమనించింది', Icons.notifications_active_rounded,
@@ -571,6 +573,6 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
           ['s.link', 's.page', 's.customers', 's.crm', 's.bargains', 's.returns', 's.post', 's.reels']),
       AskodoxLaunchEntry.folder('step.accounts', '',
           ['s.qr', 's.voice', 's.sales', 's.reports', 's.cashbook', 's.gst', 's.reportset']),
-      AskodoxLaunchEntry.folder('step.ai', '', ['s.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
+      AskodoxLaunchEntry.folder('step.ai', '', ['s.today', 's.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
       AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.alerts', 's.selfshop', 's.advance', 's.plans']),
     ]);
