@@ -21,12 +21,14 @@ Invariants (POS master command):
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import re
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.services import name_change_policy, pos_tax
 from app.services.account_identity import phone_key
@@ -322,6 +324,93 @@ def imei_valid(value: str) -> bool:
     return (10 - total % 10) % 10 == int(value[14])
 
 
+class _PooledConnection(sqlite3.Connection):
+    """``close()`` gives the connection back to its pool (an open transaction is rolled back first, as a real close
+    would). Code never uses a connection after closing it (that raises today), so this is safe; a connection that is
+    never closed (``with store._connect() as conn:``) is simply dropped by Python as before."""
+
+    _pool: "Optional[_ConnectionPool]" = None
+
+    def close(self) -> None:
+        pool = self._pool
+        self._pool = None
+        if pool is not None:
+            try:
+                if self.in_transaction:
+                    self.execute("ROLLBACK")
+                if pool.put(self):
+                    return
+            except sqlite3.Error:
+                pass
+        super().close()
+
+
+class _ConnectionPool:
+    """Idle connections of ONE database file (load test 2026-12-19: every new connection reads the whole schema --
+    hundreds of tables -- before its first query, about 2.5 ms, 6-10 times a request). A connection is used by one
+    thread at a time (taken out, given back on close). The file's identity is checked so a removed / replaced file
+    never gets old connections."""
+
+    SIZE = 48
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.idle: List[Tuple[Any, sqlite3.Connection]] = []
+        self.lock = threading.Lock()
+
+    def _ident(self) -> Any:
+        try:
+            st = os.stat(self.path)
+            return (st.st_dev, st.st_ino)
+        except OSError:
+            return None
+
+    def get(self) -> sqlite3.Connection:
+        ident = self._ident()
+        conn = None
+        stale: List[sqlite3.Connection] = []
+        with self.lock:
+            while self.idle:
+                have, c = self.idle.pop()
+                if ident is not None and have == ident:
+                    conn = c
+                    break
+                stale.append(c)
+        for c in stale:
+            try:
+                sqlite3.Connection.close(c)
+            except sqlite3.Error:
+                pass
+        if conn is None:
+            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False,
+                                   factory=_PooledConnection)
+            conn.row_factory = sqlite3.Row
+        conn._pool = self
+        return conn
+
+    def put(self, conn: sqlite3.Connection) -> bool:
+        ident = self._ident()
+        if ident is None:
+            return False
+        with self.lock:
+            if len(self.idle) >= self.SIZE:
+                return False
+            self.idle.append((ident, conn))
+            return True
+
+
+_POOLS: Dict[str, _ConnectionPool] = {}
+_POOLS_LOCK = threading.Lock()
+
+
+def _pool_for(path: str) -> _ConnectionPool:
+    with _POOLS_LOCK:
+        pool = _POOLS.get(path)
+        if pool is None:
+            pool = _POOLS[path] = _ConnectionPool(path)
+        return pool
+
+
 class PosStore:
     def __init__(self, db_path: str, clock: Callable[[], datetime] = _now) -> None:
         self.db_path = db_path
@@ -345,9 +434,10 @@ class PosStore:
 
     # ------------------------------------------------------------------ basics
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=15, isolation_level=None)
-        conn.row_factory = sqlite3.Row
-        return conn
+        """A connection from the pool of this database file (load test 2026-12-19: every new connection reads the
+        whole schema -- hundreds of tables -- before its first query, about 2.5 ms each, 6-10 times a request; that
+        was most of the server's time). ``close()`` gives it back (see ``_PooledConnection``)."""
+        return _pool_for(self.db_path).get()
 
     class _Tx:
         def __init__(self, store: "PosStore") -> None:

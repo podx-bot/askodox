@@ -348,7 +348,9 @@ class ShopLinks:
         if kind not in COUNT_KINDS:
             return
         try:
-            with closing(self.store._connect()) as conn:
+            # a count never makes a page wait: 1 s at most for the write lock (load test 2026-12-19: the shop page
+            # waited up to 15 s behind order writes just to add 1 to a counter), then it is skipped
+            with closing(sqlite3.connect(self.store.db_path, timeout=1, isolation_level=None)) as conn:
                 conn.execute("INSERT INTO shop_link_counts (business_id, day, kind, n) VALUES (?, ?, ?, 1)"
                              " ON CONFLICT(business_id, day, kind) DO UPDATE SET n = n + 1", (business_id, self._day(), kind))
         except sqlite3.Error:
