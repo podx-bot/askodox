@@ -411,6 +411,37 @@ def _pool_for(path: str) -> _ConnectionPool:
         return pool
 
 
+_SCHEMA_DONE: set = set()
+_SCHEMA_DONE_LOCK = threading.Lock()
+
+
+def schema_once(store: Any, name: str, build: Callable[[sqlite3.Connection], None]) -> None:
+    """Build a service's tables ONCE per database file instead of on every request (load test 2026-12-19: ratings
+    built its tables inside a write lock each time a page made it, 75 ms of everyone's wait). The file is known by
+    path AND identity, so a file replaced at the same path is built again."""
+    path = str(getattr(store, "db_path", "") or "")
+
+    def key() -> Any:
+        try:
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return None
+        return (name, path, st.st_dev, st.st_ino)
+
+    k = key()
+    if k is not None and k in _SCHEMA_DONE:
+        return
+    with _SCHEMA_DONE_LOCK:
+        k = key()
+        if k is not None and k in _SCHEMA_DONE:
+            return
+        with store._tx() as conn:
+            build(conn)
+        k = key()
+        if k is not None:
+            _SCHEMA_DONE.add(k)
+
+
 class PosStore:
     def __init__(self, db_path: str, clock: Callable[[], datetime] = _now) -> None:
         self.db_path = db_path

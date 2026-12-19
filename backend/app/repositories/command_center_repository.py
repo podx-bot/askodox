@@ -12,6 +12,7 @@ import json
 import re
 import secrets
 import sqlite3
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -292,6 +293,10 @@ def mask_user_id(user_id: Any) -> str:
 TRACE_KEEP = 5000  # newest flow traces kept
 
 
+
+FLAG_CACHE_SECONDS = 5.0
+_FLAG_CACHE: Dict[Any, Any] = {}
+
 class CommandCenterRepository:
     def __init__(self, db_path: str = "podx.db") -> None:
         self.db_path = db_path
@@ -528,19 +533,31 @@ class CommandCenterRepository:
         return {key: item["enabled"] for key, item in self.flags().items()}
 
     def is_enabled(self, key: str) -> bool:
+        """Read at most every few seconds per flag (load test 2026-12-19: every shop page opened a new database
+        connection just for one switch). A flag changed here takes effect at once; one changed by another server
+        process within FLAG_CACHE_SECONDS."""
+        cache_key = (self.db_path, key)
+        hit = _FLAG_CACHE.get(cache_key)
+        now = time.monotonic()
+        if hit is not None and now - hit[0] < FLAG_CACHE_SECONDS:
+            return hit[1]
         with self._connect() as conn:
             row = conn.execute("SELECT enabled FROM feature_flags WHERE key=?", (key,)).fetchone()
-        return FLAG_DEFAULTS.get(key, True) if row is None else bool(row["enabled"])
+        value = FLAG_DEFAULTS.get(key, True) if row is None else bool(row["enabled"])
+        _FLAG_CACHE[cache_key] = (now, value)
+        return value
 
     def set_flag(self, key: str, enabled: bool, actor: str) -> Dict[str, Any]:
         if key not in FEATURE_FLAGS:
             raise KeyError(key)
+        _FLAG_CACHE.pop((self.db_path, key), None)
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO feature_flags(key,enabled,updated_by,updated_at) VALUES(?,?,?,?) "
                 "ON CONFLICT(key) DO UPDATE SET enabled=excluded.enabled, updated_by=excluded.updated_by, updated_at=excluded.updated_at",
                 (key, int(bool(enabled)), actor, _now()),
             )
+        _FLAG_CACHE.pop((self.db_path, key), None)
         return self.flags()[key]
 
     # ---------------------------------------------------------------- audit --
