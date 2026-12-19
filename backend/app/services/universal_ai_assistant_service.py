@@ -931,7 +931,7 @@ PLANNER_PROMPT = (
     "You plan ONE turn of ASKODOX, an AI assistant used in India in many languages. Read the conversation and the "
     "latest message (it may include text read from a photo / screenshot the user attached) and return ONLY a JSON "
     'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard", "redo": "", '
-    '"redo_question": "", "steps": true|false}.\n'
+    '"redo_question": "", "steps": true|false, "fuller": true|false}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
     "a specific app or website is not working, or the user asks to search, check or verify. search = false for "
@@ -952,6 +952,10 @@ PLANNER_PROMPT = (
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
     "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
     "buy, to find shops / people, for videos, or for advice / a decision.\n"
+    "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
+    "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
+    "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
+    "answer that is already complete.\n"
 ).replace("%(lenses)s", ", ".join(_lens_keys()))
 
 
@@ -1144,7 +1148,8 @@ class UniversalAIAssistantService:
                 "level": level if level in ("simple", "medium", "hard") else "medium",
                 "redo": redo,
                 "redo_question": str(data.get("redo_question") or "").strip()[:1200] if redo else "",
-                "steps": data.get("steps") is True}
+                "steps": data.get("steps") is True,
+                "fuller": data.get("fuller") if isinstance(data.get("fuller"), bool) else None}
 
     @staticmethod
     def content_text(content: Any) -> str:
@@ -2298,7 +2303,7 @@ class UniversalAIAssistantService:
             "'if that does not work' alternatives -- never only 'contact support'. Only when they clearly ask "
             "for a person, agent or shop to do it for them is it a SERVICE search. "
             "Decision brain: if the message asks for advice or a decision (should I, risks, pros/cons, which is safer, how much do I need, is it worth it), it is NOT a search: transactional false, action advise. "
-            "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. When the listed facts do not hold what they asked (power use, size, warranty ...), never stop at 'I cannot tell' and never ask which product they mean: name it yourself from the earlier turns or the options (e.g. 'for a washing machine ...') and suggest no other products: say in one line that the listing does not show it, then give the general rule that decides it for that kind of product with a typical number (e.g. a 5-star BEE label or an inverter motor uses less power) and the one thing to read on each option to pick. "
+            "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. A follow-up about the listed SHOPS or PEOPLE (who comes home / does home service, who delivers, who is open now, who is cheaper, which is nearest) is answered the same way: name the ones the listing shows it for; when the listing does not show it, say so in one line and tell them to call the shop and ask (its call / directions buttons are on the card) -- never ask them again for a detail you already asked in an earlier turn (fan type, size ...). When the listed facts do not hold what they asked (power use, size, warranty ...), never stop at 'I cannot tell' and never ask which product they mean: name it yourself from the earlier turns or the options (e.g. 'for a washing machine ...') and suggest no other products: say in one line that the listing does not show it, then give the general rule that decides it for that kind of product with a typical number (e.g. a 5-star BEE label or an inverter motor uses less power) and the one thing to read on each option to pick. "
             "If the user asks ASKODOX to MAKE / CREATE a video or reel (from their photos, of themselves, with a character), "
             "it is NOT a search and NOT a purchase: transactional false, action make_video, empty entities, one short line "
             "(the app makes the video from the attached photos; with no photos, ask them to attach the photos). "
@@ -2801,7 +2806,8 @@ class UniversalAIAssistantService:
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
             deep_turn = bool(getattr(_REQUEST, "deep", False))
-            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn):
+            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
+                                                                                         plan.get("fuller")):
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
                 # Owner 2026-12-04: say it as a bigger job ("shall I do it fully?"), never how we do it.
