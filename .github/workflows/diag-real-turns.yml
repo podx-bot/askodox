@@ -1,0 +1,22 @@
+name: diag-real-turns
+on:
+  push:
+    branches: [diag/real-turns]
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get install -y -q fonts-noto-color-emoji libraqm0 && pip install -q -r backend/requirements.txt
+      - run: cd backend && python ../diag_turns.py
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PODX_DATABASE_PATH: /tmp/diag.db
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pictures, path: /tmp/pics, if-no-files-found: ignore}
