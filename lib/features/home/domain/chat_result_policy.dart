@@ -47,6 +47,7 @@ class AskodoxChatResults {
     this.searched = false,
     this.broadcastSent,
     this.scopeMessage,
+    this.scopeMessageTe,
     this.advice = const [],
     this.nextActions = const [],
     this.traceKey,
@@ -78,6 +79,9 @@ class AskodoxChatResults {
 
   /// "No suitable option near X, expanding to the wider city (~25 km)."
   final String? scopeMessage;
+
+  /// The same line in Telugu; a Telugu screen never shows the English one.
+  final String? scopeMessageTe;
 
   /// Backend-reported outcome per source (ok / no_results / unavailable).
   final Map<String, String> sourceStatus;
@@ -1257,6 +1261,7 @@ AskodoxChatResults askodoxBestOnly(AskodoxChatResults results) {
     searched: results.searched,
     broadcastSent: results.broadcastSent,
     scopeMessage: results.scopeMessage,
+    scopeMessageTe: results.scopeMessageTe,
     advice: results.advice,
     nextActions: results.nextActions,
     traceKey: results.traceKey,
