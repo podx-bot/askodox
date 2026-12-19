@@ -1,0 +1,23 @@
+{
+  "_note": "Demo CCTV pictures made with ElevenLabs (seedream 4.5) on 2026-12-19 for the camera demo test (owner said yes, 2,057 credits). Signed preview links work until 2026-12-22; the workflow copies them into the release.",
+  "base": "https://elevenlabsusercontent.com/database/workspace/f3edcbd2e5b048439ddcaa2a8d75d66f/content_generation/",
+  "images": {
+    "counter_empty": "E36GVb4tCplp6AU3vrUR/Dq25mY1FNx0LhDM9t4kv/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=UXIsX-IWAiZREnPbVIBMUKvtd-c=",
+    "counter_goods": "tjg4miAyzpUgXT06zCuZ/FTcAYpbt1c41s98bAC7g/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=s0ugP1L-C-2F4nc1hus2usWtI8k=",
+    "unload_empty": "yhtd54YTxWLEKVLkJeRD/CgA3kpSi4jpOpi9fJon8/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=EbPGTb4i8mlqbRO50cgzy4LqhNU=",
+    "unload_carry": "5CNVQ3Sq12RGm8rgkh4B/YU1mHaw1Iw3sXEw6jkMY/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=_wQNM4_VgrCcqvaG9NTS8hxoUoM=",
+    "scale_base": "FUdqrOjQmJYtCUEROIda/c8haRYhUz26JJKK4BgJ2/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=A2uUoD9iPN3lS8kFx4gxybGm_SA=",
+    "scale_chicken": "bbBXizB4gTcjPEhQ1J6I/LZf9vhM8OZYGz9FTb5X0/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=QjiCkNiAJKRfcRcw3PzXXWtwTZc=",
+    "scale_empty": "zXbOuVKJP4sgpbzoAvK6/AoI31S2kioimPOEn4I00/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=BjphDhtVaRVcGDVIGTSb4SYe3Is=",
+    "rack_full": "L3aVzGnkkRxsZoXdySuO/rUgYPITgV2HSLey9Vw4x/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=IgMZZd-bT8lZ6qA2fFdFRpdiZFA=",
+    "rack_empty": "oCMLq4G67YEuJ6borvIK/FryYOJDsCTEWcCQpQgla/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=EFoGDhe3TfURrQsDuHU47WklvUA=",
+    "cashier_present": "zDvvH6BqX0OU6gMOgXDf/pSYD7u4EaS8nghkbfiW7/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=8NQbJfcxoHhjwHVju9j1J4MOOg8=",
+    "queue_waiting": "FVYRbMuObsCw9hPjzoEI/qPTsGpISX8HZeY5hyBSI/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=csSTI6x2_RzB14a3woIUjps1QXQ=",
+    "queue_quiet": "Wrn1Uu1PHIFWqOn5AwjX/Sj1KvaQ6MyfhNDMRm6NT/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=8WgFnYb-l2y0RJfJg6QAP1dbVIg=",
+    "drawer_closed": "wm54EcEhse8Dj7jFLQKu/9ox7pxAIxB25rgPyseYu/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=CFaW7J_2XzhFRecujzu--hnSCM4=",
+    "drawer_open": "ylrs2SgN1dOA0TU0M6Od/uUQThAI2xCPQsUhsbF3j/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=Ph9BOn7-xUAqhj2mOVBaQnKkWlI=",
+    "night_empty": "TxkX6WPdvKkwXAOBpE4e/ShfFyKSpPmuH0L5jVyTq/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=60RAVYmaC9Zs_qsVVedK-CCjY9w=",
+    "night_person": "e66ZFNDCY7eLnLzH91RM/xIg4YyxLOwkj0UMi3fPj/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=NWmn_XeLX2ZqhD7Po5IpBJn0UE8=",
+    "packing": "5iPsJ7tJsga31lZHOJ6N/xXz982itNdwsin1qW8iA/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=wwxMDxAekfLLc_-TqebEkcF8Ooo="
+  }
+}
