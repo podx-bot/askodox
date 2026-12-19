@@ -490,6 +490,7 @@ class UniversalMatchResult {
     this.sourceStatus = const <String, String>{},
     this.broadcastSent,
     this.scopeMessage,
+    this.scopeMessageTe,
     this.advice = const [],
     this.nextActions = const [],
     this.traceKey,
@@ -520,6 +521,9 @@ class UniversalMatchResult {
 
   /// One line when the search widened beyond the customer's area.
   final String? scopeMessage;
+
+  /// The same line in Telugu (phone test 2026-12-19: the English line showed on a Telugu screen).
+  final String? scopeMessageTe;
 
   /// Per source (askodox, nearby, used_deals, online, videos): ok,
   /// no_results or unavailable -- as reported by the backend.
@@ -694,6 +698,7 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
       matches: ordered,
       broadcastSent: broadcast is Map ? (broadcast['sent'] as num?)?.toInt() : null,
       scopeMessage: _scopeMessage(data['scope']),
+      scopeMessageTe: _scopeMessage(data['scope'], key: 'message_te'),
       advice: _advice(data['advice']),
       advisor: AskodoxAdvisorView.fromJson(data['advisor']),
       nextActions: _nextActions(data['next_actions']),
@@ -774,9 +779,9 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
 
   static List<String> _nextActions(Object? raw) => [for (final a in (raw is List ? raw : const [])) '$a'];
 
-  static String? _scopeMessage(Object? scope) {
+  static String? _scopeMessage(Object? scope, {String key = 'message'}) {
     if (scope is! Map || scope['expanded'] != true) return null;
-    final message = scope['message']?.toString().trim() ?? '';
+    final message = scope[key]?.toString().trim() ?? '';
     return message.isEmpty ? null : message;
   }
 
@@ -811,6 +816,7 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
       traceKey: data['trace_key']?.toString(),
       matches: _ordered(rows, contract),
       scopeMessage: _scopeMessage(data['scope']),
+      scopeMessageTe: _scopeMessage(data['scope'], key: 'message_te'),
       advice: _advice(data['advice']),
       advisor: AskodoxAdvisorView.fromJson(data['advisor']),
       nextActions: _nextActions(data['next_actions']),
