@@ -97,6 +97,10 @@ jobs:
             --dart-define=API_BASE_URL=http://10.0.2.2:8765 --dart-define=ASKODOX_API_BASE_URL=http://10.0.2.2:8765 \
             --dart-define=ASKODOX_PHASE2=true
           mkdir -p app && cp build/app/outputs/flutter-apk/app-debug.apk app/askodox-demo.apk
+      - name: Serve the demo pictures to the emulator (http://10.0.2.2:8766)
+        run: |
+          cp out/src/counter_goods.jpg out/src/queue_waiting.jpg out/frames/ 2>/dev/null || true
+          (cd out/frames && nohup python -m http.server 8766 > ../run/frames_http.log 2>&1 &)
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -114,6 +118,10 @@ jobs:
           script: |
             adb install -r -g app/askodox-demo.apk
             python tool/camera_demo/screens.py --config out/run/config.json --server out/run/server.json --out out/run/screens
+            flutter test integration_test/camera_demo_mlkit_test.dart -d emulator-5554 2>&1 | tee out/run/mlkit.txt || true
+      - name: The cashier answers the counter camera's card (tea, yes, cash)
+        if: always()
+        run: python tool/camera_demo/run.py answer --config out/run/config.json
       - name: Haiku reads used (cost check)
         if: always()
         run: |

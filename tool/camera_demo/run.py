@@ -175,10 +175,7 @@ def server_stage(a: argparse.Namespace) -> None:
     for ask in (asks.get("asks") or asks.get("items") or []) if isinstance(asks, dict) else []:
         first = ask
         break
-    if first and first.get("id"):
-        step("cashier says yes (cash)", kp["cashier"], "POST", f"{BK}/counter-asks/{first['id']}/answer",
-             json={"said": "yes", "pay": "cash"})
-    out["counter_ask"] = first
+    out["counter_ask"] = first  # answered after the phone screens (stage "answer"), so the card is still there
 
     # CASH DRAWER photo -> count of notes
     step("cash drawer photo: count the cash", ko, "POST", "/api/me/cash-count/read",
@@ -225,6 +222,35 @@ def server_stage(a: argparse.Namespace) -> None:
     json.dump(out, open(os.path.join(cfg["out"], "server.json"), "w"), indent=1, ensure_ascii=False)
 
 
+def answer_stage(a: argparse.Namespace) -> None:
+    """The cashier answers the counter camera's card: picks what the camera asked about (tea or coffee), says yes."""
+    cfg = json.load(open(a.config))
+    srv_path = os.path.join(cfg["out"], "server.json")
+    srv = json.load(open(srv_path))
+    w = World(cfg["base"], cfg["secret"])
+    K = cfg["shops"]["kirana"]
+    BK = f"/api/pos/businesses/{K['id']}"
+    ask = srv.get("counter_ask") or {}
+    if not ask.get("id"):
+        print("no counter ask to answer")
+        return
+    lines = [{"product_id": l["product_id"], "qty_milli": l["qty_milli"]} for l in ask.get("lines") or []]
+    for q in ask.get("questions") or []:
+        opts = q.get("options") or []
+        pick = next((o for o in opts if o.get("name") == "Tea"), opts[0] if opts else None)
+        if pick:
+            lines.append({"product_id": pick["product_id"], "qty_milli": int(q.get("count") or 1) * 1000})
+    r = w.call("POST", f"{BK}/counter-asks/{ask['id']}/answer", K["people"]["cashier"],
+               json={"said": "yes", "pay": "cash", "lines": lines})
+    try:
+        body = r.json()
+    except Exception:
+        body = r.text[:300]
+    srv["counter_answer"] = {"status": r.status_code, "lines": lines, "answer": body}
+    json.dump(srv, open(srv_path, "w"), indent=1, ensure_ascii=False)
+    print("cashier said yes:", r.status_code, str(body)[:300])
+
+
 def make_bill(path: str, background: str) -> None:
     """A printed supplier bill (wholesale) lying on the shop counter, as a camera sees it."""
     from PIL import Image, ImageDraw, ImageFont
@@ -258,14 +284,14 @@ def make_bill(path: str, background: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["setup", "server"])
+    ap.add_argument("stage", choices=["setup", "server", "answer"])
     ap.add_argument("--base", default="http://127.0.0.1:8765")
     ap.add_argument("--secret", default="")
     ap.add_argument("--frames", default="")
     ap.add_argument("--out", default="")
     ap.add_argument("--config", default="")
     a = ap.parse_args()
-    setup(a) if a.stage == "setup" else server_stage(a)
+    {"setup": setup, "server": server_stage, "answer": answer_stage}[a.stage](a)
 
 
 if __name__ == "__main__":
