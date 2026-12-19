@@ -375,9 +375,18 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// The page really in front, pushed pages included (`askodoxTopRoute`).
   (String pattern, String path) _where() => askodoxTopRoute(widget.router);
 
-  String _lang() {
-    final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
-    return Localizations.maybeLocaleOf(navContext ?? context)?.languageCode ?? 'en';
+  String _lang() =>
+      _langOf(widget.router?.routerDelegate.navigatorKey.currentContext) ?? (mounted ? _langOf(context) : null) ?? 'en';
+
+  /// The navigator's context can be half-way out while the router is rebuilt (sign-in state loads, staff mode);
+  /// asking it for the language then throws "deactivated widget's ancestor" (demo world test 2026-12-19, ~20 pages).
+  static String? _langOf(BuildContext? c) {
+    if (c == null || !c.mounted) return null;
+    try {
+      return Localizations.maybeLocaleOf(c)?.languageCode;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// May the guide give this kind of help on the page in front by itself (the one switch + its kind + this page)?
@@ -551,7 +560,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   Future<void> _ask(String pattern, String path) async {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
     if (navContext == null || _open) return;
-    final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
+    final lang = _langOf(navContext) ?? _lang();
     _lineTimer?.cancel();
     setState(() {
       _open = true;
