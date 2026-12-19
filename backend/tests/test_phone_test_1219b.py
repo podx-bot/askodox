@@ -30,3 +30,7 @@ def test_english_two_word_chips_leave_a_telugu_reply():
     reply = "ఇరవై ఐదు వేల లోపు TV లు ఇవి."
     chips = ["Compare top 2", "Cheapest option", "Nearby shops", "Show more", "దగ్గర షాపులు", "Samsung Galaxy"]
     assert rs.one_script(chips, reply) == ["దగ్గర షాపులు", "Samsung Galaxy"]
+
+
+def test_a_new_number_is_never_a_redo_of_the_old_question():
+    assert "gives a NEW number or fact and asks to redo" in brain.PLANNER_PROMPT
