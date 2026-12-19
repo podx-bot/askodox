@@ -444,6 +444,8 @@ def main() -> None:
     ap.add_argument("--only", default="")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--personas", default="")
+    ap.add_argument("--staff-db", default="", help="TEST database file: the demo owner becomes ASKODOX staff there, "
+                                                   "so the phone test sees every early-access page as the owner does")
     a = ap.parse_args()
     w = World(a.base, a.secret)
     only = {x.strip() for x in a.only.split(",") if x.strip()}
@@ -471,6 +473,14 @@ def main() -> None:
            "seconds": int(time.time() - t0), "results": w.results}
     with open(a.out, "w") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
+    if a.staff_db and personas.get("owner"):
+        from app.repositories.command_center_repository import CommandCenterRepository
+
+        repo = CommandCenterRepository(a.staff_db)
+        row = repo.create_staff("Demo world owner", "viewer", [], created_by="demo-world")
+        sid = row.get("id") or (row.get("staff") or {}).get("id")
+        repo.link_staff_app_user(int(sid), "app-phone-" + personas["owner"])
+        print("demo owner is staff on the TEST database (early-access pages open)")
     if a.personas:
         with open(a.personas, "w") as f:
             json.dump(personas, f)

@@ -106,7 +106,7 @@ jobs:
     needs: build-app
     if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.phones != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -150,7 +150,7 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
           cd ..
           python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/town.json --personas out/personas.json \
-            --only chicken,restaurant,kirana,salon,mobile_repair,gym,clinic | tail -5
+            --staff-db "$PODX_DATABASE_PATH" --only chicken,restaurant,kirana,salon,mobile_repair,gym,clinic | tail -5
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -210,8 +210,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="demo-world-${{ github.run_id }}"
-          (cd all && zip -qr ../shots.zip . -i '*/shots/*.png') || true
+          (cd all && zip -qr ../shots.zip . -i '*/shots/*.jpg') || true
+          (cd all && zip -qr ../phones.zip . -i '*/phone.json' 'kits-and-load/*.json' 'kits-and-load/*.txt') || true
+          ls -la shots.zip phones.zip || true
+          files="report/report.json report/report.md phones.zip"
+          if [ -f shots.zip ] && [ "$(stat -c %s shots.zip)" -lt 1900000000 ]; then files="$files shots.zip"; fi
           gh release create "$tag" --prerelease --title "Demo world test ${{ github.run_id }}" \
             --notes "Demo world test of ${GITHUB_SHA::7}: every business kit, load test, 20 phone / tablet profiles. Demo data only." \
-            report/report.json report/report.md shots.zip
+            $files
           echo "::notice title=report::https://github.com/${{ github.repository }}/releases/tag/$tag"

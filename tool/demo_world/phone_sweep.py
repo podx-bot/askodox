@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import time
+from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional
 from xml.sax.saxutils import escape
 
@@ -74,6 +75,18 @@ class Phone:
         self.results: List[Dict[str, Any]] = []
         self.log_pos = 0
         self.shot_n = 0
+        self.no_key: Dict[str, int] = defaultdict(int)
+        self.info: Dict[str, Any] = {}
+        self.t0 = time.time()
+
+    def save(self, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        fails = [r for r in self.results if not r["ok"]]
+        out = {**self.info, "pages": len(self.results), "passed": len(self.results) - len(fails), "failed": len(fails),
+               "seconds": int(time.time() - self.t0), "no_key_503": dict(self.no_key), "results": self.results,
+               **(extra or {})}
+        with open(os.path.join(self.out, "phone.json"), "w") as f:
+            json.dump(out, f, ensure_ascii=False, indent=1)
+        return out
 
     def alive(self) -> bool:
         return bool(adb("shell", "pidof", PKG).strip())
@@ -105,15 +118,28 @@ class Phone:
                 self.log_pos = f.tell()
         except OSError:
             return []
-        return [ln.strip()[:200] for ln in chunk.splitlines() if re.search(r'" 5\d\d ', ln)]
+        lines = chunk.splitlines()
+        # 503 = a service the test server has no key for (AI voice, maps ...): noted, not a page fault
+        for ln in lines:
+            m = re.search(r'"(GET|POST|PUT|PATCH|DELETE) ([^ ?"]+)[^"]*" 503', ln)
+            if m:
+                self.no_key[re.sub(r"[0-9a-f]{8,}|biz_[0-9a-f]+|\d{4,}", "*", m.group(2))] += 1
+        return [ln.strip()[:200] for ln in lines if re.search(r'" 5(0[0-24-9]|[1-9]\d) ', ln)]
 
     def shot(self, label: str) -> str:
         self.shot_n += 1
-        name = f"{self.shot_n:03d}_{re.sub(r'[^A-Za-z0-9]+', '_', label)[:60]}.png"
+        name = f"{self.shot_n:03d}_{re.sub(r'[^A-Za-z0-9]+', '_', label)[:60]}.jpg"
         png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=30).stdout
         if png:
-            with open(os.path.join(self.out, "shots", name), "wb") as f:
-                f.write(png)
+            try:  # small pictures: the report zip stays small
+                import io
+                from PIL import Image
+
+                img = Image.open(io.BytesIO(png)).convert("RGB")
+                img.thumbnail((540, 1200))
+                img.save(os.path.join(self.out, "shots", name), "JPEG", quality=60)
+            except Exception:
+                return ""
         return name
 
     def visit(self, persona_name: str, pattern: str, route: str, sample: bool) -> None:
@@ -131,9 +157,13 @@ class Phone:
         # the line after the "EXCEPTION CAUGHT BY" header says what it was
         detail = []
         lines = log.splitlines()
+        trace = ""
         for i, ln in enumerate(lines):
             if "EXCEPTION CAUGHT BY" in ln or "Unhandled Exception" in ln or "overflowed by" in ln:
                 detail.append(" | ".join(x.split(":", 1)[-1].strip() for x in lines[i:i + 3])[:300])
+                if not trace:  # where in our code it happened
+                    trace = "\n".join(x.split(":", 1)[-1].rstrip() for x in lines[i:i + 40]
+                                      if "package:podx/" in x or "Exception" in x or "Error" in x)[:3000]
         if bad:
             problems += detail[:4] or [b[:300] for b in bad[:4]]
         srv = self.server_errors()
@@ -141,9 +171,32 @@ class Phone:
             problems += ["SERVER " + s for s in srv[:3]]
         shot = self.shot(f"{persona_name}{route}") if (problems or sample) else ""
         self.results.append({"persona": persona_name, "pattern": pattern, "route": route, "ok": not problems,
-                             "problems": problems, "shot": shot, "ms": int((time.time() - t0) * 1000)})
+                             "problems": problems, "shot": shot, "ms": int((time.time() - t0) * 1000),
+                             **({"trace": trace} if problems and trace else {})})
         if not alive:
             self.start()
+
+    def monkey(self, persona: Dict[str, Any], events: int) -> None:
+        """Random taps / swipes inside the app (like Firebase's Robo test): any crash or freeze is noted."""
+        self.sign_in(persona, True)
+        self.start()
+        adb("logcat", "-c")
+        self.server_errors()
+        out = adb("shell", "monkey", "-p", PKG, "--pct-syskeys", "0", "--pct-appswitch", "0", "--pct-anyevent", "0",
+                  "--throttle", "250", "-s", "1219", "-v", str(events), timeout=1800)
+        log = adb("logcat", "-d", "-v", "brief", timeout=30)
+        problems = []
+        if "// CRASH" in out:
+            problems.append("CRASH " + " ".join(l.strip() for l in out.splitlines() if l.startswith("// ") and "CRASH" in l)[:300])
+        if "NOT RESPONDING" in out:
+            problems.append("FROZE (ANR)")
+        lines = log.splitlines()
+        for i, ln in enumerate(lines):
+            if ("EXCEPTION CAUGHT BY" in ln or "Unhandled Exception" in ln) and not NOISE.search(ln):
+                problems.append(" | ".join(x.split(":", 1)[-1].strip() for x in lines[i:i + 3])[:300])
+        problems += ["SERVER " + s for s in self.server_errors()[:5]]
+        self.results.append({"persona": "monkey", "pattern": f"random {events} taps", "route": "-", "ok": not problems,
+                             "problems": problems[:12], "shot": self.shot("monkey_end"), "ms": 0})
 
     def sweep(self, persona_name: str, persona: Dict[str, Any], routes: List[tuple], seller: bool) -> None:
         self.sign_in(persona, seller)
@@ -155,6 +208,7 @@ class Phone:
             self.visit(persona_name, pattern, route, sample=(n % 25 == 0))
             if n % 20 == 0:
                 print(f"  {persona_name} {n}/{len(routes)} {route}", flush=True)
+                self.save()  # a slow old phone that runs out of time still leaves what it saw
 
 
 def fill(pattern: str, p: Dict[str, Any]) -> str:
@@ -176,6 +230,7 @@ def main() -> None:
     ap.add_argument("--max", type=int, default=0)
     ap.add_argument("--wait", type=float, default=3.0)
     ap.add_argument("--first-wait", type=float, default=15.0)
+    ap.add_argument("--monkey", type=int, default=1500)
     a = ap.parse_args()
     routes = json.load(open(a.routes))
     patterns = routes.get("shown_now") or routes.get("all") or []
@@ -197,17 +252,24 @@ def main() -> None:
             "android": adb("shell", "getprop", "ro.build.version.release").strip(),
             "size": adb("shell", "wm", "size").strip(), "density": adb("shell", "wm", "density").strip()}
     print(info, flush=True)
-    t0 = time.time()
+    ph.info = info
     ph.sweep("owner", owner, owner_routes, seller=True)
     ph.sweep("customer", buyer, buyer_routes, seller=False)
     ph.sweep("rider", rider, rider_routes, seller=False)
+    if a.monkey:
+        ph.monkey(owner, a.monkey)
+    out = ph.save({"finished": True})
     fails = [r for r in ph.results if not r["ok"]]
-    out = {**info, "pages": len(ph.results), "passed": len(ph.results) - len(fails), "failed": len(fails),
-           "seconds": int(time.time() - t0), "results": ph.results}
-    with open(os.path.join(a.out, "phone.json"), "w") as f:
-        json.dump(out, f, ensure_ascii=False, indent=1)
     print(f"{a.profile}: pages={out['pages']} passed={out['passed']} failed={out['failed']} in {out['seconds']}s")
-    for r in fails[:40]:
+    kinds = Counter()
+    for r in fails:
+        for pr in r["problems"]:
+            kinds[re.sub(r"biz_[0-9a-f]+|\d+\.\d+\.\d+\.\d+:\d+|\(\d+\)", "*", pr)[:160]] += 1
+    print("problem kinds:")
+    for k, v in kinds.most_common(40):
+        print(f"  {v:4d} x {k}")
+    print("services without a key on the test server (503):", dict(ph.no_key))
+    for r in fails[:80]:
         print(f"  FAIL {r['persona']} {r['route']}: {' || '.join(r['problems'])[:300]}")
 
 

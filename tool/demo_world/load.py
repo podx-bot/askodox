@@ -118,7 +118,8 @@ class Load:
             if o and o.get("id"):
                 await self.req(c, st, "track order", "GET", f"/api/pos/order-desk/mine/{o['id']}", phone)
                 if k % 3 == 0:
-                    await self.req(c, st, "cancel order", "POST", f"/api/pos/order-desk/mine/{o['id']}/cancel", phone, json={})
+                    await self.req(c, st, "cancel order", "POST", f"/api/pos/order-desk/mine/{o['id']}/cancel", phone,
+                                   ok_codes=(200, 409), json={})  # 409 = the shop accepted it first (correct)
             await asyncio.sleep(random.uniform(0.2, 1.0))  # a person reads the screen
 
     async def shop_owner(self, c, st, s, stop_at: float) -> None:
