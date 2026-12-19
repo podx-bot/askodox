@@ -319,17 +319,22 @@ _BY_ID = {scheme["id"]: scheme for scheme in SCHEMES}
 
 
 def _localised(scheme: Dict[str, Any], te: bool) -> Dict[str, Any]:
+    from app.services.fraud_awareness_te import TE
+
+    def say(line: str) -> str:
+        return TE.get(line, line) if te else line
+
     return {
         "id": scheme["id"],
         "title": scheme["title"][1 if te else 0],
-        "how_it_works": scheme["how_it_works"],
-        "normal_practice": scheme["normal_practice"],
+        "how_it_works": say(scheme["how_it_works"]),
+        "normal_practice": say(scheme["normal_practice"]),
         "warning_signs": [pair[1 if te else 0] for pair in scheme["warning_signs"]],
-        "verify": list(scheme["verify"]),
-        "evidence": list(GENERAL_EVIDENCE),
-        "report": [{"id": c, **CHANNELS[c]} for c in scheme["report"]],
-        "consequence": scheme["consequence"],
-        "safer_alternative": scheme["safer"],
+        "verify": [say(line) for line in scheme["verify"]],
+        "evidence": [say(line) for line in GENERAL_EVIDENCE],
+        "report": [{"id": c, **CHANNELS[c], "name": say(CHANNELS[c]["name"])} for c in scheme["report"]],
+        "consequence": say(scheme["consequence"]),
+        "safer_alternative": say(scheme["safer"]),
         "verified_on": VERIFIED_ON,
     }
 

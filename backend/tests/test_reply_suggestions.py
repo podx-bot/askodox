@@ -71,7 +71,8 @@ def test_old_apps_get_no_prompt_block_and_no_field():
 def test_new_apps_get_the_rules_and_clean_chips():
     brain, models = _brain()
     out = brain.decide("phone kavali", capabilities=["meaning_tags", rs.CAPABILITY])
-    assert out["suggestions"] == ["₹10k లోపు", "₹15–20k", "₹25k+", "Camera best"]
+    # "Camera best" is English words under a Telugu reply: it goes (phone test 2026-12-19, he reads only Telugu).
+    assert out["suggestions"] == ["₹10k లోపు", "₹15–20k", "₹25k+"]
     prompt = models.prompts[-1]
     assert "Smart answer style" in prompt and "key suggestions" in prompt
     assert "only when LIVE WEB EVIDENCE" in prompt  # the tip needs evidence

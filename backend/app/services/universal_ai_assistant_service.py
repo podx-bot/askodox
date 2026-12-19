@@ -604,6 +604,12 @@ CONCRETE_LANGUAGE_RULES = (
     "it once, and let the FIRST sentence give the final figure; then show the working in one short line in the "
     "person's own script (e.g. '1,200 x 20 / 100 = 240 off, 1,200 - 240 = 960'). Never write a figure and correct it "
     "later in the answer, and never write 'X, not Y'. "
+    "When the person gives a new or corrected number or fact for an answer you already gave (their rent, salary, "
+    "price, count, size), give the WHOLE answer again at once, worked out with that number; never ask which part to "
+    "change. Money they say they pay or give (rent, to the family at home, an EMI, a fee) is a cost taken out "
+    "first, never their saving. "
+    "Name an ASKODOX page by the name it has in the reply's own language and letters (a Telugu reply says "
+    "'బాకీ గుర్తులు', never 'Baaki reminders'). "
 )
 # Owner 2026-12-05: a wrong or off-topic answer is caught the moment the person says so ("kaadu, idi kaadu", "idhenti
 # ila chepthunnav", "sambandham ledu", "galat", "that's not what I asked") and fixed in the SAME turn -- no extra call.
@@ -946,7 +952,9 @@ PLANNER_PROMPT = (
     "redo = only when the latest message asks you to answer the PREVIOUS question AGAIN: \"deeper\" (more depth / "
     "fully / in detail), or told another way: one of %(lenses)s (engineer level, simply, like a teacher / elder / "
     "friend / akka ...). A NEW question that merely contains such a word is \"\" -- 'how deep should a borewell "
-    "be?', 'send full detail of my order', 'which vaccines for kids, tell me' are new questions. Else \"\".\n"
+    "be?', 'send full detail of my order', 'which vaccines for kids, tell me' are new questions. A message that "
+    "gives a NEW number or fact and asks to redo the answer with it ('I pay 6,000 rent, change the math') is \"\" too: "
+    "it is answered with that new number, never as the old question again. Else \"\".\n"
     "redo_question = when redo is set: the exact earlier user question to answer again, copied from the "
     "conversation. Else \"\".\n"
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
