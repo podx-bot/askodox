@@ -284,11 +284,13 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
                 style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 15))),
         IconButton(
             key: const Key('askodoxOndcLess'),
+            tooltip: te ? 'ఒకటి తగ్గించు' : 'One less',
             onPressed: _busy || _qty <= 1 ? null : () => _setQty(_qty - 1),
             icon: const Icon(Icons.remove)),
         Text('$_qty', style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16)),
         IconButton(
             key: const Key('askodoxOndcMore'),
+            tooltip: te ? 'ఒకటి పెంచు' : 'One more',
             onPressed: _busy || _qty >= _max ? null : () => _setQty(_qty + 1),
             icon: const Icon(Icons.add)),
       ]),
