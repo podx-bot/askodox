@@ -99,7 +99,11 @@ part the sentence talks about (short hand = hour, long hand = minute, the small 
 separate pictures. AN ELECTRIC CIRCUIT is ONE "circuit" (x, y, s 60-80): parts = in order from "battery", "switch",
 "resistor", "bulb", "meter", "motor"; names = a short name / value for each part ("5 V", "10 Ω"); on false = switch
 open, bulb dark; flow true = arrows of the current. A scene where current flows (a sum that gives a current, how the
-current goes round) = on true + flow true; on false only when the sentence is about an open switch / a broken circuit. The wire is drawn as a full closed loop: never wires by hand.
+current goes round) = on true + flow true; on false only when the sentence is about an open switch / a broken circuit.
+THE HEART (how blood flows, its parts) is ONE "heart" (x 40-50, y 50, s 50-60), never a love-heart picture: names =
+the 4 chambers in order right atrium, left atrium, right ventricle, left ventricle in the reply's own language and
+letters; hl "ra" / "la" / "rv" / "lv" = the chamber the sentence talks about; blood arrows are drawn by itself. Lungs or
+the body go to its right with one "arrow" and a label. The wire is drawn as a full closed loop: never wires by hand.
 Anything else = {"k": "pic",
 "icon": "<one emoji>", "x", "y", "s"} (people, animals, plants, food, vehicles, tools, hands).
 LINES: ray (light, points = where it goes and BENDS), split (one light opening into seven colours), arrow (force, motion,
@@ -722,7 +726,7 @@ def question_key(question: str, language: str) -> str:
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
     # "8" = moon / clock / circuit drawn as themselves (2026-12-19). "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
-    return hashlib.sha256(f"9|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    return hashlib.sha256(f"10|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:

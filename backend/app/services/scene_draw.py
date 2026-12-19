@@ -389,6 +389,65 @@ def _clock(d, w, h, it):
     d.ellipse([cx - w * .035, cy - w * .035, cx + w * .035, cy + w * .035], fill=INK)
 
 
+_BLUE_BLOOD, _RED_BLOOD = (70, 118, 206), (206, 52, 52)
+
+
+def _heart(d, w, h, it):
+    """A textbook heart seen from the front (phone test 2026-12-19: a love-heart emoji was drawn for 'how blood
+    flows'). The person's right side is on the viewer's left: right atrium + right ventricle (blue, used blood) on
+    the left, left atrium + left ventricle (red, fresh blood) on the right, the wall between them, the big vessels on
+    top. ``names`` = up to 4 names for right atrium, left atrium, right ventricle, left ventricle; ``hl`` ra | la |
+    rv | lv = that chamber drawn orange; ``flow`` true = arrows of the blood."""
+    cx = w * .5
+    blue_fill, red_fill = (178, 198, 238), (240, 170, 160)
+    t = int(w * .012) + 1
+    # Big vessels first, so the chambers sit over their roots.
+    d.rectangle([w * .17, h * .0, w * .29, h * .32], fill=_BLUE_BLOOD)  # the vein bringing used blood
+    d.line([(w * .44, h * .5), (w * .44, h * .14), (w * .3, h * .1)], fill=_BLUE_BLOOD, width=int(w * .07))  # to the lungs
+    d.arc([w * .5, h * .02, w * .86, h * .42], 180, 360, fill=_RED_BLOOD, width=int(w * .08))  # the aorta, to the body
+    d.line([(w * .86, h * .22), (w * .86, h * .4)], fill=_RED_BLOOD, width=int(w * .08))
+    d.line([(w * .9, h * .26), (w * .98, h * .2)], fill=_RED_BLOOD, width=int(w * .04))  # from the lungs
+    chambers = {
+        "ra": ("ellipse", [w * .1, h * .2, cx - w * .01, h * .5], blue_fill),
+        "la": ("ellipse", [cx + w * .01, h * .22, w * .9, h * .5], red_fill),
+        "rv": ("poly", [(w * .1, h * .5), (cx - w * .01, h * .5), (w * .55, h * .95), (w * .3, h * .82), (w * .13, h * .64)],
+               blue_fill),
+        "lv": ("poly", [(cx + w * .01, h * .5), (w * .9, h * .5), (w * .88, h * .68), (w * .72, h * .86), (w * .56, h * .95)],
+               red_fill),
+    }
+    hl = str(it.get("hl") or "").lower()
+    orange = (245, 134, 32)
+    for key, (shape, box, fill) in chambers.items():
+        line, width = (orange, t * 3) if key == hl else ((120, 40, 40), t)
+        if shape == "ellipse":
+            d.ellipse(box, fill=fill, outline=line, width=width)
+        else:
+            d.polygon(box, fill=fill, outline=line, width=width)
+    d.line([(cx, h * .22), (cx, h * .5), (w * .555, h * .93)], fill=(120, 40, 40), width=t * 2)  # the wall between
+    if it.get("flow", True) is not False:
+        arrows = (((w * .23, h * .04), (w * .23, h * .3), (30, 60, 150)),   # used blood comes in
+                  ((w * .27, h * .4), (w * .31, h * .72), (30, 60, 150)),   # down into the right ventricle
+                  ((w * .44, h * .46), (w * .44, h * .18), (30, 60, 150)),  # up to the lungs
+                  ((w * .78, h * .3), (w * .76, h * .7), (150, 20, 20)),    # fresh blood down into the left ventricle
+                  ((w * .6, h * .74), (w * .56, h * .1), (150, 20, 20)))    # up and out to the body
+        for a, b, color in arrows:
+            width = int(w * .016) + 1
+            d.line([a, b], fill=color, width=width)
+            ang = math.atan2(b[1] - a[1], b[0] - a[0])
+            size = w * .05
+            d.polygon([b, (b[0] - size * math.cos(ang - .45), b[1] - size * math.sin(ang - .45)),
+                       (b[0] - size * math.cos(ang + .45), b[1] - size * math.sin(ang + .45))], fill=color)
+    names = [str(v) for v in (it.get("names") or [])][:4]
+    spots = ((w * .3, h * .36), (w * .7, h * .37), (w * .32, h * .66), (w * .7, h * .66))
+    for name, (x, y) in zip(names, spots):
+        if not name.strip():
+            continue
+        name = diagram_file.glyph_safe(name)
+        font = diagram_file._font(max(10, int(w * .055)), name)
+        d.text((x, y), name, font=font, fill=INK, anchor="mm", stroke_width=max(1, int(w * .006)),
+               stroke_fill=(255, 255, 255))
+
+
 _WIRE = (214, 56, 50)
 _CIRCUIT_PARTS = ("battery", "resistor", "bulb", "switch", "meter", "motor")
 
@@ -470,7 +529,7 @@ THINGS: dict[str, tuple[Callable[..., None], float]] = {
     "block": (_block, 1), "ramp": (_ramp, .5), "battery": (_battery, .42), "bulb": (_bulb, 1.25), "magnet": (_magnet, .3),
     "spring": (_spring, .3), "coil": (_coil, .4), "wheel": (_wheel, 1), "gear": (_gear, 1), "rocket": (_rocket, 2.1), "atom": (_atom, 1),
     "cell": (_cell, .8), "hill": (_hill, .6), "pipe": (_pipe, .25),
-    "moon": (_moon, 1), "clock": (_clock, 1), "circuit": (_circuit, .62),
+    "moon": (_moon, 1), "heart": (_heart, 1), "clock": (_clock, 1), "circuit": (_circuit, .62),
 }
 LINES = ("ray", "split", "arrow", "line", "wave", "wire", "rainbow", "rain", "steam", "orbit")
 
