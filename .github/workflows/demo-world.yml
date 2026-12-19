@@ -160,7 +160,7 @@ jobs:
           FONT: ${{ matrix.font }}
           LANG_CODE: ${{ matrix.lang }}
           PROFILE_ID: ${{ matrix.id }}
-          MAX_PAGES: ${{ github.event.inputs.max_pages || '0' }}
+          MAX_PAGES: ${{ github.event.inputs.max_pages || '40' }}
         run: |
           cat > phone.sh <<SH
           set -u

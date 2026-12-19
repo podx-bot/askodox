@@ -122,11 +122,18 @@ class Phone:
         args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
         if route:
             args += ["--es", "askodox_route", route]
-        adb(*args, timeout=90)
+        said = adb(*args, timeout=90)
         time.sleep(self.a.first_wait)
         if self.alive():
             self.dead_starts = 0
             return True
+        # not up: what the launcher said, the activity manager's lines, the processes
+        print("  START SAID:", " | ".join(x.strip() for x in said.splitlines() if x.strip())[:400], flush=True)
+        am = [ln[:240] for ln in adb("logcat", "-d", "-v", "brief", "-s", "ActivityTaskManager:*", "ActivityManager:*",
+                                    timeout=30).splitlines() if "askodox" in ln][-15:]
+        for ln in am:
+            print("  AM:", ln, flush=True)
+        print("  PS:", adb("shell", "ps -A | grep -i askodox").strip()[:300], flush=True)
         log = adb("logcat", "-d", "-v", "brief", timeout=30).splitlines()
         why = [ln[:240] for ln in log if WHY.search(ln) and (PKG in ln or "flutter" in ln or "libc" in ln or "DEBUG" in ln
                                                            or "ActivityManager" in ln or "lowmemory" in ln.lower())][:40]
