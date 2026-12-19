@@ -261,6 +261,21 @@ _SCRIPT_FONTS = (
 )
 
 
+# Symbols the Indian-script fonts do not carry (phone test 2026-12-19: "10 Ω రెసిస్టర్" drew a box for Ω): said in
+# the line's own letters instead.
+_SYMBOL_WORDS = ((r"[\u0C00-\u0C7F]", {"Ω": " ఓమ్"}), (r"[\u0900-\u097F]", {"Ω": " ओम"}))
+
+
+def glyph_safe(text: str) -> str:
+    out = str(text or "")
+    for pattern, words in _SYMBOL_WORDS:
+        if re.search(pattern, out):
+            for sign, word in words.items():
+                out = out.replace(" " + sign, word).replace(sign, word)
+            break
+    return out
+
+
 def _font(size: int, text: str):
     from PIL import ImageFont
 
