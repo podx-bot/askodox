@@ -109,7 +109,7 @@ jobs:
     timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 14  # leaves room for the other checks
       matrix:
         include:
           - { id: "01-small-phone", profile: "small_phone", api: 30, lang: te }

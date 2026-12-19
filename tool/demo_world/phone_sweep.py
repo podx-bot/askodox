@@ -120,7 +120,7 @@ class Phone:
         swallows the next start: close it with Back."""
         for _ in range(3):
             top = adb("shell", "dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -2")
-            if "LocationSettingsChecker" in top or ("com.google.android.gms" in top and PKG not in top):
+            if top.strip() and PKG not in top:
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
                 time.sleep(1)
             else:
@@ -131,7 +131,9 @@ class Phone:
         adb("shell", "am", "force-stop", PKG)
         self.clear_dialogs()
         adb("logcat", "-c")
-        args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
+        # NEW_TASK | CLEAR_TASK: a picker / settings box another app opened inside ASKODOX's task (photo picker,
+        # Google's location box) is cleared with the task, so it cannot swallow the start
+        args = ["shell", "am", "start", "-W", "-f", "0x10008000", "-n", f"{PKG}/.MainActivity"]
         if route:
             args += ["--es", "askodox_route", route]
         said = adb(*args, timeout=90)
@@ -191,6 +193,7 @@ class Phone:
     def visit(self, persona_name: str, pattern: str, route: str, sample: bool) -> None:
         adb("logcat", "-c")
         self.server_errors()  # skip what came before
+        self.clear_dialogs()  # a picker / box the last page opened
         t0 = time.time()
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "askodox_route", route)
         time.sleep(self.a.wait)
