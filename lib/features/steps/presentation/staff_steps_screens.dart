@@ -188,7 +188,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
                         : 'Absent ${_absent(counts, people.length)} · Late ${askodoxPosInt(counts['late'])} · Far away ${askodoxPosInt(counts['far'])}',
                     key: const Key('askodoxAttendanceStepsCounts'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
               ),
               const SizedBox(height: 10),
               if (people.isEmpty)
@@ -371,8 +371,8 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${p['name']}'.isEmpty ? '••$ref0' : '${p['name']}',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
-            Text(_salarySub(p, te), style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(_salarySub(p, te), style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             FilledButton(
               key: Key('askodoxSalaryPaid-$ref0'),
@@ -442,7 +442,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
                             te ? '"ఇచ్చేశాను" నొక్కితే క్యాష్‌బుక్‌లో జీతం ఖర్చుగా ఆటోగా పడుతుంది.' : '"Given" writes it into the cashbook as salary.',
                             key: const Key('askodoxSalaryStepsCashbookLine'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                       ),
                   ]),
                 ),

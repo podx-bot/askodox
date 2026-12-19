@@ -170,12 +170,12 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
             padding: const EdgeInsets.only(top: 4),
             child: Text(te ? '${unknown.join(', ')} మెనూలో లేదు' : '${unknown.join(', ')} not on the menu',
                 key: const Key('askodoxChatBillUnknown'),
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315), fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
           ),
         const Divider(),
         Row(children: [
           Expanded(child: Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-          Text(_rupees(_total), key: const Key('askodoxChatBillTotal'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: AskodoxLook.accentText)),
+          Text(_rupees(_total), key: const Key('askodoxChatBillTotal'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: AskodoxLook.accentText)),
         ]),
         if (bill == null && _lines.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -213,7 +213,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
         if (bill != null) ...[
           const SizedBox(height: 8),
           Text('${te ? 'బిల్లు' : 'Bill'} ${bill['number'] ?? ''} ✓',
-              key: const Key('askodoxChatBillDone'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2B824C))),
+              key: const Key('askodoxChatBillDone'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF2B824C)))),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(
@@ -254,7 +254,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
           ],
           const SizedBox(height: 4),
           Text(te ? 'తర్వాతి బిల్లుకు నంబర్లు చెప్పండి / టైప్ చేయండి.' : 'Say / type the numbers for the next bill.',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+              style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
         ],
       ]),
     );

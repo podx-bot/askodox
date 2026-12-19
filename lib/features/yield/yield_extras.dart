@@ -143,7 +143,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     ? (te ? 'యీల్డ్ 1 నుంచి 100 లోపు రాయండి.' : 'Enter a yield from 1 to 100.')
                     : (te ? 'ఈ రూపం కిలో అసలు ఖర్చు: ${askodoxYieldRupees(formCost)}' : 'Real cost of a kg of this form: ${askodoxYieldRupees(formCost)}'),
                 key: const Key('askodoxYieldFormPreview'),
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxYieldFormSave'),
@@ -225,7 +225,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     ? 'ప్లేట్‌లో ఈ సరుకు ఖర్చు: ${askodoxYieldRupees(askodoxYieldPortionCost(g, cost))} (మీ కొలత × కిలో అసలు ఖర్చు)'
                     : 'This item in one plate costs: ${askodoxYieldRupees(askodoxYieldPortionCost(g, cost))} (your measure × the cost of a kg)',
                 key: const Key('askodoxYieldPortionPreview'),
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
             const Divider(height: 24),
             Text(te ? 'కొలత తెలుసుకోవాలంటే: ఒక బ్యాచ్ తూకం, వచ్చిన ప్లేట్లు రాయండి' : 'To find your measure: one batch’s weight and the plates it gave',
                 style: const TextStyle(fontWeight: FontWeight.w700)),

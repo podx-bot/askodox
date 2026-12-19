@@ -98,7 +98,7 @@ class _AgentsStepsState extends ConsumerState<AskodoxAgentsStepsScreen> {
           Text(
               te ? 'ఏజెంట్లు ఎప్పుడూ: డబ్బు కదపవు · కస్టమర్ కి మెసేజ్ పంపవు · ఏదీ డిలీట్ చేయవు.' : 'Agents never move money, message customers or delete anything.',
               key: const Key('askodoxAgentsStepsRule'),
-              style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
         ]),
       ),
       bottom: AskodoxStepBottom(
@@ -224,13 +224,13 @@ class _AgentStepsState extends ConsumerState<AskodoxAgentStepsScreen> {
                   answer['answer_source'] == 'ai'
                       ? (te ? 'AI shop records ని మాటల్లో చెప్పింది.' : 'AI re-worded your shop records.')
                       : (te ? 'Shop records నుండి నేరుగా.' : 'Straight from your shop records.'),
-                  style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
               // The facts the AI re-worded (moved from the old agent page, tester advice 25).
               if (answer['answer_source'] == 'ai')
                 for (final line in (answer['facts_text'] as List? ?? const []))
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('· $line', style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                    child: Text('· $line', style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ),
             ]),
           ),

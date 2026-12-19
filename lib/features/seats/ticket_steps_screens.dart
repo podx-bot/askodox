@@ -159,7 +159,7 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
         if (p != null) ...[
           Text('${p['title']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text('${p['unit']} · ${p['when']}', style: const TextStyle(fontSize: 16, color: askodoxStepMuted)),
+          Text('${p['unit']} · ${p['when']}', style: TextStyle(fontSize: 16, color: askodoxStepMuted)),
           const SizedBox(height: 8),
           AskodoxStepBigNumber((p['seats'] as List? ?? const []).join(', '), label: te ? 'సీట్లు' : 'Seats', size: 34),
           if ('${p['warn'] ?? ''}'.isNotEmpty) ...[

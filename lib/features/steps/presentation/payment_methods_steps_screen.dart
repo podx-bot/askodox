@@ -298,7 +298,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(_title(m), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            Text(_sub(m, te), style: const TextStyle(color: askodoxStepMuted)),
+            Text(_sub(m, te), style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             if (m['is_default'] != true) ...[
               FilledButton(
@@ -422,7 +422,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                       footnoteEn: "Shop's own UPI · ASKODOX never holds your money",
                       footnoteTe: 'షాప్ సొంత UPI · ASKODOX మీ డబ్బు ఉంచుకోదు',
                     ),
-                    SelectableText('${main['upi_id']}', style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                    SelectableText('${main['upi_id']}', style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
                   ]),
                 ),
               )),
@@ -443,7 +443,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                 te
                     ? 'డబ్బు నేరుగా మీ బ్యాంక్‌కే. ASKODOX మధ్యలో పట్టుకోదు. బ్యాంక్ నంబర్ దాచి (encrypted) ఉంచుతాం.'
                     : 'Money goes straight to your bank. ASKODOX never holds it. Bank numbers are kept encrypted.',
-                style: const TextStyle(fontSize: 12, color: askodoxStepMuted, height: 1.4)),
+                style: TextStyle(fontSize: 12, color: askodoxStepMuted, height: 1.4)),
           ),
           // "Know this first" (seller view): ASKODOX only reads the payment notification -- check the bank app.
           const SizedBox(height: 12),

@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../config/theme/askodox_theme_choice.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/update/patch_status.dart';
 import 'package:flutter/material.dart';
@@ -118,8 +120,8 @@ const askodoxCompanyLinks = <(String, IconData, String, String, String)>[
   ('privacy', Icons.privacy_tip_outlined, 'Privacy', 'ప్రైవసీ', 'https://askodox.com/privacy/'),
 ];
 
-const _buyerColor = Color(0xFF0F5E63);
-const _sellerColor = Color(0xFF2A8450);
+Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
 
 /// ☰ (owner 2026-11-22): a box that drops from the TOP, in the side's colour (purple = Buyer, green = Seller).
 /// - Buyer: the person's name, phone and address (✏ edits them);
@@ -140,7 +142,7 @@ class AskodoxHeaderSquareButton extends StatelessWidget {
         child: Material(
           color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14), side: const BorderSide(color: AskodoxLook.line)),
+              borderRadius: BorderRadius.circular(14), side: BorderSide(color: AskodoxLook.line)),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
             onTap: onPressed,
@@ -209,11 +211,11 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
                 Text(te ? 'భాష' : 'Language',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 const SizedBox(height: 2),
                 Text(te ? 'స్క్రీన్లు, జవాబులు, వాయిస్ అన్నీ ఈ భాషలోనే.' : 'Screens, answers and the voice follow this language.',
                     key: const Key('askodoxMenuLanguageNote'),
-                    style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 const SizedBox(height: 10),
                 for (final (code, name) in askodoxLanguageChoices)
                   Padding(
@@ -229,9 +231,9 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                         key: ValueKey('askodoxMenuLanguage-$code'),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         title: Text(code == 'auto' && te ? 'ఆటోమేటిక్' : name,
-                            style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                         trailing:
-                            current == code ? const Icon(Icons.check_rounded, color: AskodoxLook.accentText) : null,
+                            current == code ? Icon(Icons.check_rounded, color: AskodoxLook.accentText) : null,
                         onTap: () => Navigator.pop(sheet, code),
                       ),
                     ),
@@ -246,7 +248,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                       border: Border.all(color: AskodoxLook.line, width: 1.5)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text(te ? 'సహాయం' : 'Help',
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       key: const Key('askodoxHelpHowTo'),
@@ -265,7 +267,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                       style: OutlinedButton.styleFrom(
                           foregroundColor: AskodoxLook.text,
                           minimumSize: const Size.fromHeight(56),
-                          side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                          side: BorderSide(color: AskodoxLook.line, width: 1.5),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                       onPressed: () => Navigator.pop(sheet, askodoxCareMenuValue),
                       icon: const Icon(Icons.support_agent_rounded),
@@ -484,12 +486,15 @@ class AskodoxMenuBox extends ConsumerWidget {
               // Owner 2026-12-16 ("I could not find the help modes anywhere"): right here on both sides, with the one switch.
               _HelpRow(te: te, color: color, pick: pick),
               const SizedBox(height: 12),
+              // Owner 2026-12-19: light / dark / same as phone, one tap, right here on both sides.
+              AskodoxThemeRow(te: te, color: color),
+              const SizedBox(height: 12),
               // 2. What you need now: pins first, then ASKODOX's picks (2 x 2 tiles), no instructions to learn.
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(te ? 'మీకు ఇప్పుడు కావాల్సినవి' : 'What you need now',
                     key: pins.isEmpty ? const Key('askodoxMenuPinsEmpty') : null,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
               ),
               GridView.count(
                 key: const Key('askodoxMenuPins'),
@@ -529,7 +534,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                           te
                               ? '"${offer.label(te)}" ఎక్కువ వాడుతున్నారు. పైన పెట్టనా?'
                               : 'You use "${offer.label(te)}" a lot. Keep it at the top?',
-                          style: const TextStyle(fontSize: 13, color: AskodoxLook.text)),
+                          style: TextStyle(fontSize: 13, color: AskodoxLook.text)),
                     ),
                     TextButton(
                         key: const Key('askodoxMenuUseOfferNo'),
@@ -567,14 +572,14 @@ class AskodoxMenuBox extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                     child: Row(children: [
-                      const Icon(Icons.support_agent_rounded, color: AskodoxLook.sheet),
+                      Icon(Icons.support_agent_rounded, color: AskodoxLook.sheet),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(te ? 'ఏదైనా సమస్యా? చాట్‌లో చెప్పండి' : 'Any problem? Tell the chat',
-                              style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700, fontSize: 15)),
+                              style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700, fontSize: 15)),
                           Text(te ? 'కస్టమర్ కేర్, ఫిర్యాదులు — అన్నీ ఇక్కడే' : 'Customer care and complaints, all here',
-                              style: const TextStyle(color: AskodoxLook.sheet, fontSize: 12)),
+                              style: TextStyle(color: AskodoxLook.sheet, fontSize: 12)),
                         ]),
                       ),
                     ]),
@@ -596,7 +601,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                       OutlinedButton.icon(
                         key: const ValueKey('askodoxMenu-signout'),
                         style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFFCF3117), minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                            foregroundColor: AskodoxLook.adapt(const Color(0xFFCF3117)), minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
                         onPressed: () => pick(askodoxSignOutMenuValue),
                         icon: const Icon(Icons.logout_rounded),
                         label: Text(te ? 'లాగ్ అవుట్' : 'Logout'),
@@ -646,7 +651,7 @@ class AskodoxMenuBox extends ConsumerWidget {
       Material(
         color: AskodoxLook.bg,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+            borderRadius: BorderRadius.circular(18), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey(key),
@@ -662,12 +667,12 @@ class AskodoxMenuBox extends ConsumerWidget {
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AskodoxLook.text)),
+                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AskodoxLook.text)),
                   if (why.isNotEmpty)
                     Text(why,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                        style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
                 ]),
               ),
             ]),
@@ -679,7 +684,7 @@ class AskodoxMenuBox extends ConsumerWidget {
   Widget _quickTile((String, IconData, String, String) item, Color color, VoidCallback onTap) => Material(
         color: AskodoxLook.bg,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+            borderRadius: BorderRadius.circular(16), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey(item.$1),
@@ -692,7 +697,7 @@ class AskodoxMenuBox extends ConsumerWidget {
               Text(item.$3,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: AskodoxLook.text)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: AskodoxLook.text)),
             ]),
           ),
         ),
@@ -708,7 +713,7 @@ class AskodoxMenuBox extends ConsumerWidget {
               child: Material(
                 color: AskodoxLook.bg,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+                    borderRadius: BorderRadius.circular(16), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   key: ValueKey(key),
@@ -733,7 +738,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                           maxLines: 2,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AskodoxLook.text)),
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AskodoxLook.text)),
                     ]),
                   ),
                 ),
@@ -791,13 +796,13 @@ class _ShopHeader extends ConsumerWidget {
     final owner = shop != null && '${shop['role']}' == 'owner';
     // Today's three numbers on the card itself (owner 2026-12-04), from the same hub the shop page reads.
     final hub = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$2;
-    Widget figure(String label, String value, {Color tint = AskodoxLook.text}) => Expanded(
+    Widget figure(String label, String value, {Color? tint}) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: tint)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: tint ?? AskodoxLook.text)),
             ]),
           ),
         );
@@ -853,7 +858,7 @@ class _HelpRow extends ConsumerWidget {
     return Material(
       color: AskodoxLook.sheet,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+          borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: const ValueKey('askodoxMenu-helpModes'),
@@ -866,14 +871,14 @@ class _HelpRow extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(te ? 'సహాయ మోడ్స్' : 'Help modes',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 Text(
                     on
                         ? (te ? 'ఆన్ · మోడ్స్, టూర్ కోసం నొక్కండి' : 'On · tap for the modes and the tour')
                         : (te ? 'ఆఫ్ · మోడ్స్, టూర్ కోసం నొక్కండి' : 'Off · tap for the modes and the tour'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
               ]),
             ),
             Switch(
@@ -890,6 +895,59 @@ class _HelpRow extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Light / dark / same as phone (owner 2026-12-19). One tap changes the whole app at once and is kept on the phone.
+/// Also on the Profile page.
+class AskodoxThemeRow extends StatelessWidget {
+  const AskodoxThemeRow({super.key, required this.te, required this.color});
+  final bool te;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<AskodoxThemeChoice>(
+        valueListenable: askodoxThemeChoice,
+        builder: (context, now, _) => Material(
+          key: const ValueKey('askodoxMenu-theme'),
+          color: AskodoxLook.sheet,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.brightness_6_rounded, color: color, size: 24),
+                const SizedBox(width: 12),
+                Text(te ? 'థీమ్' : 'Theme',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+              ]),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final c in AskodoxThemeChoice.values)
+                  ChoiceChip(
+                    key: ValueKey('askodoxMenuTheme-${c.name}'),
+                    selected: c == now,
+                    showCheckmark: false,
+                    avatar: Icon(
+                        switch (c) {
+                          AskodoxThemeChoice.light => Icons.light_mode_outlined,
+                          AskodoxThemeChoice.dark => Icons.nightlight_round,
+                          AskodoxThemeChoice.phone => Icons.smartphone_rounded,
+                        },
+                        size: 18,
+                        color: c == now ? AskodoxLook.onAccent : AskodoxLook.accentText),
+                    label: Text(askodoxThemeChoiceName(c, te: te)),
+                    labelStyle: TextStyle(
+                        fontWeight: FontWeight.w800, color: c == now ? AskodoxLook.onAccent : AskodoxLook.accentText),
+                    selectedColor: AskodoxLook.accent,
+                    backgroundColor: AskodoxLook.bg,
+                    onSelected: (_) => unawaited(askodoxSetThemeChoice(c)),
+                  ),
+              ]),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _HeaderCard extends StatelessWidget {
@@ -913,7 +971,7 @@ class _HeaderCard extends StatelessWidget {
   Widget build(BuildContext context) => Material(
         color: AskodoxLook.bg,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+            borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -927,12 +985,12 @@ class _HeaderCard extends StatelessWidget {
                   Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AskodoxLook.text)),
+                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AskodoxLook.text)),
                   for (final l in lines)
                     Text(l,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF4F3D2B))),
+                        style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 ]),
               ),
               Container(
@@ -961,7 +1019,7 @@ class AskodoxHeaderGuideButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         key: const Key('askodoxHeaderScreenGuide'),
         tooltip: te ? 'స్క్రీన్ గైడ్' : 'Screen Guide',
-        icon: const Icon(Icons.assistant_navigation, color: AskodoxLook.text),
+        icon: Icon(Icons.assistant_navigation, color: AskodoxLook.text),
         onPressed: () => askodoxShowScreenGuide(context, te: te),
       );
 }
@@ -989,7 +1047,7 @@ void askodoxShowScreenGuide(BuildContext context, {required bool te}) {
                   te
                       ? 'ప్రచురించడం, తొలగించడం, చెల్లించడం లేదా సున్నితమైన వివరాలు పంపే ముందు మీ నిర్ధారణ అడుగుతాను. OTP / కార్డ్ / ఆధార్ / PAN స్క్రీన్లలో గైడ్ ఆగుతుంది.'
                       : 'I ask before publishing, deleting, paying or sending sensitive details. The guide pauses on OTP, card, Aadhaar and PAN screens.',
-                  style: const TextStyle(color: Color(0xFF54402D), fontSize: 12.5)),
+                  style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF54402D)), fontSize: 12.5)),
             ),
             AskodoxGuideList(te: te, onStarted: () => Navigator.of(sheet).pop()),
           ]),
@@ -1109,11 +1167,11 @@ class _MenuGroupState extends State<_MenuGroup> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(widget.title,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                         Text(widget.subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                            style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                       ]),
                     ),
                     Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: widget.color),
@@ -1220,7 +1278,7 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Text(te ? 'ఇంకా చాట్స్ లేవు.' : 'No chats yet.',
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           ),
         for (var i = 0; i < shown.length; i++)
           Row(children: [
@@ -1233,7 +1291,7 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
                   padding: EdgeInsets.symmetric(vertical: _open ? 10 : 8),
                   child: Row(children: [
                     if (!_open && stars.contains(shown[i].id))
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(right: 4),
                         child: Icon(Icons.star_rounded, size: 14, color: AskodoxLook.accentText),
                       ),
@@ -1348,7 +1406,7 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
                   style: OutlinedButton.styleFrom(
                       foregroundColor: AskodoxLook.text,
                       minimumSize: const Size.fromHeight(48),
-                      side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                      side: BorderSide(color: AskodoxLook.line, width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                   onPressed: onTap,
                   child: Text(label)),
@@ -1365,7 +1423,7 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
         Text(te ? 'ASKODOX సిద్ధం చేసింది · ${a.name}' : 'ASKODOX has this ready · ${a.name}',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: widget.color)),
         const SizedBox(height: 4),
-        Text(a.ask, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
+        Text(a.ask, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
         const SizedBox(height: 10),
         Row(children: [
           button('askodoxMenuMeetingYes', te ? 'అవును' : 'Yes', () => widget.pick(a.yesRoute), main: true),

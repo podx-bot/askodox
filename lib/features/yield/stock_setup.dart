@@ -167,7 +167,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
       appBar: AskodoxAppBar(title: Text(te ? 'స్టాక్ సెటప్' : 'Stock setup')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: const TextStyle(color: AskodoxLook.muted)),
+          Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 4),
           Text(titles[_step], key: const Key('askodoxStockSetupTitle'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
@@ -210,7 +210,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             if (_billNote.isNotEmpty)
               Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(_billNote, key: const Key('askodoxSetupBillNote'), style: const TextStyle(color: AskodoxLook.muted))),
+                  child: Text(_billNote, key: const Key('askodoxSetupBillNote'), style: TextStyle(color: AskodoxLook.muted))),
             if (_billLines.isNotEmpty)
               Wrap(spacing: 8, children: [
                 for (var i = 0; i < _billLines.length; i++)
@@ -263,7 +263,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(te ? 'ప్లేట్ గ్రాములు యీల్డ్ పేజీలోని కొలత కార్డ్‌లో పెట్టండి.' : 'Put the plate grams on the measure card of the Yield page.',
-                    key: const Key('askodoxSetupRecipeNote'), style: const TextStyle(color: AskodoxLook.muted)),
+                    key: const Key('askodoxSetupRecipeNote'), style: TextStyle(color: AskodoxLook.muted)),
               ),
           ] else ...[
             ListTile(
@@ -278,7 +278,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                 if (p != null) setState(() => _time = askodoxClosingText(p.hour, p.minute));
               },
             ),
-            Text(te ? 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.' : 'At that time we ask for a stock photo.', style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.' : 'At that time we ask for a stock photo.', style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(te ? 'అలర్ట్ ఎవరికి:' : 'Alert to:'),
@@ -290,7 +290,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     ? 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.'
                     : 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.',
                 key: const Key('askodoxSetupAlertNote'),
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
           ],
           const SizedBox(height: 20),
           Row(children: [
@@ -304,7 +304,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             ),
           ]),
           const SizedBox(height: 6),
-          Text(te ? 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు' : 'You can change this any time', style: const TextStyle(color: AskodoxLook.muted)),
+          Text(te ? 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు' : 'You can change this any time', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
         ]),

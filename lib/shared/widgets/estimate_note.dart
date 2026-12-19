@@ -18,6 +18,6 @@ class AskodoxEstimateNote extends StatelessWidget {
     return Text(te ? askodoxEstimateNoteTe : askodoxEstimateNoteEn,
         key: const Key('askodoxEstimateNote'),
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 11.5, height: 1.4, color: AskodoxLook.muted));
+        style: TextStyle(fontSize: 11.5, height: 1.4, color: AskodoxLook.muted));
   }
 }

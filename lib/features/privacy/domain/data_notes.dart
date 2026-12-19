@@ -63,10 +63,10 @@ class AskodoxDataNote extends StatelessWidget {
       key: Key('askodoxDataNote-$id'),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
+        Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
         ),
         TextButton(
           key: Key('askodoxDataNoteMore-$id'),
@@ -75,7 +75,7 @@ class AskodoxDataNote extends StatelessWidget {
           style: TextButton.styleFrom(
               minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
           child: Text(te ? 'వివరాలు' : 'Details',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
         ),
       ]),
     );

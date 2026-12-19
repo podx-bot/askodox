@@ -105,9 +105,9 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
+          Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
           Text('తేదీ (Due) ${r['due_on'] ?? ''}${amount > 0 ? ' · ${askodoxPaise(amount)}' : ''}${stopped ? ' · ఆపారు (stopped)' : ''}',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
           if (!stopped)
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
               TextButton(

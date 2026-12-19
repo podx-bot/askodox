@@ -131,7 +131,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
     final line = Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
-          key: const Key('askodoxRxPharmacistLine'), style: const TextStyle(color: askodoxStepMuted)),
+          key: const Key('askodoxRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
     );
     if (_step == 1) {
       return AskodoxStepScaffold(
@@ -173,7 +173,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
               te
                   ? 'ఫోటో మీకు, మీరు పంపిన షాపులకు మాత్రమే కనిపిస్తుంది. 30 రోజుల్లో తీసేస్తాము.'
                   : 'Only you and the shops you send it to see the photo. It is deleted after 30 days.',
-              style: const TextStyle(color: askodoxStepMuted)),
+              style: TextStyle(color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxRxNext'),
@@ -197,7 +197,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                 if (_at == null) ...[
                   Text(te ? 'లొకేషన్ దొరకలేదు. ఫోన్ లొకేషన్ ఆన్ చేయండి.' : 'No location. Turn on the phone\'s location.',
-                      style: const TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const Key('askodoxRxLocate'),
@@ -348,22 +348,22 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
       decoration: BoxDecoration(border: Border.all(color: askodoxStepLine), borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.local_pharmacy_rounded, color: askodoxStepInfo, size: 20),
+          Icon(Icons.local_pharmacy_rounded, color: askodoxStepInfo, size: 20),
           const SizedBox(width: 6),
           Expanded(child: Text('${r['shop']}', style: const TextStyle(fontWeight: FontWeight.w800))),
           AskodoxStepPill(_status(status, te),
               kind: switch (status) { 'replied' || 'picked' => 'good', 'asked' => 'info', 'not_available' => 'warn', _ => 'grey' }),
         ]),
-        if (r['distance_km'] != null) Text(askodoxKm(r['distance_km']), style: const TextStyle(color: askodoxStepMuted)),
+        if (r['distance_km'] != null) Text(askodoxKm(r['distance_km']), style: TextStyle(color: askodoxStepMuted)),
         for (final li in askodoxPosList(r['items']))
           Text('${li['name']} × ${li['qty']} · ${askodoxPaise(askodoxPosInt(li['line_paise']))}'),
         if (askodoxPosList(r['items']).isNotEmpty)
           Text('${te ? 'మొత్తం' : 'Total'} ${r['total'] ?? askodoxPaise(askodoxPosInt(r['total_paise']))}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        if ('${r['note'] ?? ''}'.isNotEmpty) Text('${r['note']}', style: const TextStyle(color: askodoxStepMuted)),
+        if ('${r['note'] ?? ''}'.isNotEmpty) Text('${r['note']}', style: TextStyle(color: askodoxStepMuted)),
         if (r['checked_by_pharmacist'] == true)
           Text(te ? 'ఫార్మసిస్ట్ చెక్ చేశారు' : 'Checked by the pharmacist',
-              style: const TextStyle(color: askodoxStepGreen, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: askodoxStepGreen, fontWeight: FontWeight.w700)),
         if (hx)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -372,7 +372,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                     ? 'షెడ్యూల్ H/X: అసలు ప్రిస్క్రిప్షన్‌తో మీరే షాపుకి వెళ్ళి తీసుకోవాలి.'
                     : 'Schedule H/X: pick up in person with the original prescription.',
                 key: Key('askodoxMyRxHx-$biz'),
-                style: const TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
           ),
         if ('${r['question'] ?? ''}'.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -424,7 +424,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
-                        key: const Key('askodoxMyRxPharmacistLine'), style: const TextStyle(color: askodoxStepMuted)),
+                        key: const Key('askodoxMyRxPharmacistLine'), style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)
                       Padding(
@@ -600,7 +600,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
       if (r['ai_names'] is List && (r['ai_names'] as List).isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text('${r['ai_note'] ?? ''}', style: const TextStyle(color: askodoxStepWarn)),
+          child: Text('${r['ai_note'] ?? ''}', style: TextStyle(color: askodoxStepWarn)),
         ),
       for (var i = 0; i < lines.length; i++)
         Padding(
@@ -693,7 +693,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
-                        style: const TextStyle(color: askodoxStepMuted)),
+                        style: TextStyle(color: askodoxStepMuted)),
                     const SizedBox(height: 8),
                     if (list.isEmpty)
                       Padding(

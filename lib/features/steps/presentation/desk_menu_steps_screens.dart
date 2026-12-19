@@ -195,7 +195,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 4),
             Text(te ? 'పేర్లు, రేట్లు అన్నీ చదివి చూపిస్తాను. మీరు చూసి సేవ్ చేసే వరకు ఏదీ సేవ్ కాదు.' : 'I read every name and price. Nothing is saved before you check.',
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             FilledButton.icon(
                 key: const Key('askodoxDeskMenuPhotoCamera'),
@@ -529,7 +529,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   /// Hold to talk, beside the page's own button.
   Widget _voiceRow(bool te, Widget button) => Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-        decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
         child: Row(children: [
           SizedBox(
             width: 84,
@@ -548,7 +548,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                       ? (te ? 'వేలు తీస్తే చేర్చేస్తాను' : 'Let go and it is done')
                       : (te ? 'పట్టుకుని చెప్పండి: "టీ 10, కాఫీ 15" లేదా "సమోసా ఈరోజు లేదు"' : 'Hold and say: "tea 10, coffee 15" or "samosa is over today"'),
                   key: const Key('askodoxDeskMenuVoiceHint'),
-                  style: const TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 14, height: 1.35, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 6),
               button,
             ]),
@@ -605,7 +605,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${m['name']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text(_rupees(askodoxPosInt(m['price_paise'])), style: const TextStyle(color: askodoxStepMuted)),
+            Text(_rupees(askodoxPosInt(m['price_paise'])), style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             FilledButton(
                 key: Key('askodoxDeskMenuStepsAvail-$id'),
@@ -876,7 +876,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                   _ => te ? 'వీడియో చూస్తున్నాను, మాటలు వింటున్నాను… 1-2 నిమిషాలు పడుతుంది.' : 'Watching the video and listening… this takes 1-2 minutes.',
                 },
                 key: const Key('askodoxDeskMenuReadingText'),
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
           ],
           const SizedBox(height: 12),
           TextField(
@@ -893,7 +893,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
                   ? 'ఎక్కువ ఐటమ్స్ ఉంటే: Excel / Google Sheets నుంచి వరుసలు (పేరు, ధర, యూనిట్, కేటగిరీ) కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి — ఒకేసారి 200 వరకు.'
                   : 'Many items? Copy rows (name, price, unit, category) from Excel / Google Sheets and paste here — up to 200 at once.',
               key: const Key('askodoxDeskMenuBulkHint'),
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ]),
         bottom: _voiceRow(
           te,

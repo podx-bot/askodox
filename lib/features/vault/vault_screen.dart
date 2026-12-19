@@ -37,7 +37,7 @@ class AskodoxVaultChipStrip extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: ActionChip(
           key: const Key('askodoxVaultChip'),
-          avatar: const Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.accentText),
+          avatar: Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.accentText),
           label: Text('${first.item} · ${askodoxVaultStateText(first, today, te)}',
               overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () => context.push('/me/vault'),
@@ -312,7 +312,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
               ? 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటాయి. ఫోటో చదవడానికి మాత్రమే AI కి వెళ్తుంది; అక్కడ సేవ్ అవ్వదు.'
               : 'Your bills and photos stay on this phone, in your account only. A photo goes to AI only to be read; it is not kept there.',
           key: const Key('askodoxVaultPrivacy'),
-          style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ];
   }
 
@@ -344,7 +344,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         // A fixed place for the note (an empty line until there is one): the boxes under it never move.
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_note, key: const Key('askodoxVaultNote'), style: const TextStyle(color: AskodoxLook.accentText)),
+          child: Text(_note, key: const Key('askodoxVaultNote'), style: TextStyle(color: AskodoxLook.accentText)),
         ),
         _box('askodoxVaultItem', _item, te ? 'వస్తువు' : 'Item'),
         _box('askodoxVaultShop', _shop, te ? 'షాప్' : 'Shop'),
@@ -375,7 +375,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
             te
                 ? 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీ నిబంధనలు తయారీదారు కార్డ్‌లో ఉన్నవే సరైనవి.'
                 : 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.',
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ];
 
   // ------------------------------------------------------------------------------------------------ one paper
@@ -386,7 +386,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         : Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              Expanded(child: Text(label, style: const TextStyle(color: AskodoxLook.muted))),
+              Expanded(child: Text(label, style: TextStyle(color: AskodoxLook.muted))),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
           );
@@ -398,7 +398,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(p.item, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            Text(askodoxVaultStateText(p, _today, te), style: const TextStyle(color: AskodoxLook.accentText)),
+            Text(askodoxVaultStateText(p, _today, te), style: TextStyle(color: AskodoxLook.accentText)),
             if (p.photo.isNotEmpty)
               FutureBuilder<Uint8List?>(
                 future: files.read(p.photo),

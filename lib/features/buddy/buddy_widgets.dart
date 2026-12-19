@@ -87,7 +87,7 @@ class AskodoxBuddyBubble extends StatelessWidget {
         child: SingleChildScrollView(
           child: Text(text,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AskodoxLook.text, height: 1.3)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AskodoxLook.text, height: 1.3)),
         ),
       );
 }

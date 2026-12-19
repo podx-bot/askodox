@@ -200,7 +200,7 @@ class _SelfShopOwnerStepsState extends ConsumerState<AskodoxSelfShopOwnerStepsSc
                       Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(te ? 'ఇప్పుడు ఎవరూ స్కాన్ చేయడం లేదు.' : 'Nobody is scanning right now.',
-                            style: const TextStyle(fontSize: 15, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 15, color: askodoxStepMuted)),
                       ),
                     for (final s in sessions)
                       AskodoxStepPersonRow(
@@ -465,7 +465,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
                           te
                               ? 'ఒక ఫోటోలో ఒకే బార్‌కోడ్ ఉన్న ప్యాకెట్లు ఒకటిగానే కనబడతాయి. లేని వాటిని కౌంటర్‌లో కొత్త బిల్లులో వేయండి.'
                               : 'Packets with the same barcode show once in a photo. Bill anything extra on a new counter bill.',
-                          style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                          style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
                     ),
                   ],
                   for (final item in items)
@@ -653,7 +653,7 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
             Text(name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (item['price_paise'] != null)
               Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''}', style: const TextStyle(fontSize: 15)),
-            if (reason != null) ...[const SizedBox(height: 8), Text(reason, style: const TextStyle(color: askodoxStepWarn, fontSize: 15))],
+            if (reason != null) ...[const SizedBox(height: 8), Text(reason, style: TextStyle(color: askodoxStepWarn, fontSize: 15))],
             const SizedBox(height: 8),
             if (facts.isEmpty)
               Text(te ? 'షాప్ ఈ సరుకుకి ఇంకా వివరాలు పెట్టలేదు.' : 'The shop has not added details for this item yet.')
@@ -818,14 +818,14 @@ class _ShopScanStepsState extends ConsumerState<AskodoxShopScanStepsScreen> {
                 te
                     ? 'సిబ్బంది మీ సరుకుల ఒక ఫోటో తీసి సరిచూస్తారు. మొత్తం (అంచనా) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.'
                     : 'Staff take one photo of your items to check them. Total (preview) ${askodoxPaise(askodoxPosInt(s['total_paise']))}.',
-                style: const TextStyle(fontSize: 14, color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
           ),
         if (items.isEmpty && status == 'OPEN')
           Padding(
             padding: const EdgeInsets.all(12),
             child: Text(
                 te ? 'సరుకు తీసుకుని దాని బార్‌కోడ్ ఫోటో తీయండి.' : 'Pick an item and photograph its barcode.',
-                style: const TextStyle(fontSize: 16, color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 16, color: askodoxStepMuted)),
           ),
         if (live)
           for (final item in items)

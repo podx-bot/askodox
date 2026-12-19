@@ -149,7 +149,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: _sending ? null : _send,
             icon: _sending
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: AskodoxLook.sheet))
+                ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: AskodoxLook.sheet))
                 : const Icon(Icons.send_rounded),
             label: Text(te ? 'పంపు' : 'Send', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           ),

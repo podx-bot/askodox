@@ -146,7 +146,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
       showDragHandle: true,
       builder: (sheet) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          Text(_lines[i], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+          Text(_lines[i], style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
           const SizedBox(height: 8),
           ListTile(
             key: const Key('askodoxOrderSplitWho-counter'),
@@ -204,11 +204,11 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
       onTap: _busy || sent ? null : () => unawaited(_pick(i)),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_lines[i], style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+              Text(_lines[i], style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
               const SizedBox(height: 2),
               Text(
                   sent
@@ -216,13 +216,13 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                       : ref0 == null
                           ? (te ? 'కౌంటర్ లోనే (నొక్కి మార్చండి)' : 'Stays at the counter (tap to change)')
                           : (te ? '$to కి (నొక్కి మార్చండి)' : 'To $to (tap to change)'),
-                  style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
           ),
           if (sent)
-            const Icon(Icons.check_circle_rounded, color: AskodoxLook.good)
+            Icon(Icons.check_circle_rounded, color: AskodoxLook.good)
           else
-            const Icon(Icons.swap_horiz_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.swap_horiz_rounded, color: AskodoxLook.accentText),
         ]),
       ),
     );
@@ -271,7 +271,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                           border: Border.all(color: AskodoxLook.line, width: 1.5)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Text(te ? 'ఆర్డర్' : 'Order',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                         const SizedBox(height: 6),
                         for (var i = 0; i < _lines.length; i++) _row(i, te),
                       ]),
@@ -283,14 +283,14 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                             ? (te ? 'ఎవరికీ పంపలేదు — అంతా కౌంటర్ లోనే.' : 'Nothing sent — all stays at the counter.')
                             : (te ? 'పని పంపాను. వాళ్ళ ఫోన్ మోగుతుంది.' : 'Sent. Their phones ring.'),
                         key: const Key('askodoxOrderSplitDone'),
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                   ],
                   const SizedBox(height: 8),
                   Text(
                       te
                           ? 'ఎవరికి ఏ పని ఇస్తారో ASKODOX గుర్తుంచుకుని, తర్వాత అదే వ్యక్తిని ముందే చూపిస్తుంది.'
                           : 'ASKODOX remembers who gets which job and suggests the same person next time.',
-                      style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                      style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderSplitSend'),

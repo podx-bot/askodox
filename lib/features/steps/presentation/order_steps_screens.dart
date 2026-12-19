@@ -144,8 +144,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                       Text(
                           '${'${r['table_name'] ?? ''}'.isEmpty ? (te ? 'టేబుల్' : 'Table') : r['table_name']} · '
                           '${'${r['text'] ?? ''}'.isNotEmpty ? r['text'] : r['label']}${askodoxPosInt(r['qty']) > 1 ? ' × ${r['qty']}' : ''}',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
-                      Text(askodoxClockWords(r['created_at'], te), style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                      Text(askodoxClockWords(r['created_at'], te), style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
                       const SizedBox(height: 8),
                       FilledButton.icon(
                         key: Key('askodoxDeskRequestDone-${r['id']}'),
@@ -274,7 +274,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                 due > 0
                     ? (te ? 'బాకీ ${askodoxPaise(due)}' : 'Balance ${askodoxPaise(due)}')
                     : (o['gst'] == true ? (te ? 'GST బిల్లులో కలుస్తుంది.' : 'GST is added on the bill.') : (te ? 'GST లేని బిల్లు.' : 'Bill without GST.')),
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
             TextFormField(
               key: const Key('askodoxDeskBillPaid'),
@@ -427,10 +427,10 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                 '${_stage(stage, te)}'
                 '${o['source'] == 'shop_link' ? (te ? ' · 🔗 లింక్ నుంచి' : ' · 🔗 from the shop link') : ''}'
                 '${'${o['assignee'] ?? ''}'.isEmpty ? '' : ' · ${o['assignee']}'}',
-                style: const TextStyle(fontSize: 14, color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                style: TextStyle(fontSize: 14, color: askodoxStepMuted, fontWeight: FontWeight.w700)),
             if (o['escalated'] == true)
               Text(te ? '⚠ 1 నిమిషం దాటింది — ఓనర్‌కి చెప్పాం' : '⚠ Waiting over a minute — the owner was told',
-                  key: Key('askodoxOrdersStepsLate-${o['id']}'), style: const TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w800)),
+                  key: Key('askodoxOrdersStepsLate-${o['id']}'), style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             for (final i in askodoxPosList(o['items']))
               Text('${i['name']} × ${(i['qty'] as num?)?.round() ?? 1}'
@@ -442,7 +442,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             // Owner 2026-11-18: the customer's own choice -- cash at the counter / table, or online to the shop's UPI.
             if (o['pay_choice'] == 'cash' || o['pay_choice'] == 'online')
               Text(o['pay_choice'] == 'cash' ? (te ? '💵 క్యాష్ కడతారు' : '💵 Will pay cash') : (te ? '📱 ఆన్‌లైన్ (UPI) కడతారు' : '📱 Will pay online (UPI)'),
-                  key: ValueKey('askodoxDeskPayChoice-${o['id']}'), style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepDone)),
+                  key: ValueKey('askodoxDeskPayChoice-${o['id']}'), style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepDone)),
             if (billed)
               Text(
                   '${te ? 'బిల్లు' : 'Bill'} ${(o['invoice'] as Map)['number']} · ${te ? 'బాకీ' : 'Balance'} '
@@ -768,7 +768,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       child: stage == 'placed'
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(te ? 'ఎన్ని నిమిషాల్లో ఇస్తారు? (నొక్కితే ఒప్పుకున్నట్టే)' : 'Ready in how many minutes? (a tap accepts it)',
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
               const SizedBox(height: 4),
               AskodoxReadyChips(prefix: 'askodoxOrdersQuickIn-$id', onTap: _busy ? null : (m) => unawaited(_takeIn(o, m))),
             ])
@@ -1215,7 +1215,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                Text('${t['name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                                Text('${t['name']}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                                 Text(
                                   t['order'] is Map
                                       ? askodoxPaise(askodoxPosInt(askodoxPosMap(t['order'])['estimate_paise']))
@@ -1225,7 +1225,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                                 if (t['order'] is Map && askodoxPosInt(askodoxPosMap(t['order'])['pending']) > 0)
                                   Text(te ? 'KOT పంపాలి' : 'KOT not sent',
                                       key: Key('askodoxTablesStepsKot-${t['name']}'),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepBad)),
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepBad)),
                               ]),
                             ),
                           ),
@@ -1234,7 +1234,7 @@ class _TablesStepsState extends ConsumerState<AskodoxTablesStepsScreen> {
                     if (_others.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       Text(te ? 'పార్సెల్ / డెలివరీ — ఇంకా తెరిచి ఉన్నవి' : 'Takeaway / delivery — still open',
-                          style: const TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
+                          style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepMuted)),
                       const SizedBox(height: 6),
                       for (final o in _others)
                         AskodoxStepPersonRow(

@@ -225,7 +225,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
   Widget _line(String label, String value, {String? keyName, bool strong = false, Color? color}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AskodoxLook.muted))),
+          Expanded(child: Text(label, style: TextStyle(color: AskodoxLook.muted))),
           Text(value,
               key: keyName == null ? null : Key(keyName),
               style: TextStyle(
@@ -319,7 +319,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       if (yields.isNotEmpty) ...[
         const SizedBox(height: 8),
         Text(te ? 'మీ గత యీల్డ్ % (మీ స్వంత రికార్డ్)' : 'Your last yields % (your own record)',
-            style: const TextStyle(color: AskodoxLook.muted)),
+            style: TextStyle(color: AskodoxLook.muted)),
         Wrap(spacing: 8, children: [
           for (final y in yields) Chip(label: Text(askodoxYieldPercent(y))),
         ]),
@@ -412,7 +412,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'తర్వాత పని' : 'Next', style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w800)),
+          Text(te ? 'తర్వాత పని' : 'Next', style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text(next.$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
@@ -459,7 +459,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
                       ? 'మీరు పెట్టుకున్న కనిష్ట లాభం ${askodoxYieldRupees(min)} కంటే తక్కువ వస్తోంది.'
                       : 'This is under the least profit you set (${askodoxYieldRupees(min)}).',
                   key: const Key('askodoxYieldBoardLow'),
-                  style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
             if (rise != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -468,7 +468,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
                         ? 'కొన్న రేటు ₹2 పెరిగితే: అమ్మే కిలో ఖర్చు సుమారు ${askodoxYieldRupees(rise)} పెరుగుతుంది.'
                         : 'If the buying rate goes up ₹2: a sellable kg costs about ${askodoxYieldRupees(rise)} more.',
                     key: const Key('askodoxYieldBoardRise'),
-                    style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
               ),
           ]),
         ),
@@ -482,7 +482,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final ready = d.liveGrams > 0 && d.ratePaise > 0;
     return [
       Text('${askodoxYieldItemName(_item, te)} · ${te ? 'మీ సంఖ్యలు మీరే రాయండి' : 'enter your own numbers'}',
-          style: const TextStyle(color: AskodoxLook.muted)),
+          style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 10),
       _field('askodoxYieldLive', _live, te ? 'కొన్న మొత్తం బరువు' : 'Weight bought', suffix: 'kg'),
       _field('askodoxYieldRate', _rate, te ? 'కొన్న రేటు (కిలోకి)' : 'Rate (a kg)', suffix: '₹'),
@@ -550,7 +550,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
             keyName: 'askodoxYieldProfit', strong: true, color: gain.profit >= 0 ? AskodoxLook.good : AskodoxLook.accentText),
       if (gain != null && min > 0 && gain.profit < min)
         Text(te ? 'మీరు పెట్టుకున్న కనిష్ట లాభం కంటే తక్కువ.' : 'Under the least profit you set.',
-            key: const Key('askodoxYieldLow'), style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+            key: const Key('askodoxYieldLow'), style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
       _next('askodoxYieldSave', te ? 'సేవ్ చేయి' : 'Save', d.sellPaise <= 0 ? null : () => _save(done: true)),
     ];
   }
@@ -564,7 +564,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     const reasons = [('weight', 'Weight went down', 'తూకం తగ్గింది'), ('free', 'Given free', 'ఉచితంగా ఇచ్చాం'), ('unknown', 'To be found', 'తెలుసుకోవాలి')];
     return [
       Text('${askodoxYieldItemName(_item, te)} · ${te ? 'స్టాక్ లెక్క (kg)' : 'stock (kg)'}',
-          style: const TextStyle(color: AskodoxLook.muted)),
+          style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 10),
       _field('askodoxYieldOpening', _opening, te ? 'ఉదయం స్టాక్' : 'Morning stock', suffix: 'kg'),
       _line(te ? '+ ఈ రోజు వచ్చింది' : '+ came today', askodoxYieldKg(d.madeGrams), keyName: 'askodoxYieldMade'),

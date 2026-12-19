@@ -267,7 +267,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
         ListView(padding: const EdgeInsets.fromLTRB(20, 30, 20, 20), children: [
           Icon(icon, size: 84, color: color),
           const SizedBox(height: 18),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
           const SizedBox(height: 22),
           ...buttons,
         ]);
@@ -336,7 +336,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                     ? (te ? 'షాప్ నుంచి ${askodoxDistanceText(_distance!)} ✓' : '${askodoxDistanceText(_distance!)} from the shop ✓')
                     : (te ? 'GPS తో చూస్తున్నా…' : 'Reading GPS…'),
                 key: const Key('askodoxCheckInPlace'),
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
           ]),
         ),
     };
@@ -373,7 +373,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                       : 'In ${_clockOf(inAt, te)} · out ${_clockOf(outAt, te)}'),
               key: const Key('askodoxCheckInStepsFinished'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         ])
       else
         Center(
@@ -397,7 +397,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
                     Icon(action == 'out' ? Icons.logout_rounded : Icons.face_retouching_natural_rounded, size: 76, color: AskodoxLook.sheet),
                     const SizedBox(height: 6),
                     Text(action == 'out' ? (te ? 'వెళ్తున్నా' : "I'm leaving") : (te ? 'వచ్చాను' : "I'm in"),
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.sheet)),
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.sheet)),
                     if (inAt != null)
                       Text(te ? '${_clockOf(inAt, te)} కి వచ్చారు' : 'In at ${_clockOf(inAt, te)}',
                           style: const TextStyle(fontSize: 13, color: AskodoxLook.sheet70)),
@@ -465,7 +465,7 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
               ? 'ఓనర్‌కి: టైం, పద్ధతి, షాప్ నుంచి దూరం, చివరి ఒక్క చిత్రం. ఫోటోలు ఓనర్‌కి మాత్రమే, 90 రోజుల తర్వాత తీసేస్తాం.'
               : 'The owner sees the time, the method and the distance. Photos are for the owner only, deleted after 90 days.',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
     ]);
   }
 }

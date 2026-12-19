@@ -286,7 +286,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
               'reading' => _te ? 'మీ మాటలు రాస్తున్నాం…' : 'Writing down your words…',
               _ => _te ? '🎤 మైక్ నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి' : '🎤 Tap the mic and speak, or type',
             },
-            style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 12),
@@ -299,7 +299,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           else
             Expanded(
               child: Text(_te ? 'స్క్రీన్ ఫోటో రాలేదు — గ్యాలరీ నుంచి జోడించండి.' : 'No screen picture -- add one from the gallery.',
-                  style: const TextStyle(color: AskodoxLook.warnText)),
+                  style: TextStyle(color: AskodoxLook.warnText)),
             ),
           for (final (_, bytes) in _photos) ...[
             const SizedBox(width: 6),

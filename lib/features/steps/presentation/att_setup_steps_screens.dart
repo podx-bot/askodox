@@ -213,7 +213,7 @@ class _AttSetupState extends ConsumerState<AskodoxAttSetupStepsScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(te ? 'షాప్ సెలవు రోజులు' : 'Shop holidays', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               Text(te ? 'ఈ రోజుల్లో నెల జీతం ఉన్నవారికి జీతం కట్ అవ్వదు.' : 'People on a monthly salary are paid for these days.',
-                  style: const TextStyle(color: askodoxStepMuted)),
+                  style: TextStyle(color: askodoxStepMuted)),
               for (final h in rows)
                 ListTile(
                   key: ValueKey('askodoxAttSetupStepsHoliday-${h['date']}'),

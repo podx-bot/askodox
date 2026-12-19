@@ -137,7 +137,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${b['shop']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${b['number']} · ${_day(b['issued_at'])}', style: const TextStyle(color: askodoxStepMuted)),
+            Text('${b['number']} · ${_day(b['issued_at'])}', style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             for (final l in askodoxPosList(b['lines']))
               Row(children: [
@@ -154,7 +154,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
               Text(te ? 'ఈ బిల్లు రద్దు అయింది.' : 'This bill was cancelled.')
             else if (due <= 0)
               Text('${te ? 'కట్టారు' : 'Paid'} ✓ ${(b['paid_with'] as List? ?? const []).join(', ')}',
-                  style: const TextStyle(color: askodoxStepDone, fontWeight: FontWeight.w800))
+                  style: TextStyle(color: askodoxStepDone, fontWeight: FontWeight.w800))
             else ...[
               if (upi.isNotEmpty) ...[
                 FilledButton.icon(
@@ -177,7 +177,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
                     child: Text(b['customer_says_paid'] == true ? (te ? 'షాప్‌కి చెప్పాం' : 'Shop told') : (te ? 'కట్టేశాను' : 'I have paid'))),
                 const SizedBox(height: 8),
                 Text(te ? 'డబ్బు నేరుగా షాప్ UPI కి వెళ్తుంది. ASKODOX డబ్బు పట్టుకోదు.' : "Money goes straight to the shop's UPI. ASKODOX never holds it.",
-                    style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
               ] else
                 Text(te ? 'షాప్‌లో కట్టండి (షాప్ UPI ఇంకా జోడించలేదు).' : 'Pay at the shop (the shop has not added its UPI yet).'),
               TextButton.icon(

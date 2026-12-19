@@ -93,7 +93,7 @@ class _NoPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const ColoredBox(color: askodoxStepLine, child: Center(child: Icon(Icons.image_rounded, color: askodoxStepMuted)));
+      ColoredBox(color: askodoxStepLine, child: Center(child: Icon(Icons.image_rounded, color: askodoxStepMuted)));
 }
 
 /// One row of round choices (kind, distance, ...): the picked one filled.

@@ -119,7 +119,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
                             'మీరు సరే అంటేనే ఏదైనా మారుతుంది. వీడియో చదివిన వెంటనే తొలగిస్తాం; ఎవరి ముఖమూ గుర్తించం.'
                         : 'ASKODOX watches how your shop works once and shows you a ready setup. Nothing changes until '
                             'you say OK. Videos are deleted right after reading; no faces are recognised.',
-                    style: const TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
+                    style: TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
                 const SizedBox(height: 14),
                 if (_error.isNotEmpty)
                   Padding(

@@ -106,7 +106,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
             Expanded(
               child: Text(
                 _te ? (_on ? 'రీల్ మెషీన్: ఆన్' : 'రీల్ మెషీన్: ఆఫ్') : (_on ? 'Reel Machine: ON' : 'Reel Machine: OFF'),
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text),
               ),
             ),
             Transform.scale(
@@ -120,7 +120,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           ]),
           const SizedBox(height: 4),
           Text(askodoxReelSwitchLine(on: _on, te: _te),
-              style: const TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)),
         ]),
       );
 
@@ -433,16 +433,16 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       // OFF: only the switch (plans are kept on the server and come back when it is switched ON).
       return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
         _switchCard(),
-        if (_note.isNotEmpty) Text(_note, style: const TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
+        if (_note.isNotEmpty) Text(_note, style: TextStyle(fontSize: 15, color: AskodoxLook.warnText)),
         if (_plans.isNotEmpty)
           Text(te ? 'ఆగిన plans: ${_plans.length}' : 'Plans kept: ${_plans.length}',
-              style: const TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
       ]);
     }
     return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
       _switchCard(),
       Text(askodoxReelIntro(te: te, hasShop: _shops.isNotEmpty),
-          style: const TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted)),
       const SizedBox(height: 10),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final s in _shops)
@@ -467,7 +467,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       if (_note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Text(_note, key: const Key('askodoxReelNote'), style: const TextStyle(fontSize: 15, color: AskodoxLook.text)),
+          child: Text(_note, key: const Key('askodoxReelNote'), style: TextStyle(fontSize: 15, color: AskodoxLook.text)),
         ),
       if (_card != null) _planCard(_card!, te),
       for (final d in ready) _readyCard(d, te),
@@ -514,10 +514,10 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           Text(c.what, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text('🕘 ${c.when}', style: const TextStyle(fontSize: 15)),
-          if (c.wish.isNotEmpty) Text('💬 ${c.wish}', style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          if (c.wish.isNotEmpty) Text('💬 ${c.wish}', style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
           const SizedBox(height: 6),
           ..._concept(c, te),
-          Text(c.how, style: const TextStyle(fontSize: 13, height: 1.4, color: AskodoxLook.muted)),
+          Text(c.how, style: TextStyle(fontSize: 13, height: 1.4, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesNoStop(prefix: 'askodoxReelCard', on: (choice) => unawaited(_answerCard(choice))),
         ]),
@@ -549,7 +549,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       if (c.flow.isNotEmpty) Text(c.flow, style: const TextStyle(fontSize: 14, height: 1.4)),
       const SizedBox(height: 8),
       Text(te ? 'మొదట వచ్చేవి:' : 'It starts with:',
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       for (final (i, item) in c.preview.indexed)
         Padding(
@@ -562,9 +562,9 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
                 width: 52,
                 height: 52,
                 child: item.photo.isEmpty
-                    ? const ColoredBox(color: AskodoxLook.line)
+                    ? ColoredBox(color: AskodoxLook.line)
                     : Image.network(_videoUri(item.photo).toString(),
-                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: AskodoxLook.line)),
+                        fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.line)),
               ),
             ),
             const SizedBox(width: 10),
@@ -592,7 +592,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           Text(d.caption, style: const TextStyle(fontSize: 14, height: 1.4)),
           const SizedBox(height: 6),
           Text(te ? 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.' : 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.',
-              style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesNoStop(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),
           const SizedBox(height: 8),
@@ -640,7 +640,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${card['what'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         Text('${card['when'] ?? ''}${on ? '' : (te ? ' · ఆపి ఉంది' : ' · paused')}',
-            style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : 'Photos: ${p['photos'] ?? 0}', style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 6, children: [

@@ -124,7 +124,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(te ? 'ఈ వారం లెక్కలో లేనిది' : 'Not accounted for this week',
-                            style: const TextStyle(color: AskodoxLook.muted)),
+                            style: TextStyle(color: AskodoxLook.muted)),
                         Text('${askodoxYieldKg(total)} kg ≈ ${askodoxYieldRupees(worth)}',
                             key: const Key('askodoxWeeklyTotal'),
                             style: TextStyle(
@@ -146,7 +146,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                               Expanded(
                                 child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                                   Text(missing[i] == 0 ? '' : askodoxYieldKg(missing[i]),
-                                      style: const TextStyle(fontSize: 10, color: AskodoxLook.muted)),
+                                      style: TextStyle(fontSize: 10, color: AskodoxLook.muted)),
                                   Container(
                                     key: ValueKey('askodoxWeeklyBar-${days[i]}'),
                                     width: 20,
@@ -156,7 +156,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(askodoxWeekdayName(days[i], te), style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                                  Text(askodoxWeekdayName(days[i], te), style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
                                 ]),
                               ),
                           ]),

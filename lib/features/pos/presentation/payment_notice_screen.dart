@@ -159,7 +159,7 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
                   ? 'కట్టాల్సిన తేదీ: ${d.day}-${d.month}-${d.year}'
                   : 'Pay by: ${d.day}-${d.month}-${d.year}',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 12),
         Card(
           child: Padding(
@@ -198,7 +198,7 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
               },
               key: const Key('askodoxPaymentNoticeAnswer'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
         if (widget.shop.isNotEmpty)
           button('askodoxPaymentNoticeShop', te ? 'షాప్ పేమెంట్లు చూడు' : 'See the shop payments',
               () => context.push('/pos/${Uri.encodeComponent(widget.shop)}/payment-alerts'))

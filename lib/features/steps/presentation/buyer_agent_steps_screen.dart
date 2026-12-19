@@ -97,7 +97,7 @@ class _BuyerAgentStepsState extends ConsumerState<AskodoxBuyerAgentStepsScreen> 
               Text('${answer['answer'] ?? ''}', style: const TextStyle(fontSize: 17, height: 1.4)),
               const SizedBox(height: 6),
               Text(te ? 'మీ సొంత షాప్ రికార్డుల నుండి. ఇది ఏదీ కట్టదు, ఎవరికీ పంపదు.' : 'From your own shop records. It never pays or sends anything.',
-                  style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
             ]),
           ),
       ]),

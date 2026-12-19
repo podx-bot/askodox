@@ -163,7 +163,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${o['label'] ?? ''} ${te ? o['work_te'] ?? '' : o['work_en'] ?? ''}'.trim(),
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${o['authority'] ?? ''} · ${o['status'] ?? ''}', style: const TextStyle(color: askodoxStepMuted)),
+            Text('${o['authority'] ?? ''} · ${o['status'] ?? ''}', style: TextStyle(color: askodoxStepMuted)),
             if ('${o['worker_name'] ?? ''}'.isNotEmpty)
               Text('${te ? 'వచ్చేది' : 'Coming'}: ${o['worker_name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             if ('${o['worker_phone'] ?? ''}'.isNotEmpty) SelectableText('${o['worker_phone']}', style: const TextStyle(fontSize: 17)),

@@ -110,7 +110,7 @@ AskodoxBoxMistake? askodoxBoxMistake(AskodoxCheckKind kind, String value) {
 }
 
 /// A 48 px icon button for a layer that has no Overlay above it (a tooltip would fail there); named for screen readers.
-Widget askodoxLayerIcon(String key, IconData icon, String label, VoidCallback onTap, {Color color = AskodoxLook.accentText}) =>
+Widget askodoxLayerIcon(String key, IconData icon, String label, VoidCallback onTap, {Color? color}) =>
     Semantics(
       button: true,
       label: label,
@@ -118,7 +118,7 @@ Widget askodoxLayerIcon(String key, IconData icon, String label, VoidCallback on
         key: Key(key),
         customBorder: const CircleBorder(),
         onTap: onTap,
-        child: SizedBox(width: 48, height: 48, child: Icon(icon, color: color)),
+        child: SizedBox(width: 48, height: 48, child: Icon(icon, color: color ?? AskodoxLook.accentText)),
       ),
     );
 
@@ -191,7 +191,7 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
           ]),
           Text(widget.text,
               key: const Key('askodoxMistakeText'),
-              style: const TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
+              style: TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
             FilledButton(

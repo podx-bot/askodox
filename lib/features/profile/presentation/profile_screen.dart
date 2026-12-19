@@ -1,3 +1,4 @@
+import '../../../shared/widgets/header_menu.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
@@ -348,12 +349,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 2),
                                       selected: roles.owned.contains(role),
                                       side: role == roles.active
-                                          ? const BorderSide(
-                                              color: Color(0xFF0F5E63), width: 2)
+                                          ? BorderSide(
+                                              color: AskodoxLook.adapt(const Color(0xFF0F5E63)), width: 2)
                                           : null,
                                       avatar: role == roles.active
-                                          ? const Icon(Icons.bolt_rounded,
-                                              size: 18, color: Color(0xFF0F5E63))
+                                          ? Icon(Icons.bolt_rounded,
+                                              size: 18, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))
                                           : null,
                                       label: Text(role == roles.active
                                           ? '${askodoxUserRoleLabel(role, telugu: _te)} · ${t('Active now', 'ఇప్పుడు యాక్టివ్')}'
@@ -519,7 +520,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             SwitchListTile(
               key: const Key('askodoxVoiceModeSwitch'),
               dense: true,
-              secondary: const Icon(Icons.graphic_eq_rounded, color: Color(0xFF0F5E63)),
+              secondary: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
               title: Text(t('Always speak replies', 'ప్రతి జవాబు వాయిస్‌లో'), style: const TextStyle(fontWeight: FontWeight.w800)),
               subtitle: Text(t('Off: replies follow how you ask -- typed gets text, mic gets voice. On: every reply is spoken.',
                   'ఆఫ్: మీరు ఎలా అడిగితే అలా -- type చేస్తే text, mic లో అడిగితే voice. ఆన్: ప్రతి జవాబు వినిపిస్తుంది.')),
@@ -533,7 +534,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               SwitchListTile(
                 key: const Key('askodoxTestModeSwitch'),
                 dense: true,
-                secondary: const Icon(Icons.bug_report_outlined, color: Color(0xFF0F5E63)),
+                secondary: Icon(Icons.bug_report_outlined, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                 title: Text(t('Test Mode (staff)', 'Test Mode (staff)'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text(t('Records this phone\'s screens, replies, voice and errors for the team. Turns off by itself in 7 days.',
                     'ఈ phone లో screens, జవాబులు, voice, errors team కోసం record అవుతాయి. 7 రోజుల్లో దానంతట అదే off అవుతుంది.')),
@@ -676,8 +677,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Row(children: [
-                          const Icon(Icons.system_update_alt_rounded,
-                              color: Color(0xFF0F5E63)),
+                          Icon(Icons.system_update_alt_rounded,
+                              color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                           const SizedBox(width: 10),
                           Expanded(
                               child: Text(t('App Update', 'యాప్ అప్డేట్'),
@@ -731,8 +732,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               child: OutlinedButton.icon(
                 key: const Key('askodoxProfileSignOut'),
                 style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFCF3117),
-                    side: const BorderSide(color: Color(0xFFCF3117)),
+                    foregroundColor: AskodoxLook.adapt(const Color(0xFFCF3117)),
+                    side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFCF3117))),
                     minimumSize: const Size.fromHeight(48)),
                 icon: const Icon(Icons.logout_rounded),
                 label: Text(t('Sign out', 'సైన్ అవుట్'), style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -781,14 +782,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: SizedBox(
               height: 44,
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(icon, size: 18, color: on ? const Color(0xFF0F5E63) : const Color(0xFF57432F)),
+                Icon(icon, size: 18, color: on ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : AskodoxLook.adapt(const Color(0xFF57432F))),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(label,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontWeight: on ? FontWeight.w900 : FontWeight.w600,
-                          color: on ? const Color(0xFF2B1A0B) : const Color(0xFF4E3C2A))),
+                          color: on ? AskodoxLook.adapt(const Color(0xFF2B1A0B)) : AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
                 ),
               ]),
             ),
@@ -818,7 +819,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             Text(t('Settings', 'సెట్టింగ్స్'),
                 key: const Key('askodoxProfileSettingsTitle'),
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF2B1A0B))),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
           ]),
         ),
         ...settingsSections,
@@ -829,12 +830,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF6E8),
+      backgroundColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           // The user's own stored profile (photo, name, mobile, address, language, roles, business).
           AskodoxProfileHeader(telugu: te),
+          // Owner 2026-12-19: light / dark / same as phone (the same row as in the ☰ menu).
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 4),
+            child: AskodoxThemeRow(te: te, color: AskodoxLook.accentText),
+          ),
           if (askodoxGuideButtonOn)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -842,9 +848,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 key: const Key('askodoxProfileGuide'),
-                icon: const Icon(Icons.face_retouching_natural, color: Color(0xFF0F5E63)),
+                icon: Icon(Icons.face_retouching_natural, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                 label: Text(t('Guide: fill my profile', 'గైడ్: నా ప్రొఫైల్ నింపడం'),
-                    style: const TextStyle(color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
+                    style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF0F5E63)), fontWeight: FontWeight.w800)),
                 onPressed: () {
                   final flow = askodoxGuideById('screen_profile_details');
                   if (flow != null) ref.read(askodoxGuideProvider.notifier).start(flow);
@@ -859,9 +865,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             decoration: BoxDecoration(
                 color: AskodoxLook.sheet,
                 borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xFFEBD9BF))),
+                border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
             child: Row(children: [
-              const Icon(Icons.search_rounded, color: Color(0xFF57432F)),
+              Icon(Icons.search_rounded, color: AskodoxLook.adapt(const Color(0xFF57432F))),
               const SizedBox(width: 8),
               Expanded(
                 child: TextField(
@@ -914,7 +920,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               Card(
                 key: const Key('askodoxProfileSearchNone'),
                 child: ListTile(
-                  leading: const Icon(Icons.chat_bubble_outline_rounded, color: Color(0xFF0F5E63)),
+                  leading: Icon(Icons.chat_bubble_outline_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                   title: Text(t('Not in Profile — ask ASKODOX', 'ప్రొఫైల్‌లో లేదు — ASKODOX ని అడగండి')),
                   subtitle: Text('"$query"'),
                   onTap: () {
@@ -949,14 +955,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
                     Text(t('Recent', 'ఇటీవల'),
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF57432F))),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
                     for (final e in recent)
                       Padding(
                         padding: const EdgeInsets.only(left: 8),
                         child: ActionChip(
                           key: ValueKey('askodoxProfileRecent-${e.id}'),
                           visualDensity: VisualDensity.compact,
-                          avatar: Icon(e.icon, size: 15, color: const Color(0xFF0F5E63)),
+                          avatar: Icon(e.icon, size: 15, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                           label: Text(t(e.en, e.te), style: const TextStyle(fontSize: 12.5)),
                           onPressed: () {
                             _remember(e.id);
@@ -972,7 +978,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             if (askodoxPhase2)
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(14)),
                 child: Row(children: [
                   tabButton(const Key('askodoxProfileTab-me'), 'me', t('Me', 'నేను'), Icons.person_outline_rounded),
                   tabButton(const Key('askodoxProfileTab-business'), 'business', t('Business', 'వ్యాపారం'), Icons.storefront_outlined),

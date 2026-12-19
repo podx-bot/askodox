@@ -128,7 +128,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       key: const Key('askodoxTripCard'),
       color: AskodoxLook.sheet,
       margin: const EdgeInsets.only(top: 8, bottom: 4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AskodoxLook.line)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: AskodoxLook.line)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -153,14 +153,14 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     return Row(children: [
       Expanded(
         child: Text([if (pickup.isNotEmpty && drop.isNotEmpty) '$pickup → $drop', if (card['km'] != null) '${card['km']} km']
-            .join(' · '), style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+            .join(' · '), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text)),
       ),
       if (pill.isNotEmpty)
         Container(
           key: const Key('askodoxTripEta'),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(14)),
-          child: Text(pill, style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+          child: Text(pill, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
         ),
     ]);
   }
@@ -255,7 +255,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         out.add(Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(te ? 'అంచనా ₹${prices['fair']} (కనీసం ₹${prices['minimum']})' : 'Estimate ₹${prices['fair']} (minimum ₹${prices['minimum']})',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
         ));
       }
       if (quotes.isNotEmpty) {
@@ -288,7 +288,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       out.add(ListTile(
         key: const Key('askodoxTripPerson'),
         contentPadding: EdgeInsets.zero,
-        leading: const CircleAvatar(backgroundColor: AskodoxLook.line, child: Icon(Icons.person, color: AskodoxLook.text)),
+        leading: CircleAvatar(backgroundColor: AskodoxLook.line, child: Icon(Icons.person, color: AskodoxLook.text)),
         title: Text('${person['name'] ?? ''}${person['rating'] != null ? ' · ★ ${person['rating']}' : ''}',
             style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text([person['vehicle_number'], if (card['agreed_fare'] != null) '₹${card['agreed_fare']}']
@@ -298,11 +298,11 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           if ('${person['phone'] ?? ''}'.isNotEmpty) ...[
             IconButton(tooltip: askodoxIconTip(Icons.call), 
                 key: const Key('askodoxTripCall'),
-                icon: const Icon(Icons.call, color: AskodoxLook.accentText),
+                icon: Icon(Icons.call, color: AskodoxLook.accentText),
                 onPressed: () => launchUrl(Uri.parse('tel:${person['phone']}'))),
             IconButton(tooltip: askodoxIconTip(Icons.message), 
                 key: const Key('askodoxTripMessage'),
-                icon: const Icon(Icons.message, color: AskodoxLook.accentText),
+                icon: Icon(Icons.message, color: AskodoxLook.accentText),
                 onPressed: () => launchUrl(Uri.parse('sms:${person['phone']}'))),
           ],
         ]),
@@ -328,7 +328,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         for (var s = 1; s <= 5; s++)
           IconButton(tooltip: askodoxIconTip(Icons.star_border), 
             key: ValueKey('askodoxTripStar-$s'),
-            icon: const Icon(Icons.star_border, color: AskodoxLook.accent),
+            icon: Icon(Icons.star_border, color: AskodoxLook.accent),
             onPressed: () async {
               setState(() => _stars = s);
               try {
@@ -371,10 +371,10 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       ],
       if (invite.isNotEmpty) ...[
         const SizedBox(height: 10),
-        Text('${invite['ask_line'] ?? ''}', style: const TextStyle(color: AskodoxLook.muted)),
+        Text('${invite['ask_line'] ?? ''}', style: TextStyle(color: AskodoxLook.muted)),
         TextButton.icon(
           key: const Key('askodoxTripInviteShare'),
-          icon: const Icon(Icons.share, color: AskodoxLook.accentText),
+          icon: Icon(Icons.share, color: AskodoxLook.accentText),
           label: Text(te ? 'జాయిన్ లింక్ పంపండి' : 'Send the join link'),
           onPressed: () {
             unawaited(ref.read(askodoxPosRepositoryProvider).dispatchOutsideTap('invite',

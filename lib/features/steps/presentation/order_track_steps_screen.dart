@@ -160,7 +160,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxPaise(toPay), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
             Text(waiting ? (te ? 'షాప్ ఒప్పుకున్నాక కట్టండి' : 'Pay after the shop accepts') : (te ? 'ఎలా కడతారు?' : 'How will you pay?'),
-                style: const TextStyle(color: askodoxStepMuted)),
+                style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               key: const Key('askodoxOrderTrackStepsCash'),
@@ -286,7 +286,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               padding: const EdgeInsets.only(bottom: 6),
               child: Text('${promise['te']}',
                   key: const Key('askodoxOrderTrackStepsPromise'),
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
             ),
           if (const ['ready', 'packed', 'out_for_delivery'].contains('${o['stage']}'))
             Padding(
@@ -314,7 +314,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                       ? 'సేఫ్ పే: డబ్బు ఇంకా పట్టలేదు (Safe pay: not held yet)'
                       : 'సేఫ్ పే: మీకు అందాక షాప్‌కి వెళ్తుంది (Safe pay: goes to the shop after you get it)',
                   key: const Key('askodoxOrderTrackStepsSafePay'),
-                  style: const TextStyle(color: askodoxStepMuted)),
+                  style: TextStyle(color: askodoxStepMuted)),
             ),
           if (safePay && basketId.isNotEmpty && ('${o['delivered_at'] ?? ''}'.isNotEmpty || o['stage'] == 'done'))
             Row(children: [
@@ -371,7 +371,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                             fontSize: 16,
                             fontWeight: st.state == AskodoxStepState.next ? FontWeight.w500 : FontWeight.w800,
                             color: st.state == AskodoxStepState.next ? askodoxStepMuted : askodoxStepInk))),
-                Text(askodoxClockWords(st.at, te), style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                Text(askodoxClockWords(st.at, te), style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
               ]),
             ),
           const Divider(height: 24),
@@ -384,9 +384,9 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                     Text('${((i['qty'] as num?) ?? 0).round()} × ${i['name']}',
                         style: TextStyle(fontSize: 15, decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
                     if (i['status'] == 'unavailable')
-                      Text(te ? 'ఇది ఈ రోజు లేదు' : 'Not available today', style: const TextStyle(fontSize: 12, color: askodoxStepBad))
+                      Text(te ? 'ఇది ఈ రోజు లేదు' : 'Not available today', style: TextStyle(fontSize: 12, color: askodoxStepBad))
                     else if ('${i['note'] ?? ''}'.isNotEmpty)
-                      Text('${i['note']}', style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                      Text('${i['note']}', style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ]),
                 ),
                 Text(askodoxPaise(askodoxPosInt(i['price_paise']) * ((i['qty'] as num?) ?? 0).round()),

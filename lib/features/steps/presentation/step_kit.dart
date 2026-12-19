@@ -11,17 +11,17 @@ import '../../page_feedback/page_feedback.dart';
 // (3) one big button + a mic at the bottom -- and every job is done in three steps (1·2·3 bar on top, a big ✓ at the
 // end). Phone-app models: dialer keypad, camera, contacts, incoming call, call log, settings.
 
-const askodoxStepInk = Color(0xFF2B1A0B);
-const askodoxStepMuted = Color(0xFF4F3D2B);
-const askodoxStepLine = Color(0xFFEBD9BF);
-const askodoxStepGreen = Color(0xFF2A8450);
-const askodoxStepGreenDark = Color(0xFF2B824F);
-const askodoxStepGreenSoft = Color(0xFFE2EFE8);
-const askodoxStepGreenTint = Color(0xFFDEEEE6);
-const askodoxStepDone = Color(0xFF2B8244);
-const askodoxStepWarn = Color(0xFFBC5415);
-const askodoxStepBad = Color(0xFFCF2F17);
-const askodoxStepInfo = Color(0xFF0F5E63);
+Color get askodoxStepInk => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+Color get askodoxStepMuted => AskodoxLook.adapt(const Color(0xFF4F3D2B));
+Color get askodoxStepLine => AskodoxLook.adapt(const Color(0xFFEBD9BF));
+Color get askodoxStepGreen => AskodoxLook.adapt(const Color(0xFF2A8450));
+Color get askodoxStepGreenDark => AskodoxLook.adapt(const Color(0xFF2B824F));
+Color get askodoxStepGreenSoft => AskodoxLook.adapt(const Color(0xFFE2EFE8));
+Color get askodoxStepGreenTint => AskodoxLook.adapt(const Color(0xFFDEEEE6));
+Color get askodoxStepDone => AskodoxLook.adapt(const Color(0xFF2B8244));
+Color get askodoxStepWarn => AskodoxLook.adapt(const Color(0xFFBC5415));
+Color get askodoxStepBad => AskodoxLook.adapt(const Color(0xFFCF2F17));
+Color get askodoxStepInfo => AskodoxLook.adapt(const Color(0xFF0F5E63));
 
 /// One choice in the header's "⋮" (the full old page, help ...): everything that is not the one job lives here.
 class AskodoxStepMore {
@@ -47,9 +47,10 @@ class AskodoxStepScaffold extends StatelessWidget {
     this.bottom,
     this.onBack,
     this.more = const [],
-    this.color = AskodoxLook.accent,
-    this.background = AskodoxLook.bg,
-  });
+    Color? color,
+    Color? background,
+  })  : _color = color,
+        _background = background;
 
   final String title;
   final String sub;
@@ -63,8 +64,10 @@ class AskodoxStepScaffold extends StatelessWidget {
   /// Called for back on steps 2 and 3 (go one step back). Null -> back leaves the page.
   final VoidCallback? onBack;
   final List<AskodoxStepMore> more;
-  final Color color;
-  final Color background;
+  final Color? _color;
+  final Color? _background;
+  Color get color => _color ?? AskodoxLook.accent;
+  Color get background => _background ?? AskodoxLook.bg;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +87,7 @@ class AskodoxStepScaffold extends StatelessWidget {
                 IconButton(
                   key: const Key('askodoxStepBack'),
                   tooltip: te ? 'వెనక్కి' : 'Back',
-                  icon: const Icon(Icons.arrow_back_rounded, color: askodoxStepInk, size: 26),
+                  icon: Icon(Icons.arrow_back_rounded, color: askodoxStepInk, size: 26),
                   onPressed: () => onBack != null ? onBack!() : Navigator.of(context).maybePop(),
                 ),
                 Expanded(
@@ -92,12 +95,12 @@ class AskodoxStepScaffold extends StatelessWidget {
                     Text(title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                     if (sub.isNotEmpty)
                       Text(sub,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                          style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ]),
                 ),
                 const SizedBox(width: 8),
@@ -130,9 +133,9 @@ class AskodoxStepMoreRow extends StatelessWidget {
             ActionChip(
               key: Key(m.key),
               avatar: Icon(m.icon, size: 18, color: askodoxStepInk),
-              label: Text(m.label, style: const TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              label: Text(m.label, style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInk)),
               backgroundColor: AskodoxLook.raised,
-              side: const BorderSide(color: askodoxStepLine),
+              side: BorderSide(color: askodoxStepLine),
               shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -144,10 +147,11 @@ class AskodoxStepMoreRow extends StatelessWidget {
 
 /// The 1·2·3 bar: where am I in this job.
 class AskodoxStepBar extends StatelessWidget {
-  const AskodoxStepBar({super.key, required this.step, this.total = 3, this.color = AskodoxLook.accent});
+  const AskodoxStepBar({super.key, required this.step, this.total = 3, Color? color}) : _color = color;
   final int step;
   final int total;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? AskodoxLook.accent;
 
   @override
   Widget build(BuildContext context) {
@@ -163,13 +167,13 @@ class AskodoxStepBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 220),
                 height: 5,
                 decoration: BoxDecoration(
-                    color: i <= step ? color : const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(3)),
+                    color: i <= step ? color : AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(3)),
               ),
             ),
             if (i < total) const SizedBox(width: 6),
           ],
           const SizedBox(width: 8),
-          Text('$step/$total', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepMuted)),
+          Text('$step/$total', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepMuted)),
         ]),
       ),
     );
@@ -188,11 +192,11 @@ class AskodoxStepQuestion extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(text,
               key: const Key('askodoxStepQuestion'),
-              style: const TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           if (hint != null && hint!.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text(hint!, style: const TextStyle(fontSize: 13, height: 1.4, color: askodoxStepMuted)),
+              child: Text(hint!, style: TextStyle(fontSize: 13, height: 1.4, color: askodoxStepMuted)),
             ),
         ]),
       );
@@ -208,9 +212,9 @@ class AskodoxStepBottom extends StatelessWidget {
     this.buttonKey,
     this.outline = false,
     this.onSpoken,
-    this.color = AskodoxLook.accent,
+    Color? color,
     this.busy = false,
-  });
+  }) : _color = color;
 
   final String? label;
   final IconData? icon;
@@ -220,7 +224,8 @@ class AskodoxStepBottom extends StatelessWidget {
 
   /// The mic's words; null = no mic on this step.
   final ValueChanged<String>? onSpoken;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? AskodoxLook.accent;
   final bool busy;
 
   @override
@@ -238,7 +243,7 @@ class AskodoxStepBottom extends StatelessWidget {
     final child = busy ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: onColor ?? AskodoxLook.sheet)) : text;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
       child: Row(children: [
         if (onSpoken != null && askodoxPageMicsOn) ...[
           Container(
@@ -248,7 +253,7 @@ class AskodoxStepBottom extends StatelessWidget {
             decoration: BoxDecoration(color: askodoxStepGreenTint, borderRadius: BorderRadius.circular(29)),
             alignment: Alignment.center,
             child: IconTheme.merge(
-              data: const IconThemeData(size: 28, color: askodoxStepGreenDark),
+              data: IconThemeData(size: 28, color: askodoxStepGreenDark),
               child: AskodoxQuestionMic(lang: te ? 'te' : 'en', followCentre: false, onText: onSpoken!),
             ),
           ),
@@ -273,7 +278,7 @@ class AskodoxStepBottom extends StatelessWidget {
                       style: FilledButton.styleFrom(
                           backgroundColor: color,
                           foregroundColor: onColor,
-                          disabledBackgroundColor: const Color(0xFFEBD9BF),
+                          disabledBackgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
                           shape: shape),
                       onPressed: busy ? null : onPressed,
                       child: child,
@@ -283,7 +288,7 @@ class AskodoxStepBottom extends StatelessWidget {
         if (label == null && onSpoken != null)
           Expanded(
             child: Text(te ? 'నొక్కి చెప్పండి' : 'Tap and speak',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
           ),
       ]),
     );
@@ -292,10 +297,11 @@ class AskodoxStepBottom extends StatelessWidget {
 
 /// One big number with its label above ("23 people owe" / "₹18,450").
 class AskodoxStepBigNumber extends StatelessWidget {
-  const AskodoxStepBigNumber(this.value, {super.key, this.label, this.color = askodoxStepInk, this.size = 44});
+  const AskodoxStepBigNumber(this.value, {super.key, this.label, Color? color, this.size = 44}) : _color = color;
   final String value;
   final String? label;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? askodoxStepInk;
   final double size;
 
   @override
@@ -303,7 +309,7 @@ class AskodoxStepBigNumber extends StatelessWidget {
         if (label != null && label!.isNotEmpty)
           Text(label!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
         FittedBox(
           fit: BoxFit.scaleDown,
           child: Text(value,
@@ -332,7 +338,7 @@ class AskodoxStepKeypad extends StatelessWidget {
           child: SizedBox(
             height: keyHeight,
             child: Material(
-              color: const Color(0xFFFFF6E8),
+              color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
               borderRadius: BorderRadius.circular(18),
               child: InkWell(
                 key: Key('askodoxStepKey-$k'),
@@ -342,8 +348,8 @@ class AskodoxStepKeypad extends StatelessWidget {
                   child: k == 'del'
                       ? Semantics(
                           label: te ? 'తీసేయి' : 'Delete',
-                          child: const Icon(Icons.backspace_outlined, size: 26, color: askodoxStepInk))
-                      : Text(k, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                          child: Icon(Icons.backspace_outlined, size: 26, color: askodoxStepInk))
+                      : Text(k, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: askodoxStepInk)),
                 ),
               ),
             ),
@@ -371,8 +377,8 @@ class AskodoxStepAmountPad extends StatelessWidget {
     required this.onChanged,
     this.label,
     this.quick = const [],
-    this.color = askodoxStepInk,
-  });
+    Color? color,
+  }) : _color = color;
 
   final String value;
   final ValueChanged<String> onChanged;
@@ -380,7 +386,8 @@ class AskodoxStepAmountPad extends StatelessWidget {
 
   /// (chip text, rupees as typed) -- the first one is drawn as the suggestion.
   final List<(String, String)> quick;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? askodoxStepInk;
 
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
@@ -454,7 +461,7 @@ class AskodoxStepChoice extends StatelessWidget {
                   Row(children: [
                     Flexible(
                       child: Text(title,
-                          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                          style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                     ),
                     if (badge != null) ...[
                       const SizedBox(width: 8),
@@ -462,15 +469,15 @@ class AskodoxStepChoice extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(10)),
                         child: Text(badge!,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
                       ),
                     ],
                   ]),
                   const SizedBox(height: 2),
-                  Text(sub, style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                  Text(sub, style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
                 ]),
               ),
-              const Icon(Icons.chevron_right_rounded, color: askodoxStepMuted),
+              Icon(Icons.chevron_right_rounded, color: askodoxStepMuted),
             ]),
           ),
         ),
@@ -480,9 +487,10 @@ class AskodoxStepChoice extends StatelessWidget {
 /// The big ✓ of a finished job. Showing it tells the page-feedback card the page's job is done (owner 2026-12-09):
 /// every 3-step page asks "ఈ పేజీ మీకు అర్థమైందా?" without page code.
 class AskodoxStepDoneMark extends StatefulWidget {
-  const AskodoxStepDoneMark({super.key, this.size = 120, this.color = askodoxStepDone});
+  const AskodoxStepDoneMark({super.key, this.size = 120, Color? color}) : _color = color;
   final double size;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? askodoxStepDone;
 
   @override
   State<AskodoxStepDoneMark> createState() => _AskodoxStepDoneMarkState();
@@ -539,7 +547,7 @@ class AskodoxStepRoundAction extends StatelessWidget {
               child: Icon(icon, color: AskodoxLook.sheet, size: 28),
             ),
             const SizedBox(height: 6),
-            Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+            Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
           ]),
         ),
       );
@@ -554,11 +562,11 @@ class AskodoxStepPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (kind) {
-      'warn' => (askodoxStepWarn, const Color(0xFFF8ECDA)),
-      'bad' => (askodoxStepBad, const Color(0xFFEEE2E0)),
-      'info' => (askodoxStepInfo, const Color(0xFFEBD9BF)),
-      'grey' => (const Color(0xFF473626), const Color(0xFFFFF6E8)),
-      _ => (const Color(0xFF2B8248), const Color(0xFFDEF4E9)),
+      'warn' => (askodoxStepWarn, AskodoxLook.adapt(const Color(0xFFF8ECDA))),
+      'bad' => (askodoxStepBad, AskodoxLook.adapt(const Color(0xFFEEE2E0))),
+      'info' => (askodoxStepInfo, AskodoxLook.adapt(const Color(0xFFEBD9BF))),
+      'grey' => (AskodoxLook.adapt(const Color(0xFF473626)), AskodoxLook.adapt(const Color(0xFFFFF6E8))),
+      _ => (AskodoxLook.adapt(const Color(0xFF2B8248)), AskodoxLook.adapt(const Color(0xFFDEF4E9))),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -604,16 +612,17 @@ class AskodoxStepPersonRow extends StatelessWidget {
     required this.sub,
     required this.amount,
     required this.onTap,
-    this.amountColor = askodoxStepWarn,
+    Color? amountColor,
     this.photoUrl = '',
     this.action,
-  });
+  }) : _amountColor = amountColor;
 
   final String name;
   final String sub;
   final String amount;
   final VoidCallback onTap;
-  final Color amountColor;
+  final Color? _amountColor;
+  Color get amountColor => _amountColor ?? askodoxStepWarn;
 
   /// The item's own photo in place of the letter circle (owner 2026-11-26: photos first); the letter stays if it fails.
   final String photoUrl;
@@ -621,12 +630,12 @@ class AskodoxStepPersonRow extends StatelessWidget {
   /// A small button before the amount (e.g. "Try it").
   final Widget? action;
 
-  static const _palette = [
-    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
-    (Color(0xFFDEF4E9), Color(0xFF2B8248)),
-    (Color(0xFFEEE2E0), Color(0xFFCF2F17)),
-    (Color(0xFFF8ECDA), Color(0xFFBC5415)),
-    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
+  static List<(Color, Color)> get _palette => [
+    (AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFF0F5E63))),
+    (AskodoxLook.adapt(const Color(0xFFDEF4E9)), AskodoxLook.adapt(const Color(0xFF2B8248))),
+    (AskodoxLook.adapt(const Color(0xFFEEE2E0)), AskodoxLook.adapt(const Color(0xFFCF2F17))),
+    (AskodoxLook.adapt(const Color(0xFFF8ECDA)), AskodoxLook.adapt(const Color(0xFFBC5415))),
+    (AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFF0F5E63))),
   ];
 
   @override
@@ -638,7 +647,7 @@ class AskodoxStepPersonRow extends StatelessWidget {
       child: Material(
         color: AskodoxLook.sheet,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16), side: const BorderSide(color: AskodoxLook.line, width: 1.5)),
+            borderRadius: BorderRadius.circular(16), side: BorderSide(color: AskodoxLook.line, width: 1.5)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
@@ -669,10 +678,10 @@ class AskodoxStepPersonRow extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
               if (sub.isNotEmpty)
                 Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                    style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -704,7 +713,7 @@ class AskodoxStepSearch extends StatelessWidget {
           hintText: hint,
           prefixIcon: const Icon(Icons.search_rounded),
           filled: true,
-          fillColor: const Color(0xFFFFF6E8),
+          fillColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -724,7 +733,7 @@ class AskodoxStepToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(18)),
+        decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(18)),
         child: Row(children: [
           for (final (v, label) in options)
             Expanded(
@@ -765,7 +774,7 @@ Future<int?> askodoxAskAmount(BuildContext context, {required String title, int 
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(title, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 8),
             AskodoxStepAmountPad(value: typed, onChanged: (v) => setInner(() => typed = v)),
             const SizedBox(height: 12),

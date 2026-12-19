@@ -424,7 +424,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(te ? '${_name(m)} — ఎంత?' : '${_name(m)} — how much?',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final q in quick)
@@ -438,7 +438,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           Text(typed.isEmpty ? ' ' : _amountOf(m, askodoxPadMilli(typed, unit)),
               key: const Key('askodoxBillQtyBox'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 6),
           AskodoxBillPad(dot: askodoxPadDot(unit), onKey: (k) => setInner(() => typed = askodoxPadPress(typed, k, unit))),
           const SizedBox(height: 10),
@@ -943,7 +943,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'బిల్లు మార్చాలా?' : 'Change the bill?',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 8),
             Text(
               te
@@ -1004,7 +1004,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         builder: (sheet, setInner) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'బాకీ ఎవరిది?' : 'Whose due?', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(te ? 'బాకీ ఎవరిది?' : 'Whose due?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 10),
             TextField(
               key: const Key('askodoxBillDueName'),
@@ -1091,7 +1091,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(te ? 'కస్టమర్ నంబర్' : "Customer's number",
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 10),
             TextField(
               key: const Key('askodoxBillSendPhone'),
@@ -1158,7 +1158,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(te ? 'కాలిక్యులేటర్ బిల్లు' : 'Calculator bill',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 8),
               Flexible(
                 child: ListView(shrinkWrap: true, children: [
@@ -1201,7 +1201,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                           child: Text(askodoxStepRupees(askodoxCalcRowPaise(rows[i].qty.text, rows[i].rate.text)),
                               key: Key('askodoxBillCalcAmount-$i'),
                               textAlign: TextAlign.end,
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
                         ),
                       ]),
                     ),
@@ -1217,7 +1217,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 const Spacer(),
                 Text(askodoxStepRupees(total),
                     key: const Key('askodoxBillCalcTotal'),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               ]),
               const SizedBox(height: 8),
               SizedBox(
@@ -1382,7 +1382,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accent, width: 2)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Text('${_again!.summary} · ${askodoxStepRupees(_again!.totalPaise)}',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 8),
           FilledButton(
             key: const Key('askodoxBillAgainNew'),
@@ -1434,7 +1434,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       decoration: BoxDecoration(
           color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accent, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(question, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+        Text(question, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
         for (final (i, lines) in readings.indexed)
           choice('askodoxBillAskReading-$i', '${_saidLines(lines)} · ${askodoxStepRupees(_linesPaise(lines))}', () {
             setState(() {
@@ -1495,7 +1495,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(te ? 'ఎక్కువగా వచ్చే బిల్లులు · నొక్కితే క్యాష్ బిల్లు' : 'Usual bills · a tap = a cash bill',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
         const SizedBox(height: 4),
         Wrap(spacing: 8, runSpacing: 6, children: [
           for (final (i, sig) in sigs.indexed)
@@ -1543,7 +1543,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_items.isNotEmpty && !asking) _padPart(te),
         if (_listening && live != null && live.understood)
@@ -1554,7 +1554,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 '${_saidLines(live.readings.isEmpty ? live.lines : live.readings.last)} · '
                 '${askodoxStepRupees(_linesPaise(live.readings.isEmpty ? live.lines : live.readings.last))}',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           ),
         Row(children: [
           SizedBox(
@@ -1603,7 +1603,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                         : _items.isEmpty
                             ? (te ? 'పట్టుకుని చెప్పండి: "55 క్యాష్"' : 'Hold and say: "55 cash"')
                             : (te ? 'పట్టుకుని చెప్పండి:\n"${_sayLike()}, క్యాష్"' : 'Hold and say:\n"${_sayLike()}, cash"'),
-                    style: const TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                    style: TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w800, color: askodoxStepInk)),
           ),
         ]),
       ]),
@@ -1634,7 +1634,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               key: const Key('askodoxBillStepsTotal'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: askodoxStepInk)),
         ),
         TextButton.icon(
           key: const Key('askodoxBillShow'),
@@ -1654,7 +1654,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               _padText = '';
               _txn = askodoxNewTxnId();
             }),
-            icon: const Icon(Icons.delete_sweep_outlined, color: askodoxStepMuted),
+            icon: Icon(Icons.delete_sweep_outlined, color: askodoxStepMuted),
           ),
       ]),
       if (_seeing) const LinearProgressIndicator(minHeight: 3),
@@ -1807,10 +1807,10 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                   child: Text(_name(m),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                      style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 ),
                 Text('${no > 0 ? '#$no · ' : ''}$price',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: askodoxStepMuted)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: askodoxStepMuted)),
               ]),
             ),
             if (qty > 0)
@@ -1823,7 +1823,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: askodoxStepDone, borderRadius: BorderRadius.circular(15)),
                 child: Text(askodoxQtyShort(qty),
-                    style: const TextStyle(color: AskodoxLook.sheet, fontSize: 16, fontWeight: FontWeight.w900)),
+                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 16, fontWeight: FontWeight.w900)),
               ),
           ]),
         ),
@@ -1846,13 +1846,13 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(children: [
-            const Icon(Icons.close_rounded, size: 18, color: askodoxStepMuted),
+            Icon(Icons.close_rounded, size: 18, color: askodoxStepMuted),
             const SizedBox(width: 4),
             Expanded(
               child: Text(x.name, maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
             ),
-            Text(askodoxStepRupees(x.paise), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
+            Text(askodoxStepRupees(x.paise), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: askodoxStepGreenDark)),
           ]),
         ),
       ),
@@ -1944,7 +1944,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             te
                 ? '🔔 ${where.isEmpty ? '' : '$where లో '}$amount వచ్చినట్టు సౌండ్ వచ్చింది — ఈ బిల్లుదేనా?'
                 : '🔔 A $amount payment sound came${where.isEmpty ? '' : ' on $where'} — is it this bill?',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
@@ -1977,7 +1977,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   /// The UPI app / card the money came on (optional): picked before tapping Online or "part cash, part online".
   Widget _appRow(bool te) => Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
         Text(te ? 'ఏ యాప్? (అవసరమైతే)' : 'Which app? (if you like)',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
         for (final a in askodoxBillStepsApps)
           ChoiceChip(
             key: Key('askodoxBillStepsApp-${a.$1}'),
@@ -1999,7 +1999,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(te ? 'టైప్ చేసిన లైన్లకు GST % (ధరలో కలిసి)' : 'GST % on typed lines (inside the price)',
-              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
           for (final bp in const [0, 500, 1200, 1800])
             ChoiceChip(
               key: Key('askodoxBillStepsGst-$bp'),

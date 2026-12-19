@@ -62,7 +62,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
           child: Text(
             te ? 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.' : 'On while you need it, off when you know it. Change it any time.',
-            style: const TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
+            style: TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
           ),
         ),
         Card(
@@ -126,7 +126,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                 if (!v) askodoxHushGuide();
                 notifier.setVoice(v);
               },
-              secondary: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+              secondary: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
               title: Text(te ? 'వాయిస్' : 'Voice', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: Text(te
                   ? 'ఆఫ్ చేస్తే చూపిస్తా, కానీ మాట్లాడను. పేమెంట్ వాయిస్ మారదు'
@@ -139,7 +139,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           child: Column(children: [
             ListTile(
               key: const Key('askodoxHelpPractice'),
-              leading: const Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
+              leading: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
               title: Text(te ? 'ప్రాక్టీస్ మోడ్' : 'Practice mode', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: Text(te ? 'ఉత్తుత్తి బిల్లుతో నేర్చుకోండి. ఏదీ సేవ్ కాదు' : 'Learn with a pretend bill. Nothing is saved'),
               trailing: const Icon(Icons.chevron_right_rounded),
@@ -148,7 +148,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             const Divider(height: 1),
             ListTile(
               key: const Key('askodoxHelpAskPage'),
-              leading: const Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
+              leading: Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
               title: Text(
                   asks == from
                       ? (te ? '"${pageName(from)}" గురించి అడగండి' : 'Ask about "${pageName(from)}"')
@@ -164,13 +164,13 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
           child: Text(te ? 'ఇంకా' : 'More',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+              style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         ),
         if (help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
             child: Text(te ? 'సహాయం ఆపిన పేజీలు' : 'Pages where help is stopped',
-                style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
           Card(
             child: Column(children: [

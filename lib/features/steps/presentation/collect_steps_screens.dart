@@ -286,7 +286,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
                     : (te ? 'పేమెంట్ నోటిఫికేషన్ వచ్చింది' : 'A payment notification matched'),
                 key: const Key('askodoxCollectStepsBasis'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
             if (cur['can_reopen'] == true)
               TextButton.icon(
                   key: const Key('askodoxCollectStepsUndo'),
@@ -343,7 +343,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
               child: Text('${cur['label']}',
                   key: const Key('askodoxCollectStepsLabel'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
             ),
           const SizedBox(height: 10),
           Center(

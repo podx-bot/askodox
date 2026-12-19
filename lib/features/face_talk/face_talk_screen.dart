@@ -123,7 +123,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
           border: Border.all(color: AskodoxLook.line),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(text, style: const TextStyle(fontSize: 16, color: AskodoxLook.text)),
+        child: Text(text, style: TextStyle(fontSize: 16, color: AskodoxLook.text)),
       );
 
   /// One half: [mine] = the phone owner's half (bottom), else the other person's half (top, turned round).
@@ -145,11 +145,11 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
                   mine
                       ? _t('మీరు · ${askodoxFaceTalkLanguages[lang]}', 'You · ${askodoxFaceTalkLanguages[lang]}')
                       : '${askodoxFaceTalkLanguages[lang]}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
             ),
             if (_agreed)
               DecoratedBox(
-                decoration: const BoxDecoration(color: AskodoxLook.sheet, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AskodoxLook.sheet, shape: BoxShape.circle),
                 child: AskodoxQuestionMic(
                   key: Key(mine ? 'askodoxFaceTalkMicMine' : 'askodoxFaceTalkMicOther'),
                   lang: lang,
@@ -185,7 +185,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
           Text(
               _t('ఫోన్ ఇద్దరి మధ్య పెట్టండి. పై భాగం ఎదుటివారి వైపు తిరిగి ఉంటుంది. ఒక్కొక్కరు తమ మైక్ నొక్కి మాట్లాడండి.',
                   'Put the phone between you. The top half faces the other person. Each taps their own mic and speaks.'),
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 16),
           Text(
               _t('మాటలు రాసుకుంటాం. ఇద్దరూ ఒప్పుకుంటేనే మొదలుపెట్టండి.',
@@ -213,14 +213,14 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
                 color: AskodoxLook.accentText,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(children: [
-                  const Icon(Icons.translate_rounded, color: AskodoxLook.sheet),
+                  Icon(Icons.translate_rounded, color: AskodoxLook.sheet),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                         _busy
                             ? _t('అనువాదం చేస్తోంది…', 'Translating…')
                             : _t('ASKODOX మధ్యలో · రాసుకుంటోంది', 'ASKODOX in the middle · writing it down'),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
                   ),
                   FilledButton.tonal(
                     key: const Key('askodoxFaceTalkEnd'),

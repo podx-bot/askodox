@@ -167,7 +167,7 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
             if (_noMatch) ...[
               const SizedBox(height: 10),
               Text(_t('ఏ సందర్భమో తెలియలేదు. పైన ఒకటి ఎంచుకోండి.', 'Could not tell which case. Pick one above.'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             ],
           ],
         ),
@@ -217,7 +217,7 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
                                 Text('${p['text']}', style: const TextStyle(fontSize: 15, height: 1.35)),
                                 const SizedBox(height: 6),
                                 Text('${p['law']} · ${p['section']}',
-                                    style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                                    style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                               ],
                             ),
                           ),
@@ -242,7 +242,7 @@ class _AskodoxRightsHelpScreenState extends ConsumerState<AskodoxRightsHelpScree
             ],
           ),
           const SizedBox(height: 10),
-          Text('${card['note'] ?? ''}', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          Text('${card['note'] ?? ''}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         ],
       ),
     );

@@ -308,7 +308,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                           const SizedBox(height: 14),
                           Text(te ? 'కొనుగోలు బిల్లులు' : 'Purchase bills',
                               key: const Key('askodoxPosSupplierStatement'),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                           const SizedBox(height: 6),
                           for (final b in _bills!)
                             AskodoxStepPersonRow(

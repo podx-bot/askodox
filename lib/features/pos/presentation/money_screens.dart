@@ -495,7 +495,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
             decoration: BoxDecoration(color: AskodoxLook.sheet.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
-              Text(value, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 21, fontWeight: FontWeight.w800)),
+              Text(value, style: TextStyle(color: AskodoxLook.sheet, fontSize: 21, fontWeight: FontWeight.w800)),
               if (sub.isNotEmpty) Text(sub, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 11.5)),
             ]),
           ),
@@ -561,15 +561,15 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
               Row(children: [
                 IconButton(
                     tooltip: te ? 'వెనక్కి' : 'Back',
-                    icon: const Icon(Icons.arrow_back, color: AskodoxLook.sheet),
+                    icon: Icon(Icons.arrow_back, color: AskodoxLook.sheet),
                     onPressed: () => Navigator.of(context).maybePop()),
                 Expanded(
                     child: Text(personal ? (te ? 'నా డబ్బు' : 'My money') : (te ? 'షాప్ డబ్బు' : 'Shop money'),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 19, fontWeight: FontWeight.w800))),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 19, fontWeight: FontWeight.w800))),
                 IconButton(
                   key: const Key('askodoxMoneySearchToggle'),
                   tooltip: te ? 'వెతుకు' : 'Search',
-                  icon: const Icon(Icons.search, color: AskodoxLook.sheet),
+                  icon: Icon(Icons.search, color: AskodoxLook.sheet),
                   onPressed: () => _openList(search: true),
                 ),
               ]),
@@ -620,7 +620,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 12.5)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 12.5)),
                   ),
                 ),
             ]),
@@ -837,14 +837,14 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
         Row(children: [
           IconButton(
               tooltip: te ? 'వెనక్కి' : 'Back',
-              icon: const Icon(Icons.arrow_back, color: AskodoxLook.sheet),
+              icon: Icon(Icons.arrow_back, color: AskodoxLook.sheet),
               onPressed: () => _listMode ? setState(() => _listMode = false) : Navigator.of(context).maybePop()),
           Expanded(
             child: _searching
                 ? TextField(
                     key: const Key('askodoxMoneySearch'),
                     autofocus: true,
-                    style: const TextStyle(color: AskodoxLook.sheet),
+                    style: TextStyle(color: AskodoxLook.sheet),
                     cursorColor: AskodoxLook.sheet,
                     decoration: InputDecoration(
                         border: InputBorder.none,
@@ -853,7 +853,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
                     onChanged: (v) => setState(() => _q = v),
                   )
                 : Text(personal ? (te ? 'నా డబ్బు' : 'My money') : (te ? 'షాప్ డబ్బు' : 'Shop money'),
-                    style: const TextStyle(color: AskodoxLook.sheet, fontSize: 19, fontWeight: FontWeight.w800)),
+                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 19, fontWeight: FontWeight.w800)),
           ),
           IconButton(
             key: const Key('askodoxMoneySearchToggle'),
@@ -880,7 +880,7 @@ class _AskodoxMoneyScreenState extends ConsumerState<AskodoxMoneyScreen> with Wi
           const SizedBox(height: 6),
           Text(te ? 'చివరిగా తెలిసిన బ్యాలెన్స్ (బ్యాంక్ SMS)' : 'Last known balance (bank SMS)',
               textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
-          Text(_rs(total), textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 30, fontWeight: FontWeight.w800)),
+          Text(_rs(total), textAlign: TextAlign.center, style: TextStyle(color: AskodoxLook.sheet, fontSize: 30, fontWeight: FontWeight.w800)),
         ],
         if (personal && keys.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -1528,7 +1528,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            if (sub.isNotEmpty) Text(sub, style: const TextStyle(color: askodoxStepMuted)),
+            if (sub.isNotEmpty) Text(sub, style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             FilledButton(
                 key: ValueKey('$key-add'),
@@ -1560,7 +1560,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${d.name} · ${_rs(d.amountPaise)}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            if (next != null) Text('${next.day}/${next.month}/${next.year}', style: const TextStyle(color: askodoxStepMuted)),
+            if (next != null) Text('${next.day}/${next.month}/${next.year}', style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             if (next != null) ...[
               FilledButton(
@@ -1636,7 +1636,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
         Text(te ? 'ఈ నెల మొత్తం ${_rs(month)}' : 'This month in all ${_rs(month)}',
             key: const Key('askodoxUpcomingStepsMonth'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
         const SizedBox(height: 8),
         for (final e in found)
           AskodoxStepPersonRow(

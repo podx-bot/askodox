@@ -149,7 +149,7 @@ class AskodoxRestartStrip extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              const SizedBox(
+                              SizedBox(
                                   width: 14,
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.warnText)),
@@ -159,7 +159,7 @@ class AskodoxRestartStrip extends StatelessWidget {
                                   te
                                       ? 'ASKODOX కొత్త వెర్షన్‌కి మారుతోంది · ఒక్క క్షణం'
                                       : 'ASKODOX is switching to a new version · one moment',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12.5, fontWeight: FontWeight.w700, color: AskodoxLook.warnText),
                                 ),
                               ),

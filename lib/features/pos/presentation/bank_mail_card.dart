@@ -149,7 +149,7 @@ class AskodoxBankMailCard extends StatelessWidget {
                 '${row['amount_paise'] is num ? askodoxRupees(row['amount_paise']) : ''} '
                 '${row['direction'] == 'out' ? _w('పోయింది', 'गया', 'went out') : _w('వచ్చింది', 'आया', 'came in')}',
                 key: const Key('askodoxMineMailLast'),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.good),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.good),
               ),
             ],
             if (state == AskodoxBankMailState.noAccess) ...[
@@ -158,7 +158,7 @@ class AskodoxBankMailCard extends StatelessWidget {
                   _w('ముందు ఫోన్‌లో ASKODOX కి నోటిఫికేషన్ అనుమతి ఇవ్వాలి.', 'पहले फ़ोन में ASKODOX को नोटिफ़िकेशन की अनुमति दें।',
                       'First let ASKODOX read notifications on this phone.'),
                   key: const Key('askodoxMineMailNoAccess'),
-                  style: const TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
+                  style: TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
             ],
             if (missed != null) ...[
               const SizedBox(height: 10),
@@ -171,10 +171,10 @@ class AskodoxBankMailCard extends StatelessWidget {
                           '$missedTime पर बैंक मेल आया, पर उसमें पेमेंट समझ नहीं आया। फ़ोन तक पहुँचे शब्द:',
                           'A bank mail came at $missedTime, but no payment could be read in it. The words that reached the phone:'),
                   key: const Key('askodoxMineMailMissed'),
-                  style: const TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
+                  style: TextStyle(fontSize: 14, color: AskodoxLook.warnText)),
               if (missed!['result'] != 'account_off')
                 Text('${missed!['title'] ?? ''}: ${missed!['text'] ?? ''}',
-                    maxLines: 6, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                    maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ],
             if (state == AskodoxBankMailState.waiting && missed == null) ...[
               const SizedBox(height: 10),
@@ -183,7 +183,7 @@ class AskodoxBankMailCard extends StatelessWidget {
                       '$app के नोटिफ़िकेशन आ रहे हैं। बैंक मेल अभी नहीं आया।',
                       '$app notifications are reaching ASKODOX. No bank mail yet.'),
                   key: const Key('askodoxMineMailWaiting'),
-                  style: const TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
             ],
             if (state == AskodoxBankMailState.quiet && askQuiet) ...[
               const SizedBox(height: 10),

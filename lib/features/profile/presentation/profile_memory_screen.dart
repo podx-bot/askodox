@@ -93,7 +93,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AskodoxLook.line, width: 1.5)),
                       child: Row(children: [
-                        const Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
+                        Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
                         const SizedBox(width: 10),
                         Expanded(
                             child: Text(t(
@@ -110,7 +110,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Text(t('About you', 'మీ గురించి'),
                             key: const Key('askodoxMemoryAboutYou'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                       ),
                       for (final fact in facts)
                         Card(
@@ -140,7 +140,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Text(roleLabel(entry.key, te),
                             key: ValueKey('askodoxMemoryRole-${entry.key}'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                       ),
                       for (final item in entry.value)
                         Card(

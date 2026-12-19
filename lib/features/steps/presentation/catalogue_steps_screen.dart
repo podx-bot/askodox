@@ -87,7 +87,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
           Text(te ? 'మీ వ్యాపార రకం' : 'Your kind of business', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          Text(te ? 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది' : 'The ready list follows it', style: const TextStyle(color: askodoxStepMuted)),
+          Text(te ? 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది' : 'The ready list follows it', style: TextStyle(color: askodoxStepMuted)),
           for (final c in askodoxPosList(d['choices']))
             ListTile(
               key: ValueKey('askodoxCatalogueStepsKind-${c['key']}'),

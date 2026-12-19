@@ -218,7 +218,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
       if (tips.isNotEmpty) ...[
         const SizedBox(height: 6),
         Text(te ? 'అంచనా రేట్లు (తాకితే బాక్సులో పడుతుంది)' : 'Estimated rates (tap to put it in the box)',
-            style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+            style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
         Wrap(spacing: 8, runSpacing: 6, children: [
           for (final e in tips.entries)
             ActionChip(
@@ -264,7 +264,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
                 ]),
               ),
             for (final u in (p['unparsed'] is List ? p['unparsed'] as List : const []))
-              Text('${te ? 'అర్థం కాలేదు' : 'Not understood'}: $u', style: const TextStyle(color: askodoxStepBad)),
+              Text('${te ? 'అర్థం కాలేదు' : 'Not understood'}: $u', style: TextStyle(color: askodoxStepBad)),
             if (p['gst_needed'] == true) ...[
               const SizedBox(height: 8),
               Text(te ? 'మీ షాప్‌కి GST ఉంది. ప్రింట్ మీద GST % ఎంత?' : 'Your shop has GST. GST % on prints?',
@@ -325,7 +325,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               ? 'ఈ రోజు ప్రింట్ ఆర్డర్లు: $_todayCount${_reports ? ' · ${askodoxPaise(_todayPaise)}' : ''}'
               : 'Print orders today: $_todayCount${_reports ? ' · ${askodoxPaise(_todayPaise)}' : ''}',
           key: const Key('askodoxPrintSetupToday'),
-          style: const TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInfo),
+          style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInfo),
         ),
       );
 
@@ -465,7 +465,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
           te
               ? 'షాప్ కంప్యూటర్‌లో Chrome లో askodox.com/print తెరవండి. అక్కడ కనిపించే 6 అంకెలు ఇక్కడ రాయండి.'
               : 'On the shop computer open askodox.com/print in Chrome. Type the 6 digits it shows here.',
-          style: const TextStyle(fontSize: 15, color: askodoxStepInk)),
+          style: TextStyle(fontSize: 15, color: askodoxStepInk)),
       const SizedBox(height: 10),
       TextField(
         key: const Key('askodoxPrintSetupCode'),
@@ -487,7 +487,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
                 '${pc['browser'] ?? ''} · ${pc['os'] ?? ''} · '
                 '${te ? '${askodoxPosInt(pc['seconds_ago'])} సెకన్ల క్రితం' : '${askodoxPosInt(pc['seconds_ago'])} sec ago'}',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-            Text(te ? 'ఇదేనా మీ కంప్యూటర్?' : 'Is this your computer?', style: const TextStyle(color: askodoxStepMuted)),
+            Text(te ? 'ఇదేనా మీ కంప్యూటర్?' : 'Is this your computer?', style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             AskodoxYesNoStop(
               keyPrefix: 'askodoxPrintSetupPc',
@@ -520,7 +520,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               ? 'ఆటో ప్రింట్: పేమెంట్ కంపెనీ నిర్ధారించిన డబ్బుకే వస్తుంది — త్వరలో. ఇప్పుడు ప్రతి ప్రింట్‌కి మీరే ఒక్కసారి నొక్కాలి.'
               : 'Auto print needs the payment company\'s own confirmation -- coming later. For now each print is one tap.',
           key: const Key('askodoxPrintSetupAutoLater'),
-          style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
     ]);
   }
 

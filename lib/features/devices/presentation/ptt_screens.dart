@@ -392,7 +392,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
               child: Text(
                 _talking ? (te ? 'మాట్లాడుతున్నారు' : 'Talking') : (_sending ? (te ? 'పంపుతోంది' : 'Sending') : (te ? 'పట్టుకుని మాట్లాడండి' : 'Hold to talk')),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
               ),
             ),
           ),

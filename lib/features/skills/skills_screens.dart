@@ -110,7 +110,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
             Container(
-              decoration: const BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
               child: IconTheme(
                 data: const IconThemeData(color: AskodoxLook.onAccent, size: 34),
                 child: AskodoxQuestionMic(
@@ -210,12 +210,12 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
                     ? (te ? 'కొత్త kit రెడీ · మీ అవును కోసం' : 'New kit ready · waiting for your yes')
                     : (te ? 'కొత్త ఆటో పని సిద్ధం చేశాను' : 'I made a new auto job'))
                 : askodoxSkillStatusText(s.status, te: te),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText),
           ),
           const SizedBox(height: 6),
           Text(s.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.3)),
           const SizedBox(height: 4),
-          Text(askodoxSkillKindText(s.kind, te: te), style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          Text(askodoxSkillKindText(s.kind, te: te), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           for (var i = 0; i < s.lines.length; i++)
             Padding(
@@ -223,7 +223,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 SizedBox(
                   width: 22,
-                  child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                  child: Text('${i + 1}', style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                 ),
                 Expanded(child: Text(s.lines[i], style: const TextStyle(fontSize: 15, height: 1.45))),
               ]),
@@ -231,7 +231,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
           if (s.chips.isNotEmpty && !s.isPaused) ...[
             const SizedBox(height: 6),
             Text(te ? 'సమయం మార్చాలంటే tap చేయండి' : 'Tap to change the time',
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final c in s.chips)
@@ -249,12 +249,12 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(10)),
-              child: Text(s.notes.join(' · '), style: const TextStyle(fontSize: 12, height: 1.5, color: AskodoxLook.muted)),
+              child: Text(s.notes.join(' · '), style: TextStyle(fontSize: 12, height: 1.5, color: AskodoxLook.muted)),
             ),
           ],
           if (_ran.isNotEmpty || s.lastMessage.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(te ? 'చివరిసారి' : 'Last time', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            Text(te ? 'చివరిసారి' : 'Last time', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 4),
             Text(_ran.isNotEmpty ? _ran : s.lastMessage, key: const Key('askodoxSkillLast'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
@@ -372,7 +372,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-      decoration: const BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
+      decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         if (_busy) const LinearProgressIndicator(minHeight: 2),
         const SizedBox(height: 6),
@@ -497,7 +497,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
           ),
           const SizedBox(height: 10),
           Text(te ? 'ఉదాహరణ నొక్కి చూడండి:' : 'Tap an example to see it:',
-              style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 6),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final (i, ex) in askodoxAutoJobExamples.indexed)
@@ -548,7 +548,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
           _intro(te),
           const SizedBox(height: 16),
           Text(te ? 'మీ ఆటో పనులు' : 'Your auto jobs',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           if (skills.isEmpty)
             Padding(
@@ -565,7 +565,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
           if (_ready.isNotEmpty) ...[
             const SizedBox(height: 18),
             Text(te ? 'అందరికీ రెడీ ఉన్నవి' : 'Ready for everyone',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (final r in _ready)
               Card(
@@ -617,7 +617,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
             color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(22), border: Border.all(color: AskodoxLook.line)),
         child: Row(children: [
           Container(
-            decoration: const BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: AskodoxLook.accent, shape: BoxShape.circle),
             child: IconTheme(
               data: const IconThemeData(color: AskodoxLook.onAccent),
               child: AskodoxQuestionMic(
@@ -628,7 +628,7 @@ class _MySkillsState extends ConsumerState<AskodoxMySkillsScreen> {
           Expanded(
             child: Text(
               te ? 'ఏ పని కావాలో చెప్పండి… “టమాటా ధర తగ్గితే ఉదయం చెప్పు”' : 'Say the job… “tell me when tomatoes get cheap”',
-              style: const TextStyle(fontSize: 14, color: AskodoxLook.muted),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
             ),
           ),
         ]),
