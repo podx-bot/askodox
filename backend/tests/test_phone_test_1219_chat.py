@@ -22,3 +22,9 @@ def test_follow_up_about_listed_shops_never_repeats_an_earlier_question():
     src = inspect.getsource(uas)
     assert "who comes home / does home service" in src
     assert "never ask them again for a detail you already asked in an earlier turn" in src
+
+
+def test_electric_current_is_not_a_live_fact():
+    from app.services import live_lookup
+    assert live_lookup.lookup_kind("పది ఓమ్ ల రెసిస్టర్ ని ఐదు వోల్టుల బ్యాటరీకి కలిపాను. ఎంత current ప్రవహిస్తుంది?") is None
+    assert live_lookup.lookup_kind("what is the current gold price") == "quick"
