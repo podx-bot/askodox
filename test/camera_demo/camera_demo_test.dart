@@ -90,7 +90,7 @@ Future<Map<String, Object?>> _runScene(String name, Map<String, Object?> cfg, Ma
 
   // the spots the owner draws at setup, each with its EMPTY picture taken on his yes
   final cams = <AskodoxEyesCam>[];
-  final grid = (List<int> jpeg) => _grey(jpeg, askodoxEyesGridW, askodoxEyesGridH);
+  List<int> grid(List<int> jpeg) => _grey(jpeg, askodoxEyesGridW, askodoxEyesGridH);
   List<int> refFor(String frame, AskodoxEyesBox box) =>
       askodoxEyesCellsIn(box, grid(frameBytes(frame)), askodoxEyesGridW, askodoxEyesGridH);
   final spots = <AskodoxEyesSpot>[];
