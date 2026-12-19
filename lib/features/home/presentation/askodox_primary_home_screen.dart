@@ -2168,6 +2168,7 @@ class _AskodoxPrimaryHomeScreenState
         searched: true,
         broadcastSent: result.broadcastSent,
         scopeMessage: result.scopeMessage,
+        scopeMessageTe: result.scopeMessageTe,
         advice: result.advice,
         nextActions: result.nextActions,
         traceKey: result.traceKey,
@@ -8653,11 +8654,11 @@ class _ChatResultsView extends StatelessWidget {
               ),
             ]),
           ),
-        if (results.scopeMessage != null)
+        if ((te ? results.scopeMessageTe : results.scopeMessage) case final scope?)
           _notice(
             key: const Key('askodoxResultsScope'),
             icon: Icons.travel_explore_rounded,
-            text: results.scopeMessage!,
+            text: scope,
           ),
         // A provider problem (quota / rate limit / key / outage) is said as
         // that -- never dressed up as "nothing found".
@@ -8845,8 +8846,12 @@ class _ChatResultsView extends StatelessWidget {
         ? <String>[]
         : results.sourcesWith('unavailable').map(label).toList();
     if (none.isEmpty && down.isEmpty) return null;
+    // Phone test 2026-12-19: "ఫలితాలు లేవు: ASKODOX విక్రేతలు" meant nothing to the reader. A plain sentence.
+    final mine = te ? 'ASKODOX విక్రేతలు' : 'ASKODOX sellers';
+    final others = none.where((n) => n != mine).toList();
     final parts = [
-      if (none.isNotEmpty) (te ? 'ఫలితాలు లేవు: ' : 'No results from: ') + none.join(', '),
+      if (none.contains(mine)) te ? 'ASKODOX లో దీనికి ఇంకా ఎవరూ చేరలేదు' : 'No one on ASKODOX offers this yet',
+      if (others.isNotEmpty) (te ? '${others.join(', ')} దొరకలేదు' : 'No results from: ${others.join(', ')}'),
       if (down.isNotEmpty) (te ? 'ప్రస్తుతం అందుబాటులో లేదు: ' : 'Not available right now: ') + down.join(', '),
     ];
     return parts.join(' · ');
