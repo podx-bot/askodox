@@ -97,6 +97,15 @@ def auto_backup_now(request: Request) -> dict[str, Any]:
     return result
 
 
+@router.get("/admin/cc/media-store")
+def media_store_status(request: Request) -> dict[str, Any]:
+    """Videos moved from the server disk to the bucket (owner 2026-12-19): counts and bytes only. Owner only."""
+    from app.services import media_store
+
+    _owner(request)
+    return media_store.status(request.app.state.container.settings.database_path)
+
+
 @router.delete("/admin/cc/backup/{backup_id}")
 def discard_backup(backup_id: str, request: Request) -> dict[str, Any]:
     _owner(request)
