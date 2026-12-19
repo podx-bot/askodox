@@ -16,10 +16,48 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 FONT = os.path.join(ROOT, "assets", "fonts", "noto", "NotoSansTelugu-Regular.ttf")
 BOLD = os.path.join(ROOT, "assets", "fonts", "noto", "NotoSansTelugu-Bold.ttf")
+# The Telugu font has no capital Latin letters (DVR, ASKODOX) and no tick marks: those runs use DejaVu Sans.
+LATIN = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+LATIN_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+SYMBOLS = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(BOLD if bold else FONT, size, layout_engine=ImageFont.Layout.RAQM)
+
+
+def _kind(ch: str) -> str:
+    o = ord(ch)
+    if 0x0C00 <= o <= 0x0C7F or o in (0x200C, 0x200D):
+        return "te"
+    if ch.isspace() or ch.isdigit() or ch in ".,:;!?()'\"/-+=×%&₹·":
+        return ""
+    if o < 0x2000:
+        return "la"
+    return "sy"
+
+
+def say(d: ImageDraw.ImageDraw, xy, text: str, size: int, bold: bool = False, fill=(0, 0, 0)) -> None:
+    """Draw mixed Telugu / Latin / symbol text, one font per run."""
+    runs, cur, kind = [], "", "te"
+    for ch in text:
+        k = _kind(ch) or kind
+        if k != kind and cur:
+            runs.append((kind, cur))
+            cur = ""
+        kind, cur = k, cur + ch
+    if cur:
+        runs.append((kind, cur))
+    x, y = xy
+    for k, t in runs:
+        if k == "te":
+            f = font(size, bold)
+        elif k == "la":
+            f = ImageFont.truetype(LATIN_BOLD if bold else LATIN, size, layout_engine=ImageFont.Layout.RAQM)
+        else:
+            f = ImageFont.truetype(SYMBOLS, size)
+        d.text((x, y), t, font=f, fill=fill)
+        x += d.textlength(t, font=f)
 
 
 def load_json(path: str, default=None):
@@ -59,15 +97,20 @@ def card(lines: list, w: int, h: int, title: str) -> Image.Image:
     im = Image.new("RGB", (w, h), (18, 30, 38))
     d = ImageDraw.Draw(im)
     d.rounded_rectangle([12, 12, w - 12, h - 12], 28, outline=(90, 200, 190), width=3)
-    d.text((40, 36), title, font=font(30, True), fill=(120, 230, 215))
+    say(d, (40, 36), title, 30, True, fill=(120, 230, 215))
     y = 96
     for ln in lines:
         for part in wrap(ln, 34):
-            d.text((40, y), part, font=font(26), fill=(235, 240, 240))
+            say(d, (40, y), part, 26, False, fill=(235, 240, 240))
             y += 40
         y += 10
         if y > h - 60:
             break
+    # Trim the empty bottom so the card is only as tall as its words.
+    bottom = min(h, max(y + 40, 260))
+    im = im.crop((0, 0, w, bottom))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([12, 12, w - 12, bottom - 12], 28, outline=(90, 200, 190), width=3)
     return im
 
 
@@ -81,18 +124,44 @@ def panel(frame: Image.Image, right: Image.Image, title: str, result: str, level
     W = fw + 520 + 60
     im = Image.new("RGB", (W, H), (245, 243, 236))
     d = ImageDraw.Draw(im)
-    d.text((24, 18), title, font=font(38, True), fill=(20, 40, 50))
+    say(d, (24, 18), title, 38, True, fill=(20, 40, 50))
     im.paste(frame, (24, 90))
-    d.text((24, 90 + frame.height + 14), "డెమో కెమెరా చూసింది", font=font(24), fill=(90, 90, 90))
+    say(d, (24, 90 + frame.height + 14), "డెమో కెమెరా చూసింది", 24, False, fill=(90, 90, 90))
     im.paste(right, (fw + 60, 90))
     y = 90 + frame.height + 54
     for part in wrap(result, 60):
-        d.text((24, y), part, font=font(26), fill=(20, 40, 50))
+        say(d, (24, y), part, 26, False, fill=(20, 40, 50))
         y += 38
     color = {"పూర్తి ఆటోమేటిక్": (20, 140, 80), "సెమీ ఆటోమేటిక్": (200, 130, 0), "మాన్యువల్": (190, 50, 40)}.get(level, (60, 60, 60))
     d.rounded_rectangle([fw + 60, H - 70, W - 24, H - 20], 18, fill=color)
-    d.text((fw + 80, H - 66), f"ఇప్పుడు: {level}", font=font(28, True), fill=(255, 255, 255))
+    say(d, (fw + 80, H - 66), f"ఇప్పుడు: {level}", 28, True, fill=(255, 255, 255))
     return im
+
+
+LEVEL_COLOR = {"పూర్తి ఆటోమేటిక్": (20, 140, 80), "సెమీ ఆటోమేటిక్": (200, 130, 0), "మాన్యువల్": (190, 50, 40)}
+
+
+def summary(roles: list, frames_dir: str, dest: str) -> str:
+    """One picture with every role: small camera frame, the role, its level today, what full automatic still needs."""
+    row, W = 132, 1540
+    im = Image.new("RGB", (W, 100 + row * len(roles)), (245, 243, 236))
+    d = ImageDraw.Draw(im)
+    say(d, (24, 22), "ప్రతి కెమెరా ఇప్పుడు ఏ స్థాయిలో ఉంది", 40, True, fill=(20, 40, 50))
+    for i, r in enumerate(roles):
+        y = 100 + i * row
+        if i % 2 == 0:
+            d.rectangle([0, y, W, y + row], fill=(236, 233, 224))
+        th = Image.open(os.path.join(frames_dir, r["frame"])).convert("RGB")
+        th.thumbnail((200, row - 16))
+        im.paste(th, (16, y + 8))
+        say(d, (236, y + 14), r["title"], 28, True, fill=(20, 40, 50))
+        say(d, (236, y + 62), "కావాలి: " + r.get("need", ""), 24, False, fill=(70, 70, 70))
+        c = LEVEL_COLOR.get(r["level"], (60, 60, 60))
+        d.rounded_rectangle([W - 330, y + 34, W - 20, y + 94], 18, fill=c)
+        say(d, (W - 310, y + 44), r["level"], 28, True, fill=(255, 255, 255))
+    path = os.path.join(dest, "0_summary.jpg")
+    im.save(path, quality=88)
+    return "0_summary.jpg"
 
 
 def main() -> None:
@@ -124,6 +193,8 @@ def main() -> None:
         name = f"{r['key']}.jpg"
         im.save(os.path.join(a.dest, name), quality=85)
         made.append(name)
+    if roles and all(r.get("need") for r in roles):
+        made.insert(0, summary(roles, a.frames, a.dest))
     json.dump({"panels": made}, open(os.path.join(a.dest, "panels.json"), "w"))
     print("panels", made)
 

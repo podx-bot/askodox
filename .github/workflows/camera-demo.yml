@@ -9,6 +9,8 @@ on:
     branches: ["claude/camera-demo*"]
     paths:
       - "tool/camera_demo/**"
+      - "integration_test/camera_demo_mlkit_test.dart"
+      - "test/camera_demo/**"
       - ".github/workflows/camera-demo.yml"
 
 permissions:
