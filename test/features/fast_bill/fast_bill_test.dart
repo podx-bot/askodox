@@ -278,7 +278,11 @@ void main() {
   testWidgets('the next customer\'s first tap clears a done bill\'s card by itself', (tester) async {
     final api = FastBillTestApi();
     await savedBill(tester, api);
-    await tester.tap(find.byKey(const Key('askodoxBillTile-cof')));
+    // The page's buttons now sit under the title (no "⋮" menu), so the tiles may start below the fold: scroll to one.
+    final tile = find.byKey(const Key('askodoxBillTile-cof'));
+    await tester.scrollUntilVisible(tile, 60,
+        scrollable: find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first);
+    await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxFastBillCard')), findsNothing);
     expect(api.posts, hasLength(1));
