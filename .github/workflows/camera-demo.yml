@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   footage:
-    if: ${{ hashFiles('tool/camera_demo/STAGE_FOOTAGE') != '' }}
+    if: contains(github.event.head_commit.message, '[footage]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
