@@ -52,3 +52,11 @@ def test_picture_titles_follow_the_reply_language():
     src = inspect.getsource(uas)
     assert "The TITLE and the " in src and "line are written in the SAME language and letters" in src
     assert "(title and sentence in the reply's own language and letters)" in src
+
+
+def test_prompt_says_full_moon_is_lit_and_flowing_current_switch_is_on():
+    from app.services import explainer
+
+    text = explainer._REAL_SCENE_PROMPT
+    assert "full moon" in text and "lit 1 even when" in text
+    assert "on true + flow true" in text
