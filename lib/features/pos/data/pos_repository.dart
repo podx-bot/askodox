@@ -778,6 +778,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> menuSortState(String biz) => _send('GET', '${_b(biz)}/desk/menu/sort');
   /// Today's numbers for the business hub and its 6 group pages.
   Future<AskodoxJson> hub(String biz) => _send('GET', '${_b(biz)}/hub');
+  /// This month's sales by day + last month's total (today board, owner 2026-12-19). Reports people only.
+  Future<AskodoxJson> hubMonth(String biz) => _send('GET', '${_b(biz)}/hub/month');
   /// The ASK bar: one sentence -> {reply, open?, confirm?}. A change runs only through [askConfirm].
   Future<AskodoxJson> ask(String biz, String text, {String page = 'hub', String lang = 'te'}) =>
       _send('POST', '${_b(biz)}/ask', body: {'text': text, 'page': page, 'lang': lang}, timeout: const Duration(seconds: 40));

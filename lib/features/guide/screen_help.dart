@@ -43,6 +43,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/agents': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/bills': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/day': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/today': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/gst': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/staff': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/attendance': 'finds the shop and opens that tool page (which has its own help)',
@@ -1081,6 +1082,17 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ], [
     'ఈ రోజు మీ కోసం ఆగిన పనులు, మూడు వరకే: కట్టాల్సిన బిల్లులు, ఇంటి లిస్ట్ వస్తువులు, అలవాటైన ఆర్డర్.',
     'ప్రతి వరుసలో ఒకే బటన్; నొక్కితే ఆ పని చేసే పేజీ తెరుచుకుంటుంది. ఇక్కడి నుంచి ఏదీ పంపబడదు, కట్టబడదు.',
+  ]),
+  '/pos/:id/today': _H('Today board', 'ఈ రోజు బోర్డు', [
+    'Shop time: the sky follows your shop hours (from attendance settings); the ring shows how long until closing.',
+    'Today\'s numbers fill themselves from bills and payments: sales, cash, UPI, low stock. Tap one to open its page.',
+    'Month target mountain: say yes to the offered target (last month + 10%) or type your own; the climber moves with sales.',
+    'Savings jar and attendance garden: say yes / no / stop to today\'s amount; one flower a day for each person on time.',
+  ], [
+    'షాప్ సమయం: మీ షాప్ గంటల ప్రకారం ఆకాశం మారుతుంది (హాజరు సెట్టింగ్స్ నుండి); రింగ్ మూసేందుకు ఎంత టైమ్ ఉందో చూపిస్తుంది.',
+    'ఈ రోజు లెక్కలు బిల్లులు, పేమెంట్ల నుండి తానే నిండుతాయి: అమ్మకాలు, క్యాష్, UPI, తక్కువ స్టాక్. ఒకటి నొక్కితే దాని పేజీ.',
+    'నెల టార్గెట్ కొండ: చూపించిన టార్గెట్‌కి (పోయిన నెల + 10%) అవును అనండి లేదా మీదే రాయండి; అమ్మకాలతో మనిషి పైకి ఎక్కుతాడు.',
+    'పొదుపు డబ్బా, హాజరు తోట: ఈ రోజు మొత్తానికి అవును / కాదు / ఆపు చెప్పండి; టైమ్‌కి వచ్చిన రోజుకి ఒక పువ్వు.',
   ]),
   '/pos/:id/brief': _H('Today in the shop', 'షాప్‌లో ఈ రోజు', [
     'At most three things for today: dues to remind, items running low, regulars not seen, yesterday\'s bills.',

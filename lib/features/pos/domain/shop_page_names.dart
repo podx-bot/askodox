@@ -50,6 +50,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/purchase-orders': ('Purchase orders', 'కొనుగోలు ఆర్డర్లు'),
   '/pos/<id>/automations': ('ASKODOX noticed', 'ASKODOX గమనించింది'),
   '/pos/<id>/brief': ('Today in the shop', 'షాప్‌లో ఈ రోజు'),
+  '/pos/<id>/today': ('Today board', 'ఈ రోజు బోర్డు'),
   '/pos/<id>/plans': ('Shop plans', 'షాప్ ప్లాన్‌లు'),
   '/biz/<id>/staff': ('Staff & attendance', 'సిబ్బంది & హాజరు'),
 };
@@ -70,6 +71,7 @@ const askodoxShopToolPages = <String, String>{
   'agents': '/pos/<id>/agents',
   'bills': '/pos/<id>/invoices',
   'day': '/pos/<id>/day',
+  'today': '/pos/<id>/today',
   'gst': '/pos/<id>/gst',
   'staff': '/pos/<id>/staff',
   'attendance': '/biz/<id>/staff/today',

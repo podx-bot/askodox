@@ -1,3 +1,4 @@
+import '../../today_board/today_board_screen.dart';
 import 'package:flutter/foundation.dart' show ValueKey;
 import '../../bargain/bargain.dart';
 import '../../print/print_customer_screen.dart';
@@ -223,6 +224,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/agents', builder: (context, state) => AskodoxShopToolScreen(tool: 'agents', query: state.uri.query)),
   GoRoute(path: '/my-shop/bills', builder: (context, state) => AskodoxShopToolScreen(tool: 'bills', query: state.uri.query)),
   GoRoute(path: '/my-shop/day', builder: (context, state) => AskodoxShopToolScreen(tool: 'day', query: state.uri.query)),
+  GoRoute(path: '/my-shop/today', builder: (context, state) => AskodoxShopToolScreen(tool: 'today', query: state.uri.query)),
   GoRoute(path: '/my-shop/gst', builder: (context, state) => AskodoxShopToolScreen(tool: 'gst', query: state.uri.query)),
   GoRoute(path: '/my-shop/staff', builder: (context, state) => AskodoxShopToolScreen(tool: 'staff', query: state.uri.query)),
   GoRoute(path: '/my-shop/attendance', builder: (context, state) => AskodoxShopToolScreen(tool: 'attendance', query: state.uri.query)),
@@ -426,6 +428,11 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/skills', builder: (context, state) => const AskodoxMySkillsScreen()),
   GoRoute(path: '/skills/:id', builder: (context, state) => AskodoxSkillScreen(skillId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/meeting', builder: (context, state) => AskodoxAgentsMeetingScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-19 ("అన్నీ ఇప్పుడే పెట్టు"): the today board -- shop time, today's numbers, month target, savings jar,
+  // attendance garden.
+  GoRoute(
+      path: '/pos/:id/today',
+      builder: (context, state) => AskodoxTodayBoardScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/brief',
       builder: (context, state) => AskodoxMorningBriefScreen(businessId: state.pathParameters['id']!)),
