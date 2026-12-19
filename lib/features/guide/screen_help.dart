@@ -1720,6 +1720,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఏమిటో రాసి ఫోటో పెట్టండి (ప్రింట్ కి ఫైల్). కుట్టుకి మీ కొలతలు ఎంచుకోండి.',
     'షాపు తీసుకెళ్ళాలా, మీరే ఇస్తారా చెప్పండి. షాపు ధర పంపుతుంది; మీరు అవును అనే వరకు పని మొదలవదు.',
   ]),
+  '/me/ondc-orders': _H('My ONDC orders', 'నా ONDC ఆర్డర్లు', [
+    'Orders from shops on the government ONDC network: the shop, the items, the total you pay when it comes.',
+    'Tap "Where is it now?" to ask the shop. Cancel works while the shop allows it.',
+  ], [
+    'ప్రభుత్వ ONDC నెట్‌వర్క్ షాప్‌ల ఆర్డర్లు: షాప్, సరుకులు, వచ్చినప్పుడు కట్టే మొత్తం.',
+    '"ఇప్పుడు ఎక్కడ ఉంది?" నొక్కితే షాప్‌ని అడుగుతాను. షాప్ ఒప్పుకునే వరకు రద్దు చేయొచ్చు.',
+  ]),
   '/me/service-orders': _H('My work at shops', 'నా పనులు (షాపుల్లో)', [
     'Every piece of work you sent: token, where it is, and the price.',
     'When a price comes, answer yes, no or stop. Before the shop has it, you can stop the work.',
