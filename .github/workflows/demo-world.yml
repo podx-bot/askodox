@@ -1,0 +1,217 @@
+name: Demo world test (all kits + load + 20 phones)
+
+# Owner 2026-12-19: "a full demo test like a real shopping mall: products, customers, orders placed and cancelled,
+# deliveries, jobs -- every feature, every page, all business kits, on 20 different phones and tablets, plus a load
+# test; then a report". Everything runs on a TEST server started inside each job (never the live server; no AI,
+# WhatsApp, push or payment keys, so nothing real is sent). Results: public release demo-world-<run> (demo data only).
+#   kits   = tool/demo_world/world.py: one demo shop per business kit (all categories x subs), every shop flow by HTTP
+#   load   = tool/demo_world/load.py: more and more customers at once, until it slows down
+#   phones = tool/demo_world/phone_sweep.py: the real debug app on 20 emulator profiles opens every page as owner,
+#            customer and delivery person (crash / Flutter error / overflow / server 5xx per page + screenshots)
+on:
+  workflow_dispatch:
+    inputs:
+      phones:
+        description: "Run the 20 phone profiles (true / false)"
+        default: "true"
+      max_pages:
+        description: "Pages per persona on each phone (0 = all)"
+        default: "0"
+  push:
+    branches: ["claude/demo-world*"]
+    paths:
+      - "tool/demo_world/**"
+      - ".github/workflows/demo-world.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: demo-world-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+  DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
+  PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+
+jobs:
+  kits-and-load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt
+      - name: Start the TEST server
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 127.0.0.1 --port 8765 > ../out/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+      - name: Every business kit, every shop flow
+        run: python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/kits.json --personas out/personas.json | tee out/kits.txt
+      - name: Load test (more and more customers at once)
+        run: python tool/demo_world/load.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/load.json --shops 40 --steps 10,25,50,100,200,400,800 --seconds 45 | tee out/load.txt
+      - name: Server errors during the run
+        if: always()
+        run: |
+          grep -cE '" 5[0-9][0-9] ' out/server.log > out/server_5xx_count.txt || true
+          grep -E 'Traceback|Error:' out/server.log | sort | uniq -c | sort -rn | head -60 > out/server_errors.txt || true
+          cat out/server_5xx_count.txt; head -30 out/server_errors.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kits-and-load
+          path: out/
+
+  build-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: List every page
+        run: |
+          flutter pub get
+          flutter gen-l10n || true
+          flutter test test/demo_world/route_list_test.dart
+          python3 -c "import json;d=json.load(open('build/demo_world/routes.json'));print('pages',len(d['all']),'shown now',len(d['shown_now']))"
+      - name: Build the app (debug, talks only to the test server 10.0.2.2:8765, no Firebase)
+        run: |
+          python3 tool/firebase_android_config.py write || true
+          flutter build apk --debug --target-platform android-x64 \
+            --dart-define=APP_ENV=staging \
+            --dart-define=BACKEND_PROVIDER=rest \
+            --dart-define=API_BASE_URL=http://10.0.2.2:8765 \
+            --dart-define=ASKODOX_API_BASE_URL=http://10.0.2.2:8765 \
+            --dart-define=ASKODOX_PHASE2=true
+          mkdir -p app && cp build/app/outputs/flutter-apk/app-debug.apk app/askodox-demo.apk && cp build/demo_world/routes.json app/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-app
+          path: app/
+
+  phones:
+    needs: build-app
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.phones != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { id: "01-small-phone", profile: "small_phone", api: 30, lang: te }
+          - { id: "02-nexus4-4.7in", profile: "Nexus 4", api: 26, lang: te }
+          - { id: "03-nexus5-5in", profile: "Nexus 5", api: 28, lang: te }
+          - { id: "04-nexus5x", profile: "Nexus 5X", api: 29, lang: en }
+          - { id: "05-pixel2", profile: "pixel_2", api: 30, lang: te }
+          - { id: "06-pixel3a", profile: "pixel_3a", api: 31, lang: te }
+          - { id: "07-pixel4-hindi", profile: "pixel_4", api: 32, lang: hi }
+          - { id: "08-pixel5-big-font", profile: "pixel_5", api: 33, lang: te, font: "1.3" }
+          - { id: "09-pixel6", profile: "pixel_6", api: 34, lang: te }
+          - { id: "10-pixel6pro", profile: "pixel_6_pro", api: 34, lang: en }
+          - { id: "11-pixel7pro", profile: "pixel_7_pro", api: 35, lang: te }
+          - { id: "12-pixelxl", profile: "pixel_xl", api: 28, lang: te }
+          - { id: "13-galaxy-nexus", profile: "Galaxy Nexus", api: 26, lang: te }
+          - { id: "14-medium-phone", profile: "medium_phone", api: 34, lang: te }
+          - { id: "15-pixel-fold", profile: "pixel_fold", api: 34, lang: te }
+          - { id: "16-nexus7-tablet", profile: "Nexus 7", api: 30, lang: te }
+          - { id: "17-nexus9-tablet", profile: "Nexus 9", api: 31, lang: te }
+          - { id: "18-pixel-tablet", profile: "pixel_tablet", api: 34, lang: te }
+          - { id: "19-nexus10-tablet", profile: "Nexus 10", api: 29, lang: en }
+          - { id: "20-pixel-c-tablet", profile: "pixel_c", api: 33, lang: te }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r backend/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: demo-app
+          path: app
+      - name: Start the TEST server + a small demo town
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 0.0.0.0 --port 8765 > ../out/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+          cd ..
+          python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/town.json --personas out/personas.json \
+            --only chicken,restaurant,kirana,salon,mobile_repair,gym,clinic | tail -5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Write the phone script
+        env:
+          FONT: ${{ matrix.font }}
+          LANG_CODE: ${{ matrix.lang }}
+          PROFILE_ID: ${{ matrix.id }}
+          MAX_PAGES: ${{ github.event.inputs.max_pages || '0' }}
+        run: |
+          cat > phone.sh <<SH
+          set -u
+          adb install -r -g app/askodox-demo.apk
+          if [ -n "${FONT}" ]; then adb shell settings put system font_scale ${FONT}; fi
+          adb shell settings put global window_animation_scale 0
+          python tool/demo_world/phone_sweep.py --routes app/routes.json --personas out/personas.json \
+            --secret "$DEMO_SECRET" --profile "${PROFILE_ID}" --server-log out/server.log --out out/phone \
+            --lang "${LANG_CODE}" --max "${MAX_PAGES}"
+          SH
+      - name: Emulator ${{ matrix.id }}
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          ram-size: 3072M
+          disk-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          script: bash phone.sh
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out/phone
+          cp out/server.log out/phone/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-${{ matrix.id }}
+          path: out/phone/
+
+  report:
+    needs: [kits-and-load, phones]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: all
+      - name: One report
+        run: python3 tool/demo_world/report.py all report | tee report.txt
+      - name: Publish (public release, demo data only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="demo-world-${{ github.run_id }}"
+          (cd all && zip -qr ../shots.zip . -i '*/shots/*.png') || true
+          gh release create "$tag" --prerelease --title "Demo world test ${{ github.run_id }}" \
+            --notes "Demo world test of ${GITHUB_SHA::7}: every business kit, load test, 20 phone / tablet profiles. Demo data only." \
+            report/report.json report/report.md shots.zip
+          echo "::notice title=report::https://github.com/${{ github.repository }}/releases/tag/$tag"

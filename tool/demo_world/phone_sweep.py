@@ -1,0 +1,215 @@
+"""DEMO WORLD on one phone / tablet (owner 2026-12-19): the REAL app (debug build) on an Android emulator, signed in
+as a demo shop owner and then as a demo customer of the demo-world TEST server, opens EVERY page one by one and
+notes for each page:
+
+  * the app closed / froze (crash, ANR)            * a Flutter error (red screen, exception, "overflowed" = text or
+  * the server answered 5xx while the page loaded    buttons that do not fit this screen size)
+
+plus a screenshot of every page with a problem and of a few sample pages. Nothing real is sent: the app talks only
+to the test server on this computer (10.0.2.2), which has no AI / WhatsApp / push / payment keys.
+
+  python tool/demo_world/phone_sweep.py --routes routes.json --personas personas.json --secret S --profile pixel_6 \
+      --server-log server.log --out out_dir [--lang te] [--max 0]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from typing import Any, Dict, List, Optional
+from xml.sax.saxutils import escape
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "backend")))
+from app.services.session_tokens import issue_token  # noqa: E402
+
+PKG = "com.askodox.askodox"
+SHOP_PARAM = re.compile(r"^/(pos|desk|biz|me/business|me/payment-alerts|me/money)/:")
+SKIP = ("/admin", "/print/", "/staff-workspace")  # staff console pages need a Command Center login
+FLUTTER_ERR = re.compile(r"EXCEPTION CAUGHT BY|Unhandled Exception|overflowed by|FATAL EXCEPTION|ANR in " + PKG
+                         + r"|Another exception was thrown")
+NOISE = re.compile(r"SocketException|Connection refused|HandshakeException|Failed host lookup|ClientException")
+
+
+def sh(*args: str, timeout: int = 60, check: bool = False) -> str:
+    try:
+        r = subprocess.run(list(args), capture_output=True, timeout=timeout)
+        out = r.stdout.decode("utf-8", "replace")
+        if check and r.returncode != 0:
+            raise RuntimeError(f"{args}: {r.stderr.decode()[:300]}")
+        return out
+    except subprocess.TimeoutExpired:
+        return ""
+
+
+def adb(*args: str, timeout: int = 60) -> str:
+    return sh("adb", *args, timeout=timeout)
+
+
+def prefs_xml(phone: str, name: str, token: str, lang: str, seller: bool) -> str:
+    items = {
+        "askodox.onboarding.complete": True, "askodox.guide.intro_seen.v1": True, "askodox.terms.accepted.v1": True,
+        "askodox.location.asked_on_start.v1": True, "askodox.mode.seller.v1": seller,
+    }
+    strings = {"askodox.profile.mobile": "91" + phone, "askodox.profile.name": name, "askodox.auth.token": token,
+               "askodox.locale": lang}
+    lines = ['<?xml version="1.0" encoding="utf-8" standalone="yes" ?>', "<map>"]
+    for k, v in strings.items():
+        lines.append(f'    <string name="flutter.{k}">{escape(v)}</string>')
+    for k, v in items.items():
+        lines.append(f'    <boolean name="flutter.{k}" value="{"true" if v else "false"}" />')
+    lines.append("</map>")
+    return "\n".join(lines) + "\n"
+
+
+class Phone:
+    def __init__(self, a: argparse.Namespace) -> None:
+        self.a = a
+        self.out = a.out
+        os.makedirs(os.path.join(self.out, "shots"), exist_ok=True)
+        self.results: List[Dict[str, Any]] = []
+        self.log_pos = 0
+        self.shot_n = 0
+
+    def alive(self) -> bool:
+        return bool(adb("shell", "pidof", PKG).strip())
+
+    def sign_in(self, persona: Dict[str, Any], seller: bool) -> None:
+        token = issue_token("app-phone-" + persona["phone"], self.a.secret)
+        xml = prefs_xml(persona["phone"], persona["name"], token, self.a.lang, seller)
+        path = os.path.join(self.out, "prefs.xml")
+        with open(path, "w") as f:
+            f.write(xml)
+        adb("shell", "am", "force-stop", PKG)
+        adb("push", path, "/data/local/tmp/askodox_prefs.xml")
+        adb("shell", f"run-as {PKG} sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/askodox_prefs.xml > "
+                     f"shared_prefs/FlutterSharedPreferences.xml'")
+
+    def start(self, route: Optional[str] = None) -> None:
+        adb("shell", "am", "force-stop", PKG)
+        args = ["shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity"]
+        if route:
+            args += ["--es", "askodox_route", route]
+        adb(*args, timeout=90)
+        time.sleep(self.a.first_wait)
+
+    def server_errors(self) -> List[str]:
+        try:
+            with open(self.a.server_log, "rb") as f:
+                f.seek(self.log_pos)
+                chunk = f.read().decode("utf-8", "replace")
+                self.log_pos = f.tell()
+        except OSError:
+            return []
+        return [ln.strip()[:200] for ln in chunk.splitlines() if re.search(r'" 5\d\d ', ln)]
+
+    def shot(self, label: str) -> str:
+        self.shot_n += 1
+        name = f"{self.shot_n:03d}_{re.sub(r'[^A-Za-z0-9]+', '_', label)[:60]}.png"
+        png = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=30).stdout
+        if png:
+            with open(os.path.join(self.out, "shots", name), "wb") as f:
+                f.write(png)
+        return name
+
+    def visit(self, persona_name: str, pattern: str, route: str, sample: bool) -> None:
+        adb("logcat", "-c")
+        self.server_errors()  # skip what came before
+        t0 = time.time()
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--es", "askodox_route", route)
+        time.sleep(self.a.wait)
+        problems: List[str] = []
+        alive = self.alive()
+        if not alive:
+            problems.append("APP CLOSED")
+        log = adb("logcat", "-d", "-v", "brief", timeout=30)
+        bad = [ln for ln in log.splitlines() if FLUTTER_ERR.search(ln) and not NOISE.search(ln)]
+        # the line after the "EXCEPTION CAUGHT BY" header says what it was
+        detail = []
+        lines = log.splitlines()
+        for i, ln in enumerate(lines):
+            if "EXCEPTION CAUGHT BY" in ln or "Unhandled Exception" in ln or "overflowed by" in ln:
+                detail.append(" | ".join(x.split(":", 1)[-1].strip() for x in lines[i:i + 3])[:300])
+        if bad:
+            problems += detail[:4] or [b[:300] for b in bad[:4]]
+        srv = self.server_errors()
+        if srv:
+            problems += ["SERVER " + s for s in srv[:3]]
+        shot = self.shot(f"{persona_name}{route}") if (problems or sample) else ""
+        self.results.append({"persona": persona_name, "pattern": pattern, "route": route, "ok": not problems,
+                             "problems": problems, "shot": shot, "ms": int((time.time() - t0) * 1000)})
+        if not alive:
+            self.start()
+
+    def sweep(self, persona_name: str, persona: Dict[str, Any], routes: List[tuple], seller: bool) -> None:
+        self.sign_in(persona, seller)
+        self.start()
+        self.shot(f"{persona_name}_home")
+        for n, (pattern, route) in enumerate(routes):
+            if n and n % 30 == 0:  # a fresh start now and then: the page stack stays small
+                self.start()
+            self.visit(persona_name, pattern, route, sample=(n % 25 == 0))
+            if n % 20 == 0:
+                print(f"  {persona_name} {n}/{len(routes)} {route}", flush=True)
+
+
+def fill(pattern: str, p: Dict[str, Any]) -> str:
+    if SHOP_PARAM.match(pattern):
+        pattern = re.sub(r":[A-Za-z_]+", p["shop_id"], pattern, count=1)
+    pattern = pattern.replace(":slug", p.get("slug", "demo"))
+    return re.sub(r":[A-Za-z_]+", "demo", pattern)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--routes", required=True)
+    ap.add_argument("--personas", required=True)
+    ap.add_argument("--secret", required=True)
+    ap.add_argument("--profile", required=True)
+    ap.add_argument("--server-log", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--lang", default="te")
+    ap.add_argument("--max", type=int, default=0)
+    ap.add_argument("--wait", type=float, default=3.0)
+    ap.add_argument("--first-wait", type=float, default=15.0)
+    a = ap.parse_args()
+    routes = json.load(open(a.routes))
+    patterns = routes.get("shown_now") or routes.get("all") or []
+    patterns = [p for p in patterns if not p.startswith(SKIP)]
+    pp = json.load(open(a.personas))
+    owner = {"phone": pp["owner"], "name": "Demo Owner"}
+    buyer = {"phone": pp["buyer"], "name": "Demo Buyer"}
+    rider = {"phone": pp["rider"], "name": "Demo Rider"}
+    owner_routes = [(p, fill(p, pp)) for p in patterns]
+    buyer_routes = [(p, fill(p, pp)) for p in patterns if not SHOP_PARAM.match(p) and not p.startswith(("/my-shop",))]
+    rider_routes = [(p, fill(p, pp)) for p in patterns if re.search(r"deliver|work|job|rider|trip", p)]
+    if a.max:
+        owner_routes, buyer_routes, rider_routes = owner_routes[:a.max], buyer_routes[:a.max // 2], rider_routes[:a.max // 4]
+    ph = Phone(a)
+    for perm in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "RECORD_AUDIO", "POST_NOTIFICATIONS",
+                 "READ_CONTACTS"):
+        adb("shell", "pm", "grant", PKG, f"android.permission.{perm}")
+    info = {"profile": a.profile, "lang": a.lang,
+            "android": adb("shell", "getprop", "ro.build.version.release").strip(),
+            "size": adb("shell", "wm", "size").strip(), "density": adb("shell", "wm", "density").strip()}
+    print(info, flush=True)
+    t0 = time.time()
+    ph.sweep("owner", owner, owner_routes, seller=True)
+    ph.sweep("customer", buyer, buyer_routes, seller=False)
+    ph.sweep("rider", rider, rider_routes, seller=False)
+    fails = [r for r in ph.results if not r["ok"]]
+    out = {**info, "pages": len(ph.results), "passed": len(ph.results) - len(fails), "failed": len(fails),
+           "seconds": int(time.time() - t0), "results": ph.results}
+    with open(os.path.join(a.out, "phone.json"), "w") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    print(f"{a.profile}: pages={out['pages']} passed={out['passed']} failed={out['failed']} in {out['seconds']}s")
+    for r in fails[:40]:
+        print(f"  FAIL {r['persona']} {r['route']}: {' || '.join(r['problems'])[:300]}")
+
+
+if __name__ == "__main__":
+    main()
