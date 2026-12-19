@@ -60,3 +60,13 @@ def test_prompt_says_full_moon_is_lit_and_flowing_current_switch_is_on():
     text = explainer._REAL_SCENE_PROMPT
     assert "full moon" in text and "lit 1 even when" in text
     assert "on true + flow true" in text
+
+
+def test_heart_is_a_real_four_chamber_drawing():
+    from app.services import explainer, scene_draw
+
+    items = scene_draw.clean_items([{"k": "heart", "x": 45, "y": 50, "s": 56, "hl": "lv",
+                                     "names": ["కుడి కర్ణిక", "ఎడమ కర్ణిక", "కుడి జఠరిక", "ఎడమ జఠరిక"]}])
+    assert items and items[0]["k"] == "heart" and len(items[0]["names"]) == 4
+    assert scene_draw.draw(items, "lab", "గుండె").startswith(b"\x89PNG")
+    assert "never a love-heart" in explainer._REAL_SCENE_PROMPT
