@@ -49,3 +49,9 @@ async def stop_scheduled_task_runner() -> None:
         await asyncio.to_thread(container.usage_report.flush)
     except Exception:
         pass
+    try:  # shop page view counts still in memory too
+        from app.services.shop_links import counts_flush
+
+        await asyncio.to_thread(counts_flush)
+    except Exception:
+        pass

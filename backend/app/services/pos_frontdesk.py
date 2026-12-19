@@ -2167,6 +2167,11 @@ class PosFrontDesk:
         due: List[Dict[str, Any]] = []
         owners: Dict[str, Any] = {}
         for scope in scopes:
+            # Look first WITHOUT the write lock (load test 2026-12-19, 400 people: every buyer's look queued behind the
+            # one writer though nearly every look changes nothing). Only when something is due does it lock and redo
+            # the same steps; the locked pass decides, the look only saves the wait.
+            if business_ids is not None and not self._anything_due(scope):
+                continue
             with self.store._tx() as conn:
                 self.lapse_awaiting(conn, scope)
                 moved += self._auto_steps(conn, scope)
@@ -2180,6 +2185,22 @@ class PosFrontDesk:
                            f"/desk/{d['business_id']}", f"desk:{d['id']}:late")
         self._after_auto(moved)
         return len(due)
+
+    def _anything_due(self, scope: Optional[str]) -> bool:
+        """Could the locked pass of ``escalate_due`` change anything for this shop? A read-only look (WAL: readers never
+        wait for the writer) at the same rows its three steps read. It may say yes when the locked pass then finds
+        nothing (a ready parcel waiting on a pack check, a bill not paid yet); it never says no when one would move."""
+        now = self._now()
+        where = " AND business_id = ?" if scope else ""
+        args: List[Any] = [scope] if scope else []
+        sql = ("SELECT 1 FROM pos_desk_orders WHERE ("
+               "(stage = 'awaiting_pay' AND placed_at <= ?)"
+               " OR (stage = 'placed' AND escalated_at IS NULL AND placed_at <= ?)"
+               " OR (updated_at >= ? AND (stage IN ('accepted', 'preparing', 'ready', 'packed')"
+               " OR (stage IN ('served', 'handed', 'delivered') AND COALESCE(invoice_id, '') != ''))))" + where + " LIMIT 1")
+        params = [(now - HOLD_AWAITING).isoformat(), (now - ESCALATE_AFTER).isoformat(), (now - AUTO_WINDOW).isoformat()] + args
+        with closing(self.store._connect()) as conn:
+            return conn.execute(sql, params).fetchone() is not None
 
     # ------------------------------------------------------------------ customer side
     def _open_shops(self, user: str, order_id: str = "") -> List[str]:
