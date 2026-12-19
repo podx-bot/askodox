@@ -701,6 +701,8 @@ def draw(items: list[dict[str, Any]], setting: str, title: str, emoji: Callable[
             if it["label"]:
                 g = U * 3
                 wants.append((it["label"], [(x, y - g), (x, y + g), (x + g * 3, y), (x - g * 3, y), (x, y - 2 * g), (x, y + 2 * g)]))
+    title = diagram_file.glyph_safe(title)
+    wants = [(diagram_file.glyph_safe(text), places) for text, places in wants]
     font, tw, th = diagram_file._fit(d, title, (W - 120) * _Z, 50 * _Z, 40 * _Z)
     tag = (32 * _Z, 20 * _Z, 32 * _Z + tw + 36 * _Z, 20 * _Z + th + 26 * _Z)
     taken = [tag]
