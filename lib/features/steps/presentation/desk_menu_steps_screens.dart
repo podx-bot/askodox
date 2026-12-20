@@ -411,8 +411,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
 
   List<AskodoxPosItemRef> _refs() => [
         for (final m in _items ?? const <AskodoxJson>[])
-          AskodoxPosItemRef(
-              id: '${m['id']}', name: '${m['name']}', nameTe: '${m['name_te'] ?? ''}', unit: '${m['unit'] ?? 'pcs'}', itemNo: askodoxPosInt(m['item_no'])),
+          AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no'])),
       ];
 
   AskodoxJson? _byId(String id) => (_items ?? const <AskodoxJson>[]).where((m) => '${m['id']}' == id).firstOrNull;

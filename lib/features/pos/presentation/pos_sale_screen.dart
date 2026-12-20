@@ -1059,7 +1059,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
     if (_products.isEmpty || _issuing || askodoxFastIsQuestion(words)) return false;
     if (askodoxFastIsCancel(words) && ref.read(askodoxFastBillDeskProvider(widget.businessId)).takeBack() != null) return true;
     if (_fastWay(words)) return true;
-    if (!askodoxHearBill(words, _itemRefs()).understood) return false;
+    if (!askodoxHearBill(words, _itemRefs()).looksLikeOrder) return false;
     _command.text = words;
     unawaited(_runCommand());
     return true;
@@ -1067,8 +1067,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
 
   List<AskodoxPosItemRef> _itemRefs() => [
         for (final p in _products)
-          AskodoxPosItemRef(
-              id: '${p['id']}', name: '${p['name']}', nameTe: '${p['name_te'] ?? ''}', unit: '${p['unit']}', itemNo: askodoxPosInt(p['item_no'])),
+          AskodoxPosItemRef.fromJson(p, itemNo: askodoxPosInt(p['item_no'])),
       ];
 
   /// "One coffee, two tea, cash" on an empty walk-in counter = the cash bill itself, 5 seconds to change it. Anything
@@ -1189,6 +1188,13 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       return;
     }
     final cmd = askodoxParsePosCommand(_command.text, items);
+    // Owner 2026-12-20 ("2 ఛాయ్" = Tea): an item the phone could not place is asked on the review sheet (the shop's
+    // AI, "ఇదేనా?", the shop's items to pick) and the pick teaches the shop -- never a "not understood" snack.
+    if (order.length == 1 && cmd.item == null && cmd.query.trim().isNotEmpty &&
+        (cmd.kind == AskodoxPosCommandKind.add || cmd.kind == AskodoxPosCommandKind.unknown)) {
+      await _reviewOrder(order);
+      return;
+    }
     if (cmd.kind == AskodoxPosCommandKind.unknown || cmd.needsChoice || (cmd.item == null && cmd.kind != AskodoxPosCommandKind.clear &&
         cmd.kind != AskodoxPosCommandKind.checkout && cmd.kind != AskodoxPosCommandKind.discount)) {
       final names = cmd.candidates.map((c) => c.name).join(', ');
@@ -1239,6 +1245,22 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         products: _products,
         customerPrices: _customerPrices,
         speak: ref.read(askodoxGuideSpeakerProvider),
+        meaning: (said) async {
+          final out = await ref.read(askodoxPosRepositoryProvider).itemNameMeaning(widget.businessId, said.take(6).toList());
+          return {
+            for (final row in askodoxPosList(out['phrases']))
+              '${row['said']}': [for (final id in (row['ids'] as List? ?? const [])) '$id'],
+          };
+        },
+        learn: (said, item) {
+          final p = _products.where((x) => '${x['id']}' == item.id).firstOrNull;
+          if (p != null) {
+            try {
+              p['aliases'] = item.withAlias(said).aliases;
+            } catch (_) {}
+          }
+          unawaited(ref.read(askodoxPosRepositoryProvider).itemNameLearn(widget.businessId, said, item.id).then((_) {}, onError: (_) {}));
+        },
       ),
     );
     if (result == null || result.lines.isEmpty || !mounted) return;

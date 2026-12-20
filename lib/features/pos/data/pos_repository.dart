@@ -524,6 +524,12 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskCounterAssist(String biz, String text, List<AskodoxJson> cart, {bool te = true}) =>
       _send('POST', '${_b(biz)}/desk/assist', body: {'text': text, 'cart': cart, 'te': te});
   Future<AskodoxJson> deskMenu(String biz) => _send('GET', '${_b(biz)}/desk/menu');
+  /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): what the said words mean on THIS shop's menu (ids only from the menu).
+  Future<AskodoxJson> itemNameMeaning(String biz, List<String> phrases) =>
+      _send('POST', '${_b(biz)}/names/meaning', body: {'phrases': phrases});
+  /// The shop's own way of saying an item, learned from the person's pick (next time it is found at once).
+  Future<AskodoxJson> itemNameLearn(String biz, String said, String productId) =>
+      _send('POST', '${_b(biz)}/names/learn', body: {'said': said, 'product_id': productId});
   Future<AskodoxJson> deskMenuParse(String biz, String text) => _send('POST', '${_b(biz)}/desk/menu/parse', body: {'text': text});
   /// Menu photo(s) -> a PREVIEW (items + printed prices, nothing saved). [images]: {data: base64, mime}.
   /// Reading takes the AI 10-40 s, so this call waits 90 s (owner 2026-11-16: at 20 s the phone gave up while the

@@ -25,6 +25,11 @@ language: never assume the menu and the speech use the same script.
 - **A unit word inside a name** ("Family Pack ...", "Fry Piece Biryani") still counts for the match and then is not the
   unit. Counted units (pcs / plate / pack / box) are one count. **A number inside a name** ("Chicken 65") is not the
   quantity.
+- **Other names of the same thing** (owner 2026-12-20, "2 ఛాయ్" = Tea; design `docs/designs/item-other-names/`):
+  a DIFFERENT word is never a hand table. Item rows carry `aliases` (this shop taught them by a pick: matched like the
+  own name) and `maybe` (AI-made per item name / 3+ owners: only OFFERED, "ఛాయ్ — టీ నా?"). A word nothing fits but
+  said with a count opens the card (`AskodoxHeardDoubt.ask`): the shop's AI (`names/meaning`) or the shop's items.
+  Never "అర్థం కాలేదు" alone; a pick teaches the shop (`names/learn`). Server twin: `item_names.py`.
 - **Half a name is offered, never added**: `askodoxSuggestItems` -> `candidates` (needsChoice, even with one). The
   cashier's own pick (`pick:`) always wins and keeps the spoken quantity.
 - **Every owner-reported phrase becomes a case in `test/features/pos/spoken_order_any_script_test.dart` first**, then the
