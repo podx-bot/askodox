@@ -107,6 +107,13 @@ class _FakeMatchRepository implements UniversalMatchRepository {
 
   @override
   bool sandboxContactSharingAllowed({required String dealId, required String matchId}) => false;
+
+  @override
+  Future<({List<String> names, String skip})> similarItems(String subject, {String lang = 'en'}) async =>
+      (names: const <String>[], skip: '');
+
+  @override
+  Future<({int shops, int sent})?> askSellers(String dealId) async => null;
 }
 
 class _FakeOrderRepository implements OrderRepository {

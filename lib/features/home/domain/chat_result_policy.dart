@@ -257,6 +257,18 @@ AskodoxResultSegment askodoxSegmentOf(UniversalMatch match) {
   };
 }
 
+const _notBuyableSegments = {AskodoxResultSegment.online, AskodoxResultSegment.video, AskodoxResultSegment.jobs};
+
+/// Owner 2026-12-20 (design docs/designs/nothing-found 8.4): the search ran and NOTHING came back that can be
+/// bought -- no ASKODOX seller, ONDC shop, nearby shop, deal, affiliate / partner / sponsored row and no web store
+/// row with a price. Plain web pages (no price) and videos do not count. False when the search failed or a provider outage made it say nothing.
+bool askodoxNothingBuyable(AskodoxChatResults results) {
+  if (!results.searched || results.failed || results.signInRequired) return false;
+  if (results.matches.isEmpty && askodoxProviderProblemText(results, telugu: false) != null) return false;
+  return !results.matches.any(
+      (m) => m.paidPlacementLabel != null || (m.price ?? 0) > 0 || !_notBuyableSegments.contains(askodoxSegmentOf(m)));
+}
+
 /// Plain label for a result's condition/source segment (Details sheet).
 String askodoxSegmentLabel(String segment) => switch (segment) {
       'used' => 'Used / second-hand',

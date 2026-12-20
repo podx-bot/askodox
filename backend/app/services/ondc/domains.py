@@ -64,8 +64,9 @@ def _score(text: str, row: Dict[str, Any]) -> int:
     return sum(len(h) for h in row["hints"] if f" {h} " in text)
 
 
-def pick(demand: Dict[str, Any]) -> List[str]:
-    """Up to three domain codes for a product need, most likely first."""
+def pick(demand: Dict[str, Any], *, strict: bool = False) -> List[str]:
+    """Up to three domain codes for a product need, most likely first. ``strict``: nothing matched = [] (no wide
+    fallback) -- used where a wrong guess would message the wrong shops (nothing_found.py)."""
     constraints = demand.get("constraints") or {}
     brain = _norm(" ".join(str(constraints.get(k) or "") for k in ("category_detected", "subcategory_detected",
                                                                      "category")))
@@ -79,6 +80,8 @@ def pick(demand: Dict[str, Any]) -> List[str]:
                     picked.append(code)
         if picked:
             break
+    if strict:
+        return picked[:MAX_DOMAINS]
     return (picked or list(WIDE))[:MAX_DOMAINS]
 
 
