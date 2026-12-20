@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 import uuid
@@ -34,6 +35,8 @@ from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
 from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean, _id
 from app.services.shop_changes import bump as shop_changed
+
+logger = logging.getLogger(__name__)
 
 QR_PREFIX = "ASKODOX-ORDER:"
 
@@ -154,6 +157,7 @@ class PosFrontDesk:
         self.store = store
         # One short model call (prompt -> text) for the order desk; None = the word matcher only (set by the route).
         self.writer: Optional[Callable[[str], str]] = None
+        self.names_writer: Optional[Callable[[str], str]] = None  # other names of items (`item_names`), longer answers
         # Bills go to the customer's own "My bills" (owner 2026-11-16); the same notify / pay_to unless one is given.
         self.bills = bills
         self.restaurant = restaurant
@@ -473,7 +477,20 @@ class PosFrontDesk:
     def menu_admin(self, business_id: str, user: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
             self._floor(conn, business_id, user)
-            return {"items": self._menu(conn, business_id, everything=True), "today": self._today()}
+            items = self._menu(conn, business_id, everything=True)
+        # the shop's own staff: other names of each item ride along for the phone's matcher (design item-other-names)
+        return {"items": self._named(business_id, items), "today": self._today()}
+
+    def _named(self, business_id: str, menu: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Adds ``aliases`` (taught here) / ``maybe`` (AI, other shops) to the rows, in place (owner 2026-12-20,
+        "2 ఛాయ్" = Tea). Only for matching and staff screens: never in a buyer-facing payload."""
+        try:
+            from app.services import item_names
+
+            item_names.service(self.store, self.names_writer or self.writer).attach(business_id, menu)
+        except Exception:  # noqa: BLE001 -- the own names still match
+            logger.exception("item names attach failed")
+        return menu
 
     def parse_menu(self, business_id: str, user: str, text: str, phrase: Any = None) -> Dict[str, Any]:
         """Spoken / typed menu -> a PREVIEW (nothing is saved). The owner reviews, then calls import_menu."""
@@ -1066,15 +1083,17 @@ class PosFrontDesk:
         data = self.resolve(f"{QR_PREFIX}{business_id}", user)
         menu = data["menu"]
         prepared: List[Dict[str, Any]] = []
+        named = self._named(business_id, [dict(m) for m in menu]) if text else menu  # copies: matching only
         if text and data["open"]:
-            heard = pos_menu_voice.assist(text, menu, te=te, cart=[], last_items=data["last_items"])
+            heard = pos_menu_voice.assist(text, named, te=te, cart=[], last_items=data["last_items"])
             prepared = [{"product_id": a["product_id"], "qty": a.get("qty", 1)} for a in heard.get("add") or []]
         wanted = {p["product_id"] for p in prepared}
         # Owner 2026-11-19: asked for "biryani" -> the card shows the biryani items, not the whole menu (one link opens
         # the rest). Matched on the item's own words; a match on most of the menu (e.g. the shop's name) is no focus.
         said = set(re.findall(r"[^\W\d_]{3,}", (text or "").lower()))
-        focus = [m["id"] for m in menu
-                 if m["id"] in wanted or said & set(re.findall(r"[^\W\d_]{3,}", f"{m['name']} {m.get('name_te') or ''}".lower()))]
+        focus = [m["id"] for m in named
+                 if m["id"] in wanted or said & set(re.findall(
+                     r"[^\W\d_]{3,}", f"{m['name']} {m.get('name_te') or ''} {' '.join(m.get('aliases') or [])}".lower()))]
         if len(focus) * 10 > len(menu) * 6 and not wanted:
             focus = []
         limit = max(limit, min(len(focus), 12))
@@ -1214,6 +1233,7 @@ class PosFrontDesk:
         # Owner 2026-12-18 (desk said "tea is usually Rs 20-30" while the shop sells it at Rs 10): the AI reads the
         # customer's meaning against THIS menu and the reply's prices come from the menu only (`pos_menu_ai`). The word
         # matcher answers when no model does, and keeps "same as last time" / "for 4 people" (it knows the history).
+        self._named(business_id, menu)
         heard = pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular)
         if heard.get("intent") in ("repeat", "suggest", "name"):
             return heard

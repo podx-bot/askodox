@@ -76,6 +76,28 @@ Future<void> _pump(WidgetTester tester, FastBillTestApi api) async {
   await tester.pumpAndSettle();
 }
 
+/// Owner 2026-12-20 ("2 ఛాయ్" = Tea): the shop's AI answers the meaning, the pick is learned.
+class _NamesApi extends FastBillTestApi {
+  _NamesApi(this.meant);
+  final List<String> meant;
+  final learned = <Object?>[];
+
+  @override
+  Object? _reply(String method, String path, Object? body) {
+    if (path.endsWith('/names/meaning')) {
+      final said = ((body! as Map)['phrases'] as List).cast<String>();
+      return {
+        'phrases': [for (final s in said) {'said': s, 'ids': meant}],
+      };
+    }
+    if (path.endsWith('/names/learn')) {
+      learned.add(body);
+      return {'learned': true};
+    }
+    return super._reply(method, path, body);
+  }
+}
+
 void _say(WidgetTester tester, String words, {bool complete = true}) =>
     tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onWords(words, complete);
 
@@ -331,5 +353,35 @@ void main() {
     expect(desk.hide(dearer), isTrue);
     await tester.pump(const Duration(milliseconds: 50));
     desk.dispose();
+  });
+
+  testWidgets('owner 2026-12-20: "2 ఛాయ్" is asked as "Tea?" (never "not understood"); yes = 2 Tea and the shop learns it',
+      (tester) async {
+    final api = _NamesApi(['tea']);
+    await _pump(tester, api);
+    _say(tester, '2 ఛాయ్');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillAsk')), findsOneWidget);
+    expect(find.textContaining('Tea'), findsWidgets);
+    expect(find.textContaining('not understood'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBillAskYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillAsk')), findsNothing);
+    expect(find.textContaining('Cash · ₹20'), findsOneWidget);
+    expect(api.learned, [
+      {'said': 'ఛాయ్', 'product_id': 'tea'},
+    ]);
+  });
+
+  testWidgets('nothing known for the word: the shop\'s items to pick; the pick is learned', (tester) async {
+    final api = _NamesApi(const []);
+    await _pump(tester, api);
+    _say(tester, '2 ఛాయ్');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBillAskYes')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBillAskItem-tea')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cash · ₹20'), findsOneWidget);
+    expect(api.learned, hasLength(1));
   });
 }

@@ -48,6 +48,10 @@ def _desk(request: Request) -> PosFrontDesk:
         service = getattr(container, "universal_ai_assistant_service", None)
         if service is not None and hasattr(service, "write_text"):
             existing.writer = lambda prompt: service.write_text(prompt, max_tokens=500)
+    if existing.names_writer is None:
+        from app.services import item_names
+
+        existing.names_writer = item_names.writer_of(container)
     if existing.printer is None:
         try:  # the QR print engine rides on the desk (its reject / cancel / money hooks call it back)
             _attach_printer(request, existing)

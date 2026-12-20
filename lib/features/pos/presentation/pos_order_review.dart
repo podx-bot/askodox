@@ -32,6 +32,8 @@ class AskodoxPosOrderReviewSheet extends StatefulWidget {
     required this.products,
     required this.customerPrices,
     this.speak,
+    this.meaning,
+    this.learn,
   });
 
   final List<({String phrase, AskodoxPosCommand command})> order;
@@ -40,6 +42,12 @@ class AskodoxPosOrderReviewSheet extends StatefulWidget {
 
   /// Says the read-back (the guide's voice: Sarvam, else device TTS); null = no voice.
   final Future<void> Function(String text, String language)? speak;
+
+  /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): said words -> item ids of this shop (its AI, own menu only); null = none.
+  final Future<Map<String, List<String>>> Function(List<String> said)? meaning;
+
+  /// The person picked an item for words the shop did not know: the shop learns its own way of saying it.
+  final void Function(String said, AskodoxPosItemRef item)? learn;
 
   @override
   State<AskodoxPosOrderReviewSheet> createState() => _AskodoxPosOrderReviewSheetState();
@@ -55,10 +63,39 @@ class _Row {
 class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet> {
   late final List<_Row> _rows = [for (final o in widget.order) _Row(o.phrase, o.command)];
 
+  @override
+  void initState() {
+    super.initState();
+    _askMeaning();
+  }
+
+  /// Rows nothing on the phone fits ("2 ఛాయ్"): the shop's AI says which item it is, offered as "ఇదేనా?".
+  Future<void> _askMeaning() async {
+    final rows = [
+      for (final r in _rows)
+        if (r.command.item == null && r.command.candidates.isEmpty && r.command.query.trim().isNotEmpty) r,
+    ];
+    if (rows.isEmpty || widget.meaning == null) return;
+    Map<String, List<String>> found = const {};
+    try {
+      found = await widget.meaning!([for (final r in rows) r.command.query.trim()]);
+    } catch (_) {}
+    if (!mounted) return;
+    final byId = {for (final r in _refs) r.id: r};
+    setState(() {
+      for (final r in rows) {
+        final ids = found[r.command.query.trim()] ?? const <String>[];
+        final cands = [for (final id in ids) if (byId.containsKey(id)) byId[id]!];
+        if (cands.isNotEmpty) {
+          r.command = AskodoxPosCommand(AskodoxPosCommandKind.add, query: r.command.query, candidates: cands);
+        }
+      }
+    });
+  }
+
   List<AskodoxPosItemRef> get _refs => [
         for (final p in widget.products)
-          AskodoxPosItemRef(
-            id: '${p['id']}', name: '${p['name']}', nameTe: '${p['name_te'] ?? ''}', unit: '${p['unit']}', itemNo: askodoxPosInt(p['item_no'])),
+          AskodoxPosItemRef.fromJson(p, itemNo: askodoxPosInt(p['item_no'])),
       ];
 
   AskodoxJson? _product(String id) => widget.products.where((p) => '${p['id']}' == id).firstOrNull;
@@ -76,7 +113,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
     if (c.needsChoice) {
       return c.candidates.length == 1 ? (te ? 'ఇదేనా? నొక్కండి' : 'This one? Tap it') : (te ? 'ఏది? ఎంచుకోండి' : 'Which one? Pick');
     }
-    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return te ? 'సరుకు దొరకలేదు' : 'Item not found';
+    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return te ? 'ఏ సరుకో పక్కన జాబితాలో ఎంచుకోండి' : 'Pick the item from the list';
     final p = _product(c.item!.id);
     final min = p == null ? null : askodoxMinQty(p);
     if (min != null && (c.qtyMilli ?? 0) < min) {
@@ -99,6 +136,8 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
   /// The cashier's own choice wins: the phrase gives only the quantity (a Telugu phrase for an English-named item
   /// used to stay "Item not found" even after picking it from the list).
   void _pick(_Row r, AskodoxPosItemRef item) {
+    final said = r.command.query.trim();
+    if (r.command.item == null && askodoxIsNewName(said, _refs)) widget.learn?.call(said, item);
     final again = askodoxParsePosCommand(r.phrase, [item], pick: item);
     setState(() => r.command = again.item != null ? again : AskodoxPosCommand(AskodoxPosCommandKind.unknown, query: r.phrase));
   }
