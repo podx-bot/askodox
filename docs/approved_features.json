@@ -26193,6 +26193,62 @@
       },
       "status": "approved",
       "history": []
+    },
+    {
+      "id": "item_other_names",
+      "name": "Other names of an item (ఛాయ్ = Tea, ఉల్లిగడ్డలు = Onion) in every order reader",
+      "purpose": "Owner 2026-12-20, test tea shop: '2 ఛాయ్' said 'ఛాయ్ అర్థం కాలేదు'. Every region / language says an item its own way; ASKODOX must place any such name on the shop's own items. Design docs/designs/item-other-names/ section 7.",
+      "expected_behavior": "Item rows for staff (GET /products, desk/menu) carry aliases (words THIS shop taught by picking an item) and maybe (AI-made other names per item name, shared app-wide, plus words taught by 3+ different owners). aliases match like the item's own name (one-word cash bill works); maybe words are only OFFERED: the counter card asks '\"ఛాయ్\" — టీ నా?' with అవును / సరిచెయ్యి / కాదు. A word nothing fits but said like an order opens the card: the shop's AI (own menu ids only, POST names/meaning) or the shop's items to pick; never 'not understood' alone. A pick teaches the shop (POST names/learn). No AI names for pharmacy shops or names with digits. Buyer payloads never carry aliases / maybe. Free (shop core), capped a day.",
+      "roles": [
+        "seller",
+        "staff",
+        "buyer"
+      ],
+      "domains": [
+        "shop",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/names/meaning",
+          "response_keys": [
+            "phrases"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/names/learn",
+          "response_keys": [
+            "learned"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillAskYes",
+          "askodoxBillAskFix"
+        ],
+        "symbols": [
+          "askodoxMaybeItems",
+          "askodoxCleanItemNames",
+          "askodoxIsNewName",
+          "AskodoxPosItemRef.fromJson"
+        ]
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_item_names.py"
+        ],
+        "flutter": [
+          "test/features/pos/item_other_names_test.dart",
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": []
     }
   ]
 }

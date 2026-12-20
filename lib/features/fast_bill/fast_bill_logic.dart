@@ -14,8 +14,12 @@ typedef AskodoxHeardLine = ({AskodoxPosItemRef item, int qtyMilli});
 
 /// A part of the sentence the phone is not sure of: pick one of [candidates] (may be empty = not understood).
 class AskodoxHeardDoubt {
-  const AskodoxHeardDoubt(this.phrase, this.candidates, {this.seen = -1});
+  const AskodoxHeardDoubt(this.phrase, this.candidates, {this.seen = -1, this.ask = false});
   final String phrase;
+
+  /// Nothing on the phone fits, but it was said like an order ("2 ఛాయ్"): the card asks what it is (the shop's AI
+  /// reads it against the menu, else the shop's items to pick) instead of "not understood".
+  final bool ask;
 
   /// How many the CAMERA saw (0 = could not count); -1 = this came from words.
   final int seen;
@@ -60,6 +64,9 @@ class AskodoxHeardBill {
   final String order;
 
   bool get understood => lines.isNotEmpty || removed.isNotEmpty || readings.isNotEmpty || doubts.any((d) => d.candidates.isNotEmpty);
+
+  /// Understood, or a part said like an order that the card should ask about (owner 2026-12-20: "2 ఛాయ్").
+  bool get looksLikeOrder => understood || doubts.any((d) => d.ask);
 
   /// Every word is explained: the items and their counts are sure.
   bool get clear => lines.isNotEmpty && removed.isEmpty && doubts.isEmpty && readings.isEmpty && !unsure && unknown.isEmpty;
@@ -187,7 +194,8 @@ AskodoxHeardBill askodoxHearBill(String said, List<AskodoxPosItemRef> items) {
       if (pay == 'due' && c.candidates.isEmpty) {
         left.add(p.phrase.trim());
       } else {
-        doubts.add(AskodoxHeardDoubt(p.phrase.trim(), c.candidates));
+        doubts.add(AskodoxHeardDoubt(p.phrase.trim(), c.candidates,
+            ask: c.candidates.isEmpty && items.isNotEmpty && askodoxPhraseHasQty(p.phrase) && c.query.isNotEmpty));
       }
     }
   }

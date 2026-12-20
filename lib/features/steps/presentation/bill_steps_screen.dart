@@ -523,14 +523,58 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   }
 
   List<AskodoxPosItemRef> _refs() => [
-        for (final m in _items)
-          AskodoxPosItemRef(
-              id: '${m['id']}',
-              name: '${m['name']}',
-              nameTe: '${m['name_te'] ?? ''}',
-              unit: '${m['unit'] ?? 'pcs'}',
-              itemNo: askodoxPosInt(m['item_no'])),
+        for (final m in _items) AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no'])),
       ];
+
+  /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): a part the phone could not place is asked of the shop's AI (its own menu only);
+  /// no answer = the shop's items to pick. Never "not understood" alone.
+  Future<void> _askMeaning() async {
+    final asks = [for (final d in _doubts) if (d.ask && d.candidates.isEmpty) d.phrase];
+    if (asks.isEmpty) return;
+    final refs = {for (final r in _refs()) r.id: r};
+    final found = <String, List<AskodoxPosItemRef>>{};
+    try {
+      final out = await ref.read(askodoxPosRepositoryProvider).itemNameMeaning(widget.businessId, asks.take(6).toList());
+      for (final row in askodoxPosList(out['phrases'])) {
+        found['${row['said']}'] = [
+          for (final id in (row['ids'] as List? ?? const [])) if (refs.containsKey('$id')) refs['$id']!,
+        ];
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    final list = _shopList();
+    setState(() {
+      _doubts = [
+        for (final d in _doubts)
+          if (d.ask && d.candidates.isEmpty)
+            (found[d.phrase]?.isNotEmpty ?? false)
+                ? AskodoxHeardDoubt(d.phrase, found[d.phrase]!)
+                : AskodoxHeardDoubt(d.phrase, list, ask: true)
+          else
+            d,
+      ];
+    });
+  }
+
+  /// The shop's items to pick from when nothing fits: the ones on this bill's tiles first, then the menu order.
+  List<AskodoxPosItemRef> _shopList() => _refs().take(8).toList();
+
+  /// "సరిచెయ్యి" on the card: the shop's items to pick instead of the offered one.
+  bool _pickAll = false;
+
+  /// The person picked [item] for [phrase] the phone did not know: the shop learns it (instant on this phone).
+  void _learn(String phrase, AskodoxPosItemRef item) {
+    final said = askodoxParsePosCommand(phrase, _refs()).query.trim();
+    if (!askodoxIsNewName(said, _refs())) return; // the item's own name was heard: nothing new to learn
+    final m = _item(item.id);
+    if (m != null) {
+      final taught = item.withAlias(said).aliases;
+      try {
+        setState(() => m['aliases'] = taught);
+      } catch (_) {} // a read-only row: the shop still learns on the server
+    }
+    unawaited(ref.read(askodoxPosRepositoryProvider).itemNameLearn(widget.businessId, said, item.id).then((_) {}, onError: (_) {}));
+  }
 
   /// An item whose price the phone is sure of: a fixed price, no offer, tax not added on top.
   bool _plainPrice(AskodoxJson m) {
@@ -632,7 +676,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     if (_cancelled(words)) return true;
     if (_items.isEmpty) {
       if (_menuError != null || askodoxFastAmount(words) == null) return false;
-    } else if (!askodoxHearBill(words, _refs()).understood) {
+    } else if (!askodoxHearBill(words, _refs()).looksLikeOrder) {
       return false;
     }
     _heard(words);
@@ -691,7 +735,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       return;
     }
     final heard = askodoxHearBill(words, _refs());
-    if (!heard.understood) {
+    if (!heard.looksLikeOrder) {
       // "cash" alone = how THIS bill was paid.
       if (heard.pay != null && _totalPaise > 0 && heard.doubts.isEmpty) {
         _payBy(heard.pay!, sure: !heard.unsure && complete, dueName: heard.dueName);
@@ -726,6 +770,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
               : '"${heard.unknown.join(' ')}" was not understood — please check how many.');
     }
     if (_asked == null && _doubts.isEmpty) _settled();
+    _pickAll = false;
+    if (_doubts.any((d) => d.ask && d.candidates.isEmpty)) unawaited(_askMeaning());
   }
 
   void _put(List<AskodoxHeardLine> lines) {
@@ -1404,15 +1450,28 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
   Widget _askCard(bool te) {
     final readings = _asked?.readings ?? const <List<AskodoxHeardLine>>[];
     final doubt = _doubts.firstOrNull;
+    // Owner 2026-12-20 ("2 ఛాయ్" = Tea): a word the phone does not know is ASKED -- one item = "టీ నా?" with
+    // అవును / సరిచెయ్యి / కాదు, nothing found = the shop's items; never "not understood" alone.
+    String itemName(AskodoxPosItemRef c) => te && c.nameTe.isNotEmpty ? c.nameTe : c.name;
+    final words = readings.isEmpty && doubt!.seen < 0;
+    final offered = !words
+        ? const <AskodoxPosItemRef>[]
+        : (_pickAll || (doubt.ask && doubt.candidates.isEmpty)) ? _shopList() : doubt.candidates;
+    final oneYes = words && !_pickAll && !doubt.ask && offered.length == 1;
+    final waiting = words && doubt.ask && doubt.candidates.isEmpty && !_pickAll;
     final question = readings.isNotEmpty
         ? (te ? 'ఇందులో ఏది?' : 'Which one is it?')
         : doubt!.seen >= 0
             ? (doubt.seen > 0
                 ? (te ? '${doubt.seen} కనిపించాయి — ఇవి ఏవి?' : 'I see ${doubt.seen} — which item?')
                 : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?'))
-            : doubt.candidates.isEmpty
-            ? (te ? '"${doubt.phrase}" అర్థం కాలేదు' : '"${doubt.phrase}" was not understood')
-            : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?');
+            : oneYes
+                ? (te ? '"${doubt.phrase}" — ${itemName(offered.single)} నా?' : '"${doubt.phrase}" — ${itemName(offered.single)}?')
+                : waiting
+                    ? (te ? '"${doubt.phrase}" — ఏ ఐటమో చూస్తున్నాను…' : '"${doubt.phrase}" — finding the item…')
+                    : (doubt.ask || _pickAll || offered.isEmpty)
+                        ? (te ? '"${doubt.phrase}" — ఇందులో ఏది?' : '"${doubt.phrase}" — which of these?')
+                        : (te ? '"${doubt.phrase}" — ఏ ఐటమ్?' : '"${doubt.phrase}" — which item?');
     Widget choice(String key, String label, VoidCallback onTap) => Padding(
           padding: const EdgeInsets.only(top: 8),
           child: FilledButton(
@@ -1423,7 +1482,10 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
           ),
         );
     void next() {
-      setState(() => _doubts = _doubts.skip(1).toList());
+      setState(() {
+        _doubts = _doubts.skip(1).toList();
+        _pickAll = false;
+      });
       if (_doubts.isEmpty) _settled();
     }
 
@@ -1443,8 +1505,30 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             });
             _settled();
           }),
-        if (readings.isEmpty)
-          for (final c in doubt!.candidates.take(4))
+        if (oneYes) ...[
+          choice('askodoxBillAskYes', te ? 'అవును' : 'Yes', () {
+            final c = offered.single;
+            final picked = askodoxParsePosCommand(doubt.phrase, _refs(), pick: c);
+            setState(() => _put([(item: c, qtyMilli: picked.qtyMilli ?? 1000)]));
+            _learn(doubt.phrase, c);
+            next();
+          }),
+          TextButton(
+            key: const Key('askodoxBillAskFix'),
+            onPressed: () => setState(() => _pickAll = true),
+            child: Text(te ? 'సరిచెయ్యి' : 'Change', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+        ],
+        if (readings.isEmpty && !oneYes && doubt!.seen < 0)
+          for (final c in offered.take(_pickAll || doubt.ask ? 8 : 4))
+            choice('askodoxBillAskItem-${c.id}', itemName(c), () {
+              final picked = askodoxParsePosCommand(doubt.phrase, _refs(), pick: c);
+              setState(() => _put([(item: c, qtyMilli: picked.qtyMilli ?? 1000)]));
+              _learn(doubt.phrase, c);
+              next();
+            }),
+        if (readings.isEmpty && doubt!.seen >= 0)
+          for (final c in doubt.candidates.take(4))
             choice('askodoxBillAskItem-${c.id}', _te && c.nameTe.isNotEmpty ? c.nameTe : c.name, () {
               if (doubt.seen >= 0 && askodoxAsksPrice(_item(c.id)!)) {
                 _tap(_item(c.id)!);
@@ -1479,7 +1563,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             _doubtUnsure = true;
             next();
           },
-          child: Text(te ? 'ఇది వదిలేయి' : 'Leave it'),
+          child: Text(oneYes ? (te ? 'కాదు' : 'No') : (te ? 'ఇది వదిలేయి' : 'Leave it')),
         ),
       ]),
     );
