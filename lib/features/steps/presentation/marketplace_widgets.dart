@@ -61,7 +61,7 @@ class AskodoxYesNoStop extends StatelessWidget {
             child: const Text('కాదు (No)', textAlign: TextAlign.center),
           ),
         ),
-      ],
+      ),
     ]);
   }
 }

@@ -64,7 +64,7 @@ class AskodoxPosItemRef {
 /// Words that mean a count, a unit, an order word, a way of paying or "no" are never another name of an item.
 const _notNameWords = {
   'cash', 'upi', 'online', 'gpay', 'phonepe', 'paytm', 'due', 'credit', 'baaki', 'baki', 'udhar', 'క్యాష్', 'నగదు',
-  'బాకీ', 'అప్పు', 'कैश', 'नकद', 'उधार', 'no', 'not', 'stop', 'wait', 'cancel', 'కాదు', 'వద్దు', 'ఆపు', 'లేదు',
+  'బాకీ', 'అప్పు', 'कैश', 'नकद', 'उधार', 'no', 'not', 'stop', 'wait', 'cancel', 'కాదు', 'వద్దు', 'ఆపు', 'లేదు', // heard-word: ఆపు said is never a name
   'नहीं', 'total', 'pay', 'bill', 'బిల్లు', 'బిల్',
 };
 
