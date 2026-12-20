@@ -315,18 +315,34 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     setState(() {});
   }
 
+  /// Owner 2026-12-20 (no ఆపు): the answers are అవును / సరిచెయ్యి / కాదు. కాదు is the short "not now"; the third
+  /// కాదు in a row on [prefs] becomes the old long quiet ('stop': not asked again on this phone). Returns the answer
+  /// to keep and the count of కాదు in a row to write with it.
+  Future<(String, int)> _thirdNo(String prefs, String answer) async {
+    if (answer != 'no') return (answer, 0);
+    final raw = await askodoxEyesRead(prefs, widget.businessId);
+    final nos = (int.tryParse('${raw['nos'] ?? ''}') ?? 0) + 1;
+    return (nos >= 3 ? 'stop' : 'no', nos);
+  }
+
+  /// yes = open Android's battery page; no = not for 7 days (the third no in a row = not on this phone again).
   Future<void> _batteryAnswer(String answer) async {
-    _h._batteryAsk = AskodoxEyesBatteryAsk(answer: answer, at: DateTime.now());
-    await askodoxEyesWrite(AskodoxEyesBatteryAsk.prefs, widget.businessId, _h._batteryAsk.toJson());
+    final (kept, nos) = await _thirdNo(AskodoxEyesBatteryAsk.prefs, answer);
+    _h._batteryAsk = AskodoxEyesBatteryAsk(answer: kept, at: DateTime.now());
+    await askodoxEyesWrite(
+        AskodoxEyesBatteryAsk.prefs, widget.businessId, {..._h._batteryAsk.toJson(), if (nos > 0) 'nos': nos});
+    if (!mounted) return;
     if (answer == 'yes') await AskodoxPaymentAlertsBridge().openBatterySettings();
     setState(() {});
   }
 
   /// Phase 3 "too many cameras": yes = switch off the proposed (least important) cameras and start again; no = quiet
-  /// today; stop = never ask on this phone.
+  /// today (the third no in a row = never ask on this phone).
   Future<void> _tooManyAnswer(String answer, List<AskodoxEyesCam> off) async {
-    _h._tooManyAsk = AskodoxEyesTooManyAsk(answer: answer, at: _h._runner?.ist ?? DateTime.now());
-    await askodoxEyesWrite(AskodoxEyesTooManyAsk.prefs, widget.businessId, _h._tooManyAsk.toJson());
+    final (kept, noCount) = await _thirdNo(AskodoxEyesTooManyAsk.prefs, answer);
+    _h._tooManyAsk = AskodoxEyesTooManyAsk(answer: kept, at: _h._runner?.ist ?? DateTime.now());
+    await askodoxEyesWrite(AskodoxEyesTooManyAsk.prefs, widget.businessId,
+        {..._h._tooManyAsk.toJson(), if (noCount > 0) 'nos': noCount});
     if (answer == 'yes' && off.isNotEmpty) {
       final nos = {for (final c in off) c.no};
       final running = _h._runner != null;
@@ -335,6 +351,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       if (running) await _start();
     }
     setState(() {});
+  }
+
+  /// "Too many cameras" సరిచెయ్యి: watching stops and the camera cards open at the first proposed camera, where
+  /// each camera is kept (అవును) or switched off (కాదు); Start on the run card watches again.
+  Future<void> _tooManyEdit(List<AskodoxEyesCam> off) async {
+    if (_h._runner != null) await _stop();
+    if (!mounted) return;
+    _toCams(startNo: off.firstOrNull?.no);
   }
 
   /// The "too many cameras" ask for the run card, or null.
@@ -367,8 +391,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         title: te ? 'కెమెరాలు ఎక్కువ' : 'Too many cameras',
         line: line,
         yes: () => _tooManyAnswer('yes', off),
+        // సరిచెయ్యి = the person picks which cameras stay on: the camera cards open at the first proposed one
+        edit: () => unawaited(_tooManyEdit(off)),
         no: () => _tooManyAnswer('no', off),
-        stop: () => _tooManyAnswer('stop', off),
       ),
     );
   }
@@ -2114,7 +2139,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   bool get _crowdOn => _h._crowdAnswer == 'yes' || _h._crowdAnswer == 'charging';
 
   /// అవును = count crowds piece by piece on this phone; సరిచెయ్యి = only while it is on the charger; కాదు = not on
-  /// this phone (no more asking). Owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు, never "ఆపు". The runner
+  /// this phone (no more asking). Owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు (no ఆపు). The runner
   /// picks it up on its next start.
   Future<void> _crowdAnswerSet(String answer) async {
     _h._crowdAnswer = answer;
@@ -2190,12 +2215,18 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     );
   }
 
-  /// yes = download the AI file now (one time); no = not this time; stop = never ask on this phone.
+  /// yes = download the AI file now (one time); no = not this time (the third no in a row = never ask on this
+  /// phone; the crowd card's yes still downloads it).
   Future<void> _peopleAnswerSet(String answer) async {
     _h._peopleAskNow = false;
     if (answer == 'no') {
-      setState(() {});
-      return;
+      final (kept, nos) = await _thirdNo(askodoxEyesPeopleAskPrefs, answer);
+      if (kept == 'no') {
+        await askodoxEyesWrite(askodoxEyesPeopleAskPrefs, widget.businessId, {'answer': '', 'nos': nos});
+        if (mounted) setState(() {});
+        return;
+      }
+      answer = kept;
     }
     _h._peopleAnswer = answer;
     await askodoxEyesWrite(askodoxEyesPeopleAskPrefs, widget.businessId, {'answer': answer});
@@ -2238,12 +2269,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             : 'Download the AI file for people counts ($mb MB)? Once; it runs on this phone only. It counts people, never faces or who.',
         yes: () => _peopleAnswerSet('yes'),
         no: () => _peopleAnswerSet('no'),
-        stop: () => _peopleAnswerSet('stop'),
       ),
     );
   }
 
-  /// "Someone keeps turning camera N. Stop turning it back?" on the run card, or null.
+  /// "Someone keeps turning camera N. Leave it as it is this time?" on the run card, or null. అవును = not turned back
+  /// for this run ('yes'); సరిచెయ్యి = its saved place is forgotten, never turned back ('stop'; set it again in setup
+  /// with "keep this place"); కాదు = keep turning it back ('no').
   Widget? _ptzCard(bool te) {
     final cam = _h._runner?.ptzAsks.firstOrNull;
     if (cam == null) return null;
@@ -2260,11 +2292,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         te: te,
         title: te ? 'Camera తిప్పుతున్నారు' : 'Camera being turned',
         line: te
-            ? '${cam.label(true)} ని ఎవరో మళ్ళీ మళ్ళీ తిప్పుతున్నారు. తిరిగి పెట్టడం ఆపనా?'
-            : 'Someone keeps turning ${cam.label(false)}. Stop turning it back?',
+            ? '${cam.label(true)} ని ఎవరో మళ్ళీ మళ్ళీ తిప్పుతున్నారు. ఈ సారికి అలాగే వదిలేయనా?\n'
+                'సరిచెయ్యి = దాని పాత చోటు మర్చిపోతాను, ఇక తిరిగి పెట్టను (setup లో "ఈ చోటే ఉంచు" తో మళ్ళీ పెట్టవచ్చు).'
+            : 'Someone keeps turning ${cam.label(false)}. Leave it as it is this time?\n'
+                'Change = forget its saved place and never turn it back (set it again in setup with "keep this place").',
         yes: () => answer('yes'),
+        edit: () => answer('stop'),
         no: () => answer('no'),
-        stop: () => answer('stop'),
       ),
     );
   }
@@ -2280,7 +2314,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         busy: _h._busy,
         title: te ? 'కెమెరా కళ్ళు' : 'Camera eyes',
         line: te
-            ? 'ఈ ఫోన్ లో కెమెరా కళ్ళు ఇంకో షాప్ కోసం చూస్తున్నాయి. అది ఆపి ఈ షాప్ కి మొదలుపెట్టనా?'
+            ? 'ఈ ఫోన్ లో కెమెరా కళ్ళు ఇంకో షాప్ కోసం చూస్తున్నాయి. అది ముగించి ఈ షాప్ కి మొదలుపెట్టనా?'
             : 'Camera eyes on this phone is watching for another shop. Stop that and start this shop?',
         yes: () async {
           setState(() => _h._busy = true);
@@ -2321,7 +2355,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : 'Found ${brand.label} at ${f.host}. Check the brand and type the user and password once. They stay on this phone; they never go to ASKODOX.'),
       yesLabel: f == null && !typing ? (te ? 'వెతుకు' : 'Look') : (te ? 'కెమెరాలు చూడు' : 'Look at the cameras'),
       yes: f == null && !typing ? () => unawaited(_findRtsp()) : () => unawaited(_addRtsp()),
-      no: () {
+      // సరిచెయ్యి = the next camera found (or on with the cameras there are); కాదు = back to the DVR card
+      edit: () {
         if (_h._pictures.keys.any(askodoxEyesIsRtsp)) {
           unawaited(_toHelpers());
         } else if (f != null && _h._rtspAt + 1 < _h._rtspFound.length) {
@@ -2334,7 +2369,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           unawaited(_openPhoneCam());
         }
       },
-      stop: () => setState(() => _h._step = _Step.dvr),
+      no: () => setState(() => _h._step = _Step.dvr),
       chips: [
         for (final (i, o) in _h._rtspFound.indexed)
           _chip('askodoxEyesRtspFound-$i', '${_h._rtsp.any((s) => s.host == o.host) ? '✓ ' : ''}${o.host}',
@@ -2417,7 +2452,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : (te ? '$brandName DVR ${_h._host} దొరికింది. ఇదేనా?' : 'Found $brandName DVR at ${_h._host}. Is this it?'),
           yesLabel: _h._host.isEmpty ? (te ? 'ఫోన్ కెమెరాతో చూడు' : 'Use the phone camera') : null,
           yes: _h._host.isEmpty ? _openPhoneCam : () => setState(() => _h._step = _Step.password),
-          no: () {
+          // సరిచెయ్యి = the next DVR found, or look again
+          edit: () {
             final i = _h._found.indexWhere((f) => f.host == _h._host);
             if (i >= 0 && i + 1 < _h._found.length) {
               setState(() {
@@ -2463,8 +2499,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : 'Found "$fName" (${f.host}). Type the ONVIF user and password once. They stay on this phone; they never go to ASKODOX.'),
           yesLabel: f == null ? (te ? 'వెతుకు' : 'Look') : (te ? 'కెమెరాలు చూడు' : 'Look at the cameras'),
           yes: f == null ? () => unawaited(_findOnvif()) : _tryOnvif,
-          // "no": not this one -> the next device found; with IP cameras already added, go on with them
-          no: () {
+          // సరిచెయ్యి: not this one -> the next device found; with IP cameras already added, go on with them
+          edit: () {
             if (_h._pictures.keys.any((k) => askodoxEyesIsOnvif(k) || askodoxEyesIsRtsp(k))) {
               unawaited(_toHelpers());
             } else if (f != null && _h._onvifAt + 1 < _h._onvifFound.length) {
@@ -2476,7 +2512,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               unawaited(_openPhoneCam());
             }
           },
-          stop: () => setState(() => _h._step = _Step.dvr),
+          no: () => setState(() => _h._step = _Step.dvr),
           chips: [
             for (final (i, o) in _h._onvifFound.indexed)
               _chip('askodoxEyesOnvifFound-$i', '${_h._onvif.any((s) => s.host == o.host) ? '✓ ' : ''}${o.name.isNotEmpty ? o.name : o.host}',
@@ -2528,13 +2564,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           line: askodoxEyesStandLine(_h._stand, te),
           yesLabel: te ? 'ఇలా సరే' : 'This is right',
           yes: _h._stand == AskodoxEyesStand.waiting ? null : _phonePlaced,
-          no: () async {
-            // "no" = look for a DVR instead
+          edit: () async {
+            // సరిచెయ్యి = look for a DVR instead
             await _phoneOff();
             setState(() => _h._step = _Step.dvr);
             unawaited(_scan());
           },
-          stop: () async {
+          no: () async {
             await _phoneOff();
             setState(() => _h._step = _Step.dvr);
           },
@@ -2569,7 +2605,6 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           yesLabel: te ? 'అవును, ఇది కూడా' : 'Yes, this too',
           yes: _h._stand == AskodoxEyesStand.waiting ? null : _frontPlaced,
           no: _frontOff,
-          stop: _frontOff,
           chips: [
             Chip(
                 key: const ValueKey('askodoxEyesFrontTip-place'),
@@ -2614,9 +2649,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : 'Found ${fresh.length} old phones. Add $picked as cameras? Tap "yes" on each of those phones too.'),
           yesLabel: fresh.isEmpty ? (te ? 'మళ్ళీ వెతుకు' : 'Look again') : (te ? 'కలుపు' : 'Add'),
           yes: fresh.isEmpty ? _scanHelpers : (picked == 0 ? null : _pairHelpers),
-          // "no" = no old phones (or not now): go on with the cameras there are
+          // సరిచెయ్యి = back to the DVR card to change the cameras; కాదు = no old phones (or not now): go on with
+          // the cameras there are
+          edit: () => setState(() => _h._step = _Step.dvr),
           no: _toCams,
-          stop: () => setState(() => _h._step = _Step.dvr),
           chips: [
             for (final f in fresh)
               _chip('askodoxEyesHelperFound-${f.id}',
@@ -2646,7 +2682,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : 'The DVR password stays on this phone; it never goes to ASKODOX. User: ${_h._user}',
           yesLabel: te ? 'కెమెరాలు చూడు' : 'Look at the cameras',
           yes: _tryPassword,
-          stop: () => setState(() => _h._step = _Step.dvr),
+          no: () => setState(() => _h._step = _Step.dvr),
           chips: [
             for (final u in const ['admin', 'user'])
               _chip('askodoxEyesUser-$u', u, _h._user == u, () => setState(() => _h._user = u)),
@@ -2673,8 +2709,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                 ? 'ఇది "${_placeName(cam.place)}" అనుకుంటున్నాను.${hasLine ? ' నారింజ గీత దాటితే లెక్క (పచ్చ చుక్క = లోపల). గీత మార్చాలంటే ఫోటో పై రెండు చోట్ల నొక్కండి.' : ''} సరేనా?'
                 : 'I think this is "${_placeName(cam.place)}".${hasLine ? ' Crossing the orange line is counted (green dot = inside). Tap two points on the picture to move the line.' : ''} OK?',
             yes: () => _camDone(true),
-            no: _nextPlace,
-            stop: () => _camDone(false),
+            // సరిచెయ్యి = the next place guess; కాదు = this camera off
+            edit: _nextPlace,
+            no: () => _camDone(false),
             chips: [
               if (hasLine)
                 _chip('askodoxEyesInside-${cam.no}', te ? 'లోపల వైపు మార్చు' : 'Swap inside', false, () {
@@ -2728,8 +2765,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     : 'Now tap two corners around the scale digits (green box).')
                 : spots.isEmpty
                     ? (te
-                        ? 'ఈ కెమెరాలో ఏ చోటు చూడాలి? కింద ఎంచుకోండి, ఫోటో పై రెండు మూలలు నొక్కి డబ్బా పెట్టండి. ఏదీ వద్దంటే ఆపు.'
-                        : 'Which spot should this camera watch? Pick below, then tap two corners on the picture. None: stop.')
+                        ? 'ఈ కెమెరాలో ఏ చోటు చూడాలి? కింద ఎంచుకోండి, ఫోటో పై రెండు మూలలు నొక్కి డబ్బా పెట్టండి. ఏదీ వద్దంటే కాదు.'
+                        : 'Which spot should this camera watch? Pick below, then tap two corners on the picture. None: No.')
                     : noRef > 0
                         ? (te
                             ? 'ఇప్పుడు ఈ $noRef చోట్లు ఖాళీగా ఉన్నాయా? అవును అంటే ఖాళీ ఫోటో గుర్తు పెట్టుకుంటాను (ఫోటో ఈ ఫోన్ లోనే).'
@@ -2737,15 +2774,26 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                         : (te ? 'ఈ చోట్లు సరేనా?' : 'Are these spots right?'),
             yes: spots.isEmpty ? _nextSpotCam : (noRef > 0 ? _spotsEmpty : _nextSpotCam),
             yesLabel: spots.isNotEmpty && noRef > 0 ? (te ? 'అవును, ఖాళీ' : 'Yes, empty') : null,
-            no: spots.isEmpty ? null : _nextSpotCam,
-            stop: () async {
-              var c = cam;
-              for (final sp in spots) {
-                c = c.withoutSpot(sp.id);
-              }
-              await _saveCam(c);
-              _nextSpotCam();
-            },
+            // సరిచెయ్యి = this camera's spots are cleared and it stays here to pick them again; కాదు = not empty now
+            // (next camera), or with no spots: none on this camera
+            edit: spots.isEmpty
+                ? null
+                : () async {
+                    var c = cam;
+                    for (final sp in spots) {
+                      c = c.withoutSpot(sp.id);
+                    }
+                    _h._spotSel = null;
+                    _h._drawDigits = false;
+                    await _saveCam(c);
+                    if (mounted) setState(() {});
+                  },
+            no: spots.isEmpty
+                ? () async {
+                    await _saveCam(cam);
+                    _nextSpotCam();
+                  }
+                : _nextSpotCam,
             chips: [
               for (final p in _spotPlaces)
                 if (askodoxEyesManyPlaces.contains('${p['key']}') || !spots.any((s) => s.place == p['key']))
@@ -2836,8 +2884,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             ]));
             setState(() => _h._step = _Step.perTrip);
           },
-          no: () => setState(() => _decimals = (_decimals + 1) % 4),
-          stop: () async {
+          // సరిచెయ్యి = the next digits-after-the-point guess; కాదు = no scale reading
+          edit: () => setState(() => _decimals = (_decimals + 1) % 4),
+          no: () async {
             await _savePhone(_h._phone.copyWith(cams: [
               for (final c in _h._phone.cams)
                 c.copyWith(clearDisplay: true, spots: [
@@ -2859,10 +2908,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           te: te,
           title: te ? 'ఒక trip లో ఎన్ని?' : 'How many in one trip?',
           line: te
-              ? 'బండి నుండి ఒక్కసారి సుమారు ${_h._phone.perTrip} ${item.te} దించుతారు. సరేనా? (మీ "కాదు" జవాబులతో నేర్చుకుంటాను)'
-              : 'About ${_h._phone.perTrip} ${item.en} are carried in one trip from the van. OK? (I learn from your "no" answers)',
+              ? 'బండి నుండి ఒక్కసారి సుమారు ${_h._phone.perTrip} ${item.te} దించుతారు. సరేనా? (సరిచెయ్యి = తర్వాత అంచనా)'
+              : 'About ${_h._phone.perTrip} ${item.en} are carried in one trip from the van. OK? (Change = the next guess)',
           yes: () => setState(() => _h._step = _Step.night),
-          no: () {
+          edit: () {
             const steps = [5, 8, 10, 12, 15, 20];
             final i = steps.indexOf(_h._phone.perTrip);
             unawaited(_savePhone(_h._phone.copyWith(perTrip: steps[(i + 1) % steps.length])));
@@ -2918,7 +2967,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
               : (te ? 'QR సమయం అయిపోయింది.' : 'The QR has timed out.'),
           yesLabel: te ? 'ప్రారంభించు' : 'Start',
           yes: () => setState(() => _h._step = _Step.run),
-          no: live ? null : () => setState(() => _h._qrUntil = DateTime.now().add(const Duration(minutes: 2))),
+          // సరిచెయ్యి = a fresh QR for 2 more minutes
+          edit: live ? null : () => setState(() => _h._qrUntil = DateTime.now().add(const Duration(minutes: 2))),
           child: live
               ? Center(
                   child: QrImageView(
@@ -2954,12 +3004,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   : (te ? 'రాత్రి కాపలా సిద్ధం.' : 'Night guard is on.')),
           yesLabel: runner == null ? (te ? 'మొదలుపెట్టు' : 'Start') : null,
           yes: runner == null ? _start : null,
-          no: runner == null
+          // సరిచెయ్యి = back to setup to change the cameras; while watching, the one control ends the run: ముగించు
+          edit: runner == null
               ? () => setState(() {
                     _h._step = _Step.dvr;
                   })
               : null,
-          stop: runner == null ? null : _stop,
+          no: runner == null ? null : _stop,
+          noLabel: runner == null ? null : (te ? 'ముగించు' : 'Stop'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (runner != null && _h._local.preview && _previewCtrl != null)
               Padding(
@@ -3064,7 +3116,6 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                       : 'Remove Android\'s battery limit so it does not stop ASKODOX when the screen is off?',
                   yes: () => _batteryAnswer('yes'),
                   no: () => _batteryAnswer('no'),
-                  stop: () => _batteryAnswer('stop'),
                 ),
               ),
             for (final l in lines) Text('• $l', key: ValueKey('askodoxEyesToday-$l')),
@@ -3088,7 +3139,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             if (_h._runner case final r? when r.counterAsks > 0 || r.counterStopped)
               Text(
                   r.counterStopped
-                      ? (te ? 'బిల్లు కౌంటర్: ఈ రోజు ఆపారు.' : 'Bill counter: stopped for today.')
+                      ? (te ? 'బిల్లు కౌంటర్: ఈ రోజు ఇక అడగను.' : 'Bill counter: not asking again today.')
                       : (te ? 'బిల్లు కౌంటర్: ${r.counterAsks} సార్లు బిల్లు వేయనా అని అడిగాను.' : 'Bill counter: asked ${r.counterAsks} times.'),
                   key: const ValueKey('askodoxEyesCounterLine'),
                   style: TextStyle(color: AskodoxLook.muted)),

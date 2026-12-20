@@ -29,7 +29,7 @@ String askodoxEyesYieldItem(String eyesItem) => switch (eyesItem) {
       _ => 'chicken',
     };
 
-/// Counts the owner might really have had, around the camera's estimate (the "కాదు" chips).
+/// Counts the owner might really have had, around the camera's estimate (the "సరిచెయ్యి" chips).
 List<int> askodoxEyesCountChips(int estimate) {
   final step = estimate >= 100 ? 10 : 5;
   return [
@@ -38,8 +38,19 @@ List<int> askodoxEyesCountChips(int estimate) {
   ];
 }
 
+/// Owner 2026-12-20 (no ఆపు): కాదు is the short "not now"; the third కాదు in a row (the newest three answers) turns
+/// those cards off, as the old long quiet did (each kind has its "show again" button). [byKey] orders the answers
+/// by their key (a day 'YYYY-MM-DD'); otherwise they are taken in the map's own order (oldest first).
+bool askodoxEyesThirdNo(Map<String, String> answers, {bool byKey = true}) {
+  final keys = answers.keys.toList();
+  if (byKey) keys.sort();
+  if (keys.length < 3) return false;
+  return keys.skip(keys.length - 3).every((k) => answers[k] == 'no');
+}
+
 /// CAMERA EYES (owner 2026-12-10): one page, two sides. The shop's spare phone is the CAMERA PHONE (it watches the
-/// DVR); the owner's phone reads the sealed counts and answers each line with అవును / కాదు / ఆపు.
+/// DVR); the owner's phone reads the sealed counts and answers each line with అవును / సరిచెయ్యి / కాదు (owner
+/// 2026-12-20: no ఆపు; కాదు already means stop).
 class AskodoxCameraEyesScreen extends ConsumerStatefulWidget {
   const AskodoxCameraEyesScreen({super.key, required this.businessId, this.card = ''});
   final String businessId;
@@ -289,6 +300,8 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       _book.salesOff = true;
     } else {
       _book.salesAnswers[c.day] = answer;
+      // "leave this day" three days in a row = sales scale cards off ("Show sales scale cards again" brings them back)
+      if (answer == 'no' && askodoxEyesThirdNo(_book.salesAnswers)) _book.salesOff = true;
     }
     await _saveBook();
     if (!mounted) return;
@@ -398,11 +411,14 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (mounted) setState(() => _openBusy = false);
   }
 
+  /// కాదు = not today; the third కాదు in a row (three days) = check-in cards off ("Show check-in cards again" brings
+  /// them back).
   Future<void> _openAnswer(String answer) async {
     if (answer == 'stop') {
       _book.attendanceOff = true;
     } else {
       _book.openAnswers[_today] = answer;
+      if (askodoxEyesThirdNo(_book.openAnswers)) _book.attendanceOff = true;
     }
     await _saveBook();
     if (mounted) setState(() => _openCard = null);
@@ -444,7 +460,6 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         busy: _openBusy,
         yes: _remind,
         no: () => _openAnswer('no'),
-        stop: () => _openAnswer('stop'),
       ));
     } else if (_book.opens[today] != null) {
       out.add(Padding(
@@ -524,8 +539,10 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             : (te ? 'ఇవి కెమెరా అంచనాలు. సరిగ్గా ఉన్నాయా?' : 'These are camera estimates. Do they look right?'),
         yesLabel: te ? 'సరే, చూశాను' : 'Right, seen',
         yes: () => _reportAnswer(fresh, 'yes'),
-        no: () => _reportAnswer(fresh, 'no'),
-        stop: () => _reportAnswer(fresh, 'stop'),
+        // సరిచెయ్యి = the numbers are off: how to fix the spots on the camera phone; కాదు = day report cards off
+        // ("Show day report cards again" brings them back)
+        edit: () => _reportAnswer(fresh, 'no'),
+        no: () => _reportAnswer(fresh, 'stop'),
         chips: [
           if (lines.isNotEmpty)
             ActionChip(
@@ -594,11 +611,12 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           line: line,
           yes: () => _salesAnswer('ok',
               note: te ? 'సరే ✓ ఇలా ఇంకొన్ని రోజులు సరిచూస్తాను.' : 'OK ✓ I will check like this a few more days.'),
-          no: () => _salesAnswer('notok',
+          // సరిచెయ్యి = the camera was wrong (it learns; check the display box); కాదు = these cards off
+          edit: () => _salesAnswer('notok',
               note: te
                   ? 'సరే, నేర్చుకుంటాను. కాటా display బాక్స్ సరిగ్గా ఉందో కెమెరా ఫోన్ లో చూడండి.'
                   : 'OK, I will learn. Check the scale display box on the camera phone.'),
-          stop: () => _salesAnswer('stop'),
+          no: () => _salesAnswer('stop'),
         );
       case AskodoxEyesSalesMode.report:
         return AskodoxEyesAsk(
@@ -608,7 +626,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           line: line,
           yesLabel: te ? 'సరే, చూశాను' : 'OK, seen',
           yes: () => _salesAnswer('seen'),
-          stop: () => _salesAnswer('stop'),
+          no: () => _salesAnswer('stop'),
         );
       case AskodoxEyesSalesMode.offer:
         if (!_salesShowing) {
@@ -620,7 +638,6 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             yesLabel: te ? 'చూపించు' : 'Show them',
             yes: () => setState(() => _salesShowing = true),
             no: () => _salesAnswer('no', note: te ? 'సరే, ఈ రోజు వదిలేస్తాను.' : 'OK, I will leave this day.'),
-            stop: () => _salesAnswer('stop'),
           );
         }
         final products = _productsKg;
@@ -637,7 +654,6 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           busy: _salesBusy,
           yes: open.any((s) => _rowItem(s).isNotEmpty) ? () => _bill(open, 'cash') : null,
           no: () => _salesAnswer('yes', note: te ? 'సరే, మిగతావి వదిలేశాను.' : 'OK, left the rest.'),
-          stop: () => _salesAnswer('stop'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final s in shown) _saleRow(s, products, te),
             if (open.length > shown.length)
@@ -730,8 +746,16 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     if (mounted) setState(() {});
   }
 
+  /// కాదు = not stock; the third కాదు in a row = purchase-bill cards off ("Show purchase-bill lines again").
   Future<void> _purchaseAnswer(AskodoxEyesBookArrival a, String answer) async {
     _book.purchase(a.id, answer);
+    if (answer == 'no' &&
+        askodoxEyesThirdNo({
+          for (final x in _book.arrivals)
+            if (x.purchase.isNotEmpty) x.id: x.purchase
+        }, byKey: false)) {
+      _book.purchase(a.id, 'stop');
+    }
     await _saveBook();
     if (mounted) setState(() {});
   }
@@ -747,7 +771,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
       await _repo.eyesQuiet(widget.businessId);
       setState(() => _quietTonight = true);
     } catch (_) {
-      setState(() => _note = _te ? 'ఆపలేకపోయాను. నెట్ చూడండి.' : 'Could not stop it. Check the net.');
+      setState(() => _note = _te ? 'ఆఫ్ చేయలేకపోయాను. నెట్ చూడండి.' : 'Could not turn it off. Check the net.');
     }
   }
 
@@ -780,7 +804,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             : 'Scan the QR shown on the camera phone?',
         yesLabel: te ? 'QR scan' : 'Scan QR',
         yes: _pairScan,
-        stop: () => setState(() => _side = ''),
+        no: () => setState(() => _side = ''),
       ));
       return out;
     }
@@ -808,8 +832,9 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
                 aiRead: a.ai,
                 te: te),
         yes: asking ? null : () => _yes(a, birds, rate),
-        no: asking ? null : () => setState(() => _askingCount = a.id),
-        stop: asking ? () => setState(() => _askingCount = null) : () => _stopArrivals(a),
+        // సరిచెయ్యి = say the real count (the chips); కాదు = stock lines off ("Show stock lines again"), or back
+        edit: asking ? null : () => setState(() => _askingCount = a.id),
+        no: asking ? () => setState(() => _askingCount = null) : () => _stopArrivals(a),
         chips: asking
             ? [
                 for (final n in askodoxEyesCountChips(birds))
@@ -831,7 +856,6 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         yesLabel: te ? 'అవును, రాయి' : 'Yes, write it',
         yes: () => _purchaseYes(a),
         no: () => _purchaseAnswer(a, 'no'),
-        stop: () => _purchaseAnswer(a, 'stop'),
       ));
     }
     if (_book.purchaseOff) {
@@ -906,11 +930,14 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         yesLabel: te ? 'చూశాను, సరే' : 'Seen, OK',
         yes: () => setState(() => _seenAlerts.addAll([for (final a in tonight) '${a['id']}'])),
         no: _quietTonight ? null : _quiet,
-        stop: _listening ? () => _listen(false) : null,
-        child: _quietTonight ? Text(te ? 'ఈ రాత్రికి alert లు ఆపాను.' : 'Alerts are off for tonight.') : null,
+        child: _quietTonight ? Text(te ? 'ఈ రాత్రికి alert లు ఆఫ్ చేశాను.' : 'Alerts are off for tonight.') : null,
       ));
+      // owner 2026-12-20 (no ఆపు): కాదు = quiet tonight; every night off = the "Night alert on this phone" switch below
       out.add(Text(
-          te ? 'కాదు = ఈ రాత్రికి ఆపు · ఆపు = alert లు ఆపు (మళ్ళీ కింద on చేయవచ్చు)' : 'No = stop for tonight · Stop = alerts off (turn on again below)',
+          te
+              ? 'కాదు = ఈ రాత్రికి alert లు వద్దు · ఎప్పటికీ వద్దంటే కింద "రాత్రి alert ఈ ఫోన్ లో" ఆఫ్ చేయండి'
+              : 'No = quiet tonight · For every night, turn off "Night alert on this phone" below',
+          key: const ValueKey('askodoxEyesAlertsHelp'),
           style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     }
     for (final o in _book.offline.reversed.take(3)) {

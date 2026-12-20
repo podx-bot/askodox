@@ -114,7 +114,7 @@ class AskodoxEyesSession {
 
 /// Words of the camera claim ask (te / hi / en).
 String askodoxCameraClaimWords(String lang) => switch (lang) {
-      'te' => 'కెమెరా కళ్ళు ఈ ఫోన్ కెమెరా వాడుతున్నాయి. కాసేపు ఆపి ఇది తీయనా?',
+      'te' => 'కెమెరా కళ్ళు ఈ ఫోన్ కెమెరా వాడుతున్నాయి. కాసేపు వాటిని పక్కన పెట్టి ఇది తీయనా?',
       'hi' => 'कैमरा आँखें इस फ़ोन का कैमरा इस्तेमाल कर रही हैं। थोड़ी देर रोककर यह खोलूँ?',
       _ => 'Camera eyes is using this phone camera. Pause it for a while and open this?',
     };

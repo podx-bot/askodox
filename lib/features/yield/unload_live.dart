@@ -359,7 +359,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                   onPressed: () => setState(() => _addEdit = _addEdit! + 1),
                   icon: const Icon(Icons.add_circle_outline)),
             ]),
-          // owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు, never ఆపు
+          // owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు (no ఆపు)
           Wrap(spacing: 8, children: [
             FilledButton(
                 key: const Key('askodoxUnloadSeenYes'),
