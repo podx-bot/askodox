@@ -98,7 +98,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
     final flags = ref.watch(askodoxRemoteFlagsProvider).valueOrNull ?? AskodoxRemoteFlags.fallback;
     if (!flags.enabled('results.nothing_found') || _step == _Step.hidden) return const SizedBox.shrink();
     final s = widget.subject;
-    final ink = AskodoxLook.adapt(const Color(0xFF5B3A0E));
+    final ink = AskodoxLook.text;
     final head = _t("'$s' ASKODOX లో కొనడానికి దొరకలేదు.", "'$s' was not found to buy on ASKODOX.",
         "'$s' ASKODOX पर खरीदने के लिए नहीं मिला।");
     final body = <Widget>[];
@@ -189,12 +189,12 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+          color: AskodoxLook.raised,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AskodoxLook.adapt(const Color(0xFFF1DDBE)))),
+          border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(Icons.search_off_rounded, size: 18, color: AskodoxLook.adapt(const Color(0xFFAE6113))),
+          Icon(Icons.search_off_rounded, size: 18, color: AskodoxLook.warnStrong),
           const SizedBox(width: 8),
           Expanded(child: Text(head, style: TextStyle(color: ink, fontWeight: FontWeight.w800))),
         ]),
