@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.debug import _prepare_askodox_app_identity
@@ -1064,7 +1064,7 @@ def _trace_stage(container, deal_id: int, *, stage: str | None = None, **fields)
 
 
 @router.get("/{deal_id}/matches")
-def get_matches(deal_id: int, request: Request) -> dict:
+def get_matches(deal_id: int, request: Request, background: BackgroundTasks = None) -> dict:
     container = request.app.state.container
     demand = container.universal_demand_repository.get(deal_id)
     if not demand:
@@ -1138,6 +1138,10 @@ def get_matches(deal_id: int, request: Request) -> dict:
     fallback = discovered["fallback_rows"]
     _record_discovery(container, discovered["flags"], demand, source_status, local_match_count)
     _trace_results(container, f"deal:{deal_id}", discovered, deal_id=deal_id)
+    # No ASKODOX seller has it but Google shows shops with a phone: a staff call task, after the reply
+    # (owner 2026-12-20 "స్టాఫ్ కాల్ కట్టు", design docs/designs/staff-seller-calls).
+    if background is not None:
+        background.add_task(_queue_staff_calls, container, dict(demand), list(matches))
     # Signed-in requests get the SAME advisor as browsing (APK 1292: "Any"
     # ended the questions because /matches had no advisor at all).
     advisor = _advisor_for_demand(container, demand)
@@ -1175,6 +1179,15 @@ def get_matches(deal_id: int, request: Request) -> dict:
         "advisor": advisor,
         **_result_contract(container, demand, discovered, advisor, f"deal:{deal_id}"),
     }
+
+
+def _queue_staff_calls(container, demand: dict, matches: list[dict]) -> None:
+    try:
+        from app.services import staff_calls
+
+        staff_calls.maybe_queue(container, demand, matches)
+    except Exception:
+        pass  # a staff task never breaks the buyer's search
 
 
 def _advisor_for_demand(container, demand: dict) -> dict:

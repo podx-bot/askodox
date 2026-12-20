@@ -212,6 +212,7 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.ondc": "ONDC network shops in chat results (only while ASKODOX_ONDC_MODE is on)",
     "results.sponsored": "Sponsored campaign results (labelled, after organic results)",
     "results.nothing_found": "Nothing-to-buy card: closest item idea + ask nearby ASKODOX shops (buyer's yes)",
+    "staff.seller_calls": "Staff call tasks: nearby Google shops for items no ASKODOX seller has (staff dial themselves)",
     "results.used": "Used / second-hand results",
     "results.surplus": "Surplus / clearance / open-box results",
     "results.deals": "Deals & offers results",
