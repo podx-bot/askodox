@@ -10,7 +10,7 @@ import '../../steps/presentation/marketplace_widgets.dart';
 ///
 /// Step 1 -- the closest similar item (one small server call, never for medicines): yes = a real search for it.
 /// Step 2 -- ask nearby ASKODOX shops "someone near you wants it" (subject + area only, never the buyer's
-/// name or number). Every answer is అవును / కాదు / ఆపు.
+/// name or number). Every answer is అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు).
 class AskodoxNothingFoundCard extends ConsumerStatefulWidget {
   const AskodoxNothingFoundCard({
     super.key,
@@ -118,8 +118,15 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
               setState(() => _step = _Step.ask); // the original need can still go to the shops
               widget.onSearchFor(first);
             },
-            onNo: () => setState(() => _step = _Step.ask),
-            showStop: false,
+            // సరిచెయ్యి = the next close name (round the list); with one name it moves on to asking the shops
+            onEdit: () => setState(() {
+              if (_names.length > 1) {
+                _names = [..._names.skip(1), _names.first];
+              } else {
+                _step = _Step.ask;
+              }
+            }),
+            onNo: () => setState(() => _step = _Step.ask), // not this one: the shops can still be asked
           ));
         if (_names.length > 1) {
           body.add(Padding(
@@ -158,8 +165,16 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
             keyPrefix: 'askodoxAskSellers',
             busy: _step == _Step.asking,
             onYes: _ask,
+            // సరిచెయ్యి = look at close items again instead of asking the shops
+            onEdit: () {
+              if (_names.isNotEmpty) {
+                setState(() => _step = _Step.similar);
+              } else {
+                setState(() => _step = _Step.loading);
+                _loadNames();
+              }
+            },
             onNo: () => setState(() => _step = _Step.hidden),
-            showStop: false,
           ));
       case _Step.done:
         body.add(Text(
