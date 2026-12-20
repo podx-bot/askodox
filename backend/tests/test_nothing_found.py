@@ -192,9 +192,15 @@ def test_shops_already_told_by_the_search_are_counted_not_told_twice(box):
 # --------------------------------------------------------------------------------------------------- endpoints ---
 @pytest.fixture()
 def api(monkeypatch, tmp_path):
-    from server import app, container
+    # A fresh app on its own database: the shared ``server`` container can be closed by an earlier test.
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "api.db"))
+    from app.api.app_factory import create_app
 
-    return TestClient(app), container
+    from app.api.routes.universal_deals import router as deals_router
+
+    app = create_app()
+    app.include_router(deals_router)  # mounted in server.py, as in production
+    return TestClient(app), app.state.container
 
 
 def _auth(container, user):
