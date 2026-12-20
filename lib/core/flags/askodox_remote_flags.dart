@@ -31,6 +31,7 @@ class AskodoxRemoteFlags {
     'results.deals': true,
     'results.sponsored': true,
     'results.affiliate': true,
+    'results.nothing_found': true,
     'ai.assistant': true,
     'voice.sarvam_tts': true,
     'companion.enabled': true,

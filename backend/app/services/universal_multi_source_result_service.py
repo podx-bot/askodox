@@ -483,6 +483,8 @@ class UniversalMultiSourceResultService:
                 "review_count": int(place["rating_count"]) if place.get("rating_count") not in (None, "") else None,
                 "availability": ("Open now" if place.get("open_now") is True else None),
                 "destination_url": place.get("maps_url") or None,
+                # A public business number from Google (never an ASKODOX seller's): the card's Call button.
+                "phone": place.get("phone") or None,
                 # Real coordinates for Directions (never a guessed point).
                 "latitude": place.get("latitude"),
                 "longitude": place.get("longitude"),
