@@ -2168,10 +2168,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         busy: _h._busy,
         title: te ? 'రద్దీలో మనుషుల లెక్క' : 'Counting people in a crowd',
         line: te
-            ? 'రద్దీలో మనుషులను ముక్కలుగా చూసి సరిగ్గా లెక్కపెట్టనా? (పరీక్షలో 4 మంది బదులు 12 మందిని చూసింది.)\n'
+            ? 'రద్దీలో మనుషులను ముక్కలుగా చూసి సరిగ్గా లెక్కపెట్టనా? (పరీక్షలో 4 మంది బదులు 18 మందిని చూసింది.)\n'
                 'జాగ్రత్త: ఈ ఫోన్ వేడెక్కుతుంది, బ్యాటరీ త్వరగా పాడయ్యే అవకాశం ఉంది. ఛార్జర్ కి పెట్టి ఉంచండి, '
                 'లేదా ఒక పాత ఫోన్ ని కెమెరా ఫోన్ గా పెట్టి మీ CCTV / DVR ని దానికి కలపండి. మీ ఇష్టం.'
-            : 'Count people in a crowd piece by piece? (In the test it saw 12 people instead of 4.)\n'
+            : 'Count people in a crowd piece by piece? (In the test it saw 18 people instead of 4.)\n'
                 'Careful: this phone gets warm and its battery may wear out sooner. Keep it on the charger, '
                 'or use an old phone as the camera phone and connect your CCTV / DVR to it. Your choice.',
         yes: () => _crowdAnswerSet('yes'),
