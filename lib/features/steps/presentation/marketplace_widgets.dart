@@ -8,19 +8,23 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 
 /// Owner 2026-12-11: every marketplace flow ends with only అవును / కాదు / ఆపు.
+/// Owner 2026-12-20: "ఆపు అనే పదం లేదు" -- కాదు already stops. A flow passes [showStop] false to show only
+/// అవును / కాదు.
 class AskodoxYesNoStop extends StatelessWidget {
   const AskodoxYesNoStop({
     super.key,
     required this.keyPrefix,
     required this.onYes,
     required this.onNo,
-    required this.onStop,
+    this.onStop,
+    this.showStop = true,
     this.busy = false,
   });
   final String keyPrefix;
   final VoidCallback? onYes;
   final VoidCallback? onNo;
   final VoidCallback? onStop;
+  final bool showStop;
   final bool busy;
 
   @override
@@ -46,15 +50,17 @@ class AskodoxYesNoStop extends StatelessWidget {
           child: const Text('కాదు (No)'),
         ),
       ),
-      const SizedBox(width: 8),
-      Expanded(
-        child: TextButton(
-          key: Key('${keyPrefix}Stop'),
-          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: askodoxStepBad),
-          onPressed: off ? null : onStop,
-          child: const Text('ఆపు (Stop)'),
+      if (showStop) ...[
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextButton(
+            key: Key('${keyPrefix}Stop'),
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: askodoxStepBad),
+            onPressed: off ? null : onStop,
+            child: const Text('ఆపు (Stop)'),
+          ),
         ),
-      ),
+      ],
     ]);
   }
 }

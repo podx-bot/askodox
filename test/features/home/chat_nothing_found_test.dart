@@ -95,12 +95,15 @@ void main() {
     expect(find.textContaining('3 షాప్‌లకు తెలిసింది'), findsOneWidget);
   });
 
-  testWidgets('no names (or a medicine) goes straight to asking the shops; stop sends nothing', (tester) async {
+  testWidgets('no names (or a medicine) goes straight to asking the shops; no sends nothing, and there is no ఆపు',
+      (tester) async {
     final repo = _Repo(names: const []);
     await tester.pumpWidget(_host(repo));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxSimilarYes')), findsNothing);
-    await tester.tap(find.byKey(const Key('askodoxAskSellersStop')));
+    expect(find.byKey(const Key('askodoxAskSellersStop')), findsNothing, reason: 'owner 2026-12-20: no ఆపు word');
+    expect(find.textContaining('ఆపు'), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxAskSellersNo')));
     await tester.pumpAndSettle();
     expect(repo.asked, isEmpty);
     expect(find.byKey(const Key('askodoxNothingFound')), findsNothing);
