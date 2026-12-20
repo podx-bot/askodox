@@ -141,7 +141,9 @@ class _SameStage(Exception):
     """advance() to the stage the order is already at."""
 
 
-_GOT_IT_OR_DONE = ("handed", "served", "delivered", "done")
+# Demo world 2026-12-20: "preparing" / "ready" can be set by the kitchen screen (KOT) a moment before the owner's
+# own tap lands; a second tap on the step the order is already at is a no-op, not an error.
+_GOT_IT_OR_DONE = ("preparing", "ready", "handed", "served", "delivered", "done")
 
 
 class PosFrontDesk:
