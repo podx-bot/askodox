@@ -10,6 +10,7 @@ import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
+import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
@@ -244,6 +245,17 @@ class _AskodoxPrimaryHomeScreenState
   /// already explained (key / summary / severity), sent back every turn.
   List<Map<String, Object?>> _adviceLedger = const [];
   final Map<int, UniversalDeal> _dealByTurn = {};
+
+  /// Names searched from the nothing-found card's step-1 yes: their own results never suggest again (no loop).
+  final Set<String> _similarAsked = {};
+
+  /// What the buyer asked for on this turn, for the nothing-found card (buy asks only).
+  String? _wantSubjectFor(int index) {
+    final deal = _dealByTurn[index];
+    if (deal == null || deal.intent != DealIntent.buy) return null;
+    final subject = (deal.subject ?? '').trim();
+    return subject.isEmpty ? null : subject;
+  }
   final Map<int, String> _roleNoticeByTurn = {};
   // A ready-made seller catalogue open in the conversation.
   AskodoxCatalogueTemplate? _catalogue;
@@ -7149,6 +7161,15 @@ class _AskodoxPrimaryHomeScreenState
                 onRefer: _sending || !_growthPromptAllowed(index) ? null : () => _referProvider(index, results),
                 onJoin: _sending || !_growthPromptAllowed(index) ? null : () => _joinAsProvider(index, results),
                 onNotifyMe: _sending ? null : () => _notifyWhenAvailable(index, results),
+                wantSubject: _wantSubjectFor(index),
+                fromSimilar: _similarAsked.contains((_dealByTurn[index]?.subject ?? '').trim().toLowerCase()),
+                signedIn: ref.read(authSessionProvider).user != null,
+                onSearchFor: _sending
+                    ? null
+                    : (name) {
+                        _similarAsked.add(name.trim().toLowerCase());
+                        unawaited(_send(name));
+                      },
               ),
       ];
 
@@ -8553,6 +8574,10 @@ class _ChatResultsView extends StatelessWidget {
     this.refreshTick = 0,
     this.onAlternatives,
     this.onSupport,
+    this.wantSubject,
+    this.fromSimilar = false,
+    this.signedIn = true,
+    this.onSearchFor,
     this.workspace = false,
     this.inline = false,
     this.positions,
@@ -8595,6 +8620,13 @@ class _ChatResultsView extends StatelessWidget {
   final int refreshTick;
   final void Function(List<Map<String, Object?>> rows)? onAlternatives;
   final Future<void> Function()? onSupport;
+
+  /// Nothing to buy came back (owner 2026-12-20): what the buyer asked for, so the card can offer a closest item
+  /// and ask nearby ASKODOX shops. Null = no card (sell asks, jobs, no subject).
+  final String? wantSubject;
+  final bool fromSimilar;
+  final bool signedIn;
+  final void Function(String name)? onSearchFor;
 
   /// "Know someone who does this? Refer them to ASKODOX."
   final VoidCallback? onRefer;
@@ -8679,6 +8711,16 @@ class _ChatResultsView extends StatelessWidget {
             key: const Key('askodoxResultsProviderError'),
             icon: Icons.cloud_off_rounded,
             text: problem,
+          ),
+        if (onSearchFor != null && (wantSubject ?? '').trim().isNotEmpty && askodoxNothingBuyable(results))
+          AskodoxNothingFoundCard(
+            key: ValueKey('askodoxNothingFound-${results.dealId ?? wantSubject}'),
+            subject: wantSubject!.trim(),
+            dealId: results.dealId,
+            lang: lang,
+            fromSimilar: fromSimilar,
+            signedIn: signedIn,
+            onSearchFor: onSearchFor!,
           ),
         if (results.searched && results.matches.isEmpty)
           _notice(
@@ -9779,6 +9821,25 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 style: _compactText,
                 icon: const Icon(Icons.compare_arrows_rounded, size: 16),
                 label: Text(_l('compare', 'పోల్చండి', 'Compare')),
+              ),
+            // A nearby shop's public number from Google Places (owner 2026-12-20): call it straight away.
+            if (compact && match.source == 'external' && (match.phone ?? '').isNotEmpty)
+              IconButton(
+                key: ValueKey('askodoxCall-${match.id}'),
+                tooltip: _l('call', 'కాల్', 'Call'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => askodoxOpenOutside(context, Uri(scheme: 'tel', path: match.phone),
+                    source: 'nearby_call'),
+                icon: const Icon(Icons.call_rounded, size: 20),
+              ),
+            if (!compact && match.source == 'external' && (match.phone ?? '').isNotEmpty)
+              TextButton.icon(
+                key: ValueKey('askodoxCall-${match.id}'),
+                onPressed: () => askodoxOpenOutside(context, Uri(scheme: 'tel', path: match.phone),
+                    source: 'nearby_call'),
+                style: _compactText,
+                icon: const Icon(Icons.call_rounded, size: 16),
+                label: Text(_l('call', 'కాల్', 'Call')),
               ),
             if (compact && action != ChatResultAction.watchVideo && match.source != 'online' && !match.affiliate)
               if (askodoxDirectionsUri(match) case final directions?)

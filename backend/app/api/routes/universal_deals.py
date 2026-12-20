@@ -849,6 +849,52 @@ def _deal_response(created, reply, intent_context) -> dict:
     }
 
 
+class SimilarRequest(BaseModel):
+    subject: str = Field(min_length=2, max_length=120)
+    lang: str = Field(default="en", max_length=8)
+
+
+@router.post("/similar")
+def similar_items(payload: SimilarRequest, request: Request) -> dict:
+    """Nothing to buy came back: up to 3 closest items / services to search instead (design nothing-found 8.5).
+    Public (no personal data); one small model call, kept in the database."""
+    container = request.app.state.container
+    from app.services import nothing_found, rate_limit
+
+    if not _result_flags(container).get("results.nothing_found", True):
+        raise HTTPException(status_code=403, detail="switched off")
+    rate_limit.check(request, "similar_items", limit=30, window_seconds=3600)
+    return nothing_found.similar_names(container, payload.subject, payload.lang)
+
+
+@router.post("/{deal_id}/ask-sellers")
+def ask_sellers(deal_id: int, request: Request) -> dict:
+    """The buyer's yes: tell nearby ASKODOX shops "someone near <area> wants <subject>" (design nothing-found 8.6).
+    Subject + area only; the existing interest -> buyer consent -> contact flow is unchanged."""
+    container = request.app.state.container
+    from app.services import nothing_found
+    from app.services.push_service import push_service
+
+    caller = _authenticated_app_user(request)
+    demand = container.universal_demand_repository.get(deal_id)
+    if (not demand or str(demand.get("user_id") or "") != caller
+            or str(demand.get("side") or "NEED").upper() != "NEED"
+            or str(demand.get("status") or "ACTIVE").upper() != "ACTIVE"):
+        raise HTTPException(status_code=404, detail="active request not found")
+    if not _result_flags(container, demand).get("results.nothing_found", True):
+        raise HTTPException(status_code=403, detail="switched off")
+
+    def notify(user_id: str, **kwargs) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    try:
+        result = nothing_found.ask_sellers(container, demand, caller, notify=notify)
+    except nothing_found.AskError as error:
+        raise HTTPException(status_code=error.status, detail=error.detail) from error
+    _trace_stage(container, deal_id, want_asked={"sent": result.get("sent", 0), "shops": result.get("shops", 0)})
+    return {"deal_id": deal_id, **result}
+
+
 @router.post("/discover")
 def discover_results(payload: UniversalDealCreateRequest, request: Request) -> dict:
     """Browse real results WITHOUT signing in: the same universal discovery

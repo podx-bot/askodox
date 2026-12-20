@@ -76,6 +76,8 @@ PLATFORMS: dict[str, dict[str, Any]] = {
     "flipkart": {"name": "Flipkart", "hosts": ("flipkart.com", "fkrt.it", "fkrt.cc", "fkrt.co"),
                  "search_host": "flipkart.com"},
     "wishlink": {"name": "Wishlink", "hosts": ("wishlink.com", "wishlink.in"), "search_host": None},
+    # Owner's EarnKaro account (2026-12-20): its short links open Flipkart / Myntra / Ajio ... with the commission.
+    "earnkaro": {"name": "EarnKaro", "hosts": ("ekaro.in", "ekaro.co", "earnkaro.com"), "search_host": None},
     "other": {"name": "Other", "hosts": (), "search_host": None},
 }
 
@@ -520,7 +522,7 @@ class AffiliateCatalog:
                 out[key] = int(bool(value) and str(value).lower() not in {"false", "0", "no"})
             elif key == "platform":
                 if value and value not in PLATFORMS:
-                    raise ValueError("platform must be meesho, amazon, flipkart, wishlink or other")
+                    raise ValueError("platform must be meesho, amazon, flipkart, wishlink, earnkaro or other")
                 out[key] = value or ""
             elif key in {"category", "subcategory"}:
                 out[key] = str(value or "").strip().lower()[:80]
