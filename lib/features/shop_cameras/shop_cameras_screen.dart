@@ -514,7 +514,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                         IconButton(
                           key: ValueKey('askodoxShopCamMarkRacks-${c.no}'),
                           tooltip: te ? 'ర్యాక్‌లు ఎక్కడ' : 'Where the racks are',
-                          icon: const Icon(Icons.crop_free_rounded),
+                          icon: const Icon(Icons.shelves),
                           onPressed: () => _markRacks(c),
                         ),
                       IconButton(

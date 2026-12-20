@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
+import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'shop_cameras_logic.dart';
 
 /// Where each rack is on a rack camera's picture (owner 2026-12-20, after the camera demo: an empty rack was read as
@@ -35,16 +36,16 @@ class AskodoxRackAreasScreen extends ConsumerStatefulWidget {
 }
 
 /// Colour of the n-th rack box (same order as the chips under the picture).
-const askodoxRackColors = [
-  Color(0xFFFFC107),
-  Color(0xFF26C6DA),
-  Color(0xFFEF5350),
-  Color(0xFF66BB6A),
-  Color(0xFFAB47BC),
-  Color(0xFFFF7043),
-  Color(0xFF42A5F5),
-  Color(0xFFD4E157),
-];
+List<Color> get askodoxRackPalette => const [
+      AskodoxLook.guideGold,
+      AskodoxLook.planDiamond,
+      AskodoxLook.tileOrange,
+      AskodoxLook.tileGreen,
+      AskodoxLook.brandLight,
+      AskodoxLook.planSilver,
+      AskodoxLook.tileRust,
+      AskodoxLook.planGold,
+    ];
 
 class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen> {
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -215,7 +216,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
       for (final (i, n) in _names.indexed)
         ChoiceChip(
           key: ValueKey('askodoxRackChip-$n'),
-          avatar: CircleAvatar(backgroundColor: askodoxRackColors[i % askodoxRackColors.length], radius: 8),
+          avatar: CircleAvatar(backgroundColor: askodoxRackPalette[i % askodoxRackPalette.length], radius: 8),
           label: Text(_areas.containsKey(n) ? n : '$n ?'),
           selected: _drawing && _selected == n,
           onSelected: _drawing ? (_) => setState(() => _selected = n) : null,
@@ -228,7 +229,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
             onPressed: _addName),
     ]);
     return Scaffold(
-      appBar: AppBar(title: Text(te ? 'ర్యాక్‌లు ఎక్కడ ఉన్నాయి' : 'Where the racks are')),
+      appBar: AskodoxAppBar(title: Text(te ? 'ర్యాక్‌లు ఎక్కడ ఉన్నాయి' : 'Where the racks are')),
       // While drawing, a finger drag draws a rack: the page must not scroll under it.
       body: ListView(
           padding: const EdgeInsets.all(16),
@@ -327,7 +328,7 @@ class _RackPainter extends CustomPainter {
     for (final (i, n) in names.indexed) {
       final b = areas[n];
       if (b == null) continue;
-      final color = askodoxRackColors[i % askodoxRackColors.length];
+      final color = askodoxRackPalette[i % askodoxRackPalette.length];
       final rect = r(b);
       canvas.drawRect(rect, Paint()..color = color.withValues(alpha: n == selected ? 0.28 : 0.14));
       canvas.drawRect(
@@ -338,7 +339,8 @@ class _RackPainter extends CustomPainter {
             ..strokeWidth = n == selected ? 4 : 3);
       final tp = TextPainter(
         text: TextSpan(
-            text: ' $n ', style: const TextStyle(color: Colors.black, fontSize: 13, fontWeight: FontWeight.w700)),
+            text: ' $n ',
+            style: const TextStyle(color: AskodoxLook.inkOnLight, fontSize: 13, fontWeight: FontWeight.w700)),
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: size.width);
       final at = Offset(rect.left + 2, rect.top + 2);
@@ -352,7 +354,7 @@ class _RackPainter extends CustomPainter {
       canvas.drawRect(
           r([x1, y1, x2, y2]),
           Paint()
-            ..color = Colors.white
+            ..color = AskodoxLook.headerInk
             ..style = PaintingStyle.stroke
             ..strokeWidth = 3);
     }
