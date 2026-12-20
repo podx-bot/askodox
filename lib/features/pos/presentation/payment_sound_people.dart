@@ -196,7 +196,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
         _ => te ? 'కొందరికి' : 'some people',
       };
 
-  Widget _personRow(AskodoxJson p, AskodoxJson data) {
+  Widget _personRow(AskodoxJson p, AskodoxJson data, int index) {
     final te = _te;
     final key = '${p['key']}';
     final owner = data['can_edit'] == true;
@@ -208,7 +208,8 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
     final role = isOwnerRow ? 'owner' : '${p['role'] ?? ''}';
     final last4 = '${p['last4'] ?? ''}';
     return Container(
-      key: Key('askodoxSoundPerson-$key'),
+      // Demo world 2026-12-20: two rows without a key both became 'askodoxSoundPerson-null' (duplicate keys).
+      key: Key(p['key'] == null ? 'askodoxSoundPerson-row$index' : 'askodoxSoundPerson-$key'),
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.fromLTRB(12, 8, 6, 10),
       decoration: BoxDecoration(
@@ -421,7 +422,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
                 : 'One switch per person: ON = their phone says the shop\'s payments, OFF = it does not. Their job does not matter.',
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ),
-      for (final p in people) _personRow(p, data),
+      for (final (i, p) in people.indexed) _personRow(p, data, i),
       if (me != null && !owner && me['can_tell'] == true) _mine(me),
       if (me != null && !owner && me['can_tell'] != true) _myHearOnly(me),
       if (owner && widget.showAdd)
