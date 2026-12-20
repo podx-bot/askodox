@@ -8,6 +8,8 @@ import '../../config/theme/askodox_look.dart';
 import '../guide/in_app_guide.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/live_scan_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../yield/clip_watch.dart';
 import '../yield/yield_math.dart';
 import '../yield/yield_store.dart';
 import 'eyes_camera_phone.dart';
@@ -78,13 +80,56 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
   AskodoxEyesOpenCard? _openCard;
   String _startTime = '';
 
+  // owner 2026-12-20: what ASKODOX saw in each video recorded with this phone (text only, kept on this phone)
+  List<AskodoxClipRecord> _clips = const [];
+  bool _clipsAll = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_load());
   }
 
+  Future<void> _loadClips() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final clips = askodoxClipList(prefs.getString(askodoxClipPrefs(widget.businessId)));
+      if (mounted) setState(() => _clips = clips);
+    } catch (_) {}
+  }
+
+  /// "What ASKODOX saw in your videos": the newest 3 (or all), each with the gallery clip's name.
+  List<Widget> _clipRecords(bool te) {
+    if (_clips.isEmpty) return const [];
+    String when(DateTime t) =>
+        '${t.day}/${t.month} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    final shown = _clipsAll ? _clips : _clips.take(3).toList();
+    return [
+      const SizedBox(height: 12),
+      Text(te ? 'మీ ఫోన్ వీడియోల్లో ASKODOX చూసింది' : 'What ASKODOX saw in your videos',
+          key: const ValueKey('askodoxEyesClips'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+      for (final c in shown)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${when(c.at)} · ${AskodoxClipRecord.clock(c.seconds)}',
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            for (final l in c.lines(te)) Text(l),
+            if (c.typedTrips > 0) Text(te ? 'మీరు నొక్కిన ట్రిప్పులు: ${c.typedTrips}' : 'Trips you typed: ${c.typedTrips}'),
+            Text(te ? 'గ్యాలరీలో: ${c.clip}' : 'In the gallery: ${c.clip}',
+                style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          ]),
+        ),
+      if (_clips.length > 3 && !_clipsAll)
+        TextButton(
+            key: const ValueKey('askodoxEyesClipsAll'),
+            onPressed: () => setState(() => _clipsAll = true),
+            child: Text(te ? 'అన్నీ చూపించు (${_clips.length})' : 'Show all (${_clips.length})')),
+    ];
+  }
+
   Future<void> _load() async {
+    unawaited(_loadClips());
     try {
       _plan = await _repo.eyesPlan(widget.businessId);
       _listening = _plan['listening'] != false;
@@ -925,17 +970,21 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             const SizedBox(height: 6),
             Text(
                 te
-                    ? 'మీ ఫోన్‌తోనే వీడియో తీస్తూ లెక్క వేసుకోండి. వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది.'
-                    : 'Record with your own phone while you count. The video is saved in your phone\'s gallery.',
+                    ? 'మీ ఫోన్‌తోనే వీడియో తీస్తూ లెక్క వేసుకోండి. వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; అందులో ఏం జరిగిందో ASKODOX ఇక్కడ రాస్తుంది.'
+                    : 'Record with your own phone while you count. The video is saved in your phone\'s gallery; ASKODOX writes here what happened in it.',
                 style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const ValueKey('askodoxEyesMyPhone'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
-              onPressed: () => context.push('/pos/${widget.businessId}/unload-live'),
+              onPressed: () async {
+                await context.push('/pos/${widget.businessId}/unload-live');
+                await _loadClips();
+              },
               icon: const Icon(Icons.videocam_rounded),
               label: Text(te ? 'నా ఫోన్‌తో తీస్తాను' : 'Use my phone', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             ),
+            ..._clipRecords(te),
           ]),
         ),
       ));

@@ -2129,10 +2129,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Start recording: your own phone takes the video. It is saved in your phone gallery every 5 minutes and when you stop; nothing is sent to ASKODOX.',
     'For each trip tap the count, then the weight, then "Add the trip". The total grows on top; "Undo last" takes one back.',
     '"All unloaded": enter the rate and the lot is saved on Yield & rates.',
+    'While it records, your phone itself notes what happened (movement, people, trips) under the video\'s name: you see it when you stop, and on the camera page. Only this text stays on the phone; the video is never sent.',
   ], [
     'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; ASKODOX కి ఏమీ రాదు.',
     'ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి. మొత్తం పైన పెరుగుతుంది; తప్పైతే "చివరిది తీసేయి".',
     '"దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
+    'రికార్డ్ అవుతున్నప్పుడు మీ ఫోనే ఏం జరిగిందో (కదలిక, మనుషులు, ట్రిప్పులు) వీడియో పేరుతో రాసుకుంటుంది: ఆపగానే ఇక్కడ, కెమెరా పేజీలో కనిపిస్తుంది. ఈ మాటలు మాత్రమే ఫోన్‌లో ఉంటాయి; వీడియో ఎక్కడికీ వెళ్ళదు.',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
     'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',
