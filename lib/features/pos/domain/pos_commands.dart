@@ -45,7 +45,7 @@ class AskodoxPosItemRef {
   /// own name (design `docs/designs/item-other-names/` section 7).
   final List<String> aliases;
 
-  /// Other names made by the AI or learned at other shops: only OFFERED ("ఛాయ్ — టీ నా?"), never added by themselves.
+  /// Other names made by the AI or taught by many owners: only OFFERED ("ఛాయ్ — టీ నా?"), never added by themselves.
   final List<String> maybe;
 
   /// The item's own names and the names this shop taught.
@@ -329,7 +329,7 @@ AskodoxPosCommand askodoxParsePosCommand(String text, List<AskodoxPosItemRef> it
   final kind = remove ? AskodoxPosCommandKind.remove : AskodoxPosCommandKind.add;
   if (matches.length != 1) {
     // Nothing fits the whole phrase: items that share part of the name are offered to pick, never added by themselves.
-    // Another name the AI made / other shops taught ("ఛాయ్" for Tea): offered, never added (design item-other-names).
+    // Another name the AI made / many owners taught ("ఛాయ్" for Tea): offered, never added (design item-other-names).
     final maybe = matches.isEmpty ? askodoxMaybeItems(query, items) : const <AskodoxPosItemRef>[];
     final offer = matches.isEmpty ? (maybe.isNotEmpty ? maybe : askodoxSuggestItems(query, items)) : matches;
     return AskodoxPosCommand(kind, query: query, candidates: offer, qtyMilli: null, pricePaise: price);
@@ -523,7 +523,7 @@ List<String> askodoxUnexplainedWords(String query, AskodoxPosItemRef item) {
   return [for (final w in query.split(RegExp(r'\s+'))) if (w.isNotEmpty && !taught.contains(w) && !explained(w)) w];
 }
 
-/// Items whose OTHER names (`maybe`: AI-made / other shops) fit the phrase: offered to pick, never added alone.
+/// Items whose OTHER names (`maybe`: AI-made / many owners) fit the phrase: offered to pick, never added alone.
 List<AskodoxPosItemRef> askodoxMaybeItems(String query, List<AskodoxPosItemRef> items) {
   final byId = {for (final i in items) i.id: i};
   final words = [
