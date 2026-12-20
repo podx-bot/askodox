@@ -39,7 +39,8 @@ import 'eyes_store.dart';
 import 'eyes_vision.dart';
 import 'eyes_widgets.dart';
 import '../camera_ai/ai_runner.dart' show AskodoxAiNightCheck;
-import '../camera_ai/ai_frames.dart' show askodoxAiBytesSquare;
+import '../camera_ai/ai_detect.dart' show AskodoxAiThing;
+import '../camera_ai/ai_frames.dart' show AskodoxAiSquare, askodoxAiBytesSquare;
 import '../camera_ai/ai_vision.dart' show AskodoxAiKind, AskodoxAiVision, askodoxAiModels, askodoxAiVisionChannel;
 
 const _device = MethodChannel('com.askodox.app/device');
@@ -428,6 +429,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h._onvif = AskodoxOnvifSource.list((await askodoxEyesRead(askodoxEyesOnvifPrefs, widget.businessId))['sources']);
     _h._rtsp = AskodoxRtspSource.list((await askodoxEyesRead(askodoxEyesRtspPrefs, widget.businessId))['sources']);
     _h._peopleAnswer = '${(await askodoxEyesRead(askodoxEyesPeopleAskPrefs, widget.businessId))['answer'] ?? ''}';
+    _h._crowdAnswer = '${(await askodoxEyesRead(askodoxEyesCrowdAskPrefs, widget.businessId))['answer'] ?? ''}';
     // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
     final needsDvr = _h._phone.cams.any((c) => c.no >= 1 && c.no <= 16);
     _h._usePhone = _h._phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
@@ -1696,6 +1698,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         motionAt: (cam) => sources.motionAt[cam],
         ptzHome: _ptzHome,
         people: (cam, box) => _people(sources, cam, box),
+        crowd: _crowdOn ? (cam) => _crowd(sources, cam) : null,
         holdBack: (cam) => (_h._nightCheck ??= AskodoxAiNightCheck(vision: AskodoxAiVision.instance))
             .holdBack(() => sources.picture(cam, sub: true)),
       ),
@@ -2038,12 +2041,153 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     final jpeg = await sources.picture(cam, sub: true);
     if (jpeg == null) return null;
     final crop = askodoxEyesPeopleCrop(box);
+    if (_crowdOn && (crop.r - crop.l) * (crop.b - crop.t) >= askodoxEyesCrowdTileArea) {
+      final people = await _crowdLook(jpeg, crop);
+      if (people != null) {
+        return people.where((p) => box.has((p.l + p.r) / 2, (p.t + p.b) / 2)).length;
+      }
+    }
     final cut = askodoxEyesCrop(jpeg, crop, maxW: 320, quality: 85);
     final square = cut == null ? null : askodoxAiBytesSquare(cut);
     if (square == null) return null;
     final seen = await v.detect(square, minScore: 0.5);
     if (seen == null || seen.busy) return null;
     return askodoxEyesPeopleIn(seen.things, crop, box);
+  }
+
+  /// Crowd counting: the people on camera [cam]'s whole view, looked at piece by piece; null = not now (no AI file,
+  /// warm phone, low battery, no picture). The runner then counts the line from movement, as before.
+  Future<List<AskodoxEyesBox>?> _crowd(AskodoxEyesSources sources, int cam) async {
+    if (!await _aiMayLook()) return null;
+    if (_h._crowdAnswer == 'charging' && _h._health['charging'] != true) return null; // only on the charger
+    final jpeg = await sources.picture(cam, sub: true);
+    if (jpeg == null) return null;
+    return _crowdLook(jpeg, const AskodoxEyesBox(0, 0, 1, 1), checked: true);
+  }
+
+  /// The AI file is loaded, the phone is not warm and its battery is not low (health read at most once a minute).
+  Future<bool> _aiMayLook() async {
+    final now = DateTime.now();
+    if (_h._healthAt == null || now.difference(_h._healthAt!) >= const Duration(minutes: 1)) {
+      _h._healthAt = now;
+      try {
+        _h._health = Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {});
+      } catch (_) {}
+    }
+    return askodoxEyesPeopleOk(
+        loaded: AskodoxAiVision.instance.loaded(AskodoxAiKind.detect),
+        heat: askodoxEyesHeat(_h._health),
+        lowBattery: askodoxEyesLowBattery(_h._health));
+  }
+
+  /// The whole [area] of the picture first, then its overlapping pieces, each shown to the AI at full size; the people
+  /// boxes are 0..1 of the frame. Null when the picture can't be read, the AI is busy, or (unless [checked]) the phone
+  /// may not look now.
+  Future<List<AskodoxEyesBox>?> _crowdLook(List<int> jpeg, AskodoxEyesBox area, {bool checked = false}) async {
+    if (!checked && !await _aiMayLook()) return null;
+    if (!checked && _h._crowdAnswer == 'charging' && _h._health['charging'] != true) return null;
+    // the picture's size decides wide (3 x 2 pieces) or tall (2 x 3); a first cut of the whole area tells it
+    final first = await compute(askodoxEyesCrowdSquares, (jpeg, [area.toJson()]));
+    if (first == null) return null;
+    final wide = (area.r - area.l) * first.w >= (area.b - area.t) * first.h;
+    final tiles = askodoxEyesCrowdTiles(area, wide: wide);
+    final cut = await compute(askodoxEyesCrowdSquares, (jpeg, [for (final t in tiles) t.toJson()]));
+    if (cut == null) return null;
+    final v = AskodoxAiVision.instance;
+    Future<List<AskodoxAiThing>?> see(AskodoxAiSquare square, double min) async {
+      final seen = await v.detect(square, minScore: min);
+      return seen == null || seen.busy ? null : seen.things;
+    }
+
+    final whole = await see(first.squares.first, 0.35);
+    if (whole == null) return null;
+    final pieces = <(AskodoxEyesBox, List<AskodoxAiThing>)>[];
+    for (final (i, piece) in tiles.indexed) {
+      final things = await see(cut.squares[i], 0.2);
+      if (things == null) return null;
+      pieces.add((piece, things));
+    }
+    return askodoxEyesCrowdPeople(area, whole, pieces);
+  }
+
+  /// Crowd counting is on for this phone: always ('yes') or only while it is on the charger ('charging').
+  bool get _crowdOn => _h._crowdAnswer == 'yes' || _h._crowdAnswer == 'charging';
+
+  /// అవును = count crowds piece by piece on this phone; సరిచెయ్యి = only while it is on the charger; కాదు = not on
+  /// this phone (no more asking). Owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు, never "ఆపు". The runner
+  /// picks it up on its next start.
+  Future<void> _crowdAnswerSet(String answer) async {
+    _h._crowdAnswer = answer;
+    await askodoxEyesWrite(askodoxEyesCrowdAskPrefs, widget.businessId, {'answer': answer});
+    if (answer != 'no' && !AskodoxAiVision.instance.loaded(AskodoxAiKind.detect)) {
+      await _peopleAnswerSet('yes');
+    }
+    if (!mounted) return;
+    setState(() => _h._note = answer == 'no'
+        ? _h._note
+        : (_te
+            ? 'సరే. గుంపులో మనుషులను ముక్కలుగా చూసి లెక్కపెడతాను${answer == 'charging' ? ' (ఛార్జర్ కి పెట్టి ఉన్నప్పుడు మాత్రమే)' : ''}. Run మళ్ళీ మొదలుపెట్టండి.'
+            : 'OK. Crowds are counted piece by piece${answer == 'charging' ? ' (only while on the charger)' : ''}. Start the run again.'));
+  }
+
+  /// Cameras that count a line (door / goods-in) or watch a big people spot: crowd counting helps them.
+  bool get _crowdHelps => _h._phone.cams.any((c) =>
+      c.on &&
+      (c.line != null ||
+          c.allSpots.any((s) =>
+              s.dwell &&
+              askodoxEyesPeoplePlaces.contains(s.place) &&
+              (s.box.r - s.box.l) * (s.box.b - s.box.t) >= askodoxEyesCrowdTileArea * 0.7)));
+
+  /// "Count crowds piece by piece?" with the owner's caution (it heats this phone), or the "on" line with సరిచెయ్యి.
+  Widget? _crowdCard(bool te) {
+    if (_h._runner == null || !_crowdHelps) return null;
+    if (_crowdOn && !_h._crowdEditing) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(
+            child: Text(
+                te
+                    ? 'గుంపు లెక్క: ముక్కలుగా చూస్తున్నాను${_h._crowdAnswer == 'charging' ? ' (ఛార్జర్ లో ఉన్నప్పుడు)' : ' (ఫోన్ వేడెక్కుతుంది, ఛార్జర్ కి పెట్టి ఉంచండి)'}.'
+                    : 'Crowd counting: piece by piece${_h._crowdAnswer == 'charging' ? ' (while on the charger)' : ' (the phone gets warm; keep it on the charger)'}.',
+                key: const ValueKey('askodoxEyesCrowdOn'),
+                style: TextStyle(color: AskodoxLook.muted)),
+          ),
+          TextButton(
+              key: const ValueKey('askodoxEyesCrowdEdit'),
+              onPressed: () => setState(() => _h._crowdEditing = true),
+              child: Text(te ? 'సరిచెయ్యి' : 'Change')),
+        ]),
+      );
+    }
+    if (_h._crowdAnswer == 'no' && !_h._crowdEditing) return null;
+    void answer(String a) {
+      _h._crowdEditing = false;
+      unawaited(_crowdAnswerSet(a));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesCrowdAsk'),
+        te: te,
+        busy: _h._busy,
+        title: te ? 'రద్దీలో మనుషుల లెక్క' : 'Counting people in a crowd',
+        line: te
+            ? 'రద్దీలో మనుషులను ముక్కలుగా చూసి సరిగ్గా లెక్కపెట్టనా? (పరీక్షలో 4 మంది బదులు 18 మందిని చూసింది.)\n'
+                'జాగ్రత్త: ఈ ఫోన్ వేడెక్కుతుంది, బ్యాటరీ త్వరగా పాడయ్యే అవకాశం ఉంది. ఛార్జర్ కి పెట్టి ఉంచండి, '
+                'లేదా ఒక పాత ఫోన్ ని కెమెరా ఫోన్ గా పెట్టి మీ CCTV / DVR ని దానికి కలపండి. మీ ఇష్టం.\n'
+                'సరిచెయ్యి = ఛార్జర్ కి పెట్టి ఉన్నప్పుడు మాత్రమే.'
+            : 'Count people in a crowd piece by piece? (In the test it saw 18 people instead of 4.)\n'
+                'Careful: this phone gets warm and its battery may wear out sooner. Keep it on the charger, '
+                'or use an old phone as the camera phone and connect your CCTV / DVR to it. Your choice.\n'
+                'Change = only while it is on the charger.',
+        yes: () => answer('yes'),
+        edit: () => answer('charging'),
+        no: () => answer('no'),
+      ),
+    );
   }
 
   /// yes = download the AI file now (one time); no = not this time; stop = never ask on this phone.
@@ -2951,6 +3095,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             if (_tooManyCard(te) case final w?) w,
             if (_ptzCard(te) case final w?) w,
             if (_peopleCard(te) case final w?) w,
+            if (_crowdCard(te) case final w?) w,
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
@@ -3069,6 +3214,9 @@ class _EyesHold {
   // phase 3 G: people counts with the on-phone AI (the one-time download ask, this phone's warmth / battery)
   String _peopleAnswer = '';
   bool _peopleAskNow = false;
+  // crowd counting piece by piece (owner 2026-12-20): 'yes' / 'charging' / 'no' / '' (not asked) on this phone
+  String _crowdAnswer = '';
+  bool _crowdEditing = false; // the on line's సరిచెయ్యి: show the question again
   Map<String, Object?> _health = const {};
   DateTime? _healthAt;
 

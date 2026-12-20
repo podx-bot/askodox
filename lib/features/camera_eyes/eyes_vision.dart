@@ -7,6 +7,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
+import '../camera_ai/ai_frames.dart' show AskodoxAiSquare, askodoxAiImageSquare;
 import 'eyes_logic.dart';
 
 // Camera eyes: everything a picture goes through ON THE CAMERA PHONE. Faces are pixelated here before the one setup
@@ -185,4 +186,23 @@ Future<Uint8List?> askodoxEyesCounterPicture(List<int> jpeg, AskodoxEyesBox box,
       (box.b + dy).clamp(0.0, 1.0));
   final (x, y, w, h) = askodoxEyesPixelBox(zone, pic.width, pic.height);
   return img.encodeJpg(img.copyCrop(pic, x: x, y: y, width: w, height: h), quality: 85);
+}
+
+/// Crowd counting (owner 2026-12-20): the on-phone AI's input squares for [boxes] (0..1, as [l, t, r, b]) cut from one
+/// JPEG, decoded once; null when the picture can't be read. Runs in a background isolate (`compute`).
+({List<AskodoxAiSquare> squares, int w, int h})? askodoxEyesCrowdSquares((List<int>, List<List<double>>) job) {
+  final pic = img.decodeImage(Uint8List.fromList(job.$1));
+  if (pic == null) return null;
+  final upright = img.bakeOrientation(pic);
+  return (
+    squares: [
+      for (final b in job.$2)
+        () {
+          final (x, y, w, h) = askodoxEyesPixelBox(AskodoxEyesBox(b[0], b[1], b[2], b[3]), upright.width, upright.height);
+          return askodoxAiImageSquare(img.copyCrop(upright, x: x, y: y, width: w, height: h));
+        }(),
+    ],
+    w: upright.width,
+    h: upright.height,
+  );
 }

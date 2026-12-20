@@ -18,6 +18,7 @@ class AskodoxEyesAsk extends StatelessWidget {
     this.yes,
     this.no,
     this.stop,
+    this.edit,
     this.chips = const [],
     this.child,
     this.yesLabel,
@@ -27,6 +28,9 @@ class AskodoxEyesAsk extends StatelessWidget {
   final String title, line;
   final bool te, busy;
   final VoidCallback? yes, no, stop;
+
+  /// "సరిచెయ్యి": change what yes would do (owner 2026-12-20: the three answers are అవును / సరిచెయ్యి / కాదు).
+  final VoidCallback? edit;
   final List<Widget> chips;
   final Widget? child;
   final String? yesLabel;
@@ -57,6 +61,18 @@ class AskodoxEyesAsk extends StatelessWidget {
                           child: Text(yesLabel ?? (te ? 'అవును' : 'Yes'))),
                     ),
                   ),
+                if (edit != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton(
+                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-edit'),
+                          onPressed: edit,
+                          child: FittedBox(child: Text(te ? 'సరిచెయ్యి' : 'Change'))),
+                    ),
+                  ),
+                ],
                 if (no != null) ...[
                   const SizedBox(width: 8),
                   Expanded(
