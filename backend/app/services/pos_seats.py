@@ -14,7 +14,7 @@ ASKODOX never holds the money: the price is a RECORD; the customer pays the busi
 Owner 2026-12-11 (BookMyShow kind of booking, no partner needed):
 * Every ticket carries a random ENTRY TOKEN; the customer's ticket shows the QR text ``ASKODOX-TICKET:<id>.<token>``.
   At the gate the venue's camera reads it: a preview says the title / seats / time and asks
-  "లోపలికి పంపనా? అవును / కాదు / ఆపు"; only అవును marks it used. A used / cancelled / wrong / other-shop ticket is refused.
+  "లోపలికి పంపనా? అవును / సరిచెయ్యి / కాదు" (owner 2026-12-20: no ఆపు); only అవును marks it used. A used / cancelled / wrong / other-shop ticket is refused.
 * Shows NEAR ME across every venue (map pin in the shop profile), with title words and a day.
 * Repeat shows: "11:00, 14:00, 18:00, 21:00 for 7 days" in one go (existing ones skipped).
 * Each venue sets its own cancel rule (hours before the show, default 1).
@@ -609,7 +609,7 @@ class PosSeats:
             warn = f"జాగ్రత్త: ఈ షో {_when(row['starts_at'])} కి, అయిపోయి ఉండవచ్చు."
         seats = row["seats"].split(",")
         reply = (f"{row['title']} · {row['unit']} · {_when(row['starts_at'])} · seats {', '.join(seats)}."
-                 + (f" {warn}" if warn else "") + " లోపలికి పంపనా? అవును / కాదు / ఆపు")
+                 + (f" {warn}" if warn else "") + " లోపలికి పంపనా? అవును / సరిచెయ్యి / కాదు")
         return {"ticket_id": row["id"], "title": row["title"], "unit": row["unit"], "seats": seats,
                 "when": _when(row["starts_at"]), "status": row["status"], "amount_paise": row["amount_paise"],
                 "warn": warn, "reply": reply}
@@ -620,7 +620,7 @@ class PosSeats:
             return self._gate_view(self._gate_ticket(conn, business_id, code))
 
     def entry_confirm(self, business_id: str, user: str, code: Any, answer: str) -> Dict[str, Any]:
-        """Only అవును (yes) lets the ticket in (marks it used, once). కాదు / ఆపు change nothing."""
+        """Only అవును (yes) lets the ticket in (marks it used, once). కాదు (no, or the old "stop") changes nothing."""
         if answer not in ("yes", "no", "stop"):
             raise PosError(400, "answer", "Answer yes, no or stop.")
         with self.store._tx() as conn:
@@ -629,7 +629,7 @@ class PosSeats:
             view = self._gate_view(row)
             if answer != "yes":
                 view.update({"status": row["status"], "let_in": False,
-                             "reply": "సరే, లోపలికి పంపలేదు." if answer == "no" else "ఆపాను. టికెట్ అలాగే ఉంది."})
+                             "reply": "సరే, లోపలికి పంపలేదు." if answer == "no" else "సరే, ఏమీ మార్చలేదు. టికెట్ అలాగే ఉంది."})
                 return view
             changed = conn.execute("UPDATE pos_seat_tickets SET status = 'used', used_at = ? WHERE id = ? AND"
                                    " status = 'booked'", (self._now(), row["id"])).rowcount

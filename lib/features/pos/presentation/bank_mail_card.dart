@@ -233,8 +233,8 @@ class AskodoxBankMailCard extends StatelessWidget {
                 key: const Key('askodoxMineMailAskodox'),
                 onPressed: onForwarding,
                 child: Text(
-                    _w('మీరు ముందు పెట్టిన forwarding: చూడు / ఆపు', 'आपका पहले का forwarding: देखें / रोकें',
-                        'The forwarding you set up earlier: see / stop'),
+                    _w('మీరు ముందు పెట్టిన forwarding: చూడు / తీసేయి', 'आपका पहले का forwarding: देखें / हटाएँ', // owner 2026-12-20: no ఆపు
+                        'The forwarding you set up earlier: see / remove'),
                     textAlign: TextAlign.center)),
         ]),
       ),

@@ -1104,14 +1104,16 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     if (mounted) askodoxPosSnack(context, e.message(_te));
   }
 
-  /// One yes / no / stop question on a sheet (owner rule); [stop] null = yes / no only. Null when it was closed.
+  /// One అవును / సరిచెయ్యి / కాదు question on a sheet (owner rule; owner 2026-12-20: no ఆపు); [edit] null = yes / no
+  /// only. Returns 'yes' | 'edit' | 'no', null when it was closed. Keys ...Yes / ...Edit / ...No; with three answers the
+  /// కాదు button also keeps the old ...Stop key (its job: nothing changes).
   Future<String?> _askYesNoStop({
     required String keyPrefix,
     required String title,
     required String body,
     required String yes,
     required String no,
-    String? stop,
+    String? edit,
   }) =>
       showModalBottomSheet<String>(
         context: context,
@@ -1139,17 +1141,23 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
                 ),
                 const SizedBox(height: 8),
                 Row(children: [
-                  Expanded(
-                    child: OutlinedButton(
-                        key: Key('${keyPrefix}No'), onPressed: () => Navigator.of(sheet).pop('no'), child: Text(no)),
-                  ),
-                  if (stop != null) ...[
-                    const SizedBox(width: 8),
+                  if (edit != null) ...[
                     Expanded(
                       child: OutlinedButton(
-                          key: Key('${keyPrefix}Stop'), onPressed: () => Navigator.of(sheet).pop('stop'), child: Text(stop)),
+                          key: Key('${keyPrefix}Edit'), onPressed: () => Navigator.of(sheet).pop('edit'), child: Text(edit)),
                     ),
+                    const SizedBox(width: 8),
                   ],
+                  Expanded(
+                    child: edit == null
+                        ? OutlinedButton(
+                            key: Key('${keyPrefix}No'), onPressed: () => Navigator.of(sheet).pop('no'), child: Text(no))
+                        : KeyedSubtree(
+                            key: Key('${keyPrefix}Stop'),
+                            child: OutlinedButton(
+                                key: Key('${keyPrefix}No'), onPressed: () => Navigator.of(sheet).pop('no'), child: Text(no)),
+                          ),
+                  ),
                 ]),
               ]),
             ),
@@ -1294,7 +1302,7 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
     await _load();
   }
 
-  /// Remove a team member (or take back an ask): yes / no / stop. No = back to their sheet, stop = nothing changes.
+  /// Remove a team member (or take back an ask): అవును / సరిచెయ్యి (back to their sheet) / కాదు (nothing changes).
   Future<void> _remove(AskodoxJson w) async {
     final te = _te;
     final name = '${w['name'] ?? ''}';
@@ -1308,11 +1316,11 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           ? 'మీ పనులు, ఆర్డర్లు ఇక వాళ్ళకి రావు. పాత లెక్కలు మీ దగ్గరే ఉంటాయి.'
           : 'Your work and orders stop going to them. Old records stay with you.',
       yes: joined ? (te ? 'అవును, తీసేయి' : 'Yes, remove') : (te ? 'అవును, వెనక్కి తీసుకో' : 'Yes, take it back'),
-      no: te ? 'కాదు, వెనక్కి' : 'No, go back',
-      stop: te ? 'ఆపు' : 'Stop',
+      edit: te ? 'సరిచెయ్యి, వెనక్కి' : 'Change, go back',
+      no: te ? 'కాదు' : 'No',
     );
     if (!mounted) return;
-    if (answer == 'no') return _tapWorker(w);
+    if (answer == 'edit') return _tapWorker(w);
     if (answer != 'yes') return;
     try {
       await _repo.removeWorker(_id, '${w['user']}');
@@ -1630,10 +1638,10 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
             ? '${o['label']}: $nameకి ${askodoxStepRupees(paise)} ఇచ్చారు.\nఇది రికార్డ్ మాత్రమే — ASKODOX ద్వారా డబ్బు వెళ్ళదు. "అందిందా?" అని వాళ్ళని అడుగుతాం.'
             : '${o['label']}: you gave $name ${askodoxStepRupees(paise)}.\nA record only — no money moves through ASKODOX. We ask them "received?".',
         yes: te ? 'అవును, రాయి' : 'Yes, write it',
-        no: te ? 'కాదు, మొత్తం మార్చు' : 'No, change the amount',
-        stop: te ? 'ఆపు' : 'Stop',
+        edit: te ? 'సరిచెయ్యి, మొత్తం మార్చు' : 'Change the amount',
+        no: te ? 'కాదు' : 'No',
       );
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes' || !mounted) return;
       try {
         await _repo.recordWorkShare(_id, '${o['id']}', paise);
@@ -1730,19 +1738,22 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
           Row(children: [
             Expanded(
               child: OutlinedButton(
-                key: const Key('askodoxTeamStepsInviteNo'),
+                key: const Key('askodoxTeamStepsInviteEdit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
                 onPressed: () => setState(() => _step = 1),
-                child: Text(te ? 'కాదు, వేరేవాళ్ళు' : 'No, someone else'),
+                child: Text(te ? 'సరిచెయ్యి, వేరేవాళ్ళు' : 'Change, someone else'),
               ),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: OutlinedButton(
+              child: KeyedSubtree(
                 key: const Key('askodoxTeamStepsInviteStop'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                onPressed: () => setState(() => _flow = ''),
-                child: Text(te ? 'ఆపు' : 'Stop'),
+                child: OutlinedButton(
+                  key: const Key('askodoxTeamStepsInviteNo'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
+                  onPressed: () => setState(() => _flow = ''),
+                  child: Text(te ? 'కాదు' : 'No'),
+                ),
               ),
             ),
           ]),
@@ -1943,11 +1954,11 @@ class _TeamStepsState extends ConsumerState<AskodoxTeamStepsScreen> {
       title: te ? 'ఇలా సేవ్ చేయాలా?' : 'Save this?',
       body: '${lines.join('\n')}\n\n${te ? 'కస్టమర్లు ఈ ధరలు చూస్తారు.' : 'Customers see these prices.'}',
       yes: te ? 'అవును, సేవ్' : 'Yes, save',
-      no: te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing',
-      stop: te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one',
+      edit: te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing',
+      no: te ? 'కాదు, పాతదే ఉంచు' : 'No, keep the old one',
     );
     if (!mounted) return;
-    if (answer == 'stop') {
+    if (answer == 'no') {
       setState(() => _flow = '');
       return;
     }

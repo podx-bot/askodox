@@ -1,15 +1,17 @@
 /// Reel Machine (owner 2026-12-07): pure helpers for the page -- no Flutter, so tests read them directly.
 library;
 
-/// yes / no / stop from spoken or typed words (Telugu, English, Hindi). Empty = not an answer.
+/// అవును / సరిచెయ్యి / కాదు from spoken or typed words (Telugu, English, Hindi): 'yes' / 'edit' / 'no'. Empty = not
+/// an answer. (owner 2026-12-20: no ఆపు -- the old stop words are still heard and mean కాదు.)
 String askodoxReelChoiceOf(String words) {
   final first = words.trim().toLowerCase().split(RegExp(r'[\s,.!?]+')).first;
   if (first.isEmpty) return '';
-  const stop = {'ఆపు', 'ఆపేయ్', 'ఆపండి', 'stop', 'रोको', 'बंद'};
+  const stop = {'ఆపు', 'ఆపేయ్', 'ఆపండి', 'stop', 'रोको', 'बंद'}; // heard-word: said = కాదు
+  const edit = {'సరిచెయ్యి', 'సరిచేయి', 'మార్చు', 'edit', 'change', 'बदलो', 'बदलें'};
   const no = {'కాదు', 'వద్దు', 'no', 'nahi', 'नहीं', 'मत'};
   const yes = {'అవును', 'సరే', 'ok', 'okay', 'yes', 'హా', 'ha', 'हाँ', 'हां', 'ठीक'};
-  if (stop.contains(first)) return 'stop';
-  if (no.contains(first)) return 'no';
+  if (edit.contains(first)) return 'edit';
+  if (no.contains(first) || stop.contains(first)) return 'no';
   if (yes.contains(first)) return 'yes';
   return '';
 }
@@ -159,7 +161,7 @@ List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
     case 'no_credits':
       return (te ? 'AI Credits అయిపోయాయి. కొంచెం recharge చేయండి.' : 'AI Credits ran out. A small recharge brings reels back.', '/ai-credits');
     case 'paused_quiet':
-      return (te ? 'చివరి రీల్స్ కి జవాబు రాలేదు, ఆపాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.' : 'No answer to the last reels, so I paused them. Switch on again if you want.', '');
+      return (te ? 'చివరి రీల్స్ కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.' : 'No answer to the last reels, so I paused them. Switch on again if you want.', '');
     default:
       return (te ? 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.' : 'This reel could not be made. I try again next time.', '');
   }

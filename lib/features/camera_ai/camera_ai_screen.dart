@@ -245,7 +245,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
       unawaited(_stop(say: false));
       if (mounted) {
         setState(() => _note = _te
-            ? 'పేజీ మూసేశారు, పని ఆపాను. మళ్ళీ మొదలుపెట్టండి.'
+            ? 'పేజీ మూసేశారు, పని ముగించాను. మళ్ళీ మొదలుపెట్టండి.'
             : 'The page was left, so the job stopped. Start it again.');
       }
     }
@@ -868,7 +868,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
           dense: true,
           title: Text('${w['who']}'),
           subtitle: Text('${w['state']}' == 'on' ? (te ? 'వింటున్నాను' : 'Listening') : (te ? 'వాళ్ళ అవును కోసం' : 'Waiting for their yes')),
-          trailing: TextButton(onPressed: () => _remove('${w['id']}'), child: Text(te ? 'ఆపు' : 'Stop')),
+          trailing: TextButton(onPressed: () => _remove('${w['id']}'), child: Text(te ? 'తీసేయి' : 'Remove')),
         ),
       if (_alerts.isNotEmpty) ...[
         const SizedBox(height: 8),
@@ -947,7 +947,8 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
             key: const Key('askodoxCameraAiStop'),
             style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: AskodoxLook.inkOn(Theme.of(context).colorScheme.error)),
             onPressed: () => unawaited(_stop()),
-            child: Text(te ? 'ఆపు' : 'Stop'),
+            // ends the running job (owner 2026-12-20: no ఆపు; a running thing ends with ముగించు)
+            child: Text(te ? 'ముగించు' : 'Stop'),
           ),
         ),
       ]),

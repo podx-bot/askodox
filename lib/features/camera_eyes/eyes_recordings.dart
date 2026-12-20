@@ -160,7 +160,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   Row(children: [
                     IconButton.filled(
                       key: const ValueKey('askodoxEyesRecPlay'),
-                      tooltip: _playing ? (te ? 'ఆపు' : 'Pause') : (te ? 'Play' : 'Play'),
+                      tooltip: _playing ? (te ? 'పాజ్' : 'Pause') : (te ? 'Play' : 'Play'), // owner 2026-12-20: no ఆపు
                       onPressed: _frames.length < 2 ? null : (_playing ? _pause : _play),
                       icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                     ),

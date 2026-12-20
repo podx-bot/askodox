@@ -152,7 +152,8 @@ class MorningBrief:
         return out
 
     def tip(self, db_path: str, business_id: str, kit: Dict[str, Any], said: List[str]) -> Optional[Dict[str, Any]]:
-        """Today's tip, leaving out the tips this shop answered (yes / no) and none at all while it said ఆపు."""
+        """Today's tip, leaving out the tips this shop answered (yes / no) and none at all while it said the
+        long quiet (API value "stop", ``STOP_DAYS``)."""
         from app.services import business_tips
 
         done, stopped = business_tips.choices(db_path, business_id, self.clock())

@@ -23,10 +23,12 @@ class AskodoxWritten {
 }
 
 /// Write for another app (owner 2026-12-08): the ASKODOX bubble opens this page ALREADY LISTENING. The person says
-/// what to write ("రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి"); ASKODOX writes the message; then ONE choice:
+/// what to write ("రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి"); ASKODOX writes the message; then ONE choice
+/// (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు, no ఆపు):
 ///  - అవును = copy and go back to the app they were in (long-press the box there -> Paste),
+///  - సరిచెయ్యి = the message box opens for typing the change (or say it again on the mic),
 ///  - WhatsApp / SMS = that app opens with the message filled (they press Send there),
-///  - ఆపు = nothing is kept.
+///  - కాదు = nothing is kept.
 /// ASKODOX never sends anything by itself. Nothing is stored.
 class AskodoxWriteForAppScreen extends ConsumerStatefulWidget {
   const AskodoxWriteForAppScreen({super.key});
@@ -38,6 +40,7 @@ class AskodoxWriteForAppScreen extends ConsumerStatefulWidget {
 class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
   static const _device = MethodChannel('com.askodox.app/device');
   final _box = TextEditingController();
+  final _boxFocus = FocusNode();
   String _to = '';
   bool _busy = false;
   bool _heard = false;
@@ -48,6 +51,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
   @override
   void dispose() {
     _box.dispose();
+    _boxFocus.dispose();
     super.dispose();
   }
 
@@ -142,6 +146,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
           TextField(
             key: const Key('askodoxWriteBox'),
             controller: _box,
+            focusNode: _boxFocus,
             minLines: 2,
             maxLines: 6,
             onChanged: (_) => setState(() => _heard = _box.text.trim().isNotEmpty),
@@ -163,23 +168,26 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
                       onPressed: _copyAndBack,
                       child: Text(te ? 'అవును' : 'Yes'))),
               const SizedBox(width: 8),
+              // సరిచెయ్యి: the message box opens for the change (the old "No" job, so its key stays on it)
               Expanded(
-                  child: OutlinedButton(
-                      key: const Key('askodoxWriteNo'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                      onPressed: () => setState(() {
-                            _box.clear();
-                            _to = '';
-                            _heard = false;
-                          }),
-                      child: Text(te ? 'కాదు' : 'No'))),
+                  child: KeyedSubtree(
+                      key: const Key('askodoxWriteEdit'),
+                      child: OutlinedButton(
+                          key: const Key('askodoxWriteNo'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                          onPressed: () {
+                            _boxFocus.requestFocus();
+                            _box.selection = TextSelection.collapsed(offset: _box.text.length);
+                          },
+                          child: Text(te ? 'సరిచెయ్యి' : 'Change')))),
               const SizedBox(width: 8),
+              // కాదు: nothing is kept (the old "Stop" job, so its key stays on it)
               Expanded(
                   child: OutlinedButton(
                       key: const Key('askodoxWriteStop'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                       onPressed: _stop,
-                      child: Text(te ? 'ఆపు' : 'Stop'))),
+                      child: Text(te ? 'కాదు' : 'No'))),
             ]),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [

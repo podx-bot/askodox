@@ -33,8 +33,10 @@ String askodoxBillRupees(int paise) {
 /// The ways money can come for a bill that still has baaki (the same list the old history page had).
 const askodoxBillSettleWays = <String>['cash', 'phonepe', 'gpay', 'paytm', 'other_upi', 'card'];
 
-/// Money came for a bill that still has [duePaise] baaki: the person picks how it came, then says yes / no / stop
-/// (no = pick the way again, stop = leave it). Only a yes records it (`billSettle`, the whole baaki). True = recorded.
+/// Money came for a bill that still has [duePaise] baaki: the person picks how it came, then says అవును / సరిచెయ్యి /
+/// కాదు (సరిచెయ్యి = pick the way again, కాదు = leave it; owner 2026-12-20: no ఆపు). Only a yes records it
+/// (`billSettle`, the whole baaki). True = recorded. The keys stay: ...SettleNo is the సరిచెయ్యి button (pick again),
+/// ...SettleStop is the కాదు button (leave it), as tests and older notes know them.
 Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String businessId, AskodoxJson bill, int duePaise) async {
   final te = askodoxPosTe(context);
   final number = '${bill['number'] ?? ''}';
@@ -63,8 +65,8 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
       builder: (dialog) => AlertDialog(
         title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : '$rupees came by $way for bill $number — record it?'),
         actions: [
-          TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(te ? 'ఆపు' : 'Stop')),
-          TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(te ? 'కాదు' : 'No')),
+          TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(te ? 'కాదు' : 'No')),
+          TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(te ? 'సరిచెయ్యి' : 'Change')),
           FilledButton(key: const Key('askodoxBillSettleYes'), onPressed: () => Navigator.of(dialog).pop('yes'), child: Text(te ? 'అవును' : 'Yes')),
         ],
       ),

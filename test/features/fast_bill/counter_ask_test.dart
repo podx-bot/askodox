@@ -5,13 +5,18 @@ import 'package:podx/features/fast_bill/counter_ask.dart';
 // card, and the bill lines are only ready once every question is answered.
 
 void main() {
-  test('అవును / కాదు / ఆపు from the bottom bar', () {
+  // owner 2026-12-20: no ఆపు
+  test('అవును / సరిచెయ్యి / కాదు from the bottom bar', () {
     expect(askodoxCounterWord('అవును'), 'yes');
     expect(askodoxCounterWord('Yes.'), 'yes');
     expect(askodoxCounterWord('ok'), 'yes');
     expect(askodoxCounterWord('కాదు'), 'no');
     expect(askodoxCounterWord('vaddu'), 'no');
-    expect(askodoxCounterWord('ఆపు'), 'stop');
+    expect(askodoxCounterWord('ఆపు'), 'no'); // heard-word: still heard, it means కాదు
+    expect(askodoxCounterWord('సరిచెయ్యి'), 'edit');
+    expect(askodoxCounterWord('మార్చు'), 'edit');
+    expect(askodoxCounterWord('Change.'), 'edit');
+    expect(askodoxCounterWord('बदलें'), 'edit');
     expect(askodoxCounterWord('2 tea cash'), isNull);
     expect(askodoxCounterWord('అవును రెండు టీ'), isNull);
   });

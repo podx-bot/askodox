@@ -100,7 +100,7 @@ def test_seen_and_stop_never_again(tmp_path):
     svc = _svc(tmp_path)
     svc.mark_seen(USER, "/me/bills")
     svc.mark_seen(USER, "/me/dues", never=True)
-    svc.mark_seen(USER, "/me/dues")  # a later plain mark never undoes "ఆపు"
+    svc.mark_seen(USER, "/me/dues")  # a later plain mark never undoes "never"
     seen = svc.seen(USER)
     assert set(seen["pages"]) == {"/me/bills", "/me/dues"} and seen["never"] == ["/me/dues"]
 

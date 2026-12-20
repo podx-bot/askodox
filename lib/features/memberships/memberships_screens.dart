@@ -388,8 +388,8 @@ class _AskodoxTermRenewSheetState extends ConsumerState<AskodoxTermRenewSheet> {
             onPressed: _busy
                 ? null
                 : () => _run((repo) => repo.termMemberStatus(widget.businessId, id, stopped ? 'active' : 'stopped'),
-                    stopped ? (te ? 'మళ్ళీ చేర్చాం' : 'Active again') : (te ? 'ఆపాం' : 'Stopped')),
-            child: Text(stopped ? (te ? 'మళ్ళీ చేర్చు' : 'Make active again') : (te ? 'ఈ సభ్యత్వం ఆపు' : 'Stop this membership')),
+                    stopped ? (te ? 'మళ్ళీ చేర్చాం' : 'Active again') : (te ? 'ముగించాం' : 'Stopped')),
+            child: Text(stopped ? (te ? 'మళ్ళీ చేర్చు' : 'Make active again') : (te ? 'ఈ సభ్యత్వం పూర్తిగా ముగించు' : 'End this membership')), // owner 2026-12-20: no ఆపు
           ),
         ]),
       ),

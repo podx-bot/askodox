@@ -1,7 +1,8 @@
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 
 /// Skill Engine (owner 2026-12-04, after Meta's Muse agent; design canvas DwHvLtuB5V6t163ML8yo5G): ASKODOX makes the
-/// tool the person asked for, the person only says అవును / కాదు / ఆపు. Pure helpers (tested without a screen).
+/// tool the person asked for, the person only says అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Pure helpers
+/// (tested without a screen).
 class AskodoxSkill {
   const AskodoxSkill({
     required this.id,
@@ -71,7 +72,7 @@ class AskodoxSkill {
 String askodoxSkillStatusText(String status, {required bool te}) => switch (status) {
       'on' => te ? 'పని చేస్తోంది' : 'Working',
       'draft' => te ? 'మీ అవును కోసం ఎదురుచూస్తోంది' : 'Waiting for your yes',
-      'paused' || 'paused_draft' => te ? 'ఆపారు · ఏదీ పోలేదు' : 'Stopped · nothing lost',
+      'paused' || 'paused_draft' => te ? 'విరామంలో ఉంది · ఏదీ పోలేదు' : 'Paused · nothing lost',
       'done' => te ? 'అయిపోయింది' : 'Done',
       _ => status,
     };

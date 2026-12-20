@@ -114,7 +114,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
 
   // ------------------------------------------------------------------ the item's own rows (tester advice 25)
 
-  /// Prices customers see change only on a yes (owner rule: yes / no / stop). no = keep changing, stop = the old one stays.
+  /// Prices customers see change only on a yes (owner rule: అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు).
+  /// 'edit' = keep changing, 'no' = the old one stays (the old ...Stop key is on కాదు too).
   Future<String?> _askPriceChange(String title, String what) {
     final te = _te;
     return showModalBottomSheet<String>(
@@ -147,17 +148,20 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    key: const Key('askodoxItemDetailsStepsPriceNo'),
-                    onPressed: () => Navigator.of(sheet).pop('no'),
-                    child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                    key: const Key('askodoxItemDetailsStepsPriceEdit'),
+                    onPressed: () => Navigator.of(sheet).pop('edit'),
+                    child: Text(te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
+                  child: KeyedSubtree(
                     key: const Key('askodoxItemDetailsStepsPriceStop'),
-                    onPressed: () => Navigator.of(sheet).pop('stop'),
-                    child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one'),
+                    child: OutlinedButton(
+                      key: const Key('askodoxItemDetailsStepsPriceNo'),
+                      onPressed: () => Navigator.of(sheet).pop('no'),
+                      child: Text(te ? 'కాదు, పాతదే ఉంచు' : 'No, keep the old one'),
+                    ),
                   ),
                 ),
               ]),
@@ -468,7 +472,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               ? 'ఇప్పుడు: ${_onlineWords(current, p, te)}\nకొత్తది: ${_onlineWords(next, p, te)}'
               : 'Now: ${_onlineWords(current, p, te)}\nNew: ${_onlineWords(next, p, te)}');
       if (!mounted) return;
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes') return;
       try {
         await _repo.setOnlinePrice(widget.businessId, widget.productId, next);
@@ -596,7 +600,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
               ? 'ఇప్పుడు: ${before.isEmpty ? none : before}\nకొత్తది: ${after.isEmpty ? none : after}'
               : 'Now: ${before.isEmpty ? none : before}\nNew: ${after.isEmpty ? none : after}');
       if (!mounted) return;
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes') return;
       try {
         await _repo.updateProduct(widget.businessId, widget.productId, {'offer': offer});
@@ -708,7 +712,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
             onSaved: () => Navigator.of(sheet).pop(),
             confirmSave: (tiers, minimum) async {
               final answer = await _askPriceChange(te ? 'ధరలు మార్చాలా?' : 'Change the rates?', _ratesWords(p, tiers, minimum, te));
-              if (answer == 'stop' && sheet.mounted) Navigator.of(sheet).pop();
+              if (answer == 'no' && sheet.mounted) Navigator.of(sheet).pop();
               return answer == 'yes';
             },
           ),

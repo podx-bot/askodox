@@ -131,7 +131,9 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
         keyPrefix: 'askodoxOrderTrackStepsSays',
         text: answer == 'received'
             ? 'సరుకు అందిందా? అవును అంటే డబ్బు షాప్‌కి వెళ్తుంది. (Got it? Yes sends the money to the shop.)'
-            : 'సమస్య ఉందా? డబ్బు ఆపి ఉంచుతాం. (A problem? The money stays held.)');
+            : 'సమస్య ఉందా? డబ్బు షాప్‌కి వెళ్ళదు, మా దగ్గరే ఉంటుంది. (A problem? The money stays held.)');
+    // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the other answer (received <-> problem).
+    if (sure == 'edit' && mounted) return _says(basketId, answer == 'received' ? 'problem' : 'received');
     if (sure != 'yes' || !mounted) return;
     try {
       final out = await _repo.escrowSays(basketId, widget.orderId, answer);

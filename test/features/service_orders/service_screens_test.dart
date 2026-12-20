@@ -49,6 +49,8 @@ Future<_Api> _pump(WidgetTester tester, Widget screen, Object? Function(String, 
   final router = GoRouter(routes: [
     GoRoute(path: '/', builder: (_, __) => screen),
     GoRoute(path: '/me/measurements', builder: (_, __) => const Scaffold(body: Text('MEASURES'))),
+    GoRoute(path: '/shops/:id/service', builder: (_, s) => Scaffold(body: Text('ASK AGAIN ${s.pathParameters['id']}'))),
+    GoRoute(path: '/shops/:id/exchange', builder: (_, s) => Scaffold(body: Text('EXCHANGE AGAIN ${s.pathParameters['id']}'))),
   ]);
   await tester.pumpWidget(ProviderScope(
     overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
@@ -59,7 +61,7 @@ Future<_Api> _pump(WidgetTester tester, Widget screen, Object? Function(String, 
 }
 
 void main() {
-  testWidgets('customer: the shop price ends on yes / no / stop and yes is sent', (tester) async {
+  testWidgets('customer: the shop price ends on yes / change / no and yes is sent', (tester) async {
     var status = 'quoted';
     final api = await _pump(tester, const AskodoxMyServiceOrdersScreen(), (m, p, b) {
       if (p == '/api/pos/me/service-orders') {
@@ -67,7 +69,7 @@ void main() {
           'orders': [
             {
               'id': 'j1', 'token': 3, 'shop': 'Sri Tailors', 'item': '2 blouses', 'status': status, 'estimate_paise': 45000,
-              'reply': 'Sri Tailors: 2 blouses కి ₹450 అవుతుంది. చేయనా? అవును / కాదు / ఆపు', 'proof': {'after': false},
+              'reply': 'Sri Tailors: 2 blouses కి ₹450 అవుతుంది. చేయనా? అవును / సరిచెయ్యి / కాదు', 'proof': {'after': false},
             }
           ]
         };
@@ -75,7 +77,8 @@ void main() {
       status = 'pickup';
       return {'id': 'j1', 'status': 'pickup', 'reply': 'సరే. షాపుకి తీసుకెళ్ళి ఇవ్వండి.'};
     });
-    expect(find.textContaining('చేయనా? అవును / కాదు / ఆపు'), findsOneWidget);
+    expect(find.textContaining('చేయనా? అవును / సరిచెయ్యి / కాదు'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMyService-j1Edit')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxMyService-j1Yes')));
     await tester.pumpAndSettle();
     expect(api.calls['POST /api/pos/me/service-orders/j1/answer'], {'answer': 'yes'});
@@ -135,7 +138,7 @@ void main() {
     expect((body['rows'] as List).length, 2);
   });
 
-  testWidgets('buyer: the app says the size and asks yes / no', (tester) async {
+  testWidgets('buyer: the app says the size and asks yes / change / no; change shows the chart', (tester) async {
     await _pump(tester, const AskodoxBuyerSizeScreen(businessId: 'b1', productId: 'p1'), (m, p, b) {
       if (p == '/api/pos/me/measurements') {
         return {'measurements': [{'id': 'm1', 'label': 'Me', 'unit': 'in', 'values': {'chest': 39}}]};
@@ -151,18 +154,18 @@ void main() {
       };
     });
     expect(find.byKey(const Key('askodoxBuyerSizeReply')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxBuyerSizeNo')));
+    await tester.tap(find.byKey(const Key('askodoxBuyerSizeEdit')));
     await tester.pumpAndSettle();
     expect(find.textContaining('S:  chest 38'), findsOneWidget);
   });
 
-  testWidgets('buyer: the exchange price ends on yes / no / stop', (tester) async {
+  testWidgets('buyer: the exchange price ends on yes / change / no', (tester) async {
     final api = await _pump(tester, const AskodoxMyExchangesScreen(), (m, p, b) {
       if (m == 'GET') {
         return {
           'exchanges': [
             {'id': 'x1', 'shop': 'Mobile World', 'model': 'Redmi Note 9', 'status': 'offered', 'low_paise': 459000,
-              'high_paise': 540000, 'reply': 'Mobile World: ₹5000 ఇస్తాం. సరేనా? అవును / కాదు / ఆపు'}
+              'high_paise': 540000, 'reply': 'Mobile World: ₹5000 ఇస్తాం. సరేనా? అవును / సరిచెయ్యి / కాదు'}
           ]
         };
       }
@@ -172,6 +175,44 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxMyExchange-x1No')));
     await tester.pumpAndSettle();
     expect(api.calls['POST /api/pos/me/exchange/x1/answer'], {'answer': 'no'});
+  });
+
+  testWidgets('customer: సరిచెయ్యి on a shop price opens the ask page of that shop; nothing is answered', (tester) async {
+    final api = await _pump(tester, const AskodoxMyServiceOrdersScreen(), (m, p, b) {
+      if (p == '/api/pos/me/service-orders') {
+        return {
+          'orders': [
+            {
+              'id': 'j1', 'business_id': 'b7', 'kind': 'tailor', 'token': 3, 'shop': 'Sri Tailors', 'item': '2 blouses',
+              'status': 'quoted', 'estimate_paise': 45000, 'reply': 'చేయనా? అవును / సరిచెయ్యి / కాదు', 'proof': {'after': false},
+            }
+          ]
+        };
+      }
+      return {'id': 'j1', 'status': 'declined', 'reply': 'సరే'};
+    });
+    await tester.tap(find.byKey(const Key('askodoxMyService-j1Edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('ASK AGAIN b7'), findsOneWidget);
+    expect(api.calls.containsKey('POST /api/pos/me/service-orders/j1/answer'), isFalse);
+  });
+
+  testWidgets('buyer: సరిచెయ్యి on an exchange price asks that shop again; కాదు sends no', (tester) async {
+    final api = await _pump(tester, const AskodoxMyExchangesScreen(), (m, p, b) {
+      if (m == 'GET') {
+        return {
+          'exchanges': [
+            {'id': 'x1', 'business_id': 'b5', 'shop': 'Mobile World', 'model': 'Redmi Note 9', 'status': 'offered',
+              'low_paise': 459000, 'high_paise': 540000, 'reply': 'సరేనా? అవును / సరిచెయ్యి / కాదు'}
+          ]
+        };
+      }
+      return {'id': 'x1', 'status': 'declined', 'reply': 'సరే'};
+    });
+    await tester.tap(find.byKey(const Key('askodoxMyExchange-x1Edit')));
+    await tester.pumpAndSettle();
+    expect(find.text('EXCHANGE AGAIN b5'), findsOneWidget);
+    expect(api.calls.containsKey('POST /api/pos/me/exchange/x1/answer'), isFalse);
   });
 
   testWidgets('shop: sends its exchange price for an ask', (tester) async {

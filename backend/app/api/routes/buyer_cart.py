@@ -167,7 +167,7 @@ def escrow_view(basket_id: str, request: Request) -> dict:
 
 @router.post("/escrow/{basket_id}/pay")
 def escrow_pay(basket_id: str, body: SandboxPayIn, request: Request) -> dict:
-    """The TEST pay sheet (sandbox only): అవును / కాదు / ఆపు."""
+    """The TEST pay sheet (sandbox only): అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు; old "stop" still accepted)."""
     return _call(_safe(request).pay_sandbox, _user(request, "escrow-pay", 20), basket_id[:64], body.answer)
 
 
@@ -202,7 +202,7 @@ def escrow_shop(business_id: str, request: Request) -> dict:
 # Razorpay Standard Checkout runs in a browser, outside the app's session (same pattern as /billing/pay).
 # The link carries a short-lived token bound to ONE basket; amount, order and key come from the server,
 # and the server checks Razorpay's signature before any money counts as held. Sandbox (TEST) baskets use
-# the in-app అవును / కాదు / ఆపు sheet instead, so they never get a link.
+# the in-app అవును / సరిచెయ్యి / కాదు sheet instead, so they never get a link.
 def _link_key(container: Any) -> bytes:
     return ("safe-pay-link:" + str(container.settings.session_token_secret)).encode()
 

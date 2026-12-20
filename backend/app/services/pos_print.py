@@ -771,7 +771,7 @@ class PosPrint:
                     "ready": self._customer_ready(conn, business_id)}
 
     def preview_rates(self, business_id: str, user: str, text: str) -> Dict[str, Any]:
-        """Said / typed words -> rows to show with yes / no / stop (nothing saved)."""
+        """Said / typed words -> rows to show with అవును / సరిచెయ్యి / కాదు (nothing saved)."""
         with closing(self.store._connect()) as conn:
             self.store._require(conn, business_id, user, "products")
             business = self.store._business_row(conn, business_id)
@@ -780,7 +780,7 @@ class PosPrint:
         for row in got["rows"]:
             row["suggested_paise"] = tips.get(spec_key(row["colour"], row["sides"], row["size"]))
         lines = [f"{r['name_te']}: ₹{r['price_paise'] / 100:g}" for r in got["rows"]]
-        reply = ("; ".join(lines) + ". సేవ్ చేయనా? అవును / కాదు / ఆపు") if lines else "రేట్లు అర్థం కాలేదు. బాక్సుల్లో రాయండి."
+        reply = ("; ".join(lines) + ". సేవ్ చేయనా? అవును / సరిచెయ్యి / కాదు") if lines else "రేట్లు అర్థం కాలేదు. బాక్సుల్లో రాయండి."
         if got["unparsed"]:
             reply += " · ఇది అర్థం కాలేదు: " + ", ".join(got["unparsed"])
         gst_needed = business["registration_type"] != "unregistered"
@@ -788,7 +788,8 @@ class PosPrint:
 
     def save_rates(self, business_id: str, user: str, rows: List[Dict[str, Any]], *, answer: str = "yes",
                    gst_bp: Optional[int] = None, with_gst: bool = False) -> Dict[str, Any]:
-        """yes = create / update the rate items; no = nothing saved, the boxes come back; stop = nothing."""
+        """yes (అవును) = create / update the rate items; no (సరిచెయ్యి) = nothing saved, the boxes come back to edit;
+        stop (కాదు; owner 2026-12-20: no ఆపు) = nothing."""
         if answer not in ("yes", "no", "stop"):
             raise PosError(400, "answer", "answer must be yes, no or stop.")
         if answer != "yes":
@@ -984,7 +985,7 @@ class PosPrint:
         return {"token": row["id"], "draft": row["draft_token"], **_file_out(row)}
 
     def drop_draft(self, business_id: str, owner_ref: str, draft: str) -> Dict[str, Any]:
-        """ఆపు: the customer's unsent files go at once."""
+        """కాదు (ఫైళ్ళు తీసేయి): the customer's unsent files go at once."""
         with closing(self.store._connect()) as conn:
             rows = conn.execute("SELECT id, path FROM pos_print_files WHERE business_id = ? AND draft_token = ? AND"
                                 " owner_ref = ? AND order_id IS NULL AND deleted_at IS NULL",

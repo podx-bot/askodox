@@ -51,10 +51,16 @@ void main() {
     });
   });
 
-  test('lines and buttons say yes / no / stop in the screen language', () {
+  test('lines and buttons say yes / change / no in the screen language (owner 2026-12-20: no ఆపు)', () {
     expect(askodoxPageFeedbackQuestion(true), 'ఈ పేజీ మీకు అర్థమైందా?');
-    final te = askodoxPageFeedbackButtons(true, onYes: () {}, onNo: () {}, onStop: () {});
-    expect(te.map((b) => b.label), ['అవును', 'కాదు', 'ఆపు']);
+    var edits = 0, nos = 0;
+    final te = askodoxPageFeedbackButtons(true, onYes: () {}, onEdit: () => edits++, onNo: () => nos++);
+    expect(te.map((b) => b.label), ['అవును', 'సరిచెయ్యి', 'కాదు']);
+    expect(askodoxPageFeedbackButtons(false, onYes: () {}, onEdit: () {}, onNo: () {}).map((b) => b.label),
+        ['Yes', 'Change', 'No']);
+    te[1].onTap();
+    te[2].onTap();
+    expect((edits, nos), (1, 1), reason: 'సరిచెయ్యి = say what to change; కాదు = never on this page');
     expect(te.map((b) => b.key), ['askodoxPageFeedbackYes', 'askodoxPageFeedbackNo', 'askodoxPageFeedbackStop']);
     for (final te in [true, false]) {
       final all = '${askodoxPageFeedbackQuestion(te)} ${askodoxPageFeedbackThanks(te)} ${askodoxPageFeedbackConsent(te)}';

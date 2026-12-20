@@ -14,11 +14,11 @@ import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): a prescription photo goes to up to 3 nearby pharmacies. The shop's
-/// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / no / stop
+/// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / change / no
 /// and a yes becomes a normal order on the shop's desk. ASKODOX never picks or doses medicines; the AI may only
 /// pre-fill the names it read, for the pharmacist. Schedule H / X: picked up in person with the original.
 /// `/me/prescriptions/new`  the buyer sends the photo.
-/// `/me/prescriptions`      the replies -> అవును / కాదు / ఆపు.
+/// `/me/prescriptions`      the replies -> అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు).
 /// `/biz/:id/rx`            the pharmacy answers.
 
 const askodoxRxPharmacistLine = (
@@ -325,6 +325,23 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
     await _load();
   }
 
+  /// సరిచెయ్యి: change how it comes (pick up <-> home delivery with the address box); a Schedule H/X
+  /// prescription has only pick-up, so there it asks other pharmacies again with a new photo.
+  Future<void> _change(String key, bool hx) async {
+    if (hx) {
+      await context.push('/me/prescriptions/new');
+      if (mounted) await _load();
+      return;
+    }
+    final delivery = !(_delivery[key] ?? false);
+    setState(() => _delivery[key] = delivery);
+    askodoxPosSnack(
+        context,
+        delivery
+            ? (_te ? 'ఇంటికి పంపాలి: అడ్రస్ రాసి అవును నొక్కండి.' : 'Deliver it: write the address, then tap Yes.')
+            : (_te ? 'షాపులో తీసుకుంటా: అవును నొక్కండి.' : 'I will pick up: tap Yes.'));
+  }
+
   String _status(String s, bool te) => switch (s) {
         'asked' => te ? 'షాప్ చూస్తోంది' : 'Shop is checking',
         'replied' => te ? 'ధర వచ్చింది' : 'Price in',
@@ -401,8 +418,9 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
             keyPrefix: 'askodoxMyRx-$biz',
             busy: _busy == key,
             onYes: () => unawaited(_answer(rid, biz, 'yes', hx: hx)),
+            onEdit: () => unawaited(_change(key, hx)),
+            // కాదు = not this shop (the server's 'no': this reply is closed, the shop is told; other shops stay).
             onNo: () => unawaited(_answer(rid, biz, 'no')),
-            onStop: () => unawaited(_answer(rid, biz, 'stop')),
           ),
         ],
       ]),

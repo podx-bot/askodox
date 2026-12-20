@@ -8,18 +8,21 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 
 // COUNTER CAMERA, the owner's card (design counter-camera, binding 15-17): the camera phone saw goods put down on the
-// bill counter; this card on the counter page asks "బిల్లు వేయనా?". The person says అవును / కాదు / ఆపు (taps or the
-// bottom bar). Text buttons only (no new icons: a Shorebird patch can't draw them).
+// bill counter; this card on the counter page asks "బిల్లు వేయనా?". The person says అవును / సరిచెయ్యి / కాదు (taps or
+// the bottom bar; owner 2026-12-20: no ఆపు). అవును = the bill; సరిచెయ్యి = the counted lines go on the bill page to
+// change ("ఒక టీ తీసేయి" by voice there, or the bill editor); కాదు = not billed (the owner's కాదు also rests the camera
+// for today, what the old Stop (today) did). Text buttons only (no new icons: a Shorebird patch can't draw them).
 
-/// What the bottom bar's words mean for the card: 'yes', 'no', 'stop', or null (not for the card).
+/// What the bottom bar's words mean for the card: 'yes', 'edit', 'no', or null (not for the card).
 String? askodoxCounterWord(String words) {
   final w = words.trim().toLowerCase().replaceAll(RegExp(r'[.!?,]'), '').trim();
   const yes = {'అవును', 'ఆ', 'సరే', 'ఓకే', 'వేయి', 'వెయ్యి', 'yes', 'ok', 'okay', 'haan', 'ha', 'avunu', 'sare'};
-  const no = {'కాదు', 'వద్దు', 'no', 'kadu', 'vaddu', 'nahi'};
-  const stop = {'ఆపు', 'ఆపేయి', 'stop', 'aapu'};
+  const edit = {'సరిచెయ్యి', 'సరిచేయి', 'మార్చు', 'edit', 'change', 'बदलो', 'बदलें', 'saricheyyi', 'marchu'};
+  const no = {'కాదు', 'వద్దు', 'no', 'kadu', 'vaddu', 'nahi', 'नहीं'};
+  const stop = {'ఆపు', 'ఆపేయి', 'stop', 'aapu'}; // heard-word: people may still say it; it means కాదు
   if (yes.contains(w)) return 'yes';
-  if (no.contains(w)) return 'no';
-  if (stop.contains(w)) return 'stop';
+  if (edit.contains(w)) return 'edit';
+  if (no.contains(w) || stop.contains(w)) return 'no';
   return null;
 }
 
@@ -91,7 +94,7 @@ class AskodoxCounterAsk extends ConsumerStatefulWidget {
   /// From the push: this ask first.
   final String? askId;
 
-  /// కాదు / బాకీ / an item that needs the bill page: put these lines on the bill (product id, qty_milli).
+  /// సరిచెయ్యి / బాకీ / an item that needs the bill page: put these lines on the bill (product id, qty_milli).
   final void Function(List<AskodoxJson> lines) onOpenBill;
   final void Function(AskodoxJson invoice)? onBilled;
 
@@ -185,15 +188,22 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
 
   bool get _questions => askodoxPosList(_ask?['questions']).isNotEmpty;
 
-  /// The bottom bar's అవును / కాదు / ఆపు answer the card first. True = the card took the words.
+  /// The bottom bar's అవును / సరిచెయ్యి / కాదు answer the card first. True = the card took the words.
   bool hear(String words) {
     final ask = _ask;
     final said = askodoxCounterWord(words);
     if (ask == null || said == null || _sending) return false;
-    if (said == 'stop' && ask['can_stop'] != true) return false;
-    unawaited(_answer(said));
+    unawaited(_answer(_said(said, ask)));
     return true;
   }
+
+  /// The card's word -> what the server is told: సరిచెయ్యి = 'no' + the lines on the bill page (the old కాదు);
+  /// కాదు = 'stop' (camera rests today) for the owner, else just 'no' for this one (nothing billed, nothing opened).
+  static String _said(String word, AskodoxJson ask) => switch (word) {
+        'yes' => 'yes',
+        'edit' => 'no',
+        _ => ask['can_stop'] == true ? 'stop' : 'skip',
+      };
 
   Future<void> _priceNow() async {
     final ask = _ask;
@@ -249,7 +259,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                   : '✓ Bill made · ${askodoxPaise(askodoxPosInt(invoice['grand_total_paise']))}')));
         }
       } else {
-        await repo.counterAnswer(widget.businessId, _askId, {'said': said});
+        await repo.counterAnswer(widget.businessId, _askId, {'said': said == 'skip' ? 'no' : said});
         if (said == 'no') {
           final put = lines ??
               [
@@ -500,6 +510,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
               child: Text(_note, key: const Key('askodoxCounterNote'), style: TextStyle(color: AskodoxLook.warnStrong)),
             ),
           if (!onlyNew) const SizedBox(height: 8),
+          // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు)
           if (!onlyNew) Wrap(spacing: 8, runSpacing: 6, children: [
             if (!open)
               FilledButton(
@@ -510,16 +521,15 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                     : (te ? 'అవును' : 'Yes')),
               ),
             OutlinedButton(
-              key: const Key('askodoxCounterNo'),
-              onPressed: _sending ? null : () => unawaited(_answer('no')),
-              child: Text(open ? (te ? 'బిల్లులో చూడు' : 'Open the bill') : (te ? 'కాదు' : 'No')),
+              key: const Key('askodoxCounterEdit'),
+              onPressed: _sending ? null : () => unawaited(_answer(_said('edit', ask))),
+              child: Text(open ? (te ? 'బిల్లులో చూడు' : 'Open the bill') : (te ? 'సరిచెయ్యి' : 'Change')),
             ),
-            if (ask['can_stop'] == true)
-              TextButton(
-                key: const Key('askodoxCounterStop'),
-                onPressed: _sending ? null : () => unawaited(_answer('stop')),
-                child: Text(te ? 'ఆపు (ఈ రోజు)' : 'Stop (today)'),
-              ),
+            TextButton(
+              key: const Key('askodoxCounterNo'),
+              onPressed: _sending ? null : () => unawaited(_answer(_said('no', ask))),
+              child: Text(ask['can_stop'] == true ? (te ? 'కాదు (ఈ రోజు)' : 'No (today)') : (te ? 'కాదు' : 'No')),
+            ),
           ]),
         ]),
       ),

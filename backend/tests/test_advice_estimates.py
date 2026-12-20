@@ -2,7 +2,7 @@
 
 * a rate guess needs 3+ shops, is averaged and rounded, and the screens call it అంచనా (estimate);
 * business know-how goes to the brain as ASKODOX's own advice, never as "a corrected mistake" or a shop's experience;
-* today's tip takes అవును / కాదు / ఆపు and a tip the shop answered is not shown again.
+* today's tip takes అవును / సరిచెయ్యి / కాదు and a tip the shop answered is not shown again.
 """
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -93,7 +93,7 @@ def test_tip_answers_yes_no_stop(tmp_path):
     assert business_tips.choices(db, "b2", now) == (set(), False), "another shop's answers never count"
     business_tips.record(db, "b1", "u1", "", "stop", now)
     assert business_tips.choices(db, "b1", now + timedelta(days=29))[1] is True
-    assert business_tips.choices(db, "b1", now + timedelta(days=31))[1] is False, "ఆపు lasts 30 days"
+    assert business_tips.choices(db, "b1", now + timedelta(days=31))[1] is False, "the long quiet (API stop) lasts 30 days"
     with pytest.raises(ValueError):
         business_tips.record(db, "b1", "u1", "made_up", "yes", now)
     with pytest.raises(ValueError):

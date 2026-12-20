@@ -7,7 +7,7 @@ out on that phone. This server only:
 * gives the plan for the shop's kind of business (which camera can do which job) and tonight's guard hours;
 * keeps SEALED boxes of counts (AES-GCM, the key never comes here) for 7 days, so the owner's own phone can take them;
 * turns a night "movement" from the camera phone into ONE loud alarm on the owner's phone (never on the camera phone,
-  never more than 6 a night, never after "ఈ రాత్రికి ఆపు");
+  never more than 6 a night, never after "ఈ రాత్రికి వద్దు"; owner 2026-12-20: no ఆపు word);
 * says once a night when an armed camera phone has gone quiet;
 * looks at ONE setup picture (faces already blurred on the phone) to guess each camera's job, and at ONE small crop of
   a scale display the phone could not read. Both pictures are read and dropped -- never kept, never logged.
@@ -110,7 +110,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
                      "opt_in": True,
                      "what_te": "కౌంటర్ మీద పెట్టిన సరుకు చూసి \"బిల్లు వేయనా?\" అడుగుతుంది",
                      "what_en": "Sees goods put on the counter and asks \"make the bill?\"",
-                     "fills_te": "మీ ఫోన్‌లో అవును / కాదు / ఆపు", "fills_en": "Yes / no / stop on your phone"},
+                     "fills_te": "మీ ఫోన్‌లో అవును / సరిచెయ్యి / కాదు", "fills_en": "Yes / change / no on your phone"},
     "queue": {"key": "queue", "pieces": ["dwell", "zone"], "te": "వేచి ఉండే చోటు", "en": "Waiting area",
               "what_te": "ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait and for how long",
               "fills_te": "రోజు report: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
@@ -631,7 +631,7 @@ class CameraEyes:
         return {"listening": bool(on)}
 
     def quiet(self, business_id: str, user: str) -> Dict[str, Any]:
-        """"ఈ రాత్రికి ఆపు": no more alarms this night for the shop."""
+        """"ఈ రాత్రికి వద్దు": no more alarms this night for the shop."""
         self._reader(business_id, user)
         day = night_day(_now())
         with self._connect() as conn:

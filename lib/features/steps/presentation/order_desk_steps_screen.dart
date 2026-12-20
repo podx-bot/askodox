@@ -346,7 +346,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             _txn = askodoxNewTxnId();
           });
           await _place();
-        } else if (answer == 'stop') {
+        } else if (answer == 'edit') {
+          // సరిచెయ్యి (owner 2026-12-20: no ఆపు): back to the items to change the count or pick another one.
+          setState(() => _step = 1);
+          askodoxPosSnack(context, te ? 'ఇక్కడ ఎన్ని కావాలో మార్చండి.' : 'Change how many here.');
+        } else if (answer == 'no') {
           if (context.canPop()) context.pop();
         }
         return;

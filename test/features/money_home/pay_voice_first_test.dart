@@ -10,7 +10,7 @@ import 'package:podx/features/money_home/pay_voice_first_logic.dart';
 import 'package:podx/features/money_home/pay_voice_first_screen.dart';
 
 /// Payment voice FIRST (owner 2026-12-13): after sign-in the payment voice is set up before the introduction, one
-/// spoken step at a time, answered with అవును / కాదు / ఆపు only.
+/// spoken step at a time, answered with అవును / సరిచెయ్యి / కాదు only (owner 2026-12-20).
 void main() {
   final fresh = <String, Object?>{
     'listenerDeclared': true,
@@ -122,7 +122,7 @@ void main() {
       expect(askodoxPayVoiceShouldOpen(fresh, AskodoxPayVoiceMemory(askedDay: '2026-12-12'), now), 'first');
     });
 
-    test('ఆపు: not again for 12 hours; three ఆపు in a row: once a week', () {
+    test('కాదు: not again for 12 hours; three కాదు in a row: once a week', () {
       int at(DateTime t) => t.millisecondsSinceEpoch;
       expect(askodoxPayVoiceShouldOpen(fresh, AskodoxPayVoiceMemory(stoppedAt: at(now.subtract(const Duration(hours: 3))), stops: 1), now),
           isNull);
@@ -189,13 +189,16 @@ void main() {
           ),
         );
 
-    testWidgets('one step at a time with Yes / No / Stop; Yes switches My phone voice on with this phone\'s money apps',
+    testWidgets('one step at a time with Yes / Change / No; Yes switches My phone voice on with this phone\'s money apps',
         (tester) async {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxPayVoiceFirstYes')), findsOneWidget);
-      expect(find.byKey(const Key('askodoxPayVoiceFirstNo')), findsOneWidget);
+      expect(find.byKey(const Key('askodoxPayVoiceFirstEdit')), findsOneWidget);
       expect(find.byKey(const Key('askodoxPayVoiceFirstStop')), findsOneWidget);
+      expect(find.text(askodoxPayVoiceEditLabel('on', te: false)), findsOneWidget);
+      expect(find.text('No'), findsOneWidget);
+      expect(find.text('Stop'), findsNothing);
       expect(find.text(askodoxPayVoiceTitle('on', te: false)), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstYes')));
@@ -219,12 +222,18 @@ void main() {
       expect(find.text(askodoxPayVoiceTitle('battery', te: false)), findsOneWidget);
     });
 
-    testWidgets('No puts a step off; Stop goes on to the next page and remembers the stop', (tester) async {
+    testWidgets('Change gives the step\'s other way; No goes on to the next page and remembers it', (tester) async {
+      status = {...fresh, 'personalEnabled': true};
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstNo')));
-      await tester.pumpAndSettle();
       expect(find.text(askodoxPayVoiceTitle('access', te: false)), findsOneWidget);
+      // the permission switch will not turn on -> the grey-switch way
+      await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstEdit')));
+      await tester.pumpAndSettle();
+      expect(find.text(askodoxPayVoiceTitle('grey', te: false)), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstYes')));
+      await tester.pumpAndSettle();
+      expect(calls, contains('openAppDetails'));
       await tester.tap(find.byKey(const Key('askodoxPayVoiceFirstStop')));
       await tester.pumpAndSettle();
       expect(find.text('NEXT PAGE'), findsOneWidget);

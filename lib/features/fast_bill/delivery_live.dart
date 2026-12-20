@@ -149,6 +149,10 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
   /// The apps the person said no to, per order.
   final _refused = <String, Set<String>>{};
 
+  /// కాదు to "shall I install X?" on this many orders in a row: the 3rd one stops that question for good (it was the
+  /// old Stop button; owner 2026-12-20: no ఆపు, the three answers are అవును / సరిచెయ్యి / కాదు).
+  int _installNos = 0;
+
   /// The order whose app was just opened: asked aloud once, when the person is back.
   String? _left;
 
@@ -212,6 +216,21 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
         (_refused[id] ??= {}).add(app);
       });
 
+  /// సరిచెయ్యి to "shall I install X?": ask about the next known delivery app instead (round again after the last).
+  void _otherInstall(String id, String app) => setState(() {
+        final refused = _refused[id] ??= {};
+        refused.add(app);
+        if (askodoxDeliveryAppsKnown.every((a) => refused.contains(a.id))) {
+          refused.removeAll([for (final a in askodoxDeliveryAppsKnown) a.id]);
+        }
+      });
+
+  /// కాదు to the install question: not for this order; the 3rd such కాదు stops asking it.
+  void _noInstall(String id) {
+    _no(id, 'install');
+    if (++_installNos >= 3) ref.read(askodoxDeliveryAppsProvider.notifier).stopInstall();
+  }
+
   @override
   Widget build(BuildContext context) {
     final live = ref.watch(askodoxDeliveryLiveProvider(widget.businessId));
@@ -246,7 +265,9 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
     final gone = _outside[id];
     final apps = ref.watch(askodoxDeliveryAppsProvider);
     final refused = _refused[id] ?? const <String>{};
-    final ask = nobody && gone == null ? apps.ask(refused) : null;
+    final first = nobody && gone == null ? apps.ask(refused) : null;
+    // the install question goes round the known apps (సరిచెయ్యి = another app)
+    final ask = first != null && apps.none ? askodoxDeliveryAppsKnown.where((a) => !refused.contains(a.id)).firstOrNull ?? first : first;
     final others = nobody && !apps.none ? [for (final a in apps.open) if (a.id != ask?.id && a.id != gone?.id) a] : const <AskodoxDeliveryApp>[];
     final question = gone != null ? askodoxOutsideBooked(gone.name, te ? 'te' : 'en') : (ask == null ? '' : askodoxOutsideAsk(ask.name, te ? 'te' : 'en', install: apps.none));
     Widget act(String key, String label, VoidCallback onTap, {IconData? icon, bool main = false}) => Padding(
@@ -343,8 +364,15 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                 ],
                 if (ask != null) ...[
                   act('askodoxDeliveryYes', te ? 'అవును' : 'Yes', () => unawaited(_openApp(r, ask, install: apps.none)), main: true),
-                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () => _no(id, apps.none ? 'install' : ask.id)),
-                  if (apps.none) act('askodoxDeliveryStop', te ? 'ఆపు' : 'Stop', ref.read(askodoxDeliveryAppsProvider.notifier).stopInstall),
+                  // install question: అవును / సరిచెయ్యి (another app) / కాదు (not now; the 3rd no = never asked again)
+                  if (apps.none) act('askodoxDeliveryEdit', te ? 'సరిచెయ్యి' : 'Change', () => _otherInstall(id, ask.id)),
+                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () {
+                    if (apps.none) {
+                      _noInstall(id);
+                    } else {
+                      _no(id, ask.id);
+                    }
+                  }),
                 ],
                 if (nobody)
                   act('askodoxDeliveryAskAgain', te ? 'మళ్ళీ అడుగు' : 'Ask again', () {

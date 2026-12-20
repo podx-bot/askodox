@@ -30,7 +30,7 @@ class BusinessPromotionsScreen extends ConsumerWidget {
   static String statusLabel(String status, bool te) => switch (status.toUpperCase()) {
         'PENDING_REVIEW' => te ? 'ASKODOX రివ్యూలో ఉంది' : 'Waiting for ASKODOX review',
         'ACTIVE' || 'LIVE' || 'APPROVED' => te ? 'కస్టమర్లకు కనిపిస్తుంది' : 'Live for customers',
-        'PAUSED' => te ? 'ఆపివేయబడింది' : 'Paused',
+        'PAUSED' => te ? 'విరామంలో ఉంది' : 'Paused',
         'REJECTED' => te ? 'తిరస్కరించబడింది' : 'Not approved',
         'EXPIRED' => te ? 'గడువు ముగిసింది' : 'Expired',
         _ => status,
@@ -101,8 +101,9 @@ class BusinessPromotionsScreen extends ConsumerWidget {
                         title: Text('${(offer['data'] as Map?)?['title'] ?? offer['title'] ?? ''}'),
                         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(statusLabel('${offer['status'] ?? ''}', te)),
+                          // pause = 'కొన్నాళ్లు విరామం' (owner 2026-12-20: no ఆపు)
                           AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
-                            AskodoxOpenAction(t('Pause', 'ఆపు'), () => action('${offer['id']}', 'pause'),
+                            AskodoxOpenAction(t('Pause', 'కొన్నాళ్లు విరామం'), () => action('${offer['id']}', 'pause'),
                                 key: ValueKey('askodoxOfferPause-${offer['id']}')),
                             AskodoxOpenAction(t('Resume', 'మళ్లీ ప్రారంభించు'), () => action('${offer['id']}', 'resume'),
                                 key: ValueKey('askodoxOfferResume-${offer['id']}')),

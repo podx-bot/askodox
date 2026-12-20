@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/yield/yield_guide.dart';
 import 'package:podx/features/yield/yield_math.dart';
+import 'package:podx/features/yield/yield_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A 2 kg bird -> about 1.5 kg with skin, 1.3 kg without, 100 g up or down a bird.
@@ -40,6 +41,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxYieldQuestion')), findsNothing, reason: 'today\'s lot is in');
     expect(tester.takeException(), isNull);
+  });
+
+  // owner 2026-12-20: అవును / సరిచెయ్యి / కాదు -- సరిచెయ్యి changes the share with − / +, కాదు = not now
+  testWidgets('the estimate: సరిచెయ్యి changes the share before the yes; కాదు puts it away for now', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ProviderScope(
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AskodoxYieldGuideCard(businessId: 'b1', item: 'chicken'))))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxYieldTipStop')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxYieldTipEdit')));
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxYieldTipEditValue'))).data, '75%');
+    await tester.tap(find.byKey(const Key('askodoxYieldTipMore')));
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxYieldTipEditValue'))).data, '76%');
+    await tester.tap(find.byKey(const Key('askodoxYieldTipYes')));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxYieldGuideCard)));
+    final guide = container.read(askodoxYieldProvider).book('b1').guides['chicken']!;
+    expect(guide.withSkinBp, 7600);
+    expect(guide.skinlessBp, askodoxYieldRoundDiv(7600 * 6500, 7500), reason: 'without skin keeps the same gap');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the estimate: కాదు = not now, nothing saved', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const ProviderScope(
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: AskodoxYieldGuideCard(businessId: 'b1', item: 'chicken'))))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxYieldTipNo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxYieldTip')), findsNothing);
+    final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxYieldGuideCard)));
+    expect(container.read(askodoxYieldProvider).book('b1').guides, isEmpty);
   });
 
   test('a lone number answers the question on the screen; a full sentence fills everything', () {

@@ -805,7 +805,7 @@ class AskodoxMyPhoneAlerts {
           // owner 2026-11-26: bills the phone saw in an SMS (with a due date) are reminded by themselves
           ...autoDues,
         ],
-        // owner 2026-12-13: companies whose bills the person stopped (ఆపు on the bill row)
+        // owner 2026-12-13: companies whose bills the person quieted ('ఇక గుర్తు చేయొద్దు' on the bill row; owner 2026-12-20: no ఆపు)
         'bill_stop': askodoxBillStops(dismissed),
         'business_id': '',
         'device_id': '',
@@ -938,7 +938,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       'autopay' => (
           'ℹ️ AutoPay set up — money will be taken on its date. Stop it in the app that set it if you did not want it.',
-          'ℹ️ ఆటోపే సెట్ అయింది — దాని తేదీకి డబ్బు కట్ అవుతుంది. మీరు పెట్టకపోతే ఆ యాప్‌లోనే ఆపండి.'
+          'ℹ️ ఆటోపే సెట్ అయింది — దాని తేదీకి డబ్బు కట్ అవుతుంది. మీరు పెట్టకపోతే ఆ యాప్‌లోనే రద్దు చేయండి.'
         ),
       'autopay_off' => ('ℹ️ AutoPay stopped — no more money will be taken for it.', 'ℹ️ ఆటోపే రద్దయింది — ఇక దానికి డబ్బు కట్ అవ్వదు.'),
       'request' => (

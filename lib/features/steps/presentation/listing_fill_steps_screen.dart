@@ -12,7 +12,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-12-11: an item card filled from its photos `/pos/:id/listing-fill`. Photos of the pack (front, back,
 /// label) -> the server reads them and fills the card (its own `reply` says what it filled and what is missing) ->
-/// అవును saves the item / కాదు (try other photos) / ఆపు (leave).
+/// అవును saves the item / సరిచెయ్యి (say the change in the box, or other photos) / కాదు (leave)
+/// (owner 2026-12-20: no ఆపు).
 class AskodoxListingFillScreen extends ConsumerStatefulWidget {
   const AskodoxListingFillScreen({super.key, required this.businessId});
   final String businessId;
@@ -23,6 +24,7 @@ class AskodoxListingFillScreen extends ConsumerStatefulWidget {
 
 class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
   final _said = TextEditingController();
+  final _saidFocus = FocusNode();
   bool _busy = false;
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -30,6 +32,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
   @override
   void dispose() {
     _said.dispose();
+    _saidFocus.dispose();
     super.dispose();
   }
 
@@ -44,8 +47,13 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       final answer = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxListingFill', title: 'ఈ ఐటమ్ సేవ్ చేయనా? (Save this item?)', text: '${draft['reply'] ?? ''}');
       if (!mounted) return;
-      if (answer == 'stop') {
+      if (answer == 'no') {
         if (context.canPop()) context.pop();
+        return;
+      }
+      if (answer == 'edit') {
+        _saidFocus.requestFocus();
+        askodoxPosSnack(context, 'మార్చాల్సింది ఇక్కడ రాయండి (ఉదా: ధర 120), లేదా వేరే ఫోటోలు ఎంచుకోండి (Write the change, or other photos)');
         return;
       }
       if (answer != 'yes') return;
@@ -68,7 +76,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
       step: 1,
       total: 1,
       question: 'ప్యాక్ ముందు, వెనక, లేబుల్ ఫోటోలు (Front, back, label)',
-      hint: 'పేరు, ధర, బరువు నేనే నింపుతాను; మీరు అవును / కాదు / ఆపు అంటే చాలు (I fill it; you say yes / no / stop)',
+      hint: 'పేరు, ధర, బరువు నేనే నింపుతాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు (I fill it; you say yes / change / no)',
       more: [
         AskodoxStepMore('askodoxListingFillCamera', 'కెమెరాతో (With camera)', Icons.photo_camera_outlined,
             () => unawaited(_fill(camera: true))),
@@ -77,6 +85,7 @@ class _ListingFillState extends ConsumerState<AskodoxListingFillScreen> {
         TextField(
           key: const Key('askodoxListingFillSaid'),
           controller: _said,
+          focusNode: _saidFocus,
           maxLength: 200,
           decoration: const InputDecoration(
               border: OutlineInputBorder(), labelText: 'ఏమైనా చెప్పాలంటే (Anything to add, e.g. price 120)'),

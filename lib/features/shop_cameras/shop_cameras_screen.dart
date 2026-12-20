@@ -463,7 +463,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     onPressed: _cams.isEmpty ? null : _toggleReading,
                     icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
                     label: Text(_running
-                        ? (te ? 'ఆపు' : 'Stop')
+                        ? (te ? 'ముగించు' : 'Stop') // a running reader ends with ముగించు (owner 2026-12-20: no ఆపు)
                         : (te ? 'ప్రతి $_every నిమిషాలకు చదువు' : 'Read every $_every minutes')),
                   ),
                 ),

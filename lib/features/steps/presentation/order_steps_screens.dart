@@ -212,21 +212,29 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
       if (go != true || !mounted) return;
       final dropped = [for (final i in items) if (decisions['${i['product_id']}'] == false) '${i['name']}'];
       if (dropped.isEmpty) break;
-      // The customer is told these are not there: said back once, yes / no / stop.
+      // The customer is told these are not there: said back once, అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు).
+      // సరిచెయ్యి = the item ticks again; కాదు = nothing sent (the old Stop key lives on కాదు).
       final answer = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
           content: Text(te ? '${dropped.join(', ')} లేకుండా అంగీకరించాలా? కస్టమర్‌కి చెబుతాం.' : 'Accept without ${dropped.join(', ')}? The customer is told.',
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           actions: [
-            TextButton(key: const Key('askodoxOrdersStepsDropStop'), onPressed: () => Navigator.pop(ctx, 'stop'), child: Text(te ? 'ఆపు' : 'Stop')),
-            TextButton(key: const Key('askodoxOrdersStepsDropNo'), onPressed: () => Navigator.pop(ctx, 'no'), child: Text(te ? 'కాదు' : 'No')),
+            KeyedSubtree(
+              key: const Key('askodoxOrdersStepsDropStop'),
+              child: TextButton(
+                  key: const Key('askodoxOrdersStepsDropNo'), onPressed: () => Navigator.pop(ctx, 'no'), child: Text(te ? 'కాదు' : 'No')),
+            ),
+            TextButton(
+                key: const Key('askodoxOrdersStepsDropEdit'),
+                onPressed: () => Navigator.pop(ctx, 'edit'),
+                child: Text(te ? 'సరిచెయ్యి' : 'Change')),
             FilledButton(key: const Key('askodoxOrdersStepsDropYes'), onPressed: () => Navigator.pop(ctx, 'yes'), child: Text(te ? 'అవును' : 'Yes')),
           ],
         ),
       );
       if (answer == 'yes') break;
-      if (answer != 'no') return; // stop / closed: nothing sent
+      if (answer != 'edit') return; // కాదు / closed: nothing sent
     }
     if (!mounted) return;
     await _run(() => _repo.deskConfirm(widget.businessId, '${o['id']}', decisions));

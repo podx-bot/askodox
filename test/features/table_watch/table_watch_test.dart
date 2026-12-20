@@ -198,9 +198,11 @@ void main() {
     expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-watch/t2/clean'));
     expect(tester.widget<Text>(find.byKey(const ValueKey('askodoxTableWatchState-t2'))).data, 'Free');
 
-    await tester.tap(find.byKey(const Key('askodoxTableWaitNo')));
+    // owner 2026-12-20: అవును / సరిచెయ్యి / కాదు -- సరిచెయ్యి moves on to the next party, కాదు ends the suggestions
+    expect(find.descendant(of: find.byKey(const Key('askodoxTableWaitStop')), matching: find.text('No')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxTableWaitEdit')));
     await tester.pump();
-    expect(find.textContaining('Sita (2 people)'), findsOneWidget); // "no" moves on to the next party
+    expect(find.textContaining('Sita (2 people)'), findsOneWidget); // సరిచెయ్యి = the next party
     await tester.tap(find.byKey(const Key('askodoxTableWaitYes')));
     await tester.pumpAndSettle();
     expect(api.calls, contains('POST /api/pos/businesses/b1/desk/table-wait/w2/call'));

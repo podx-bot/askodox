@@ -907,7 +907,8 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
           ),
           Semantics(
             button: true,
-            label: _stage == _Stage.check ? (te ? 'రికార్డ్' : 'Record') : (te ? 'ఆపు' : 'Stop'),
+            // a running recording ends with ముగించు (owner 2026-12-20: no ఆపు)
+            label: _stage == _Stage.check ? (te ? 'రికార్డ్' : 'Record') : (te ? 'ముగించు' : 'Stop'),
             child: GestureDetector(
               key: const Key('askodoxCreatorCameraRecord'),
               onTap: _stage == _Stage.check ? _start : _stop,
@@ -967,7 +968,7 @@ class _CreatorCameraState extends ConsumerState<AskodoxCreatorCameraScreen> {
                     '• వాయిస్ పాజ్ లో ఉన్నప్పుడే మాట్లాడుతుంది, వీడియోలోకి రాదు. చిన్న మార్పులకు ఫోన్ వైబ్రేట్ అవుతుంది.\n'
                     '• Bluetooth ఇయర్‌బడ్స్ / గ్లాసెస్ బటన్ = పాజ్ / మళ్ళీ మొదలు (గ్లాసెస్ మోడ్ ఆన్ చేయాలి).\n'
                     '• రెండు వేళ్ళతో జూమ్ చేయండి, లేదా 1x / 2x నొక్కండి. జూమ్ ఎక్కువైతే బ్లర్ అవుతుంది — ఫోన్ దగ్గరికి పెట్టడం మంచిది.\n'
-                    '• ఆపాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ అవుతుంది (గ్యాలరీలో కాదు), మీ ఖాతాలో మీకు మాత్రమే. "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.'
+                    '• ముగించాక వీడియో ASKODOX లోపల "నా వీడియోలు" లో సేవ్ అవుతుంది (గ్యాలరీలో కాదు), మీ ఖాతాలో మీకు మాత్రమే. "పోస్ట్" చేస్తే స్టాఫ్ చూసాక అందరికీ.'
                 : '• Stand the phone somewhere steady. The back camera has better quality.\n'
                     '• Before recording, a voice tells you where to stand.\n'
                     '• While recording, leaving the frame pauses the recording -- that part is not in the video. Coming back goes on by itself.\n'

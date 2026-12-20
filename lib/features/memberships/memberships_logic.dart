@@ -45,7 +45,7 @@ String askodoxTermStateText(String state, int daysLeft, bool te) {
     case 'left':
       return te ? 'వదిలి వెళ్ళారు' : 'Left';
     case 'stopped':
-      return te ? 'ఆపారు' : 'Stopped';
+      return te ? 'ముగిసింది' : 'Stopped';
     default:
       return te ? '$daysLeft రోజులు మిగిలాయి' : '$daysLeft days left';
   }

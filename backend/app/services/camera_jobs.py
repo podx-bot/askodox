@@ -1108,8 +1108,8 @@ class CameraJobs:
                              (_iso(_now()), row["id"]))
 
     def red_answer(self, business_id: str, user: str, item_id: int, answer: str) -> Dict[str, Any]:
-        """"కాదు" (anyone in the shop): that camera's check sleeps an hour. "ఆపు" (a boss): the check is off for the shop
-        until a boss turns it on again on the page."""
+        """"కాదు" (anyone in the shop): that camera's check sleeps an hour. "పూర్తిగా ముగించు" (a boss; API value
+        "stop"): the check is off for the shop until a boss turns it on again on the page. Owner 2026-12-20: no ఆపు."""
         role = self._role(business_id, user)
         if answer not in ("no", "stop"):
             raise JobsError(400, "answer", "Answer no or stop.")

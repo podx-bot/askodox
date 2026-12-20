@@ -116,7 +116,7 @@ def turn(*, title: str, what: str, lang: str, talk: List[Dict[str, Any]], said: 
     words = _clean(said)
     if not words and not talk:
         return _opening(title=title, what=what, lang=lang, write_text=write_text)
-    if re.search(r"^(ఆపు|చాలు|stop|enough|बस|रुको)\W*$", words, re.I) or asked >= MAX_TURNS:
+    if re.search(r"^(ఆపు|చాలు|stop|enough|बस|रुको)\W*$", words, re.I) or asked >= MAX_TURNS:  # heard-word
         return {"reply": THANKS[lang], "done": True, "used_ai": False}
     if write_text is not None:
         lines = "\n".join(f"{'ASKODOX' if t.get('who') == 'askodox' else 'Person'}: {_clean(t.get('text'), 400)}"

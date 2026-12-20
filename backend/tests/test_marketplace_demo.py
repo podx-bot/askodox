@@ -46,7 +46,7 @@ def test_two_sides_cart_and_safe_pay_sandbox(monkeypatch):
     cart = client.post("/api/me/cart/items", headers=hbuy, json={"business_id": b, "product_id": cake, "qty": 1}).json()
     assert len(cart["shops"]) == 2 and cart["total_paise"] == 60000
     pre = client.post("/api/me/cart/checkout/preview", headers=hbuy, json={"kind": "takeaway"}).json()
-    assert pre["orders"] == 2 and pre["reply"].endswith("అవును / కాదు / ఆపు")
+    assert pre["orders"] == 2 and pre["reply"].endswith("అవును / సరిచెయ్యి / కాదు")
     stale = client.post("/api/me/cart/checkout", headers=hbuy,
                         json={"kind": "takeaway", "client_txn_id": "demo-txn-0001", "totals_hash": "stale"})
     assert stale.status_code == 409 and stale.json()["detail"]["code"] == "changed"

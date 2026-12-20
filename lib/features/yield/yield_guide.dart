@@ -105,6 +105,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
   bool _noCount = false;
   bool _notNow = false;
 
+  /// సరిచెయ్యి on a yield question: the with-skin share being changed with − / + (null = not changing).
+  int? _editBp;
+
   /// 0 how many kilos · 1 the rate · 2 how many birds (may be skipped) · 3 all said.
   int get _asking => _lot.liveGrams <= 0 ? 0 : (_lot.ratePaise <= 0 ? 1 : (_lot.count <= 0 && !_noCount ? 2 : 3));
 
@@ -133,18 +136,62 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
       );
 
-  Widget _yesNoStop({required VoidCallback yes, required String keyPrefix}) {
+  /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). [bp] is the with-skin share offered; సరిచెయ్యి shows it
+  /// with − / + (1% a tap) and అవును then uses the changed number; కాదు = not now (nothing saved).
+  Widget _yesEditNo({required int bp, required void Function(int bp) yes, required String keyPrefix}) {
     final te = _te;
-    return Wrap(spacing: 8, runSpacing: 6, children: [
-      FilledButton(key: Key('${keyPrefix}Yes'), onPressed: yes, child: Text(te ? 'అవును' : 'Yes')),
-      OutlinedButton(
-          key: Key('${keyPrefix}No'), onPressed: () => setState(() => _notNow = true), child: Text(te ? 'కాదు' : 'No')),
-      OutlinedButton(
-          key: Key('${keyPrefix}Stop'),
-          onPressed: () => ref.read(askodoxYieldProvider.notifier).stopGuide(widget.businessId, widget.item),
-          child: Text(te ? 'ఆపు' : 'Stop')),
+    final edit = _editBp;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      if (edit != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Wrap(key: Key('${keyPrefix}EditRow'), crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: [
+            Text(te ? 'స్కిన్ తో: ' : 'With skin: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+            OutlinedButton(
+                key: Key('${keyPrefix}Less'),
+                onPressed: edit > 3000 ? () => setState(() => _editBp = edit - 100) : null,
+                child: const Text('−', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text(askodoxYieldPercent(edit),
+                  key: Key('${keyPrefix}EditValue'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            ),
+            OutlinedButton(
+                key: Key('${keyPrefix}More'),
+                onPressed: edit < 9500 ? () => setState(() => _editBp = edit + 100) : null,
+                child: const Text('+', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
+          ]),
+        ),
+      Wrap(spacing: 8, runSpacing: 6, children: [
+        FilledButton(
+            key: Key('${keyPrefix}Yes'),
+            onPressed: () {
+              final use = _editBp ?? bp;
+              setState(() => _editBp = null);
+              yes(use);
+            },
+            child: Text(te ? 'అవును' : 'Yes')),
+        OutlinedButton(
+            key: Key('${keyPrefix}Edit'),
+            onPressed: () => setState(() => _editBp ??= bp),
+            child: Text(te ? 'సరిచెయ్యి' : 'Change')),
+        OutlinedButton(
+            key: Key('${keyPrefix}No'),
+            onPressed: () => setState(() {
+                  _notNow = true;
+                  _editBp = null;
+                }),
+            child: Text(te ? 'కాదు' : 'No')),
+      ]),
     ]);
   }
+
+  /// The guide at [bp] with skin; without skin keeps the same gap as [from].
+  static AskodoxYieldGuide _at(AskodoxYieldGuide from, int bp, String source) => AskodoxYieldGuide(
+      withSkinBp: bp,
+      skinlessBp: askodoxYieldRoundDiv(bp * from.skinlessBp, from.withSkinBp),
+      spreadGrams: from.spreadGrams,
+      source: source);
 
   @override
   Widget build(BuildContext context) {
@@ -163,15 +210,18 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                     'down a bird). Start with this? It moves to your own numbers once you weigh your lots.',
             style: const TextStyle(height: 1.4)),
         const SizedBox(height: 10),
-        _yesNoStop(
+        _yesEditNo(
             keyPrefix: 'askodoxYieldTip',
-            yes: () => ref.read(askodoxYieldProvider.notifier).setGuide(widget.businessId, widget.item, tip)),
+            bp: tip.withSkinBp,
+            yes: (bp) => ref
+                .read(askodoxYieldProvider.notifier)
+                .setGuide(widget.businessId, widget.item, bp == tip.withSkinBp ? tip : _at(tip, bp, 'own'))),
       ]);
     }
     final lot = _lot;
     // Today's lot is in: the next job stands on its own card; another lot = "New lot came in".
     final started = book.of(widget.item).any((b) => b.day == _today);
-    final learned = askodoxLearnedYield(book, widget.item, guide);
+    final learned = _notNow ? null : askodoxLearnedYield(book, widget.item, guide); // కాదు = not now
     final check = askodoxGuideCheck(guide, book, widget.item, _today);
     final min = book.minProfit[widget.item] ?? 0;
     if (started && lot == AskodoxYieldGuideCard.empty && check == null && learned == null) return const SizedBox.shrink();
@@ -201,17 +251,11 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                 : 'Your own weighed lots give ${askodoxYieldPercent(learned)} (now ${askodoxYieldPercent(guide.withSkinBp)}). Use yours?',
             key: const Key('askodoxYieldLearn')),
         const SizedBox(height: 6),
-        _yesNoStop(
+        _yesEditNo(
           keyPrefix: 'askodoxYieldLearn',
-          yes: () => ref.read(askodoxYieldProvider.notifier).setGuide(
-              widget.businessId,
-              widget.item,
-              AskodoxYieldGuide(
-                  withSkinBp: learned,
-                  // Skinless keeps the same gap to with-skin as before.
-                  skinlessBp: askodoxYieldRoundDiv(learned * guide.skinlessBp, guide.withSkinBp),
-                  spreadGrams: guide.spreadGrams,
-                  source: 'own')),
+          bp: learned,
+          // Skinless keeps the same gap to with-skin as before.
+          yes: (bp) => ref.read(askodoxYieldProvider.notifier).setGuide(widget.businessId, widget.item, _at(guide, bp, 'own')),
         ),
       ],
     ]);

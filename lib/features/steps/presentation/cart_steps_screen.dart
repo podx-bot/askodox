@@ -14,7 +14,8 @@ import 'step_kit.dart';
 
 /// Owner 2026-12-11: ONE cart from many shops `/cart`. Top = the total, middle = each shop's lines with its promise
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
-/// అవును / కాదు / ఆపు. అవును checks out with the preview's totals_hash; a changed cart shows the new preview again.
+/// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). అవును checks out with the preview's totals_hash; a changed
+/// cart shows the new preview again; సరిచెయ్యి stays on the cart to change it; కాదు leaves.
 /// Safe pay (escrow) in TEST mode shows the TEST sheet with the escrow `reply` and the same three answers. With the
 /// payment partner (flag payments.escrow, OFF by default) అవును opens the server's hosted Razorpay page (`pay_url`),
 /// then "స్థితి చూడు (Check)" asks the server; only the server's signature check marks money as held.
@@ -84,7 +85,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
         if (txn.isNotEmpty) 'client_txn_id': txn,
       };
 
-  /// Preview -> అవును / కాదు / ఆపు; a changed cart shows the new preview again (at most a few times).
+  /// Preview -> అవును / సరిచెయ్యి / కాదు; a changed cart shows the new preview again (at most a few times).
   Future<void> _checkout() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -97,8 +98,13 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
             title: 'ఇలా ఆర్డర్ చేయనా? (Order like this?)',
             text: '${preview['reply'] ?? ''}');
         if (!mounted) return;
-        if (answer == 'stop') {
+        if (answer == 'no') {
           if (context.canPop()) context.pop();
+          return;
+        }
+        if (answer == 'edit') {
+          // సరిచెయ్యి: the cart stays open -- counts, lines, delivery / address are changed right here.
+          askodoxPosSnack(context, 'ఇక్కడే మార్చండి, తర్వాత మళ్ళీ ఆర్డర్ నొక్కండి (Change it here, then order again)');
           return;
         }
         if (answer != 'yes') return;
@@ -122,7 +128,8 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     }
   }
 
-  /// After the one yes: a safe-pay basket in TEST mode asks pay yes / no / stop on the TEST sheet.
+  /// After the one yes: a safe-pay basket in TEST mode asks pay అవును / సరిచెయ్యి / కాదు on the TEST sheet.
+  /// సరిచెయ్యి sends nothing: the orders stay unpaid and their page opens to change or pay there.
   Future<void> _after(AskodoxJson basket) async {
     final basketId = '${basket['id'] ?? ''}';
     if ('${basket['pay_way']}' == 'escrow' && basketId.isNotEmpty) {
@@ -132,7 +139,9 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
       if (askodoxEscrowIsTest(escrow)) {
         final answer = await askodoxAskYesNoStop(context,
             keyPrefix: 'askodoxCartEscrow', title: 'సేఫ్ పే (Safe pay)', text: '${escrow['reply'] ?? ''}', test: true);
-        if (answer != null && mounted) {
+        if (answer == 'edit' && mounted) {
+          askodoxPosSnack(context, _notPaidYet);
+        } else if (answer != null && mounted) {
           final out = await _repo.escrowPay(basketId, answer);
           if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
         }
@@ -151,7 +160,10 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     }
   }
 
-  /// Safe pay through the partner: అవును opens the hosted checkout page, కాదు / ఆపు cancels the unpaid orders.
+  static const _notPaidYet = 'డబ్బు ఇంకా కట్టలేదు. ఆర్డర్ పేజీలో మార్చండి లేదా కట్టండి (Not paid yet: change or pay on the order page)';
+
+  /// Safe pay through the partner: అవును opens the hosted checkout page, కాదు cancels the unpaid orders,
+  /// సరిచెయ్యి sends nothing (the order page opens to change or pay there).
   Future<void> _partnerPay(String basketId, AskodoxJson escrow, String fallback) async {
     final url = Uri.tryParse('${escrow['pay_url'] ?? ''}');
     if ('${escrow['status']}' != 'CREATED' || url == null || !url.hasScheme) {
@@ -161,6 +173,10 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxCartEscrowLive', title: 'సేఫ్ పే (Safe pay)', text: '${escrow['reply'] ?? ''}');
     if (!mounted || answer == null) return;
+    if (answer == 'edit') {
+      askodoxPosSnack(context, _notPaidYet);
+      return;
+    }
     try {
       if (answer != 'yes') {
         final out = await _repo.escrowPay(basketId, answer);

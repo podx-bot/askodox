@@ -348,8 +348,9 @@ class _BuyerSizeState extends ConsumerState<AskodoxBuyerSizeScreen> {
               askodoxPosSnack(context, te ? 'ఆర్డర్‌లో $size ఎంచుకోండి.' : 'Pick $size when you order.');
               context.pop();
             },
-            onNo: () => setState(() => _showChart = true),
-            onStop: () => context.pop(),
+            // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the full chart to pick another size.
+            onEdit: () => setState(() => _showChart = true),
+            onNo: () => context.pop(),
           ),
         ] else if (chart.isNotEmpty && _sets.isNotEmpty && size.isEmpty) ...[
           const SizedBox(height: 10),
@@ -729,6 +730,13 @@ class _MyExchangesState extends ConsumerState<AskodoxMyExchangesScreen> {
     await _load();
   }
 
+  Future<void> _change(AskodoxJson r) async {
+    final biz = '${r['business_id'] ?? ''}';
+    if (biz.isEmpty) return;
+    await context.push('/shops/$biz/exchange');
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -769,15 +777,17 @@ class _MyExchangesState extends ConsumerState<AskodoxMyExchangesScreen> {
                                 keyPrefix: 'askodoxMyExchange-${r['id']}',
                                 busy: _busy == '${r['id']}',
                                 onYes: () => unawaited(_answer(r, 'yes')),
+                                // సరిచెయ్యి: ask this shop again with the change (model, condition, photos; the
+                                // offer stays open); కాదు: not at this price (the server's 'no', the shop is told).
+                                onEdit: () => unawaited(_change(r)),
                                 onNo: () => unawaited(_answer(r, 'no')),
-                                onStop: () => unawaited(_answer(r, 'stop')),
                               ),
                             ] else if ('${r['status']}' == 'asked')
                               TextButton.icon(
                                 key: Key('askodoxMyExchangeCancel-${r['id']}'),
                                 onPressed: _busy.isNotEmpty ? null : () => unawaited(_answer(r, 'cancel')),
                                 icon: const Icon(Icons.cancel),
-                                label: Text(te ? 'ఆపేయి' : 'Stop it'),
+                                label: Text(te ? 'రద్దు చేయి' : 'Cancel it'),
                               ),
                           ]),
                         ),

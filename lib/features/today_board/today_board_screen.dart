@@ -58,7 +58,7 @@ final askodoxTodayBoardProvider = FutureProvider.autoDispose.family<AskodoxToday
 
 /// The today board (owner 2026-12-19): shop time, today's numbers, the month's target mountain, the savings jar and the
 /// attendance garden on one page. Every card fills itself from the shop's own records; the owner only says
-/// అవును / కాదు / ఆపు where something is offered.
+/// అవును / సరిచెయ్యి / కాదు where something is offered (owner 2026-12-20: no ఆపు).
 class AskodoxTodayBoardScreen extends ConsumerWidget {
   const AskodoxTodayBoardScreen({super.key, required this.businessId});
   final String businessId;
@@ -120,8 +120,9 @@ Widget _card({required Key key, required IconData icon, required String title, r
       ]),
     );
 
-/// అవును / కాదు / ఆపు in one row (owner rule: three answers, nothing else to learn).
-Widget _yesNoStop(String key, bool te, {required VoidCallback onYes, required VoidCallback onNo, required VoidCallback onStop}) {
+/// అవును / సరిచెయ్యి / కాదు in one row (owner rule: three answers, nothing else to learn). సరిచెయ్యి always changes
+/// the offer (another amount); కాదు = no, nothing lost.
+Widget _yesEditNo(String key, bool te, {required VoidCallback onYes, required VoidCallback onEdit, required VoidCallback onNo}) {
   const size = Size(0, 44);
   const pad = EdgeInsets.symmetric(horizontal: 14);
   Widget b(String id, String label, VoidCallback onTap, {bool main = false}) => Padding(
@@ -141,8 +142,8 @@ Widget _yesNoStop(String key, bool te, {required VoidCallback onYes, required Vo
       );
   return Wrap(children: [
     b('yes', te ? 'అవును' : 'Yes', onYes, main: true),
+    b('edit', te ? 'సరిచెయ్యి' : 'Change', onEdit),
     b('no', te ? 'కాదు' : 'No', onNo),
-    b('stop', te ? 'ఆపు' : 'Stop', onStop),
   ]);
 }
 
@@ -411,10 +412,10 @@ class _TargetCard extends ConsumerWidget {
                 : 'Last month you sold ${askodoxBoardRupees(last)}. Set this month\'s target at ${askodoxBoardRupees(offer)}?',
             key: const Key('askodoxBoardTargetOffer'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-        _yesNoStop('askodoxBoardTarget', te,
+        _yesEditNo('askodoxBoardTarget', te,
             onYes: () => unawaited(notifier.put(shop, store.copy(targetMonth: ym, targetPaise: offer))),
-            onNo: () => unawaited(typeOwn()),
-            onStop: () => unawaited(notifier.put(shop, store.copy(targetNo: ym)))),
+            onEdit: () => unawaited(typeOwn()),
+            onNo: () => unawaited(notifier.put(shop, store.copy(targetNo: ym)))),
       ]);
     } else {
       body = Row(children: [
@@ -574,17 +575,22 @@ class _JarCard extends ConsumerWidget {
               else
                 Text(
                     jar.stopped
-                        ? (te ? 'అడగడం ఆపాను. మళ్ళీ కావాలంటే ✏ నొక్కండి.' : 'Asking is stopped. Tap ✏ to start again.')
+                        ? (te ? 'ఇక అడగను. మళ్ళీ కావాలంటే ✏ నొక్కండి.' : 'Not asking any more. Tap ✏ to start again.')
                         : (te ? 'రేపు మళ్ళీ అడుగుతాను.' : 'I will ask again tomorrow.'),
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
         ]),
         if (part < 1 && ask)
-          _yesNoStop('askodoxBoardJar', te,
+          // కాదు = not today (asked again tomorrow); సరిచెయ్యి = the amount really put aside today.
+          _yesEditNo('askodoxBoardJar', te,
               onYes: () => unawaited(save(jar.copy(savedPaise: jar.savedPaise + daily, lastDay: today))),
-              onNo: () => unawaited(save(jar.copy(lastDay: today))),
-              onStop: () => unawaited(save(jar.copy(stopped: true)))),
+              onEdit: () async {
+                final v = await _askRupees(context, te ? 'ఈ రోజు ఎంత పక్కన పెట్టారు?' : 'How much did you put aside today?',
+                    startPaise: daily, te: te);
+                if (v != null) await save(jar.copy(savedPaise: jar.savedPaise + v, lastDay: today));
+              },
+              onNo: () => unawaited(save(jar.copy(lastDay: today)))),
         const SizedBox(height: 6),
         Text(te ? 'డబ్బు ఎక్కడికీ వెళ్ళదు; మీరు పక్కన పెట్టింది మాత్రమే గుర్తుంటుంది.' : 'No money moves; it only remembers what you put aside.',
             style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),

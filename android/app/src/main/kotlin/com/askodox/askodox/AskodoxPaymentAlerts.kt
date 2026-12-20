@@ -2036,7 +2036,8 @@ object AskodoxPaymentAlerts {
             ?: PaymentAlertParser.billerName(title)?.takeIf { !PaymentAlertParser.looksLikePersonNumber(title) }
         party?.let { event.put("party", it) }
         putRaw(event, title, text)
-        // Owner 2026-12-13: a company the person said "stop" to (ఆపు on its bill row) is kept quiet: row only.
+        // Owner 2026-12-13: a company the person said "stop" to (కాదు on its bill row; owner 2026-12-20: no ఆపు) is
+        // kept quiet: row only.
         val stopped = n.kind == "bill" && billStopped(cfg, party)
         if (stopped) event.put("bill_answer", "stop")
         // Owner 2026-11-22: said aloud when the person keeps this kind ON (Payment voice folder) -- never as "received".
@@ -2088,7 +2089,7 @@ object AskodoxPaymentAlerts {
      * A money message that is not a payment, SAID (never "received"): refund started / pending, failed / cancelled, a bill
      * that came, AutoPay set / stopped, someone asking for money, a fake message. Quiet hours and late messages stay silent.
      */
-    /** Owner 2026-12-13: the companies whose bills the person stopped (ఆపు): the app sends them as "bill_stop". */
+    /** Owner 2026-12-13: the companies whose bills the person stopped (కాదు): the app sends them as "bill_stop". */
     private fun billStopped(cfg: JSONObject, party: String?): Boolean {
         val name = party?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return false
         val list = cfg.optJSONArray("bill_stop") ?: return false
@@ -3207,7 +3208,7 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
         if (data["type"] == "alarm") {
             // Camera eyes (owner 2026-12-10): movement at the shop at night. A LOUD alarm on the owner's phone (its own
             // channel with the alarm sound, never a call), then the line is said aloud. A late copy (> 10 min) is only
-            // shown. The server caps it at 6 a night and stops after "ఈ రాత్రికి ఆపు".
+            // shown. The server caps it at 6 a night and stops after "ఈ రాత్రికి వద్దు".
             val ctx = applicationContext
             val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
             val fresh = sentAt <= 0 || System.currentTimeMillis() - sentAt < 10 * 60_000L

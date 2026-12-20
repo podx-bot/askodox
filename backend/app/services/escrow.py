@@ -273,10 +273,10 @@ class SafePay:
         partner = PARTNER_TE.get(prov_name, prov_name)
         if status == "CREATED":
             reply = (("TEST · " if test else "") + f"{len(holds)} షాప్‌లకు {_rupees(total)} ఒకేసారి కట్టనా? డబ్బు {partner}"
-                     " దగ్గర ఉంటుంది, ASKODOX దగ్గర కాదు; డెలివరీ తర్వాతే షాప్‌కి వెళ్తుంది. అవును / కాదు / ఆపు")
+                     " దగ్గర ఉంటుంది, ASKODOX దగ్గర కాదు; డెలివరీ తర్వాతే షాప్‌కి వెళ్తుంది. అవును / సరిచెయ్యి / కాదు")
         elif status in ("HELD", "MIXED"):
             reply = (("TEST · " if test else "") + f"{_rupees(total)} {partner} దగ్గర సురక్షితంగా ఉంది. డెలివరీ తర్వాత"
-                     " షాప్‌కి వెళ్తుంది. అందిందా? అవును / కాదు / ఆపు")
+                     " షాప్‌కి వెళ్తుంది. అందిందా? అవును / సరిచెయ్యి / కాదు")
         elif status == "CANCELLED":
             reply = "కట్టలేదు, ఆర్డర్లు రద్దయ్యాయి."
         else:
@@ -319,8 +319,10 @@ class SafePay:
         return moved
 
     def pay_sandbox(self, user: str, basket_id: str, answer: str) -> Dict[str, Any]:
-        """The TEST pay sheet: అవును = pretend paid (money HELD), కాదు / ఆపు = nothing paid, the orders are cancelled.
-        A partner basket pays only on the partner's own page, but కాదు / ఆపు still cancels it while nothing is paid."""
+        """The TEST pay sheet (అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు): అవును = pretend paid (money HELD);
+        కాదు (API "no", or the old "stop" from older phones) = nothing paid, the orders are cancelled. సరిచెయ్యి is the
+        app's (back to the cart), nothing is sent here. A partner basket pays only on the partner's own page, but కాదు
+        still cancels it while nothing is paid."""
         with self.store._connect() as conn:
             holds = [h for h in self._holds(conn, basket_id) if h["buyer_user"] == user]
         if not holds:

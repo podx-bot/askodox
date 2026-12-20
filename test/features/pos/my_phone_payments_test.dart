@@ -218,7 +218,8 @@ void main() {
     expect(events.firstWhere((e) => e['local_id'] == 'b2')['direction'], 'in');
   });
 
-  testWidgets('owner 2026-12-13: a bill row asks already paid? and ఆపు stops that company on the phone', (tester) async {
+  // owner 2026-12-20: no ఆపు -- the row's third answer reads 'ఇక గుర్తు చేయొద్దు' (No more reminders)
+  testWidgets('owner 2026-12-13: a bill row asks already paid? and no-more-reminders quiets that company on the phone', (tester) async {
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -239,6 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('askodoxBillAsk-k1')), findsNothing);
     expect(find.byKey(const ValueKey('askodoxBillAnswer-k1')), findsOneWidget, reason: 'the answer shows on the row');
+    expect(find.descendant(of: find.byKey(const ValueKey('askodoxBillStop-k2')), matching: find.text('No more reminders')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxBillStop-k2')));
     await tester.tap(find.byKey(const ValueKey('askodoxBillStop-k2')));
     await tester.pumpAndSettle();

@@ -5,9 +5,10 @@ working and kinds), and every tip comes WITH its setup -- the button opens the p
   a tip whose ``words`` appear in their own recent chats comes first; otherwise the day's rotation.
 * Same tip all day (by day + shop), a different one tomorrow; a tip is never invented per call (no AI).
 * Add a tip = add one entry here; ``for_flows`` / ``for_subs`` decide who sees it (empty = everyone).
-* Owner 2026-12-17 ("Fix"): every tip takes three answers -- అవును (opens its setup; that tip is not shown again for the
-  shop), కాదు (that tip is not shown again; the next one comes), ఆపు (no tips for ``STOP_DAYS``). ``choices`` keeps
-  them per shop (``business_tip_choices``).
+* Owner 2026-12-17 ("Fix"): every tip takes three answers; owner 2026-12-20: they are అవును / సరిచెయ్యి / కాదు (no ఆపు
+  word anywhere). API values (kept for older phones): ``yes`` (opens its setup; that tip is not shown again for the
+  shop), ``no`` (that tip is not shown again; the next one comes), ``stop`` (no tips for ``STOP_DAYS``; the old long
+  quiet, still accepted). ``choices`` keeps them per shop (``business_tip_choices``).
 """
 from __future__ import annotations
 

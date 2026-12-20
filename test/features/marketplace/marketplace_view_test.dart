@@ -44,7 +44,7 @@ void main() {
       expect(draft.keys.toSet(), {'name', 'price_paise'});
     });
 
-    testWidgets('the yes / no / stop sheet returns the answer', (tester) async {
+    testWidgets('the three-answer sheet: అవును / సరిచెయ్యి / కాదు only; returns yes / edit / no', (tester) async {
       String? got;
       await tester.pumpWidget(MaterialApp(
         home: Builder(
@@ -54,13 +54,29 @@ void main() {
           ),
         ),
       ));
+      Future<String?> answer(String key) async {
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        return got;
+      }
+
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('kTestBadge')), findsOneWidget);
       expect(find.text('Save?'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('kStop')));
+      expect(find.text('అవును (Yes)'), findsOneWidget);
+      expect(find.text('సరిచెయ్యి (Change)'), findsOneWidget);
+      expect(find.text('కాదు (No)'), findsOneWidget);
+      expect(find.textContaining('ఆపు'), findsNothing); // heard-word
+      await tester.tap(find.byKey(const Key('kYes')));
       await tester.pumpAndSettle();
-      expect(got, 'stop');
+      expect(got, 'yes');
+      expect(await answer('kEdit'), 'edit');
+      expect(await answer('kNo'), 'no');
+      // The old Stop key lives on కాదు, so older look-ups still land on "no".
+      expect(await answer('kStop'), 'no');
     });
   });
 }
