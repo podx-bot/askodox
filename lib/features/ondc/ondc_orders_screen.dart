@@ -163,7 +163,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
               busy: _busy == id,
               onYes: _reason.isEmpty ? null : () => _cancel(id),
               onNo: () => setState(() => _cancelling = ''),
-              onStop: () => setState(() => _cancelling = ''),
+              showStop: false,
             ),
           ] else
             Wrap(spacing: 8, children: [
