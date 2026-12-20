@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -178,6 +179,11 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
     ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (request) {
       // Stay on the ASKODOX workspace; other links are not opened inside it.
       final target = Uri.tryParse(request.url);
+      // Staff seller calls (owner 2026-12-20): a 📞 link opens the phone's own dialer; staff dial themselves.
+      if (target != null && target.scheme == 'tel' && target.path.isNotEmpty) {
+        unawaited(launchUrl(target, mode: LaunchMode.externalApplication));
+        return NavigationDecision.prevent;
+      }
       return target != null && target.host == widget.uri.host
           ? NavigationDecision.navigate
           : NavigationDecision.prevent;

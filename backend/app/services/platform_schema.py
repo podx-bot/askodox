@@ -878,7 +878,7 @@ _register(Resource(
     ),
 ))
 
-TASK_KINDS = ("demand_opportunity", "add_products", "review_items", "support", "content", "qa", "other")
+TASK_KINDS = ("demand_opportunity", "add_products", "review_items", "support", "content", "qa", "seller_call", "other")
 STAFF_ROLES = ("affiliate_staff", "source_staff", "offers_staff", "content_staff", "video_staff",
                "seller_support", "customer_support", "demand_staff", "qa_staff", "supervisor", "admin", "any")
 
