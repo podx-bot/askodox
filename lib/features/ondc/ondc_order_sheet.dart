@@ -347,7 +347,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
           busy: _busy,
           onYes: _yes,
           onNo: () => Navigator.of(context).maybePop(),
-          onStop: () => Navigator.of(context).maybePop(),
+          showStop: false,
         ),
       ],
       if (_error.isNotEmpty)

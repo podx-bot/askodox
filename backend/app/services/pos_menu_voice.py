@@ -229,14 +229,29 @@ def _name_variants(item: Dict[str, Any]) -> List[List[str]]:
     return variants
 
 
+def _alias_variants(item: Dict[str, Any]) -> List[List[str]]:
+    """Owner 2026-12-20 ("2 ఛాయ్" = Tea): each name THIS shop taught (``aliases``, `item_names`) is its own variant,
+    never merged into the item's name (a merged list would change the score of the real name)."""
+    out = []
+    for alias in item.get("aliases") or []:
+        words = [w for w in dict.fromkeys(tokens(alias)) if w not in _UNIT_WORDS and w not in _FILLER]
+        if words:
+            out.append(words)
+    return out
+
+
 def _item_words(item: Dict[str, Any]) -> List[str]:
-    return [w for words in _name_variants(item) for w in words]
+    return [w for words in _name_variants(item) + _alias_variants(item) for w in words]
+
+
+ALIAS_TOP = 0.98  # an item reached only through a taught name: ties with another item are still asked
 
 
 def _match_one(query: List[str], item: Dict[str, Any], blocked: Sequence[int] = ()) -> Optional[Tuple[float, List[int]]]:
     """Best (score, query positions) of this item in the sentence, ignoring positions already used by another item."""
     best: Optional[Tuple[float, List[int]]] = None
-    for words in _name_variants(item):
+    own = _name_variants(item)
+    for n, words in enumerate(own + _alias_variants(item)):
         used: List[int] = []
         for w in words:
             for i, qw in enumerate(query):
@@ -247,6 +262,8 @@ def _match_one(query: List[str], item: Dict[str, Any], blocked: Sequence[int] = 
                     break
         if used:
             score = len(used) / len(words)
+            if n >= len(own):
+                score = min(score, ALIAS_TOP)
             if best is None or (score, len(used)) > (best[0], len(best[1])):
                 best = (score, sorted(used))
     return best
@@ -455,9 +472,34 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
                                                  f"{asked[0]} ధర షాప్‌ని అడగండి (కాల్ చేయండి)."))
             return base
 
+    # Another name the AI made / other shops taught (``maybe``, `item_names`): ASKED, never added ("ఛాయ్ — టీ నా?").
+    maybe = maybe_items(q, live)
+    if maybe:
+        options = [_line(m, _quantity(q, list(range(len(q))))) for m in maybe[:4] if not m.get("ask_price")]
+        if options:
+            names = ", ".join(o["name"] for o in options)
+            base.update(intent="clarify", options=options,
+                        reply=_t(te, f"Do you mean {names}?", f"మీరు అడిగింది {names} నా?"))
+            return base
+
     base["reply"] = _t(te, "I could not find that on our menu. Say 'menu' to hear what we have.",
                        "ఇది మా మెనూలో కనబడలేదు. ఏమున్నాయో వినాలంటే 'మెనూ' అనండి.")
     return base
+
+
+def maybe_items(query: List[str], menu: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Menu rows one of whose OTHER names (``maybe``) is said whole in the sentence (any script, by sound too)."""
+    words = [w for w in query if w not in _FILLER and w not in NUMBER_WORDS and not w.isdigit() and w not in _UNIT_WORDS]
+    if not words:
+        return []
+    out = []
+    for item in menu:
+        for alias in item.get("maybe") or []:
+            parts = [w for w in tokens(alias) if w not in _UNIT_WORDS and w not in _FILLER]
+            if parts and all(any(_word_matches(w, p) for w in words) for p in parts):
+                out.append(item)
+                break
+    return out
 
 
 def people_estimate(text: str) -> Optional[int]:

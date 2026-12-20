@@ -119,7 +119,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
               widget.onSearchFor(first);
             },
             onNo: () => setState(() => _step = _Step.ask),
-            onStop: () => setState(() => _step = _Step.hidden),
+            showStop: false,
           ));
         if (_names.length > 1) {
           body.add(Padding(
@@ -159,7 +159,7 @@ class _AskodoxNothingFoundCardState extends ConsumerState<AskodoxNothingFoundCar
             busy: _step == _Step.asking,
             onYes: _ask,
             onNo: () => setState(() => _step = _Step.hidden),
-            onStop: () => setState(() => _step = _Step.hidden),
+            showStop: false,
           ));
       case _Step.done:
         body.add(Text(

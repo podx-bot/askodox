@@ -68,9 +68,12 @@ def _menu_lines(menu: Sequence[Dict[str, Any]]) -> str:
         names = str(m.get("name") or "")
         if m.get("name_te"):
             names += f" / {m['name_te']}"
+        also = [*(m.get("aliases") or []), *(m.get("maybe") or [])][:4]  # other names (owner 2026-12-20, ఛాయ్ = Tea)
+        if also:
+            names += " (also: " + ", ".join(str(a) for a in also) + ")"
         state = "finished today" if not m.get("available", True) else (
             "price on asking" if m.get("ask_price") else ("today's special" if m.get("today_only") else "available"))
-        rows.append(f"{m['id']} | {names[:80]} | {'-' if m.get('ask_price') else rupees(int(m.get('price_paise') or 0))}"
+        rows.append(f"{m['id']} | {names[:140]} | {'-' if m.get('ask_price') else rupees(int(m.get('price_paise') or 0))}"
                     f" | {state}")
     return "\n".join(rows) or "(empty)"
 

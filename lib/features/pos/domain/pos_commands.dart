@@ -10,7 +10,29 @@ import 'pos_name_sound.dart';
 enum AskodoxPosCommandKind { add, remove, discount, clear, checkout, unknown }
 
 class AskodoxPosItemRef {
-  const AskodoxPosItemRef({required this.id, required this.name, this.nameTe = '', required this.unit, this.itemNo = 0});
+  const AskodoxPosItemRef(
+      {required this.id,
+      required this.name,
+      this.nameTe = '',
+      required this.unit,
+      this.itemNo = 0,
+      this.aliases = const [],
+      this.maybe = const []});
+
+  /// One item row of the shop (server JSON: id, name, name_te, unit, item_no, aliases, maybe).
+  factory AskodoxPosItemRef.fromJson(Map<String, Object?> m, {int itemNo = 0}) {
+    final name = '${m['name'] ?? ''}';
+    final nameTe = '${m['name_te'] ?? ''}';
+    return AskodoxPosItemRef(
+        id: '${m['id']}',
+        name: name,
+        nameTe: nameTe,
+        unit: '${m['unit'] ?? 'pcs'}',
+        itemNo: itemNo,
+        aliases: askodoxCleanItemNames(m['aliases'], name, nameTe),
+        maybe: askodoxCleanItemNames(m['maybe'], name, nameTe));
+  }
+
   final String id;
   final String name;
   final String nameTe;
@@ -18,6 +40,56 @@ class AskodoxPosItemRef {
 
   /// The item's menu number (0 = none): "number 20 two", "20 నంబర్ 2", "#20 x2" pick it.
   final int itemNo;
+
+  /// Other names of the SAME thing that this shop taught ("ఛాయ్" for Tea, owner 2026-12-20): matched like the item's
+  /// own name (design `docs/designs/item-other-names/` section 7).
+  final List<String> aliases;
+
+  /// Other names made by the AI or taught by many owners: only OFFERED ("ఛాయ్ — టీ నా?"), never added by themselves.
+  final List<String> maybe;
+
+  /// The item's own names and the names this shop taught.
+  List<String> get names => [name, nameTe, ...aliases];
+
+  AskodoxPosItemRef withAlias(String said) => AskodoxPosItemRef(
+      id: id,
+      name: name,
+      nameTe: nameTe,
+      unit: unit,
+      itemNo: itemNo,
+      aliases: {...aliases, ...askodoxCleanItemNames([said], name, nameTe)}.toList(),
+      maybe: maybe);
+}
+
+/// Words that mean a count, a unit, an order word, a way of paying or "no" are never another name of an item.
+const _notNameWords = {
+  'cash', 'upi', 'online', 'gpay', 'phonepe', 'paytm', 'due', 'credit', 'baaki', 'baki', 'udhar', 'క్యాష్', 'నగదు',
+  'బాకీ', 'అప్పు', 'कैश', 'नकद', 'उधार', 'no', 'not', 'stop', 'wait', 'cancel', 'కాదు', 'వద్దు', 'ఆపు', 'లేదు',
+  'नहीं', 'total', 'pay', 'bill', 'బిల్లు', 'బిల్',
+};
+
+/// The usable other names: text, 2-40 letters, not a number / unit / order / pay word, not the item's own name.
+List<String> askodoxCleanItemNames(Object? raw, String name, String nameTe) {
+  if (raw is! List) return const [];
+  final own = {name.toLowerCase().trim(), nameTe.toLowerCase().trim()};
+  final out = <String>[];
+  for (final v in raw) {
+    final w = _plain('$v').replaceAll(RegExp(r'[,;!?]'), ' ').trim().split(RegExp(r'\s+')).join(' ');
+    if (w.length < 2 || w.length > 40 || own.contains(w) || out.contains(w)) continue;
+    if (!RegExp(r'[^\d\s]').hasMatch(w) || RegExp(r'\d').hasMatch(w)) continue;
+    final words = w.split(' ');
+    if (words.any((x) =>
+        _fractionWords.containsKey(x) ||
+        _unitWords.containsKey(x) ||
+        _fillerWords.contains(x) ||
+        _addWords.contains(x) ||
+        _removeWords.contains(x) ||
+        _notNameWords.contains(x))) {
+      continue;
+    }
+    out.add(w);
+  }
+  return out;
 }
 
 final _itemNumberPattern = RegExp(
@@ -257,7 +329,9 @@ AskodoxPosCommand askodoxParsePosCommand(String text, List<AskodoxPosItemRef> it
   final kind = remove ? AskodoxPosCommandKind.remove : AskodoxPosCommandKind.add;
   if (matches.length != 1) {
     // Nothing fits the whole phrase: items that share part of the name are offered to pick, never added by themselves.
-    final offer = matches.isEmpty ? askodoxSuggestItems(query, items) : matches;
+    // Another name the AI made / many owners taught ("ఛాయ్" for Tea): offered, never added (design item-other-names).
+    final maybe = matches.isEmpty ? askodoxMaybeItems(query, items) : const <AskodoxPosItemRef>[];
+    final offer = matches.isEmpty ? (maybe.isNotEmpty ? maybe : askodoxSuggestItems(query, items)) : matches;
     return AskodoxPosCommand(kind, query: query, candidates: offer, qtyMilli: null, pricePaise: price);
   }
   final item = matches.single;
@@ -291,7 +365,12 @@ List<AskodoxPosItemRef> askodoxMatchItems(String query, List<AskodoxPosItemRef> 
   final stemQ = q.split(RegExp(r'\s+')).map(_stem).join(' ');
   String stemName(String name) => name.toLowerCase().split(RegExp(r'\s+')).map(_stem).join(' ');
   final exact = items
-      .where((i) => i.name.toLowerCase() == q || i.nameTe == q || stemName(i.name) == stemQ || (i.nameTe.isNotEmpty && stemName(i.nameTe) == stemQ))
+      .where((i) =>
+          i.name.toLowerCase() == q ||
+          i.nameTe == q ||
+          stemName(i.name) == stemQ ||
+          (i.nameTe.isNotEmpty && stemName(i.nameTe) == stemQ) ||
+          i.aliases.any((a) => a == q || stemName(a) == stemQ))
       .toList();
   if (exact.isNotEmpty) return exact;
   final parts = stemQ.split(' ');
@@ -300,7 +379,7 @@ List<AskodoxPosItemRef> askodoxMatchItems(String query, List<AskodoxPosItemRef> 
     return n.isNotEmpty && parts.every(n.contains);
   }
 
-  final all = items.where((i) => every(i.name) || every(i.nameTe)).toList();
+  final all = items.where((i) => every(i.name) || every(i.nameTe) || i.aliases.any(every)).toList();
   if (all.isNotEmpty) return all;
   int inside(String name) {
     final n = stemName(name);
@@ -339,7 +418,7 @@ List<AskodoxPosItemRef> _shortMatch(String query, List<AskodoxPosItemRef> items)
     return words.isNotEmpty && words.every(said.contains);
   }
 
-  return [for (final i in items) if (fits(i.name) || fits(i.nameTe)) i];
+  return [for (final i in items) if (i.names.any(fits)) i];
 }
 
 /// How well the heard word sounds fit one name: name words heard, name words, heard words used.
@@ -367,7 +446,7 @@ List<AskodoxPosItemRef> _soundMatch(String query, List<AskodoxPosItemRef> items)
   final out = <AskodoxPosItemRef>[];
   for (final i in items) {
     var mine = (heard: 0, full: 0);
-    for (final name in [i.name, i.nameTe]) {
+    for (final name in i.names) {
       final f = _soundFit(said, name);
       if (f.words == 0 || (f.covered < f.words && f.heard < said.length)) continue;
       final key = (heard: f.heard, full: f.covered == f.words ? 1 : 0);
@@ -430,8 +509,10 @@ int askodoxPhraseCounts(String phrase) => _plain(phrase).split(RegExp(r'\s+')).w
 /// Words of an item's phrase that are neither its name, a count, a unit nor a filler ("పదీ టీ"): maybe a count the phone
 /// does not know, so the bill must be looked at.
 List<String> askodoxUnexplainedWords(String query, AskodoxPosItemRef item) {
-  final named = askodoxSoundWords('${item.name} ${item.nameTe}');
-  final short = _shortWords('${item.name} ${item.nameTe}').toSet();
+  final all = item.names.join(' ');
+  final named = askodoxSoundWords(all);
+  final short = _shortWords(all).toSet();
+  final taught = {for (final a in item.aliases) ...a.split(' ')};
   bool explained(String w) {
     final sounds = askodoxSoundWords(w);
     return sounds.isEmpty
@@ -439,7 +520,19 @@ List<String> askodoxUnexplainedWords(String query, AskodoxPosItemRef item) {
         : sounds.every((h) => named.any((n) => askodoxSameSound(n, h)));
   }
 
-  return [for (final w in query.split(RegExp(r'\s+'))) if (w.isNotEmpty && !explained(w)) w];
+  return [for (final w in query.split(RegExp(r'\s+'))) if (w.isNotEmpty && !taught.contains(w) && !explained(w)) w];
+}
+
+/// Items whose OTHER names (`maybe`: AI-made / many owners) fit the phrase: offered to pick, never added alone.
+List<AskodoxPosItemRef> askodoxMaybeItems(String query, List<AskodoxPosItemRef> items) {
+  final byId = {for (final i in items) i.id: i};
+  final words = [
+    for (final i in items)
+      for (final m in i.maybe) AskodoxPosItemRef(id: i.id, name: m, unit: i.unit),
+  ];
+  if (words.isEmpty) return const [];
+  final ids = <String>{for (final w in askodoxMatchItems(query, words)) w.id};
+  return [for (final id in ids) byId[id]!].take(4).toList();
 }
 
 bool _isUnitToken(String w) => _unitWords.containsKey(w);
@@ -511,3 +604,13 @@ List<String> askodoxSplitPosOrder(String text, [List<AskodoxPosItemRef> items = 
 List<({String phrase, AskodoxPosCommand command})> askodoxParsePosOrder(String text, List<AskodoxPosItemRef> items) => [
       for (final phrase in askodoxSplitPosOrder(text, items)) (phrase: phrase, command: askodoxParsePosCommand(phrase, items)),
     ];
+
+/// A word the person picked an item for is worth learning: 1-4 words, and none of the shop's OWN names fits it
+/// (a tie between two biryanis is not taught: the shop keeps being asked which one).
+bool askodoxIsNewName(String said, List<AskodoxPosItemRef> items) {
+  final w = said.trim();
+  if (w.isEmpty || w.split(RegExp(r'\s+')).length > 4) return false;
+  final own = [for (final r in items) AskodoxPosItemRef(id: r.id, name: r.name, nameTe: r.nameTe, unit: r.unit)];
+  return askodoxMatchItems(w, own).isEmpty && askodoxCleanItemNames([w], '', '').isNotEmpty;
+}
+
