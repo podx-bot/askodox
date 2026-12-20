@@ -13633,11 +13633,14 @@
           "askodoxUnloadDone",
           "askodoxYieldWhatNext",
           "askodoxYieldQuestion",
-          "askodoxEyesMyPhone"
+          "askodoxEyesMyPhone",
+          "askodoxUnloadSeen",
+          "askodoxEyesClips"
         ],
         "symbols": [
           "AskodoxUnloadLiveScreen",
-          "askodoxLotAnswer"
+          "askodoxLotAnswer",
+          "AskodoxClipWatch"
         ]
       },
       "flags": {},
@@ -13647,7 +13650,8 @@
         ],
         "flutter": [
           "test/features/yield/unload_live_test.dart",
-          "test/features/yield/yield_guide_test.dart"
+          "test/features/yield/yield_guide_test.dart",
+          "test/features/yield/clip_watch_test.dart"
         ]
       },
       "dependencies": [],
@@ -13657,6 +13661,11 @@
           "approved_by": "owner",
           "change": "new",
           "date": "2026-12-16"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-20 (owner tested it on his phone: \"ఏం జరిగింది అనేది ఎక్కడ రికార్డ్ అవుతుంది?\"): while it records, the phone watches the same frames (movement, people with the on-phone AI when its file is here, trips across the walking path it finds); a small text record per gallery clip stays on the phone, shown after each part (with yes / no / stop to add trips the camera saw but were not typed) and on the camera eyes page. The video still never leaves the phone.",
+          "date": "2026-12-20"
         }
       ]
     },
