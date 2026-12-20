@@ -7666,6 +7666,15 @@
             "rack_empty_times",
             "note"
           ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/cameras/find-racks",
+          "response_keys": [
+            "racks",
+            "missing",
+            "read"
+          ]
         }
       ],
       "dependencies": [
@@ -7681,7 +7690,8 @@
       "flags": {},
       "history": [
         "2026-12-01 owner: CCTV + AI phase 1 (connect, people count, bills comparison, morning brief, lessons store); lessons from all shops answer the owner's questions without naming shops",
-        "2026-12-05 owner: cost -- the spare phone looks every 30 s for free and sends a picture only when the scene moved (server: motion trigger, 2 min gap, 300 a day a camera) or one slow still-the-same picture after twice the shop's minutes"
+        "2026-12-05 owner: cost -- the spare phone looks every 30 s for free and sends a picture only when the scene moved (server: motion trigger, 2 min gap, 300 a day a camera) or one slow still-the-same picture after twice the shop's minutes",
+        "2026-12-20 owner (\"చెయ్యి\", after the camera demo read an empty rack as half / full): rack places -- at setup ASKODOX finds where each rack is on the camera picture (find-racks: nothing saved, picture not kept) and the owner says yes or draws a rack with one finger drag; saved areas make every reading send one close-up per rack, each rack judged only from its own close-up"
       ],
       "id": "shop_cameras_ai",
       "name": "Shop cameras + AI (phase 1)",
@@ -7695,7 +7705,8 @@
           "tests/test_shop_cameras.py"
         ],
         "flutter": [
-          "test/features/shop_cameras/shop_cameras_test.dart"
+          "test/features/shop_cameras/shop_cameras_test.dart",
+          "test/features/shop_cameras/rack_areas_screen_test.dart"
         ]
       },
       "ui": {

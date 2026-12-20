@@ -13,6 +13,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../camera_eyes/eyes_vision.dart';
 import '../pos/data/pos_repository.dart';
+import 'rack_areas_screen.dart';
 import 'shop_cameras_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
@@ -264,6 +265,33 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     await _refreshToday();
   }
 
+  /// Owner 2026-12-20: show ASKODOX where each rack is (it finds them on the DVR picture; the owner says yes or draws).
+  Future<void> _markRacks(AskodoxShopCam cam) async {
+    final te = _te;
+    List<int>? picture;
+    var mime = 'image/jpeg';
+    final url = askodoxCamSnapshotUrl(_brand, _host.text, cam.no, custom: _custom.text);
+    if (url.isNotEmpty) picture = await ref.read(askodoxCamFetchProvider)(url, _user.text.trim(), _pass.text);
+    if (picture == null || picture.isEmpty) {
+      // Not on the shop Wi-Fi: a photo taken from where the camera looks does the same job.
+      if (mounted) {
+        setState(() => _readNote = te
+            ? 'DVR ఫోటో రాలేదు. కెమెరా ఉన్న చోటు నుంచి ర్యాక్‌ల ఫోటో తీయండి.'
+            : 'No DVR picture. Take a photo of the racks from where the camera is.');
+      }
+      final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
+      if (picked.isEmpty) return;
+      picture = picked.first.bytes;
+      mime = picked.first.mimeType;
+    }
+    if (!mounted) return;
+    final out = await Navigator.of(context).push<AskodoxShopCam>(MaterialPageRoute(
+        builder: (_) => AskodoxRackAreasScreen(businessId: widget.businessId, cam: cam, picture: picture!, mime: mime)));
+    if (out == null || !mounted) return;
+    setState(() => _cams = [for (final c in _cams) c.no == out.no ? out : c]);
+    await _save();
+  }
+
   Future<void> _editCam([AskodoxShopCam? cam]) async {
     final te = _te;
     final no = cam?.no ?? (_cams.isEmpty ? 1 : _cams.map((c) => c.no).reduce((a, b) => a > b ? a : b) + 1);
@@ -317,7 +345,13 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                         no: no,
                         name: name.text.trim(),
                         role: role,
-                        racks: role == 'rack' ? askodoxCamRackNames(racks.text) : const [])),
+                        racks: role == 'rack' ? askodoxCamRackNames(racks.text) : const [],
+                        areas: role == 'rack'
+                            ? {
+                                for (final n in askodoxCamRackNames(racks.text))
+                                  if (cam?.areas[n] != null) n: cam!.areas[n]!
+                              }
+                            : const {})),
                 child: Text(te ? 'సరే' : 'OK'),
               ),
             ]),
@@ -466,14 +500,30 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(child: Text('${c.no}')),
                     title: Text(c.name.isEmpty ? askodoxCamRoleName(c.role, te) : c.name),
-                    subtitle: Text([askodoxCamRoleName(c.role, te), ...c.racks].join(' · ')),
+                    subtitle: Text([
+                      askodoxCamRoleName(c.role, te),
+                      ...c.racks,
+                      if (c.role == 'rack')
+                        c.areas.isEmpty
+                            ? (te ? 'ర్యాక్ చోటు ఇంకా గుర్తు లేదు' : 'rack places not marked')
+                            : (te ? '${c.areas.length} ర్యాక్ చోట్లు ✓' : '${c.areas.length} rack places ✓'),
+                    ].join(' · ')),
                     onTap: () => _editCam(c),
-                    trailing: IconButton(
-                      key: ValueKey('askodoxShopCamPhoto-${c.no}'),
-                      tooltip: te ? 'ఇప్పుడే ఫోటో' : 'Photo now',
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      onPressed: () => _photoNow(c.no),
-                    ),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (c.role == 'rack')
+                        IconButton(
+                          key: ValueKey('askodoxShopCamMarkRacks-${c.no}'),
+                          tooltip: te ? 'ర్యాక్‌లు ఎక్కడ' : 'Where the racks are',
+                          icon: const Icon(Icons.crop_free_rounded),
+                          onPressed: () => _markRacks(c),
+                        ),
+                      IconButton(
+                        key: ValueKey('askodoxShopCamPhoto-${c.no}'),
+                        tooltip: te ? 'ఇప్పుడే ఫోటో' : 'Photo now',
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        onPressed: () => _photoNow(c.no),
+                      ),
+                    ]),
                   ),
                 TextButton.icon(
                     key: const ValueKey('askodoxShopCamAdd'),
