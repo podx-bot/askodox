@@ -49,17 +49,30 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
   }
 
   Future<void> _refresh({bool sayFirst = false}) async {
-    // The page can close while these run (demo world test 2026-12-19: "ref after the widget was disposed").
+    // The page can close while these run (demo world test 2026-12-19: "ref after the widget was disposed";
+    // 2026-12-20: a closing page is still `mounted` but already deactivated, so `ref` / `context` must not be used
+    // after an await). Read everything first.
     final bridge = ref.read(askodoxPaymentAlertsBridgeProvider);
-    await ref.read(askodoxPhoneOsProvider.notifier).refresh();
+    final os = ref.read(askodoxPhoneOsProvider.notifier);
+    final bubble = ref.read(askodoxBubbleProvider.notifier);
+    final speak = ref.read(askodoxGuideSpeakerProvider);
+    final te = _te;
+    await os.refresh();
     if (!mounted) return;
-    await ref.read(askodoxBubbleProvider.notifier).sync();
+    await bubble.sync();
     if (!mounted) return;
     try {
       final s = await bridge.status();
       if (mounted) setState(() => _alerts = s);
     } catch (_) {}
-    if (sayFirst && mounted) unawaited(_say(_te ? 'ఒక్కసారే setup. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.' : 'One-time setup. I will tell and show each one.'));
+    if (sayFirst && mounted) {
+      unawaited(Future(() async {
+        try {
+          await speak(te ? 'ఒక్కసారే setup. ఒక్కొక్కటి చెప్తూ చూపిస్తాను.' : 'One-time setup. I will tell and show each one.',
+              te ? 'te' : 'en');
+        } catch (_) {}
+      }));
+    }
   }
 
   Future<void> _say(String text) async {
