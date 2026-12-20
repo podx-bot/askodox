@@ -39,6 +39,7 @@ const _directLaunchers = {
   'lib/features/services/presentation/service_card.dart',
   'lib/features/services/presentation/service_shop_screen.dart',
   'lib/features/shops/presentation/my_business_screens.dart',
+  'lib/features/staff/askodox_staff_access.dart', // tel: call to a shop from the Staff Workspace page
   'lib/features/steps/presentation/bill_steps_screen.dart',
   'lib/features/steps/presentation/collect_steps_screens.dart',
   'lib/features/steps/presentation/day_steps_screen.dart',
