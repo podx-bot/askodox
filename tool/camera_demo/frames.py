@@ -187,7 +187,7 @@ def main():
     scenes["night"] = {"frames": s.frames}
 
     # 7-9: single pictures the server reads (sales floor rack camera, delivery packing photo, cash drawer photo)
-    for name in ("rack_full", "rack_empty", "packing", "drawer_open", "counter_goods", "cashier_present",
+    for name in ("rack_full", "rack_empty", "rack_shelf_empty", "packing", "drawer_open", "counter_goods", "cashier_present",
                  "queue_waiting", "unload_carry", "scale_chicken", "night_person", "counter_empty"):
         load(src, name).save(os.path.join(out, name + ".jpg"), quality=90)
     json.dump(scenes, open(os.path.join(out, "scenes.json"), "w"), indent=1)

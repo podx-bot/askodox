@@ -145,3 +145,80 @@ def test_motion_reading_is_capped_by_gap_and_by_day(shop, monkeypatch):
     with pytest.raises(CameraError) as e:
         cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images, "motion")
     assert e.value.code == "daily_cap" and len(images.prompts) == 1, "no paid call over the daily cap"
+
+
+# ---- rack areas (owner 2026-12-20: "చెయ్యి" -- the owner draws each rack once on the camera picture) ----
+
+class ManyImages(FakeImages):
+    def __init__(self, payload):
+        super().__init__(payload)
+        self.images = []
+
+    def analyze_with_prompt(self, images, prompt, **kw):
+        self.images.append(list(images))
+        return super().analyze_with_prompt(images, prompt, **kw)
+
+
+def _jpeg(w=400, h=300):
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (w, h), (120, 120, 120)).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def test_areas_are_cleaned_and_kept_only_for_the_cameras_racks(shop):
+    cams, biz, _ = shop
+    cams.save(biz, "owner-1", brand="cpplus", every_min=15, learn_ok=True, cameras=[
+        {"cam_no": 2, "name": "Racks", "role": "rack", "racks": ["Rice", "Oil"],
+         "areas": {"rice": [0.6, 0.5, 0.1, 0.1], "Oil": [0.2, 0.2, 0.21, 0.9], "Ghost": [0, 0, 1, 1]}},
+        {"cam_no": 3, "name": "Door", "role": "door", "areas": {"Rice": [0, 0, 1, 1]}},
+    ])
+    out = {c["cam_no"]: c for c in cams.setup(biz, "owner-1")["cameras"]}
+    assert out[2]["areas"] == {"Rice": [0.1, 0.1, 0.6, 0.5]}  # sorted; too thin / unknown names dropped
+    assert out[3]["areas"] == {}
+
+
+def test_reading_sends_one_closeup_per_drawn_rack_and_judges_each_from_it(shop):
+    cams, biz, _ = shop
+    cams.save(biz, "owner-1", brand="cpplus", every_min=15, learn_ok=True, cameras=[
+        {"cam_no": 2, "name": "Racks", "role": "rack", "racks": ["Rice", "Biscuits"],
+         "areas": {"Rice": [0.0, 0.5, 0.5, 1.0], "Biscuits": [0.5, 0.0, 1.0, 0.5]}},
+    ])
+    images = ManyImages({"people": 0, "racks": {"Rice": "full", "Biscuits": "empty"}})
+    out = cams.read(biz, "owner-1", 2, _jpeg(), "image/jpeg", images)
+    assert out["racks"] == {"Rice": "full", "Biscuits": "empty"}
+    sent = images.images[0]
+    assert len(sent) == 3 and all(m == "image/jpeg" for _d, m in sent)
+    assert 'picture 2 = "Rice", picture 3 = "Biscuits"' in images.prompts[0]
+    assert "ONLY from its own close-up" in images.prompts[0]
+
+
+def test_reading_without_areas_stays_one_picture(shop):
+    cams, biz, _ = shop
+    images = ManyImages({"people": 1, "racks": {}})
+    cams.read(biz, "owner-1", 2, _jpeg(), "image/jpeg", images)
+    assert len(images.images[0]) == 1 and "close-up" not in images.prompts[0]
+
+
+def test_find_racks_returns_boxes_for_the_owners_names_and_is_owner_only(shop):
+    cams, biz, _ = shop
+    images = ManyImages({"racks": [{"name": "rice", "box": [0.1, 0.5, 0.5, 1.0]},
+                                   {"name": "Shampoo", "box": [0.5, 0.0, 1.0, 0.5]},
+                                   {"name": "Oil", "box": [0.2, 0.2, 0.2, 0.3]}]})
+    out = cams.find_racks(biz, "owner-1", _jpeg(), "image/jpeg", ["Rice", "Oil"], images)
+    assert out["racks"] == [{"name": "Rice", "box": [0.1, 0.5, 0.5, 1.0]}]
+    assert out["missing"] == ["Oil"] and out["read"] is True
+    assert '"Rice", "Oil"' in images.prompts[0] and "Never describe or name any person" in images.prompts[0]
+    with pytest.raises(PosError):
+        cams.find_racks(biz, "stranger", _jpeg(), "image/jpeg", [], images)
+
+
+def test_find_racks_names_racks_itself_when_the_owner_gave_none(shop):
+    cams, biz, _ = shop
+    images = ManyImages({"racks": [{"name": "Rice bags", "box": [0, 0.5, 0.5, 1]},
+                                   {"name": "Biscuits", "box": [0.5, 0, 1, 0.5]}]})
+    out = cams.find_racks(biz, "owner-1", _jpeg(), "image/jpeg", [], images)
+    assert [r["name"] for r in out["racks"]] == ["Rice bags", "Biscuits"] and out["missing"] == []

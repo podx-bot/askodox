@@ -1297,6 +1297,12 @@ class AskodoxPosRepository {
   /// Shop CCTV + AI (owner 2026-12-01): setup, one picture -> numbers, today's counts beside the bills.
   Future<AskodoxJson> shopCameras(String id) => _send('GET', '${_b(id)}/cameras');
   Future<AskodoxJson> saveShopCameras(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/cameras', body: body);
+
+  /// Rack areas at setup (owner 2026-12-20): ONE camera picture -> where each rack is ({racks: [{name, box}]}).
+  /// Nothing is saved until the owner says yes; the picture is not kept.
+  Future<AskodoxJson> findCameraRacks(String id, List<int> picture, String mime, List<String> names) =>
+      _send('POST', '${_b(id)}/cameras/find-racks',
+          body: {'data': base64Encode(picture), 'mime': mime, 'names': names});
   Future<AskodoxJson> shopCameraRead(String id, int cam, AskodoxJson picture) =>
       _send('POST', '${_b(id)}/cameras/$cam/read', body: picture, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');

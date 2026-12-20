@@ -41,6 +41,8 @@ class CameraIn(BaseModel):
     name: str = Field(default="", max_length=40)
     role: str = Field(default="other", pattern="^(door|rack|counter|gate|kitchen|store_room|other)$")
     racks: List[str] = Field(default_factory=list, max_length=8)
+    # {rack name: [x1, y1, x2, y2]} as 0..1 fractions of the camera picture (owner 2026-12-20: draw each rack once)
+    areas: Dict[str, List[float]] = Field(default_factory=dict)
 
 
 class SetupIn(BaseModel):
@@ -157,6 +159,46 @@ def _moment(container: Any, business_id: str, user: str, cam_no: int, trigger: s
             out["trial_moment"] = ask
     except Exception:
         pass
+
+
+class FindRacksIn(BaseModel):
+    data: str = Field(max_length=2_100_000)
+    mime: str = Field(default="image/jpeg", max_length=40)
+    names: List[str] = Field(default_factory=list, max_length=8)
+
+
+@router.post("/api/pos/businesses/{business_id}/cameras/find-racks")
+def find_racks(business_id: str, body: FindRacksIn, request: Request) -> dict:
+    """Setup (owner 2026-12-20): ONE picture of a rack camera -> where each rack is, for the owner's yes / redraw.
+    Nothing is saved here; the picture is dropped at once. One AI Credits image use (given back when none found)."""
+    user = _user(request)
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    if not data:
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    container: Any = request.app.state.container
+    images = getattr(container, "universal_image_service", None)
+    from app.services.ai_credits import CreditsError
+    from app.api.routes.ai_credits import ai_credits
+
+    credits = ai_credits(container)
+    ref = f"camfind:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
+        raise
+    try:
+        out = _run(_service(request).find_racks, business_id, user, data, body.mime, body.names, images)
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if not out.get("racks"):
+        credits.release(user, ref)
+    return out
 
 
 @router.get("/api/pos/businesses/{business_id}/cameras/today")

@@ -3,9 +3,11 @@ import 'package:podx/features/shop_cameras/shop_cameras_logic.dart';
 
 void main() {
   test('snapshot address per DVR brand', () {
-    expect(askodoxCamSnapshotUrl('hikvision', '192.168.1.64/', 2), 'http://192.168.1.64/ISAPI/Streaming/channels/201/picture');
+    expect(askodoxCamSnapshotUrl('hikvision', '192.168.1.64/', 2),
+        'http://192.168.1.64/ISAPI/Streaming/channels/201/picture');
     expect(askodoxCamSnapshotUrl('cpplus', 'http://10.0.0.5', 3), 'http://10.0.0.5/cgi-bin/snapshot.cgi?channel=3');
-    expect(askodoxCamSnapshotUrl('other', '1.2.3.4', 4, custom: 'http://1.2.3.4/snap/{n}.jpg'), 'http://1.2.3.4/snap/4.jpg');
+    expect(askodoxCamSnapshotUrl('other', '1.2.3.4', 4, custom: 'http://1.2.3.4/snap/{n}.jpg'),
+        'http://1.2.3.4/snap/4.jpg');
     expect(askodoxCamSnapshotUrl('other', '1.2.3.4', 4), '');
     expect(askodoxCamSnapshotUrl('hikvision', ' ', 1), '');
   });
@@ -39,13 +41,29 @@ void main() {
       'rack_empty_times': {'Biscuits': 2},
       'counter_unstaffed_times': 1,
     }, false);
-    expect(lines, ['Busiest: 4 PM (9 people at once)', 'Bills: 40', 'Biscuits: looked empty 2 time(s)', 'Counter with nobody at it: 1 time(s)']);
+    expect(lines, [
+      'Busiest: 4 PM (9 people at once)',
+      'Bills: 40',
+      'Biscuits: looked empty 2 time(s)',
+      'Counter with nobody at it: 1 time(s)'
+    ]);
     expect(askodoxCamHour(9, true), 'ఉదయం 9');
   });
 
   test('camera json round trip', () {
-    final cam = AskodoxShopCam.fromJson({'cam_no': 2, 'name': 'Racks', 'role': 'rack', 'racks': ['Rice']});
-    expect(cam!.toJson(), {'cam_no': 2, 'name': 'Racks', 'role': 'rack', 'racks': ['Rice']});
+    final cam = AskodoxShopCam.fromJson({
+      'cam_no': 2,
+      'name': 'Racks',
+      'role': 'rack',
+      'racks': ['Rice']
+    });
+    expect(cam!.toJson(), {
+      'cam_no': 2,
+      'name': 'Racks',
+      'role': 'rack',
+      'racks': ['Rice'],
+      'areas': <String, List<double>>{}
+    });
     expect(AskodoxShopCam.fromJson({'cam_no': 0}), isNull);
     expect(AskodoxShopCam.fromJson({'cam_no': 1, 'role': 'x'})!.role, 'other');
   });
@@ -75,5 +93,44 @@ void main() {
     expect(askodoxRelookDue(null, now), isFalse);
     expect(askodoxRelookDue(now.add(const Duration(seconds: 30)), now), isFalse);
     expect(askodoxRelookDue(now, now), isTrue);
+  });
+
+  test('rack areas: boxes are cleaned, kept only for named racks, and found racks keep their order', () {
+    expect(askodoxCamBox([0.6, 0.5, 0.1, 0.1]), [0.1, 0.1, 0.6, 0.5]);
+    expect(askodoxCamBox([0.2, 0.2, 0.21, 0.9]), isNull, reason: 'too thin to be a rack');
+    expect(askodoxCamBox([-1, 0, 2, '0.5']), [0.0, 0.0, 1.0, 0.5]);
+    expect(askodoxCamBox(const [1, 2]), isNull);
+    final cam = AskodoxShopCam.fromJson({
+      'cam_no': 3,
+      'role': 'rack',
+      'racks': ['Rice', 'Oil'],
+      'areas': {
+        'Rice': [0, 0.5, 0.5, 1],
+        'Ghost': [0, 0, 1, 1],
+      },
+    })!;
+    expect(cam.areas, {
+      'Rice': [0.0, 0.5, 0.5, 1.0]
+    });
+    expect(
+        askodoxCamFoundAreas([
+          {
+            'name': 'Biscuits',
+            'box': [0.5, 0, 1, 0.5]
+          },
+          {
+            'name': 'biscuits',
+            'box': [0, 0, 1, 1]
+          },
+          {
+            'name': 'Rice',
+            'box': [0, 0.5, 0.5, 1]
+          },
+          {
+            'name': '',
+            'box': [0, 0, 1, 1]
+          },
+        ]).keys,
+        ['Biscuits', 'Rice']);
   });
 }
