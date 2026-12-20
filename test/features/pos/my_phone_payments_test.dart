@@ -107,8 +107,34 @@ void main() {
     expect(events.length, 1);
   });
 
+  testWidgets('bank mails switched off (owner 2026-12-20): Gmail on the phone is never read, listed or offered',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    expect(askodoxBankMailOn, isFalse, reason: 'the default is OFF until the owner brings bank mails back');
+    installed = [
+      ...installed,
+      {'package': 'com.google.android.gm', 'label': 'Gmail'},
+      {'package': 'com.microsoft.office.outlook', 'label': 'Outlook'},
+    ];
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isFalse);
+    expect((lastConfig['apps'] as Map).containsKey('com.microsoft.office.outlook'), isFalse);
+    expect((lastConfig['apps'] as Map).containsKey('com.phonepe.app'), isTrue, reason: 'other apps are read as before');
+    expect((lastConfig['kinds'] as Map).values, isNot(contains('email')));
+    expect(find.byKey(const Key('askodoxMineMailCard')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineMailSwitch')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineFound-com.google.android.gm')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineAppGroup-email')), findsNothing);
+  });
+
   testWidgets('Gmail on the phone: added with the rest on first open, as kind email', (tester) async {
     // Owner 2026-12-09: "one ON and everything is on" -- no separate Gmail step (earlier rule 2026-11-26 dropped).
+    // Owner 2026-12-20: hidden for now; this is how it works when bank mails are switched back on.
+    askodoxBankMailOn = true;
+    addTearDown(() => askodoxBankMailOn = false);
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);

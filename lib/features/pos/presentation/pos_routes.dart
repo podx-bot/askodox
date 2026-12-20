@@ -10,6 +10,7 @@ import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
 import '../../paymail/paymail_screen.dart';
+import '../data/pos_payment_alerts.dart' show askodoxBankMailOn;
 import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
@@ -144,6 +145,8 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   // ASKODOX payment mail (owner 2026-12-08): bank alert mails straight to ASKODOX (screens 5-8).
   GoRoute(
       path: '/me/payments/mail',
+      // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn): an old link / push opens My phone payments.
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
       builder: (context, state) => AskodoxPayMailScreen(
           step: int.tryParse(state.uri.queryParameters['step'] ?? '') ?? 0, fake: state.uri.queryParameters['fake'] ?? '')),
   GoRoute(

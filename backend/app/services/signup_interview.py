@@ -29,6 +29,7 @@ from contextlib import closing
 from typing import Any, Callable, Dict, List, Optional
 
 from app.services import business_kit, memory_facts, shop_autosetup
+from app.services.paymail import bank_mail_on
 from app.services.pii_mask import mask_sensitive
 
 MAX_TURNS = 30  # owner 2026-12-07: 14 ended the talk before the shop name / location / photos were asked
@@ -1324,6 +1325,8 @@ def features(draft: Dict[str, Any], lang: str, *, shop_id: str = "", need_route:
     for row in FEATURES:
         if not _has(draft, row["when"]):
             continue
+        if row["id"] == "bank_mail" and not bank_mail_on():  # owner 2026-12-20: bank mails hidden for now
+            continue
         route = row["route"]
         if "{shop}" in route:
             if not shop_id and need_route:
@@ -1385,7 +1388,10 @@ def _pages_for(biz: Dict[str, Any], lang: str) -> List[str]:
     elif biz.get("address"):
         pages.append(f"📍 {biz['address']}")
     if biz.get("bank"):
-        pages.append(f"{biz['bank']} పేమెంట్ వాయిస్ (SMS + ఈమెయిల్)" if te else f"{biz['bank']} payment voice (SMS + e-mail)")
+        if bank_mail_on():
+            pages.append(f"{biz['bank']} పేమెంట్ వాయిస్ (SMS + ఈమెయిల్)" if te else f"{biz['bank']} payment voice (SMS + e-mail)")
+        else:  # owner 2026-12-20: bank mails hidden for now
+            pages.append(f"{biz['bank']} పేమెంట్ వాయిస్ (SMS)" if te else f"{biz['bank']} payment voice (SMS)")
     for key in biz.get("has") or []:
         if key in _HAS_NAMES:
             pages.append(f"{_HAS_NAMES[key][0 if te else 1]} {'ఉంది' if te else 'noted'}")

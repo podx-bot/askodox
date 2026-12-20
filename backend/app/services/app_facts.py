@@ -12,6 +12,8 @@ brain had only a thin feature list and, unless the message literally said ASKODO
 """
 from __future__ import annotations
 
+from app.services.paymail import bank_mail_on
+
 FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('pin_page', ('pin a page', 'pin cheyali', 'పిన్ చేయ', 'पिन कर', 'shortcut on top', 'top lo pettu'), 'Press and hold any page (shop pages, Money pages, menu chips) and choose pin: it goes into the small chips row at the top of the ☰ menu (up to 3). The app never pins by itself; when one page is used a lot, the menu asks once whether to keep it on top. Chats in History get a star to stay on top.'),
     ('bill_make', ('make a bill', 'counter bill', 'bill వేయ', 'बिल बना', 'bill cheyali'), "Open the shop's Make a bill page, pick items or type the amount, choose cash / online / due, then share or print."),
@@ -97,6 +99,16 @@ def names_feature(text: str) -> bool:
     """The message names one of the app's own features (``NAMES``)."""
     low = str(text or "").lower()
     return any(n.lower() in low for n in NAMES)
+
+# Owner 2026-12-20: bank mails in the payment voice are hidden for now (env ASKODOX_BANK_MAIL=on brings them back). The
+# question still matches (it is about this app) but the answer is the plain "not now", never a mail / Gmail setup.
+_BANK_MAIL_OFF = ("Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The "
+                  "payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never "
+                  "offer or explain a mail / Gmail setup, forwarding or a mail switch.")
+if not bank_mail_on():
+    FACTS = tuple((fid, words, _BANK_MAIL_OFF if fid == "bank_alert_mail"
+                   else fact.replace("bank SMS, UPI / bank apps and mail each", "bank SMS and UPI / bank apps each"))
+                  for fid, words, fact in FACTS)
 
 
 def matches(text: str) -> bool:

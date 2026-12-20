@@ -452,6 +452,7 @@ def test_payment_mail_keeps_its_own_smaller_limit(api, monkeypatch):
     from app.api.routes.paymail import paymail as service_of
 
     seen = []
+    monkeypatch.setenv("ASKODOX_BANK_MAIL", "on")  # bank mails switched on (hidden by default since 2026-12-20)
     monkeypatch.setattr(service_of(app.state.container), "receive", lambda raw, to: seen.append(len(raw)) or {"result": "x"})
     assert post_mail(client, b"x" * 2_100_000, "pay-abc@fwd.askodox.com").status_code == 200 and not seen
     assert post_mail(client, b"x" * 1_500_000, "pay-abc@fwd.askodox.com").status_code == 200 and seen == [1_500_000]

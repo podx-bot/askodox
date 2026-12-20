@@ -121,9 +121,9 @@ def test_one_yes_makes_shops_closing_time_and_facts_and_never_twice(tmp_path):
     assert {"Vehicle", "Family", "Wakes up"} <= saved and "Health" not in saved
     ids = [f["id"] for f in result["features"]]
     assert {"payment_voice", "shop_cameras", "dues", "deliveries", "staff_today", "yield", "vault", "family_list",
-            "items_media", "bank_mail", "desk_phone"} <= set(ids)
-    assert ids[:4] == ["items_media", "bank_mail", "shop_cameras", "desk_phone"], "what they SAID comes first"
-    assert "ICICI" in next(f for f in result["features"] if f["id"] == "bank_mail")["why"]
+            "items_media", "desk_phone"} <= set(ids)
+    assert ids[:3] == ["items_media", "shop_cameras", "desk_phone"], "what they SAID comes first"
+    assert "bank_mail" not in ids, "bank mails are hidden for now (owner 2026-12-20)"
     assert all(f["how"] for f in result["features"]), "every feature says how to use it"
     assert "cash_count" not in ids and "note_check" not in ids, "camera cash counting was removed (owner 2026-12-07)"
     fields = ShopFollows(db).get(shop_id, OWNER)["profile"]["fields"]
@@ -138,6 +138,20 @@ def test_one_yes_makes_shops_closing_time_and_facts_and_never_twice(tmp_path):
     again = svc2.confirm(OWNER, store, ShopFollows(db), PosClosingTime(store))
     assert again["result"]["shops"][0]["existing"] is True
     assert len(store.my_businesses(OWNER)) == 1
+
+
+def test_bank_mail_is_offered_only_when_bank_mails_are_switched_on(tmp_path, monkeypatch):
+    """Owner 2026-12-20: bank mails hidden (env ASKODOX_BANK_MAIL off); the row comes back with the switch."""
+    write_text, _ = _model([TURN1, TURN2])
+    svc = SignupInterview(str(tmp_path / "a.db"), write_text=write_text)
+    svc.start(OWNER, language="te")
+    svc.answer(OWNER, "two shops")
+    draft = svc.answer(OWNER, "details")["draft"]
+    monkeypatch.delenv("ASKODOX_BANK_MAIL", raising=False)
+    assert "bank_mail" not in [f["id"] for f in features(draft, "te", need_route=False)]
+    monkeypatch.setenv("ASKODOX_BANK_MAIL", "on")
+    found = [f for f in features(draft, "en", need_route=False) if f["id"] == "bank_mail"]
+    assert found and "ICICI" in found[0]["why"]
 
 
 def test_features_are_data_with_real_when_keys():
