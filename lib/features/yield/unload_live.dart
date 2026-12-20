@@ -97,6 +97,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   bool _aiBusy = false;
   AskodoxClipRecord? _record;
   bool _tripAskDone = false;
+  int? _addEdit; // సరిచెయ్యి: how many seen trips to add, changed with - / +
 
   /// Read once: the last part is saved also while the page is closing.
   late final Future<bool> Function(String path, String name) _save;
@@ -217,6 +218,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       unawaited(_keep(widget.businessId, record));
       _record = record;
       _tripAskDone = false;
+      _addEdit = null;
     }
     if (again) {
       try {
@@ -336,27 +338,40 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         if (missing > 0 && !_tripAskDone) ...[
           const SizedBox(height: 6),
           Text(
-              te
-                  ? 'కెమెరా ${r.ins} ట్రిప్పులు చూసింది, మీరు ${_trips.length} నొక్కారు. మిగతా $missing చివరి ట్రిప్ లాగే చేర్చనా?'
-                  : 'The camera saw ${r.ins} trips, you typed ${_trips.length}. Add the other $missing like the last trip?',
+              _addEdit == null
+                  ? (te
+                      ? 'కెమెరా ${r.ins} ట్రిప్పులు చూసింది, మీరు ${_trips.length} నొక్కారు. మిగతా $missing చివరి ట్రిప్ లాగే చేర్చనా?'
+                      : 'The camera saw ${r.ins} trips, you typed ${_trips.length}. Add the other $missing like the last trip?')
+                  : (te ? 'ఎన్ని ట్రిప్పులు చేర్చాలి? ' : 'How many trips to add? '),
               key: const Key('askodoxUnloadSeenAsk'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (_addEdit != null)
+            Row(children: [
+              IconButton(
+                  key: const Key('askodoxUnloadSeenLess'),
+                  onPressed: _addEdit! > 1 ? () => setState(() => _addEdit = _addEdit! - 1) : null,
+                  icon: const Icon(Icons.remove_circle_outline)),
+              Text('$_addEdit', key: const Key('askodoxUnloadSeenN'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+              IconButton(
+                  key: const Key('askodoxUnloadSeenMore'),
+                  onPressed: () => setState(() => _addEdit = _addEdit! + 1),
+                  icon: const Icon(Icons.add_circle_outline)),
+            ]),
+          // owner 2026-12-20: the answers are అవును / సరిచెయ్యి / కాదు, never ఆపు
           Wrap(spacing: 8, children: [
             FilledButton(
                 key: const Key('askodoxUnloadSeenYes'),
-                onPressed: () => _addSeen(missing),
+                onPressed: () => _addSeen(_addEdit ?? missing),
                 child: Text(te ? 'అవును' : 'Yes')),
+            if (_addEdit == null)
+              OutlinedButton(
+                  key: const Key('askodoxUnloadSeenEdit'),
+                  onPressed: () => setState(() => _addEdit = missing),
+                  child: Text(te ? 'సరిచెయ్యి' : 'Change')),
             OutlinedButton(
                 key: const Key('askodoxUnloadSeenNo'),
                 onPressed: () => setState(() => _tripAskDone = true),
                 child: Text(te ? 'కాదు' : 'No')),
-            TextButton(
-                key: const Key('askodoxUnloadSeenStop'),
-                onPressed: () => setState(() {
-                      _tripAskDone = true;
-                      _record = null;
-                    }),
-                child: Text(te ? 'ఆపు' : 'Stop')),
           ]),
         ],
       ]),
@@ -475,7 +490,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
               foregroundColor: AskodoxLook.inkOn(_recording ? AskodoxLook.warnStrong : AskodoxLook.accent)),
           onPressed: _recording ? _stop : _start,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.videocam_rounded),
-          label: Text(_recording ? (te ? 'రికార్డ్ అవుతోంది $_clock · ఆపు' : 'Recording $_clock · Stop') : (te ? 'లైవ్ రికార్డింగ్ మొదలుపెట్టు' : 'Start recording'),
+          label: Text(_recording ? (te ? 'రికార్డ్ అవుతోంది $_clock · ముగించు' : 'Recording $_clock · Stop') : (te ? 'లైవ్ రికార్డింగ్ మొదలుపెట్టు' : 'Start recording'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
         ),
       ),
