@@ -23748,7 +23748,8 @@
         "2026-12-11 owner: the phone's OWN camera is the base (no CCTV needed), DVR is the extra; same counting, scale, cards and night guard; stand guide says and shows how to place the phone",
         "2026-12-11 owner: no budget for cameras -- old phones on the same Wi-Fi (or the main phone's hotspot; Bluetooth too slow for pictures) are extra cameras 21..28, paired with a yes on both phones; the main phone keeps the only recording (last 2 days by default, oldest overwritten, sized to free space, never sent to ASKODOX) with a playback page; owner gets a line when a phone camera drops off the Wi-Fi",
         "2026-12-11 owner: no limit on old phones as cameras (was 8, \"as many as the Wi-Fi carries\"); the main phone looks at 2 (2 GB) or 4 of them a tick and rotates the rest; warns on the main phone when the recording space, the Wi-Fi or the taking turns is stretched",
-        "2026-12-19 camera demo (owner: demo CCTV videos for every role): night guard also counts ONE patch of 6+ changed cells as movement (a lone person in a wide view changed only 3-5% of the picture, under the 6% share, so no alarm rang); 3 of 4 looks still needed"
+        "2026-12-19 camera demo (owner: demo CCTV videos for every role): night guard also counts ONE patch of 6+ changed cells as movement (a lone person in a wide view changed only 3-5% of the picture, under the 6% share, so no alarm rang); 3 of 4 looks still needed",
+        "2026-12-20 camera rush test (owner: \"crowd rush camera chesra\"): night looks compare with the still shop (a man who walks in and stands still rings) and come every 3 s, every 1 s right after movement (a man walking through in 6 s rings); a moved box settles into the scene after 10 looks. Door / unload line counts in a dense stream stay low (moving patches, not persons): needs the on-phone person AI"
       ],
       "id": "camera_eyes_phase1",
       "name": "Camera eyes (phase 1)",

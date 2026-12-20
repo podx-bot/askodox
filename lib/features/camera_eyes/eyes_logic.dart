@@ -430,6 +430,12 @@ int askodoxEyesBiggestPatch(List<bool> changed, int w) {
   return best;
 }
 
+/// Seconds between two night looks of one camera while all is still, and while something is moving.
+const askodoxNightLookSeconds = 3, askodoxNightBurstSeconds = 1;
+
+/// Night looks in a row that keep showing the same change with nothing moving: the change is part of the scene now.
+const askodoxNightSettleLooks = 10;
+
 class AskodoxEyesNightGuard {
   AskodoxEyesNightGuard({this.threshold = 0.06, this.w = 24});
   final double threshold;
@@ -437,16 +443,35 @@ class AskodoxEyesNightGuard {
   /// The width of the motion grid the looks come in (24 x 16 on the camera phone).
   final int w;
   List<int>? _last;
+
+  /// Camera rush test (owner 2026-12-20): the shop as it looked when all was still. Each look is compared with THIS,
+  /// not only with the look before: a man who walks in and then stands still stays "moved" (comparing two looks of
+  /// a still man shows nothing, so before this a man standing in the shop at night never rang).
+  List<int>? _quiet;
   final _looks = <bool>[];
   DateTime? _quietUntil;
-  int _skip = 0;
+  int _skip = 0, _burst = 0, _sameChange = 0;
 
   static double _mean(List<int> g) => g.isEmpty ? 0 : g.reduce((a, b) => a + b) / g.length;
+
+  /// When the next look of this camera should come: every [askodoxNightLookSeconds], and every
+  /// [askodoxNightBurstSeconds] for a few looks after one that saw movement (a man walking through in 6 seconds
+  /// used to be seen once or twice in 5-second looks: never the 3 looks the alarm needs).
+  Duration get nextLook => Duration(seconds: _burst > 0 ? askodoxNightBurstSeconds : askodoxNightLookSeconds);
 
   /// The camera was reopened: the next look starts a fresh comparison (the jump is not movement).
   void reset() {
     _last = null;
+    _quiet = null;
     _looks.clear();
+    _burst = 0;
+    _sameChange = 0;
+  }
+
+  bool _moved(List<int> a, List<int> b) {
+    final moved = [for (var i = 0; i < a.length; i++) (a[i] - b[i]).abs() >= 28];
+    final changed = moved.where((m) => m).length;
+    return changed / a.length >= threshold || askodoxEyesBiggestPatch(moved, w) >= askodoxNightPatchCells;
   }
 
   /// True = raise ONE alert now. [unloadingRecently] = an unload line crossed in the last 10 minutes (a supplier
@@ -454,19 +479,36 @@ class AskodoxEyesNightGuard {
   bool feed(List<int> grey, DateTime at, {bool unloadingRecently = false}) {
     final before = _last;
     _last = grey;
-    if (before == null || before.length != grey.length) return false;
+    if (_burst > 0) _burst--;
+    if (before == null || before.length != grey.length) {
+      _quiet = grey;
+      return false;
+    }
     if ((_mean(grey) - _mean(before)).abs() > 40) {
       _skip = 2; // IR switch: the whole picture changed brightness
       _looks.clear();
+      _quiet = null;
       return false;
     }
     if (_skip > 0) {
       _skip--;
+      _quiet = grey;
       return false;
     }
-    final moved = [for (var i = 0; i < grey.length; i++) (grey[i] - before[i]).abs() >= 28];
-    final changed = moved.where((m) => m).length;
-    _looks.add(changed / grey.length >= threshold || askodoxEyesBiggestPatch(moved, w) >= askodoxNightPatchCells);
+    final quiet = _quiet ?? before;
+    final moving = _moved(grey, before);
+    final changed = moving || _moved(grey, quiet);
+    if (moving) _burst = 3;
+    if (!changed) {
+      _quiet = grey; // the still shop follows the night light
+      _sameChange = 0;
+    } else if (!moving && ++_sameChange >= askodoxNightSettleLooks) {
+      _quiet = grey; // a box moved / a door left open: part of the scene now, not a man
+      _sameChange = 0;
+    } else if (moving) {
+      _sameChange = 0;
+    }
+    _looks.add(changed);
     if (_looks.length > 4) _looks.removeAt(0);
     if (unloadingRecently) return false;
     if (_quietUntil != null && at.isBefore(_quietUntil!)) return false;

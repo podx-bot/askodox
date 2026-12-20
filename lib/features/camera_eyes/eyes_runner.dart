@@ -894,12 +894,14 @@ class AskodoxEyesRunner {
       final ev = askodoxEyesIsOnvif(c.cam.no) ? io.motionAt?.call(c.cam.no) : null;
       final told = ev != null && (c.nightLooked == null || ev.isAfter(c.nightLooked!));
       if (!told && c.nextNight != null && now.isBefore(c.nextNight!)) continue;
-      c.nextNight = now.add(const Duration(seconds: 5));
+      c.nextNight = now.add(c.guard.nextLook); // 3 s, or 1 s right after a look that saw movement
       c.nightLooked = _clock();
       final grey = await _look(c.cam.no, askodoxMotionW, askodoxMotionH);
       if (grey == null) continue;
       _fresh(c);
-      if (!c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now))) continue;
+      final rang = c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now));
+      c.nextNight = now.add(c.guard.nextLook); // the guard asks for quicker looks while something moves
+      if (!rang) continue;
       var animal = false;
       try {
         animal = await io.holdBack?.call(c.cam.no) ?? false;
