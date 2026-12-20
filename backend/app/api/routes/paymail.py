@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import paymail_banks, rate_limit
-from app.services.paymail import PayMail, PayMailError, mailgun_signature_ok
+from app.services.paymail import PayMail, PayMailError, bank_mail_on, mailgun_signature_ok
 
 router = APIRouter(tags=["paymail"])
 
@@ -108,6 +108,8 @@ async def inbound_mailgun(request: Request) -> dict:
         result = await run_in_threadpool(bills.receive, data, recipient) if data else {"result": "empty"}
         print(f"ASKODOX OWN BILLS: result={result.get('result')} how={result.get('how', '')}", flush=True)
         return {"ok": True}
+    if not bank_mail_on():  # owner 2026-12-20: bank mails switched off -- dropped unread, nothing pushed
+        return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
     result = await run_in_threadpool(service.receive, data, recipient)
@@ -126,6 +128,8 @@ async def inbound_raw(request: Request) -> dict:
     if _too_big(request):
         raise HTTPException(status_code=413, detail="too large")
     data = await request.body()
+    if not bank_mail_on():  # owner 2026-12-20: bank mails switched off -- dropped unread, nothing pushed
+        return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
     service = paymail(request.app.state.container)
@@ -219,6 +223,8 @@ def take(event_id: str, request: Request) -> dict:
 @router.get("/api/me/paymail/waiting")
 def waiting(request: Request) -> dict:
     user = _user(request, "waiting", 240)
+    if not bank_mail_on():
+        return {"ids": []}
     return {"ids": paymail(request.app.state.container).waiting(user)}
 
 

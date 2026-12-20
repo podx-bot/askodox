@@ -1365,11 +1365,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
     'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
     'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',
-    'Under More: all help on / off (the eye on the bottom bar is the same switch), pages where you stopped the help, the app tour, and picture guides for phone settings and Gmail.',
+    'Under More: all help on / off (the eye on the bottom bar is the same switch), pages where you stopped the help, the app tour, and the picture guide for phone settings.',
   ], [
     'ఒక్కో సహాయాన్ని ఆన్ / ఆఫ్ చేయండి: చూపించే మోడ్ ఒక్కో బాక్స్ వెలిగిస్తుంది, తప్పు చెప్పే మోడ్ తప్పు రాస్తే వెంటనే చెప్తుంది, వాయిస్ ఆఫ్ చేస్తే చూపిస్తుంది కానీ మాట్లాడదు.',
     'ప్రాక్టీస్ మోడ్ ఉత్తుత్తి కస్టమర్‌తో బిల్లు నేర్పిస్తుంది; ఏదీ సేవ్ కాదు. తయారుగా ఉన్న ప్రశ్నలకి జవాబు వెంటనే వస్తుంది.',
-    '"ఇంకా" కింద: సహాయం మొత్తం ఆన్ / ఆఫ్ (కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్), సహాయం ఆపిన పేజీలు, యాప్ టూర్, ఫోన్ సెట్టింగ్స్, Gmail బొమ్మల గైడ్.',
+    '"ఇంకా" కింద: సహాయం మొత్తం ఆన్ / ఆఫ్ (కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్), సహాయం ఆపిన పేజీలు, యాప్ టూర్, ఫోన్ సెట్టింగ్స్ బొమ్మల గైడ్.',
   ]),
   '/me/practice': _H('Practice', 'ప్రాక్టీస్', [
     'Learn to make a bill with a pretend customer: tap what they took, then how they paid. Nothing is saved.',

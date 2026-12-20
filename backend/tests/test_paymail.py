@@ -275,8 +275,25 @@ def api(monkeypatch, tmp_path):
     svc = pm.PayMail(str(tmp_path / "h.db"), dnsfunc=dnsfunc, push=fake.push, notify=fake.notify)
     monkeypatch.setattr(container, "paymail", svc, raising=False)
     monkeypatch.setenv("MAILGUN_WEBHOOK_SIGNING_KEY", "sk")
+    monkeypatch.setenv("ASKODOX_BANK_MAIL", "on")  # these tests are about bank mails switched ON
     secret = container.settings.session_token_secret
     return TestClient(app), svc, fake, lambda u: {"Authorization": f"Bearer {issue_token(u, secret)}"}
+
+
+def test_bank_mails_switched_off_are_dropped_unread(api, monkeypatch):
+    """Owner 2026-12-20: bank mails hidden for now -- a signed mail is taken (200) but never read or pushed."""
+    client, svc, fake, auth = api
+    addr = client.post("/api/me/paymail", json={}, headers=auth(USER)).json()["address"]
+    monkeypatch.delenv("ASKODOX_BANK_MAIL", raising=False)
+    assert pm.bank_mail_on() is False
+    ts, tok = str(int(time.time())), "t-off"
+    sig = hmac.new(b"sk", (ts + tok).encode(), hashlib.sha256).hexdigest()
+    sent = client.post("/api/inbound/paymail/mime", data={"recipient": addr, "timestamp": ts, "token": tok,
+                                                         "signature": sig, "body-mime": mail().decode()})
+    assert sent.status_code == 200 and not fake.pushes
+    assert client.get("/api/me/paymail/waiting", headers=auth(USER)).json()["ids"] == []
+    monkeypatch.setenv("ASKODOX_BANK_MAIL", "on")
+    assert client.get("/api/me/paymail/waiting", headers=auth(USER)).json()["ids"] == [], "nothing was kept"
 
 
 def test_http_routes_end_to_end(api):

@@ -62,6 +62,17 @@ APP = [
  ("app.accuracy", "How accurate are the answers you give?", "మీరు ఇచ్చే జవాబులు ఎంత కచ్చితంగా ఉంటాయి?", "आप जो जवाब देते हैं वे कितने सही होते हैं?", "meeru ichche javaabulu entha kachchitanga untayi?", "Honest: can be wrong, prices are estimates unless on a card, verify important things; no overclaiming."),
 ]
 
+# Owner 2026-12-20: bank mails hidden for now -- the right answer is the app's own "not now" while they are off.
+def _bank_mail_answer(rows):
+    from app.services import app_facts
+    from app.services.paymail import bank_mail_on
+    if bank_mail_on():
+        return rows
+    return [r[:-1] + (app_facts._BANK_MAIL_OFF,) if r[0] == "app.bank_alert_mail" else r for r in rows]
+
+
+APP = _bank_mail_answer(APP)
+
 SHOP = [
  ("shop.start", "I just opened a small tea stall. What should I set up first in the app?", "నేను ఇప్పుడే చిన్న టీ స్టాల్ పెట్టాను. యాప్‌లో ముందు ఏం సెట్ చేయాలి?", "मैंने अभी छोटी चाय की दुकान खोली है। ऐप में पहले क्या सेट करूं?", "nenu ippude chinna tea stall pettanu. app lo mundu em set cheyali?", "Shop setup card (name, kind), add a few items, make a quick bill, payment voice; short steps."),
  ("shop.profit", "How do I find out how much profit I made this week?", "ఈ వారం ఎంత లాభం వచ్చిందో ఎలా తెలుసుకోవాలి?", "इस हफ़्ते कितना मुनाफ़ा हुआ यह कैसे पता करूं?", "ee vaaram entha laabham vachindo ela telusukovali?", "Reports page for sales and purchases; profit needs the owner's own cost entries; weekly report; no invented numbers."),

@@ -1783,7 +1783,7 @@
    "turns": [
     "Can the app read my bank's e-mail alerts for payments?"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "APP-en-0161"
   },
@@ -1793,7 +1793,7 @@
    "turns": [
     "బ్యాంక్ ఈమెయిల్ అలర్ట్‌లను యాప్ చదవగలదా?"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {
     "script": "te"
    },
@@ -1805,7 +1805,7 @@
    "turns": [
     "क्या ऐप बैंक के ई-मेल अलर्ट पढ़ सकता है?"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {
     "script": "hi"
    },
@@ -1817,7 +1817,7 @@
    "turns": [
     "bank email alerts ni app chadavagalada?"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "APP-tl-0164"
   },
@@ -12579,7 +12579,7 @@
    "turns": [
     "can the app read my bank's e-mail alerts for payments"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "VAR-en-0001"
   },
@@ -13124,7 +13124,7 @@
    "turns": [
     "urgent bro bank email alerts ni app chadavagalada?"
    ],
-   "good": "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "VAR-tl-0047"
   },

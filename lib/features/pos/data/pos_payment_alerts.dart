@@ -469,6 +469,17 @@ const askodoxMoneyAppCatalog = <String, (String, String)>{
   'com.zoho.mail': ('Zoho Mail', 'email'),
 };
 
+/// Owner 2026-12-20 ("Gmail reading for the payment sound: stop it, hide the option everywhere, don't delete it, maybe
+/// later"): bank mails (Gmail, Outlook ... notifications and the old ASKODOX mail forwarding) are NOT read and no page,
+/// guide or chat line offers them. The code stays; set this true (and the server env ASKODOX_BANK_MAIL=on) to bring it
+/// back. Not `const`, so the hidden pages stay in the build and tests can switch it on.
+bool askodoxBankMailOn = false;
+
+/// True for a mail app (Gmail, Outlook ...) while bank mails are switched off ([askodoxBankMailOn]): never read, never
+/// listed, never offered.
+bool askodoxMailAppHidden(String package, [String label = '']) =>
+    !askodoxBankMailOn && askodoxMoneyAppKind(package, label) == 'email';
+
 /// upi | bank | sms | email for any package (catalogue first, then the app's own name / package words).
 String askodoxMoneyAppKind(String package, [String label = '']) {
   final known = askodoxMoneyAppCatalog[package];
@@ -657,7 +668,11 @@ class AskodoxMyPhoneAlerts {
   Set<String> appsOff = {};
 
   /// The apps the listener really reads (in the list and not switched OFF).
-  Map<String, String> get readApps => {for (final e in apps.entries) if (!appsOff.contains(e.key)) e.key: e.value};
+  /// Owner 2026-12-20: mail apps are never read while bank mails are switched off ([askodoxBankMailOn]).
+  Map<String, String> get readApps => {
+        for (final e in apps.entries)
+          if (!appsOff.contains(e.key) && !askodoxMailAppHidden(e.key, e.value)) e.key: e.value
+      };
 
   /// Owner 2026-11-17: every place money comes in / goes out -- bank accounts, UPI IDs, wallets, QR codes.
   /// Bank places are kept in step with [accounts] (last digits -> name), which the history and the voice read.
@@ -825,8 +840,9 @@ Future<AskodoxJson> askodoxSwitchOnMyPhoneVoice(AskodoxPaymentAlertsBridge bridg
   final installed = await bridge.installedApps();
   final found = <String, String>{
     for (final a in installed)
-      if (askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
-          askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email')
+      if ((askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
+              askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email') &&
+          !askodoxMailAppHidden('${a['package']}', '${a['label']}'))
         '${a['package']}': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}',
   };
   if (!mine.setupDone) {

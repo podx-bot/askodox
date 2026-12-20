@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
-import '../data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
+import '../data/pos_payment_alerts.dart' show askodoxBankMailOn, askodoxPaymentAlertsBridgeProvider;
 import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import 'pay_alert_phones_card.dart' show askodoxPhoneSoundReason;
@@ -324,7 +324,10 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
         if (asked)
           Text(te ? 'యజమాని అడుగుతున్నారు:' : 'The owner is asking:',
               key: const Key('askodoxSoundAsked'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
-        Text(te ? 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్ / మెయిల్) ఎవరికి వినిపించాలి?' : 'Who should hear the shop money that reaches your phone (SMS / app / mail)?',
+        Text(
+            askodoxBankMailOn
+                ? (te ? 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్ / మెయిల్) ఎవరికి వినిపించాలి?' : 'Who should hear the shop money that reaches your phone (SMS / app / mail)?')
+                : (te ? 'మీ ఫోన్‌కి వచ్చే షాపు డబ్బు (SMS / యాప్) ఎవరికి వినిపించాలి?' : 'Who should hear the shop money that reaches your phone (SMS / app)?'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
         Text(te ? 'మీ సొంత ఖాతాల డబ్బు ఎప్పుడూ మీ దగ్గరే ఉంటుంది — షాప్ కి ఆన్ చేసిన ఖాతాలదే వెళ్తుంది.' : 'Money of your own accounts always stays with you; only accounts switched on for the shop go.',
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
