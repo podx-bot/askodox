@@ -1,5 +1,5 @@
 {
-  "_note": "Demo CCTV pictures made with ElevenLabs (seedream 4.5) on 2026-12-19 for the camera demo test (owner said yes, 2,057 credits). Signed preview links work until 2026-12-22; the workflow copies them into the release.",
+  "_note": "Demo CCTV pictures made with ElevenLabs (seedream 4.5) on 2026-12-19 for the camera demo test (owner said yes, 2,057 credits). Signed preview links work until 2026-12-22; the workflow copies them into the release. 2026-12-20: rack_shelf_empty = rack_full edited (same camera view, rice shelves bare), 106 credits.",
   "base": "https://elevenlabsusercontent.com/database/workspace/f3edcbd2e5b048439ddcaa2a8d75d66f/content_generation/",
   "images": {
     "counter_empty": "E36GVb4tCplp6AU3vrUR/Dq25mY1FNx0LhDM9t4kv/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=UXIsX-IWAiZREnPbVIBMUKvtd-c=",
@@ -11,6 +11,7 @@
     "scale_empty": "zXbOuVKJP4sgpbzoAvK6/AoI31S2kioimPOEn4I00/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=BjphDhtVaRVcGDVIGTSb4SYe3Is=",
     "rack_full": "L3aVzGnkkRxsZoXdySuO/rUgYPITgV2HSLey9Vw4x/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=IgMZZd-bT8lZ6qA2fFdFRpdiZFA=",
     "rack_empty": "oCMLq4G67YEuJ6borvIK/FryYOJDsCTEWcCQpQgla/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=EFoGDhe3TfURrQsDuHU47WklvUA=",
+    "rack_shelf_empty": "7z8kTQVUF9KNgLjlyMxE/aesMYeQBwl92fjg9GXjL/preview_content.webp?Expires=1797901200&KeyName=assets-cdn-key-1&Signature=UKQIav1WI3qGnJhr8VFWK-vkxfs=",
     "cashier_present": "zDvvH6BqX0OU6gMOgXDf/pSYD7u4EaS8nghkbfiW7/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=8NQbJfcxoHhjwHVju9j1J4MOOg8=",
     "queue_waiting": "FVYRbMuObsCw9hPjzoEI/qPTsGpISX8HZeY5hyBSI/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=csSTI6x2_RzB14a3woIUjps1QXQ=",
     "queue_quiet": "Wrn1Uu1PHIFWqOn5AwjX/Sj1KvaQ6MyfhNDMRm6NT/preview_content.webp?Expires=1797876000&KeyName=assets-cdn-key-1&Signature=8WgFnYb-l2y0RJfJg6QAP1dbVIg=",

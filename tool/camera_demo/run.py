@@ -45,6 +45,8 @@ PEOPLE = {  # made-up numbers (the demo world's 70xxxxxxxx series)
                "delivery": "7090000005", "buyer": "7090000006"},
     "chicken": {"owner": "7090000011", "attendant": "7090000013", "cashier": "7090000012"},
 }
+# What the kirana's rack camera looks at (by what each rack holds, as an owner would type them).
+RACKS = ["Rice & atta bags", "Biscuits", "Oil bottles"]
 SCENE_SHOP = {"counter": "kirana", "unload": "chicken", "scale": "chicken", "drawer": "kirana", "queue": "kirana",
               "night": "kirana"}
 
@@ -94,7 +96,7 @@ def setup(a: argparse.Namespace) -> None:
         # the sales-floor DVR camera (rack) the shop already has
         if key == "kirana":
             ok(w.call("PUT", f"{B}/cameras", owner, json={"brand": "hikvision", "every_min": 5, "cameras": [
-                {"cam_no": 3, "name": "Rack aisle", "role": "rack", "racks": ["Rice & atta rack", "Biscuits rack"]},
+                {"cam_no": 3, "name": "Rack aisle", "role": "rack", "racks": RACKS},
                 {"cam_no": 4, "name": "Billing counter", "role": "counter"}]}))
         view = ok(w.call("GET", f"{B}/camera-jobs", owner))
         members = {m["id"]: (m.get("suggest") or []) for m in view.get("people", [])}
@@ -154,12 +156,24 @@ def server_stage(a: argparse.Namespace) -> None:
                     conn.execute("UPDATE shop_camera_reads SET at = ? WHERE id = ?",
                                  ((datetime.fromisoformat(row[1]) - timedelta(minutes=minutes)).isoformat(), row[0]))
 
-    # SALES FLOOR / RACK camera (DVR still every 5 minutes): full, then empty twice (two reads in a row)
-    step("rack camera: full rack", ko, "POST", f"{BK}/cameras/3/read", json={"data": shrink(f"{frames}/rack_full.jpg")})
+    # SALES FLOOR / RACK camera (DVR still every 5 minutes). Owner 2026-12-20: at setup ASKODOX finds where each rack
+    # is on the camera picture and the owner says yes (here: yes to what it found), so each rack is judged from its
+    # own close-up. rack_full / rack_shelf_empty are the SAME camera view (the second has the rice shelves bare).
+    full = f"{frames}/rack_full.jpg"
+    bare = f"{frames}/rack_shelf_empty.jpg" if os.path.exists(f"{frames}/rack_shelf_empty.jpg") else f"{frames}/rack_empty.jpg"
+    found = step("rack camera setup: ASKODOX finds the racks on the camera picture", ko, "POST", f"{BK}/cameras/find-racks",
+                 json={"data": shrink(full), "names": RACKS})
+    found = found if isinstance(found, dict) else {}
+    areas = {r["name"]: r["box"] for r in (found.get("racks") or [])}
+    setup = step("rack camera setup: owner says yes to the rack places", ko, "PUT", f"{BK}/cameras",
+                 json={"brand": "hikvision", "every_min": 5, "cameras": [
+                     {"cam_no": 3, "name": "Rack aisle", "role": "rack", "racks": RACKS, "areas": areas},
+                     {"cam_no": 4, "name": "Billing counter", "role": "counter"}]})
+    out["rack_areas"] = {"found": found, "saved": [c for c in ((setup if isinstance(setup, dict) else {}).get("cameras") or []) if c.get("cam_no") == 3]}
+    step("rack camera: full rack", ko, "POST", f"{BK}/cameras/3/read", json={"data": shrink(full)})
     for i in (1, 2):
         later()
-        step(f"rack camera: empty shelves read {i}", ko, "POST", f"{BK}/cameras/3/read",
-             json={"data": shrink(f"{frames}/rack_empty.jpg")})
+        step(f"rack camera: empty shelves read {i}", ko, "POST", f"{BK}/cameras/3/read", json={"data": shrink(bare)})
     # billing counter as a DVR still: 3 people wait, nobody behind the counter (twice), then the cashier is back
     for i in (1, 2):
         later()

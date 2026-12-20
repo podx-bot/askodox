@@ -46,7 +46,12 @@ SCHEMA = (
     " fingerprint TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL, decided_by TEXT, decided_at TEXT)",
 )
 # Camera team slice 4 (docs/designs/camera-team-more, section 7.7): the smoke / floor / queue answers of a reading.
-ADDED_COLUMNS = (("shop_camera_reads", "checks", "TEXT NOT NULL DEFAULT '{}'"),)
+ADDED_COLUMNS = (("shop_camera_reads", "checks", "TEXT NOT NULL DEFAULT '{}'"),
+                 # Rack areas (owner 2026-12-20, camera demo: an empty rack read as "half / full" because the camera did
+                 # not know which part of the picture is which rack): {rack name: [x1, y1, x2, y2]} as 0..1 fractions.
+                 ("shop_cameras", "areas", "TEXT NOT NULL DEFAULT '{}'"))
+MIN_AREA_SIDE = 0.04
+CROP_MAX_SIDE = 640
 TRIGGERS = ("timer", "motion", "relook", "manual")
 FLOOR_STATES = ("spill", "broken", "none")
 
@@ -60,9 +65,102 @@ Reply ONLY with JSON:
  "floor": "spill" for a liquid spill or "broken" for broken glass / a fallen broken item on the walking floor, else "none",
  "queue": number of people standing in line at a billing counter (0 if none, null if no counter)}
 For each rack name give "full", "half", "empty" or "unknown" (unknown when you cannot see it).
-Racks to judge: %(names)s.
+Racks to judge: %(names)s.%(closeups)s
 NOT smoke: a puja lamp, aarti, diyas, agarbatti / incense, camphor, candles, mosquito coils, a stove / tandoor / kadai
 flame or cooking, steam, or dust. NOT a spill: a floor that is being mopped or is wet from mopping."""
+
+
+FIND_PROMPT = """You are looking at ONE still picture from a shop's CCTV camera, taken when the owner set the camera up.
+Find each rack / shelf unit / stack of goods that can be seen. %(ask)s
+Reply ONLY with JSON:
+{"racks": [{"name": short name of what the rack holds, "box": [x1, y1, x2, y2]}]}
+box = the rack's area as fractions of the picture width / height (0 = left / top, 1 = right / bottom), covering the
+whole rack from its top shelf to its bottom shelf. At most 8 racks. Leave out walls, people, the counter and the floor.
+A rack you cannot find: leave it out. Never describe or name any person."""
+
+CLOSEUP_LINE = """
+After the whole picture come close-up pictures, one per rack, in this order: %s.
+Judge each of those racks ONLY from its own close-up: "full" = shelves mostly stocked, "half" = about half the shelf
+space bare, "empty" = mostly bare shelves. Use the whole picture only for people, the counter, smoke and the floor."""
+
+
+def clean_box(value: Any) -> Optional[List[float]]:
+    """[x1, y1, x2, y2] as 0..1 fractions, sorted, at least MIN_AREA_SIDE wide and tall; else None."""
+    if not isinstance(value, (list, tuple)) or len(value) != 4:
+        return None
+    try:
+        x1, y1, x2, y2 = (max(0.0, min(1.0, float(v))) for v in value)
+    except (TypeError, ValueError):
+        return None
+    x1, x2 = sorted((x1, x2))
+    y1, y2 = sorted((y1, y2))
+    if x2 - x1 < MIN_AREA_SIDE or y2 - y1 < MIN_AREA_SIDE:
+        return None
+    return [round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)]
+
+
+def clean_areas(value: Any, racks: Sequence[str]) -> Dict[str, List[float]]:
+    """The owner's drawn (or ASKODOX's found, owner-said-yes) rack areas, only for this camera's rack names."""
+    out: Dict[str, List[float]] = {}
+    if not isinstance(value, dict):
+        return out
+    lowered = {str(k).strip().lower(): v for k, v in value.items()}
+    for name in racks:
+        box = clean_box(lowered.get(name.lower()))
+        if box:
+            out[name] = box
+    return out
+
+
+def rack_closeups(picture: bytes, areas: Dict[str, List[float]]) -> List[Tuple[str, bytes]]:
+    """One small JPEG per drawn rack area (a little margin around it). Pictures stay in memory only."""
+    if not areas:
+        return []
+    try:
+        import io
+
+        from PIL import Image
+
+        im = Image.open(io.BytesIO(picture)).convert("RGB")
+    except Exception:
+        return []
+    w, h = im.size
+    out: List[Tuple[str, bytes]] = []
+    for name, (x1, y1, x2, y2) in areas.items():
+        mx, my = (x2 - x1) * 0.04, (y2 - y1) * 0.04
+        box = (int(max(0.0, x1 - mx) * w), int(max(0.0, y1 - my) * h), int(min(1.0, x2 + mx) * w),
+               int(min(1.0, y2 + my) * h))
+        if box[2] - box[0] < 8 or box[3] - box[1] < 8:
+            continue
+        crop = im.crop(box)
+        crop.thumbnail((CROP_MAX_SIDE, CROP_MAX_SIDE))
+        buf = io.BytesIO()
+        crop.save(buf, format="JPEG", quality=85)
+        out.append((name, buf.getvalue()))
+    return out
+
+
+def clean_found(payload: Any, names: Sequence[str]) -> List[Dict[str, Any]]:
+    """The vision answer of ``find_racks`` -> [{name, box}] (the owner's names when given, at most MAX_RACKS)."""
+    data = payload if isinstance(payload, dict) else {}
+    items = data.get("racks") if isinstance(data.get("racks"), list) else []
+    wanted = {n.lower(): n for n in names}
+    out: List[Dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        name = _clean_name(item.get("name"))
+        box = clean_box(item.get("box"))
+        if not name or not box:
+            continue
+        if wanted:
+            name = wanted.get(name.lower(), "")
+            if not name:
+                continue
+        if name.lower() in [x["name"].lower() for x in out]:
+            continue
+        out.append({"name": name, "box": box})
+    return out[:MAX_RACKS]
 
 
 def _suspect(checks: Any) -> bool:
@@ -140,6 +238,22 @@ def clean_reading(payload: Any, racks: Sequence[str]) -> Dict[str, Any]:
             "queue": queue}
 
 
+def _ask(image_service: Any, images: List[Tuple[bytes, str]], prompt: str) -> Any:
+    """One bounded vision call; any failure is "no answer"."""
+    if image_service is None or not hasattr(image_service, "analyze_with_prompt"):
+        return None
+    try:
+        try:
+            payload, _calls = image_service.analyze_with_prompt(images, prompt, max_models=1,
+                                                                allow_second_provider=False, fast=True)
+        except TypeError:
+            payload, _calls = image_service.analyze_with_prompt(images, prompt, max_models=1,
+                                                                allow_second_provider=False)
+    except Exception:
+        return None
+    return payload
+
+
 class ShopCameras:
     def __init__(self, db_path: str, store: Any) -> None:
         self.db_path = db_path
@@ -172,7 +286,8 @@ class ShopCameras:
             "every_min": int(row["every_min"]) if row else DEFAULT_EVERY_MIN,
             "learn_ok": bool(row["learn_ok"]) if row else False,
             "cameras": [{"cam_no": int(c["cam_no"]), "name": c["name"], "role": c["role"],
-                         "racks": json.loads(c["racks"] or "[]")} for c in cams],
+                         "racks": json.loads(c["racks"] or "[]"), "areas": json.loads(c["areas"] or "{}")}
+                        for c in cams],
             "brands": list(BRANDS),
         }
 
@@ -181,7 +296,7 @@ class ShopCameras:
         self._allow(business_id, user, "settings")
         brand = brand if brand in BRANDS else "other"
         every = max(MIN_EVERY_MIN, min(MAX_EVERY_MIN, int(every_min or DEFAULT_EVERY_MIN)))
-        rows: List[Tuple[int, str, str, str]] = []
+        rows: List[Tuple[int, str, str, str, str]] = []
         for cam in list(cameras)[:MAX_CAMERAS]:
             try:
                 no = int(cam.get("cam_no"))
@@ -191,7 +306,9 @@ class ShopCameras:
                 continue
             role = cam.get("role") if cam.get("role") in ROLES else "other"
             racks = clean_racks(cam.get("racks")) if role == "rack" else []
-            rows.append((no, _clean_name(cam.get("name")) or f"Camera {no}", role, json.dumps(racks, ensure_ascii=False)))
+            areas = clean_areas(cam.get("areas"), racks)
+            rows.append((no, _clean_name(cam.get("name")) or f"Camera {no}", role, json.dumps(racks, ensure_ascii=False),
+                         json.dumps(areas, ensure_ascii=False)))
         now = _now().isoformat()
         with self._connect() as conn:
             conn.execute("INSERT INTO shop_camera_settings (business_id, brand, every_min, learn_ok, updated_by,"
@@ -200,8 +317,8 @@ class ShopCameras:
                          " excluded.updated_by, updated_at = excluded.updated_at",
                          (business_id, brand, every, 1 if learn_ok else 0, user, now))
             conn.execute("DELETE FROM shop_cameras WHERE business_id = ?", (business_id,))
-            conn.executemany("INSERT INTO shop_cameras (business_id, cam_no, name, role, racks, updated_at)"
-                             " VALUES (?, ?, ?, ?, ?, ?)", [(business_id, *r, now) for r in rows])
+            conn.executemany("INSERT INTO shop_cameras (business_id, cam_no, name, role, racks, areas, updated_at)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?)", [(business_id, *r, now) for r in rows])
         return self.setup(business_id, user)
 
     # ---- the shop phone's reading ----
@@ -238,20 +355,13 @@ class ShopCameras:
             if today_n >= MOTION_DAILY_MAX:
                 raise CameraError(429, "daily_cap", "Enough readings for this camera today.")
         racks = json.loads(cam["racks"] or "[]")
+        closeups = rack_closeups(picture, clean_areas(json.loads(cam["areas"] or "{}"), racks))
+        order = ", ".join(f'picture {i + 2} = "{name}"' for i, (name, _jpeg) in enumerate(closeups))
         prompt = PROMPT % {"racks": ", ".join(f'"{r}": "full|half|empty|unknown"' for r in racks),
-                           "names": ", ".join(racks) or "none"}
-        payload: Any = None
-        if image_service is not None and hasattr(image_service, "analyze_with_prompt"):
-            try:
-                try:
-                    payload, _calls = image_service.analyze_with_prompt([(picture, mime or "image/jpeg")], prompt,
-                                                                        max_models=1, allow_second_provider=False,
-                                                                        fast=True)
-                except TypeError:
-                    payload, _calls = image_service.analyze_with_prompt([(picture, mime or "image/jpeg")], prompt,
-                                                                        max_models=1, allow_second_provider=False)
-            except Exception:
-                payload = None
+                           "names": ", ".join(racks) or "none",
+                           "closeups": (CLOSEUP_LINE % order) if closeups else ""}
+        images = [(picture, mime or "image/jpeg")] + [(jpeg, "image/jpeg") for _name, jpeg in closeups]
+        payload = _ask(image_service, images, prompt)
         reading = clean_reading(payload, racks)
         staffed = reading["counter_staffed"]
         checks = {k: reading[k] for k in ("smoke", "floor", "queue") if reading.get(k) is not None}
@@ -263,6 +373,21 @@ class ShopCameras:
                           None if staffed is None else (1 if staffed else 0), json.dumps(checks)))
         return {"cam_no": int(cam_no), "at": now.isoformat(), **reading, "next_in_min": every, "trigger": trigger,
                 "role": cam["role"], "name": cam["name"]}
+
+    # ---- rack areas at setup: ASKODOX finds the racks, the owner says yes or draws ----
+    def find_racks(self, business_id: str, user: str, picture: bytes, mime: str, names: Sequence[str],
+                   image_service: Any) -> Dict[str, Any]:
+        """One setup picture -> where each rack is ([{name, box}]). Nothing is saved until the owner says yes."""
+        self._allow(business_id, user, "settings")
+        if not picture or len(picture) > MAX_PICTURE_BYTES:
+            raise CameraError(413, "picture_size", "Send one small picture.")
+        names = clean_racks(list(names or []))
+        ask = ("Find these racks by what they hold: " + ", ".join(f'"{n}"' for n in names) + ". Use exactly these names."
+               if names else "Name each rack by what it holds, in 1-3 English words (e.g. \"Rice bags\", \"Biscuits\").")
+        payload = _ask(image_service, [(picture, mime or "image/jpeg")], FIND_PROMPT % {"ask": ask})
+        found = clean_found(payload, names)
+        return {"racks": found, "missing": [n for n in names if n.lower() not in [f["name"].lower() for f in found]],
+                "read": bool(found)}
 
     # ---- what the owner sees ----
     def today(self, business_id: str, user: str, day: Optional[str] = None) -> Dict[str, Any]:
