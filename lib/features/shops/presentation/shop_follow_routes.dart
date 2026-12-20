@@ -21,6 +21,7 @@ import '../../guide/guide_help_screen.dart';
 import '../../guide/practice_screen.dart';
 import '../../settings/theme_screen.dart';
 import '../../guide/picture_guide_screen.dart';
+import '../../pos/data/pos_payment_alerts.dart' show askodoxBankMailOn;
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
@@ -117,12 +118,15 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/me/theme', builder: (context, state) => const AskodoxThemeScreen()),
   GoRoute(path: '/me/theme/:set', builder: (context, state) => AskodoxThemeScreen(set: state.pathParameters['set'] ?? '')),
   GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
+  // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn): an old link to a Gmail guide opens My phone payments.
   GoRoute(
       path: '/me/guide/gmail-app',
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
       builder: (context, state) =>
           AskodoxPictureGuideScreen(kind: 'gmailapp', part: int.tryParse(state.uri.queryParameters['part'] ?? '') ?? 1)),
   GoRoute(
       path: '/me/guide/gmail-forward',
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
       builder: (context, state) {
         final extra = state.extra is Map ? state.extra! as Map : const {};
         return AskodoxPictureGuideScreen(

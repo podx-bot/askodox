@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from app.services.paymail import bank_mail_on
+
 CAPABILITY = "app_actions"
 
 # key, app route, English label, Telugu-English label, what it is for (for the brain)
@@ -328,6 +330,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "cheyyali' -- opens the three choices"),
 )
 
+# Owner 2026-12-20: bank mails in the payment voice are hidden for now (env ASKODOX_BANK_MAIL=on brings them back): the
+# chat never offers or explains them while off.
+if not bank_mail_on():
+    CATALOG = tuple(row for row in CATALOG if row[0] != "payment_mail")
+
 _BY_KEY = {row[0]: row for row in CATALOG}
 _KEY = re.compile(r"^[a-z_]{2,40}$")
 
@@ -346,7 +353,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
     "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
     "theme", "theme_dark", "theme_light", "theme_phone",  # owner 2026-12-19
-})
+}) & frozenset(_BY_KEY)  # a key hidden from CATALOG (bank mails, owner 2026-12-20) is never offered
 
 
 # ASKODOX Shopping switch ON in a Phase 1 build (owner 2026-11-19): a registered business person can ALSO open the

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../pos/data/pos_payment_alerts.dart' show askodoxBankMailOn;
 import 'box_walk.dart' show askodoxWalkGold;
 import 'eye_bar.dart' show askodoxEyeOnProvider;
 import 'guide_help.dart';
@@ -200,6 +201,8 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/me/guide/phone-settings'),
             ),
+            // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn): no Gmail picture guide until they come back.
+            if (askodoxBankMailOn)
             ListTile(
               key: const Key('askodoxGuideHelpGmailPictures'),
               leading: const Icon(Icons.mail_outline_rounded),

@@ -459,7 +459,11 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
       'quiet_start': _settings['quiet_start'] ?? '',
       'quiet_end': _settings['quiet_end'] ?? '',
       // Owner 2026-12-14: an app switched OFF on this phone (My phone payments → Apps) is never read for the shop either.
-      'apps': {for (final e in askodoxPosMap(_settings['apps']).entries) if (!off.contains(e.key)) e.key: e.value},
+      // Owner 2026-12-20: mail apps are never read while bank mails are switched off (askodoxBankMailOn).
+      'apps': {
+        for (final e in askodoxPosMap(_settings['apps']).entries)
+          if (!off.contains(e.key) && !askodoxMailAppHidden(e.key, '${e.value}')) e.key: e.value
+      },
       if (_settings['phrases'] is Map) 'phrases': _settings['phrases'],
       'business_id': _id,
       'speaks_remote': _devices.where((d) => d['id'] == _deviceId).firstOrNull?['speaks_remote'] != false,
@@ -1121,7 +1125,10 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
 
   Widget _settingsCard(bool te) {
     final lang = '${_settings['language'] ?? 'te'}';
-    final apps = askodoxPosMap(_settings['apps']);
+    final apps = {
+      for (final e in askodoxPosMap(_settings['apps']).entries)
+        if (!askodoxMailAppHidden(e.key, '${e.value}')) e.key: e.value
+    };
     return Card(
       key: const Key('askodoxPayAlertSettings'),
       child: Padding(

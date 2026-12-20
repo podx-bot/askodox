@@ -30,6 +30,8 @@ Follow the procedure in `.claude/skills/askodox-payment-alerts/SKILL.md`. The sh
 - **Sign-out never wipes the history** (owner 2026-12-16): only `askodoxPayAlertsSignedOut / SignedIn / Forget`
   (`payment_history_keep.dart`) touch it; the native `clear` runs only for another number (after archiving) or a deleted
   account. Never show one number's rows to another.
+- **Bank mails are switched OFF (owner 2026-12-20)**: `askodoxBankMailOn` (Dart) and env `ASKODOX_BANK_MAIL` (server) both
+  default off -- no mail app is read, listed or offered, no payment mail is taken. Keep every new mail path behind them.
 - **A bank's mail is read by its money sentence** (owner's phone 2026-12-16, HDFC credit mail under a cashback advert gave
   no voice): mail apps and ASKODOX mail go through `PaymentAlertParser.parseBankMail`, never `parse`. A mail whose sender
   name has no bank in it ("alerts") is only a ❓ row until the person answers it once (`mail_sender`). The mail app's group

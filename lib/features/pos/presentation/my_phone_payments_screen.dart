@@ -124,7 +124,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     await _configure();
     await _reload();
     unawaited(_importMethods());
-    unawaited(_loadForwarding());
+    if (askodoxBankMailOn) unawaited(_loadForwarding());
   }
 
   /// Installed payment / bank / SMS apps (catalogue or by name), not yet in the list unless [includeChosen].
@@ -132,8 +132,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         for (final a in _installed)
           // Owner 2026-12-09 ("one ON and everything is on"): mail apps (Gmail ...) are added with the rest. Only a
           // registered bank's mail that names the person's own account is ever read (PaymentAlertParser.bankMail).
+          // Owner 2026-12-20: no mail app while bank mails are switched off (askodoxBankMailOn).
           if ((askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
                   askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email') &&
+              !askodoxMailAppHidden('${a['package']}', '${a['label']}') &&
               (includeChosen || !m.apps.containsKey('${a['package']}')))
             {
               'package': '${a['package']}',
@@ -243,9 +245,10 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final known = {for (final e in askodoxKnownMoneyApps.entries) e.key: '${e.value}'};
     final rows = <AskodoxJson>[
       for (final a in installed)
-        if (!have.contains('${a['package']}')) a,
+        if (!have.contains('${a['package']}') && !askodoxMailAppHidden('${a['package']}', '${a['label']}')) a,
       for (final e in known.entries)
-        if (!have.contains(e.key) && !installed.any((a) => a['package'] == e.key)) {'package': e.key, 'label': e.value},
+        if (!have.contains(e.key) && !installed.any((a) => a['package'] == e.key) && !askodoxMailAppHidden(e.key, e.value))
+          {'package': e.key, 'label': e.value},
     ];
     if (!mounted) return;
     final picked = await showModalBottomSheet<AskodoxJson>(
@@ -279,7 +282,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               // Owner 2026-12-14: one switch for every payment sound on this phone, first thing on the page.
               const AskodoxPhoneSoundSwitch(),
               _quickCard(mine, te),
-              _mailCard(mine, te),
+              // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn); the card comes back with the switch.
+              if (askodoxBankMailOn) _mailCard(mine, te),
               if (mine.enabled) _setupCard(mine, te),
               // Owner 2026-11-19: four tiles, one thing each -- a tap shows just that part (tap again to close).
               _tiles(te),
@@ -331,7 +335,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 Icon(Icons.check_circle, color: AskodoxLook.good),
                 const SizedBox(width: 10),
                 Expanded(
-                    child: Text(te ? 'పేమెంట్ అలర్ట్స్ ఆన్ ✓ (${m.apps.length} యాప్‌లు)' : 'Payment alerts are on ✓ (${m.apps.length} apps)',
+                    child: Text(te ? 'పేమెంట్ అలర్ట్స్ ఆన్ ✓ (${m.readApps.length} యాప్‌లు)' : 'Payment alerts are on ✓ (${m.readApps.length} apps)',
                         style: const TextStyle(fontWeight: FontWeight.w800))),
                 TextButton(
                     key: const Key('askodoxMineQuickTest'),
@@ -648,7 +652,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     rows.clear();
     for (final e in m.apps.entries) {
       final st = _appState[e.key];
-      if (st == null || st['installed'] != true || e.key == sms) continue;
+      if (st == null || st['installed'] != true || e.key == sms || askodoxMailAppHidden(e.key, e.value)) continue;
       final seen = st['lastSeenAt'] is num && (st['lastSeenAt'] as num) > 0;
       row('app_notifications:${e.key}', seen || _confirmed.contains('app_notifications:${e.key}'),
           te ? '${e.value} నోటిఫికేషన్లు ఆన్' : '${e.value} notifications on',
@@ -828,13 +832,14 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'నా యాప్‌లు / SMS / మెయిల్' : 'My apps / SMS / mail', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxBankMailOn ? (te ? 'నా యాప్‌లు / SMS / మెయిల్' : 'My apps / SMS / mail') : (te ? 'నా యాప్‌లు / SMS' : 'My apps / SMS'), style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(te ? 'స్విచ్ ఆన్ = ఆ యాప్ నోటిఫికేషన్ చదువుతుంది. ఆఫ్ = అస్సలు చదవదు (మీ సొంతానికీ, షాపుకీ).' : 'Switch ON = that app\'s notifications are read. OFF = never read (for you or the shop).',
               style: const TextStyle(fontSize: 12.5)),
           // Owner 2026-12-14 ("SMS ఎలా, మెయిల్ ఎలా, ఆన్ ఆఫ్ క్లియర్ గా"): three groups, each with one plain line, one
           // switch per app; the settings / rename / remove / shop-or-mine choices stay behind one ⋮.
           for (final g in const ['sms', 'upi', 'email'])
-            if (entries.any((e) => _group(askodoxMoneyAppKind(e.key, e.value)) == g)) ...[
+            // Owner 2026-12-20: the mail group is hidden while bank mails are switched off (askodoxBankMailOn).
+            if ((g != 'email' || askodoxBankMailOn) && entries.any((e) => _group(askodoxMoneyAppKind(e.key, e.value)) == g)) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(
@@ -1021,7 +1026,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _PlaceSheet(apps: m.apps, te: te, place: place, type: type, tail: tail, others: m.places),
+      builder: (_) => _PlaceSheet(apps: {for (final e in m.apps.entries) if (!askodoxMailAppHidden(e.key, e.value)) e.key: e.value}, te: te, place: place, type: type, tail: tail, others: m.places),
     );
     if (out != null) await _savePlace(out);
   }
