@@ -2,6 +2,7 @@ import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
+import '../../core/navigation/open_route.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
@@ -127,7 +128,8 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     // A tapped notification opens the screen it is about.
     final route = await ref.read(askodoxDeviceNotificationsProvider).consumeLaunchRoute();
     if (mounted && route != null && route.startsWith('/')) {
-      route == '/' ? context.go('/') : context.push(route);
+      // A bottom-bar page (or one the router sends there) opens with go: pushed, it put a second shell on the stack.
+      askodoxOpenRoute(context, route);
     }
     await _handleSharedText();
     await _checkUpdates();
@@ -155,7 +157,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     try {
       final push = ref.read(askodoxPushRegistrationProvider);
       _pushRoutes ??= push.openedRoutes.listen((route) {
-        if (mounted) route == '/' ? context.go('/') : context.push(route);
+        if (mounted) askodoxOpenRoute(context, route);
       });
       await push.sync();
     } catch (_) {
