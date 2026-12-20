@@ -352,4 +352,27 @@ void main() {
     }
     expect(said, ['yes', 'no', 'stop']);
   });
+
+  testWidgets('owner 2026-12-20: a question can be అవును / సరిచెయ్యి / కాదు, with no ఆపు', (tester) async {
+    final said = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesCrowdAsk'),
+          title: 'గుంపు',
+          line: 'ముక్కలుగా చూడనా?',
+          te: true,
+          yes: () => said.add('yes'),
+          edit: () => said.add('edit'),
+          no: () => said.add('no'),
+        ),
+      ),
+    ));
+    expect(find.text('సరిచెయ్యి'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    for (final k in ['yes', 'edit', 'no']) {
+      await tester.tap(find.byKey(ValueKey('askodoxEyesCrowdAsk-$k')));
+    }
+    expect(said, ['yes', 'edit', 'no']);
+  });
 }

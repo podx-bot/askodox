@@ -40,7 +40,8 @@ bool askodoxEyesPeopleOk({required bool loaded, required int heat, required bool
 // shown to the AI at full size (small, far people). The owner's choice per phone, with a caution: it heats the phone.
 // Measured on his supermarket video: 4 -> 12 people in one crowded look, 2 -> 5 at the exit.
 
-/// The prefs key for this phone's "count crowds piece by piece?" answer ('yes' / 'stop'; '' = not asked).
+/// The prefs key for this phone's "count crowds piece by piece?" answer ('yes', 'charging' = only on the charger,
+/// 'no'; '' = not asked).
 const askodoxEyesCrowdAskPrefs = 'askodox.eyes.crowdAsk.v1';
 
 /// A spot this big (share of the frame) or bigger is counted piece by piece when crowd counting is on.
