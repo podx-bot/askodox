@@ -33,6 +33,7 @@ class AskodoxEyesRunnerIo {
     this.motionAt,
     this.ptzHome,
     this.people,
+    this.crowd,
     this.counterSee,
   });
 
@@ -48,6 +49,11 @@ class AskodoxEyesRunnerIo {
 
   /// Phase 3 G: how many people the on-phone AI sees inside [box] of camera [cam] now; null = no AI here.
   final Future<int?> Function(int cam, AskodoxEyesBox box)? people;
+
+  /// Crowd counting (owner 2026-12-20, his choice per phone): the people the on-phone AI sees on camera [cam]'s whole
+  /// view now, looked at piece by piece (boxes 0..1). Null function = off on this phone; a null answer = not now
+  /// (no AI file, warm phone, low battery, no picture): the line counts from movement as before.
+  final Future<List<AskodoxEyesBox>?> Function(int cam)? crowd;
 
   /// Phase 3: when a recorder / IP camera itself last reported movement (ONVIF events); null = not known. Used only
   /// to look at that camera sooner (and at night on the next tick).
@@ -135,6 +141,11 @@ class _CamState {
   int zoneMax = 0;
   DateTime? lastCross;
   DateTime? nextNight;
+
+  /// Crowd counting: whether the line is fed from the AI's people (true) or from movement (false), and when the AI
+  /// last saw anyone. A change of feed starts the line's tracks afresh (one person is never two tracks).
+  bool lineFromAi = false;
+  DateTime? crowdSeen;
 
   /// Phase 3: the last look that saw anything move (blobs), for the camera priority boost.
   DateTime? lastMove;
@@ -461,7 +472,7 @@ class AskodoxEyesRunner {
     }
     final row = today.putIfAbsent(c.cam.label(false), () => {'place': c.cam.place, 'in': 0, 'out': 0});
     if (c.tracker != null) {
-      final (ins, outs) = c.tracker!.feed(blobs);
+      final (ins, outs) = c.tracker!.feed(await _lineThings(c, blobs, now));
       if (ins + outs > 0) {
         c.lastCross = now;
         row['in'] = (row['in'] as int) + ins;
@@ -492,6 +503,32 @@ class AskodoxEyesRunner {
       await _spotLook(c, sp, grey, blobs, now);
     }
     return true;
+  }
+
+  /// What the counting line follows on this look: movement blobs, or (crowd counting on) the people the AI sees, one
+  /// point each. The AI looks only while something moves or someone was there in the last 3 s (a still shop costs no
+  /// AI). When the AI can't look now the line goes back to movement.
+  Future<List<AskodoxEyesBlob>> _lineThings(_CamState c, List<AskodoxEyesBlob> blobs, DateTime now) async {
+    final crowd = io.crowd;
+    List<AskodoxEyesBlob>? ai;
+    final someone = c.crowdSeen != null && now.difference(c.crowdSeen!) < const Duration(seconds: 3);
+    if (crowd != null && (blobs.isNotEmpty || someone)) {
+      try {
+        final seen = await crowd(c.cam.no);
+        if (seen != null) {
+          ai = [
+            for (final b in seen) AskodoxEyesBlob((b.l + b.r) / 2, (b.t + b.b) / 2, 1, (b.r - b.l) * (b.b - b.t)),
+          ];
+          if (ai.isNotEmpty) c.crowdSeen = now;
+        }
+      } catch (_) {}
+    }
+    final fromAi = ai != null || (crowd != null && blobs.isEmpty && c.lineFromAi);
+    if (fromAi != c.lineFromAi) {
+      c.lineFromAi = fromAi;
+      c.tracker?.reset();
+    }
+    return fromAi ? (ai ?? const []) : blobs;
   }
 
   Future<void> _spotLook(_CamState c, _SpotState sp, List<int> grey, List<AskodoxEyesBlob> blobs, DateTime now) async {

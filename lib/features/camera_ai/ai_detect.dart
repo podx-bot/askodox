@@ -115,7 +115,7 @@ class AskodoxAiLetterbox {
 
 /// Decodes the native rows into things, best first, overlapping boxes of the same label merged (IoU > [iou]).
 List<AskodoxAiThing> askodoxAiDecode(List<Object?> rows,
-    {double minScore = 0.3, double iou = 0.5, AskodoxAiLetterbox box = AskodoxAiLetterbox.stretch, int max = 50}) {
+    {double minScore = 0.3, double iou = 0.5, AskodoxAiLetterbox box = AskodoxAiLetterbox.stretch, int max = 1000}) {
   final anchors = askodoxAiAnchors();
   final found = <AskodoxAiThing>[];
   for (final raw in rows) {
