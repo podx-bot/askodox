@@ -460,17 +460,24 @@ class _PhoneSoundSwitchState extends ConsumerState<AskodoxPhoneSoundSwitch> {
     }));
   }
 
+  // Demo world (Dec 20): the snack bar's Undo outlives this page, so a tap on it after the page closed used the
+  // dead context. Read everything up front; Undo on a closed page still flips the sound, through the bridge.
   Future<void> _set(bool on) async {
+    if (!mounted) return;
     final te = askodoxPosTe(context);
-    final got = await ref.read(askodoxPaymentAlertsBridgeProvider).setSoundOn(on);
-    if (!mounted || got == null) return;
-    setState(() => _on = got);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    final bridge = ref.read(askodoxPaymentAlertsBridgeProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final got = await bridge.setSoundOn(on);
+    if (got == null) return;
+    if (mounted) setState(() => _on = got);
+    messenger.showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
       content: Text(got
           ? (te ? '🔊 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : '🔊 Payment sound ON on this phone')
           : (te ? '🔇 ఈ ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్ — హిస్టరీ, నోటిఫికేషన్లు వస్తూనే ఉంటాయి' : '🔇 Payment sound OFF on this phone — history and notifications go on')),
-      action: SnackBarAction(label: te ? 'వెనక్కి' : 'Undo', onPressed: () => unawaited(_set(!got))),
+      action: SnackBarAction(
+          label: te ? 'వెనక్కి' : 'Undo',
+          onPressed: () => unawaited(mounted ? _set(!got) : bridge.setSoundOn(!got))),
     ));
   }
 
