@@ -349,11 +349,13 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             Row(children: [
               IconButton(
                   key: const Key('askodoxUnloadSeenLess'),
+                  tooltip: te ? 'ఒకటి తక్కువ' : 'One less',
                   onPressed: _addEdit! > 1 ? () => setState(() => _addEdit = _addEdit! - 1) : null,
                   icon: const Icon(Icons.remove_circle_outline)),
               Text('$_addEdit', key: const Key('askodoxUnloadSeenN'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
               IconButton(
                   key: const Key('askodoxUnloadSeenMore'),
+                  tooltip: te ? 'ఒకటి ఎక్కువ' : 'One more',
                   onPressed: () => setState(() => _addEdit = _addEdit! + 1),
                   icon: const Icon(Icons.add_circle_outline)),
             ]),
