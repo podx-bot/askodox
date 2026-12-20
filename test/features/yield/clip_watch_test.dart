@@ -75,6 +75,48 @@ void main() {
     expect(back.single.ins, 3);
     expect(back.single.events.length, r.events.length);
     expect(askodoxClipList('not json'), isEmpty);
+    // owner 2026-12-20: live trips while it records, and ASKODOX's own guess of what the video is
+    expect(watch.tripsNow, isNotNull);
+    expect(watch.tripsNow!.$1 + watch.tripsNow!.$2, greaterThanOrEqualTo(4));
+    expect(askodoxClipGuess(r), 'unload');
+    final said = askodoxClipList(askodoxClipAdd(store, back.single.withKind('unload'))).single;
+    expect((said.kind, said.typedTrips), ('unload', 2));
+    expect(said.lines(true).first, 'వీడియో: సరుకు దింపడం / ఎక్కించడం');
+    expect(r.say(true), contains('ఒకేసారి 2 మంది'));
+  });
+
+  test('every kind of video gets a guess, only "unload" is unloading; a rush needs 5+ people for 20 s', () {
+    AskodoxClipRecord rec({int moving = 10, int people = 0, bool ai = false, bool line = false, int ins = 0}) =>
+        AskodoxClipRecord(
+            clip: 'c.mp4',
+            at: DateTime(2026, 12, 20),
+            seconds: 22,
+            movingSeconds: moving,
+            peopleMost: people,
+            ai: ai,
+            ins: ins,
+            outs: 0,
+            lineFound: line,
+            events: const []);
+    expect(askodoxClipGuess(rec(moving: 0)), 'still');
+    // his meat-shop counter: 2-3 staff moving, no path -> a counter, never the weight pad
+    expect(askodoxClipGuess(rec(people: 3, ai: true)), 'counter');
+    expect(askodoxClipGuess(rec(people: 8, ai: true)), 'crowd');
+    expect(askodoxClipGuess(rec(people: 8, ai: true, line: true, ins: 5)), 'crowd');
+    expect(askodoxClipGuess(rec(line: true, ins: 4)), 'unload');
+    expect(askodoxClipGuess(rec()), 'work');
+    for (final k in askodoxClipKinds) {
+      expect(askodoxClipKindName(k, true), isNot(contains('ఆపు')));
+    }
+    final watch = AskodoxClipWatch();
+    watch.look(_grid(), 0);
+    for (var s = 0; s <= 33; s += 3) {
+      watch.look(_grid(), s.toDouble());
+      watch.people(s == 9 ? 2 : 6, s.toDouble());
+      if (s < 32) expect(watch.rushNow, isFalse, reason: 'second $s');
+    }
+    expect(watch.rushNow, isTrue);
+    expect(watch.peopleMost, 6);
   });
 
   test('a still shop: no movement, no trips, no made-up path; the AI never looked: no people line', () {

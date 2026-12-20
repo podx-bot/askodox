@@ -470,7 +470,10 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/unload-live',
       builder: (context, state) => AskodoxUnloadLiveScreen(
-          businessId: state.pathParameters['id']!, item: state.uri.queryParameters['item'] ?? '')),
+          businessId: state.pathParameters['id']!,
+          item: state.uri.queryParameters['item'] ?? '',
+          // owner 2026-12-20: opened from camera eyes it is ANY video (no weight pad until it is unloading)
+          look: state.uri.queryParameters['look'] == '1' || !state.uri.queryParameters.containsKey('item'))),
   GoRoute(
       path: '/pos/:id/camera-work',
       builder: (context, state) => AskodoxCameraWorkScreen(

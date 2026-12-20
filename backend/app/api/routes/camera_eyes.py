@@ -91,6 +91,13 @@ class AlertIn(BaseModel):
     kind: Literal["motion", "herd_missing", "birth", "sound"] = "motion"
 
 
+class OwnAlertIn(BaseModel):
+    # owner 2026-12-20: the person's own phone while it records (a rush); only ASKODOX app alarms
+    kind: Literal["rush"] = "rush"
+    people: int = Field(default=0, ge=0, le=500)
+    push_token: str = Field(default="", max_length=400)
+
+
 class ListenIn(BaseModel):
     on: bool
 
@@ -148,6 +155,12 @@ def relay_get(business_id: str, request: Request, after: int = 0, limit: int = 2
 def alert(business_id: str, body: AlertIn, request: Request) -> dict:
     return _run(_service(request).alert, business_id, _user(request), _secret(request), body.cam_name, _push(request),
                 body.kind)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/own-alert")
+def own_alert(business_id: str, body: OwnAlertIn, request: Request) -> dict:
+    return _run(_service(request).own_alert, business_id, _user(request), body.kind, body.people, _push(request),
+                body.push_token)
 
 
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/weighed")

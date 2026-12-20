@@ -1371,6 +1371,10 @@ class AskodoxPosRepository {
       _send('GET', '${_b(id)}/camera-eyes/relay', query: {'after': after});
   Future<AskodoxJson> eyesAlert(String id, String secret, String camName) =>
       _send('POST', '${_b(id)}/camera-eyes/alert', body: {'cam_name': camName}, headers: _eyes(secret));
+  /// Owner 2026-12-20: the person's own phone, while it records, saw a rush -> one loud ASKODOX alarm on the owner's
+  /// phone (never WhatsApp); [pushToken] = this phone, which is skipped.
+  Future<AskodoxJson> eyesOwnAlert(String id, {String kind = 'rush', required int people, String pushToken = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/own-alert', body: {'kind': kind, 'people': people, 'push_token': pushToken});
   Future<AskodoxJson> eyesAlerts(String id) => _send('GET', '${_b(id)}/camera-eyes/alerts');
   Future<AskodoxJson> eyesListen(String id, bool on) => _send('POST', '${_b(id)}/camera-eyes/listen', body: {'on': on});
   Future<AskodoxJson> eyesQuiet(String id) => _send('POST', '${_b(id)}/camera-eyes/quiet');

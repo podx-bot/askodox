@@ -34,6 +34,9 @@ ALERTS_A_NIGHT = 6
 # (minutes). "Quiet tonight" silences only ``motion``; a missing animal, a birth or a breaking-glass sound still rings.
 ALERT_KINDS: Dict[str, Tuple[int, int]] = {"motion": (ALERTS_A_NIGHT, 0), "herd_missing": (2, 60), "birth": (6, 30),
                                            "sound": (10, 3)}
+# Owner 2026-12-20: alerts from the person's OWN phone while it records (a rush at the counter), only as ASKODOX app
+# alarms (never WhatsApp). kind -> (cap a day, gap minutes).
+OWN_ALERT_KINDS: Dict[str, Tuple[int, int]] = {"rush": (6, 30)}
 ALERT_DAYS = 30
 GUESSES_A_SHOP_DAY = 24
 GUESSES_AN_ACCOUNT_DAY = 48
@@ -391,6 +394,14 @@ def kind_text(kind: str, cam_name: str, at: datetime) -> Dict[str, str]:
                     f"Camera eyes: glass breaking or an alarm sound at {cam}, {when}."}
 
 
+def rush_text(people: int, at: datetime) -> Dict[str, str]:
+    """Fixed words for a rush seen by a phone that records in the shop (the count only, never free text)."""
+    when = at.astimezone(IST).strftime("%I:%M %p").lstrip("0")
+    return {"title": "కెమెరా కళ్ళు · రద్దీ",
+            "text": f"షాప్‌లో రద్దీ: ఒకేసారి {people} మంది ఉన్నారు (ఫోన్ వీడియో), {when}. "
+                    f"Camera eyes: a rush at the shop, {people} people at once (phone video), {when}."}
+
+
 def down_text(at: datetime) -> Dict[str, str]:
     when = at.astimezone(IST).strftime("%I:%M %p").lstrip("0")
     return {"title": "కెమెరా కళ్ళు · రాత్రి కాపలా",
@@ -693,6 +704,32 @@ class CameraEyes:
                          " VALUES (?, ?, ?, ?, ?, ?)", (alert_id, business_id, name, _iso(now), day, kind))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
         sent = self._send_alarm(business_id, push, alert_id, kind_text(kind, name, now), device["push_token"])
+        return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
+
+    def own_alert(self, business_id: str, user: str, kind: str, people: int, push: Any = None,
+                  skip_token: str = "") -> Dict[str, Any]:
+        """A shop member's own phone, recording on the own-phone page, saw something worth one loud ASKODOX alarm
+        (owner 2026-12-20: "అలర్ట్స్ వెంటనే మన ఫోన్‌కి ... కోడర్స్‌లోనే నోటిఫికేషన్"). No device secret: any member of
+        the shop may record; fixed words only; capped per day and spaced; the recording phone itself is skipped."""
+        self._role(business_id, user)
+        if kind not in OWN_ALERT_KINDS:
+            raise EyesError(400, "kind", "Unknown alert.")
+        cap, gap = OWN_ALERT_KINDS[kind]
+        people = max(1, min(int(people or 0), 500))
+        now = _now()
+        day = night_day(now)
+        with self._connect() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM camera_eye_alerts WHERE business_id = ? AND night_day = ?"
+                                 " AND kind = ?", (business_id, day, kind)).fetchone()[0]
+            if count >= cap:
+                return {"sent": 0, "reason": "day_cap"}
+            if conn.execute("SELECT 1 FROM camera_eye_alerts WHERE business_id = ? AND kind = ? AND at > ?",
+                            (business_id, kind, _iso(now - timedelta(minutes=gap)))).fetchone():
+                return {"sent": 0, "reason": "too_soon"}
+            alert_id = uuid.uuid4().hex
+            conn.execute("INSERT INTO camera_eye_alerts (id, business_id, cam_name, at, night_day, kind)"
+                         " VALUES (?, ?, ?, ?, ?, ?)", (alert_id, business_id, str(people), _iso(now), day, kind))
+        sent = self._send_alarm(business_id, push, alert_id, rush_text(people, now), str(skip_token or "")[:400])
         return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
 
     def _trial_quiet(self, business_id: str) -> bool:

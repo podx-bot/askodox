@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:podx/features/yield/clip_watch.dart';
 import 'package:podx/features/yield/unload_live.dart';
 import 'package:podx/features/yield/yield_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,5 +62,77 @@ void main() {
     final lot = container.read(askodoxYieldProvider).book('b1').batches.single;
     expect((lot.count, lot.liveGrams, lot.ratePaise), (20, 41500, 12000));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('any video from camera eyes: no weight pad; ASKODOX says what it is; only "unload" opens the pad',
+      (tester) async {
+    // Owner 2026-12-20: his meat-shop counter video landed on the trip / weight pad.
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => AskodoxUnloadLiveScreen.debugRecord = null);
+    AskodoxUnloadLiveScreen.debugRecord = AskodoxClipRecord(
+        clip: 'askodox-clip-20261220-134400.mp4',
+        at: DateTime(2026, 12, 20, 13, 44),
+        seconds: 22,
+        movingSeconds: 22,
+        peopleMost: 3,
+        ai: true,
+        ins: 0,
+        outs: 0,
+        lineFound: false,
+        events: const []);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => const AskodoxUnloadLiveScreen(businessId: 'b1', look: true)),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxUnloadTitle'))).data, 'My phone camera · live');
+    expect(find.byKey(const Key('askodoxUnloadAdd')), findsNothing);
+    expect(find.byKey(const Key('askodoxUnloadCount')), findsNothing);
+    expect(find.byKey(const Key('askodoxUnloadDone')), findsNothing);
+    expect(find.byKey(const Key('askodoxUnloadSeen')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxClipKindLine'))).data, contains('Counter / selling'));
+    expect(find.text('Stop'), findsNothing);
+    await tester.ensureVisible(find.byKey(const Key('askodoxClipKindEdit')));
+    await tester.tap(find.byKey(const Key('askodoxClipKindEdit')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxClipKind-unload')));
+    await tester.tap(find.byKey(const ValueKey('askodoxClipKind-unload')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxClipKind')), findsNothing);
+    expect(find.byKey(const Key('askodoxUnloadAdd')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxUnloadTitle'))).data, 'Unloading · live');
+    final kept = askodoxClipList((await SharedPreferences.getInstance()).getString(askodoxClipPrefs('b1')));
+    expect(kept.single.kind, 'unload');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a guess said yes to is kept; కాదు just closes the question', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => AskodoxUnloadLiveScreen.debugRecord = null);
+    AskodoxUnloadLiveScreen.debugRecord = AskodoxClipRecord(
+        clip: 'c.mp4', at: DateTime(2026, 12, 20), seconds: 22, movingSeconds: 22, peopleMost: 3, ai: true,
+        ins: 0, outs: 0, lineFound: false, events: const []);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp.router(
+        routerConfig: GoRouter(routes: [
+          GoRoute(path: '/', builder: (_, __) => const AskodoxUnloadLiveScreen(businessId: 'b1', look: true)),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxClipKindNo')));
+    await tester.tap(find.byKey(const Key('askodoxClipKindNo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxClipKind')), findsNothing);
+    expect(find.byKey(const Key('askodoxUnloadAdd')), findsNothing);
   });
 }
