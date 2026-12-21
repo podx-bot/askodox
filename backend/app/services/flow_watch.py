@@ -92,6 +92,16 @@ def route_of(key: str) -> str:
         return "/"
 
 
+STEP_NAMES = {
+    "place": {"te": "షాప్ ఎక్కడ ఉంది", "en": "Where the shop is"},
+    "catalogue": {"te": "వస్తువులు (వీడియో / ఫోటో చూపిస్తే చాలు)", "en": "Items (just show a video / photo)"},
+    "upi": {"te": "మీ UPI QR", "en": "Your UPI QR"},
+    "payment_voice": {"te": "డబ్బు వచ్చినప్పుడు శబ్దం", "en": "Payment voice"},
+    "hours": {"te": "షాప్ మూసే టైమ్", "en": "Closing time"},
+    "first_bill": {"te": "మొదటి బిల్లు", "en": "First bill"},
+}
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -248,6 +258,30 @@ class FlowWatch:
                 out.append({"flow": row["flow"], "subject": row["subject"], "step": step["id"], "key": step["key"],
                             "route": route_of(step["key"]), "group": flow["group"], "text": step["te" if lang == "te" else "en"],
                             "answers": list(ANSWERS)})
+        return out
+
+    def checklist(self, user: str, lang: str = "te", days: int = 14) -> List[Dict[str, Any]]:
+        """First days of a new shop (design rule 2026-12-22 "first-time user = welcome + checklist"): every setup step
+        with done / not done, so the person sees how far they are and the one next step. Facts only, no model."""
+        out = []
+        since = _iso(self.now() - timedelta(days=days))
+        with self._conn() as conn:
+            rows = conn.execute("SELECT * FROM flow_progress WHERE user_id=? AND state NOT IN ('declined','done') AND"
+                                " (SELECT COUNT(*) FROM pos_businesses b WHERE b.id=subject AND b.created_at>=?) > 0",
+                                (user, since)).fetchall() if _has(conn, "pos_businesses") else []
+            for row in rows:
+                flow = FLOWS.get(row["flow"])
+                if not flow:
+                    continue
+                steps = []
+                for step in flow["steps"]:
+                    try:
+                        done = bool(step["check"](conn, row["subject"], user))
+                    except sqlite3.Error:
+                        done = False
+                    steps.append({"step": step["id"], "done": done, "route": route_of(step["key"]),
+                                  "name": STEP_NAMES.get(step["id"], {}).get("te" if lang == "te" else "en", step["id"])})
+                out.append({"flow": row["flow"], "subject": row["subject"], "steps": steps})
         return out
 
     def answer(self, user: str, flow: str, subject: str, step: str, answer: str) -> Dict[str, Any]:

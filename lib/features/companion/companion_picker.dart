@@ -47,7 +47,7 @@ class AskodoxCompanionPicker extends ConsumerWidget {
                     maxLines: 2,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.15)),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, height: 1.15)),
               ]),
             ),
           ),

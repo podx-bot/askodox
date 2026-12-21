@@ -514,7 +514,7 @@ class AskodoxBizStrip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _muted)),
+              Text(c.$1, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _muted)),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -593,7 +593,7 @@ class AskodoxBizTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: tone.fg, borderRadius: BorderRadius.circular(9)),
-                    child: Text(badge!, style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: Text(badge!, style: TextStyle(color: AskodoxLook.sheet, fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
                 ),
             ]),
@@ -799,7 +799,7 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: _askPurple, borderRadius: BorderRadius.circular(8)),
-              child: Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
+              child: Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 12, fontWeight: FontWeight.w900)),
             ),
           ),
           onSend: (words) => unawaited(_send(words)),

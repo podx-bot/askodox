@@ -6,6 +6,7 @@ import '../../../shared/widgets/page_boxes.dart';
 import '../../guide/guide_watch.dart';
 import '../data/pos_repository.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../config/theme/askodox_look.dart';
 
 bool askodoxPosTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -161,20 +162,71 @@ class AskodoxPosError extends StatelessWidget {
   final Object error;
   final VoidCallback? onRetry;
 
+  /// Why it happened + what to do, in one short line (design rule 2026-12-22: an empty / error page always says why
+  /// and gives ONE next step).
+  static String why(Object error, bool te) {
+    final kind = error is AskodoxPosException ? error.kind : '';
+    return switch (kind) {
+      'network' => askodoxWords(te, 'నెట్ వచ్చాక మళ్ళీ నొక్కండి. మీరు చేసింది పోదు.', 'Tap again when the net is back. Nothing is lost.'),
+      'permission' => askodoxWords(te, 'షాప్ ఓనర్‌ని ఈ పని మీకు ఇవ్వమని అడగండి.', 'Ask the shop owner to give you this job.'),
+      'not_found' => askodoxWords(te, 'తీసేసి ఉండొచ్చు లేదా కోడ్ తప్పు అయి ఉండొచ్చు.', 'It may be removed, or the code may be wrong.'),
+      'sign_in' => askodoxWords(te, 'మీ నంబర్‌తో సైన్ ఇన్ అయితే కనిపిస్తుంది.', 'Sign in with your number to see it.'),
+      _ => askodoxWords(te, 'మళ్ళీ నొక్కండి. అయినా రాకపోతే కింద చాట్‌లో అడగండి.', 'Tap again. If it still fails, ask in the chat below.'),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final text = error is AskodoxPosException ? (error as AskodoxPosException).message(te) : (askodoxWords(te, 'లోడ్ కాలేదు.', 'Could not load.'));
+    final reason = why(error, te);
+    final canBack = Navigator.of(context).canPop();
     final tile = ListTile(
       key: const Key('askodoxPosError'),
       leading: const Icon(Icons.error_outline),
       title: Text(text),
+      subtitle: Text(reason, style: TextStyle(color: AskodoxLook.muted)),
       trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(askodoxWords(te, 'మళ్ళీ', 'Retry'))),
     );
     // Screen Auditor 2026-12-05: inside another list (the business pages) a ListView here had no height and the
-    // whole page broke when loading failed. A list only when the space is bounded (pull-to-refresh pages).
+    // whole page broke when loading failed. The full empty state only when the space is bounded.
     return LayoutBuilder(
-      builder: (context, box) => box.hasBoundedHeight ? ListView(children: [tile]) : tile,
+      builder: (context, box) {
+        if (!box.hasBoundedHeight) return tile;
+        return ListView(padding: const EdgeInsets.fromLTRB(24, 40, 24, 24), children: [
+          Column(key: const Key('askodoxPosError'), children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(color: AskodoxLook.raised, shape: BoxShape.circle),
+              child: Icon(Icons.error_outline, size: 36, color: AskodoxLook.accentText),
+            ),
+            const SizedBox(height: 14),
+            Text(text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(reason, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: AskodoxLook.muted, height: 1.4)),
+            const SizedBox(height: 18),
+            if (onRetry != null)
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                    key: const Key('askodoxPosErrorRetry'),
+                    onPressed: onRetry,
+                    child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించు', 'Try again'))),
+              ),
+            if (canBack) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                    key: const Key('askodoxPosErrorBack'),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    child: Text(askodoxWords(te, 'వెనక్కి', 'Go back'))),
+              ),
+            ],
+          ]),
+        ]);
+      },
     );
   }
 }

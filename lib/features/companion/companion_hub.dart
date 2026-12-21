@@ -217,7 +217,7 @@ class _HubButton extends StatelessWidget {
               Text(askodoxHubLabel(action, lang),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFF7F9FC))),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFF7F9FC))),
             ]),
           ),
         ),
@@ -417,7 +417,7 @@ class _AskodoxInAppFloatingCompanionState extends ConsumerState<AskodoxInAppFloa
                                 'hi' => 'इसके बारे में पूछें',
                                 _ => 'Ask about this',
                               },
-                              style: const TextStyle(fontSize: 11)),
+                              style: const TextStyle(fontSize: 12)),
                           onPressed: () {
                             ref.read(askodoxInAppFloatProvider.notifier).togglePanel(false);
                             widget.onAskAboutThis!();
@@ -428,7 +428,7 @@ class _AskodoxInAppFloatingCompanionState extends ConsumerState<AskodoxInAppFloa
                           key: ValueKey('askodoxFloatAction-${a.name}'),
                           visualDensity: VisualDensity.compact,
                           avatar: Icon(askodoxHubIcon(a), size: 16, color: _hubColors[a]),
-                          label: Text(askodoxHubLabel(a, widget.lang), style: const TextStyle(fontSize: 11)),
+                          label: Text(askodoxHubLabel(a, widget.lang), style: const TextStyle(fontSize: 12)),
                           onPressed: () {
                             ref.read(askodoxInAppFloatProvider.notifier).togglePanel(false);
                             widget.onAction(a);

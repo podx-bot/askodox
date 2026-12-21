@@ -1748,7 +1748,7 @@ class _AppPickerState extends State<_AppPicker> {
                 ListTile(
                   key: ValueKey('askodoxMinePick-${r['package']}'),
                   title: Text('${r['label']}'),
-                  subtitle: Text('${r['package']}', style: const TextStyle(fontSize: 11)),
+                  subtitle: Text('${r['package']}', style: const TextStyle(fontSize: 12)),
                   onTap: () => Navigator.pop(context, r),
                 ),
             ]),

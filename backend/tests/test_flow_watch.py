@@ -75,3 +75,18 @@ def test_no_push_at_night_and_two_a_day(tmp_path):
     assert len(pushes) == 2  # b1 + b3 (no skip set): two owners, one ask each
     clock.t += timedelta(hours=1); w.run()
     assert len(pushes) == 2  # one ask a step a day
+
+
+def test_checklist_shows_every_step_with_done(tmp_path):
+    path, clock = _db(tmp_path), Clock()
+    w = FlowWatch(path, now=clock)
+    w.run()
+    with sqlite3.connect(path) as c:
+        c.execute("UPDATE pos_businesses SET address='Vuyyuru' WHERE id='b1'")
+    items = w.checklist("app-1")
+    assert len(items) == 1 and items[0]["subject"] == "b1"
+    steps = items[0]["steps"]
+    assert steps[0]["step"] == "place" and steps[0]["done"] and not steps[1]["done"]
+    assert all(s["name"] and s["route"].startswith("/") for s in steps)
+    clock.t += timedelta(days=20)
+    assert w.checklist("app-1") == []  # only the first 14 days

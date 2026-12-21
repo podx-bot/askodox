@@ -837,7 +837,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(9)),
-                    child: Text(badge, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: fg)),
+                    child: Text(badge, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: fg)),
                   ),
               ]),
               const SizedBox(height: 8),
