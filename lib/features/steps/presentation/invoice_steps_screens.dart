@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees, a
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -71,10 +72,10 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
             key: const Key('askodoxInvoiceStepsReason'),
             controller: c,
             autofocus: true,
-            decoration: InputDecoration(labelText: te ? 'కారణం' : 'Reason', border: const OutlineInputBorder())),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'కారణం', 'Reason'), border: const OutlineInputBorder())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'No')),
-          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'అవును' : 'Yes')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
+          FilledButton(key: const Key('askodoxInvoiceStepsReasonYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
         ],
       ),
     );
@@ -84,7 +85,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _creditAll(AskodoxJson inv) async {
     final te = _te;
-    final reason = await _reason(te ? 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)' : 'Return the whole bill (credit note)');
+    final reason = await _reason(askodoxWords(te, 'మొత్తం బిల్లు రిటర్న్ (క్రెడిట్ నోట్)', 'Return the whole bill (credit note)'));
     if (reason == null || !mounted) return;
     final lines = [
       for (final l in askodoxPosList(inv['lines'])) {'line_no': l['line_no'], 'qty_milli': l['qty_milli']},
@@ -106,7 +107,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
 
   Future<void> _cancel() async {
     final te = _te;
-    final reason = await _reason(te ? 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)' : 'Cancel this bill? (the record stays)');
+    final reason = await _reason(askodoxWords(te, 'ఈ బిల్లు రద్దు చేయాలా? (రికార్డు ఉంటుంది)', 'Cancel this bill? (the record stays)'));
     if (reason == null || !mounted) return;
     try {
       await _repo.cancel(widget.businessId, widget.invoiceId, reason);
@@ -154,14 +155,14 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await askodoxShareInvoicePdf(inv);
     if (!ok) {
-      messenger.showSnackBar(SnackBar(content: Text(te ? 'PDF పంపలేకపోయాను (యాప్ అప్‌డేట్ చేయండి).' : 'Could not share the PDF (update the app).')));
+      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'PDF పంపలేకపోయాను (యాప్ అప్‌డేట్ చేయండి).', 'Could not share the PDF (update the app).'))));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'బిల్లు' : 'Bill';
+    final title = askodoxWords(te, 'బిల్లు', 'Bill');
     final inv = _inv;
     if (inv == null) {
       return AskodoxStepScaffold(
@@ -184,22 +185,22 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
       title: title,
       sub: '${inv['number'] ?? ''}',
       more: [
-        AskodoxStepMore('askodoxInvoiceStepsPrint', te ? 'ప్రింట్' : 'Print', Icons.print_outlined, () => _print(inv)),
+        AskodoxStepMore('askodoxInvoiceStepsPrint', askodoxWords(te, 'ప్రింట్', 'Print'), Icons.print_outlined, () => _print(inv)),
         if (!widget.fresh || !issued)
           AskodoxStepMore('askodoxInvoiceStepsPdf', 'PDF', Icons.picture_as_pdf_outlined, () => _sharePdf(inv)),
-        AskodoxStepMore('askodoxInvoiceStepsText', te ? 'టెక్స్ట్‌గా షేర్' : 'Share as text', Icons.share_outlined, () async {
+        AskodoxStepMore('askodoxInvoiceStepsText', askodoxWords(te, 'టెక్స్ట్‌గా షేర్', 'Share as text'), Icons.share_outlined, () async {
           try {
             await _device.invokeMethod<bool>('shareText', <String, Object?>{'text': receipt.join('\n'), 'title': '${inv['number']}'});
           } catch (_) {}
         }),
         if (isInvoice && askodoxPosCan(business, 'return'))
-          AskodoxStepMore('askodoxInvoiceStepsReturn', te ? 'రిటర్న్ / క్రెడిట్ నోట్' : 'Return / credit note', Icons.undo, () => _creditAll(inv)),
+          AskodoxStepMore('askodoxInvoiceStepsReturn', askodoxWords(te, 'రిటర్న్ / క్రెడిట్ నోట్', 'Return / credit note'), Icons.undo, () => _creditAll(inv)),
         if (isInvoice && askodoxPosCan(business, 'cancel'))
-          AskodoxStepMore('askodoxInvoiceStepsCancel', te ? 'బిల్లు రద్దు' : 'Cancel bill', Icons.cancel_outlined, _cancel),
+          AskodoxStepMore('askodoxInvoiceStepsCancel', askodoxWords(te, 'బిల్లు రద్దు', 'Cancel bill'), Icons.cancel_outlined, _cancel),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(askodoxPaise(total),
-            label: cancelled ? (te ? 'రద్దు' : 'Cancelled') : (te ? 'మొత్తం' : 'Total'), color: cancelled ? askodoxStepBad : askodoxStepInk, size: 44),
+            label: cancelled ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'మొత్తం', 'Total')), color: cancelled ? askodoxStepBad : askodoxStepInk, size: 44),
         if (cancelled)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -222,14 +223,14 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
                   key: const Key('askodoxInvoiceStepsNotPrinted'),
                   onPressed: () => _print(inv),
                   icon: const Icon(Icons.print_outlined, size: 18),
-                  label: Text(te ? 'ప్రింట్ కాలేదు — ప్రింట్ చేయి' : 'Not printed yet — print'),
+                  label: Text(askodoxWords(te, 'ప్రింట్ కాలేదు — ప్రింట్ చేయి', 'Not printed yet — print')),
                 ),
               if (canSend)
                 OutlinedButton.icon(
                   key: const Key('askodoxInvoiceStepsSend'),
                   onPressed: () => _send(inv),
                   icon: const Icon(Icons.share_outlined, size: 18),
-                  label: Text(due > 0 ? (te ? 'గుర్తు చేయి / పంపు' : 'Remind / send') : (te ? 'నంబర్‌కి పంపు' : 'Send to a number')),
+                  label: Text(due > 0 ? (askodoxWords(te, 'గుర్తు చేయి / పంపు', 'Remind / send')) : (askodoxWords(te, 'నంబర్‌కి పంపు', 'Send to a number'))),
                 ),
             ]),
           ),
@@ -247,7 +248,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
       bottom: widget.fresh && issued
           ? AskodoxStepBottom(
               buttonKey: const Key('askodoxInvoiceStepsNext'),
-              label: te ? 'తర్వాతి బిల్లు' : 'Next bill',
+              label: askodoxWords(te, 'తర్వాతి బిల్లు', 'Next bill'),
               icon: Icons.add_circle_outline,
               onPressed: _nextBill)
           : canPaid
@@ -258,7 +259,7 @@ class _InvoiceState extends ConsumerState<AskodoxInvoiceStepsScreen> {
                   onPressed: () => _paid(inv, due))
               : AskodoxStepBottom(
                   buttonKey: const Key('askodoxInvoiceStepsShare'),
-                  label: te ? 'PDF షేర్ చేయి' : 'Share PDF',
+                  label: askodoxWords(te, 'PDF షేర్ చేయి', 'Share PDF'),
                   icon: Icons.picture_as_pdf_outlined,
                   onPressed: () => _sharePdf(inv)),
     );

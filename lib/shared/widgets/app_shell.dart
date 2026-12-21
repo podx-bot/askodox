@@ -37,6 +37,7 @@ import '../../features/home/domain/shopping_mode.dart';
 import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 Color get _navInk => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 Color get _navAccent => AskodoxLook.adapt(const Color(0xFF0F5E63));
@@ -278,7 +279,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             ),
           AskodoxHeaderSquareButton(
             key: const Key('askodoxHeaderNewChat'),
-            tooltip: isTe ? 'కొత్త చాట్' : 'New chat',
+            tooltip: askodoxWords(isTe, 'కొత్త చాట్', 'New chat'),
             icon: Icons.add_rounded,
             onPressed: () => askodoxStartNewChat(ref, context),
           ),
@@ -316,12 +317,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               onAskAboutThis: () {
                 final prompt = switch (shell.currentIndex) {
                   1 => seller
-                      ? (isTe ? 'నా షాప్ డబ్బు, బిల్లులు, బాకీల గురించి సహాయం చేయండి' : 'Help me with my shop money, bills and dues')
-                      : (isTe ? 'నా డబ్బు, పేమెంట్ల గురించి సహాయం చేయండి' : 'Help me with my money and payments'),
-                  2 => isTe ? 'నా సేవ్ చేసిన ఎంపికలు, చరిత్ర గురించి సహాయం చేయండి' : 'Help me with my saved options and history',
-                  3 => isTe ? 'నా ఆర్డర్లు, అప్‌డేట్‌ల గురించి చెప్పండి' : 'Tell me about my orders and updates',
-                  4 => isTe ? 'నా ప్రొఫైల్, సెట్టింగ్‌ల గురించి సహాయం చేయండి' : 'Help me with my profile and settings',
-                  _ => isTe ? 'ఈ స్క్రీన్ గురించి సహాయం చేయండి' : 'Help me with this screen',
+                      ? (askodoxWords(isTe, 'నా షాప్ డబ్బు, బిల్లులు, బాకీల గురించి సహాయం చేయండి', 'Help me with my shop money, bills and dues'))
+                      : (askodoxWords(isTe, 'నా డబ్బు, పేమెంట్ల గురించి సహాయం చేయండి', 'Help me with my money and payments')),
+                  2 => askodoxWords(isTe, 'నా సేవ్ చేసిన ఎంపికలు, చరిత్ర గురించి సహాయం చేయండి', 'Help me with my saved options and history'),
+                  3 => askodoxWords(isTe, 'నా ఆర్డర్లు, అప్‌డేట్‌ల గురించి చెప్పండి', 'Tell me about my orders and updates'),
+                  4 => askodoxWords(isTe, 'నా ప్రొఫైల్, సెట్టింగ్‌ల గురించి సహాయం చేయండి', 'Help me with my profile and settings'),
+                  _ => askodoxWords(isTe, 'ఈ స్క్రీన్ గురించి సహాయం చేయండి', 'Help me with this screen'),
                 };
                 shell.goBranch(0, initialLocation: true);
                 ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(prompt);
@@ -387,13 +388,13 @@ class _PrimaryBottomBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(color: AskodoxLook.sheet, border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))))),
       child: Row(children: [
-        _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, isTe ? 'హోమ్' : 'Home', onHome),
+        _item('askodoxNavHome', currentBranch == 0, Icons.home_outlined, Icons.home_rounded, askodoxWords(isTe, 'హోమ్', 'Home'), onHome),
         // The ONE "Ask" button: one tap = speak to ASKODOX (tap again to stop
         // and send). Owner, 2026-11-04: the word "Ask" instead of a mic / a
         // ring of actions.
         Expanded(child: Semantics(
           button: true,
-          label: live.listening ? (isTe ? 'ముగించి పంపండి' : 'Stop and send') : (isTe ? 'అడగండి' : 'Ask'),
+          label: live.listening ? (askodoxWords(isTe, 'ముగించి పంపండి', 'Stop and send')) : (askodoxWords(isTe, 'అడగండి', 'Ask')),
           child: GestureDetector(
             key: const Key('askodoxNavSpeak'),
             onTap: onCompanion,
@@ -415,7 +416,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
-                          child: Text(isTe ? 'అడగండి' : 'Ask',
+                          child: Text(askodoxWords(isTe, 'అడగండి', 'Ask'),
                               style: TextStyle(color: AskodoxLook.sheet, fontSize: 17, fontWeight: FontWeight.w900)),
                         ),
                       ),
@@ -427,11 +428,11 @@ class _PrimaryBottomBar extends ConsumerWidget {
         // stay per side: askodoxNavPayments = own money (Buyer), askodoxNavShop = the shop's money (Seller).
         if (!askodoxPhase2)
           _item(seller ? 'askodoxNavShop' : 'askodoxNavPayments', currentBranch == 1, Icons.account_balance_wallet_outlined,
-              Icons.account_balance_wallet_rounded, isTe ? 'మనీ' : 'Money', onMoney),
+              Icons.account_balance_wallet_rounded, askodoxWords(isTe, 'మనీ', 'Money'), onMoney),
         // Phase 1 (owner 2026-11-09): ASKODOX neither sells nor buys, so no "Orders" tab; request
         // updates stay one tap away on the header bell.
         if (askodoxPhase2)
-          _item('askodoxNavUpdates', currentBranch == 3, Icons.receipt_long_outlined, Icons.receipt_long_rounded, isTe ? 'ఆర్డర్లు' : 'Orders', onUpdates),
+          _item('askodoxNavUpdates', currentBranch == 3, Icons.receipt_long_outlined, Icons.receipt_long_rounded, askodoxWords(isTe, 'ఆర్డర్లు', 'Orders'), onUpdates),
         // Owner 2026-11-21: the buy / sell switch sits where Tools was (Tools and settings open from the ☰ menu).
         _modeSwitch(),
       ]),

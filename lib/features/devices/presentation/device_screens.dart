@@ -13,14 +13,15 @@ import '../data/device_repository.dart';
 import '../domain/ble_standards.dart';
 import '../domain/pairing_flow.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 String _categoryLabel(String category, bool te) => switch (category) {
-      'weighing_scale' => te ? 'తూకం యంత్రం' : 'Weighing scale',
-      'temperature_humidity_sensor' => te ? 'ఉష్ణోగ్రత / తేమ సెన్సార్' : 'Temperature / humidity sensor',
-      'thermometer' => te ? 'థర్మామీటర్' : 'Thermometer',
-      'heart_rate_monitor' => te ? 'హార్ట్ రేట్ మానిటర్' : 'Heart-rate monitor',
-      'any_ble' => te ? 'బ్లూటూత్ పరికరం' : 'Bluetooth device',
-      _ => te ? 'తెలియని పరికరం (ప్రామాణికం కాదు)' : 'Unknown device (no standard profile)',
+      'weighing_scale' => askodoxWords(te, 'తూకం యంత్రం', 'Weighing scale'),
+      'temperature_humidity_sensor' => askodoxWords(te, 'ఉష్ణోగ్రత / తేమ సెన్సార్', 'Temperature / humidity sensor'),
+      'thermometer' => askodoxWords(te, 'థర్మామీటర్', 'Thermometer'),
+      'heart_rate_monitor' => askodoxWords(te, 'హార్ట్ రేట్ మానిటర్', 'Heart-rate monitor'),
+      'any_ble' => askodoxWords(te, 'బ్లూటూత్ పరికరం', 'Bluetooth device'),
+      _ => askodoxWords(te, 'తెలియని పరికరం (ప్రామాణికం కాదు)', 'Unknown device (no standard profile)'),
     };
 
 // ---------------------------------------------------------------- dashboard
@@ -58,10 +59,10 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'నా పరికరాలు' : 'My devices'), actions: [
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా పరికరాలు', 'My devices')), actions: [
         IconButton(
           key: const Key('askodoxDeviceCompatibility'),
-          tooltip: te ? 'ఏవి పని చేస్తాయి' : 'What works',
+          tooltip: askodoxWords(te, 'ఏవి పని చేస్తాయి', 'What works'),
           icon: const Icon(Icons.fact_check_outlined),
           onPressed: () => context.push('/devices/compatibility'),
         ),
@@ -73,7 +74,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
           if (mounted) _reload();
         },
         icon: const Icon(Icons.add_rounded),
-        label: Text(te ? 'పరికరం చేర్చు' : 'Add device'),
+        label: Text(askodoxWords(te, 'పరికరం చేర్చు', 'Add device')),
       ),
       body: FutureBuilder<List<AskodoxSavedDevice>>(
         future: _future,
@@ -95,15 +96,13 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
             children: [
               Text(
-                te
-                    ? 'ప్రస్తుతం: బ్లూటూత్ LE ప్రామాణిక పరికరాలు (తూకం, ఉష్ణోగ్రత, తేమ, హార్ట్ రేట్, బ్యాటరీ). స్మార్ట్ హోమ్ బ్రాండ్లు ఇంకా లేవు.'
-                    : 'Now: standard Bluetooth LE devices (scale, temperature, humidity, heart rate, battery). Smart-home brands are not connected yet.',
+                askodoxWords(te, 'ప్రస్తుతం: బ్లూటూత్ LE ప్రామాణిక పరికరాలు (తూకం, ఉష్ణోగ్రత, తేమ, హార్ట్ రేట్, బ్యాటరీ). స్మార్ట్ హోమ్ బ్రాండ్లు ఇంకా లేవు.', 'Now: standard Bluetooth LE devices (scale, temperature, humidity, heart rate, battery). Smart-home brands are not connected yet.'),
                 style: const TextStyle(fontSize: 12.5),
               ),
               if (devices.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 32),
-                  child: Text(te ? 'ఇంకా పరికరాలు లేవు.' : 'No devices yet.', textAlign: TextAlign.center),
+                  child: Text(askodoxWords(te, 'ఇంకా పరికరాలు లేవు.', 'No devices yet.'), textAlign: TextAlign.center),
                 ),
               for (final d in devices)
                 Card(
@@ -113,7 +112,7 @@ class _AskodoxDevicesScreenState extends ConsumerState<AskodoxDevicesScreen> {
                     title: Text(d.name),
                     subtitle: Text('${_categoryLabel(d.category, te)} · ${d.status}'),
                     trailing: IconButton(
-                      tooltip: te ? 'మర్చిపో' : 'Forget',
+                      tooltip: askodoxWords(te, 'మర్చిపో', 'Forget'),
                       icon: const Icon(Icons.link_off_rounded),
                       onPressed: () => _forget(d),
                     ),
@@ -202,7 +201,7 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
     if (device == null) return;
     try {
       await ref.read(askodoxDeviceRepositoryProvider).add(
-            name: device.name.isEmpty ? (te ? 'బ్లూటూత్ పరికరం' : 'Bluetooth device') : device.name,
+            name: device.name.isEmpty ? (askodoxWords(te, 'బ్లూటూత్ పరికరం', 'Bluetooth device')) : device.name,
             localId: device.id,
             serviceUuids: _services,
           );
@@ -213,12 +212,10 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
   }
 
   String _reason(String? reason, bool te) => switch (reason) {
-        'permission_denied' => te
-            ? 'బ్లూటూత్ "సమీప పరికరాలు" అనుమతి ఇవ్వలేదు. Settings లో అనుమతించి మళ్ళీ ప్రయత్నించండి.'
-            : 'The Bluetooth "Nearby devices" permission was not given. Allow it in Settings and try again.',
-        'connect_failed' => te ? 'కనెక్ట్ కాలేదు. పరికరం ఆన్‌లో, దగ్గరలో ఉందా?' : 'Could not connect. Is the device on and close by?',
-        'discover_failed' => te ? 'పరికరం సేవలు చదవలేకపోయాను.' : 'Could not read the device services.',
-        _ => te ? 'స్కాన్ విఫలమైంది.' : 'The scan failed.',
+        'permission_denied' => askodoxWords(te, 'బ్లూటూత్ "సమీప పరికరాలు" అనుమతి ఇవ్వలేదు. Settings లో అనుమతించి మళ్ళీ ప్రయత్నించండి.', 'The Bluetooth "Nearby devices" permission was not given. Allow it in Settings and try again.'),
+        'connect_failed' => askodoxWords(te, 'కనెక్ట్ కాలేదు. పరికరం ఆన్‌లో, దగ్గరలో ఉందా?', 'Could not connect. Is the device on and close by?'),
+        'discover_failed' => askodoxWords(te, 'పరికరం సేవలు చదవలేకపోయాను.', 'Could not read the device services.'),
+        _ => askodoxWords(te, 'స్కాన్ విఫలమైంది.', 'The scan failed.'),
       };
 
   @override
@@ -234,30 +231,28 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
     final step = _state.step;
     final profiles = askodoxProfilesFor(_services);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'పరికరం చేర్చండి' : 'Add device')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'పరికరం చేర్చండి', 'Add device'))),
       body: ListView(
         key: const Key('askodoxAddDeviceFlow'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            te
-                ? 'బ్లూటూత్ LE ప్రామాణిక పరికరాలను మాత్రమే చదవగలను. స్కాన్ నొక్కినప్పుడే అనుమతి అడుగుతాను.'
-                : 'ASKODOX reads standard Bluetooth LE devices. Permission is asked only when you tap Scan.',
+            askodoxWords(te, 'బ్లూటూత్ LE ప్రామాణిక పరికరాలను మాత్రమే చదవగలను. స్కాన్ నొక్కినప్పుడే అనుమతి అడుగుతాను.', 'ASKODOX reads standard Bluetooth LE devices. Permission is asked only when you tap Scan.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),
-          Text('${te ? 'దశ' : 'Step'}: ${step.name}', key: const Key('askodoxPairingStep'),
+          Text('${askodoxWords(te, 'దశ', 'Step')}: ${step.name}', key: const Key('askodoxPairingStep'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           if (step == AskodoxPairingStep.unsupported)
-            Text(te ? 'ఈ ఫోన్‌లో బ్లూటూత్ LE లేదు.' : 'This phone has no Bluetooth LE.', key: const Key('askodoxBleUnsupported')),
+            Text(askodoxWords(te, 'ఈ ఫోన్‌లో బ్లూటూత్ LE లేదు.', 'This phone has no Bluetooth LE.'), key: const Key('askodoxBleUnsupported')),
           if (step == AskodoxPairingStep.bluetoothOff) ...[
-            Text(te ? 'బ్లూటూత్ ఆఫ్‌లో ఉంది.' : 'Bluetooth is off.', key: const Key('askodoxBleOff')),
+            Text(askodoxWords(te, 'బ్లూటూత్ ఆఫ్‌లో ఉంది.', 'Bluetooth is off.'), key: const Key('askodoxBleOff')),
             TextButton(
               onPressed: () async {
                 await _ble.requestTurnOn();
                 await _start();
               },
-              child: Text(te ? 'బ్లూటూత్ ఆన్ చేయి' : 'Turn Bluetooth on'),
+              child: Text(askodoxWords(te, 'బ్లూటూత్ ఆన్ చేయి', 'Turn Bluetooth on')),
             ),
           ],
           if (step == AskodoxPairingStep.failed)
@@ -270,16 +265,16 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
               key: const Key('askodoxBleScan'),
               onPressed: _start,
               icon: const Icon(Icons.bluetooth_searching_rounded),
-              label: Text(step == AskodoxPairingStep.choose ? (te ? 'మళ్ళీ స్కాన్' : 'Scan again') : (te ? 'స్కాన్' : 'Scan')),
+              label: Text(step == AskodoxPairingStep.choose ? (askodoxWords(te, 'మళ్ళీ స్కాన్', 'Scan again')) : (askodoxWords(te, 'స్కాన్', 'Scan'))),
             ),
           if (step == AskodoxPairingStep.choose) ...[
             const SizedBox(height: 8),
-            if (_found.isEmpty) Text(te ? 'పరికరాలు దొరకలేదు.' : 'No devices found.'),
+            if (_found.isEmpty) Text(askodoxWords(te, 'పరికరాలు దొరకలేదు.', 'No devices found.')),
             for (final d in _found)
               Card(
                 child: ListTile(
                   key: ValueKey('askodoxBleFound-${d.id}'),
-                  title: Text(d.name.isEmpty ? (te ? '(పేరు లేదు)' : '(no name)') : d.name),
+                  title: Text(d.name.isEmpty ? (askodoxWords(te, '(పేరు లేదు)', '(no name)')) : d.name),
                   subtitle: Text('${d.rssi} dBm · ${askodoxProfilesFor(d.serviceUuids).map((p) => te ? p.nameTe : p.nameEn).join(', ')}'),
                   onTap: () => _choose(d),
                 ),
@@ -290,26 +285,24 @@ class _AskodoxAddDeviceScreenState extends ConsumerState<AskodoxAddDeviceScreen>
             Text(_chosen?.name ?? '', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             if (profiles.isEmpty)
               Text(
-                te
-                    ? 'ఈ పరికరం ప్రామాణిక ప్రొఫైల్ వాడదు — రీడింగ్‌లు చూపించలేను (తయారీదారు యాప్ కావాలి).'
-                    : 'This device does not use a standard profile — ASKODOX cannot show its readings (it needs the maker\'s app).',
+                askodoxWords(te, 'ఈ పరికరం ప్రామాణిక ప్రొఫైల్ వాడదు — రీడింగ్‌లు చూపించలేను (తయారీదారు యాప్ కావాలి).', 'This device does not use a standard profile — ASKODOX cannot show its readings (it needs the maker\'s app).'),
                 key: const Key('askodoxBleNoProfile'),
               )
             else
-              Text('${te ? 'సపోర్ట్' : 'Supported'}: ${profiles.map((p) => te ? p.nameTe : p.nameEn).toSet().join(', ')}',
+              Text('${askodoxWords(te, 'సపోర్ట్', 'Supported')}: ${profiles.map((p) => te ? p.nameTe : p.nameEn).toSet().join(', ')}',
                   key: const Key('askodoxBleProfiles')),
             const SizedBox(height: 8),
             if (step == AskodoxPairingStep.ready)
-              FilledButton(key: const Key('askodoxBleSave'), onPressed: _save, child: Text(te ? 'నా పరికరాల్లో సేవ్ చేయి' : 'Save to my devices')),
+              FilledButton(key: const Key('askodoxBleSave'), onPressed: _save, child: Text(askodoxWords(te, 'నా పరికరాల్లో సేవ్ చేయి', 'Save to my devices'))),
             if (step == AskodoxPairingStep.saved)
-              Text(te ? 'సేవ్ అయింది.' : 'Saved.', key: const Key('askodoxBleSaved')),
+              Text(askodoxWords(te, 'సేవ్ అయింది.', 'Saved.'), key: const Key('askodoxBleSaved')),
             if (_saveError != null) Text(_saveError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             if (profiles.isNotEmpty && _chosen != null)
               OutlinedButton(
                 key: const Key('askodoxBleLive'),
                 onPressed: () => context.push('/devices/live?id=${Uri.encodeComponent(_chosen!.id)}'
                     '&name=${Uri.encodeComponent(_chosen!.name)}'),
-                child: Text(te ? 'రీడింగ్ చూడు' : 'See reading'),
+                child: Text(askodoxWords(te, 'రీడింగ్ చూడు', 'See reading')),
               ),
           ],
         ],
@@ -375,12 +368,11 @@ class _AskodoxDeviceLiveScreenState extends ConsumerState<AskodoxDeviceLiveScree
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(widget.name.isEmpty ? (te ? 'పరికరం' : 'Device') : widget.name)),
+      appBar: AskodoxAppBar(title: Text(widget.name.isEmpty ? (askodoxWords(te, 'పరికరం', 'Device')) : widget.name)),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'పరికరం పంపిన రీడింగ్‌లు మాత్రమే — ధృవీకరించిన కొలత కాదు.'
-              : 'Readings exactly as the device sends them — not a certified measurement.',
+          Text(askodoxWords(te, 'పరికరం పంపిన రీడింగ్‌లు మాత్రమే — ధృవీకరించిన కొలత కాదు.', 'Readings exactly as the device sends them — not a certified measurement.'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 16),
           if (_connecting) const Center(child: CircularProgressIndicator()),
@@ -388,7 +380,7 @@ class _AskodoxDeviceLiveScreenState extends ConsumerState<AskodoxDeviceLiveScree
             Text(te ? 'కనెక్షన్ సమస్య: $_error' : 'Connection problem: $_error', key: const Key('askodoxLiveError'),
                 style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (!_connecting && _error == null && _latest.isEmpty)
-            Text(te ? 'రీడింగ్ కోసం వేచి ఉన్నాను… (తూకం యంత్రం మీద నిలబడండి)' : 'Waiting for a reading… (step on the scale / wait for the sensor)'),
+            Text(askodoxWords(te, 'రీడింగ్ కోసం వేచి ఉన్నాను… (తూకం యంత్రం మీద నిలబడండి)', 'Waiting for a reading… (step on the scale / wait for the sensor)')),
           for (final r in _latest.values)
             Card(
               key: ValueKey('askodoxReading-${r.kind}'),
@@ -417,26 +409,26 @@ class _AskodoxDeviceCompatibilityScreenState extends ConsumerState<AskodoxDevice
       ref.read(apiClientProvider).get<Map<String, Object?>>('/api/devices/compatibility', options: const ApiRequestOptions());
 
   static String statusLabel(String status, bool te) => switch (status) {
-        'tested' => te ? 'పరీక్షించబడింది' : 'Tested',
-        'standard_profile_untested' => te ? 'ప్రమాణం ప్రకారం నిర్మించారు, పరికరంతో ఇంకా పరీక్షించలేదు' : 'Built to the standard, not yet tested with a device',
-        'needs_hub' => te ? 'హబ్ / గేట్‌వే కావాలి' : 'Needs a hub / gateway',
-        'needs_vendor_sdk' => te ? 'బ్రాండ్ API / ఒప్పందం కావాలి' : 'Needs the brand\'s API and agreement',
-        'unsupported_on_phone' => te ? 'ఫోన్‌లో ఆ హార్డ్‌వేర్ ఉండదు' : 'Phones lack this hardware',
-        _ => te ? 'ఇంకా నిర్మించలేదు' : 'Not built yet',
+        'tested' => askodoxWords(te, 'పరీక్షించబడింది', 'Tested'),
+        'standard_profile_untested' => askodoxWords(te, 'ప్రమాణం ప్రకారం నిర్మించారు, పరికరంతో ఇంకా పరీక్షించలేదు', 'Built to the standard, not yet tested with a device'),
+        'needs_hub' => askodoxWords(te, 'హబ్ / గేట్‌వే కావాలి', 'Needs a hub / gateway'),
+        'needs_vendor_sdk' => askodoxWords(te, 'బ్రాండ్ API / ఒప్పందం కావాలి', 'Needs the brand\'s API and agreement'),
+        'unsupported_on_phone' => askodoxWords(te, 'ఫోన్‌లో ఆ హార్డ్‌వేర్ ఉండదు', 'Phones lack this hardware'),
+        _ => askodoxWords(te, 'ఇంకా నిర్మించలేదు', 'Not built yet'),
       };
 
   @override
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఏవి కనెక్ట్ అవుతాయి' : 'What ASKODOX can connect to')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఏవి కనెక్ట్ అవుతాయి', 'What ASKODOX can connect to'))),
       body: FutureBuilder<ApiResult<Map<String, Object?>>>(
         future: _future,
         builder: (context, snap) {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           final result = snap.data!;
           if (result is! ApiSuccess<Map<String, Object?>>) {
-            return Center(child: Text(te ? 'ఇప్పుడు లోడ్ కాలేదు.' : 'Could not load right now.'));
+            return Center(child: Text(askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు.', 'Could not load right now.')));
           }
           final rows = result.data['devices'] as List? ?? const [];
           return ListView(

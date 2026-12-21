@@ -16,6 +16,7 @@ import 'live_stock.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Stock setup in 3 steps (owner 2026-11-28, design "చికెన్ స్టాక్ సెటప్"): 1 item + stock now (typed or spoken),
 /// 2 how it is measured (per kg in a shop / by recipe in a hotel) + the selling rate, 3 closing time + who is told.
@@ -134,11 +135,11 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
       setState(() {
         _billLines = lines;
         _billNote = lines.isEmpty
-            ? (te ? 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.' : 'No kg lines could be read from this photo. Type it, or take it again, clear.')
-            : (te ? 'బిల్లులో వచ్చిన బరువు ఇది. ఇప్పుడు షాప్‌లో ఉన్నది మీరే చెక్ చేసి సరిచేయండి.' : 'This is the weight that came on the bill. Check what is in the shop now and correct it.');
+            ? (askodoxWords(te, 'ఈ ఫోటో నుంచి కేజీ లైన్లు చదవలేకపోయాం. చేతితో రాయండి, లేదా స్పష్టంగా మళ్ళీ తీయండి.', 'No kg lines could be read from this photo. Type it, or take it again, clear.'))
+            : (askodoxWords(te, 'బిల్లులో వచ్చిన బరువు ఇది. ఇప్పుడు షాప్‌లో ఉన్నది మీరే చెక్ చేసి సరిచేయండి.', 'This is the weight that came on the bill. Check what is in the shop now and correct it.'));
       });
     } catch (_) {
-      if (mounted) setState(() => _billNote = te ? 'బిల్లు చదవడం కుదరలేదు. చేతితో రాయండి.' : 'The bill could not be read. Type it.');
+      if (mounted) setState(() => _billNote = askodoxWords(te, 'బిల్లు చదవడం కుదరలేదు. చేతితో రాయండి.', 'The bill could not be read. Type it.'));
     } finally {
       if (mounted) setState(() => _reading = false);
     }
@@ -164,7 +165,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
     final isOwn = !askodoxYieldItems.any((r) => r.$1 == _item);
     return Scaffold(
       key: const Key('askodoxStockSetup'),
-      appBar: AskodoxAppBar(title: Text(te ? 'స్టాక్ సెటప్' : 'Stock setup')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్టాక్ సెటప్', 'Stock setup'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Text(te ? '3 స్టెప్స్ · ${_step + 1}వ స్టెప్' : '3 steps · step ${_step + 1}', style: TextStyle(color: AskodoxLook.muted)),
@@ -181,7 +182,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     onSelected: (_) => setState(() => _item = r.$1)),
               ChoiceChip(
                   key: const Key('askodoxSetupItemOther'),
-                  label: Text(te ? '+ ఇతర' : '+ Other'),
+                  label: Text(askodoxWords(te, '+ ఇతర', '+ Other')),
                   selected: isOwn,
                   onSelected: (_) => setState(() => _item = _other.text.trim().isEmpty ? ' ' : _other.text.trim())),
             ]),
@@ -189,7 +190,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
               TextField(
                   key: const Key('askodoxSetupOtherName'),
                   controller: _other,
-                  decoration: InputDecoration(labelText: te ? 'ఐటమ్ పేరు' : 'Item name'),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'ఐటమ్ పేరు', 'Item name')),
                   onChanged: (t) => setState(() => _item = t.trim().isEmpty ? ' ' : t.trim())),
             const SizedBox(height: 12),
             // Wrap: on a small phone the two buttons go on two lines instead of running off (Screen Auditor).
@@ -198,12 +199,12 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                 key: const Key('askodoxSetupBillPhoto'),
                 onPressed: _reading ? null : () => _fromBill('scan'),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(te ? 'బిల్లు ఫోటో నుంచి' : 'From a bill photo'),
+                label: Text(askodoxWords(te, 'బిల్లు ఫోటో నుంచి', 'From a bill photo')),
               ),
               TextButton(
                 key: const Key('askodoxSetupBillGallery'),
                 onPressed: _reading ? null : () => _fromBill('photos'),
-                child: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+                child: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
               ),
             ]),
             if (_reading) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
@@ -231,7 +232,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                     key: const Key('askodoxSetupStock'),
                     controller: _stock,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: te ? 'ఇప్పుడు ఉంది' : 'In stock now', suffixText: 'kg')),
+                    decoration: InputDecoration(labelText: askodoxWords(te, 'ఇప్పుడు ఉంది', 'In stock now'), suffixText: 'kg')),
               ),
               AskodoxQuestionMic(
                   key: const Key('askodoxSetupStockMic'),
@@ -247,8 +248,8 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
             SegmentedButton<bool>(
               key: const Key('askodoxSetupMeasure'),
               segments: [
-                ButtonSegment(value: false, label: Text(te ? 'కేజీ రేటు (షాప్)' : 'Per kg (shop)')),
-                ButtonSegment(value: true, label: Text(te ? 'రెసిపీ (హోటల్)' : 'Recipe (hotel)')),
+                ButtonSegment(value: false, label: Text(askodoxWords(te, 'కేజీ రేటు (షాప్)', 'Per kg (shop)'))),
+                ButtonSegment(value: true, label: Text(askodoxWords(te, 'రెసిపీ (హోటల్)', 'Recipe (hotel)'))),
               ],
               selected: {_recipe},
               onSelectionChanged: (s) => setState(() => _recipe = s.first),
@@ -258,11 +259,11 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                 key: const Key('askodoxSetupRate'),
                 controller: _rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: te ? 'అమ్మకం రేటు' : 'Selling rate', prefixText: '₹ ', suffixText: _recipe ? '' : '/ kg')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'అమ్మకం రేటు', 'Selling rate'), prefixText: '₹ ', suffixText: _recipe ? '' : '/ kg')),
             if (_recipe)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(te ? 'ప్లేట్ గ్రాములు యీల్డ్ పేజీలోని కొలత కార్డ్‌లో పెట్టండి.' : 'Put the plate grams on the measure card of the Yield page.',
+                child: Text(askodoxWords(te, 'ప్లేట్ గ్రాములు యీల్డ్ పేజీలోని కొలత కార్డ్‌లో పెట్టండి.', 'Put the plate grams on the measure card of the Yield page.'),
                     key: const Key('askodoxSetupRecipeNote'), style: TextStyle(color: AskodoxLook.muted)),
               ),
           ] else ...[
@@ -270,7 +271,7 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
               key: const Key('askodoxSetupTime'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.alarm_outlined),
-              title: Text(te ? 'క్లోజింగ్ టైమ్' : 'Closing time'),
+              title: Text(askodoxWords(te, 'క్లోజింగ్ టైమ్', 'Closing time')),
               subtitle: Text(_time),
               onTap: () async {
                 final cur = askodoxClosingParse(_time);
@@ -278,33 +279,31 @@ class _AskodoxStockSetupScreenState extends ConsumerState<AskodoxStockSetupScree
                 if (p != null) setState(() => _time = askodoxClosingText(p.hour, p.minute));
               },
             ),
-            Text(te ? 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.' : 'At that time we ask for a stock photo.', style: TextStyle(color: AskodoxLook.muted)),
+            Text(askodoxWords(te, 'ఆ టైమ్‌కి స్టాక్ ఫోటో అడుగుతాం.', 'At that time we ask for a stock photo.'), style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(te ? 'అలర్ట్ ఎవరికి:' : 'Alert to:'),
-              FilterChip(key: const Key('askodoxSetupAlertOwner'), label: Text(te ? 'ఓనర్' : 'Owner'), selected: true, onSelected: (_) {}),
+              Text(askodoxWords(te, 'అలర్ట్ ఎవరికి:', 'Alert to:')),
+              FilterChip(key: const Key('askodoxSetupAlertOwner'), label: Text(askodoxWords(te, 'ఓనర్', 'Owner')), selected: true, onSelected: (_) {}),
             ]),
             const SizedBox(height: 6),
             Text(
-                te
-                    ? 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.'
-                    : 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.',
+                askodoxWords(te, 'స్టాఫ్ / మేనేజర్‌కి అలర్ట్: మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'Alert to staff / manager: we noted your request, will contact you soon and update the app for it.'),
                 key: const Key('askodoxSetupAlertNote'),
                 style: TextStyle(color: AskodoxLook.muted)),
           ],
           const SizedBox(height: 20),
           Row(children: [
             if (_step > 0)
-              TextButton(key: const Key('askodoxSetupBack'), onPressed: () => setState(() => _step--), child: Text(te ? 'వెనక్కి' : 'Back')),
+              TextButton(key: const Key('askodoxSetupBack'), onPressed: () => setState(() => _step--), child: Text(askodoxWords(te, 'వెనక్కి', 'Back'))),
             const Spacer(),
             FilledButton(
               key: const Key('askodoxSetupNext'),
               onPressed: _step < 2 ? () => setState(() => _step++) : _finish,
-              child: Text(_step < 2 ? (te ? 'తర్వాత' : 'Next') : (te ? 'సెటప్ పూర్తి చేయి' : 'Finish setup')),
+              child: Text(_step < 2 ? (askodoxWords(te, 'తర్వాత', 'Next')) : (askodoxWords(te, 'సెటప్ పూర్తి చేయి', 'Finish setup'))),
             ),
           ]),
           const SizedBox(height: 6),
-          Text(te ? 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు' : 'You can change this any time', style: TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'తర్వాత ఎప్పుడైనా మార్చుకోవచ్చు', 'You can change this any time'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
         ]),

@@ -6,6 +6,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../services/chat_attachment_service.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Evidence-tiered photo inspection (`POST /api/vision/inspect`). The
 /// backend owns the domain list, the never-claim rules and the cost bounds;
@@ -131,12 +132,11 @@ class AskodoxInspectionException implements Exception {
   final int? statusCode;
 
   String message(bool te) => switch (code) {
-        'unavailable' => te ? 'ఫోటో పరిశీలన ఇప్పుడు అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.'
-            : 'Photo inspection is not available right now. Please try again later.',
-        'too_large' => te ? 'ఫోటో చాలా పెద్దది (గరిష్టం 12 MB).' : 'The photo is too large (max 12 MB).',
-        'rate_limited' => te ? 'చాలా అభ్యర్థనలు. ఒక నిమిషం ఆగి ప్రయత్నించండి.' : 'Too many requests. Wait a minute and try again.',
-        'network' => te ? 'ఇంటర్నెట్ కనెక్షన్ చూడండి.' : 'Check your internet connection.',
-        _ => te ? 'పరిశీలన విఫలమైంది. మళ్ళీ ప్రయత్నించండి.' : 'The inspection failed. Please try again.',
+        'unavailable' => askodoxWords(te, 'ఫోటో పరిశీలన ఇప్పుడు అందుబాటులో లేదు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.', 'Photo inspection is not available right now. Please try again later.'),
+        'too_large' => askodoxWords(te, 'ఫోటో చాలా పెద్దది (గరిష్టం 12 MB).', 'The photo is too large (max 12 MB).'),
+        'rate_limited' => askodoxWords(te, 'చాలా అభ్యర్థనలు. ఒక నిమిషం ఆగి ప్రయత్నించండి.', 'Too many requests. Wait a minute and try again.'),
+        'network' => askodoxWords(te, 'ఇంటర్నెట్ కనెక్షన్ చూడండి.', 'Check your internet connection.'),
+        _ => askodoxWords(te, 'పరిశీలన విఫలమైంది. మళ్ళీ ప్రయత్నించండి.', 'The inspection failed. Please try again.'),
       };
 
   @override

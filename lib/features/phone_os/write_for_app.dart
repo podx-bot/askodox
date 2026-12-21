@@ -11,6 +11,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import 'phone_os.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// What the write page shows (pure, so tests can check it).
 class AskodoxWritten {
@@ -82,7 +83,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    unawaited(_say(_te ? 'రాశాను. సరిగ్గా ఉంటే అవును నొక్కండి.' : 'Written. Tap Yes if it is right.'));
+    unawaited(_say(askodoxWords(_te, 'రాశాను. సరిగ్గా ఉంటే అవును నొక్కండి.', 'Written. Tap Yes if it is right.')));
   }
 
   Future<void> _copyAndBack() async {
@@ -91,9 +92,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-        content: Text(_te
-            ? 'Copy అయింది. అక్కడ box ని నొక్కి పట్టుకుని Paste నొక్కండి.'
-            : 'Copied. Long-press the box there and tap Paste.')));
+        content: Text(askodoxWords(_te, 'Copy అయింది. అక్కడ box ని నొక్కి పట్టుకుని Paste నొక్కండి.', 'Copied. Long-press the box there and tap Paste.'))));
     final back = await ref.read(askodoxPhoneOsProvider.notifier).backToPrevious();
     if (!back && mounted) Navigator.of(context).maybePop();
   }
@@ -121,13 +120,11 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
     final te = _te;
     final ready = _heard && !_busy && _box.text.trim().isNotEmpty;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ASKODOX రాసి ఇస్తుంది' : 'ASKODOX writes it')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ASKODOX రాసి ఇస్తుంది', 'ASKODOX writes it'))),
       body: SafeArea(
         child: ListView(key: const Key('askodoxWriteForApp'), padding: const EdgeInsets.all(16), children: [
           Text(
-              te
-                  ? 'ఏం రాయాలో చెప్పండి. ఉదా: "రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి". అయ్యాక mic మళ్లీ నొక్కండి.'
-                  : 'Say what to write, e.g. "Tell Raju I will come at 10 tomorrow". Tap the mic again when done.',
+              askodoxWords(te, 'ఏం రాయాలో చెప్పండి. ఉదా: "రాజుకి రేపు 10 గంటలకు వస్తాను అని రాయి". అయ్యాక mic మళ్లీ నొక్కండి.', 'Say what to write, e.g. "Tell Raju I will come at 10 tomorrow". Tap the mic again when done.'),
               style: const TextStyle(fontSize: 15)),
           const SizedBox(height: 12),
           Center(
@@ -152,12 +149,12 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
             onChanged: (_) => setState(() => _heard = _box.text.trim().isNotEmpty),
             decoration: InputDecoration(
                 labelText: 'Message',
-                hintText: te ? 'ఇక్కడ రాసింది కనిపిస్తుంది. మార్చొచ్చు.' : 'The message shows here. You can change it.'),
+                hintText: askodoxWords(te, 'ఇక్కడ రాసింది కనిపిస్తుంది. మార్చొచ్చు.', 'The message shows here. You can change it.')),
           ),
           if (_busy) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
           const SizedBox(height: 16),
           if (ready) ...[
-            Text(te ? 'ఇలా సరిగ్గా ఉందా? Copy చేసి వెనక్కి వెళ్ళనా?' : 'Is this right? Copy it and go back?',
+            Text(askodoxWords(te, 'ఇలా సరిగ్గా ఉందా? Copy చేసి వెనక్కి వెళ్ళనా?', 'Is this right? Copy it and go back?'),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 10),
             Row(children: [
@@ -166,7 +163,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
                       key: const Key('askodoxWriteYes'),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                       onPressed: _copyAndBack,
-                      child: Text(te ? 'అవును' : 'Yes'))),
+                      child: Text(askodoxWords(te, 'అవును', 'Yes')))),
               const SizedBox(width: 8),
               // సరిచెయ్యి: the message box opens for the change (the old "No" job, so its key stays on it)
               Expanded(
@@ -179,7 +176,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
                             _boxFocus.requestFocus();
                             _box.selection = TextSelection.collapsed(offset: _box.text.length);
                           },
-                          child: Text(te ? 'సరిచెయ్యి' : 'Change')))),
+                          child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))))),
               const SizedBox(width: 8),
               // కాదు: nothing is kept (the old "Stop" job, so its key stays on it)
               Expanded(
@@ -187,7 +184,7 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
                       key: const Key('askodoxWriteStop'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                       onPressed: _stop,
-                      child: Text(te ? 'కాదు' : 'No'))),
+                      child: Text(askodoxWords(te, 'కాదు', 'No')))),
             ]),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -195,19 +192,17 @@ class _WriteState extends ConsumerState<AskodoxWriteForAppScreen> {
                   key: const Key('askodoxWriteWhatsApp'),
                   onPressed: () => unawaited(_share()),
                   icon: const Icon(Icons.chat_outlined),
-                  label: Text(te ? 'WhatsApp లో పెట్టు' : 'Put in WhatsApp')),
+                  label: Text(askodoxWords(te, 'WhatsApp లో పెట్టు', 'Put in WhatsApp'))),
               OutlinedButton.icon(
                   key: const Key('askodoxWriteSms'),
                   onPressed: () => unawaited(_share(sms: true)),
                   icon: const Icon(Icons.sms_outlined),
-                  label: Text(te ? 'SMS లో పెట్టు' : 'Put in SMS')),
+                  label: Text(askodoxWords(te, 'SMS లో పెట్టు', 'Put in SMS'))),
             ]),
           ],
           const SizedBox(height: 16),
           Text(
-              te
-                  ? 'ASKODOX తనంతట తాను ఏదీ పంపదు. పంపు మీరే నొక్కుతారు. మీ మాటలు ఎక్కడా దాచం.'
-                  : 'ASKODOX never sends anything by itself; you press Send. Your words are not kept.',
+              askodoxWords(te, 'ASKODOX తనంతట తాను ఏదీ పంపదు. పంపు మీరే నొక్కుతారు. మీ మాటలు ఎక్కడా దాచం.', 'ASKODOX never sends anything by itself; you press Send. Your words are not kept.'),
               style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         ]),
       ),

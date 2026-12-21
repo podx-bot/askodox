@@ -8,6 +8,7 @@ import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// My Business -> Promotions & Coupons: the seller's own offers
 /// (/api/merchant/offers). Every new offer is reviewed by ASKODOX before
@@ -28,11 +29,11 @@ class BusinessPromotionsScreen extends ConsumerWidget {
   static const kinds = ['flat', 'percent', 'cashback', 'free_delivery', 'free_item', 'bogo', 'special_price', 'custom'];
 
   static String statusLabel(String status, bool te) => switch (status.toUpperCase()) {
-        'PENDING_REVIEW' => te ? 'ASKODOX రివ్యూలో ఉంది' : 'Waiting for ASKODOX review',
-        'ACTIVE' || 'LIVE' || 'APPROVED' => te ? 'కస్టమర్లకు కనిపిస్తుంది' : 'Live for customers',
-        'PAUSED' => te ? 'విరామంలో ఉంది' : 'Paused',
-        'REJECTED' => te ? 'తిరస్కరించబడింది' : 'Not approved',
-        'EXPIRED' => te ? 'గడువు ముగిసింది' : 'Expired',
+        'PENDING_REVIEW' => askodoxWords(te, 'ASKODOX రివ్యూలో ఉంది', 'Waiting for ASKODOX review'),
+        'ACTIVE' || 'LIVE' || 'APPROVED' => askodoxWords(te, 'కస్టమర్లకు కనిపిస్తుంది', 'Live for customers'),
+        'PAUSED' => askodoxWords(te, 'విరామంలో ఉంది', 'Paused'),
+        'REJECTED' => askodoxWords(te, 'తిరస్కరించబడింది', 'Not approved'),
+        'EXPIRED' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
         _ => status,
       };
 

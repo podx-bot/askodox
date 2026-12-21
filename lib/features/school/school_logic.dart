@@ -2,21 +2,23 @@
 /// sends. Pure, so a test reads every key; a problem key the app does not know shows its own key, never a blank.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 int askodoxSchoolInt(Object? value) => value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;
 
 /// The title of one problem group of "today", in the order the server sends them.
 String askodoxSchoolProblemTitle(String key, bool te) {
   switch (key) {
     case 'unlisted_pickup':
-      return te ? 'జాబితాలో లేనివారు పిల్లను తీసుకెళ్లారు' : 'Someone not on the list took a child';
+      return askodoxWords(te, 'జాబితాలో లేనివారు పిల్లను తీసుకెళ్లారు', 'Someone not on the list took a child');
     case 'health_follow_up':
-      return te ? 'ఎలా ఉన్నారో అడగాల్సిన పిల్లలు' : 'Children to ask after';
+      return askodoxWords(te, 'ఎలా ఉన్నారో అడగాల్సిన పిల్లలు', 'Children to ask after');
     case 'absent_streak':
-      return te ? 'వరుసగా రాని పిల్లలు' : 'Away for days in a row';
+      return askodoxWords(te, 'వరుసగా రాని పిల్లలు', 'Away for days in a row');
     case 'unmarked':
-      return te ? 'హాజరు వేయని క్లాసులు' : 'Classes not marked';
+      return askodoxWords(te, 'హాజరు వేయని క్లాసులు', 'Classes not marked');
     case 'absent_today':
-      return te ? 'ఈరోజు రాని పిల్లలు' : 'Absent today';
+      return askodoxWords(te, 'ఈరోజు రాని పిల్లలు', 'Absent today');
     default:
       return key;
   }
@@ -43,20 +45,20 @@ String askodoxSchoolItemText(String key, Map<String, Object?> item, bool te) {
 String askodoxSchoolOutcomeText(String outcome, bool te) {
   switch (outcome) {
     case 'home':
-      return te ? 'ఇంటికి పంపాం' : 'Sent home';
+      return askodoxWords(te, 'ఇంటికి పంపాం', 'Sent home');
     case 'hospital':
-      return te ? 'హాస్పిటల్' : 'Hospital';
+      return askodoxWords(te, 'హాస్పిటల్', 'Hospital');
     default:
-      return te ? 'హెల్త్ రూమ్ లో' : 'In the health room';
+      return askodoxWords(te, 'హెల్త్ రూమ్ లో', 'In the health room');
   }
 }
 
 String askodoxSchoolGateKindText(String kind, bool te) {
   switch (kind) {
     case 'early':
-      return te ? 'ముందే వెళ్తున్నారు' : 'Leaving early';
+      return askodoxWords(te, 'ముందే వెళ్తున్నారు', 'Leaving early');
     default:
-      return te ? 'పికప్' : 'Pick-up';
+      return askodoxWords(te, 'పికప్', 'Pick-up');
   }
 }
 

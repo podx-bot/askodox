@@ -16,6 +16,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_collect_screens.dart' show AskodoxPaymentOptionsNotice, askodoxQrReaderProvider;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 28): my own ways to be paid `/me/payment-methods`.
 /// Top = THE QR customers scan (default UPI), middle = ONE list of my UPI IDs / bank accounts (tap = make default /
@@ -110,7 +111,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'ఎలా చేర్చాలి?' : 'How to add?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(askodoxWords(te, 'ఎలా చేర్చాలి?', 'How to add?'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
             for (final (value, icon, en, tel) in const [
               ('photos', Icons.image_outlined, 'Pick the QR photo (from PhonePe / GPay / bank app)', 'QR ఫోటో ఎంచుకోండి (PhonePe / GPay / బ్యాంక్ యాప్ నుండి)'),
@@ -152,14 +153,12 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
         askodoxPosSnack(
             context,
             e.code == 'not_found'
-                ? (te
-                    ? 'ఫోటోలో QR చదవలేకపోయాను. UPI app లో "Share QR" / "Download QR" image వాడండి, లేదా UPI ID టైప్ చేయండి.'
-                    : 'Could not read a QR in this photo. Use the QR image from your UPI app ("Share QR" / "Download QR"), or type the UPI ID.')
+                ? (askodoxWords(te, 'ఫోటోలో QR చదవలేకపోయాను. UPI app లో "Share QR" / "Download QR" image వాడండి, లేదా UPI ID టైప్ చేయండి.', 'Could not read a QR in this photo. Use the QR image from your UPI app ("Share QR" / "Download QR"), or type the UPI ID.'))
                 : e.message(te));
       }
       return;
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, te ? 'ఫోటో తెరవలేకపోయాను.' : 'Could not open the photo.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో తెరవలేకపోయాను.', 'Could not open the photo.'));
       return;
     }
     if (text == null || !mounted) return;
@@ -174,7 +173,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     final saved = await _confirm('${preview['upi_id']}', '${preview['payee_name'] ?? ''}');
     if (saved == null || !mounted) return;
     final qr = text;
-    await _run(() => _repo.addPaymentMethod({'kind': 'upi', 'qr_text': qr, ...saved}), done: te ? '✓ సేవ్ అయింది' : '✓ Saved');
+    await _run(() => _repo.addPaymentMethod({'kind': 'upi', 'qr_text': qr, ...saved}), done: askodoxWords(te, '✓ సేవ్ అయింది', '✓ Saved'));
   }
 
   Future<void> _addTyped() async {
@@ -183,25 +182,25 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     final typed = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'UPI ID టైప్ చేయండి' : 'Type your UPI ID'),
+        title: Text(askodoxWords(te, 'UPI ID టైప్ చేయండి', 'Type your UPI ID')),
         content: TextField(
           key: const Key('askodoxPayMethodsStepsUpi'),
           controller: _upiTyped,
           decoration: const InputDecoration(labelText: 'UPI ID', hintText: 'name@okhdfcbank', border: OutlineInputBorder()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxPayMethodsStepsUpiNext'),
               onPressed: () => Navigator.pop(ctx, _upiTyped.text.trim()),
-              child: Text(te ? 'తర్వాత' : 'Next')),
+              child: Text(askodoxWords(te, 'తర్వాత', 'Next'))),
         ],
       ),
     );
     if (typed == null || typed.isEmpty || !mounted) return;
     final saved = await _confirm(typed, '');
     if (saved == null || !mounted) return;
-    await _run(() => _repo.addPaymentMethod({'kind': 'upi', 'upi_id': typed, ...saved}), done: te ? '✓ సేవ్ అయింది' : '✓ Saved');
+    await _run(() => _repo.addPaymentMethod({'kind': 'upi', 'upi_id': typed, ...saved}), done: askodoxWords(te, '✓ సేవ్ అయింది', '✓ Saved'));
   }
 
   /// Shows what was read; the person names the app / bank (a label only) before saving.
@@ -213,28 +212,28 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
       context: context,
       builder: (ctx) => AlertDialog(
         key: const Key('askodoxPayMethodsStepsConfirm'),
-        title: Text(te ? 'ఈ UPI ID సేవ్ చేయాలా?' : 'Save this UPI ID?'),
+        title: Text(askodoxWords(te, 'ఈ UPI ID సేవ్ చేయాలా?', 'Save this UPI ID?')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             SelectableText(upiId, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 8),
             TextField(
                 controller: _payee,
-                decoration: InputDecoration(labelText: te ? 'పేరు (కస్టమర్‌కి కనిపించేది)' : 'Name customers see', border: const OutlineInputBorder())),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (కస్టమర్‌కి కనిపించేది)', 'Name customers see'), border: const OutlineInputBorder())),
             const SizedBox(height: 8),
             TextField(
                 controller: _app,
                 decoration: InputDecoration(
-                    labelText: te ? 'ఏ యాప్ / బ్యాంక్ (ఉదా. PhonePe, HDFC)' : 'Which app / bank (e.g. PhonePe, HDFC)',
+                    labelText: askodoxWords(te, 'ఏ యాప్ / బ్యాంక్ (ఉదా. PhonePe, HDFC)', 'Which app / bank (e.g. PhonePe, HDFC)'),
                     border: const OutlineInputBorder())),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxPayMethodsStepsSave'),
               onPressed: () => Navigator.pop(ctx, {'payee_name': _payee.text.trim(), 'app': _app.text.trim()}),
-              child: Text(te ? 'సేవ్' : 'Save')),
+              child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -257,21 +256,21 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'బ్యాంక్ ఖాతా' : 'Bank account'),
+        title: Text(askodoxWords(te, 'బ్యాంక్ ఖాతా', 'Bank account')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            field(_holder, te ? 'ఖాతాదారు పేరు' : 'Account holder name', 'askodoxPayMethodsStepsHolder'),
-            field(_number, te ? 'ఖాతా నంబర్' : 'Account number', 'askodoxPayMethodsStepsNumber', digits: true),
+            field(_holder, askodoxWords(te, 'ఖాతాదారు పేరు', 'Account holder name'), 'askodoxPayMethodsStepsHolder'),
+            field(_number, askodoxWords(te, 'ఖాతా నంబర్', 'Account number'), 'askodoxPayMethodsStepsNumber', digits: true),
             field(_ifsc, 'IFSC', 'askodoxPayMethodsStepsIfsc', hint: 'HDFC0001234'),
-            field(_bank, te ? 'బ్యాంక్ పేరు' : 'Bank name', 'askodoxPayMethodsStepsBankName'),
+            field(_bank, askodoxWords(te, 'బ్యాంక్ పేరు', 'Bank name'), 'askodoxPayMethodsStepsBankName'),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxPayMethodsStepsBankSave'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(te ? 'సేవ్' : 'Save')),
+              child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -283,7 +282,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
       'ifsc': _ifsc.text.trim().toUpperCase(),
       'bank_name': _bank.text.trim(),
     };
-    await _run(() => _repo.addPaymentMethod(body), done: te ? '✓ సేవ్ అయింది' : '✓ Saved');
+    await _run(() => _repo.addPaymentMethod(body), done: askodoxWords(te, '✓ సేవ్ అయింది', '✓ Saved'));
   }
 
   // ------------------------------------------------------------------ one saved way
@@ -305,7 +304,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
                 key: ValueKey('askodoxPayMethodsStepsDefault-$id'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                 onPressed: () => Navigator.pop(ctx, 'default'),
-                child: Text(te ? 'ముఖ్యమైనదిగా చేయి (ఈ QR చూపించు)' : 'Make default (show this QR)'),
+                child: Text(askodoxWords(te, 'ముఖ్యమైనదిగా చేయి (ఈ QR చూపించు)', 'Make default (show this QR)')),
               ),
               const SizedBox(height: 8),
             ],
@@ -313,7 +312,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
               key: ValueKey('askodoxPayMethodsStepsRemove-$id'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50), foregroundColor: askodoxStepBad),
               onPressed: () => Navigator.pop(ctx, 'remove'),
-              child: Text(te ? 'తీసివేయి' : 'Remove'),
+              child: Text(askodoxWords(te, 'తీసివేయి', 'Remove')),
             ),
           ]),
         ),
@@ -321,7 +320,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     );
     if (v == null || !mounted) return;
     if (v == 'default') {
-      await _run(() => _repo.defaultPaymentMethod(id), done: te ? '✓ ఇప్పుడు ఇదే మీ QR' : '✓ This is your QR now');
+      await _run(() => _repo.defaultPaymentMethod(id), done: askodoxWords(te, '✓ ఇప్పుడు ఇదే మీ QR', '✓ This is your QR now'));
       return;
     }
     final sure = await showDialog<bool>(
@@ -329,11 +328,11 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
       builder: (d) => AlertDialog(
         title: Text(te ? '${_title(m)} తీసివేయాలా?' : 'Remove ${_title(m)}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
           FilledButton(
               key: const Key('askodoxPayMethodsStepsRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(te ? 'తీసివేయి' : 'Remove')),
+              child: Text(askodoxWords(te, 'తీసివేయి', 'Remove'))),
         ],
       ),
     );
@@ -372,22 +371,22 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
 
   Future<void> _copy(String upi, bool te) async {
     await Clipboard.setData(ClipboardData(text: upi));
-    if (mounted) askodoxPosSnack(context, te ? 'UPI ID కాపీ అయింది.' : 'UPI ID copied.');
+    if (mounted) askodoxPosSnack(context, askodoxWords(te, 'UPI ID కాపీ అయింది.', 'UPI ID copied.'));
   }
 
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'నా ఖాతాలు' : 'My accounts';
+    final title = askodoxWords(te, 'నా ఖాతాలు', 'My accounts');
     final methods = _methods;
     final main = methods == null ? null : _main(methods);
     final more = [
       if (main != null) ...[
-        AskodoxStepMore('askodoxPayMethodsStepsShare', te ? 'QR షేర్' : 'Share the QR', Icons.share_outlined, () => _share(main)),
-        AskodoxStepMore('askodoxPayMethodsStepsCopy', te ? 'UPI ID కాపీ' : 'Copy the UPI ID', Icons.copy_rounded,
+        AskodoxStepMore('askodoxPayMethodsStepsShare', askodoxWords(te, 'QR షేర్', 'Share the QR'), Icons.share_outlined, () => _share(main)),
+        AskodoxStepMore('askodoxPayMethodsStepsCopy', askodoxWords(te, 'UPI ID కాపీ', 'Copy the UPI ID'), Icons.copy_rounded,
             () => _copy('${main['upi_id']}', te)),
       ],
-      AskodoxStepMore('askodoxPayMethodsStepsAlerts', te ? 'పేమెంట్ సౌండ్ అలర్ట్' : 'Payment sound alerts', Icons.volume_up_rounded,
+      AskodoxStepMore('askodoxPayMethodsStepsAlerts', askodoxWords(te, 'పేమెంట్ సౌండ్ అలర్ట్', 'Payment sound alerts'), Icons.volume_up_rounded,
           () => context.push('/me/payment-alerts')),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
@@ -395,8 +394,8 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
     return AskodoxStepScaffold(
       key: const Key('askodoxPayMethodsSteps'),
       title: title,
-      question: main == null ? (te ? 'మీ UPI QR చేర్చండి' : 'Add your UPI QR') : null,
-      hint: main == null ? (te ? 'కస్టమర్ స్కాన్ చేసే QR ఇక్కడ కనిపిస్తుంది' : 'The QR customers scan shows here') : null,
+      question: main == null ? (askodoxWords(te, 'మీ UPI QR చేర్చండి', 'Add your UPI QR')) : null,
+      hint: main == null ? (askodoxWords(te, 'కస్టమర్ స్కాన్ చేసే QR ఇక్కడ కనిపిస్తుంది', 'The QR customers scan shows here')) : null,
       more: more,
       body: RefreshIndicator(
         onRefresh: _load,
@@ -440,9 +439,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-                te
-                    ? 'డబ్బు నేరుగా మీ బ్యాంక్‌కే. ASKODOX మధ్యలో పట్టుకోదు. బ్యాంక్ నంబర్ దాచి (encrypted) ఉంచుతాం.'
-                    : 'Money goes straight to your bank. ASKODOX never holds it. Bank numbers are kept encrypted.',
+                askodoxWords(te, 'డబ్బు నేరుగా మీ బ్యాంక్‌కే. ASKODOX మధ్యలో పట్టుకోదు. బ్యాంక్ నంబర్ దాచి (encrypted) ఉంచుతాం.', 'Money goes straight to your bank. ASKODOX never holds it. Bank numbers are kept encrypted.'),
                 style: TextStyle(fontSize: 12, color: askodoxStepMuted, height: 1.4)),
           ),
           // "Know this first" (seller view): ASKODOX only reads the payment notification -- check the bank app.
@@ -452,7 +449,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxPayMethodsStepsAdd'),
-        label: te ? 'QR / UPI చేర్చు' : 'Add QR / UPI',
+        label: askodoxWords(te, 'QR / UPI చేర్చు', 'Add QR / UPI'),
         icon: Icons.qr_code_2_rounded,
         busy: _busy,
         onPressed: _busy ? null : _addSheet,

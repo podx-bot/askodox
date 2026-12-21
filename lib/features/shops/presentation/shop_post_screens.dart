@@ -13,6 +13,7 @@ import '../../../services/image_studio_service.dart';
 import '../../pos/data/pos_repository.dart';
 import 'my_business_screens.dart' show askodoxBoxMic;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What the AI designer is asked for a shop's daily post: the subject is the owner's own words; the picture carries a
 /// short greeting / offer line for the occasion in the owner's language; never phone numbers, links or real faces.
@@ -170,13 +171,11 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
       final png = await _capturePng();
       await ref.read(askodoxPosRepositoryProvider).createShopPost(widget.businessId, text, base64Encode(png));
       if (mounted) {
-        setState(() => _message = te ? 'పోస్ట్ అయింది. ఫాలోవర్లకు కనిపిస్తుంది.' : 'Posted. Followers will see it.');
+        setState(() => _message = askodoxWords(te, 'పోస్ట్ అయింది. ఫాలోవర్లకు కనిపిస్తుంది.', 'Posted. Followers will see it.'));
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _message = te
-            ? 'ఈ రోజు ఇప్పటికే పోస్ట్ అయింది, లేదా ఇప్పుడు పంపలేకపోయాం.'
-            : 'Already posted today, or could not send now.');
+        setState(() => _message = askodoxWords(te, 'ఈ రోజు ఇప్పటికే పోస్ట్ అయింది, లేదా ఇప్పుడు పంపలేకపోయాం.', 'Already posted today, or could not send now.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -187,7 +186,7 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
   Widget build(BuildContext context) {
     final te = _shopTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు పోస్ట్' : "Today's post")),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు పోస్ట్', "Today's post"))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -195,7 +194,7 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
             key: _cardKey,
             child: AskodoxBrandedPostCard(
                 shopName: _shopName.isEmpty ? 'ASKODOX' : _shopName,
-                caption: _caption.text.trim().isEmpty ? (te ? 'మీ సందేశం ఇక్కడ' : 'Your message here') : _caption.text.trim(),
+                caption: _caption.text.trim().isEmpty ? (askodoxWords(te, 'మీ సందేశం ఇక్కడ', 'Your message here')) : _caption.text.trim(),
                 picture: _picture),
           ),
           const SizedBox(height: 12),
@@ -205,7 +204,7 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
             maxLines: 3,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-                labelText: te ? 'దేని గురించి? (సబ్జెక్ట్ — ఉదా: దీపావళి శుభాకాంక్షలు + 10% ఆఫర్)' : 'What about? (subject — e.g. Diwali wishes + 10% off)',
+                labelText: askodoxWords(te, 'దేని గురించి? (సబ్జెక్ట్ — ఉదా: దీపావళి శుభాకాంక్షలు + 10% ఆఫర్)', 'What about? (subject — e.g. Diwali wishes + 10% off)'),
                 border: const OutlineInputBorder(),
                 suffixIcon: askodoxBoxMic(context, _caption, changed: () => setState(() {}))),
           ),
@@ -218,14 +217,14 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
                 icon: _designing
                     ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.auto_awesome_rounded),
-                label: Text(_picture == null ? (te ? 'AI డిజైన్' : 'AI design') : (te ? 'ఇంకో డిజైన్' : 'Another design')),
+                label: Text(_picture == null ? (askodoxWords(te, 'AI డిజైన్', 'AI design')) : (askodoxWords(te, 'ఇంకో డిజైన్', 'Another design'))),
               ),
             ),
             if (_picture != null) ...[
               const SizedBox(width: 8),
               IconButton(
                   key: const Key('askodoxShopPostPlain'),
-                  tooltip: te ? 'రంగుల కార్డ్' : 'Colour card',
+                  tooltip: askodoxWords(te, 'రంగుల కార్డ్', 'Colour card'),
                   onPressed: () => setState(() => _picture = null),
                   icon: const Icon(Icons.format_color_fill_rounded)),
             ],
@@ -233,16 +232,14 @@ class _AskodoxShopPostScreenState extends ConsumerState<AskodoxShopPostScreen> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _busy || _caption.text.trim().isEmpty ? null : _post,
-            child: Text(te ? 'ఫాలోవర్లకు పోస్ట్ చేయండి' : 'Post to followers'),
+            child: Text(askodoxWords(te, 'ఫాలోవర్లకు పోస్ట్ చేయండి', 'Post to followers')),
           ),
           if (_message != null) ...[
             const SizedBox(height: 10),
             Text(_message!),
           ],
           const SizedBox(height: 10),
-          Text(te
-              ? 'రోజుకు ఒక్కటే పోస్ట్. ఫాలోవర్లు మాత్రమే చూస్తారు.'
-              : 'One post a day. Only followers see it.'),
+          Text(askodoxWords(te, 'రోజుకు ఒక్కటే పోస్ట్. ఫాలోవర్లు మాత్రమే చూస్తారు.', 'One post a day. Only followers see it.')),
         ],
       ),
     );
@@ -264,7 +261,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
   Widget build(BuildContext context) {
     final te = _shopTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అప్‌డేట్స్' : 'Shop updates')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ అప్‌డేట్స్', 'Shop updates'))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _feed,
         builder: (context, snapshot) {
@@ -273,16 +270,14 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
           }
           if (snapshot.hasError) {
             return Center(
-                child: Text(te ? 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not load right now. Try again.'));
+                child: Text(askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not load right now. Try again.')));
           }
           final posts = snapshot.data ?? const <AskodoxJson>[];
           if (posts.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(te
-                    ? 'ఇంకా అప్‌డేట్స్ లేవు. షాప్‌ను ఫాలో చేయండి.'
-                    : 'No updates yet. Follow a shop to see its posts.'),
+                child: Text(askodoxWords(te, 'ఇంకా అప్‌డేట్స్ లేవు. షాప్‌ను ఫాలో చేయండి.', 'No updates yet. Follow a shop to see its posts.')),
               ),
             );
           }
@@ -306,7 +301,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
                         children: [
                           Expanded(child: Text(caption)),
                           IconButton(
-                            tooltip: te ? 'షేర్' : 'Share',
+                            tooltip: askodoxWords(te, 'షేర్', 'Share'),
                             icon: const Icon(Icons.share_outlined),
                             onPressed: () => askodoxShareImage(bytes,
                                 name: 'askodox-${post['business_id']}',
@@ -314,7 +309,7 @@ class _AskodoxShopFeedScreenState extends ConsumerState<AskodoxShopFeedScreen> {
                           ),
                           TextButton(
                             onPressed: () => context.push('/shops/${post['business_id']}'),
-                            child: Text(te ? 'షాప్' : 'Shop'),
+                            child: Text(askodoxWords(te, 'షాప్', 'Shop')),
                           ),
                         ],
                       ),

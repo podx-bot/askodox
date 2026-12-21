@@ -10,6 +10,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// How often the open page reads the tables again.
 const askodoxTableWatchRefresh = Duration(seconds: 30);
@@ -82,7 +83,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     final state = '${t['state']}';
     final id = '${t['id']}';
     if (state == 'empty') {
-      askodoxPosSnack(context, te ? 'ఈ టేబుల్ ఖాళీగా ఉంది.' : 'This table is free.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఈ టేబుల్ ఖాళీగా ఉంది.', 'This table is free.'));
       return;
     }
     if (state == 'dirty') {
@@ -99,7 +100,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${te ? 'టేబుల్' : 'Table'} ${t['name']} · ${askodoxTableWatchTime(state, askodoxPosInt(t['minutes']))}',
+            Text('${askodoxWords(te, 'టేబుల్', 'Table')} ${t['name']} · ${askodoxTableWatchTime(state, askodoxPosInt(t['minutes']))}',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             if (t['dirty'] == true) ...[
@@ -109,7 +110,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   Navigator.of(sheet).pop();
                   unawaited(_clean(id));
                 },
-                child: Text(te ? 'టేబుల్ శుభ్రం చేశాం' : 'Table is cleaned'),
+                child: Text(askodoxWords(te, 'టేబుల్ శుభ్రం చేశాం', 'Table is cleaned')),
               ),
               const SizedBox(height: 8),
             ],
@@ -120,7 +121,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   Navigator.of(sheet).pop();
                   unawaited(_act(() => _repo.tableWatchSeen(widget.businessId, id)));
                 },
-                child: Text(te ? 'నేను వెళ్తున్నా' : 'I am going'),
+                child: Text(askodoxWords(te, 'నేను వెళ్తున్నా', 'I am going')),
               ),
             const SizedBox(height: 8),
             OutlinedButton(
@@ -129,7 +130,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 Navigator.of(sheet).pop();
                 context.push('/pos/${widget.businessId}/tables');
               },
-              child: Text(te ? 'ఆర్డర్ తీసుకో' : 'Take the order'),
+              child: Text(askodoxWords(te, 'ఆర్డర్ తీసుకో', 'Take the order')),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -138,7 +139,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 Navigator.of(sheet).pop();
                 unawaited(_act(() => _repo.tableWatchFree(widget.businessId, id)));
               },
-              child: Text(te ? 'వెళ్ళిపోయారు · టేబుల్ ఖాళీ' : 'They left · table is free'),
+              child: Text(askodoxWords(te, 'వెళ్ళిపోయారు · టేబుల్ ఖాళీ', 'They left · table is free')),
             ),
           ]),
         ),
@@ -150,7 +151,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
   Future<void> _clean(String table) async {
     try {
       final out = await _repo.tableWatchClean(widget.businessId, table);
-      if (mounted) askodoxPosSnack(context, _te ? 'శుభ్రం అయ్యింది. టేబుల్ ఖాళీ.' : 'Cleaned. The table is free.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(_te, 'శుభ్రం అయ్యింది. టేబుల్ ఖాళీ.', 'Cleaned. The table is free.'));
       if (askodoxPosList(out['next']).isNotEmpty) _stopNext = false;
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));
@@ -196,7 +197,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 Navigator.of(sheet).pop();
                 unawaited(_act(() => _repo.tableWaitSeat(widget.businessId, id)));
               },
-              child: Text(te ? 'కూర్చున్నారు' : 'They sat down'),
+              child: Text(askodoxWords(te, 'కూర్చున్నారు', 'They sat down')),
             ),
             const SizedBox(height: 8),
             TextButton(
@@ -205,7 +206,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 Navigator.of(sheet).pop();
                 unawaited(_act(() => _repo.tableWaitLeft(widget.businessId, id)));
               },
-              child: Text(te ? 'వెళ్ళిపోయారు' : 'They left'),
+              child: Text(askodoxWords(te, 'వెళ్ళిపోయారు', 'They left')),
             ),
           ]),
         ),
@@ -226,7 +227,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         builder: (context, setSheet) => Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'ఎంత మంది?' : 'How many people?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            Text(askodoxWords(te, 'ఎంత మంది?', 'How many people?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (var n = 1; n <= 10; n++)
@@ -241,13 +242,13 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
             AskodoxPosField(
               key: const Key('askodoxTableWaitName'),
               controller: name,
-              label: te ? 'పేరు (ఉంటే)' : 'Name (if they say)',
+              label: askodoxWords(te, 'పేరు (ఉంటే)', 'Name (if they say)'),
               maxLength: 40,
             ),
             AskodoxPosField(
               key: const Key('askodoxTableWaitPhone'),
               controller: phone,
-              label: te ? 'ఫోన్ (టేబుల్ రెడీ అయ్యాక WhatsApp కి)' : 'Phone (WhatsApp when the table is ready)',
+              label: askodoxWords(te, 'ఫోన్ (టేబుల్ రెడీ అయ్యాక WhatsApp కి)', 'Phone (WhatsApp when the table is ready)'),
               number: true,
               decimal: false,
               maxLength: 13,
@@ -256,7 +257,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
             FilledButton(
               key: const Key('askodoxTableWaitSave'),
               onPressed: () => Navigator.of(sheet).pop(true),
-              child: Text(te ? 'లిస్ట్‌లో చేర్చు' : 'Add to the list'),
+              child: Text(askodoxWords(te, 'లిస్ట్‌లో చేర్చు', 'Add to the list')),
             ),
           ]),
         ),
@@ -275,10 +276,10 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     final data = _data;
     return Scaffold(
       key: const Key('askodoxTableWatch'),
-      appBar: AskodoxAppBar(title: Text(te ? 'టేబుల్ వాచ్' : 'Table watch'), actions: [
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'టేబుల్ వాచ్', 'Table watch')), actions: [
         IconButton(
           key: const Key('askodoxTableReport'),
-          tooltip: te ? 'టేబుల్ రిపోర్ట్' : 'Table report',
+          tooltip: askodoxWords(te, 'టేబుల్ రిపోర్ట్', 'Table report'),
           icon: const Icon(Icons.bar_chart_rounded),
           onPressed: () => context.push('/pos/${widget.businessId}/tables/report'),
         ),
@@ -304,25 +305,25 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
         ? const <AskodoxJson>[]
         : [for (final n in askodoxPosList(data['next'])) if (!_skipped.contains('${n['wait_id']}')) n];
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-      Text(te ? 'ఎవరు కూర్చున్నారు, ఎంతసేపైంది' : 'Who is sitting, and for how long',
+      Text(askodoxWords(te, 'ఎవరు కూర్చున్నారు, ఎంతసేపైంది', 'Who is sitting, and for how long'),
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       Text('$sitting / ${tables.length}',
           key: const Key('askodoxTableWatchBusy'),
           style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
-      Text(te ? 'నిండిన టేబుల్స్' : 'Busy tables', style: TextStyle(color: AskodoxLook.muted)),
+      Text(askodoxWords(te, 'నిండిన టేబుల్స్', 'Busy tables'), style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 12),
       if (next.isNotEmpty) _nextCard(next.first, te),
       Row(children: [
         Expanded(
-          child: Text('${te ? 'వేచి ఉన్నవారు' : 'Waiting'} (${waitlist.length})',
+          child: Text('${askodoxWords(te, 'వేచి ఉన్నవారు', 'Waiting')} (${waitlist.length})',
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         TextButton.icon(
           key: const Key('askodoxTableWaitAdd'),
           onPressed: () => unawaited(_addWait()),
           icon: const Icon(Icons.person_add_alt_1_rounded),
-          label: Text(te ? 'చేర్చు' : 'Add'),
+          label: Text(askodoxWords(te, 'చేర్చు', 'Add')),
         ),
       ]),
       if (waitlist.isNotEmpty)
@@ -355,7 +356,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       if (tables.isEmpty)
         Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(te ? 'ముందు "టేబుల్స్" పేజీలో టేబుల్స్ చేర్చండి.' : 'Add your tables on the Tables page first.',
+          child: Text(askodoxWords(te, 'ముందు "టేబుల్స్" పేజీలో టేబుల్స్ చేర్చండి.', 'Add your tables on the Tables page first.'),
               key: const Key('askodoxTableWatchNone'), textAlign: TextAlign.center),
         ),
       const SizedBox(height: 4),
@@ -392,7 +393,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 child: FilledButton(
                   key: const Key('askodoxTableWaitYes'),
                   onPressed: () => unawaited(_callNext(n)),
-                  child: Text(te ? 'అవును' : 'Yes'),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -403,7 +404,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                   child: OutlinedButton(
                     key: const Key('askodoxTableWaitEdit'),
                     onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
-                    child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                    child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
                   ),
                 ),
               ),
@@ -412,7 +413,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 child: TextButton(
                   key: const Key('askodoxTableWaitStop'),
                   onPressed: () => setState(() => _stopNext = true),
-                  child: Text(te ? 'కాదు' : 'No'),
+                  child: Text(askodoxWords(te, 'కాదు', 'No')),
                 ),
               ),
             ]),
@@ -463,7 +464,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
             const SizedBox(height: 4),
             Text(
                 t['dirty'] == true && !dirty
-                    ? '${askodoxTableWatchText(state, te)} · ${te ? 'ముందు శుభ్రం' : 'clean first'}'
+                    ? '${askodoxTableWatchText(state, te)} · ${askodoxWords(te, 'ముందు శుభ్రం', 'clean first')}'
                     : askodoxTableWatchText(state, te),
                 key: ValueKey('askodoxTableWatchState-${t['id']}'),
                 maxLines: 2,

@@ -12,6 +12,7 @@ import '../../core/flags/early_access.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart' show askodoxEarlyAccessOn;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../../core/i18n/app_words.dart';
 
 /// READY FOR YOU (owner 2026-12-09, design docs/designs/interview-unlocks/): after the interview, the pages that fit
 /// what this person said are open for them (already filled by the interview's yes). This card above the chat shows
@@ -125,7 +126,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
         final name = '${page['name'] ?? ''}';
         final why = '${page['why'] ?? ''}';
         final how = '${page['how'] ?? ''}';
-        final free = te ? 'ఉచితం · మీ అనుమతి లేకుండా ఎవరికీ ఏదీ పంపదు' : 'Free · nothing is sent without your yes';
+        final free = askodoxWords(te, 'ఉచితం · మీ అనుమతి లేకుండా ఎవరికీ ఏదీ పంపదు', 'Free · nothing is sent without your yes');
         return Container(
           key: const Key('askodoxReadyForYou'),
           margin: const EdgeInsets.only(bottom: 6),
@@ -145,7 +146,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               ),
               IconButton(
                 key: const Key('askodoxReadyForYouHear'),
-                tooltip: te ? 'వినండి' : 'Listen',
+                tooltip: askodoxWords(te, 'వినండి', 'Listen'),
                 icon: const Icon(Icons.volume_up_rounded),
                 onPressed: () => unawaited(ref
                     .read(askodoxGuideSpeakerProvider)('$name. $why. $how. $free', te ? 'te' : 'en')
@@ -164,19 +165,19 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
                   unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'yes'));
                   context.push('${page['route']}');
                 },
-                child: Text(te ? 'అవును, చూపించు' : 'Yes, show me'),
+                child: Text(askodoxWords(te, 'అవును, చూపించు', 'Yes, show me')),
               ),
               // సరిచెయ్యి (registry key 'askodoxReadyForYouLater' kept: its job): this page back to 🚧, the next one shows.
               OutlinedButton(
                 key: const Key('askodoxReadyForYouLater'),
                 onPressed: () => unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'no')),
-                child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
               ),
               // కాదు (registry key 'askodoxReadyForYouStop' moved here): no card until tomorrow, nothing lost.
               TextButton(
                 key: const Key('askodoxReadyForYouStop'),
                 onPressed: _stop,
-                child: Text(te ? 'కాదు' : 'No'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
               ),
             ]),
           ]),

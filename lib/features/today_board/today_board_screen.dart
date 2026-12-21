@@ -12,6 +12,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../pos/data/pos_repository.dart';
 import 'today_board_logic.dart';
 import 'today_board_store.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Everything the board reads, each part on its own: a part the person may not see (a cashier and the month's money)
 /// or that failed is null and its card says so or stays away. Nothing here writes to the server.
@@ -70,12 +71,12 @@ class AskodoxTodayBoardScreen extends ConsumerWidget {
     final now = ref.watch(askodoxTodayBoardClockProvider)();
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు బోర్డు' : 'Today board')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు బోర్డు', 'Today board'))),
       body: SafeArea(
         child: data.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (_, __) => Center(
-              child: Text(te ? 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not show this now. Please try again.')),
+              child: Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not show this now. Please try again.'))),
           data: (d) => RefreshIndicator(
             onRefresh: () => ref.refresh(askodoxTodayBoardProvider(businessId).future),
             child: ListView(
@@ -141,9 +142,9 @@ Widget _yesEditNo(String key, bool te, {required VoidCallback onYes, required Vo
                 child: Text(label)),
       );
   return Wrap(children: [
-    b('yes', te ? 'అవును' : 'Yes', onYes, main: true),
-    b('edit', te ? 'సరిచెయ్యి' : 'Change', onEdit),
-    b('no', te ? 'కాదు' : 'No', onNo),
+    b('yes', askodoxWords(te, 'అవును', 'Yes'), onYes, main: true),
+    b('edit', askodoxWords(te, 'సరిచెయ్యి', 'Change'), onEdit),
+    b('no', askodoxWords(te, 'కాదు', 'No'), onNo),
   ]);
 }
 
@@ -173,7 +174,7 @@ Future<int?> _askRupees(BuildContext context, String title, {int startPaise = 0,
             final v = int.tryParse(box.text) ?? 0;
             Navigator.of(sheet).pop(v > 0 ? v * 100 : null);
           },
-          child: Text(te ? 'సరే' : 'Save'),
+          child: Text(askodoxWords(te, 'సరే', 'Save')),
         ),
       ]),
     ),
@@ -207,7 +208,7 @@ class _SkyCard extends StatelessWidget {
     return _card(
       key: const Key('askodoxBoardSky'),
       icon: night ? Icons.nightlight_round : Icons.wb_sunny_outlined,
-      title: te ? 'షాప్ సమయం' : 'Shop time',
+      title: askodoxWords(te, 'షాప్ సమయం', 'Shop time'),
       child: Container(
         height: 132,
         decoration: BoxDecoration(
@@ -293,20 +294,20 @@ class _NumbersCard extends StatelessWidget {
     final tiles = h == null
         ? const <(String, String, String, IconData, String)>[]
         : [
-            ('sales', te ? 'అమ్మకాలు' : 'Sales', askodoxBoardRupees(n(h['sales'], 'paise')), Icons.receipt_long_rounded,
+            ('sales', askodoxWords(te, 'అమ్మకాలు', 'Sales'), askodoxBoardRupees(n(h['sales'], 'paise')), Icons.receipt_long_rounded,
                 '/pos/$shop/day'),
-            ('cash', te ? 'క్యాష్' : 'Cash', askodoxBoardRupees(n(h['split'], 'cash_paise')), Icons.payments_outlined,
+            ('cash', askodoxWords(te, 'క్యాష్', 'Cash'), askodoxBoardRupees(n(h['split'], 'cash_paise')), Icons.payments_outlined,
                 '/pos/$shop/day'),
             ('upi', 'UPI', askodoxBoardRupees(n(h['split'], 'online_paise')), Icons.qr_code_2_rounded, '/pos/$shop/day'),
-            ('low', te ? 'తక్కువ స్టాక్' : 'Low stock', '${n(h['menu'], 'low_stock')}', Icons.inventory_2_outlined,
+            ('low', askodoxWords(te, 'తక్కువ స్టాక్', 'Low stock'), '${n(h['menu'], 'low_stock')}', Icons.inventory_2_outlined,
                 '/pos/$shop/items'),
           ];
     return _card(
       key: const Key('askodoxBoardNumbers'),
       icon: Icons.receipt_long_rounded,
-      title: te ? 'ఈ రోజు లెక్కలు' : 'Today\'s numbers',
+      title: askodoxWords(te, 'ఈ రోజు లెక్కలు', 'Today\'s numbers'),
       child: h == null
-          ? Text(te ? 'ఇప్పుడు లెక్కలు చదవలేకపోయాం.' : 'Could not read today\'s numbers now.',
+          ? Text(askodoxWords(te, 'ఇప్పుడు లెక్కలు చదవలేకపోయాం.', 'Could not read today\'s numbers now.'),
               style: TextStyle(color: AskodoxLook.muted))
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -377,7 +378,7 @@ class _TargetCard extends ConsumerWidget {
     final notifier = ref.read(askodoxTodayBoardStoreProvider.notifier);
 
     Future<void> typeOwn() async {
-      final v = await _askRupees(context, te ? 'ఈ నెల టార్గెట్ ఎంత?' : 'This month\'s target?', startPaise: target > 0 ? target : offer, te: te);
+      final v = await _askRupees(context, askodoxWords(te, 'ఈ నెల టార్గెట్ ఎంత?', 'This month\'s target?'), startPaise: target > 0 ? target : offer, te: te);
       if (v != null) await notifier.put(shop, store.copy(targetMonth: ym, targetPaise: v));
     }
 
@@ -398,7 +399,7 @@ class _TargetCard extends ConsumerWidget {
         const SizedBox(height: 2),
         Text(
             left <= 0
-                ? (te ? 'టార్గెట్ చేరారు! 🎉' : 'Target reached! 🎉')
+                ? (askodoxWords(te, 'టార్గెట్ చేరారు! 🎉', 'Target reached! 🎉'))
                 : (te
                     ? 'ఇంకా ${askodoxBoardRupees(left)}. రోజుకి ${askodoxBoardRupees((left / days).ceil())} అమ్మితే చేరుతారు.'
                     : '${askodoxBoardRupees(left)} to go: ${askodoxBoardRupees((left / days).ceil())} a day gets you there.'),
@@ -424,17 +425,17 @@ class _TargetCard extends ConsumerWidget {
               te ? 'ఈ నెల ఇప్పటివరకు ${askodoxBoardRupees(sold)}. టార్గెట్ పెడితే కొండ కనిపిస్తుంది.' : '${askodoxBoardRupees(sold)} so far this month. Set a target to see the mountain.',
               style: TextStyle(fontSize: 14, color: AskodoxLook.text)),
         ),
-        TextButton(key: const Key('askodoxBoardTargetSet'), onPressed: typeOwn, child: Text(te ? 'పెట్టు' : 'Set')),
+        TextButton(key: const Key('askodoxBoardTargetSet'), onPressed: typeOwn, child: Text(askodoxWords(te, 'పెట్టు', 'Set'))),
       ]);
     }
     return _card(
       key: const Key('askodoxBoardTarget'),
       icon: Icons.flag_outlined,
-      title: te ? 'నెల టార్గెట్ కొండ' : 'Month target mountain',
+      title: askodoxWords(te, 'నెల టార్గెట్ కొండ', 'Month target mountain'),
       action: target > 0
           ? IconButton(
               key: const Key('askodoxBoardTargetEdit'),
-              tooltip: te ? 'మార్చు' : 'Change',
+              tooltip: askodoxWords(te, 'మార్చు', 'Change'),
               icon: Icon(Icons.edit_rounded, color: AskodoxLook.muted, size: 20),
               onPressed: typeOwn)
           : null,
@@ -512,10 +513,10 @@ class _JarCard extends ConsumerWidget {
   final bool te;
 
   static String goalName(String goal, bool te) => switch (goal) {
-        'rent' => te ? 'అద్దె' : 'Rent',
+        'rent' => askodoxWords(te, 'అద్దె', 'Rent'),
         'emi' => 'EMI',
         'gst' => 'GST',
-        _ => te ? 'పొదుపు' : 'Savings',
+        _ => askodoxWords(te, 'పొదుపు', 'Savings'),
       };
 
   @override
@@ -535,7 +536,7 @@ class _JarCard extends ConsumerWidget {
     Widget body;
     if (!jar.set) {
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(te ? 'దేని కోసం పొదుపు మొదలుపెట్టాలి?' : 'What do you want to save for?',
+        Text(askodoxWords(te, 'దేని కోసం పొదుపు మొదలుపెట్టాలి?', 'What do you want to save for?'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -564,7 +565,7 @@ class _JarCard extends ConsumerWidget {
                   style: TextStyle(fontSize: 16, color: AskodoxLook.text, fontFeatures: AskodoxLook.figures)),
               const SizedBox(height: 4),
               if (part >= 1)
-                Text(te ? 'డబ్బా నిండింది! 🎉' : 'The jar is full! 🎉', style: TextStyle(fontSize: 13, color: AskodoxLook.good))
+                Text(askodoxWords(te, 'డబ్బా నిండింది! 🎉', 'The jar is full! 🎉'), style: TextStyle(fontSize: 13, color: AskodoxLook.good))
               else if (ask)
                 Text(
                     te
@@ -575,8 +576,8 @@ class _JarCard extends ConsumerWidget {
               else
                 Text(
                     jar.stopped
-                        ? (te ? 'ఇక అడగను. మళ్ళీ కావాలంటే ✏ నొక్కండి.' : 'Not asking any more. Tap ✏ to start again.')
-                        : (te ? 'రేపు మళ్ళీ అడుగుతాను.' : 'I will ask again tomorrow.'),
+                        ? (askodoxWords(te, 'ఇక అడగను. మళ్ళీ కావాలంటే ✏ నొక్కండి.', 'Not asking any more. Tap ✏ to start again.'))
+                        : (askodoxWords(te, 'రేపు మళ్ళీ అడుగుతాను.', 'I will ask again tomorrow.')),
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
@@ -586,27 +587,27 @@ class _JarCard extends ConsumerWidget {
           _yesEditNo('askodoxBoardJar', te,
               onYes: () => unawaited(save(jar.copy(savedPaise: jar.savedPaise + daily, lastDay: today))),
               onEdit: () async {
-                final v = await _askRupees(context, te ? 'ఈ రోజు ఎంత పక్కన పెట్టారు?' : 'How much did you put aside today?',
+                final v = await _askRupees(context, askodoxWords(te, 'ఈ రోజు ఎంత పక్కన పెట్టారు?', 'How much did you put aside today?'),
                     startPaise: daily, te: te);
                 if (v != null) await save(jar.copy(savedPaise: jar.savedPaise + v, lastDay: today));
               },
               onNo: () => unawaited(save(jar.copy(lastDay: today)))),
         const SizedBox(height: 6),
-        Text(te ? 'డబ్బు ఎక్కడికీ వెళ్ళదు; మీరు పక్కన పెట్టింది మాత్రమే గుర్తుంటుంది.' : 'No money moves; it only remembers what you put aside.',
+        Text(askodoxWords(te, 'డబ్బు ఎక్కడికీ వెళ్ళదు; మీరు పక్కన పెట్టింది మాత్రమే గుర్తుంటుంది.', 'No money moves; it only remembers what you put aside.'),
             style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
       ]);
     }
     return _card(
       key: const Key('askodoxBoardJar'),
       icon: Icons.savings_outlined,
-      title: te ? 'పొదుపు డబ్బా' : 'Savings jar',
+      title: askodoxWords(te, 'పొదుపు డబ్బా', 'Savings jar'),
       action: jar.set
           ? IconButton(
               key: const Key('askodoxBoardJarEdit'),
-              tooltip: te ? 'మార్చు' : 'Change',
+              tooltip: askodoxWords(te, 'మార్చు', 'Change'),
               icon: Icon(Icons.edit_rounded, color: AskodoxLook.muted, size: 20),
               onPressed: () async {
-                final v = await _askRupees(context, te ? 'ఎంత కావాలి?' : 'How much do you need?', startPaise: jar.goalPaise, te: te);
+                final v = await _askRupees(context, askodoxWords(te, 'ఎంత కావాలి?', 'How much do you need?'), startPaise: jar.goalPaise, te: te);
                 if (v != null) await save(jar.copy(goalPaise: v, stopped: false));
               })
           : null,
@@ -682,12 +683,12 @@ class _GardenCard extends StatelessWidget {
     if (people.isEmpty) {
       body = Row(children: [
         Expanded(
-            child: Text(te ? 'సిబ్బంది హాజరు ఇంకా లేదు.' : 'No staff attendance yet.',
+            child: Text(askodoxWords(te, 'సిబ్బంది హాజరు ఇంకా లేదు.', 'No staff attendance yet.'),
                 style: TextStyle(fontSize: 14, color: AskodoxLook.text))),
         TextButton(
             key: const Key('askodoxBoardGardenOpen'),
             onPressed: () => context.push('/biz/$shop/staff/today'),
-            child: Text(te ? 'హాజరు' : 'Attendance')),
+            child: Text(askodoxWords(te, 'హాజరు', 'Attendance'))),
       ]);
     } else {
       body = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -732,10 +733,10 @@ class _GardenCard extends StatelessWidget {
         const SizedBox(height: 8),
         Wrap(spacing: 12, children: [
           for (final (b, label) in [
-            (AskodoxBloom.flower, te ? 'టైమ్‌కి' : 'On time'),
-            (AskodoxBloom.bud, te ? 'లేట్' : 'Late'),
-            (AskodoxBloom.leave, te ? 'సెలవు' : 'Leave'),
-            (AskodoxBloom.grass, te ? 'రాలేదు' : 'Absent'),
+            (AskodoxBloom.flower, askodoxWords(te, 'టైమ్‌కి', 'On time')),
+            (AskodoxBloom.bud, askodoxWords(te, 'లేట్', 'Late')),
+            (AskodoxBloom.leave, askodoxWords(te, 'సెలవు', 'Leave')),
+            (AskodoxBloom.grass, askodoxWords(te, 'రాలేదు', 'Absent')),
           ])
             Row(mainAxisSize: MainAxisSize.min, children: [
               SizedBox(width: 20, height: 22, child: CustomPaint(painter: _BloomPainter(b, dark: AskodoxLook.isDark))),
@@ -745,7 +746,7 @@ class _GardenCard extends StatelessWidget {
         ]),
       ]);
     }
-    return _card(key: const Key('askodoxBoardGarden'), icon: Icons.event_available_rounded, title: te ? 'హాజరు తోట' : 'Attendance garden', child: body);
+    return _card(key: const Key('askodoxBoardGarden'), icon: Icons.event_available_rounded, title: askodoxWords(te, 'హాజరు తోట', 'Attendance garden'), child: body);
   }
 }
 

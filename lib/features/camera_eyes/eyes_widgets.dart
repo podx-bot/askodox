@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme/askodox_look.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One question card that ends in at most three answers: అవును / సరిచెయ్యి / కాదు (owner's rule 2026-12-04, made
 /// three on 2026-12-20: no ఆపు -- కాదు already means stop, nothing lost). [chips] sit between the line and the
@@ -63,7 +64,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: FilledButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-yes'),
                           onPressed: yes,
-                          child: Text(yesLabel ?? (te ? 'అవును' : 'Yes'))),
+                          child: Text(yesLabel ?? (askodoxWords(te, 'అవును', 'Yes')))),
                     ),
                   ),
                 if (edit != null) ...[
@@ -74,7 +75,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: OutlinedButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-edit'),
                           onPressed: edit,
-                          child: FittedBox(child: Text(te ? 'సరిచెయ్యి' : 'Change'))),
+                          child: FittedBox(child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
                     ),
                   ),
                 ],
@@ -86,7 +87,7 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: OutlinedButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-no'),
                           onPressed: no,
-                          child: Text(noLabel ?? (te ? 'కాదు' : 'No'))),
+                          child: Text(noLabel ?? (askodoxWords(te, 'కాదు', 'No')))),
                     ),
                   ),
                 ],

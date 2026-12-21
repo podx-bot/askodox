@@ -10,6 +10,7 @@ import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/eye_bar.dart';
 import '../home/presentation/question_mic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Page feedback (owner 2026-12-09, design `docs/designs/page-feedback/design_draft.md` section 10): after a page's
 /// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / సరిచెయ్యి / కాదు (owner
@@ -55,11 +56,9 @@ bool askodoxPageFeedbackAllowed({
     (lastCardAt == null || now.difference(lastCardAt) >= askodoxPageFeedbackGap);
 
 /// The lines, written in Telugu and English; other screen languages get them put into that language on the server.
-String askodoxPageFeedbackQuestion(bool te) => te ? 'ఈ పేజీ మీకు అర్థమైందా?' : 'Did you understand this page?';
-String askodoxPageFeedbackThanks(bool te) => te ? 'ధన్యవాదాలు! మీ మాట మాకు చాలా సహాయం.' : 'Thank you! That helps us a lot.';
-String askodoxPageFeedbackConsent(bool te) => te
-    ? 'మీ సలహా ASKODOX మెరుగుపరచడానికే. ఫోటో / వీడియో 90 రోజుల్లో తీసేస్తాం.'
-    : 'Your advice is used only to improve ASKODOX. Photos / videos are removed after 90 days.';
+String askodoxPageFeedbackQuestion(bool te) => askodoxWords(te, 'ఈ పేజీ మీకు అర్థమైందా?', 'Did you understand this page?');
+String askodoxPageFeedbackThanks(bool te) => askodoxWords(te, 'ధన్యవాదాలు! మీ మాట మాకు చాలా సహాయం.', 'Thank you! That helps us a lot.');
+String askodoxPageFeedbackConsent(bool te) => askodoxWords(te, 'మీ సలహా ASKODOX మెరుగుపరచడానికే. ఫోటో / వీడియో 90 రోజుల్లో తీసేస్తాం.', 'Your advice is used only to improve ASKODOX. Photos / videos are removed after 90 days.');
 
 /// Calls to `/api/me/page-feedback*` with the signed-in person's token.
 class AskodoxPageFeedbackApi {
@@ -128,7 +127,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
     if (!mounted) return;
     final limit = video ? 8 * 1024 * 1024 : 700 * 1024;
     if (bytes.length > limit) {
-      setState(() => _note = _te ? 'ఇది చాలా పెద్దది. చిన్న వీడియో / ఫోటో పంపండి.' : 'Too big. Send a shorter video / smaller photo.');
+      setState(() => _note = askodoxWords(_te, 'ఇది చాలా పెద్దది. చిన్న వీడియో / ఫోటో పంపండి.', 'Too big. Send a shorter video / smaller photo.'));
       return;
     }
     setState(() {
@@ -140,7 +139,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
   Future<void> _send() async {
     final words = _box.text.trim();
     if (words.isEmpty && _media.isEmpty) {
-      setState(() => _note = _te ? 'మాట చెప్పండి, రాయండి లేదా ఫోటో పెట్టండి.' : 'Say it, type it or add a photo.');
+      setState(() => _note = askodoxWords(_te, 'మాట చెప్పండి, రాయండి లేదా ఫోటో పెట్టండి.', 'Say it, type it or add a photo.'));
       return;
     }
     setState(() => _sending = true);
@@ -158,7 +157,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
     if (!ok) {
       setState(() {
         _sending = false;
-        _note = _te ? 'పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not send. Try again.';
+        _note = askodoxWords(_te, 'పంపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not send. Try again.');
       });
       return;
     }
@@ -172,11 +171,10 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: Column(key: const Key('askodoxPageAdvice'), mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'మీ సలహా చెప్పండి' : 'Tell us your advice',
+          Text(askodoxWords(te, 'మీ సలహా చెప్పండి', 'Tell us your advice'),
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           const SizedBox(height: 4),
-          Text(te ? 'ఏం అర్థం కాలేదు? ఎలా ఉంటే బాగుంటుంది? మాట్లాడండి, రాయండి, ఫోటో / వీడియో పెట్టండి.'
-                  : 'What was unclear? How would it be better? Speak, type, or add a photo / video.',
+          Text(askodoxWords(te, 'ఏం అర్థం కాలేదు? ఎలా ఉంటే బాగుంటుంది? మాట్లాడండి, రాయండి, ఫోటో / వీడియో పెట్టండి.', 'What was unclear? How would it be better? Speak, type, or add a photo / video.'),
               style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           Row(children: [
@@ -187,7 +185,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
                 minLines: 1,
                 maxLines: 4,
                 maxLength: 1000,
-                decoration: InputDecoration(hintText: te ? 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి' : 'Type here or tap the mic'),
+                decoration: InputDecoration(hintText: askodoxWords(te, 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి', 'Type here or tap the mic')),
               ),
             ),
             AskodoxQuestionMic(
@@ -201,17 +199,17 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
                 key: const Key('askodoxPageAdvicePhoto'),
                 onPressed: _sending ? null : () => _pick(false, ImageSource.camera),
                 icon: const Icon(Icons.photo_camera_rounded, size: 18),
-                label: Text(te ? 'ఫోటో' : 'Photo')),
+                label: Text(askodoxWords(te, 'ఫోటో', 'Photo'))),
             OutlinedButton.icon(
                 key: const Key('askodoxPageAdviceGallery'),
                 onPressed: _sending ? null : () => _pick(false, ImageSource.gallery),
                 icon: const Icon(Icons.photo_library_rounded, size: 18),
-                label: Text(te ? 'గ్యాలరీ' : 'Gallery')),
+                label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery'))),
             OutlinedButton.icon(
                 key: const Key('askodoxPageAdviceVideo'),
                 onPressed: _sending ? null : () => _pick(true, ImageSource.camera),
                 icon: const Icon(Icons.videocam_rounded, size: 18),
-                label: Text(te ? 'చిన్న వీడియో' : 'Short video')),
+                label: Text(askodoxWords(te, 'చిన్న వీడియో', 'Short video'))),
           ]),
           if (_media.isNotEmpty)
             Padding(
@@ -232,7 +230,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
             icon: _sending
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.send_rounded, size: 18),
-            label: Text(te ? 'పంపు' : 'Send'),
+            label: Text(askodoxWords(te, 'పంపు', 'Send')),
           ),
         ]),
       ),
@@ -246,7 +244,7 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
 List<AskodoxEyeButton> askodoxPageFeedbackButtons(bool te,
         {required VoidCallback onYes, required VoidCallback onEdit, required VoidCallback onNo}) =>
     [
-      AskodoxEyeButton('askodoxPageFeedbackYes', te ? 'అవును' : 'Yes', onYes, icon: Icons.check_rounded, main: true),
-      AskodoxEyeButton('askodoxPageFeedbackNo', te ? 'సరిచెయ్యి' : 'Change', onEdit, icon: Icons.edit_rounded),
-      AskodoxEyeButton('askodoxPageFeedbackStop', te ? 'కాదు' : 'No', onNo, icon: Icons.close_rounded),
+      AskodoxEyeButton('askodoxPageFeedbackYes', askodoxWords(te, 'అవును', 'Yes'), onYes, icon: Icons.check_rounded, main: true),
+      AskodoxEyeButton('askodoxPageFeedbackNo', askodoxWords(te, 'సరిచెయ్యి', 'Change'), onEdit, icon: Icons.edit_rounded),
+      AskodoxEyeButton('askodoxPageFeedbackStop', askodoxWords(te, 'కాదు', 'No'), onNo, icon: Icons.close_rounded),
     ];

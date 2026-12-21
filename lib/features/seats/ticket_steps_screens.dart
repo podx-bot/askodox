@@ -13,6 +13,7 @@ import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/ticket_view.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-11 ("BookMyShow marichi poyam"): the no-partner ticket pieces on the seats engine.
 /// `/biz/:id/seats/gate`   the venue's camera reads a ticket QR -> who / seats / when -> అవును / సరిచెయ్యి / కాదు
@@ -57,7 +58,7 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
       setState(() {
         _preview = null;
         _result = null;
-        _error = _te ? 'ఇది ASKODOX టికెట్ QR కాదు. Customer ఫోన్‌లోని టికెట్ QR చూపమనండి.' : 'Not an ASKODOX ticket QR.';
+        _error = askodoxWords(_te, 'ఇది ASKODOX టికెట్ QR కాదు. Customer ఫోన్‌లోని టికెట్ QR చూపమనండి.', 'Not an ASKODOX ticket QR.');
       });
       return;
     }
@@ -109,9 +110,9 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
       if (text == null || !mounted) return;
       await _check(text);
     } on AskodoxScanException {
-      if (mounted) askodoxPosSnack(context, te ? 'QR కనబడలేదు. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి.' : 'No QR found. Try closer, in good light.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'QR కనబడలేదు. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి.', 'No QR found. Try closer, in good light.'));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, te ? 'ఫోటో తెరవలేకపోయాను.' : 'Could not open the photo.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో తెరవలేకపోయాను.', 'Could not open the photo.'));
     }
   }
 
@@ -121,16 +122,16 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
     final code = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'టికెట్ కోడ్' : 'Ticket code'),
+        title: Text(askodoxWords(te, 'టికెట్ కోడ్', 'Ticket code')),
         content: TextField(
           key: const Key('askodoxGateCode'),
           controller: _typed,
           decoration: InputDecoration(border: const OutlineInputBorder(), helperText: 'ASKODOX-TICKET:…'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(key: const Key('askodoxGateCodeGo'), onPressed: () => Navigator.pop(d, _typed.text.trim()),
-              child: Text(te ? 'చూడు' : 'Check')),
+              child: Text(askodoxWords(te, 'చూడు', 'Check'))),
         ],
       ),
     );
@@ -143,17 +144,17 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
     final p = _preview, r = _result;
     return AskodoxStepScaffold(
       key: const Key('askodoxGateCheck'),
-      title: te ? 'గేట్ దగ్గర టికెట్ చెక్' : 'Ticket check at the gate',
-      question: te ? 'టికెట్ QR ఫోటో తీయండి' : 'Photograph the ticket QR',
-      hint: te ? 'Customer ఫోన్‌లోని టికెట్ QR' : 'The QR on the customer\'s phone',
+      title: askodoxWords(te, 'గేట్ దగ్గర టికెట్ చెక్', 'Ticket check at the gate'),
+      question: askodoxWords(te, 'టికెట్ QR ఫోటో తీయండి', 'Photograph the ticket QR'),
+      hint: askodoxWords(te, 'Customer ఫోన్‌లోని టికెట్ QR', 'The QR on the customer\'s phone'),
       more: [
-        AskodoxStepMore('askodoxGateGallery', te ? 'గ్యాలరీ నుంచి QR' : 'QR from the gallery', Icons.photo_library_outlined,
+        AskodoxStepMore('askodoxGateGallery', askodoxWords(te, 'గ్యాలరీ నుంచి QR', 'QR from the gallery'), Icons.photo_library_outlined,
             () => _scan('photos')),
-        AskodoxStepMore('askodoxGateType', te ? 'కోడ్ టైప్ చేయి' : 'Type the code', Icons.keyboard_rounded, _typeCode),
+        AskodoxStepMore('askodoxGateType', askodoxWords(te, 'కోడ్ టైప్ చేయి', 'Type the code'), Icons.keyboard_rounded, _typeCode),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         if (_error.isNotEmpty) ...[
-          AskodoxStepPill(te ? 'లోపలికి పంపవద్దు' : 'Do not let in', kind: 'bad'),
+          AskodoxStepPill(askodoxWords(te, 'లోపలికి పంపవద్దు', 'Do not let in'), kind: 'bad'),
           const SizedBox(height: 8),
           Text(_error, key: const Key('askodoxGateError'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         ],
@@ -162,13 +163,13 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
           const SizedBox(height: 4),
           Text('${p['unit']} · ${p['when']}', style: TextStyle(fontSize: 16, color: askodoxStepMuted)),
           const SizedBox(height: 8),
-          AskodoxStepBigNumber((p['seats'] as List? ?? const []).join(', '), label: te ? 'సీట్లు' : 'Seats', size: 34),
+          AskodoxStepBigNumber((p['seats'] as List? ?? const []).join(', '), label: askodoxWords(te, 'సీట్లు', 'Seats'), size: 34),
           if ('${p['warn'] ?? ''}'.isNotEmpty) ...[
             const SizedBox(height: 8),
             AskodoxStepPill('${p['warn']}', kind: 'warn'),
           ],
           const SizedBox(height: 12),
-          Text(te ? 'లోపలికి పంపనా?' : 'Let them in?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'లోపలికి పంపనా?', 'Let them in?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           AskodoxYesNoStop(
             keyPrefix: 'askodoxGate',
@@ -188,7 +189,7 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxGateScan'),
-        label: p == null ? (te ? 'QR ఫోటో తీయి' : 'Photograph the QR') : (te ? 'ఇంకో టికెట్' : 'Next ticket'),
+        label: p == null ? (askodoxWords(te, 'QR ఫోటో తీయి', 'Photograph the QR')) : (askodoxWords(te, 'ఇంకో టికెట్', 'Next ticket')),
         icon: Icons.qr_code_scanner_rounded,
         busy: _busy && p == null,
         onPressed: _busy ? null : () => _scan('camera'),
@@ -256,9 +257,7 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
   void _toSummary() {
     final te = _te;
     if (_title.text.trim().isEmpty || _parsedTimes == null || _rupees <= 0) {
-      setState(() => _error = te
-          ? 'పేరు, సమయాలు (ఉదా: 11, 2, 6, 9), టికెట్ ధర ఇవ్వండి.'
-          : 'Give the name, the times (e.g. 11, 2, 6, 9) and the ticket price.');
+      setState(() => _error = askodoxWords(te, 'పేరు, సమయాలు (ఉదా: 11, 2, 6, 9), టికెట్ ధర ఇవ్వండి.', 'Give the name, the times (e.g. 11, 2, 6, 9) and the ticket price.'));
       return;
     }
     setState(() {
@@ -296,7 +295,7 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
     Widget? bottom;
     String question;
     if (_done.isNotEmpty) {
-      question = te ? 'అయిపోయింది' : 'Done';
+      question = askodoxWords(te, 'అయిపోయింది', 'Done');
       body = ListView(padding: const EdgeInsets.all(16), children: [
         const Center(child: AskodoxStepDoneMark(size: 96)),
         const SizedBox(height: 8),
@@ -304,11 +303,11 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       ]);
       bottom = AskodoxStepBottom(
-          buttonKey: const Key('askodoxRepeatBack'), label: te ? 'షోలు చూడు' : 'See the shows', onPressed: () => context.pop());
+          buttonKey: const Key('askodoxRepeatBack'), label: askodoxWords(te, 'షోలు చూడు', 'See the shows'), onPressed: () => context.pop());
     } else if (_step == 1) {
-      question = te ? 'ఏ స్క్రీన్ / బస్ / హాల్?' : 'Which screen / bus / hall?';
+      question = askodoxWords(te, 'ఏ స్క్రీన్ / బస్ / హాల్?', 'Which screen / bus / hall?');
       body = ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
-        if (_units.isEmpty) Text(te ? 'ముందు ఒక స్క్రీన్ / బస్ కలపండి.' : 'Add a screen / bus first.'),
+        if (_units.isEmpty) Text(askodoxWords(te, 'ముందు ఒక స్క్రీన్ / బస్ కలపండి.', 'Add a screen / bus first.')),
         for (final u in _units)
           AskodoxStepChoice(
             key: ValueKey('askodoxRepeatUnit-${u['id']}'),
@@ -324,18 +323,18 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
           ),
       ]);
     } else if (_step == 2) {
-      question = te ? 'ఏ షో, ఏ సమయాలు?' : 'Which show, what times?';
+      question = askodoxWords(te, 'ఏ షో, ఏ సమయాలు?', 'Which show, what times?');
       body = ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         TextField(key: const Key('askodoxRepeatTitle'), controller: _title,
-            decoration: InputDecoration(labelText: te ? 'సినిమా / రూట్ / ఈవెంట్' : 'Movie / route / event')),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'సినిమా / రూట్ / ఈవెంట్', 'Movie / route / event'))),
         TextField(key: const Key('askodoxRepeatTimes'), controller: _times, onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-                labelText: te ? 'రోజూ సమయాలు' : 'Times each day',
+                labelText: askodoxWords(te, 'రోజూ సమయాలు', 'Times each day'),
                 helperText: (_parsedTimes ?? const <String>[]).join(', '))),
         TextField(key: const Key('askodoxRepeatPrice'), controller: _price, keyboardType: TextInputType.number,
-            decoration: InputDecoration(labelText: te ? 'టికెట్ ధర ₹' : 'Ticket price ₹')),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'టికెట్ ధర ₹', 'Ticket price ₹'))),
         const SizedBox(height: 12),
-        Text(te ? 'ఎన్ని రోజులు?' : 'How many days?', style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'ఎన్ని రోజులు?', 'How many days?'), style: const TextStyle(fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         AskodoxStepToggle(
             options: const [('1', '1'), ('3', '3'), ('7', '7'), ('14', '14')],
@@ -343,14 +342,14 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
             onChanged: (v) => setState(() => _days = v)),
         const SizedBox(height: 12),
         AskodoxStepToggle(
-            options: [('today', te ? 'ఈ రోజు నుంచి' : 'From today'), ('tomorrow', te ? 'రేపటి నుంచి' : 'From tomorrow')],
+            options: [('today', askodoxWords(te, 'ఈ రోజు నుంచి', 'From today')), ('tomorrow', askodoxWords(te, 'రేపటి నుంచి', 'From tomorrow'))],
             value: _start,
             onChanged: (v) => setState(() => _start = v)),
         if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error)),
       ]);
-      bottom = AskodoxStepBottom(buttonKey: const Key('askodoxRepeatNext'), label: te ? 'తర్వాత' : 'Next', onPressed: _toSummary);
+      bottom = AskodoxStepBottom(buttonKey: const Key('askodoxRepeatNext'), label: askodoxWords(te, 'తర్వాత', 'Next'), onPressed: _toSummary);
     } else {
-      question = te ? 'పెట్టనా?' : 'Make them?';
+      question = askodoxWords(te, 'పెట్టనా?', 'Make them?');
       body = ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         Text(
             askodoxRepeatSummary(
@@ -371,7 +370,7 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
     }
     return AskodoxStepScaffold(
       key: const Key('askodoxRepeatShows'),
-      title: te ? 'రోజూ షోలు ఒకేసారి' : 'Daily shows in one go',
+      title: askodoxWords(te, 'రోజూ షోలు ఒకేసారి', 'Daily shows in one go'),
       step: _done.isEmpty ? _step : 3,
       question: question,
       onBack: back,
@@ -423,7 +422,7 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
     if (at == null) {
       setState(() {
         _busy = false;
-        _note = _te ? 'లొకేషన్ దొరకలేదు — ఫోన్ లొకేషన్ ఆన్ చేసి మళ్ళీ తెరవండి.' : 'No location — turn on the phone\'s location and open again.';
+        _note = askodoxWords(_te, 'లొకేషన్ దొరకలేదు — ఫోన్ లొకేషన్ ఆన్ చేసి మళ్ళీ తెరవండి.', 'No location — turn on the phone\'s location and open again.');
       });
       return;
     }
@@ -460,14 +459,14 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
     final te = _te;
     return AskodoxStepScaffold(
       key: const Key('askodoxShowsNear'),
-      title: te ? 'దగ్గర షోలు' : 'Shows near me',
-      question: te ? 'ఏ సినిమా / ఈవెంట్ / బస్?' : 'Which movie / event / bus?',
-      hint: te ? 'ఖాళీ seats ఉన్నవి మాత్రమే, ముందు వచ్చేవి ముందు' : 'Only ones with free seats, soonest first',
+      title: askodoxWords(te, 'దగ్గర షోలు', 'Shows near me'),
+      question: askodoxWords(te, 'ఏ సినిమా / ఈవెంట్ / బస్?', 'Which movie / event / bus?'),
+      hint: askodoxWords(te, 'ఖాళీ seats ఉన్నవి మాత్రమే, ముందు వచ్చేవి ముందు', 'Only ones with free seats, soonest first'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         AskodoxStepSearch(
           fieldKey: const Key('askodoxShowsNearSearch'),
           controller: _q,
-          hint: te ? 'పేరు (కావాలంటే)' : 'Name (optional)',
+          hint: askodoxWords(te, 'పేరు (కావాలంటే)', 'Name (optional)'),
           onChanged: (_) {
             _debounce?.cancel();
             _debounce = Timer(const Duration(milliseconds: 450), () => unawaited(_load()));
@@ -475,7 +474,7 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
         ),
         const SizedBox(height: 8),
         AskodoxStepToggle(
-          options: [('today', te ? 'ఈ రోజు' : 'Today'), ('tomorrow', te ? 'రేపు' : 'Tomorrow'), ('week', te ? 'ఈ వారం' : 'This week')],
+          options: [('today', askodoxWords(te, 'ఈ రోజు', 'Today')), ('tomorrow', askodoxWords(te, 'రేపు', 'Tomorrow')), ('week', askodoxWords(te, 'ఈ వారం', 'This week'))],
           value: _day,
           onChanged: (v) {
             setState(() => _day = v);
@@ -495,7 +494,7 @@ class _NearState extends ConsumerState<AskodoxShowsNearStepsScreen> {
             amountColor: s['partner'] == true ? askodoxStepMuted : askodoxStepGreen,
             onTap: () {
               if (s['partner'] == true || '${s['business_id'] ?? ''}'.isEmpty) {
-                askodoxPosSnack(context, te ? 'ఇది TEST partner షో; book చేయలేరు.' : 'A TEST partner show; it cannot be booked.');
+                askodoxPosSnack(context, askodoxWords(te, 'ఇది TEST partner షో; book చేయలేరు.', 'A TEST partner show; it cannot be booked.'));
                 return;
               }
               context.push('/shops/${s['business_id']}/shows/${s['id']}');

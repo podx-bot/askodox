@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/ui/ui_switches.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-23: the guide is the user's own ON / OFF switch (like the Buy / Sell switch). OFF = the guide says
 /// and lights up nothing. ON = when the person stops on a screen for [askodoxGuideIdle] without touching anything, the
@@ -74,8 +75,8 @@ Future<void> askodoxMarkGuideDone(String flowId) async {
 }
 
 String askodoxGuideBannerText(bool on, bool te) => on
-    ? (te ? 'గైడ్ ఆన్ — మీరు ఎక్కడ ఆగినా నేను చూపిస్తా' : 'Guide on — wherever you stop, I will show you')
-    : (te ? 'గైడ్ ఆఫ్ — ఇక మౌనంగా ఉంటా' : 'Guide off — I will stay quiet');
+    ? (askodoxWords(te, 'గైడ్ ఆన్ — మీరు ఎక్కడ ఆగినా నేను చూపిస్తా', 'Guide on — wherever you stop, I will show you'))
+    : (askodoxWords(te, 'గైడ్ ఆఫ్ — ఇక మౌనంగా ఉంటా', 'Guide off — I will stay quiet'));
 
 /// Flip the switch and show the short banner (about 2 s; not kept in the chat).
 Future<void> askodoxToggleGuide(BuildContext context, WidgetRef ref, {bool? to}) async {
@@ -111,11 +112,11 @@ class AskodoxGuideChip extends ConsumerWidget {
     if (!askodoxGuideSwitchOn) return const SizedBox.shrink(); // owner 2026-11-26: no guide chip anywhere
     final on = ref.watch(askodoxGuideOnProvider);
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
-    final label = on ? (te ? 'గైడ్ ఆన్' : 'Guide on') : (te ? 'గైడ్ ఆఫ్' : 'Guide off');
+    final label = on ? (askodoxWords(te, 'గైడ్ ఆన్', 'Guide on')) : (askodoxWords(te, 'గైడ్ ఆఫ్', 'Guide off'));
     return Semantics(
       button: true,
       toggled: on,
-      label: on ? (te ? 'గైడ్ ఆన్. నొక్కితే ఆఫ్' : 'Guide on. Tap to turn off') : (te ? 'గైడ్ ఆఫ్. నొక్కితే ఆన్' : 'Guide off. Tap to turn on'),
+      label: on ? (askodoxWords(te, 'గైడ్ ఆన్. నొక్కితే ఆఫ్', 'Guide on. Tap to turn off')) : (askodoxWords(te, 'గైడ్ ఆఫ్. నొక్కితే ఆన్', 'Guide off. Tap to turn on')),
       child: InkWell(
         key: const Key('askodoxGuideSwitch'),
         borderRadius: BorderRadius.circular(14),
@@ -199,19 +200,19 @@ Future<bool> askodoxGuideIntroOnce(BuildContext context, WidgetRef ref) async {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'నేను మీ ASKODOX గైడ్' : 'I am your ASKODOX guide',
+                Text(askodoxWords(te, 'నేను మీ ASKODOX గైడ్', 'I am your ASKODOX guide'),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                Text(te ? 'ఇది ఒక్కసారే వస్తుంది' : 'You see this only once',
+                Text(askodoxWords(te, 'ఇది ఒక్కసారే వస్తుంది', 'You see this only once'),
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
               ]),
             ),
           ]),
-          row(Icons.highlight_rounded, te ? 'ఆన్ చేస్తే:' : 'On:',
-              te ? 'మీరు ఎక్కడైనా ఆగిపోతే, ఏం నొక్కాలో వెలిగించి, మాట్లాడి చూపిస్తా.' : 'wherever you stop, I light up what to tap and say it.'),
-          row(Icons.volume_off_rounded, te ? 'ఆఫ్ చేస్తే:' : 'Off:',
-              te ? 'నేను మౌనంగా ఉంటా. ఏమీ చెప్పను, ఏమీ వెలిగించను.' : 'I stay quiet. I say and light up nothing.'),
-          row(Icons.touch_app_rounded, te ? 'ఎప్పుడైనా మార్చొచ్చు:' : 'Change any time:',
-              te ? 'పైన ఉన్న "గైడ్" బటన్ ఒక్కసారి నొక్కితే చాలు.' : 'tap the "Guide" button at the top once.'),
+          row(Icons.highlight_rounded, askodoxWords(te, 'ఆన్ చేస్తే:', 'On:'),
+              askodoxWords(te, 'మీరు ఎక్కడైనా ఆగిపోతే, ఏం నొక్కాలో వెలిగించి, మాట్లాడి చూపిస్తా.', 'wherever you stop, I light up what to tap and say it.')),
+          row(Icons.volume_off_rounded, askodoxWords(te, 'ఆఫ్ చేస్తే:', 'Off:'),
+              askodoxWords(te, 'నేను మౌనంగా ఉంటా. ఏమీ చెప్పను, ఏమీ వెలిగించను.', 'I stay quiet. I say and light up nothing.')),
+          row(Icons.touch_app_rounded, askodoxWords(te, 'ఎప్పుడైనా మార్చొచ్చు:', 'Change any time:'),
+              askodoxWords(te, 'పైన ఉన్న "గైడ్" బటన్ ఒక్కసారి నొక్కితే చాలు.', 'tap the "Guide" button at the top once.')),
           const SizedBox(height: 18),
           FilledButton(
             key: const Key('askodoxGuideIntroOn'),
@@ -220,13 +221,13 @@ Future<bool> askodoxGuideIntroOnce(BuildContext context, WidgetRef ref) async {
                 foregroundColor: AskodoxLook.adapt(const Color(0xFF2B1A0B)),
                 minimumSize: const Size.fromHeight(52)),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(te ? 'గైడ్ ఆన్ చేయి' : 'Turn the guide on',
+            child: Text(askodoxWords(te, 'గైడ్ ఆన్ చేయి', 'Turn the guide on'),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           ),
           TextButton(
             key: const Key('askodoxGuideIntroOff'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text(te ? 'వద్దు, నేనే చేసుకుంటా' : 'No thanks, I will do it myself'),
+            child: Text(askodoxWords(te, 'వద్దు, నేనే చేసుకుంటా', 'No thanks, I will do it myself')),
           ),
         ]),
       ),

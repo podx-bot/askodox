@@ -1,6 +1,8 @@
 /// Follow-up plans (owner 2026-12-01): the pure rules the screens share with the server (`followup_plans.py`).
 library;
 
+import '../../core/i18n/app_words.dart';
+
 final _blank = RegExp(r'\[[^\]]*\]');
 
 /// A template step that still holds a "[...]" blank must be filled by the shop (the doctor's / label's words), never
@@ -11,17 +13,17 @@ int askodoxFuInt(Object? value) => value is num ? value.toInt() : int.tryParse('
 
 /// The shop board's bands (server `_view`): on_track / slipping / dropped / visit_due / paused.
 String askodoxFuBandLabel(String band, bool te) => switch (band) {
-      'on_track' => te ? 'బాగా ఫాలో అవుతున్నారు' : 'On track',
-      'slipping' => te ? 'జారిపోతున్నారు' : 'Slipping',
-      'dropped' => te ? 'వదిలేశారు' : 'Dropped',
-      'visit_due' => te ? 'విజిట్ టైమ్' : 'Visit due',
-      'paused' => te ? 'విరామంలో' : 'Paused',
+      'on_track' => askodoxWords(te, 'బాగా ఫాలో అవుతున్నారు', 'On track'),
+      'slipping' => askodoxWords(te, 'జారిపోతున్నారు', 'Slipping'),
+      'dropped' => askodoxWords(te, 'వదిలేశారు', 'Dropped'),
+      'visit_due' => askodoxWords(te, 'విజిట్ టైమ్', 'Visit due'),
+      'paused' => askodoxWords(te, 'విరామంలో', 'Paused'),
       _ => band,
     };
 
 /// "Ravi · 90%" style line under a plan (null % = nothing due yet).
 String askodoxFuFollowedText(Object? pct, bool te) {
-  if (pct == null) return te ? 'ఇంకా మొదలు' : 'Just started';
+  if (pct == null) return askodoxWords(te, 'ఇంకా మొదలు', 'Just started');
   return te ? '${askodoxFuInt(pct)}% ఫాలో' : '${askodoxFuInt(pct)}% followed';
 }
 

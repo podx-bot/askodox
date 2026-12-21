@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 // Marketplace wave 2 (owner 2026-12-11): the words and small sums the service-order and shop-extras screens share.
 // Pure Dart so tests read them without a phone.
 
@@ -22,16 +23,16 @@ String askodoxServiceKindName(String key, bool te) {
 
 /// Where the job is, in the customer's words.
 String askodoxServiceStatus(String status, bool te) => switch (status) {
-      'asked' => te ? 'షాపు ధర చెప్పాలి' : 'Waiting for the shop\'s price',
-      'quoted' => te ? 'ధర వచ్చింది — మీరు చెప్పాలి' : 'Price came -- your answer',
-      'pickup' => te ? 'అవును అన్నారు — తీసుకోవాలి' : 'Yes -- to be collected',
-      'received' => te ? 'షాపుకి చేరింది' : 'At the shop',
-      'working' => te ? 'పని జరుగుతోంది' : 'Being worked on',
-      'ready' => te ? 'రెడీ' : 'Ready',
-      'drop' => te ? 'తీసుకొస్తున్నారు' : 'On the way to you',
-      'delivered' => te ? 'ఇచ్చేశారు' : 'Delivered',
-      'declined' => te ? 'వద్దన్నారు' : 'You said no',
-      'cancelled' => te ? 'రద్దు' : 'Cancelled',
+      'asked' => askodoxWords(te, 'షాపు ధర చెప్పాలి', 'Waiting for the shop\'s price'),
+      'quoted' => askodoxWords(te, 'ధర వచ్చింది — మీరు చెప్పాలి', 'Price came -- your answer'),
+      'pickup' => askodoxWords(te, 'అవును అన్నారు — తీసుకోవాలి', 'Yes -- to be collected'),
+      'received' => askodoxWords(te, 'షాపుకి చేరింది', 'At the shop'),
+      'working' => askodoxWords(te, 'పని జరుగుతోంది', 'Being worked on'),
+      'ready' => askodoxWords(te, 'రెడీ', 'Ready'),
+      'drop' => askodoxWords(te, 'తీసుకొస్తున్నారు', 'On the way to you'),
+      'delivered' => askodoxWords(te, 'ఇచ్చేశారు', 'Delivered'),
+      'declined' => askodoxWords(te, 'వద్దన్నారు', 'You said no'),
+      'cancelled' => askodoxWords(te, 'రద్దు', 'Cancelled'),
       _ => status,
     };
 
@@ -100,17 +101,17 @@ String askodoxRupeesText(int paise) {
 
 /// The rough exchange range the app shows from the shop's own table; empty when the model is not in it.
 String askodoxExchangeRange(int low, int high, bool te) {
-  if (high <= 0) return te ? 'షాపు ధర చెబుతుంది.' : 'The shop will tell the price.';
+  if (high <= 0) return askodoxWords(te, 'షాపు ధర చెబుతుంది.', 'The shop will tell the price.');
   return te
       ? 'షాపు పట్టిక ప్రకారం సుమారు ${askodoxRupeesText(low)} – ${askodoxRupeesText(high)}'
       : 'About ${askodoxRupeesText(low)} – ${askodoxRupeesText(high)} by the shop\'s own table';
 }
 
 String askodoxExchangeStatus(String status, bool te) => switch (status) {
-      'asked' => te ? 'షాపు ధర చెప్పాలి' : 'Waiting for the shop',
-      'offered' => te ? 'ధర వచ్చింది' : 'Price came',
-      'accepted' => te ? 'అవును అన్నారు — షాపుకి తీసుకెళ్ళండి' : 'Yes -- take it to the shop',
-      'declined' => te ? 'వద్దన్నారు' : 'You said no',
-      'cancelled' => te ? 'రద్దు అయింది' : 'Stopped',
+      'asked' => askodoxWords(te, 'షాపు ధర చెప్పాలి', 'Waiting for the shop'),
+      'offered' => askodoxWords(te, 'ధర వచ్చింది', 'Price came'),
+      'accepted' => askodoxWords(te, 'అవును అన్నారు — షాపుకి తీసుకెళ్ళండి', 'Yes -- take it to the shop'),
+      'declined' => askodoxWords(te, 'వద్దన్నారు', 'You said no'),
+      'cancelled' => askodoxWords(te, 'రద్దు అయింది', 'Stopped'),
       _ => status,
     };

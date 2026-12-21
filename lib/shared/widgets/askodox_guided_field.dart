@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../../features/guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'askodox_mascot.dart';
+import '../../core/i18n/app_words.dart';
 
 /// What a field is for, an example, and a check that says how to write it
 /// right. One catalogue ([AskodoxFieldGuides]) serves every form.
@@ -317,7 +318,7 @@ class _AskodoxGuidedFieldState extends ConsumerState<AskodoxGuidedField> {
                     style: TextStyle(fontSize: 13.5, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), fontWeight: FontWeight.w700)),
                 if (widget.guide.optional) ...[
                   const SizedBox(height: 6),
-                  Text(te ? 'కావాలంటే రాయండి -- ఖాళీగా వదిలేయొచ్చు.' : 'This one is optional -- you may leave it empty.',
+                  Text(askodoxWords(te, 'కావాలంటే రాయండి -- ఖాళీగా వదిలేయొచ్చు.', 'This one is optional -- you may leave it empty.'),
                       style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
                 ],
               ]),
@@ -369,7 +370,7 @@ class _AskodoxGuidedFieldState extends ConsumerState<AskodoxGuidedField> {
                   key: ValueKey('askodoxFieldOk-${_keyName(widget.fieldKey)}'), color: AskodoxLook.adapt(const Color(0xFFCCF6E2)), size: 22),
             IconButton(
               key: ValueKey('askodoxFieldHelp-${_keyName(widget.fieldKey)}'),
-              tooltip: te ? 'ఎలా రాయాలి?' : 'How to fill this?',
+              tooltip: askodoxWords(te, 'ఎలా రాయాలి?', 'How to fill this?'),
               onPressed: () => _explain(problem),
               // Phase 1: a plain help icon, no robot (owner 2026-11-15, pani C).
               icon: askodoxGuidesOn

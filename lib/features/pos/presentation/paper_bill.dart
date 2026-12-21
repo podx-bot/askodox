@@ -2,6 +2,7 @@ import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 
 import '../data/pos_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// A bill drawn like the shop's printed paper bill (owner 2026-11-17): shop name, what it sells, address, phone,
 /// GSTIN or "no GST"; the title from how it was paid (cash / online / credit / part paid); items with quantity, rate and
@@ -23,11 +24,11 @@ class AskodoxPaperBill extends StatelessWidget {
   static String qty(int milli) => milli % 1000 == 0 ? '${milli ~/ 1000}' : (milli / 1000).toStringAsFixed(3).replaceAll(RegExp(r'0+$'), '');
 
   String get _title => switch ('${paper['bill_kind']}') {
-        'credit' => te ? 'క్రెడిట్ బిల్ (బాకీ)' : 'CREDIT BILL',
-        'part' => te ? 'బిల్ — కొంత బాకీ' : 'BILL — PART PAID',
-        'online' => te ? 'ఆన్‌లైన్ బిల్' : 'ONLINE BILL',
-        'mixed' => te ? 'క్యాష్ + ఆన్‌లైన్ బిల్' : 'CASH + ONLINE BILL',
-        _ => te ? 'క్యాష్ బిల్' : 'CASH BILL',
+        'credit' => askodoxWords(te, 'క్రెడిట్ బిల్ (బాకీ)', 'CREDIT BILL'),
+        'part' => askodoxWords(te, 'బిల్ — కొంత బాకీ', 'BILL — PART PAID'),
+        'online' => askodoxWords(te, 'ఆన్‌లైన్ బిల్', 'ONLINE BILL'),
+        'mixed' => askodoxWords(te, 'క్యాష్ + ఆన్‌లైన్ బిల్', 'CASH + ONLINE BILL'),
+        _ => askodoxWords(te, 'క్యాష్ బిల్', 'CASH BILL'),
       };
 
   @override
@@ -63,7 +64,7 @@ class AskodoxPaperBill extends StatelessWidget {
         Text(
             [
               if ('${paper['shop_phone'] ?? ''}'.isNotEmpty) '📞 ${paper['shop_phone']}',
-              gst && '${paper['shop_gstin'] ?? ''}'.isNotEmpty ? 'GSTIN ${paper['shop_gstin']}' : (te ? 'GST లేదు' : 'No GST'),
+              gst && '${paper['shop_gstin'] ?? ''}'.isNotEmpty ? 'GSTIN ${paper['shop_gstin']}' : (askodoxWords(te, 'GST లేదు', 'No GST')),
             ].join('  ·  '),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 11.5)),
@@ -72,20 +73,20 @@ class AskodoxPaperBill extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
             decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(4)),
-            child: Text(cancelled ? (te ? 'రద్దైన బిల్' : 'CANCELLED') : _title,
+            child: Text(cancelled ? (askodoxWords(te, 'రద్దైన బిల్', 'CANCELLED')) : _title,
                 style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w900, fontSize: 12.5)),
           ),
         ),
         const SizedBox(height: 6),
         Row(children: [
-          Expanded(child: Text('${te ? 'నం.' : 'No.'} ${paper['number'] ?? ''}', style: cell)),
+          Expanded(child: Text('${askodoxWords(te, 'నం.', 'No.')} ${paper['number'] ?? ''}', style: cell)),
           if (date != null)
             Text('${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}  '
                 '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}', style: cell),
         ]),
         if ('${paper['customer_name'] ?? ''}'.isNotEmpty || '${paper['customer_phone_last4'] ?? ''}'.isNotEmpty)
           Text(
-              '${te ? 'పేరు' : 'Name'}: ${paper['customer_name'] ?? ''}'
+              '${askodoxWords(te, 'పేరు', 'Name')}: ${paper['customer_name'] ?? ''}'
               '${'${paper['customer_phone_last4'] ?? ''}'.isNotEmpty ? '  (…${paper['customer_phone_last4']})' : ''}',
               style: cell),
         const SizedBox(height: 6),
@@ -96,10 +97,10 @@ class AskodoxPaperBill extends StatelessWidget {
           children: [
             TableRow(children: [
               const Padding(padding: EdgeInsets.symmetric(vertical: 4), child: Text('#', style: head)),
-              Text(te ? 'వివరాలు' : 'Item', style: head),
-              Padding(padding: const EdgeInsets.only(left: 6), child: Text(te ? 'పరిమాణం' : 'Qty', style: head)),
-              Padding(padding: const EdgeInsets.only(left: 6), child: Text(te ? 'రేటు' : 'Rate', style: head)),
-              Padding(padding: const EdgeInsets.only(left: 6), child: Text(te ? 'మొత్తం' : 'Amount', style: head, textAlign: TextAlign.right)),
+              Text(askodoxWords(te, 'వివరాలు', 'Item'), style: head),
+              Padding(padding: const EdgeInsets.only(left: 6), child: Text(askodoxWords(te, 'పరిమాణం', 'Qty'), style: head)),
+              Padding(padding: const EdgeInsets.only(left: 6), child: Text(askodoxWords(te, 'రేటు', 'Rate'), style: head)),
+              Padding(padding: const EdgeInsets.only(left: 6), child: Text(askodoxWords(te, 'మొత్తం', 'Amount'), style: head, textAlign: TextAlign.right)),
             ]),
             for (final (i, l) in lines.indexed)
               TableRow(children: [
@@ -121,31 +122,31 @@ class AskodoxPaperBill extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        if (askodoxPosInt(paper['discount_paise']) > 0) row(te ? 'తగ్గింపు' : 'Discount', rupees(-askodoxPosInt(paper['discount_paise']))),
+        if (askodoxPosInt(paper['discount_paise']) > 0) row(askodoxWords(te, 'తగ్గింపు', 'Discount'), rupees(-askodoxPosInt(paper['discount_paise']))),
         if (gst && askodoxPosInt(paper['tax_paise']) > 0) ...[
           if (askodoxPosInt(paper['cgst_paise']) > 0) row('CGST', rupees(askodoxPosInt(paper['cgst_paise']))),
           if (askodoxPosInt(paper['sgst_paise']) > 0) row('SGST', rupees(askodoxPosInt(paper['sgst_paise']))),
           if (askodoxPosInt(paper['igst_paise']) > 0) row('IGST', rupees(askodoxPosInt(paper['igst_paise']))),
         ],
-        if (askodoxPosInt(paper['round_off_paise']) != 0) row(te ? 'రౌండ్ ఆఫ్' : 'Round off', rupees(askodoxPosInt(paper['round_off_paise']))),
-        row(te ? 'మొత్తం' : 'Total', rupees(askodoxPosInt(paper['total_paise'])), bold: true, color: _ink),
+        if (askodoxPosInt(paper['round_off_paise']) != 0) row(askodoxWords(te, 'రౌండ్ ఆఫ్', 'Round off'), rupees(askodoxPosInt(paper['round_off_paise']))),
+        row(askodoxWords(te, 'మొత్తం', 'Total'), rupees(askodoxPosInt(paper['total_paise'])), bold: true, color: _ink),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(border: Border.all(color: const Color(0x66FDA3C2)), borderRadius: BorderRadius.circular(6)),
           child: Column(children: [
-            if (askodoxPosInt(paper['cash_paise']) > 0) row('💵 ${te ? 'క్యాష్' : 'Cash'}', rupees(askodoxPosInt(paper['cash_paise']))),
+            if (askodoxPosInt(paper['cash_paise']) > 0) row('💵 ${askodoxWords(te, 'క్యాష్', 'Cash')}', rupees(askodoxPosInt(paper['cash_paise']))),
             if (askodoxPosInt(paper['online_paise']) > 0)
               row(
-                  '📱 ${te ? 'ఆన్‌లైన్' : 'Online'}${(paper['online_apps'] as List? ?? const []).isEmpty ? '' : ' (${(paper['online_apps'] as List).join(', ')})'}',
+                  '📱 ${askodoxWords(te, 'ఆన్‌లైన్', 'Online')}${(paper['online_apps'] as List? ?? const []).isEmpty ? '' : ' (${(paper['online_apps'] as List).join(', ')})'}',
                   rupees(askodoxPosInt(paper['online_paise']))),
             if (askodoxPosInt(paper['due_paise']) > 0)
-              row('📒 ${te ? 'బాకీ' : 'Baaki (due)'}', rupees(askodoxPosInt(paper['due_paise'])), bold: true, color: const Color(0xFFFB9E6A)),
-            if (askodoxPosInt(paper['due_paise']) == 0 && !cancelled) row(te ? 'పూర్తిగా కట్టారు ✓' : 'Fully paid ✓', '', color: const Color(0xFF7CD3A2)),
+              row('📒 ${askodoxWords(te, 'బాకీ', 'Baaki (due)')}', rupees(askodoxPosInt(paper['due_paise'])), bold: true, color: const Color(0xFFFB9E6A)),
+            if (askodoxPosInt(paper['due_paise']) == 0 && !cancelled) row(askodoxWords(te, 'పూర్తిగా కట్టారు ✓', 'Fully paid ✓'), '', color: const Color(0xFF7CD3A2)),
           ]),
         ),
         const SizedBox(height: 6),
-        Text(te ? 'ధన్యవాదాలు 🙏 మళ్ళీ రండి' : 'Thank you 🙏 visit again',
+        Text(askodoxWords(te, 'ధన్యవాదాలు 🙏 మళ్ళీ రండి', 'Thank you 🙏 visit again'),
             textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: _ink, fontWeight: FontWeight.w700)),
       ]),
     );

@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Full-screen picture (owner 2026-12-04: "tap the picture -> it must zoom; two fingers apart = bigger, together =
 /// smaller"). Pinch zoom 1x-6x, drag to move, double-tap = 2.5x / back. Used for story pictures, posters, drawings.
@@ -58,14 +59,14 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
         title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         leading: IconButton(
           key: const Key('askodoxPictureViewerClose'),
-          tooltip: te ? 'మూసివేయి' : 'Close',
+          tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         actions: [
           IconButton(
             key: const Key('askodoxPictureViewerSave'),
-            tooltip: te ? 'సేవ్ / షేర్' : 'Save / share',
+            tooltip: askodoxWords(te, 'సేవ్ / షేర్', 'Save / share'),
             icon: const Icon(Icons.download_rounded),
             onPressed: () async {
               final uri = Uri.tryParse(widget.url);
@@ -95,7 +96,7 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
                     errorBuilder: (context, error, stack) => Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        te ? 'ఈ బొమ్మ ఇప్పుడు అందుబాటులో లేదు. మళ్ళీ అడగండి.' : 'This picture is not available now. Please ask again.',
+                        askodoxWords(te, 'ఈ బొమ్మ ఇప్పుడు అందుబాటులో లేదు. మళ్ళీ అడగండి.', 'This picture is not available now. Please ask again.'),
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: AskodoxLook.camText, fontSize: 16),
                       ),
@@ -111,7 +112,7 @@ class _AskodoxPictureViewerState extends State<AskodoxPictureViewer> {
             bottom: 12,
             child: IgnorePointer(
               child: Text(
-                te ? 'రెండు వేళ్ళతో దూరం చేస్తే పెద్దగా, దగ్గర చేస్తే చిన్నగా' : 'Two fingers apart = bigger, together = smaller',
+                askodoxWords(te, 'రెండు వేళ్ళతో దూరం చేస్తే పెద్దగా, దగ్గర చేస్తే చిన్నగా', 'Two fingers apart = bigger, together = smaller'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13),
               ),

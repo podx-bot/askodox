@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart' show askodoxTenDigits;
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Family shopping list `/me/family-list` (owner 2026-11-25, "ఒక్క టచ్" buyer list): ONE list the whole home shares.
 /// Top = how many things are still needed + the people (add by number), middle = the list (tap = bought ✓; ⋮ on a row =
@@ -76,7 +77,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         builder: (ctx) => Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'ఏం కావాలి?' : 'What is needed?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            Text(askodoxWords(te, 'ఏం కావాలి?', 'What is needed?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 8),
             TextField(
               key: const Key('askodoxFamilyAddBox'),
@@ -85,7 +86,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
               minLines: 1,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: te ? 'ఉదా: 2 కిలో చక్కెర, పాలు, సబ్బు' : 'e.g. 2 kg sugar, milk, soap',
+                hintText: askodoxWords(te, 'ఉదా: 2 కిలో చక్కెర, పాలు, సబ్బు', 'e.g. 2 kg sugar, milk, soap'),
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -94,7 +95,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
               key: const Key('askodoxFamilyAddSave'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: () => Navigator.pop(ctx, box.text),
-              child: Text(te ? 'చేర్చు' : 'Add'),
+              child: Text(askodoxWords(te, 'చేర్చు', 'Add')),
             ),
           ]),
         ),
@@ -116,29 +117,29 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'ఇంట్లో వాళ్ళని చేర్చండి' : 'Add someone from home', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'ఇంట్లో వాళ్ళని చేర్చండి', 'Add someone from home'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
-          Text(te ? 'వాళ్ళు ASKODOX లో ఈ నంబర్‌తో సైన్ ఇన్ అయితే లిస్ట్ కనిపిస్తుంది.' : 'They see the list when they sign in to ASKODOX with this number.',
+          Text(askodoxWords(te, 'వాళ్ళు ASKODOX లో ఈ నంబర్‌తో సైన్ ఇన్ అయితే లిస్ట్ కనిపిస్తుంది.', 'They see the list when they sign in to ASKODOX with this number.'),
               style: TextStyle(color: askodoxStepMuted)),
           const SizedBox(height: 10),
           TextField(
             key: const Key('askodoxFamilyPersonPhone'),
             controller: phone,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: te ? 'మొబైల్ నంబర్' : 'Mobile number', border: const OutlineInputBorder()),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'మొబైల్ నంబర్', 'Mobile number'), border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 8),
           TextField(
             key: const Key('askodoxFamilyPersonName'),
             controller: name,
-            decoration: InputDecoration(labelText: te ? 'పేరు (అమ్మ, నాన్న...)' : 'Name (Amma, Nanna...)', border: const OutlineInputBorder()),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (అమ్మ, నాన్న...)', 'Name (Amma, Nanna...)'), border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 10),
           FilledButton(
             key: const Key('askodoxFamilyPersonSave'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(te ? 'చేర్చు' : 'Add'),
+            child: Text(askodoxWords(te, 'చేర్చు', 'Add')),
           ),
         ]),
       ),
@@ -146,7 +147,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     if (ok != true || !mounted) return;
     final digits = askodoxTenDigits(phone.text);
     if (digits.isEmpty) {
-      askodoxPosSnack(context, te ? '10 అంకెల మొబైల్ నంబర్ ఇవ్వండి' : 'Give a 10-digit mobile number');
+      askodoxPosSnack(context, askodoxWords(te, '10 అంకెల మొబైల్ నంబర్ ఇవ్వండి', 'Give a 10-digit mobile number'));
       return;
     }
     await _run(() => _repo.familyAddPerson(_id, digits, name.text.trim()));
@@ -158,16 +159,16 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(me ? (te ? 'లిస్ట్ నుంచి వెళ్ళిపోవాలా?' : 'Leave this list?') : '${m['label']} ${m['phone']}'.trim()),
+        title: Text(me ? (askodoxWords(te, 'లిస్ట్ నుంచి వెళ్ళిపోవాలా?', 'Leave this list?')) : '${m['label']} ${m['phone']}'.trim()),
         content: Text(me
-            ? (te ? 'మీరు చేర్చిన వస్తువులు మిగతావాళ్ళకి అలాగే ఉంటాయి.' : 'Things you added stay for the others.')
-            : (te ? 'ఈ వ్యక్తిని లిస్ట్ నుంచి తీసేయాలా?' : 'Take this person out of the list?')),
+            ? (askodoxWords(te, 'మీరు చేర్చిన వస్తువులు మిగతావాళ్ళకి అలాగే ఉంటాయి.', 'Things you added stay for the others.'))
+            : (askodoxWords(te, 'ఈ వ్యక్తిని లిస్ట్ నుంచి తీసేయాలా?', 'Take this person out of the list?'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
           TextButton(
               key: const Key('askodoxFamilyPersonRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(me ? (te ? 'వెళ్ళిపో' : 'Leave') : (te ? 'తీసేయి' : 'Remove'))),
+              child: Text(me ? (askodoxWords(te, 'వెళ్ళిపో', 'Leave')) : (askodoxWords(te, 'తీసేయి', 'Remove')))),
         ],
       ),
     );
@@ -186,11 +187,11 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'మార్చు' : 'Edit'),
+        title: Text(askodoxWords(te, 'మార్చు', 'Edit')),
         content: TextField(key: const Key('askodoxFamilyEditBox'), controller: box, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
-          TextButton(key: const Key('askodoxFamilyEditSave'), onPressed: () => Navigator.pop(d, box.text), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          TextButton(key: const Key('askodoxFamilyEditSave'), onPressed: () => Navigator.pop(d, box.text), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -211,11 +212,11 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'లిస్ట్ పేరు' : 'List name'),
+        title: Text(askodoxWords(te, 'లిస్ట్ పేరు', 'List name')),
         content: TextField(controller: box, autofocus: true, maxLength: 40),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
-          TextButton(onPressed: () => Navigator.pop(d, box.text), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(d, box.text), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -227,12 +228,12 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final name = '${_list?['name'] ?? ''}'.trim();
-    final title = name.isNotEmpty ? name : (te ? 'ఇంటి షాపింగ్ లిస్ట్' : 'Family shopping list');
+    final title = name.isNotEmpty ? name : (askodoxWords(te, 'ఇంటి షాపింగ్ లిస్ట్', 'Family shopping list'));
     final more = [
-      AskodoxStepMore('askodoxFamilyNearby', te ? 'దగ్గర్లో ఎక్కడ దొరుకుతాయి' : 'Find these nearby', Icons.near_me_rounded, _nearby),
-      AskodoxStepMore('askodoxFamilyClearDone', te ? 'కొన్నవి తీసేయి' : 'Clear bought ones', Icons.cleaning_services_rounded,
+      AskodoxStepMore('askodoxFamilyNearby', askodoxWords(te, 'దగ్గర్లో ఎక్కడ దొరుకుతాయి', 'Find these nearby'), Icons.near_me_rounded, _nearby),
+      AskodoxStepMore('askodoxFamilyClearDone', askodoxWords(te, 'కొన్నవి తీసేయి', 'Clear bought ones'), Icons.cleaning_services_rounded,
           () => unawaited(_run(() => _repo.familyClearDone(_id)))),
-      AskodoxStepMore('askodoxFamilyRename', te ? 'లిస్ట్ పేరు మార్చు' : 'Rename list', Icons.edit_rounded, () => unawaited(_rename())),
+      AskodoxStepMore('askodoxFamilyRename', askodoxWords(te, 'లిస్ట్ పేరు మార్చు', 'Rename list'), Icons.edit_rounded, () => unawaited(_rename())),
     ];
     if (!_loaded) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
     if (_list == null) {
@@ -241,11 +242,11 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(_error == 'sign_in' ? (te ? 'లిస్ట్ కోసం సైన్ ఇన్ చేయండి.' : 'Sign in to use the list.') : (te ? 'లిస్ట్ తెరవలేదు.' : 'Could not open the list.'),
+            child: Text(_error == 'sign_in' ? (askodoxWords(te, 'లిస్ట్ కోసం సైన్ ఇన్ చేయండి.', 'Sign in to use the list.')) : (askodoxWords(te, 'లిస్ట్ తెరవలేదు.', 'Could not open the list.')),
                 textAlign: TextAlign.center),
           ),
         ),
-        bottom: AskodoxStepBottom(label: te ? 'మళ్ళీ' : 'Try again', onPressed: () => unawaited(_load())),
+        bottom: AskodoxStepBottom(label: askodoxWords(te, 'మళ్ళీ', 'Try again'), onPressed: () => unawaited(_load())),
       );
     }
     final items = askodoxPosList(_list!['items']);
@@ -259,7 +260,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
           AskodoxStepBigNumber('$open',
-              label: open == 0 ? (te ? 'అన్నీ ఉన్నాయి ✓' : 'Nothing needed ✓') : (te ? 'కావాల్సినవి' : 'Still needed'), size: 44),
+              label: open == 0 ? (askodoxWords(te, 'అన్నీ ఉన్నాయి ✓', 'Nothing needed ✓')) : (askodoxWords(te, 'కావాల్సినవి', 'Still needed')), size: 44),
           const SizedBox(height: 8),
           SizedBox(
             height: 44,
@@ -271,7 +272,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
                     key: ValueKey('askodoxFamilyPerson-${m['ref']}'),
                     avatar: Icon(m['joined'] == true ? Icons.person_rounded : Icons.hourglass_top_rounded, size: 18),
                     label: Text(m['me'] == true
-                        ? (te ? 'నేను' : 'Me')
+                        ? (askodoxWords(te, 'నేను', 'Me'))
                         : ('${m['label']}'.isNotEmpty ? '${m['label']}' : '${m['phone']}')),
                     onPressed: () => unawaited(_person(m)),
                   ),
@@ -279,7 +280,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
               ActionChip(
                 key: const Key('askodoxFamilyAddPerson'),
                 avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18),
-                label: Text(te ? 'ఇంట్లో వాళ్ళు' : 'Add family'),
+                label: Text(askodoxWords(te, 'ఇంట్లో వాళ్ళు', 'Add family')),
                 onPressed: () => unawaited(_addPerson()),
               ),
             ]),
@@ -288,7 +289,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           if (items.isEmpty)
             Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(te ? 'మైక్ నొక్కి "చక్కెర, పాలు" అని చెప్పండి — లిస్ట్‌లో పడతాయి.' : 'Tap the mic and say "sugar, milk" — they go on the list.',
+              child: Text(askodoxWords(te, 'మైక్ నొక్కి "చక్కెర, పాలు" అని చెప్పండి — లిస్ట్‌లో పడతాయి.', 'Tap the mic and say "sugar, milk" — they go on the list.'),
                   textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted)),
             ),
           for (final i in items) _row(i),
@@ -296,7 +297,7 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxFamilyAdd'),
-        label: te ? 'చేర్చు' : 'Add',
+        label: askodoxWords(te, 'చేర్చు', 'Add'),
         icon: Icons.add_rounded,
         busy: _busy,
         onSpoken: (words) => unawaited(_add(words)),
@@ -312,9 +313,9 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
     final paused = state == 'paused';
     final who = done ? '${i['done_by']}' : '${i['added_by']}';
     final sub = done
-        ? (who == 'me' ? (te ? 'నేను కొన్నా' : 'I bought it') : (te ? '$who కొన్నారు' : 'Bought by $who'))
+        ? (who == 'me' ? (askodoxWords(te, 'నేను కొన్నా', 'I bought it')) : (te ? '$who కొన్నారు' : 'Bought by $who'))
         : paused
-            ? (te ? 'ఇప్పుడు వద్దు' : 'Not now')
+            ? (askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'))
             : (who == 'me' || who.isEmpty ? '' : (te ? '$who చేర్చారు' : 'Added by $who'));
     return Opacity(
       opacity: paused ? 0.5 : 1,
@@ -335,13 +336,13 @@ class _FamilyListState extends ConsumerState<AskodoxFamilyListScreen> {
           if (sub.isNotEmpty) Text(sub),
           // Owner 2026-12-18: edit / not now / delete were inside a menu -- now in view.
           AskodoxOpenActions(key: ValueKey('askodoxFamilyItemMenu-${i['id']}'), padding: const EdgeInsets.only(top: 4), [
-            AskodoxOpenAction(te ? 'మార్చు' : 'Edit', () => unawaited(_edit(i)), key: ValueKey('askodoxFamilyItemEdit-${i['id']}')),
+            AskodoxOpenAction(askodoxWords(te, 'మార్చు', 'Edit'), () => unawaited(_edit(i)), key: ValueKey('askodoxFamilyItemEdit-${i['id']}')),
             AskodoxOpenAction(
-                paused ? (te ? 'మళ్ళీ కావాలి' : 'Needed again') : (te ? 'ఇప్పుడు వద్దు' : 'Not now'),
+                paused ? (askodoxWords(te, 'మళ్ళీ కావాలి', 'Needed again')) : (askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now')),
                 () => unawaited(_run(() => _repo.familyItem(_id, '${i['id']}', {'state': paused ? 'open' : 'paused'}))),
                 key: ValueKey('askodoxFamilyItemPause-${i['id']}')),
-            AskodoxOpenAction(te ? 'తీసేయి' : 'Delete', () async {
-              if (await askodoxAskYes(context, te ? 'ఇది తీసేయాలా?' : 'Delete this?', te: te)) {
+            AskodoxOpenAction(askodoxWords(te, 'తీసేయి', 'Delete'), () async {
+              if (await askodoxAskYes(context, askodoxWords(te, 'ఇది తీసేయాలా?', 'Delete this?'), te: te)) {
                 unawaited(_run(() => _repo.familyItemDelete(_id, '${i['id']}')));
               }
             }, key: ValueKey('askodoxFamilyItemDelete-${i['id']}'), danger: true),

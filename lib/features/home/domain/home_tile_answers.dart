@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 // Home tiles answer from the person's OWN data, at once, with no AI call (owner 2026-12-04 app audit: with the AI
 // down the "Sales" tile replied "tell me your goal"). The shop side reads today's hub numbers (`/hub`, the same the
 // shop page shows); the personal side reads this phone's own payment records.
@@ -28,7 +29,7 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
   switch (tile) {
     case 'sales':
       final bills = _int(sales['bills']);
-      if (bills == 0) return te ? 'ఈ రోజు ఇంకా బిల్లులు లేవు.' : 'No bills yet today.';
+      if (bills == 0) return askodoxWords(te, 'ఈ రోజు ఇంకా బిల్లులు లేవు.', 'No bills yet today.');
       return te
           ? 'ఈ రోజు $bills బిల్లులు, అమ్మకం ${_rupees(_int(sales['paise']))}.'
           : 'Today $bills bills, sales ${_rupees(_int(sales['paise']))}.';
@@ -37,14 +38,14 @@ String askodoxShopTileAnswer(String tile, Map<String, Object?> hub, {required bo
       final online = _int(split['online_paise']);
       final sounds = _int(hub['sounds']);
       if (cash == 0 && online == 0 && sounds == 0) {
-        return te ? 'ఈ రోజు ఇంకా డబ్బు రాలేదు.' : 'No money in yet today.';
+        return askodoxWords(te, 'ఈ రోజు ఇంకా డబ్బు రాలేదు.', 'No money in yet today.');
       }
       return te
           ? 'ఈ రోజు వచ్చింది: క్యాష్ ${_rupees(cash)}, ఆన్‌లైన్ ${_rupees(online)}. పేమెంట్ సౌండ్ $sounds సార్లు.'
           : 'In today: cash ${_rupees(cash)}, online ${_rupees(online)}. Payment sound $sounds times.';
     default:
       final people = _int(dues['people']);
-      if (people == 0) return te ? 'ఎవరూ బాకీ లేరు.' : 'Nobody owes you money.';
+      if (people == 0) return askodoxWords(te, 'ఎవరూ బాకీ లేరు.', 'Nobody owes you money.');
       return te
           ? '$people మంది బాకీ, మొత్తం ${_rupees(_int(dues['paise']))}. గుర్తు పంపాలంటే "బాకీ గుర్తులు" అని చెప్పండి.'
           : '$people people owe you ${_rupees(_int(dues['paise']))} in all. Say "dues reminders" to remind them.';

@@ -16,6 +16,7 @@ import '../pos/data/pos_repository.dart';
 import 'rack_areas_screen.dart';
 import 'shop_cameras_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// DVR address / user / password: on THIS phone only, per shop (account-scoped, see `askodoxAccountScopedKeys`).
 const askodoxShopCamPrefsKey = 'askodox.shopcam.v1';
@@ -117,7 +118,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       _every = int.tryParse('${setup['every_min']}') ?? 15;
       _learnOk = setup['learn_ok'] == true;
     } catch (_) {
-      _note = _te ? 'కెమెరా వివరాలు తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే).' : 'Could not open the camera setup (owner / manager only).';
+      _note = askodoxWords(_te, 'కెమెరా వివరాలు తెరవలేకపోయాను (ఓనర్ / మేనేజర్ మాత్రమే).', 'Could not open the camera setup (owner / manager only).');
     }
     await _refreshToday();
     if (mounted) setState(() => _loading = false);
@@ -157,9 +158,9 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
         'cameras': [for (final c in _cams) c.toJson()],
       });
       await _keepOnPhone();
-      _note = _te ? 'సేవ్ అయ్యింది ✓' : 'Saved ✓';
+      _note = askodoxWords(_te, 'సేవ్ అయ్యింది ✓', 'Saved ✓');
     } catch (_) {
-      _note = _te ? 'సేవ్ కాలేదు. ఓనర్ మాత్రమే మార్చగలరు, నెట్ చూడండి.' : 'Not saved. Only the owner can change it; check the net.';
+      _note = askodoxWords(_te, 'సేవ్ కాలేదు. ఓనర్ మాత్రమే మార్చగలరు, నెట్ చూడండి.', 'Not saved. Only the owner can change it; check the net.');
     }
     if (mounted) setState(() => _saving = false);
   }
@@ -198,7 +199,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
           ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
           : (_te ? 'కెమెరా $cam: పంపలేకపోయాను' : 'Camera $cam: could not send');
     } catch (_) {
-      _readNote = _te ? 'నెట్ సమస్య' : 'Network problem';
+      _readNote = askodoxWords(_te, 'నెట్ సమస్య', 'Network problem');
     }
     if (mounted) setState(() {});
   }
@@ -239,9 +240,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       }
     }
     if (got == 0 && mounted) {
-      setState(() => _readNote = _te
-          ? 'DVR నుండి ఫోటో రాలేదు. ఈ ఫోన్ షాప్ Wi-Fi లో ఉందా, అడ్రస్ / పాస్వర్డ్ సరిగ్గా ఉన్నాయా చూడండి.'
-          : 'No picture from the DVR. Is this phone on the shop Wi-Fi, and the address / password right?');
+      setState(() => _readNote = askodoxWords(_te, 'DVR నుండి ఫోటో రాలేదు. ఈ ఫోన్ షాప్ Wi-Fi లో ఉందా, అడ్రస్ / పాస్వర్డ్ సరిగ్గా ఉన్నాయా చూడండి.', 'No picture from the DVR. Is this phone on the shop Wi-Fi, and the address / password right?'));
     }
     if (sentAny) await _refreshToday();
   }
@@ -275,9 +274,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     if (picture == null || picture.isEmpty) {
       // Not on the shop Wi-Fi: a photo taken from where the camera looks does the same job.
       if (mounted) {
-        setState(() => _readNote = te
-            ? 'DVR ఫోటో రాలేదు. కెమెరా ఉన్న చోటు నుంచి ర్యాక్‌ల ఫోటో తీయండి.'
-            : 'No DVR picture. Take a photo of the racks from where the camera is.');
+        setState(() => _readNote = askodoxWords(te, 'DVR ఫోటో రాలేదు. కెమెరా ఉన్న చోటు నుంచి ర్యాక్‌ల ఫోటో తీయండి.', 'No DVR picture. Take a photo of the racks from where the camera is.'));
       }
       final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
       if (picked.isEmpty) return;
@@ -310,7 +307,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
             TextField(
                 key: const ValueKey('askodoxShopCamName'),
                 controller: name,
-                decoration: InputDecoration(labelText: te ? 'పేరు (ఉదా: ముందు గేట్)' : 'Name (e.g. front gate)')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (ఉదా: ముందు గేట్)', 'Name (e.g. front gate)'))),
             const SizedBox(height: 10),
             Wrap(spacing: 8, children: [
               for (final r in askodoxCamRoles)
@@ -327,7 +324,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                   key: const ValueKey('askodoxShopCamRacks'),
                   controller: racks,
                   decoration: InputDecoration(
-                      labelText: te ? 'ఏ ర్యాక్స్ కనిపిస్తాయి? (కామాతో: బియ్యం, నూనె)' : 'Racks it sees (commas: Rice, Oil)')),
+                      labelText: askodoxWords(te, 'ఏ ర్యాక్స్ కనిపిస్తాయి? (కామాతో: బియ్యం, నూనె)', 'Racks it sees (commas: Rice, Oil)'))),
             ],
             const SizedBox(height: 14),
             Row(children: [
@@ -335,7 +332,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                 TextButton(
                     key: const ValueKey('askodoxShopCamRemove'),
                     onPressed: () => Navigator.pop(ctx, const AskodoxShopCam(no: -1)),
-                    child: Text(te ? 'తీసేయి' : 'Remove')),
+                    child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
               const Spacer(),
               FilledButton(
                 key: const ValueKey('askodoxShopCamOk'),
@@ -352,7 +349,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                                   if (cam?.areas[n] != null) n: cam!.areas[n]!
                               }
                             : const {})),
-                child: Text(te ? 'సరే' : 'OK'),
+                child: Text(askodoxWords(te, 'సరే', 'OK')),
               ),
             ]),
           ]),
@@ -386,7 +383,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     final te = _te;
     final lines = askodoxCamTodayLines(_today, te);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ కెమెరాలు · AI' : 'Shop cameras · AI')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ కెమెరాలు · AI', 'Shop cameras · AI'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
@@ -396,10 +393,8 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   leading: Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
-                  title: Text(te ? 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం' : 'Camera trial: see first, decide later'),
-                  subtitle: Text(te
-                      ? 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.'
-                      : 'With your permission we watch 2-3 days and give a report with graphs and a cost estimate. Say no and it is all deleted.'),
+                  title: Text(askodoxWords(te, 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం', 'Camera trial: see first, decide later')),
+                  subtitle: Text(askodoxWords(te, 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.', 'With your permission we watch 2-3 days and give a report with graphs and a cost estimate. Say no and it is all deleted.')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/pos/${widget.businessId}/camera-trial'),
                 ),
@@ -410,50 +405,44 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                 margin: const EdgeInsets.only(bottom: 12),
                 child: ListTile(
                   leading: Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
-                  title: Text(te ? 'కెమెరా కళ్ళు (కొత్తది)' : 'Camera eyes (new)'),
-                  subtitle: Text(te
-                      ? 'CCTV లేకపోయినా: పాత ఫోన్లే కెమెరాలు (అదే Wi-Fi లో ఎన్నైనా), లేదా DVR. సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది; recording షాప్ ఫోన్ లోనే.'
-                      : 'No CCTV needed: old phones on the same Wi-Fi are the cameras (or the DVR). Trips, the scale and night movement are counted by themselves; the recording stays on the shop phone.'),
+                  title: Text(askodoxWords(te, 'కెమెరా కళ్ళు (కొత్తది)', 'Camera eyes (new)')),
+                  subtitle: Text(askodoxWords(te, 'CCTV లేకపోయినా: పాత ఫోన్లే కెమెరాలు (అదే Wi-Fi లో ఎన్నైనా), లేదా DVR. సరుకు trips, కాటా అంకె, రాత్రి కదలిక తనే లెక్కిస్తుంది; recording షాప్ ఫోన్ లోనే.', 'No CCTV needed: old phones on the same Wi-Fi are the cameras (or the DVR). Trips, the scale and night movement are counted by themselves; the recording stays on the shop phone.')),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
                 ),
               ),
-              _card(key: const ValueKey('askodoxShopCamToday'), title: te ? 'ఈ రోజు' : 'Today', children: [
+              _card(key: const ValueKey('askodoxShopCamToday'), title: askodoxWords(te, 'ఈ రోజు', 'Today'), children: [
                 if (lines.isEmpty)
-                  Text(te ? 'ఇంకా కెమెరా లెక్క లేదు.' : 'No camera counts yet.')
+                  Text(askodoxWords(te, 'ఇంకా కెమెరా లెక్క లేదు.', 'No camera counts yet.'))
                 else
                   for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $l')),
                 const SizedBox(height: 6),
                 Text(
-                    te
-                        ? 'కొన్ని నిమిషాలకు ఒక ఫోటో నుండి లెక్క -- ఒకేసారి కనిపించిన వాళ్ళు, వచ్చిన అందరూ కాదు. ముఖాలు గుర్తుపట్టం, వీడియో ఉంచం.'
-                        : 'Counts from a picture every few minutes -- people seen at a time, not everyone who came in. No faces identified, no video kept.',
+                    askodoxWords(te, 'కొన్ని నిమిషాలకు ఒక ఫోటో నుండి లెక్క -- ఒకేసారి కనిపించిన వాళ్ళు, వచ్చిన అందరూ కాదు. ముఖాలు గుర్తుపట్టం, వీడియో ఉంచం.', 'Counts from a picture every few minutes -- people seen at a time, not everyone who came in. No faces identified, no video kept.'),
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
               ]),
-              _card(key: const ValueKey('askodoxShopCamReader'), title: te ? 'ఈ ఫోన్ చదువుతుంది' : 'This phone reads', children: [
-                Text(te
-                    ? 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్ లో ఇది తెరిచి, ఛార్జింగ్ లో పెట్టండి. DVR పాస్వర్డ్ ఈ ఫోన్ లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.'
-                    : 'Open this on a spare phone on the shop Wi-Fi and keep it charging. The DVR password stays on this phone; it never goes to ASKODOX.'),
+              _card(key: const ValueKey('askodoxShopCamReader'), title: askodoxWords(te, 'ఈ ఫోన్ చదువుతుంది', 'This phone reads'), children: [
+                Text(askodoxWords(te, 'షాప్ Wi-Fi లో ఉన్న ఒక పాత ఫోన్ లో ఇది తెరిచి, ఛార్జింగ్ లో పెట్టండి. DVR పాస్వర్డ్ ఈ ఫోన్ లోనే ఉంటుంది, ASKODOX కి వెళ్ళదు.', 'Open this on a spare phone on the shop Wi-Fi and keep it charging. The DVR password stays on this phone; it never goes to ASKODOX.')),
                 const SizedBox(height: 8),
                 TextField(
                     key: const ValueKey('askodoxShopCamHost'),
                     controller: _host,
-                    decoration: InputDecoration(labelText: te ? 'DVR అడ్రస్ (ఉదా: 192.168.1.64)' : 'DVR address (e.g. 192.168.1.64)')),
+                    decoration: InputDecoration(labelText: askodoxWords(te, 'DVR అడ్రస్ (ఉదా: 192.168.1.64)', 'DVR address (e.g. 192.168.1.64)'))),
                 TextField(
                     key: const ValueKey('askodoxShopCamUser'),
                     controller: _user,
-                    decoration: InputDecoration(labelText: te ? 'యూజర్' : 'User')),
+                    decoration: InputDecoration(labelText: askodoxWords(te, 'యూజర్', 'User'))),
                 TextField(
                     key: const ValueKey('askodoxShopCamPass'),
                     controller: _pass,
                     obscureText: true,
-                    decoration: InputDecoration(labelText: te ? 'పాస్వర్డ్' : 'Password')),
+                    decoration: InputDecoration(labelText: askodoxWords(te, 'పాస్వర్డ్', 'Password'))),
                 if (_brand == 'other')
                   TextField(
                       key: const ValueKey('askodoxShopCamCustomUrl'),
                       controller: _custom,
                       decoration: InputDecoration(
-                          labelText: te ? 'ఫోటో అడ్రస్ ({n} = కెమెరా నంబర్)' : 'Picture address ({n} = camera number)')),
+                          labelText: askodoxWords(te, 'ఫోటో అడ్రస్ ({n} = కెమెరా నంబర్)', 'Picture address ({n} = camera number)'))),
                 const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
@@ -463,14 +452,14 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     onPressed: _cams.isEmpty ? null : _toggleReading,
                     icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
                     label: Text(_running
-                        ? (te ? 'ముగించు' : 'Stop') // a running reader ends with ముగించు (owner 2026-12-20: no ఆపు)
+                        ? (askodoxWords(te, 'ముగించు', 'Stop')) // a running reader ends with ముగించు (owner 2026-12-20: no ఆపు)
                         : (te ? 'ప్రతి $_every నిమిషాలకు చదువు' : 'Read every $_every minutes')),
                   ),
                 ),
                 if (_readNote.isNotEmpty)
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text(_readNote, key: const ValueKey('askodoxShopCamReadNote'))),
               ]),
-              _card(key: const ValueKey('askodoxShopCamSetup'), title: te ? 'కెమెరాలు' : 'Cameras', children: [
+              _card(key: const ValueKey('askodoxShopCamSetup'), title: askodoxWords(te, 'కెమెరాలు', 'Cameras'), children: [
                 Wrap(spacing: 8, children: [
                   for (final b in askodoxCamBrands)
                     ChoiceChip(
@@ -489,9 +478,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                         onSelected: (_) => setState(() => _every = m)),
                 ]),
                 Text(
-                    te
-                        ? 'తక్కువ నిమిషాలు = ఎక్కువ AI ఖర్చు.'
-                        : 'Fewer minutes = more AI cost.',
+                    askodoxWords(te, 'తక్కువ నిమిషాలు = ఎక్కువ AI ఖర్చు.', 'Fewer minutes = more AI cost.'),
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 for (final c in _cams)
@@ -505,7 +492,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                       ...c.racks,
                       if (c.role == 'rack')
                         c.areas.isEmpty
-                            ? (te ? 'ర్యాక్ చోటు ఇంకా గుర్తు లేదు' : 'rack places not marked')
+                            ? (askodoxWords(te, 'ర్యాక్ చోటు ఇంకా గుర్తు లేదు', 'rack places not marked'))
                             : (te ? '${c.areas.length} ర్యాక్ చోట్లు ✓' : '${c.areas.length} rack places ✓'),
                     ].join(' · ')),
                     onTap: () => _editCam(c),
@@ -513,13 +500,13 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                       if (c.role == 'rack')
                         IconButton(
                           key: ValueKey('askodoxShopCamMarkRacks-${c.no}'),
-                          tooltip: te ? 'ర్యాక్‌లు ఎక్కడ' : 'Where the racks are',
+                          tooltip: askodoxWords(te, 'ర్యాక్‌లు ఎక్కడ', 'Where the racks are'),
                           icon: const Icon(Icons.shelves),
                           onPressed: () => _markRacks(c),
                         ),
                       IconButton(
                         key: ValueKey('askodoxShopCamPhoto-${c.no}'),
-                        tooltip: te ? 'ఇప్పుడే ఫోటో' : 'Photo now',
+                        tooltip: askodoxWords(te, 'ఇప్పుడే ఫోటో', 'Photo now'),
                         icon: const Icon(Icons.photo_camera_outlined),
                         onPressed: () => _photoNow(c.no),
                       ),
@@ -529,16 +516,14 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                     key: const ValueKey('askodoxShopCamAdd'),
                     onPressed: _editCam,
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(te ? 'కెమెరా కలుపు' : 'Add a camera')),
+                    label: Text(askodoxWords(te, 'కెమెరా కలుపు', 'Add a camera'))),
                 SwitchListTile(
                   key: const ValueKey('askodoxShopCamLearn'),
                   contentPadding: EdgeInsets.zero,
                   value: _learnOk,
                   onChanged: (v) => setState(() => _learnOk = v),
-                  title: Text(te ? 'ASKODOX నేర్చుకోవచ్చు' : 'ASKODOX may learn'),
-                  subtitle: Text(te
-                      ? 'మీ షాప్ పేరు లేకుండా, ఈ రకం షాపులకు సలహాలు మెరుగుపరచడానికి గంటల వారీ లెక్కలు మాత్రమే.'
-                      : 'Hourly counts only, without your shop name, to improve advice for this kind of shop.'),
+                  title: Text(askodoxWords(te, 'ASKODOX నేర్చుకోవచ్చు', 'ASKODOX may learn')),
+                  subtitle: Text(askodoxWords(te, 'మీ షాప్ పేరు లేకుండా, ఈ రకం షాపులకు సలహాలు మెరుగుపరచడానికి గంటల వారీ లెక్కలు మాత్రమే.', 'Hourly counts only, without your shop name, to improve advice for this kind of shop.')),
                 ),
                 if (_note.isNotEmpty) Text(_note, key: const ValueKey('askodoxShopCamNote')),
                 const SizedBox(height: 8),
@@ -548,7 +533,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
                   child: FilledButton(
                     key: const ValueKey('askodoxShopCamSave'),
                     onPressed: _saving ? null : _save,
-                    child: Text(te ? 'సేవ్' : 'Save'),
+                    child: Text(askodoxWords(te, 'సేవ్', 'Save')),
                   ),
                 ),
               ]),

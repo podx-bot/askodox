@@ -597,6 +597,9 @@ def create_app() -> FastAPI:
     from app.api.routes.signup_interview import router as signup_interview_router
 
     app.include_router(signup_interview_router)
+    from app.api.routes.app_words import router as app_words_router
+
+    app.include_router(app_words_router)
     from app.api.routes.flow_asks import router as flow_asks_router
 
     app.include_router(flow_asks_router)

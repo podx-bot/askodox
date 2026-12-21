@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../data/pos_hardware.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import '../../../core/i18n/app_words.dart';
 
 /// Full-screen live scanner: back camera preview, every frame's brightness is read for a barcode / QR in a background
 /// isolate; the first code found closes the screen with its text. Cancel closes with null; a camera that cannot start
@@ -115,14 +116,14 @@ class _AskodoxLiveScanScreenState extends State<AskodoxLiveScanScreen> {
             right: 0,
             bottom: 28,
             child: Column(children: [
-              Text(te ? 'బార్‌కోడ్ / QR ని ఫ్రేమ్‌లో పెట్టండి' : 'Put the barcode / QR inside the frame',
+              Text(askodoxWords(te, 'బార్‌కోడ్ / QR ని ఫ్రేమ్‌లో పెట్టండి', 'Put the barcode / QR inside the frame'),
                   style: const TextStyle(color: Colors.white, fontSize: 15)),
               const SizedBox(height: 12),
               OutlinedButton(
                 key: const Key('askodoxLiveScanPhoto'),
                 style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
                 onPressed: () => Navigator.of(context).pop(AskodoxLiveScanScreen.usePhoto),
-                child: Text(te ? 'ఫోటో తీసి చదువు' : 'Take a photo instead'),
+                child: Text(askodoxWords(te, 'ఫోటో తీసి చదువు', 'Take a photo instead')),
               ),
             ]),
           ),

@@ -6,6 +6,7 @@ import '../../../services/media_picker.dart';
 import '../data/vision_inspection_repository.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// AI photo inspection: choose what is being checked, take / pick photos,
 /// choose Quick / Deep / Expert, read an evidence-tiered report (seen /
@@ -70,8 +71,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
     } catch (_) {
       if (!mounted) return;
       final te = askodoxToolsTe(context);
-      setState(() => _error = te ? 'ఫోటో తీసుకోలేకపోయాను. కెమెరా అనుమతి చూడండి.'
-          : 'Could not get the photo. Check the camera / photos permission.');
+      setState(() => _error = askodoxWords(te, 'ఫోటో తీసుకోలేకపోయాను. కెమెరా అనుమతి చూడండి.', 'Could not get the photo. Check the camera / photos permission.'));
     }
   }
 
@@ -119,13 +119,13 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
         : {for (final e in _fallbackDomains.entries) e.key: te ? e.value.$2 : e.value.$1};
     final limit = _modeLimits[_mode]!;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'AI ఫోటో పరిశీలన' : 'AI photo inspection')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'AI ఫోటో పరిశీలన', 'AI photo inspection'))),
       body: ListView(
         key: const Key('askodoxInspection'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const AskodoxToolSafetyNote('inspect'),
-          Text(te ? 'ఏమి పరిశీలించాలి?' : 'What are you checking?', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'ఏమి పరిశీలించాలి?', 'What are you checking?'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final entry in domains.entries)
@@ -148,9 +148,9 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
           SegmentedButton<String>(
             key: const Key('askodoxInspectMode'),
             segments: [
-              ButtonSegment(value: 'quick', label: Text(te ? 'త్వరిత' : 'Quick')),
-              ButtonSegment(value: 'deep', label: Text(te ? 'లోతుగా' : 'Deep')),
-              ButtonSegment(value: 'expert', label: Text(te ? 'నిపుణ' : 'Expert')),
+              ButtonSegment(value: 'quick', label: Text(askodoxWords(te, 'త్వరిత', 'Quick'))),
+              ButtonSegment(value: 'deep', label: Text(askodoxWords(te, 'లోతుగా', 'Deep'))),
+              ButtonSegment(value: 'expert', label: Text(askodoxWords(te, 'నిపుణ', 'Expert'))),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() {
@@ -172,7 +172,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
                 key: const Key('askodoxInspectCamera'),
                 onPressed: _busy ? null : () => _pick('camera'),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(te ? 'కెమెరా' : 'Camera'),
+                label: Text(askodoxWords(te, 'కెమెరా', 'Camera')),
               ),
             ),
             const SizedBox(width: 8),
@@ -181,7 +181,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
                 key: const Key('askodoxInspectGallery'),
                 onPressed: _busy ? null : () => _pick('photos'),
                 icon: const Icon(Icons.photo_library_outlined),
-                label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+                label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
               ),
             ),
           ]),
@@ -214,7 +214,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
           TextField(
             controller: _note,
             decoration: InputDecoration(
-              labelText: te ? 'ఏం తెలుసుకోవాలి? (కావాలంటే)' : 'What do you want to know? (optional)',
+              labelText: askodoxWords(te, 'ఏం తెలుసుకోవాలి? (కావాలంటే)', 'What do you want to know? (optional)'),
               border: const OutlineInputBorder(),
               isDense: true,
             ),
@@ -225,7 +225,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
               key: const Key('askodoxInspectReference'),
               controller: _reference,
               decoration: InputDecoration(
-                labelText: te ? 'ఫోటోలో తెలిసిన సైజు వస్తువు (ఉదా: A4 పేపర్)' : 'Known-size object in the photo (e.g. A4 sheet)',
+                labelText: askodoxWords(te, 'ఫోటోలో తెలిసిన సైజు వస్తువు (ఉదా: A4 పేపర్)', 'Known-size object in the photo (e.g. A4 sheet)'),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -238,7 +238,7 @@ class _AskodoxInspectionScreenState extends ConsumerState<AskodoxInspectionScree
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.search_rounded),
-            label: Text(te ? 'పరిశీలించు' : 'Inspect'),
+            label: Text(askodoxWords(te, 'పరిశీలించు', 'Inspect')),
           ),
           if (_error != null)
             Padding(
@@ -278,8 +278,8 @@ class AskodoxInspectionReportView extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = report;
     final statusText = switch (r.status) {
-      'insufficient_evidence' => te ? 'ఫోటోల నుండి సరిపడా ఆధారం లేదు.' : 'Not enough evidence in the photos.',
-      'low_confidence' => te ? 'తక్కువ నమ్మకం — మరో ఫోటో తీయండి.' : 'Low confidence — take another photo.',
+      'insufficient_evidence' => askodoxWords(te, 'ఫోటోల నుండి సరిపడా ఆధారం లేదు.', 'Not enough evidence in the photos.'),
+      'low_confidence' => askodoxWords(te, 'తక్కువ నమ్మకం — మరో ఫోటో తీయండి.', 'Low confidence — take another photo.'),
       _ => null,
     };
     return Card(
@@ -288,38 +288,38 @@ class AskodoxInspectionReportView extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(r.subject ?? (te ? 'విషయం స్పష్టంగా లేదు' : 'Subject unclear'),
+          Text(r.subject ?? (askodoxWords(te, 'విషయం స్పష్టంగా లేదు', 'Subject unclear')),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
-          Text('${te ? 'నమ్మకం' : 'Confidence'} ${(r.confidence * 100).round()}%'
-              '${r.cached ? (te ? ' · సేవ్ చేసిన ఫలితం' : ' · saved result') : ''}',
+          Text('${askodoxWords(te, 'నమ్మకం', 'Confidence')} ${(r.confidence * 100).round()}%'
+              '${r.cached ? (askodoxWords(te, ' · సేవ్ చేసిన ఫలితం', ' · saved result')) : ''}',
               style: const TextStyle(fontSize: 12)),
           if (statusText != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(statusText, style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w700)),
             ),
-          _section(context, te ? 'కనిపిస్తున్నవి' : 'Seen in the photo',
+          _section(context, askodoxWords(te, 'కనిపిస్తున్నవి', 'Seen in the photo'),
               [for (final o in r.observed) o.detail == null ? o.finding : '${o.finding} (${o.detail})'],
               icon: Icons.visibility_outlined),
-          _section(context, te ? 'అవకాశం ఉన్నవి (అంచనా)' : 'Likely (inferred)',
+          _section(context, askodoxWords(te, 'అవకాశం ఉన్నవి (అంచనా)', 'Likely (inferred)'),
               [for (final i in r.inferred) i.detail == null ? i.finding : '${i.finding} — ${i.detail}'],
               icon: Icons.lightbulb_outline_rounded),
-          _section(context, te ? 'అంచనా పరిమాణాలు' : 'Estimated quantities', [
+          _section(context, askodoxWords(te, 'అంచనా పరిమాణాలు', 'Estimated quantities'), [
             for (final q in r.quantities)
               '${q.name}: ${q.low.toStringAsFixed(1)}–${q.high.toStringAsFixed(1)} ${q.unit}'
-                  '${q.status == 'experimental' ? (te ? ' (ప్రయోగాత్మకం)' : ' (experimental)') : ''}',
+                  '${q.status == 'experimental' ? (askodoxWords(te, ' (ప్రయోగాత్మకం)', ' (experimental)')) : ''}',
           ], icon: Icons.straighten_rounded),
           if (r.visibleText != null)
-            _section(context, te ? 'చదివిన టెక్స్ట్' : 'Text read', [r.visibleText!], icon: Icons.text_snippet_outlined),
-          _section(context, te ? 'ఫోటో నుండి నిర్ధారించలేనివి' : 'Cannot be confirmed from a photo', r.notVerifiable,
+            _section(context, askodoxWords(te, 'చదివిన టెక్స్ట్', 'Text read'), [r.visibleText!], icon: Icons.text_snippet_outlined),
+          _section(context, askodoxWords(te, 'ఫోటో నుండి నిర్ధారించలేనివి', 'Cannot be confirmed from a photo'), r.notVerifiable,
               icon: Icons.help_outline_rounded, color: const Color(0xFFFB9E6A)),
-          _section(context, te ? 'చేయాల్సిన పరీక్షలు' : 'What to check', r.recommendedChecks,
+          _section(context, askodoxWords(te, 'చేయాల్సిన పరీక్షలు', 'What to check'), r.recommendedChecks,
               icon: Icons.fact_check_outlined),
-          _section(context, te ? 'భద్రతా హెచ్చరికలు' : 'Safety warnings', r.safetyWarnings,
+          _section(context, askodoxWords(te, 'భద్రతా హెచ్చరికలు', 'Safety warnings'), r.safetyWarnings,
               icon: Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
-          _section(context, te ? 'ఇంకా కావాల్సినవి' : 'More evidence needed', r.needsMoreEvidence,
+          _section(context, askodoxWords(te, 'ఇంకా కావాల్సినవి', 'More evidence needed'), r.needsMoreEvidence,
               icon: Icons.add_a_photo_outlined),
-          _section(context, te ? 'పరిమితులు' : 'Limits', r.limits, icon: Icons.info_outline_rounded),
+          _section(context, askodoxWords(te, 'పరిమితులు', 'Limits'), r.limits, icon: Icons.info_outline_rounded),
         ]),
       ),
     );

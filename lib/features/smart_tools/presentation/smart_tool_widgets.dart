@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../domain/construction_calculators.dart';
 import '../domain/smart_tool_catalog.dart';
+import '../../../core/i18n/app_words.dart';
 
 bool askodoxToolsTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -68,7 +69,7 @@ class AskodoxCalcResultCard extends StatelessWidget {
     if (r == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(te ? 'విలువలు నమోదు చేయండి.' : 'Enter the values to see the estimate.',
+        child: Text(askodoxWords(te, 'విలువలు నమోదు చేయండి.', 'Enter the values to see the estimate.'),
             style: TextStyle(color: scheme.onSurfaceVariant)),
       );
     }
@@ -77,7 +78,7 @@ class AskodoxCalcResultCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'అంచనా' : 'Estimate', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(askodoxWords(te, 'అంచనా', 'Estimate'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
           for (final line in r.lines)
             Padding(
@@ -89,7 +90,7 @@ class AskodoxCalcResultCard extends StatelessWidget {
             ),
           if (r.assumptions.isNotEmpty) ...[
             const Divider(height: 20),
-            Text(te ? 'అంచనాలు (assumptions)' : 'Assumptions',
+            Text(askodoxWords(te, 'అంచనాలు (assumptions)', 'Assumptions'),
                 style: TextStyle(fontWeight: FontWeight.w700, color: scheme.onSurfaceVariant)),
             for (final a in r.assumptions)
               Text('• $a', style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant)),
@@ -110,23 +111,23 @@ class AskodoxCalcResultCard extends StatelessWidget {
 }
 
 String askodoxReadinessLabel(AskodoxToolReadiness readiness, bool te) => switch (readiness) {
-      AskodoxToolReadiness.ready => te ? 'సిద్ధం' : 'Ready',
+      AskodoxToolReadiness.ready => askodoxWords(te, 'సిద్ధం', 'Ready'),
       AskodoxToolReadiness.hardwareUnverified =>
-        te ? 'ఫోన్‌లో ఇంకా పరీక్షించలేదు' : 'Not yet verified on a phone',
-      AskodoxToolReadiness.needsExternalDevice => te ? 'బయటి పరికరం కావాలి' : 'Needs an external device',
-      AskodoxToolReadiness.comingSoon => te ? 'త్వరలో' : 'Coming soon',
+        askodoxWords(te, 'ఫోన్‌లో ఇంకా పరీక్షించలేదు', 'Not yet verified on a phone'),
+      AskodoxToolReadiness.needsExternalDevice => askodoxWords(te, 'బయటి పరికరం కావాలి', 'Needs an external device'),
+      AskodoxToolReadiness.comingSoon => askodoxWords(te, 'త్వరలో', 'Coming soon'),
     };
 
 String askodoxNeedLabel(AskodoxToolNeed need, bool te) => switch (need) {
-      AskodoxToolNeed.phoneSensor => te ? 'ఫోన్ సెన్సార్లు' : 'Phone sensors',
-      AskodoxToolNeed.camera => te ? 'కెమెరా' : 'Camera',
-      AskodoxToolNeed.cameraAi => te ? 'కెమెరా + AI' : 'Camera + AI',
+      AskodoxToolNeed.phoneSensor => askodoxWords(te, 'ఫోన్ సెన్సార్లు', 'Phone sensors'),
+      AskodoxToolNeed.camera => askodoxWords(te, 'కెమెరా', 'Camera'),
+      AskodoxToolNeed.cameraAi => askodoxWords(te, 'కెమెరా + AI', 'Camera + AI'),
       AskodoxToolNeed.arCore => 'ARCore',
-      AskodoxToolNeed.externalSensor => te ? 'బయటి సెన్సార్' : 'External sensor',
-      AskodoxToolNeed.bluetoothDevice => te ? 'బ్లూటూత్ పరికరం' : 'Bluetooth device',
-      AskodoxToolNeed.usbAdapter => te ? 'USB అడాప్టర్' : 'USB adapter',
-      AskodoxToolNeed.cloudApi => te ? 'ఇంటర్నెట్ (AI సర్వీస్)' : 'Internet (AI service)',
-      AskodoxToolNeed.manualInput => te ? 'మీరు టైప్ చేసే కొలతలు' : 'Your typed measurements',
+      AskodoxToolNeed.externalSensor => askodoxWords(te, 'బయటి సెన్సార్', 'External sensor'),
+      AskodoxToolNeed.bluetoothDevice => askodoxWords(te, 'బ్లూటూత్ పరికరం', 'Bluetooth device'),
+      AskodoxToolNeed.usbAdapter => askodoxWords(te, 'USB అడాప్టర్', 'USB adapter'),
+      AskodoxToolNeed.cloudApi => askodoxWords(te, 'ఇంటర్నెట్ (AI సర్వీస్)', 'Internet (AI service)'),
+      AskodoxToolNeed.manualInput => askodoxWords(te, 'మీరు టైప్ చేసే కొలతలు', 'Your typed measurements'),
     };
 
 class AskodoxToolSafetyNote extends StatelessWidget {

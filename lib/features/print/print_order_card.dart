@@ -13,6 +13,7 @@ import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart';
 import '../steps/presentation/step_kit.dart';
 import 'print_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Shown once per phone before the first print: the file lands in Downloads, delete it after printing.
 const askodoxPrintDownloadsSeenKey = 'askodox.print.downloads.v1';
@@ -69,10 +70,8 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
       context: context,
       builder: (d) => AlertDialog(
         key: const Key('askodoxPrintDownloadsNote'),
-        content: Text(te
-            ? 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుస్తుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.'
-            : 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.'),
-        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'సరే' : 'OK'))],
+        content: Text(askodoxWords(te, 'ఫైల్ మీ ఫోన్ PDF యాప్‌లో తెరుస్తుంది. అక్కడ ప్రింట్ నొక్కండి. ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి — అది కస్టమర్‌ది.', 'The file opens in your phone\'s PDF app; print from there. After printing, delete it from Downloads -- it is the customer\'s.')),
+        actions: [FilledButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],
       ),
     );
     await prefs.setBool(askodoxPrintDownloadsSeenKey, true);
@@ -94,7 +93,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
     if (p['ready_to_print'] != true && p['pay_mode'] != 'counter') {
       final sure = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxPrintRisk',
-          text: te ? 'డబ్బు ఇంకా రాలేదు. అయినా ప్రింట్ చేయాలా?' : 'The money is not in yet. Print anyway?');
+          text: askodoxWords(te, 'డబ్బు ఇంకా రాలేదు. అయినా ప్రింట్ చేయాలా?', 'The money is not in yet. Print anyway?'));
       // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the money did come -> mark how it came.
       if (sure == 'edit' && mounted) {
         await _money();
@@ -132,7 +131,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxPaise(askodoxPosInt(askodoxPosMap(widget.order['print'])['total_paise'])),
                 style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
-            Text(te ? 'ఎలా వచ్చింది? (మీ ఖాతాలో చూసి నొక్కండి)' : 'How did it come? (check your account first)',
+            Text(askodoxWords(te, 'ఎలా వచ్చింది? (మీ ఖాతాలో చూసి నొక్కండి)', 'How did it come? (check your account first)'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 12),
             OutlinedButton.icon(
@@ -140,7 +139,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: () => Navigator.pop(ctx, 'cash'),
               icon: const Icon(Icons.payments_outlined),
-              label: Text(te ? 'క్యాష్' : 'Cash'),
+              label: Text(askodoxWords(te, 'క్యాష్', 'Cash')),
             ),
             const SizedBox(height: 8),
             FilledButton.icon(
@@ -196,7 +195,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
         Row(children: [
           const Text('🖨 ', style: TextStyle(fontSize: 22)),
           Expanded(
-            child: Text('${te ? 'టోకెన్' : 'Token'} $token${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
+            child: Text('${askodoxWords(te, 'టోకెన్', 'Token')} $token${'${o['customer_name'] ?? ''}'.isEmpty ? '' : ' · ${o['customer_name']}'}',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           ),
           Text(askodoxPaise(askodoxPosInt(p['total_paise'])), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
@@ -204,7 +203,7 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
         Text('${p['summary'] ?? ''}', style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         for (final f in files)
-          Text('📄 ${f['name']} · ${askodoxPrintFileLine(f, te)}${f['gone'] == true ? (te ? ' · తీసేశాం' : ' · removed') : ''}',
+          Text('📄 ${f['name']} · ${askodoxPrintFileLine(f, te)}${f['gone'] == true ? (askodoxWords(te, ' · తీసేశాం', ' · removed')) : ''}',
               maxLines: 2, overflow: TextOverflow.ellipsis),
         const SizedBox(height: 4),
         Text(money,
@@ -212,19 +211,19 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
             style: TextStyle(
                 fontWeight: FontWeight.w800, color: p['billed'] == true ? askodoxStepDone : askodoxStepWarn)),
         if (state == 'printing')
-          Text(te ? 'ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి' : 'Delete the file from Downloads after printing',
+          Text(askodoxWords(te, 'ప్రింట్ అయ్యాక Downloads లో ఫైల్ తీసేయండి', 'Delete the file from Downloads after printing'),
               style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           if (placed && widget.onOpen != null)
-            _button('askodoxPrintOpen-$_id', te ? 'చూసి ఒప్పుకో' : 'See and accept', busy ? null : widget.onOpen, filled: true),
+            _button('askodoxPrintOpen-$_id', askodoxWords(te, 'చూసి ఒప్పుకో', 'See and accept'), busy ? null : widget.onOpen, filled: true),
           if (stage == 'accepted' && p['sent'] != true)
-            _button('askodoxPrintClaim-$_id', te ? 'ప్రింట్ చేయి' : 'Print', busy ? null : () => unawaited(_print(p)),
+            _button('askodoxPrintClaim-$_id', askodoxWords(te, 'ప్రింట్ చేయి', 'Print'), busy ? null : () => unawaited(_print(p)),
                 filled: true, icon: Icons.print_rounded),
           if (state == 'printing' || (p['sent'] == true && stage == 'preparing')) ...[
             if (!files.every((f) => f['kind'] == 'other'))
-              _button('askodoxPrintAgain-$_id', te ? 'మళ్ళీ తెరువు' : 'Open again', busy ? null : () => unawaited(_again())),
-            _button('askodoxPrintPrinted-$_id', te ? 'ప్రింట్ అయింది' : 'Printed', busy ? null : () => unawaited(_run(() async {
+              _button('askodoxPrintAgain-$_id', askodoxWords(te, 'మళ్ళీ తెరువు', 'Open again'), busy ? null : () => unawaited(_again())),
+            _button('askodoxPrintPrinted-$_id', askodoxWords(te, 'ప్రింట్ అయింది', 'Printed'), busy ? null : () => unawaited(_run(() async {
                   await _repo.printPrinted(widget.businessId, _id);
                 })),
                 filled: true),
@@ -233,9 +232,9 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
             for (final f in files.where((f) => f['kind'] == 'other' && f['gone'] != true))
               _button('askodoxPrintFileOpen-${f['fid']}', '📄 ${f['name']}', busy ? null : () => unawaited(_again(fileId: '${f['fid']}'))),
           if (p['billed'] != true && !const ['placed', 'rejected', 'cancelled', 'done'].contains(stage))
-            _button('askodoxPrintMoney-$_id', te ? 'డబ్బు వచ్చింది' : 'Money in', busy ? null : () => unawaited(_money())),
+            _button('askodoxPrintMoney-$_id', askodoxWords(te, 'డబ్బు వచ్చింది', 'Money in'), busy ? null : () => unawaited(_money())),
           if (stage == 'ready')
-            _button('askodoxPrintHanded-$_id', te ? 'ఇచ్చేశాం' : 'Handed over', busy ? null : () => unawaited(_run(() async {
+            _button('askodoxPrintHanded-$_id', askodoxWords(te, 'ఇచ్చేశాం', 'Handed over'), busy ? null : () => unawaited(_run(() async {
                   await _repo.deskAdvance(widget.businessId, _id, 'handed');
                 }))),
         ]),

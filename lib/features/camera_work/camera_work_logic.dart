@@ -4,6 +4,7 @@ library;
 
 import '../mentor/mentor_logic.dart';
 import '../reel_machine/reel_machine_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 typedef CameraJson = Map<String, Object?>;
 
@@ -15,16 +16,16 @@ String askodoxCameraChoiceOf(String said) {
 
 /// What a card is about, in the person's words.
 String askodoxCameraKindTitle(String kind, bool te) => switch (kind) {
-      'product' => te ? 'ఐటమ్ ప్యాకెట్' : 'An item / packet',
-      'shelf' => te ? 'షెల్ఫ్ / కౌంటర్' : 'A shelf / counter',
-      'menu_board' => te ? 'మెనూ / ధరల బోర్డు' : 'A menu / price board',
-      'supplier_bill' => te ? 'సప్లయర్ బిల్లు' : 'A supplier\'s bill',
-      'sale_slip' => te ? 'మన అమ్మకం బిల్లు' : 'Our own sale bill',
-      'issued_bill' => te ? 'కస్టమర్ తెచ్చిన మన బిల్లు (రిటర్న్)' : 'Our bill brought back (return)',
-      'video' => te ? 'షాప్ వీడియో' : 'Shop video',
-      'ask_whose' => te ? 'ఇది ఏ బిల్లు?' : 'Which bill is this?',
-      'no_bill' => te ? 'ఈ నంబర్ బిల్లు మన దగ్గర దొరకలేదు' : 'No bill of ours has this number',
-      _ => te ? 'ఇది ఏమిటో స్పష్టంగా కనిపించలేదు' : 'Could not tell what this is',
+      'product' => askodoxWords(te, 'ఐటమ్ ప్యాకెట్', 'An item / packet'),
+      'shelf' => askodoxWords(te, 'షెల్ఫ్ / కౌంటర్', 'A shelf / counter'),
+      'menu_board' => askodoxWords(te, 'మెనూ / ధరల బోర్డు', 'A menu / price board'),
+      'supplier_bill' => askodoxWords(te, 'సప్లయర్ బిల్లు', 'A supplier\'s bill'),
+      'sale_slip' => askodoxWords(te, 'మన అమ్మకం బిల్లు', 'Our own sale bill'),
+      'issued_bill' => askodoxWords(te, 'కస్టమర్ తెచ్చిన మన బిల్లు (రిటర్న్)', 'Our bill brought back (return)'),
+      'video' => askodoxWords(te, 'షాప్ వీడియో', 'Shop video'),
+      'ask_whose' => askodoxWords(te, 'ఇది ఏ బిల్లు?', 'Which bill is this?'),
+      'no_bill' => askodoxWords(te, 'ఈ నంబర్ బిల్లు మన దగ్గర దొరకలేదు', 'No bill of ours has this number'),
+      _ => askodoxWords(te, 'ఇది ఏమిటో స్పష్టంగా కనిపించలేదు', 'Could not tell what this is'),
     };
 
 /// "When in doubt, confirm first" (owner 2026-12-11): the line shown AND spoken before a doubtful card.
@@ -40,9 +41,7 @@ String askodoxCameraCheckLine(String kind, String maybe, bool te) {
 }
 
 /// The question when the bill's names do not say whose bill it is.
-String askodoxCameraWhoseLine(bool te) => te
-    ? 'ఇది ఏ బిల్లు? మనం అమ్మిన బిల్లా, సప్లయర్ బిల్లా, లేదా కస్టమర్ తెచ్చిన రిటర్న్ బిల్లా? చెప్పండి, తర్వాతే సేవ్ చేస్తాను.'
-    : 'Which bill is this? A bill we gave, a supplier\'s bill, or our bill brought back for a return? Say it, then I save.';
+String askodoxCameraWhoseLine(bool te) => askodoxWords(te, 'ఇది ఏ బిల్లు? మనం అమ్మిన బిల్లా, సప్లయర్ బిల్లా, లేదా కస్టమర్ తెచ్చిన రిటర్న్ బిల్లా? చెప్పండి, తర్వాతే సేవ్ చేస్తాను.', 'Which bill is this? A bill we gave, a supplier\'s bill, or our bill brought back for a return? Say it, then I save.');
 
 /// A kind said in words ("సప్లయర్ బిల్లు", "రిటర్న్", "షెల్ఫ్"...), or ''.
 String askodoxCameraKindFromWords(String said) {
@@ -122,9 +121,9 @@ String askodoxCameraNextPay(String now) {
 
 String askodoxCameraPayWord(String pay, bool te) => switch (pay) {
       'upi' => 'UPI',
-      'card' => te ? 'కార్డు' : 'Card',
-      'credit' => te ? 'ఖాతా (బాకీ)' : 'Credit (khata)',
-      _ => te ? 'క్యాష్' : 'Cash',
+      'card' => askodoxWords(te, 'కార్డు', 'Card'),
+      'credit' => askodoxWords(te, 'ఖాతా (బాకీ)', 'Credit (khata)'),
+      _ => askodoxWords(te, 'క్యాష్', 'Cash'),
     };
 
 /// The save body for a confirmed sale slip.

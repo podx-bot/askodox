@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'eye_bar.dart' show askodoxEyeOnPrefsKey;
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, board "గైడ్ ఆన్ / ఆఫ్"): ONE switch for all of ASKODOX's
 /// help -- the page explanation, the box-by-box guide, what to write in a box, the "something did not go through"
@@ -260,28 +261,18 @@ final askodoxGuideHelpProvider =
 
 // ------------------------------------------------------------------------------------------------- words -------
 
-String askodoxGuideNewQuestion(bool te) => te ? 'ASKODOX మీకు కొత్తా?' : 'Are you new to ASKODOX?';
+String askodoxGuideNewQuestion(bool te) => askodoxWords(te, 'ASKODOX మీకు కొత్తా?', 'Are you new to ASKODOX?');
 
-String askodoxGuideNewWhy(bool te) => te
-    ? 'కొత్తైతే ప్రతి పేజీలో ఏం చేయాలో, ఏ బాక్స్‌లో ఏం రాయాలో చూపించి చెప్తా. అలవాటైతే సహాయం ఆఫ్ చేస్తా, అడిగితేనే చెప్తా.'
-    : 'If you are new, I will show and say what to do on every page and what to write in each box. If you are used '
-        'to it, I turn the help off and speak only when asked.';
+String askodoxGuideNewWhy(bool te) => askodoxWords(te, 'కొత్తైతే ప్రతి పేజీలో ఏం చేయాలో, ఏ బాక్స్‌లో ఏం రాయాలో చూపించి చెప్తా. అలవాటైతే సహాయం ఆఫ్ చేస్తా, అడిగితేనే చెప్తా.', 'If you are new, I will show and say what to do on every page and what to write in each box. If you are used '
+        'to it, I turn the help off and speak only when asked.');
 
 String askodoxGuideNewAnswered(bool isNew, bool te) => isNew
-    ? (te
-        ? 'సరే, సహాయం ఆన్. ప్రతి పేజీలో చూపిస్తా. వద్దనుకుంటే కింద కన్ను నొక్కితే ఆఫ్ అవుతుంది.'
-        : 'Help is on. I will show you on every page. Tap the eye below to turn it off.')
-    : (te
-        ? 'సరే, సహాయం ఆఫ్. అడిగితేనే చెప్తా. కావాలంటే కింద కన్ను నొక్కితే మళ్లీ ఆన్ అవుతుంది.'
-        : 'Help is off. I will speak only when asked. Tap the eye below to turn it on again.');
+    ? (askodoxWords(te, 'సరే, సహాయం ఆన్. ప్రతి పేజీలో చూపిస్తా. వద్దనుకుంటే కింద కన్ను నొక్కితే ఆఫ్ అవుతుంది.', 'Help is on. I will show you on every page. Tap the eye below to turn it off.'))
+    : (askodoxWords(te, 'సరే, సహాయం ఆఫ్. అడిగితేనే చెప్తా. కావాలంటే కింద కన్ను నొక్కితే మళ్లీ ఆన్ అవుతుంది.', 'Help is off. I will speak only when asked. Tap the eye below to turn it on again.'));
 
-String askodoxGuideOfferStopLine(bool te) => te
-    ? 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో సహాయం ఆఫ్ చేయనా?'
-    : 'You know this page well now. Shall I turn the help off on this page?';
+String askodoxGuideOfferStopLine(bool te) => askodoxWords(te, 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో సహాయం ఆఫ్ చేయనా?', 'You know this page well now. Shall I turn the help off on this page?');
 
-String askodoxGuideStoppedHereLine(bool te) => te
-    ? 'సరే, ఈ పేజీలో సహాయం ఆఫ్ చేశాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.'
-    : 'Done, the help is off on this page. Press and hold the eye to turn it back on.';
+String askodoxGuideStoppedHereLine(bool te) => askodoxWords(te, 'సరే, ఈ పేజీలో సహాయం ఆఫ్ చేశాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.', 'Done, the help is off on this page. Press and hold the eye to turn it back on.');
 
 String askodoxGuideStuckLine(String why, bool te) {
   final reason = why.trim();
@@ -293,5 +284,5 @@ String askodoxGuideStuckLine(String why, bool te) {
 
 /// What the switch says when it flips (said once, written above the bar).
 String askodoxGuideSwitchLine(bool on, bool te) => on
-    ? (te ? 'సహాయం ఆన్. ప్రతి పేజీలో చూపించి చెప్తా.' : 'Help is on. I will show and tell you on every page.')
-    : (te ? 'సహాయం ఆఫ్. మీరు అడిగితేనే చెప్తా.' : 'Help is off. I will speak only when you ask.');
+    ? (askodoxWords(te, 'సహాయం ఆన్. ప్రతి పేజీలో చూపించి చెప్తా.', 'Help is on. I will show and tell you on every page.'))
+    : (askodoxWords(te, 'సహాయం ఆఫ్. మీరు అడిగితేనే చెప్తా.', 'Help is off. I will speak only when you ask.'));

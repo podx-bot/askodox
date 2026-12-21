@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "ASKODOX గమనించింది" for one shop (owner 2026-11-25, automations 3 + 4): items running low grouped by the supplier
 /// they were last bought from, and regular customers who have not come for a while. DRAFTS ONLY: a purchase order is
@@ -30,9 +31,9 @@ String askodoxStockLineText(AskodoxJson l, bool te) {
   if (days is! num) {
     when = '';
   } else if (days <= 0) {
-    when = te ? ' · అయిపోయింది' : ' · ran out';
+    when = askodoxWords(te, ' · అయిపోయింది', ' · ran out');
   } else if (days < 1.5) {
-    when = te ? ' · రేపటికి అయిపోతుంది' : ' · runs out by tomorrow';
+    when = askodoxWords(te, ' · రేపటికి అయిపోతుంది', ' · runs out by tomorrow');
   } else {
     when = te ? ' · ${days.toInt()} రోజుల్లో అయిపోతుంది' : ' · runs out in ${days.toInt()} days';
   }
@@ -104,14 +105,12 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     try {
       await ref.read(askodoxPosRepositoryProvider).lowStockDraft(widget.businessId, '${group['supplier_id']}');
       if (!mounted) return;
-      _say(te
-          ? 'Order draft సిద్ధం. Purchase orders లో చూసి మీరే పంపండి.'
-          : 'Order draft is ready. Check it in Purchase orders and send it yourself.');
+      _say(askodoxWords(te, 'Order draft సిద్ధం. Purchase orders లో చూసి మీరే పంపండి.', 'Order draft is ready. Check it in Purchase orders and send it yourself.'));
       ref.invalidate(askodoxShopAutomationsProvider(widget.businessId));
     } on AskodoxPosException catch (e) {
       if (mounted) _say(e.message(te));
     } catch (_) {
-      if (mounted) _say(te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి' : 'Check the internet and tap again');
+      if (mounted) _say(askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి', 'Check the internet and tap again'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -120,7 +119,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
   Future<void> _whatsapp(AskodoxJson person, bool te) async {
     final link = askodoxWinbackLink('${person['phone'] ?? ''}', _message.text.trim());
     final opened = link != null && await launchUrl(link, mode: LaunchMode.externalApplication);
-    if (!opened && mounted) _say(te ? 'WhatsApp తెరవలేకపోయాం' : 'Could not open WhatsApp');
+    if (!opened && mounted) _say(askodoxWords(te, 'WhatsApp తెరవలేకపోయాం', 'Could not open WhatsApp'));
   }
 
   @override
@@ -128,13 +127,13 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
     final te = Localizations.localeOf(context).languageCode == 'te';
     final state = ref.watch(askodoxShopAutomationsProvider(widget.businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ASKODOX గమనించింది' : 'ASKODOX noticed')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ASKODOX గమనించింది', 'ASKODOX noticed'))),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
             child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(e is AskodoxPosException ? e.message(te) : (te ? 'ఇప్పుడు చూపలేకపోయాం' : 'Could not load now'),
+          child: Text(e is AskodoxPosException ? e.message(te) : (askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం', 'Could not load now')),
               key: const Key('askodoxAutoError'), textAlign: TextAlign.center),
         )),
         data: (data) {
@@ -155,13 +154,13 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
             return Center(
                 child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(te ? 'ఇప్పుడు చెప్పడానికి ఏమీ లేదు. అన్నీ బాగున్నాయి.' : 'Nothing to tell you now. All good.',
+              child: Text(askodoxWords(te, 'ఇప్పుడు చెప్పడానికి ఏమీ లేదు. అన్నీ బాగున్నాయి.', 'Nothing to tell you now. All good.'),
                   key: const Key('askodoxAutoEmpty'), textAlign: TextAlign.center),
             ));
           }
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
             if (suppliers.isNotEmpty || loose.isNotEmpty)
-              Text(te ? 'Stock తక్కువ' : 'Running low', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'Stock తక్కువ', 'Running low'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             for (final g in suppliers) _supplierCard(g, te),
             if (loose.isNotEmpty)
               Card(
@@ -177,7 +176,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               ),
             if (fast.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(te ? 'వేగంగా అమ్ముడవుతున్నవి' : 'Selling fast',
+              Text(askodoxWords(te, 'వేగంగా అమ్ముడవుతున్నవి', 'Selling fast'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               Card(
                 key: const Key('askodoxAutoFast'),
@@ -192,7 +191,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
             ],
             if (slow.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(te ? 'నెమ్మదిగా అమ్ముడవుతున్నవి' : 'Not selling',
+              Text(askodoxWords(te, 'నెమ్మదిగా అమ్ముడవుతున్నవి', 'Not selling'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               for (final s in slow) _slowCard(s, window, te),
             ],
@@ -211,10 +210,8 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
                   maxLength: 300,
                   decoration: InputDecoration(
                       border: const OutlineInputBorder(),
-                      labelText: te ? 'Message draft (మార్చుకోవచ్చు)' : 'Message draft (you can change it)',
-                      helperText: te
-                          ? 'ASKODOX తనంతట పంపదు. WhatsApp లో తెరుస్తాం, మీరే పంపాలి.'
-                          : 'ASKODOX never sends it. It opens in WhatsApp for you to send.')),
+                      labelText: askodoxWords(te, 'Message draft (మార్చుకోవచ్చు)', 'Message draft (you can change it)'),
+                      helperText: askodoxWords(te, 'ASKODOX తనంతట పంపదు. WhatsApp లో తెరుస్తాం, మీరే పంపాలి.', 'ASKODOX never sends it. It opens in WhatsApp for you to send.'))),
               for (final p in people) _personCard(p, te),
             ],
           ]);
@@ -240,7 +237,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           FilledButton(
               key: ValueKey('askodoxAutoDraft-${group['supplier_id']}'),
               onPressed: _busy ? null : () => _draft(group, te),
-              child: Text(te ? 'Order draft చేయి (పంపదు)' : 'Make an order draft (not sent)')),
+              child: Text(askodoxWords(te, 'Order draft చేయి (పంపదు)', 'Make an order draft (not sent)'))),
           _putAwayRow('low_stock', '${group['ref']}', te),
         ]),
       ),
@@ -258,7 +255,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
           FilledButton.tonal(
               key: ValueKey('askodoxAutoSlowPrice-${item['product_id']}'),
               onPressed: () => context.push('/pos/${widget.businessId}/items'),
-              child: Text(te ? 'ధర మార్చు' : 'Change the price')),
+              child: Text(askodoxWords(te, 'ధర మార్చు', 'Change the price'))),
           _putAwayRow('slow_stock', '${item['ref']}', te),
         ]),
       ),
@@ -280,7 +277,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
               key: ValueKey('askodoxAutoWhatsApp-${person['customer_id']}'),
               onPressed: () => _whatsapp(person, te),
               icon: const Icon(Icons.send_rounded),
-              label: Text(te ? 'WhatsApp లో తెరువు' : 'Open in WhatsApp')),
+              label: Text(askodoxWords(te, 'WhatsApp లో తెరువు', 'Open in WhatsApp'))),
           _putAwayRow('winback', '${person['ref']}', te),
         ]),
       ),
@@ -291,10 +288,10 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
         TextButton(
             key: ValueKey('askodoxAutoNotNow-$card'),
             onPressed: () => _putAway(kind, card, forever: false),
-            child: Text(te ? 'వద్దు' : 'Not now')),
+            child: Text(askodoxWords(te, 'వద్దు', 'Not now'))),
         TextButton(
             key: ValueKey('askodoxAutoNever-$card'),
             onPressed: () => _putAway(kind, card, forever: true),
-            child: Text(te ? 'ఇక చూపించకు' : 'Do not show again')),
+            child: Text(askodoxWords(te, 'ఇక చూపించకు', 'Do not show again'))),
       ]);
 }

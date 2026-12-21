@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX phone-as-OS (owner 2026-12-08, canvas screens 1-4). The phone side is `AskodoxPhoneOs.kt`:
 ///  - ASKODOX as the phone's DIGITAL ASSISTANT: the phone's assistant gesture opens ASKODOX in listen mode from any app;
@@ -469,17 +470,11 @@ String askodoxPhoneOsSay(String id, String family, {required bool te}) {
     'assistant' => te
         ? 'Settings లో Digital assistant లో ASKODOX ఎంచుకోండి. తర్వాత: ${gesture.$2}'
         : 'In Settings pick ASKODOX as the Digital assistant. Then: ${gesture.$1}',
-    'notifications' => te
-        ? 'List లో ASKODOX వెతికి ఆన్ చేయండి. Payment వచ్చినప్పుడు voice తో చెప్తాను.'
-        : 'Find ASKODOX in the list and turn it on, so payments are said aloud.',
-    'battery' => te ? 'Battery లో ASKODOX కి పరిమితి తీసేయండి.' : 'Remove the battery limit for ASKODOX.',
-    'mic' => te ? 'Phone అడిగినప్పుడు Allow నొక్కండి.' : 'Tap Allow when the phone asks.',
-    'bubble' => te
-        ? 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.'
-        : 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.',
-    'launcher' => te
-        ? 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.'
-        : 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.',
+    'notifications' => askodoxWords(te, 'List లో ASKODOX వెతికి ఆన్ చేయండి. Payment వచ్చినప్పుడు voice తో చెప్తాను.', 'Find ASKODOX in the list and turn it on, so payments are said aloud.'),
+    'battery' => askodoxWords(te, 'Battery లో ASKODOX కి పరిమితి తీసేయండి.', 'Remove the battery limit for ASKODOX.'),
+    'mic' => askodoxWords(te, 'Phone అడిగినప్పుడు Allow నొక్కండి.', 'Tap Allow when the phone asks.'),
+    'bubble' => askodoxWords(te, 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.', 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.'),
+    'launcher' => askodoxWords(te, 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.', 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.'),
     _ => '',
   };
 }

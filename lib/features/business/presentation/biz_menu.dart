@@ -11,6 +11,7 @@ import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Menu & items group (owner 2026-11-18): sections as buttons -> one section's items (photo, price, sold today,
 /// on / off) -> one item as buttons. "AI తో సర్దు" reads the names in parts at once and shows a preview first.
@@ -31,7 +32,7 @@ List<String> askodoxMenuSections(List<AskodoxJson> items) {
   return out;
 }
 
-String _sectionName(String s, bool te) => s.isEmpty ? (te ? 'విభాగం లేనివి' : 'No section') : s;
+String _sectionName(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
 
 /// The veg / non-veg / egg square printed on Indian menus.
 class AskodoxFoodMark extends StatelessWidget {
@@ -126,7 +127,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
     try {
       await ref.read(askodoxPosRepositoryProvider).updateProduct(widget.businessId, widget.productId, body);
       ref.invalidate(askodoxBizMenuProvider(widget.businessId));
-      if (mounted) askodoxPosSnack(context, te ? 'సేవ్ అయింది ✓' : 'Saved ✓');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'సేవ్ అయింది ✓', 'Saved ✓'));
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
     } finally {
@@ -140,7 +141,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
     final value = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'కొత్త ధర' : 'New price'),
+        title: Text(askodoxWords(te, 'కొత్త ధర', 'New price')),
         content: TextField(
           key: const Key('askodoxItemPriceBox'),
           controller: c,
@@ -149,8 +150,8 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
           decoration: const InputDecoration(prefixText: '₹ '),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -185,18 +186,18 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
     final value = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'ఏ విభాగం?' : 'Which section?'),
+        title: Text(askodoxWords(te, 'ఏ విభాగం?', 'Which section?')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final s in sections.where((s) => s.isNotEmpty))
               ActionChip(label: Text(s), onPressed: () => Navigator.pop(ctx, s)),
           ]),
           const SizedBox(height: 8),
-          TextField(controller: c, decoration: InputDecoration(labelText: te ? 'కొత్త విభాగం' : 'New section')),
+          TextField(controller: c, decoration: InputDecoration(labelText: askodoxWords(te, 'కొత్త విభాగం', 'New section'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -218,11 +219,11 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
       tone: askodoxBizTones['menu']!,
       icon: Icons.restaurant_menu,
       title: '${it?['name'] ?? ''}',
-      trail: [te ? 'మెనూ & ఐటమ్స్' : 'Menu & items', _sectionName(section, te), if (it?['item_no'] != null) '#${it!['item_no']}'],
+      trail: [askodoxWords(te, 'మెనూ & ఐటమ్స్', 'Menu & items'), _sectionName(section, te), if (it?['item_no'] != null) '#${it!['item_no']}'],
       page: 'menu',
-      askHint: te ? '"హాఫ్ ప్లేట్ 130 పెట్టు" "ఫోటో మార్చు"' : '"Make it 130"',
+      askHint: askodoxWords(te, '"హాఫ్ ప్లేట్ 130 పెట్టు" "ఫోటో మార్చు"', '"Make it 130"'),
       children: it == null
-          ? [if (menu.isLoading) const Center(child: CircularProgressIndicator()) else Text(te ? 'ఐటమ్ దొరకలేదు.' : 'Item not found.')]
+          ? [if (menu.isLoading) const Center(child: CircularProgressIndicator()) else Text(askodoxWords(te, 'ఐటమ్ దొరకలేదు.', 'Item not found.'))]
           : [
               Center(
                 child: AskodoxProductThumb(
@@ -230,20 +231,20 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
               ),
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [
-                (te ? 'ధర' : 'Price', askodoxPaise(askodoxPosInt(it['price_paise'])), const Color(0xFF2B1A0B)),
-                (te ? 'ఈ రోజు' : 'Today', te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold',
+                (askodoxWords(te, 'ధర', 'Price'), askodoxPaise(askodoxPosInt(it['price_paise'])), const Color(0xFF2B1A0B)),
+                (askodoxWords(te, 'ఈ రోజు', 'Today'), te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold',
                     const Color(0xFF2B8251)),
-                (te ? 'స్థితి' : 'Status', it['available'] == true ? (te ? 'ఉంది' : 'On') : (te ? 'లేదు' : 'Off'),
+                (askodoxWords(te, 'స్థితి', 'Status'), it['available'] == true ? (askodoxWords(te, 'ఉంది', 'On')) : (askodoxWords(te, 'లేదు', 'Off')),
                     it['available'] == true ? const Color(0xFF2B8251) : const Color(0xFFCF2C17)),
               ]),
-              AskodoxBizSection(te ? 'ఈ ఐటమ్ — బటన్లుగా' : 'This item'),
+              AskodoxBizSection(askodoxWords(te, 'ఈ ఐటమ్ — బటన్లుగా', 'This item')),
               AbsorbPointer(
                 absorbing: _busy,
                 child: AskodoxBizGrid(children: [
                   AskodoxBizTile(
                     key: const Key('askodoxItemPrice'),
                     icon: Icons.sell_outlined,
-                    title: te ? 'ధర' : 'Price',
+                    title: askodoxWords(te, 'ధర', 'Price'),
                     sub: askodoxPaise(askodoxPosInt(it['price_paise'])),
                     tone: askodoxBizTones['orange']!,
                     minHeight: 78,
@@ -252,8 +253,8 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                   AskodoxBizTile(
                     key: const Key('askodoxItemToday'),
                     icon: Icons.toggle_on_outlined,
-                    title: te ? 'ఈ రోజు ఉందా' : 'Available today',
-                    sub: it['available'] == true ? (te ? 'ఆన్ — నొక్కితే ఆఫ్' : 'On — tap to turn off') : (te ? 'ఆఫ్ — నొక్కితే ఆన్' : 'Off — tap to turn on'),
+                    title: askodoxWords(te, 'ఈ రోజు ఉందా', 'Available today'),
+                    sub: it['available'] == true ? (askodoxWords(te, 'ఆన్ — నొక్కితే ఆఫ్', 'On — tap to turn off')) : (askodoxWords(te, 'ఆఫ్ — నొక్కితే ఆన్', 'Off — tap to turn on')),
                     tone: askodoxBizTones['green']!,
                     minHeight: 78,
                     onTap: () async {
@@ -264,12 +265,12 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                   AskodoxBizTile(
                     key: const Key('askodoxItemFood'),
                     icon: Icons.eco_outlined,
-                    title: te ? 'వెజ్ / నాన్-వెజ్' : 'Veg / non-veg',
+                    title: askodoxWords(te, 'వెజ్ / నాన్-వెజ్', 'Veg / non-veg'),
                     sub: switch ('${it['food_type'] ?? ''}') {
-                      'veg' => te ? 'వెజ్' : 'Veg',
-                      'nonveg' => te ? 'నాన్-వెజ్' : 'Non-veg',
-                      'egg' => te ? 'ఎగ్' : 'Egg',
-                      _ => te ? 'పెట్టలేదు' : 'Not set',
+                      'veg' => askodoxWords(te, 'వెజ్', 'Veg'),
+                      'nonveg' => askodoxWords(te, 'నాన్-వెజ్', 'Non-veg'),
+                      'egg' => askodoxWords(te, 'ఎగ్', 'Egg'),
+                      _ => askodoxWords(te, 'పెట్టలేదు', 'Not set'),
                     },
                     tone: askodoxBizTones['pink']!,
                     minHeight: 78,
@@ -278,7 +279,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                   AskodoxBizTile(
                     key: const Key('askodoxItemSection'),
                     icon: Icons.folder_open_outlined,
-                    title: te ? 'విభాగం' : 'Section',
+                    title: askodoxWords(te, 'విభాగం', 'Section'),
                     sub: _sectionName(section, te),
                     tone: askodoxBizTones['blue']!,
                     minHeight: 78,
@@ -287,8 +288,8 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                   AskodoxBizTile(
                     key: const Key('askodoxItemDetails'),
                     icon: Icons.description_outlined,
-                    title: te ? 'GST, ఫోటో & వివరాలు' : 'GST, photo & details',
-                    sub: te ? 'HSN, స్టాక్, ఫోటో' : 'HSN, stock, photo',
+                    title: askodoxWords(te, 'GST, ఫోటో & వివరాలు', 'GST, photo & details'),
+                    sub: askodoxWords(te, 'HSN, స్టాక్, ఫోటో', 'HSN, stock, photo'),
                     tone: askodoxBizTones['gray']!,
                     minHeight: 78,
                     onTap: () => context.push('/pos/$id/item/${widget.productId}'),
@@ -412,8 +413,8 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
       businessId: widget.businessId,
       tone: askodoxBizTones['menu']!,
       icon: Icons.auto_awesome,
-      title: te ? 'AI తో సర్దు' : 'Sort with AI',
-      trail: [te ? 'మెనూ & ఐటమ్స్' : 'Menu & items', te ? 'AI తో సర్దు' : 'Sort with AI'],
+      title: askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'),
+      trail: [askodoxWords(te, 'మెనూ & ఐటమ్స్', 'Menu & items'), askodoxWords(te, 'AI తో సర్దు', 'Sort with AI')],
       page: 'menu',
       bottom: rows == null
           ? null
@@ -424,7 +425,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
                 child: Row(children: [
                   Expanded(
                     child: OutlinedButton(
-                        onPressed: _saving ? null : () => context.pop(), child: Text(te ? 'వద్దు' : 'Cancel')),
+                        onPressed: _saving ? null : () => context.pop(), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -449,7 +450,7 @@ class _AskodoxBizMenuSortScreenState extends ConsumerState<AskodoxBizMenuSortScr
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'AI మీ మెనూ చదువుతోంది — భాగాలుగా, ఒకేసారి' : 'AI is reading your menu — in parts, at the same time',
+                Text(askodoxWords(te, 'AI మీ మెనూ చదువుతోంది — భాగాలుగా, ఒకేసారి', 'AI is reading your menu — in parts, at the same time'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 const SizedBox(height: 4),
                 Text(

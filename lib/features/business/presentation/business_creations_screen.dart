@@ -8,6 +8,7 @@ import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// My Business -> My Creations: posts, descriptions, offer / catalogue /
 /// poster text and reel scripts -- written by the owner or drafted by AI from
@@ -24,12 +25,12 @@ class BusinessCreationsScreen extends ConsumerStatefulWidget {
 const askodoxCreationKinds = ['post', 'description', 'offer_text', 'catalogue_text', 'poster_text', 'reel_script'];
 
 String askodoxCreationKindLabel(String kind, bool te) => switch (kind) {
-      'post' => te ? 'పోస్ట్' : 'Post',
-      'description' => te ? 'వివరణ' : 'Description',
-      'offer_text' => te ? 'ఆఫర్ టెక్స్ట్' : 'Offer text',
-      'catalogue_text' => te ? 'క్యాటలాగ్' : 'Catalogue text',
-      'poster_text' => te ? 'పోస్టర్ పదాలు' : 'Poster text',
-      'reel_script' => te ? 'రీల్ స్క్రిప్ట్' : 'Reel script',
+      'post' => askodoxWords(te, 'పోస్ట్', 'Post'),
+      'description' => askodoxWords(te, 'వివరణ', 'Description'),
+      'offer_text' => askodoxWords(te, 'ఆఫర్ టెక్స్ట్', 'Offer text'),
+      'catalogue_text' => askodoxWords(te, 'క్యాటలాగ్', 'Catalogue text'),
+      'poster_text' => askodoxWords(te, 'పోస్టర్ పదాలు', 'Poster text'),
+      'reel_script' => askodoxWords(te, 'రీల్ స్క్రిప్ట్', 'Reel script'),
       _ => kind,
     };
 

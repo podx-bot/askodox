@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
+import '../../core/i18n/app_words.dart';
 
 // COUNTER CAMERA, the owner's card (design counter-camera, binding 15-17): the camera phone saw goods put down on the
 // bill counter; this card on the counter page asks "బిల్లు వేయనా?". The person says అవును / సరిచెయ్యి / కాదు (taps or
@@ -76,8 +77,8 @@ String askodoxCounterNewText(AskodoxJson item, {required bool te}) {
   final unit = '${item['unit'] ?? ''}';
   final rs = guess % 100 == 0 ? '₹${guess ~/ 100}' : askodoxPaise(guess);
   final per = unit == 'kg'
-      ? (te ? 'కిలో' : 'a kilo')
-      : (unit == 'l' ? (te ? 'లీటరు' : 'a litre') : (te ? 'ఒక్కటి' : 'each'));
+      ? (askodoxWords(te, 'కిలో', 'a kilo'))
+      : (unit == 'l' ? (askodoxWords(te, 'లీటరు', 'a litre')) : (te ? 'ఒక్కటి' : 'each'));
   return te
       ? 'ఇది $name లాగా ఉంది. $per $rs అని గుర్తుంచుకోనా?'
       : 'This looks like $name. Remember it at $rs $per?';
@@ -234,7 +235,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
       said = 'no'; // the bill page decides (an item to look at, or a customer for బాకీ)
     }
     if (said == 'yes' && (lines == null || _total == null)) {
-      setState(() => _note = te ? 'ముందు పై ప్రశ్నకు జవాబు చెప్పండి.' : 'Answer the question above first.');
+      setState(() => _note = askodoxWords(te, 'ముందు పై ప్రశ్నకు జవాబు చెప్పండి.', 'Answer the question above first.'));
       return;
     }
     setState(() {
@@ -282,7 +283,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
       if (e.retryable && said == 'yes' && _tries < 5) {
         // the SAME ask again (never the offline queue): one yes is one bill on the server
         _tries++;
-        setState(() => _note = te ? 'ఇంటర్నెట్ లేదు, మళ్ళీ పంపుతున్నా...' : 'No internet, sending again...');
+        setState(() => _note = askodoxWords(te, 'ఇంటర్నెట్ లేదు, మళ్ళీ పంపుతున్నా...', 'No internet, sending again...'));
         await Future<void>.delayed(const Duration(seconds: 3));
         if (!mounted) return;
         setState(() => _sending = false);
@@ -298,7 +299,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
         } else if (e.code == 'already_answered') {
           _asks = _asks.where((a) => a['id'] != ask['id']).toList();
           _fresh(_ask);
-          _note = te ? 'ఈ బిల్లుకు వేరే ఫోన్ నుంచి జవాబు వచ్చింది.' : 'Another phone already answered this one.';
+          _note = askodoxWords(te, 'ఈ బిల్లుకు వేరే ఫోన్ నుంచి జవాబు వచ్చింది.', 'Another phone already answered this one.');
         } else {
           _note = e.message(te);
         }
@@ -316,7 +317,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
     if (said == 'yes') {
       final rupees = double.tryParse((_prices[name]?.text ?? '').trim());
       if (rupees == null || rupees <= 0) {
-        setState(() => _note = te ? 'ముందు ధర చెప్పండి.' : 'Say the price first.');
+        setState(() => _note = askodoxWords(te, 'ముందు ధర చెప్పండి.', 'Say the price first.'));
         return;
       }
       price = (rupees * 100).round(); // the guess, or the price the owner typed over it
@@ -393,10 +394,10 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(
               onlyNew
-                  ? (te ? 'కెమెరా: కొత్త సరుకు' : 'Camera: a new item')
+                  ? (askodoxWords(te, 'కెమెరా: కొత్త సరుకు', 'Camera: a new item'))
                   : more > 0
                       ? (te ? 'కెమెరా: బిల్లు వేయనా? (ఇంకా $more)' : 'Camera: shall I bill? ($more more)')
-                      : (te ? 'కెమెరా: బిల్లు వేయనా?' : 'Camera: shall I bill?'),
+                      : (askodoxWords(te, 'కెమెరా: బిల్లు వేయనా?', 'Camera: shall I bill?')),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
           if (moving > 0)
             Text(
@@ -417,7 +418,7 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
             if (q['kind'] == 'which') ...[
               Text(askodoxPosInt(q['count']) > 1
                   ? (te ? '${q['count']} ఏవి?' : 'Which ${q['count']}?')
-                  : (te ? 'ఏది?' : 'Which one?')),
+                  : (askodoxWords(te, 'ఏది?', 'Which one?'))),
               Wrap(spacing: 6, children: [
                 for (final o in askodoxPosList(q['options']))
                   _chip('askodoxCounterPick-$i-${o['product_id']}', _name(o), _picks[i] == '${o['product_id']}', () {
@@ -459,23 +460,22 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                     controller: _prices.putIfAbsent('${n['name']}', () => TextEditingController(text: _rupees(n['guess_paise']))),
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                        prefixText: '₹ ', hintText: n['unit'] == 'kg' ? (te ? 'కిలో ధర' : 'price a kilo') : (te ? 'ధర' : 'price')),
+                        prefixText: '₹ ', hintText: n['unit'] == 'kg' ? (askodoxWords(te, 'కిలో ధర', 'price a kilo')) : (te ? 'ధర' : 'price')),
                   ),
                 ),
               if (n['from_buy'] == true && askodoxPosInt(n['guess_paise'] ?? 0) > 0)
-                Text(te ? 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చి అవును చెప్పండి.'
-                        : 'I guessed the price from your last purchase bill. If it is wrong, change it and say yes.',
+                Text(askodoxWords(te, 'ధర మీ చివరి కొనుగోలు బిల్లు నుంచి అంచనా వేశా. తప్పయితే ధర మార్చి అవును చెప్పండి.', 'I guessed the price from your last purchase bill. If it is wrong, change it and say yes.'),
                     style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
               Wrap(spacing: 8, children: [
                 FilledButton.tonal(
                   key: Key('askodoxCounterNewYes-$i'),
                   onPressed: _sending ? null : () => unawaited(_teach(n, 'yes')),
-                  child: Text(te ? 'అవును' : 'Yes'),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
                 ),
                 OutlinedButton(
                   key: Key('askodoxCounterNewNo-$i'),
                   onPressed: _sending ? null : () => unawaited(_teach(n, 'no')),
-                  child: Text(te ? 'కాదు' : 'No'),
+                  child: Text(askodoxWords(te, 'కాదు', 'No')),
                 ),
               ]),
             ],
@@ -483,12 +483,12 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
           if (open)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(te ? 'ఈ సరుకు బిల్లులో చూడండి.' : 'Look at this item on the bill.',
+              child: Text(askodoxWords(te, 'ఈ సరుకు బిల్లులో చూడండి.', 'Look at this item on the bill.'),
                   style: TextStyle(color: AskodoxLook.warnStrong)),
             ),
           if (_total != null && !open) ...[
             const SizedBox(height: 6),
-            Text('${te ? 'మొత్తం' : 'Total'} ${askodoxPaise(_total!)}',
+            Text('${askodoxWords(te, 'మొత్తం', 'Total')} ${askodoxPaise(_total!)}',
                 key: const Key('askodoxCounterTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             if (_upi != null && _pay == 'upi')
               Text(
@@ -498,9 +498,9 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                   key: const Key('askodoxCounterUpi'),
                   style: TextStyle(color: AskodoxLook.muted)),
             Wrap(spacing: 6, children: [
-              _chip('askodoxCounterPayCash', te ? 'నగదు' : 'Cash', _pay == 'cash', () => setState(() => _pay = 'cash')),
+              _chip('askodoxCounterPayCash', askodoxWords(te, 'నగదు', 'Cash'), _pay == 'cash', () => setState(() => _pay = 'cash')),
               _chip('askodoxCounterPayUpi', 'UPI', _pay == 'upi', () => setState(() => _pay = 'upi')),
-              _chip('askodoxCounterPayCredit', te ? 'బాకీ?' : 'Credit?', _pay == 'credit',
+              _chip('askodoxCounterPayCredit', askodoxWords(te, 'బాకీ?', 'Credit?'), _pay == 'credit',
                   () => setState(() => _pay = 'credit')),
             ]),
           ],
@@ -517,18 +517,18 @@ class AskodoxCounterAskState extends ConsumerState<AskodoxCounterAsk> {
                 key: const Key('askodoxCounterYes'),
                 onPressed: _sending || !ready ? null : () => unawaited(_answer('yes')),
                 child: Text(_pay == 'credit'
-                    ? (te ? 'అవును, బిల్లులో బాకీ' : 'Yes, credit on the bill')
-                    : (te ? 'అవును' : 'Yes')),
+                    ? (askodoxWords(te, 'అవును, బిల్లులో బాకీ', 'Yes, credit on the bill'))
+                    : (askodoxWords(te, 'అవును', 'Yes'))),
               ),
             OutlinedButton(
               key: const Key('askodoxCounterEdit'),
               onPressed: _sending ? null : () => unawaited(_answer(_said('edit', ask))),
-              child: Text(open ? (te ? 'బిల్లులో చూడు' : 'Open the bill') : (te ? 'సరిచెయ్యి' : 'Change')),
+              child: Text(open ? (askodoxWords(te, 'బిల్లులో చూడు', 'Open the bill')) : (askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
             ),
             TextButton(
               key: const Key('askodoxCounterNo'),
               onPressed: _sending ? null : () => unawaited(_answer(_said('no', ask))),
-              child: Text(ask['can_stop'] == true ? (te ? 'కాదు (ఈ రోజు)' : 'No (today)') : (te ? 'కాదు' : 'No')),
+              child: Text(ask['can_stop'] == true ? (askodoxWords(te, 'కాదు (ఈ రోజు)', 'No (today)')) : (askodoxWords(te, 'కాదు', 'No'))),
             ),
           ]),
         ]),

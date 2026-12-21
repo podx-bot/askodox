@@ -7,16 +7,17 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../steps/presentation/step_kit.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Finance item (owner 2026-11-25): an insurance / loan / card offer answered from the COMPANY'S OWN document.
 /// 1 ask (checked points, ready questions, a box + mic) -> 2 the answer with its page, or "not in the document" and
 /// a card asking "shall our executive call you?" (the number is passed only on a yes) -> 3 ✓ they will call.
 /// ASKODOX gives no advice here: every answer says where in the document it stands.
 String askodoxFinanceKindLabel(String kind, bool te) => switch (kind) {
-      'insurance' => te ? 'ఇన్సూరెన్స్' : 'Insurance',
-      'loan' => te ? 'లోన్' : 'Loan',
-      'credit_card' => te ? 'క్రెడిట్ కార్డ్' : 'Credit card',
-      _ => te ? 'ఫైనాన్స్' : 'Finance',
+      'insurance' => askodoxWords(te, 'ఇన్సూరెన్స్', 'Insurance'),
+      'loan' => askodoxWords(te, 'లోన్', 'Loan'),
+      'credit_card' => askodoxWords(te, 'క్రెడిట్ కార్డ్', 'Credit card'),
+      _ => askodoxWords(te, 'ఫైనాన్స్', 'Finance'),
     };
 
 /// The money study topic for a finance item's kind (owner 2026-12-07).
@@ -29,7 +30,7 @@ String askodoxFinanceStudyTopic(String kind) => switch (kind) {
 
 /// Where an answer came from, in the customer's words (never empty for a found answer).
 String askodoxFinanceSourceLabel(Map<String, Object?> answer, bool te) {
-  if (answer['source'] == 'executive') return te ? '📞 మా ఎగ్జిక్యూటివ్ చెప్పిన జవాబు' : '📞 Answer from our executive';
+  if (answer['source'] == 'executive') return askodoxWords(te, '📞 మా ఎగ్జిక్యూటివ్ చెప్పిన జవాబు', '📞 Answer from our executive');
   final page = answer['page'];
   final name = '${answer['document'] ?? ''}'.trim();
   final where = te ? 'పేజీ $page' : 'page $page';

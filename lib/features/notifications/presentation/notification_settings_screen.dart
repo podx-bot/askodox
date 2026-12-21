@@ -9,6 +9,7 @@ import '../../../services/push_registration.dart';
 import '../application/askodox_notifications.dart';
 import 'updates_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Notifications: one switch. Routine updates are silent by default; the
 /// per-kind choices stay hidden under "Choose what I receive".
@@ -149,11 +150,9 @@ class _AskodoxPushSelfTestState extends ConsumerState<AskodoxPushSelfTest> {
     if (!mounted) return;
     String text;
     if (state == AskodoxPushState.notConfigured) {
-      text = te ? 'ఈ యాప్ బిల్డ్‌లో పుష్ సెటప్ కాలేదు (Firebase విలువలు లేవు).' : 'Push is not set up in this app build (no Firebase values).';
+      text = askodoxWords(te, 'ఈ యాప్ బిల్డ్‌లో పుష్ సెటప్ కాలేదు (Firebase విలువలు లేవు).', 'Push is not set up in this app build (no Firebase values).');
     } else if (state == AskodoxPushState.permissionDenied) {
-      text = te
-          ? 'నోటిఫికేషన్ అనుమతి ఆఫ్‌లో ఉంది. Android సెట్టింగ్స్ -> యాప్స్ -> ASKODOX -> నోటిఫికేషన్స్.'
-          : 'Notification permission is off. Android Settings -> Apps -> ASKODOX -> Notifications.';
+      text = askodoxWords(te, 'నోటిఫికేషన్ అనుమతి ఆఫ్‌లో ఉంది. Android సెట్టింగ్స్ -> యాప్స్ -> ASKODOX -> నోటిఫికేషన్స్.', 'Notification permission is off. Android Settings -> Apps -> ASKODOX -> Notifications.');
     } else if (result is ApiSuccess<Map<String, Object?>>) {
       text = '${result.data['status']}: ${result.data['detail']}';
     } else if (result is ApiError<Map<String, Object?>>) {
@@ -173,7 +172,7 @@ class _AskodoxPushSelfTestState extends ConsumerState<AskodoxPushSelfTest> {
     return ListTile(
       key: const Key('askodoxPushSelfTest'),
       leading: const Icon(Icons.notifications_active_outlined),
-      title: Text(te ? 'ఈ ఫోన్‌కు టెస్ట్ నోటిఫికేషన్ పంపండి' : 'Send a test notification to this phone'),
+      title: Text(askodoxWords(te, 'ఈ ఫోన్‌కు టెస్ట్ నోటిఫికేషన్ పంపండి', 'Send a test notification to this phone')),
       subtitle: _result == null ? null : Text(_result!, key: const Key('askodoxPushSelfTestResult')),
       trailing: _busy
           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))

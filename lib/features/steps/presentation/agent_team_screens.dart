@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-28 ("కట్టండి" on the agent team design): the three pages around the team map `/pos/:id/agents`.
 /// OK inbox `/pos/:id/agents/inbox` (what waits, yes / no, a push opens it), History `/pos/:id/agents/log` (read only),
@@ -21,11 +22,11 @@ String _agentName(AskodoxJson settings, String id, bool te) {
 }
 
 String _statusWord(String status, bool te) => switch (status) {
-      'DONE' => te ? 'జరిగింది' : 'Done',
-      'PENDING_APPROVAL' => te ? 'OK కోసం ఆగింది' : 'Waiting for OK',
-      'REJECTED' => te ? 'ఆగింది' : 'Stopped',
-      'FAILED' => te ? 'కాలేదు' : 'Failed',
-      _ => te ? 'జరుగుతోంది' : 'Running',
+      'DONE' => askodoxWords(te, 'జరిగింది', 'Done'),
+      'PENDING_APPROVAL' => askodoxWords(te, 'OK కోసం ఆగింది', 'Waiting for OK'),
+      'REJECTED' => askodoxWords(te, 'ఆగింది', 'Stopped'),
+      'FAILED' => askodoxWords(te, 'కాలేదు', 'Failed'),
+      _ => askodoxWords(te, 'జరుగుతోంది', 'Running'),
     };
 
 String _statusKind(String status) => switch (status) {
@@ -90,10 +91,10 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
       askodoxPosSnack(
           context,
           out['status'] == 'DONE'
-              ? (te ? 'సరే చెప్పారు. పని అయింది.' : 'Approved. Done.')
+              ? (askodoxWords(te, 'సరే చెప్పారు. పని అయింది.', 'Approved. Done.'))
               : out['status'] == 'FAILED'
-                  ? '${te ? 'కాలేదు' : 'Failed'}: ${out['error'] ?? ''}'
-                  : (te ? 'వద్దు అన్నారు. ఆపేశాం.' : 'Stopped.'));
+                  ? '${askodoxWords(te, 'కాలేదు', 'Failed')}: ${out['error'] ?? ''}'
+                  : (askodoxWords(te, 'వద్దు అన్నారు. ఆపేశాం.', 'Stopped.')));
       await _load();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -105,7 +106,7 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'మీ OK కోసం' : 'Waiting for your OK';
+    final title = askodoxWords(te, 'మీ OK కోసం', 'Waiting for your OK');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final team = _team;
     if (team == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
@@ -116,14 +117,14 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxAgentInbox'),
       title: title,
-      sub: te ? 'సరే అనేవరకు ఏమీ మారదు.' : 'Nothing changes until you say yes.',
+      sub: askodoxWords(te, 'సరే అనేవరకు ఏమీ మారదు.', 'Nothing changes until you say yes.'),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           if (_pending.isEmpty)
             Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(te ? 'ఏదీ ఆగలేదు ✓' : 'Nothing is waiting ✓',
+                child: Text(askodoxWords(te, 'ఏదీ ఆగలేదు ✓', 'Nothing is waiting ✓'),
                     key: const Key('askodoxAgentInboxEmpty'), textAlign: TextAlign.center, style: TextStyle(fontSize: 18, color: askodoxStepDone))),
           for (final a in _pending)
             Container(
@@ -143,25 +144,25 @@ class _InboxState extends ConsumerState<AskodoxAgentInboxScreen> {
                             key: ValueKey('askodoxAgentInboxApprove-${a['id']}'),
                             style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: askodoxStepGreenSoft, minimumSize: const Size.fromHeight(48)),
                             onPressed: _busyId.isEmpty ? () => _decide(a, true) : null,
-                            child: Text(te ? 'సరే' : 'Yes'))),
+                            child: Text(askodoxWords(te, 'సరే', 'Yes')))),
                     const SizedBox(width: 10),
                     Expanded(
                         child: OutlinedButton(
                             key: ValueKey('askodoxAgentInboxReject-${a['id']}'),
                             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                             onPressed: _busyId.isEmpty ? () => _decide(a, false) : null,
-                            child: Text(te ? 'వద్దు' : 'No'))),
+                            child: Text(askodoxWords(te, 'వద్దు', 'No')))),
                   ]),
                 ] else
                   Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text(te ? 'ఇది యజమాని చెప్పాలి.' : 'Only the owner says yes to this.',
+                      child: Text(askodoxWords(te, 'ఇది యజమాని చెప్పాలి.', 'Only the owner says yes to this.'),
                           key: const Key('askodoxAgentInboxOwnerOnly'), style: TextStyle(fontSize: 13, color: askodoxStepMuted))),
               ]),
             ),
           if (_earlier.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(te ? 'ఇంతకు ముందు' : 'Earlier', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+            Text(askodoxWords(te, 'ఇంతకు ముందు', 'Earlier'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
             for (final a in _earlier)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
@@ -227,7 +228,7 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'చరిత్ర' : 'History';
+    final title = askodoxWords(te, 'చరిత్ర', 'History');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final all = _rows;
     if (all == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
@@ -239,12 +240,12 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxAgentLog'),
       title: title,
-      sub: te ? 'ఏజెంట్లు ఏం చేశాయి, ఎవరు OK చెప్పారు. చూడటానికి మాత్రమే.' : 'What the agents did and who said yes. Read only.',
+      sub: askodoxWords(te, 'ఏజెంట్లు ఏం చేశాయి, ఎవరు OK చెప్పారు. చూడటానికి మాత్రమే.', 'What the agents did and who said yes. Read only.'),
       body: Column(children: [
         Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: AskodoxStepToggle(
-                options: [('all', te ? 'అన్నీ' : 'All'), ('ask', te ? 'OK అడిగినవి' : 'Asked OK'), ('stopped', te ? 'ఆగినవి' : 'Stopped')],
+                options: [('all', askodoxWords(te, 'అన్నీ', 'All')), ('ask', askodoxWords(te, 'OK అడిగినవి', 'Asked OK')), ('stopped', askodoxWords(te, 'ఆగినవి', 'Stopped'))],
                 value: _filter,
                 onChanged: (v) => setState(() => _filter = v))),
         Expanded(
@@ -252,7 +253,7 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
             onRefresh: _load,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
               if (rows.isEmpty)
-                Padding(padding: const EdgeInsets.all(24), child: Text(te ? 'ఇంకా ఏమీ లేదు.' : 'Nothing yet.', key: const Key('askodoxAgentLogEmpty'), textAlign: TextAlign.center)),
+                Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఇంకా ఏమీ లేదు.', 'Nothing yet.'), key: const Key('askodoxAgentLogEmpty'), textAlign: TextAlign.center)),
               for (final a in rows)
                 Padding(
                   key: ValueKey('askodoxAgentLogRow-${a['id']}'),
@@ -263,7 +264,7 @@ class _LogState extends ConsumerState<AskodoxAgentLogScreen> {
                       Text('${a['summary']}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: askodoxStepInk)),
                       Text(
                           '${_day(a['proposed_at'])} · ${_agentName(_settings, '${a['agent']}', te)}'
-                          '${a['mine'] == true ? (te ? ' · మీరు' : ' · you') : ''}',
+                          '${a['mine'] == true ? (askodoxWords(te, ' · మీరు', ' · you')) : ''}',
                           style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                     ])),
                     const SizedBox(width: 8),
@@ -319,7 +320,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
       final out = await _repo.setAgentSettings(widget.businessId, agentsOff: agentsOff, approvers: approvers);
       if (!mounted) return;
       setState(() => _settings = out);
-      askodoxPosSnack(context, te ? 'సేవ్ అయింది.' : 'Saved.');
+      askodoxPosSnack(context, askodoxWords(te, 'సేవ్ అయింది.', 'Saved.'));
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
     }
@@ -328,7 +329,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'టీమ్ సెట్టింగ్స్' : 'Team settings';
+    final title = askodoxWords(te, 'టీమ్ సెట్టింగ్స్', 'Team settings');
     if (_error != null) return AskodoxStepScaffold(title: title, body: AskodoxPosError(error: _error!, onRetry: _load));
     final settings = _settings;
     if (settings == null) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
@@ -337,7 +338,7 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxAgentSettings'),
       title: title,
-      sub: owner ? (te ? 'యజమాని మాత్రమే మార్చగలరు.' : 'Only the owner can change these.') : (te ? 'చూడటానికి మాత్రమే. యజమాని మార్చగలరు.' : 'Read only. The owner can change these.'),
+      sub: owner ? (askodoxWords(te, 'యజమాని మాత్రమే మార్చగలరు.', 'Only the owner can change these.')) : (askodoxWords(te, 'చూడటానికి మాత్రమే. యజమాని మార్చగలరు.', 'Read only. The owner can change these.')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         for (final a in askodoxPosList(settings['all_agents']))
           SwitchListTile(
@@ -358,19 +359,17 @@ class _SettingsState extends ConsumerState<AskodoxAgentSettingsScreen> {
                 : null,
           ),
         const SizedBox(height: 14),
-        Text(te ? 'ఎవరు OK చెప్పొచ్చు' : 'Who may say yes', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+        Text(askodoxWords(te, 'ఎవరు OK చెప్పొచ్చు', 'Who may say yes'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 8),
         AskodoxStepToggle(
-            options: [('owner', te ? 'యజమాని మాత్రమే' : 'Owner only'), ('owner_manager', te ? 'యజమాని + మేనేజర్' : 'Owner + manager')],
+            options: [('owner', askodoxWords(te, 'యజమాని మాత్రమే', 'Owner only')), ('owner_manager', askodoxWords(te, 'యజమాని + మేనేజర్', 'Owner + manager'))],
             value: '${settings['approvers']}',
             onChanged: (v) {
               if (owner && v != '${settings['approvers']}') unawaited(_save(approvers: v));
             }),
         const SizedBox(height: 14),
         Text(
-            te
-                ? 'OK కావాల్సినప్పుడు మాత్రమే పుష్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.'
-                : 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.',
+            askodoxWords(te, 'OK కావాల్సినప్పుడు మాత్రమే పుష్ వస్తుంది. ఏజెంట్ మాటలు AI Credits వాడొచ్చు; షాప్ లెక్కలు, బిల్లులు ఎప్పటిలాగే ఉచితం.', 'You get a push only when an OK is needed. Agent wording may use AI Credits; shop accounts and bills stay free.'),
             style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ]),
     );

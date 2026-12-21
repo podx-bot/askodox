@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// `/biz/:id/money/dues` (owner 2026-11-22, "3 steps"): ① who paid? (the total owed on top, contacts-style list)
 /// ② how much? (dialer keypad, "all" suggested, cash | online) ③ ✓ with a WhatsApp receipt. One payment is spread
@@ -74,7 +75,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     }
   }
 
-  String _nameOf(AskodoxJson p) => '${p['name']}'.trim().isEmpty ? (_te ? 'పేరు లేదు' : 'No name') : '${p['name']}';
+  String _nameOf(AskodoxJson p) => '${p['name']}'.trim().isEmpty ? (askodoxWords(_te, 'పేరు లేదు', 'No name')) : '${p['name']}';
 
   List<AskodoxJson> get _people {
     final q = _q.trim().toLowerCase();
@@ -102,7 +103,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     final due = askodoxPosInt(person['due_paise']);
     final amount = askodoxKeypadPaise(_typed);
     if (amount <= 0) {
-      askodoxPosSnack(context, te ? 'ఎంత ఇచ్చారో రాయండి.' : 'Type how much they paid.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఎంత ఇచ్చారో రాయండి.', 'Type how much they paid.'));
       return;
     }
     if (amount > due) {
@@ -154,7 +155,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         .catchError((_) => false);
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
     }
   }
 
@@ -168,7 +169,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: ListView(key: const Key('askodoxDuesStepsBills'), shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          Text(te ? 'ఏ బిల్లు కట్టారు?' : 'Which bill was paid?', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'ఏ బిల్లు కట్టారు?', 'Which bill was paid?'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final b in bills)
             AskodoxStepPersonRow(
@@ -246,7 +247,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     final te = _te;
     final id = widget.businessId;
     return [
-      AskodoxStepMore('askodoxDuesStepsRemind', te ? 'గుర్తులు పంపు (WhatsApp)' : 'Send reminders (WhatsApp)', Icons.notifications_active_rounded,
+      AskodoxStepMore('askodoxDuesStepsRemind', askodoxWords(te, 'గుర్తులు పంపు (WhatsApp)', 'Send reminders (WhatsApp)'), Icons.notifications_active_rounded,
           () => context.push('/pos/$id/dues')),
     ];
   }
@@ -254,7 +255,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'బాకీలు' : 'Dues';
+    final title = askodoxWords(te, 'బాకీలు', 'Dues');
     final person = _person;
     return switch (_step) {
       2 when person != null => AskodoxStepScaffold(
@@ -262,13 +263,13 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           title: title,
           sub: _shopName,
           step: 2,
-          question: te ? 'ఎంత ఇచ్చారు?' : 'How much did they pay?',
+          question: askodoxWords(te, 'ఎంత ఇచ్చారు?', 'How much did they pay?'),
           onBack: () => setState(() => _step = 1),
           more: _more(),
           body: _amountStep(te, person),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDuesStepsGot'),
-            label: te ? 'వచ్చింది' : 'Received',
+            label: askodoxWords(te, 'వచ్చింది', 'Received'),
             icon: Icons.check_rounded,
             busy: _busy,
             onPressed: askodoxKeypadPaise(_typed) > 0 ? _collect : null,
@@ -284,7 +285,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           body: _doneStep(te, person),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDuesStepsNext'),
-            label: te ? 'ఇంకొకరు' : 'Someone else',
+            label: askodoxWords(te, 'ఇంకొకరు', 'Someone else'),
             icon: Icons.arrow_forward_rounded,
             onPressed: () => setState(() {
               _person = null;
@@ -298,12 +299,12 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           title: title,
           sub: _shopName,
           step: 1,
-          question: te ? 'ఎవరు కట్టారు?' : 'Who paid?',
+          question: askodoxWords(te, 'ఎవరు కట్టారు?', 'Who paid?'),
           more: _more(),
           body: _peopleStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDuesStepsRemindAll'),
-            label: te ? 'గుర్తులు పంపు' : 'Send reminders',
+            label: askodoxWords(te, 'గుర్తులు పంపు', 'Send reminders'),
             icon: Icons.send_rounded,
             outline: true,
             onPressed: () => context.push('/pos/${widget.businessId}/dues'),
@@ -327,14 +328,14 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         if (all.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(te ? 'ఎవరూ బాకీ లేరు 👍' : 'Nobody owes anything 👍',
+            child: Text(askodoxWords(te, 'ఎవరూ బాకీ లేరు 👍', 'Nobody owes anything 👍'),
                 key: const Key('askodoxDuesStepsNone'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           )
         else ...[
           AskodoxStepSearch(
             fieldKey: const Key('askodoxDuesStepsSearch'),
             controller: _search,
-            hint: te ? 'పేరు చెప్పండి / టైప్' : 'Say / type a name',
+            hint: askodoxWords(te, 'పేరు చెప్పండి / టైప్', 'Say / type a name'),
             onChanged: (v) => setState(() => _q = v),
           ),
           const SizedBox(height: 4),
@@ -406,7 +407,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
         ),
       const SizedBox(height: 10),
       AskodoxStepToggle(
-        options: [('cash', te ? 'క్యాష్' : 'Cash'), ('online', te ? 'ఆన్‌లైన్' : 'Online')],
+        options: [('cash', askodoxWords(te, 'క్యాష్', 'Cash')), ('online', askodoxWords(te, 'ఆన్‌లైన్', 'Online'))],
         value: _pay,
         onChanged: (v) => setState(() => _pay = v),
       ),
@@ -434,7 +435,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           child: AskodoxStepPill(
               _left > 0
                   ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_left)}' : 'Still due ${askodoxStepRupees(_left)}')
-                  : (te ? 'బాకీ పూర్తిగా తీరింది ✓' : 'All dues cleared ✓'),
+                  : (askodoxWords(te, 'బాకీ పూర్తిగా తీరింది ✓', 'All dues cleared ✓')),
               kind: _left > 0 ? 'warn' : 'good'),
         ),
         const SizedBox(height: 22),
@@ -442,7 +443,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           AskodoxStepRoundAction(
               key: const Key('askodoxDuesStepsReceipt'),
               icon: Icons.send_rounded,
-              label: te ? 'రసీదు పంపు' : 'Send receipt',
+              label: askodoxWords(te, 'రసీదు పంపు', 'Send receipt'),
               color: const Color(0xFF29843E),
               onTap: _receipt),
         ]),

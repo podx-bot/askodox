@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-16 ("తప్పు రాస్తే వెంటనే చెప్పాలి, ఇలా కాదు అలా అని, అన్ని పేజీల్లో"): the shape of what is being typed is
 /// checked ON THE PHONE while the person types -- nothing typed is ever sent, logged or written into the spoken line.
@@ -182,11 +183,11 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
             const Icon(Icons.warning_amber_rounded, size: 20, color: AskodoxLook.camRec),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(te ? 'ఇలా కాదు' : 'Not like this',
+              child: Text(askodoxWords(te, 'ఇలా కాదు', 'Not like this'),
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AskodoxLook.camRec)),
             ),
             // No IconButton here: its tooltip needs an Overlay, and this layer sits above the app's own.
-            askodoxLayerIcon('askodoxMistakeClose', Icons.close_rounded, te ? 'మూసేయి' : 'Close', widget.onClose,
+            askodoxLayerIcon('askodoxMistakeClose', Icons.close_rounded, askodoxWords(te, 'మూసేయి', 'Close'), widget.onClose,
                 color: AskodoxLook.muted),
           ]),
           Text(widget.text,
@@ -197,12 +198,12 @@ class _AskodoxMistakeLayerState extends State<AskodoxMistakeLayer> with SingleTi
             FilledButton(
               key: const Key('askodoxMistakeFix'),
               onPressed: widget.onFix,
-              child: Text(te ? 'సరిచేస్తా' : 'I will fix it'),
+              child: Text(askodoxWords(te, 'సరిచేస్తా', 'I will fix it')),
             ),
             TextButton(
               key: const Key('askodoxMistakeMute'),
               onPressed: widget.onMute,
-              child: Text(te ? 'ఈ బాక్స్‌లో చెప్పకు' : 'Not on this box'),
+              child: Text(askodoxWords(te, 'ఈ బాక్స్‌లో చెప్పకు', 'Not on this box')),
             ),
           ]),
         ]),

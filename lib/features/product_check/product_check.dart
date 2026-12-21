@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Product check (owner 2026-12-05, problem 2 of the e-commerce list: "original or duplicate?"). 2-3 photos of a packed
 /// product -> what the label carries, warning signs, expiry from the printed date, how to verify with the brand. The
@@ -16,17 +17,17 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 const askodoxProductCheckKinds = ['front', 'back', 'barcode'];
 
 String askodoxProductCheckVerdict(String verdict, bool te) => switch (verdict) {
-      'looks_ok' => te ? '✓ చూసినంత వరకు సరిగ్గా ఉంది' : '✓ Looks right as far as photos show',
-      'doubt' => te ? '⚠️ అనుమానం — వాడే ముందు చెక్ చేయండి' : '⚠️ Doubt -- check before using',
-      _ => te ? 'ఫోటోలు స్పష్టంగా లేవు' : 'Photos not clear enough',
+      'looks_ok' => askodoxWords(te, '✓ చూసినంత వరకు సరిగ్గా ఉంది', '✓ Looks right as far as photos show'),
+      'doubt' => askodoxWords(te, '⚠️ అనుమానం — వాడే ముందు చెక్ చేయండి', '⚠️ Doubt -- check before using'),
+      _ => askodoxWords(te, 'ఫోటోలు స్పష్టంగా లేవు', 'Photos not clear enough'),
     };
 
 String askodoxProductCheckName(String id, bool te) => switch (id) {
-      'label_complete' => te ? 'లేబుల్‌లో అన్నీ ఉన్నాయా (తయారీదారు, బ్యాచ్, తేదీలు, MRP)' : 'Label complete (maker, batch, dates, MRP)',
-      'print_quality' => te ? 'ప్రింట్ (స్పెల్లింగ్, మసక, లోగో)' : 'Print (spelling, smudges, logo)',
-      'seal' => te ? 'సీల్ సరిగ్గా ఉందా' : 'Seal intact',
-      'licence' => te ? 'లైసెన్స్ / FSSAI నంబర్' : 'Licence / FSSAI number',
-      'barcode_match' => te ? 'బార్‌కోడ్' : 'Barcode',
+      'label_complete' => askodoxWords(te, 'లేబుల్‌లో అన్నీ ఉన్నాయా (తయారీదారు, బ్యాచ్, తేదీలు, MRP)', 'Label complete (maker, batch, dates, MRP)'),
+      'print_quality' => askodoxWords(te, 'ప్రింట్ (స్పెల్లింగ్, మసక, లోగో)', 'Print (spelling, smudges, logo)'),
+      'seal' => askodoxWords(te, 'సీల్ సరిగ్గా ఉందా', 'Seal intact'),
+      'licence' => askodoxWords(te, 'లైసెన్స్ / FSSAI నంబర్', 'Licence / FSSAI number'),
+      'barcode_match' => askodoxWords(te, 'బార్‌కోడ్', 'Barcode'),
       _ => id,
     };
 
@@ -50,7 +51,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
     if (picked.first.bytes.length > 4400000) {
-      setState(() => _note = te ? 'ఫోటో చాలా పెద్దది.' : 'That photo is too large.');
+      setState(() => _note = askodoxWords(te, 'ఫోటో చాలా పెద్దది.', 'That photo is too large.'));
       return;
     }
     setState(() {
@@ -71,9 +72,9 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
           if (_photos[kind] != null) {'kind': kind, 'data': base64Encode(_photos[kind]!.bytes), 'mime': _photos[kind]!.mime},
       ]);
     } on AskodoxPosException catch (e) {
-      note = e.detail == 'AI_CREDITS_LOW' ? (te ? 'AI Credits అయిపోయాయి.' : 'AI Credits are used up.') : e.message(te);
+      note = e.detail == 'AI_CREDITS_LOW' ? (askodoxWords(te, 'AI Credits అయిపోయాయి.', 'AI Credits are used up.')) : e.message(te);
     } catch (_) {
-      note = te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.';
+      note = askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.');
     }
     if (!mounted) return;
     setState(() {
@@ -86,9 +87,9 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
   Widget _slot(String kind, bool te) {
     final photo = _photos[kind];
     final label = switch (kind) {
-      'front' => te ? 'ముందు వైపు' : 'Front',
-      'back' => te ? 'వెనుక లేబుల్ (చిన్న అక్షరాలు) — తప్పనిసరి' : 'Back label (small print) -- needed',
-      _ => te ? 'బార్‌కోడ్' : 'Barcode',
+      'front' => askodoxWords(te, 'ముందు వైపు', 'Front'),
+      'back' => askodoxWords(te, 'వెనుక లేబుల్ (చిన్న అక్షరాలు) — తప్పనిసరి', 'Back label (small print) -- needed'),
+      _ => askodoxWords(te, 'బార్‌కోడ్', 'Barcode'),
     };
     return Card(
       key: Key('askodoxProductCheckSlot-$kind'),
@@ -111,9 +112,9 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
     final exp = r?['expiry'] is Map ? Map<String, dynamic>.from(r!['expiry'] as Map) : const <String, dynamic>{};
     return Scaffold(
       key: const Key('askodoxProductCheck'),
-      appBar: AskodoxAppBar(title: Text(te ? 'వస్తువు చెక్' : 'Product check')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వస్తువు చెక్', 'Product check'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Text(te ? 'అసలా నకిలీనా అని ఫోన్ ఖచ్చితంగా చెప్పలేదు. లేబుల్, సీల్, తేదీ చూసి అనుమానాలు చెబుతుంది.' : 'A phone cannot prove a product is real. It reads the label, seal and dates and tells you what looks off.',
+        Text(askodoxWords(te, 'అసలా నకిలీనా అని ఫోన్ ఖచ్చితంగా చెప్పలేదు. లేబుల్, సీల్, తేదీ చూసి అనుమానాలు చెబుతుంది.', 'A phone cannot prove a product is real. It reads the label, seal and dates and tells you what looks off.'),
             style: TextStyle(color: AskodoxLook.muted)),
         const SizedBox(height: 12),
         for (final kind in askodoxProductCheckKinds) _slot(kind, te),
@@ -121,7 +122,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
           key: const Key('askodoxProductCheckGo'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           onPressed: _checking || !_photos.containsKey('back') ? null : _check,
-          child: Text(_checking ? (te ? 'చూస్తోంది…' : 'Checking…') : (te ? 'చెక్ చేయి' : 'Check')),
+          child: Text(_checking ? (askodoxWords(te, 'చూస్తోంది…', 'Checking…')) : (askodoxWords(te, 'చెక్ చేయి', 'Check'))),
         ),
         if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: TextStyle(color: AskodoxLook.warnText))),
         if (r != null) ...[
@@ -141,7 +142,7 @@ class _ProductCheckState extends ConsumerState<AskodoxProductCheckScreen> {
             Text('${c['state'] == 'pass' ? '✓' : c['state'] == 'fail' ? '✗' : '?'}  ${askodoxProductCheckName('${c['id']}', te)}'),
           for (final n in (r['notes'] as List? ?? const [])) Text('• $n', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
-          Text(te ? 'ఇలా ఖచ్చితంగా చెక్ చేయండి' : 'How to be sure', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'ఇలా ఖచ్చితంగా చెక్ చేయండి', 'How to be sure'), style: const TextStyle(fontWeight: FontWeight.w800)),
           for (final v in (r[te ? 'verify_te' : 'verify_en'] as List? ?? const [])) Text('• $v'),
         ],
       ]),

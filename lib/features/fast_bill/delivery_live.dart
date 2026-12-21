@@ -18,6 +18,7 @@ import 'delivery_apps.dart';
 import 'delivery_live_logic.dart';
 import 'fast_bill_desk.dart';
 import 'money_said.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The deliveries of one shop going on now (owner 2026-12-17: the cashier sends it with two taps and goes on billing; the
 /// card and the voice say the rest). Asks the server every few seconds only while a delivery is open.
@@ -321,14 +322,14 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
           if (phone.isNotEmpty)
             IconButton(
               key: Key('askodoxDeliveryCall-$id'),
-              tooltip: te ? 'కాల్' : 'Call',
+              tooltip: askodoxWords(te, 'కాల్', 'Call'),
               onPressed: () => unawaited(launchUrl(Uri.parse('tel:$phone'))),
               icon: Icon(Icons.call, color: ink),
             ),
           if (done || nobody)
             IconButton(
               key: Key('askodoxDeliveryClose-$id'),
-              tooltip: te ? 'మూసేయి' : 'Close',
+              tooltip: askodoxWords(te, 'మూసేయి', 'Close'),
               onPressed: () => live.close(id),
               icon: Icon(Icons.close, color: ink),
             ),
@@ -356,17 +357,17 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (nobody && gone != null) ...[
-                  act('askodoxDeliveryYes', te ? 'అవును' : 'Yes', () {
+                  act('askodoxDeliveryYes', askodoxWords(te, 'అవును', 'Yes'), () {
                     ref.read(askodoxDeliveryAppsProvider.notifier).booked(gone.id);
                     unawaited(_do(() => _repo.deskAdvance(widget.businessId, id, 'out_for_delivery', assignee: gone.name)));
                   }, main: true),
-                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () => _no(id, gone.id)),
+                  act('askodoxDeliveryNo', askodoxWords(te, 'కాదు', 'No'), () => _no(id, gone.id)),
                 ],
                 if (ask != null) ...[
-                  act('askodoxDeliveryYes', te ? 'అవును' : 'Yes', () => unawaited(_openApp(r, ask, install: apps.none)), main: true),
+                  act('askodoxDeliveryYes', askodoxWords(te, 'అవును', 'Yes'), () => unawaited(_openApp(r, ask, install: apps.none)), main: true),
                   // install question: అవును / సరిచెయ్యి (another app) / కాదు (not now; the 3rd no = never asked again)
-                  if (apps.none) act('askodoxDeliveryEdit', te ? 'సరిచెయ్యి' : 'Change', () => _otherInstall(id, ask.id)),
-                  act('askodoxDeliveryNo', te ? 'కాదు' : 'No', () {
+                  if (apps.none) act('askodoxDeliveryEdit', askodoxWords(te, 'సరిచెయ్యి', 'Change'), () => _otherInstall(id, ask.id)),
+                  act('askodoxDeliveryNo', askodoxWords(te, 'కాదు', 'No'), () {
                     if (apps.none) {
                       _noInstall(id);
                     } else {
@@ -375,7 +376,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                   }),
                 ],
                 if (nobody)
-                  act('askodoxDeliveryAskAgain', te ? 'మళ్ళీ అడుగు' : 'Ask again', () {
+                  act('askodoxDeliveryAskAgain', askodoxWords(te, 'మళ్ళీ అడుగు', 'Ask again'), () {
                     _refused.remove(id);
                     _outside.remove(id);
                     unawaited(_do(() => _repo.deskRide(widget.businessId, id)));
@@ -384,14 +385,14 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
               if (others.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(apps.found == null ? (te ? 'వేరే యాప్' : 'Another app') : (te ? 'మీ ఫోన్‌లో ఇవి కూడా ఉన్నాయి' : 'Also on your phone'),
+                  child: Text(apps.found == null ? (askodoxWords(te, 'వేరే యాప్', 'Another app')) : (askodoxWords(te, 'మీ ఫోన్‌లో ఇవి కూడా ఉన్నాయి', 'Also on your phone')),
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink)),
                 ),
                 Wrap(children: [for (final a in others) act('askodoxDeliveryApp-${a.id}', a.name, () => unawaited(_openApp(r, a)))]),
               ],
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 if (state == 'picked' && phone.isEmpty) // an outside app took it: nobody there taps "delivered"
-                  act('askodoxDeliveryGot', te ? 'అందింది' : 'Delivered', () => _do(() => _repo.deskAdvance(widget.businessId, id, 'delivered')), main: true),
+                  act('askodoxDeliveryGot', askodoxWords(te, 'అందింది', 'Delivered'), () => _do(() => _repo.deskAdvance(widget.businessId, id, 'delivered')), main: true),
                 Padding(
                   padding: const EdgeInsets.only(right: 8, top: 6),
                   child: Material(
@@ -402,7 +403,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                           key: Key('askodoxDeliverySay-$id'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: (t) => _placeSaid(r, t)),
                       Padding(
                         padding: const EdgeInsets.only(right: 14),
-                        child: Text(place.isEmpty ? (te ? 'చోటు చెప్పు' : 'Say the place') : (te ? 'చోటు మార్చు' : 'Change the place'),
+                        child: Text(place.isEmpty ? (askodoxWords(te, 'చోటు చెప్పు', 'Say the place')) : (askodoxWords(te, 'చోటు మార్చు', 'Change the place')),
                             style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w800,
@@ -412,7 +413,7 @@ class _AskodoxDeliveryLiveCardsState extends ConsumerState<AskodoxDeliveryLiveCa
                   ),
                 ),
                 if ('${r['share_text'] ?? ''}'.isNotEmpty)
-                  act('askodoxDeliveryShare', te ? 'కస్టమర్‌కి లింక్' : 'Link to customer',
+                  act('askodoxDeliveryShare', askodoxWords(te, 'కస్టమర్‌కి లింక్', 'Link to customer'),
                       () => _do(() => askodoxShareDelivery(ref, widget.businessId,
                           text: '${r['share_text']}', phone: '${r['customer_phone'] ?? ''}', jobId: '${r['job_id']}', label: '#${r['order_no']}')),
                       icon: Icons.share_outlined),

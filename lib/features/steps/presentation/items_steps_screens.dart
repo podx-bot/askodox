@@ -13,6 +13,7 @@ import '../../pos/presentation/pos_combo_sheet.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_records_screens.dart' show AskodoxPosItemForm;
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 13): the shop's items `/pos/:id/items`. Top = how many items (and how many are
 /// low), middle = ONE list with a search (tap = that item's own page), bottom = ONE big button (add an item). Ready
@@ -86,7 +87,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(te ? 'సరుకులు ఎక్కడ అమ్మాలి?' : 'Where do you sell these items?', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            Text(askodoxWords(te, 'సరుకులు ఎక్కడ అమ్మాలి?', 'Where do you sell these items?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
             for (final c in const ['pos', 'online', 'both'])
               Padding(
@@ -123,7 +124,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'సరుకులు' : 'Items';
+    final title = askodoxWords(te, 'సరుకులు', 'Items');
     final items = _items;
     if (items == null) {
       return AskodoxStepScaffold(
@@ -143,13 +144,13 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
       key: const Key('askodoxItemsSteps'),
       title: title,
       more: [
-        AskodoxStepMore('askodoxItemsStepsCatalogue', te ? 'రెడీ లిస్ట్' : 'Ready list', Icons.playlist_add_check, () async {
+        AskodoxStepMore('askodoxItemsStepsCatalogue', askodoxWords(te, 'రెడీ లిస్ట్', 'Ready list'), Icons.playlist_add_check, () async {
           final added = await context.push<bool>('/pos/${widget.businessId}/catalogue');
           if (added == true) await _load();
         }),
-        AskodoxStepMore('askodoxItemsStepsCombos', te ? 'కాంబో ఆఫర్లు' : 'Combo offers', Icons.local_offer_outlined,
+        AskodoxStepMore('askodoxItemsStepsCombos', askodoxWords(te, 'కాంబో ఆఫర్లు', 'Combo offers'), Icons.local_offer_outlined,
             () => askodoxShowCombos(context, ref, widget.businessId, items)),
-        if (_online != null && canSettings) AskodoxStepMore('askodoxItemsStepsWhere', te ? 'ఎక్కడ అమ్మాలి' : 'Where to sell', Icons.public, _where),
+        if (_online != null && canSettings) AskodoxStepMore('askodoxItemsStepsWhere', askodoxWords(te, 'ఎక్కడ అమ్మాలి', 'Where to sell'), Icons.public, _where),
         // Tester advice 25 (owner 2026-12-11): stock + / − of one item is a row on its own page; the stock value and
         // expiry of all items open from here.
         if (business != null && askodoxPosCan(business, 'stock'))
@@ -157,7 +158,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
               () => context.push('/pos/${widget.businessId}/stock-report')),
       ],
       body: items.isEmpty
-          ? Center(child: Text(te ? 'ఇంకా సరుకులు లేవు.' : 'No items yet.', key: const Key('askodoxItemsStepsEmpty')))
+          ? Center(child: Text(askodoxWords(te, 'ఇంకా సరుకులు లేవు.', 'No items yet.'), key: const Key('askodoxItemsStepsEmpty')))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -167,7 +168,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
                 AskodoxStepSearch(
                     fieldKey: const Key('askodoxItemsStepsSearch'),
                     controller: _search,
-                    hint: te ? 'పేరు లేదా నంబర్' : 'Name or number',
+                    hint: askodoxWords(te, 'పేరు లేదా నంబర్', 'Name or number'),
                     onChanged: (v) => setState(() => _q = v)),
                 const SizedBox(height: 8),
                 for (final p in shown)
@@ -177,7 +178,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
                         '${askodoxPosInt(p['item_no']) > 0 ? '${p['item_no']}. ' : ''}${p['name']}',
                     sub: [
                       if (p['stock_milli'] != null) '${te ? 'స్టాక్' : 'stock'} ${askodoxQty(askodoxPosInt(p['stock_milli']), '${p['unit']}')}',
-                      if (p['low_stock'] == true) (te ? 'తక్కువ' : 'LOW'),
+                      if (p['low_stock'] == true) (askodoxWords(te, 'తక్కువ', 'LOW')),
                       if (askodoxOfferLabel(p, te).isNotEmpty) '🏷 ${askodoxOfferLabel(p, te)}',
                     ].join(' · '),
                     // a bought item with no selling price (owner 2026-11-26): never "₹0"
@@ -194,7 +195,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
             ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxItemsStepsAdd'),
-        label: te ? 'సరుకు చేర్చు' : 'Add an item',
+        label: askodoxWords(te, 'సరుకు చేర్చు', 'Add an item'),
         icon: Icons.add_rounded,
         onPressed: _add,
       ),

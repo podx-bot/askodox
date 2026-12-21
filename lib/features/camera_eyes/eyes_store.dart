@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'eyes_logic.dart';
 import 'eyes_fill.dart';
 import 'eyes_spots.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes: what each phone keeps for itself. All three keys are account-scoped (cleared at sign-out, see
 // `askodoxAccountScopedKeys`). The DVR address / user / password stay in the old `askodox.shopcam.v1` key.
@@ -150,9 +151,9 @@ class AskodoxEyesCam {
   String label(bool te) => name.isNotEmpty
       ? name
       : (no == 0
-          ? (te ? 'ఫోన్ కెమెరా' : 'Phone camera')
+          ? (askodoxWords(te, 'ఫోన్ కెమెరా', 'Phone camera'))
           : no == askodoxEyesFrontCam
-              ? (te ? 'ఫోన్ ముందు కెమెరా' : 'Phone front camera')
+              ? (askodoxWords(te, 'ఫోన్ ముందు కెమెరా', 'Phone front camera'))
               : askodoxEyesIsHelper(no)
                   // the main phone is phone 1, the old phones are 2, 3, ...
                   ? (te

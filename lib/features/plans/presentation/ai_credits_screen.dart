@@ -12,6 +12,7 @@ import '../../shop_plans/shop_plan_data.dart';
 import '../data/plans_repository.dart';
 import 'plans_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// AI Credits (pay-as-you-go for the AI assistant). The SERVER keeps the balance: credits are added only after the
 /// payment gateway confirms a pack was paid, and each AI use is deducted on the server. This screen only shows them.
@@ -325,7 +326,7 @@ class _ShopPlansButton extends ConsumerWidget {
             key: const Key('askodoxAiShopPlans'),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: () => context.push('/pos/$id/plans'),
-            child: Text(te ? 'షాప్ ప్లాన్‌లు' : 'Shop plans'),
+            child: Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు', 'Shop plans')),
           ),
         );
       }

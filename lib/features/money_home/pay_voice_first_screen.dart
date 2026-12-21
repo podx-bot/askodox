@@ -15,6 +15,7 @@ import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/voice_language.dart';
 import 'pay_voice_first_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// PAYMENT VOICE FIRST (owner 2026-12-13): the guided payment voice setup that opens right after sign-in, before the
 /// introduction. ONE step on the screen, spoken; the taps numbered with the exact button words; three answers only
@@ -105,7 +106,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       _openedFor = null;
       final step = _steps.where((s) => s.id == before).firstOrNull;
       if (step != null && step.done) {
-        _donePrefix = _te ? 'అయింది ✓. ' : 'Done ✓. ';
+        _donePrefix = askodoxWords(_te, 'అయింది ✓. ', 'Done ✓. ');
       } else if (before == 'access' && (_tries['access'] ?? 0) >= 2) {
         setState(() => _grey = true); // the switch may be grey (Android 13+ restricted settings)
       }
@@ -270,7 +271,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     if (heard) {
       await _confirm('sound');
       if (mounted) setState(() => _askHeard = false);
-      _donePrefix = _te ? 'అయింది ✓. ' : 'Done ✓. ';
+      _donePrefix = askodoxWords(_te, 'అయింది ✓. ', 'Done ✓. ');
       await _afterChange();
       return;
     }
@@ -308,9 +309,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
   String _doneLine() {
     final left = _steps.where((s) => !s.done).length;
     if (left == 0) {
-      return _te
-          ? 'అయిపోయింది ✓ ఇక ప్రతి పేమెంట్ ఈ ఫోన్ గట్టిగా చెబుతుంది. ఏ బ్యాంక్, ఏ UPI యాప్ అయినా సరే.'
-          : 'All set ✓ This phone now says every payment aloud. Any bank, any UPI app.';
+      return askodoxWords(_te, 'అయిపోయింది ✓ ఇక ప్రతి పేమెంట్ ఈ ఫోన్ గట్టిగా చెబుతుంది. ఏ బ్యాంక్, ఏ UPI యాప్ అయినా సరే.', 'All set ✓ This phone now says every payment aloud. Any bank, any UPI app.');
     }
     return _te
         ? 'ఇప్పటికి సరిపోతుంది. ఇంకా $left మిగిలాయి — రేపు మళ్లీ అడుగుతాను.'
@@ -345,7 +344,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     final next = askodoxPayVoiceNext(steps, _putOff);
     final done = steps.where((s) => s.done).length;
     final header = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(te ? 'పేమెంట్ వాయిస్' : 'Payment voice',
+      Text(askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
       const SizedBox(height: 6),
       LinearProgressIndicator(
@@ -366,7 +365,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
         const Spacer(),
-        _big(te ? 'అవును, ముందుకు' : 'Yes, go on', const Key('askodoxPayVoiceFirstContinue'), _leave),
+        _big(askodoxWords(te, 'అవును, ముందుకు', 'Yes, go on'), const Key('askodoxPayVoiceFirstContinue'), _leave),
       ]);
     }
     final grey = _grey && next.id == 'access';
@@ -381,7 +380,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       const SizedBox(height: 18),
       Expanded(
         child: ListView(children: [
-          Text(_askHeard ? (te ? '"100 రూపాయలు అందింది" వినిపించిందా?' : 'Did you hear "100 rupees received"?')
+          Text(_askHeard ? (askodoxWords(te, '"100 రూపాయలు అందింది" వినిపించిందా?', 'Did you hear "100 rupees received"?'))
                   : askodoxPayVoiceTitle(shown, te: te, reason: widget.reason),
               key: const Key('askodoxPayVoiceFirstTitle'),
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
@@ -398,7 +397,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
                   color: AskodoxLook.cardA,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: AskodoxLook.line)),
-              child: Text('${te ? 'స్టెప్' : 'Step'} ${i + 1}:  ${taps[i]}',
+              child: Text('${askodoxWords(te, 'స్టెప్', 'Step')} ${i + 1}:  ${taps[i]}',
                   style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
             ),
           const SizedBox(height: 4),
@@ -407,22 +406,22 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
             child: TextButton(
               key: const Key('askodoxPayVoiceFirstSayAgain'),
               onPressed: () => _speak(
-                  _askHeard ? (te ? 'వినిపించిందా?' : 'Did you hear it?')
+                  _askHeard ? (askodoxWords(te, 'వినిపించిందా?', 'Did you hear it?'))
                       : askodoxPayVoiceSpoken(shown, maker: _maker, te: te, reason: widget.reason),
                   force: true),
-              child: Text(te ? '🔊 మళ్లీ చెప్పు' : '🔊 Say it again'),
+              child: Text(askodoxWords(te, '🔊 మళ్లీ చెప్పు', '🔊 Say it again')),
             ),
           ),
         ]),
       ),
       if (_askHeard) ...[
-        _big(te ? 'అవును, వినిపించింది' : 'Yes, I heard it', const Key('askodoxPayVoiceFirstHeardYes'), () => _heard(true)),
+        _big(askodoxWords(te, 'అవును, వినిపించింది', 'Yes, I heard it'), const Key('askodoxPayVoiceFirstHeardYes'), () => _heard(true)),
         const SizedBox(height: 10),
         // not heard = fix the volume (the old "No, I did not")
-        _plain(te ? 'సరిచెయ్యి: వినిపించలేదు' : 'Change: I did not hear it', const Key('askodoxPayVoiceFirstHeardNo'),
+        _plain(askodoxWords(te, 'సరిచెయ్యి: వినిపించలేదు', 'Change: I did not hear it'), const Key('askodoxPayVoiceFirstHeardNo'),
             () => _heard(false)),
       ] else ...[
-        _big(te ? 'అవును' : 'Yes', const Key('askodoxPayVoiceFirstYes'), _busy ? null : () => _yes(next)),
+        _big(askodoxWords(te, 'అవును', 'Yes'), const Key('askodoxPayVoiceFirstYes'), _busy ? null : () => _yes(next)),
         const SizedBox(height: 10),
         // the step's other way; 'askodoxPayVoiceFirstNo' kept on it (it carries the old "this step later" job too)
         KeyedSubtree(
@@ -435,7 +434,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       TextButton(
         key: const Key('askodoxPayVoiceFirstStop'),
         onPressed: _stop,
-        child: Text(te ? 'కాదు' : 'No', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        child: Text(askodoxWords(te, 'కాదు', 'No'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       ),
     ]);
   }

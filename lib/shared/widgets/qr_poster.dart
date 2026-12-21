@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/share/askodox_image_share.dart';
 import 'askodox_brand.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The ONE branded QR poster (owner 2026-11-19): every QR the app shows or saves carries the ASKODOX logo,
 /// the shop name, an instruction line and askodox.com. The QR itself stays plain black on white with a
@@ -164,13 +165,13 @@ class _AskodoxQrPosterState extends State<AskodoxQrPoster> {
             key: const Key('askodoxQrPosterSave'),
             onPressed: _busy ? null : _save,
             icon: const Icon(Icons.download),
-            label: Text(te ? 'సేవ్ / డౌన్‌లోడ్' : 'Save / download'),
+            label: Text(askodoxWords(te, 'సేవ్ / డౌన్‌లోడ్', 'Save / download')),
           ),
           FilledButton.icon(
             key: const Key('askodoxQrPosterShare'),
             onPressed: _busy ? null : _share,
             icon: const Icon(Icons.share),
-            label: Text(te ? 'షేర్ / ప్రింట్' : 'Share / print'),
+            label: Text(askodoxWords(te, 'షేర్ / ప్రింట్', 'Share / print')),
           ),
         ]),
       ],
