@@ -71,7 +71,7 @@ class AskodoxFlowAskCard extends ConsumerWidget {
               border: Border.all(color: AskodoxLook.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              Icon(Icons.checklist_rounded, size: 18, color: AskodoxLook.accentInk),
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accentInk),
               const SizedBox(width: 6),
               Expanded(
                   child: Text(te ? 'మీ షాప్ సెటప్' : 'Your shop setup',
