@@ -1,7 +1,8 @@
-import '../../core/i18n/app_words.dart';
 /// Morning brief (owner 2026-11-27): the words of the three things to do today. Pure; the numbers come from the
 /// server's real counts (`/morning-brief`), nothing is worked out or guessed here.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 class AskodoxBriefTask {
   const AskodoxBriefTask({

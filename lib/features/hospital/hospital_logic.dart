@@ -1,6 +1,7 @@
-import '../../core/i18n/app_words.dart';
 /// Hospital Kit (owner 2026-12-01): the pure rules the screens share with the server (`hospital_kit.py`).
 library;
+
+import '../../core/i18n/app_words.dart';
 
 /// A prescription line as the server takes it. Times are the doctor's ("09:00,21:00"); "only when needed" lines carry
 /// no times and are never reminded.

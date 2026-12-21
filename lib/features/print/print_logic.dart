@@ -1,7 +1,8 @@
-import '../../core/i18n/app_words.dart';
 /// QR print (owner 2026-12-13, design docs/designs/qr-print section 15): the app's pure rules. The money is NEVER
 /// worked out here: every total comes from the server's quote (the real bill engine), the paise from its pay request.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 const askodoxQrPrefix = 'ASKODOX-ORDER:';
 

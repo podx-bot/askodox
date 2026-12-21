@@ -165,6 +165,10 @@ def _add_import(text: str, line: str) -> str:
             if l.startswith("part of"):
                 return text  # a part file takes its imports from the library
     if last < 0:
+        for i, l in enumerate(lines):
+            if l.startswith("library"):
+                lines.insert(i + 1, "\n" + line)
+                return "".join(lines)
         return line + text
     lines.insert(last + 1, line)
     return "".join(lines)

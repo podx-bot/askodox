@@ -1,6 +1,7 @@
-import '../../core/i18n/app_words.dart';
 /// Reel Machine (owner 2026-12-07): pure helpers for the page -- no Flutter, so tests read them directly.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 /// అవును / సరిచెయ్యి / కాదు from spoken or typed words (Telugu, English, Hindi): 'yes' / 'edit' / 'no'. Empty = not
 /// an answer. (owner 2026-12-20: no ఆపు -- the old stop words are still heard and mean కాదు.)

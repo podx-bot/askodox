@@ -1,7 +1,8 @@
-import '../../../core/i18n/app_words.dart';
 /// Auto delivery & rides (owner 2026-12-01): the pure rules the chat cards follow. The server decides everything;
 /// these only read its answer the same way everywhere (tests in test/features/trips/trip_logic_test.dart).
 library;
+
+import '../../../core/i18n/app_words.dart';
 
 /// The live location is sent every 12 s (the owner's 10-15 s) ONLY while the server says share_location.
 const askodoxTripLocationEvery = Duration(seconds: 12);

@@ -1,10 +1,11 @@
-import '../../../core/i18n/app_words.dart';
 /// Photo edit / create in the chat (POST /api/images/edit).
 ///
 /// Whether a message asks for a picture is decided by the photo-analysis
 /// model from the customer's own words (`image_request` in the attachment
 /// analysis) -- never by keyword lists in the app.
 library;
+
+import '../../../core/i18n/app_words.dart';
 
 /// True when the analysis of an attached photo says the customer's words ask
 /// to edit it or to make a new picture from it.

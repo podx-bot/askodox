@@ -1,4 +1,3 @@
-import '../../../core/i18n/app_words.dart';
 /// Payment voice alerts: the one-question-at-a-time setup.
 ///
 /// Pure (no Flutter): the phone's own status + the allowed payment apps on this phone go in, the ordered list of
@@ -7,6 +6,8 @@ import '../../../core/i18n/app_words.dart';
 /// person comes back to ASKODOX; the two it cannot check (another app's notification switch, "did you hear it?")
 /// count as done once the person confirmed them.
 library;
+
+import '../../../core/i18n/app_words.dart';
 
 typedef AskodoxSetupJson = Map<String, Object?>;
 

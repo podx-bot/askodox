@@ -1,6 +1,7 @@
-import '../../core/i18n/app_words.dart';
 /// Term memberships (owner 2026-11-27): the pure rules the screens share with the server (`pos_memberships.py`).
 library;
+
+import '../../core/i18n/app_words.dart';
 
 /// The same day of the month [months] later; a day that month does not have becomes its last day
 /// (31 Jan + 1 month = 28 / 29 Feb). Twin of the server's `add_months`.

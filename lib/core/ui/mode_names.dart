@@ -1,10 +1,11 @@
-import '../../core/i18n/app_words.dart';
 /// Owner 2026-12-03: the two sides of the app are "నేను / Me" (the person: buying, own money, own tools) and
 /// "నా బిజినెస్ / My Business" (the shop / work the person runs) -- never "కొను / అమ్ము" (Buy / Sell): a shop owner
 /// also buys for himself, and the business side is about running the business, not only selling. ONE place: the
 /// menu pills, the bottom-bar switch, the chat's switch chip and the screen-reader label all read these; change a word
 /// here and the whole app follows.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 /// Short name of a side, in Telugu when [te], else English.
 String askodoxSideLabel({required bool seller, required bool te}) =>

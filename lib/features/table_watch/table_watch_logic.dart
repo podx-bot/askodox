@@ -1,8 +1,9 @@
-import '../../core/i18n/app_words.dart';
 /// Table watch (owner 2026-11-27, phase 5): what a table's state reads as. The states come from the server
 /// (`pos_table_watch.py`): empty / seated / unseen / waiting / eating / dirty. QR only -- no camera.
 /// Owner 2026-12-09 ("123 do"): dirty tables, the waiting list and the day's table report.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 const askodoxTableWatchStates = ['empty', 'seated', 'unseen', 'waiting', 'eating', 'dirty'];
 

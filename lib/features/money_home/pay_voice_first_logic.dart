@@ -1,4 +1,3 @@
-import '../../core/i18n/app_words.dart';
 /// PAYMENT VOICE FIRST (owner 2026-12-13, design docs/designs/payment-voice-first/): right after sign-in, BEFORE the
 /// "నేను / నా బిజినెస్" introduction, ASKODOX walks the person through the payment voice setup one step at a time --
 /// each step spoken, the taps written with the exact button words, three answers only: అవును / సరిచెయ్యి / కాదు
@@ -8,6 +7,8 @@ import '../../core/i18n/app_words.dart';
 /// Pure (no Flutter): the phone's status (`AskodoxPaymentAlertsBridge.status`) + what the person confirmed go in; the
 /// steps, the taps and "should Home open it now?" come out.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 /// ON in the real app (main.dart): after sign-in the setup opens first; Home re-opens it when it is not done or broke.
 /// Widget tests keep it OFF (like the interview flag).

@@ -1,7 +1,8 @@
-import '../../../core/i18n/app_words.dart';
 /// Shop link rules on the phone (owner 2026-11-22): the same slug rules as the server (`shop_links.py`), so the
 /// owner sees `askodox.com/s/<name>` exactly as it will be before saving. The server still decides (taken names).
 library;
+
+import '../../../core/i18n/app_words.dart';
 
 const askodoxShopLinkBase = 'https://askodox.com/s/';
 

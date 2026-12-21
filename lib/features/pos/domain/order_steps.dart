@@ -1,7 +1,8 @@
-import '../../../core/i18n/app_words.dart';
 /// A customer's order as STEPS (owner 2026-11-17): every step once, the time it happened in plain words
 /// ("సాయంత్రం 7:05"), the step it is waiting on now, and ONE way to pay -- never a step twice, never a raw timestamp.
 library;
+
+import '../../../core/i18n/app_words.dart';
 
 /// Clock time in the person's words: "ఉదయం 9:05" / "సాయంత్రం 7:05" (Telugu) or "7:05 pm" (English).
 /// An earlier day gets its date in front ("16/11 ").

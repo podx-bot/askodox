@@ -1,7 +1,8 @@
-import '../../core/i18n/app_words.dart';
 /// School / tuition / college register (owner 2026-11-28): the words the page shows for what the server (`pos_school.py`)
 /// sends. Pure, so a test reads every key; a problem key the app does not know shows its own key, never a blank.
 library;
+
+import '../../core/i18n/app_words.dart';
 
 int askodoxSchoolInt(Object? value) => value is num ? value.toInt() : int.tryParse('${value ?? ''}') ?? 0;
 

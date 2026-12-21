@@ -1,6 +1,7 @@
-import '../../core/i18n/app_words.dart';
 /// Follow-up plans (owner 2026-12-01): the pure rules the screens share with the server (`followup_plans.py`).
 library;
+
+import '../../core/i18n/app_words.dart';
 
 final _blank = RegExp(r'\[[^\]]*\]');
 
