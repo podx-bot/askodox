@@ -63,7 +63,7 @@ class _IphoneWebLayerState extends State<AskodoxIphoneWebLayer> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
               child: Row(children: [
-                const Icon(Icons.add_to_home_screen),
+                const Icon(Icons.ios_share),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(te

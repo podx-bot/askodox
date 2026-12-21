@@ -281,7 +281,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
                         OutlinedButton.icon(
                           key: const Key('web-pay-voice-stop'),
                           onPressed: _on ? _turnOff : null,
-                          icon: const Icon(Icons.stop),
+                          icon: const Icon(Icons.stop_circle_outlined),
                           label: Text(te ? 'ముగించు' : 'End'),
                         ),
                         TextButton(onPressed: _speaking ? null : _testVoice, child: Text(te ? 'వాయిస్ టెస్ట్' : 'Test voice')),
