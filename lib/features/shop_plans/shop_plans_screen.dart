@@ -11,6 +11,7 @@ import '../plans/presentation/plans_screen.dart' show AskodoxPaymentStatusDialog
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'shop_plan_data.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The order on the page (owner's approved picture, 2026-12-16): our advice first.
 const askodoxPlanOrder = ['shop_gold', 'shop_silver', 'shop_platinum', 'shop_diamond'];
@@ -30,26 +31,26 @@ List<String> askodoxPlanLines(AskodoxJson plan, bool te) {
     te ? 'గొంతుతో బిల్లు, బాకీ: నెలకి $voice' : 'Bills and dues by voice: $voice a month',
     te ? 'ఫోటో తీస్తే నింపడం: నెలకి $photo' : 'Filled from a photo: $photo a month',
     if (limits.containsKey('video_catalogue'))
-      te ? 'షాప్ వీడియో నుంచి కేటలాగ్, ఆటో రీల్స్' : 'Item list from a shop video, auto reels',
+      askodoxWords(te, 'షాప్ వీడియో నుంచి కేటలాగ్, ఆటో రీల్స్', 'Item list from a shop video, auto reels'),
     if (limits.containsKey('camera'))
-      te ? 'కెమెరా కళ్ళు, రాత్రి కాపలా, ASKODOX డెస్క్, సెల్ఫ్ షాపింగ్' : 'Camera eyes, night watch, ASKODOX Desk, self-shopping',
+      askodoxWords(te, 'కెమెరా కళ్ళు, రాత్రి కాపలా, ASKODOX డెస్క్, సెల్ఫ్ షాపింగ్', 'Camera eyes, night watch, ASKODOX Desk, self-shopping'),
     if (askodoxPosInt(plan['shops']) > 1) te ? '${plan['shops']} షాపుల వరకు' : 'Up to ${plan['shops']} shops',
   ];
 }
 
 String askodoxPlanWho(String code, bool te) => switch (code) {
-      'shop_silver' => te ? 'చిన్న షాపుకి' : 'For a small shop',
-      'shop_gold' => te ? 'రోజూ బిజీగా ఉండే షాపుకి' : 'For a shop that is busy every day',
-      'shop_platinum' => te ? 'కెమెరాతో షాపు నడపడానికి' : 'To run the shop with cameras',
-      _ => te ? 'ఒకటి కంటే ఎక్కువ షాపులు ఉన్నవారికి' : 'For more than one shop',
+      'shop_silver' => askodoxWords(te, 'చిన్న షాపుకి', 'For a small shop'),
+      'shop_gold' => askodoxWords(te, 'రోజూ బిజీగా ఉండే షాపుకి', 'For a shop that is busy every day'),
+      'shop_platinum' => askodoxWords(te, 'కెమెరాతో షాపు నడపడానికి', 'To run the shop with cameras'),
+      _ => askodoxWords(te, 'ఒకటి కంటే ఎక్కువ షాపులు ఉన్నవారికి', 'For more than one shop'),
     };
 
 /// Why it cannot be bought now, in plain words ('' = nothing to say).
 String askodoxPlanWhyNot(String? why, bool te) => switch (why) {
       null || '' => '',
-      'TRIAL_TAKEN' => te ? 'ఈ ట్రయల్ వాడేశారు' : 'This trial is used',
-      'PLAN_SOON' => te ? 'త్వరలో' : 'Soon',
-      _ => te ? 'ఇంకా అమ్మకానికి రాలేదు' : 'Not on sale yet',
+      'TRIAL_TAKEN' => askodoxWords(te, 'ఈ ట్రయల్ వాడేశారు', 'This trial is used'),
+      'PLAN_SOON' => askodoxWords(te, 'త్వరలో', 'Soon'),
+      _ => askodoxWords(te, 'ఇంకా అమ్మకానికి రాలేదు', 'Not on sale yet'),
     };
 
 String _rs(Object? paise) => '₹${askodoxRupeeText(askodoxPosInt(paise))}';
@@ -137,7 +138,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
     final view = _view;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ ప్లాన్‌లు' : 'Shop plans')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు', 'Shop plans'))),
       body: view == null
           ? Center(
               child: _error == null
@@ -145,10 +146,10 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
                   : Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text(te ? 'ప్లాన్‌లు తెరవలేదు. నెట్ చూసి మళ్ళీ నొక్కండి.' : 'The plans did not open. Check the net and try again.',
+                        Text(askodoxWords(te, 'ప్లాన్‌లు తెరవలేదు. నెట్ చూసి మళ్ళీ నొక్కండి.', 'The plans did not open. Check the net and try again.'),
                             textAlign: TextAlign.center),
                         const SizedBox(height: 12),
-                        FilledButton(onPressed: _load, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+                        FilledButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
                       ])))
           : RefreshIndicator(onRefresh: _load, child: _list(view, te)),
     );
@@ -158,13 +159,13 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
     final codes = {for (final p in view.plans) '${p['code']}': p};
     return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
       if (!view.show)
-        _card(Text(te ? 'షాప్ ప్లాన్‌లు త్వరలో వస్తున్నాయి. ఇప్పుడు అన్నీ ఫ్రీ.' : 'Shop plans are coming soon. Everything is free now.',
+        _card(Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు త్వరలో వస్తున్నాయి. ఇప్పుడు అన్నీ ఫ్రీ.', 'Shop plans are coming soon. Everything is free now.'),
             key: const Key('askodoxPlansSoon'), style: const TextStyle(fontSize: 18)))
       else ...[
         if (!view.on)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(te ? 'ఇప్పుడు అన్నీ ఫ్రీ. ఏ లిమిట్ నడవడం లేదు.' : 'Everything is free now. No limit runs.',
+            child: Text(askodoxWords(te, 'ఇప్పుడు అన్నీ ఫ్రీ. ఏ లిమిట్ నడవడం లేదు.', 'Everything is free now. No limit runs.'),
                 key: const Key('askodoxPlansOff'), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           ),
         for (final term in view.terms) _Term(term: term, te: te),
@@ -177,14 +178,14 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
             contentPadding: EdgeInsets.zero,
             value: view.goOn,
             onChanged: (v) => _goOn(v, te),
-            title: Text(te ? 'అయిపోతే credits తో కొనసాగించు' : 'When it runs out, go on with credits',
+            title: Text(askodoxWords(te, 'అయిపోతే credits తో కొనసాగించు', 'When it runs out, go on with credits'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-            subtitle: Text(te ? 'గొంతు బిల్లుకి 5, ఫోటోకి 2 credits. ఆపితే టైప్ ఫ్రీ.' : '5 credits a voice bill, 2 a photo. Off = type, free.'),
+            subtitle: Text(askodoxWords(te, 'గొంతు బిల్లుకి 5, ఫోటోకి 2 credits. ఆపితే టైప్ ఫ్రీ.', '5 credits a voice bill, 2 a photo. Off = type, free.')),
           ))),
         if (askodoxPlayStoreBuild && view.owner)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(te ? 'ఈ వెర్షన్‌లో కొనడం ఇంకా రాలేదు.' : 'Buying is not in this version yet.',
+            child: Text(askodoxWords(te, 'ఈ వెర్షన్‌లో కొనడం ఇంకా రాలేదు.', 'Buying is not in this version yet.'),
                 key: const Key('askodoxPlansNoPlay'), style: TextStyle(fontSize: 16, color: AskodoxLook.warnText)),
           ),
         for (final code in askodoxPlanOrder)
@@ -198,18 +199,14 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
               onBuy: _busy || askodoxPlayStoreBuild ? null : (item) => _buy(item, te),
             ),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'ప్లాన్ లేకపోయినా ఫ్రీ' : 'Free without any plan', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'ప్లాన్ లేకపోయినా ఫ్రీ', 'Free without any plan'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text(
-              te
-                  ? 'Payment voice, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.'
-                  : 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.',
+              askodoxWords(te, 'Payment voice, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.', 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.'),
               style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Text(
-              te
-                  ? 'ప్లాన్ 30 రోజులకి. దాని credits ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ credits మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.'
-                  : 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.',
+              askodoxWords(te, 'ప్లాన్ 30 రోజులకి. దాని credits ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ credits మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.', 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.'),
               key: const Key('askodoxPlansTerms'),
               style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
         ])),
@@ -217,7 +214,7 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           key: const Key('askodoxPlansRecharge'),
           style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: () => context.push('/me/ai-credits'),
-          child: Text(te ? 'credits మాత్రమే కావాలా?' : 'Only credits?'),
+          child: Text(askodoxWords(te, 'credits మాత్రమే కావాలా?', 'Only credits?')),
         ),
       ],
     ]);
@@ -261,7 +258,7 @@ class _Plan extends StatelessWidget {
     final off = askodoxPosInt(plan['full_price_paise']) - askodoxPosInt(plan['price_paise']);
     final why = askodoxPlanWhyNot(plan['can_buy'] == true ? null : plan['why_not'] as String?, te);
     final trialWhy = trial == null ? '' : askodoxPlanWhyNot(trial!['can_buy'] == true ? null : trial!['why_not'] as String?, te);
-    final tag = soon ? (te ? 'త్వరలో' : 'Soon') : (advice ? (te ? 'మా సలహా' : 'Our advice') : '');
+    final tag = soon ? (askodoxWords(te, 'త్వరలో', 'Soon')) : (advice ? (askodoxWords(te, 'మా సలహా', 'Our advice')) : '');
     return Container(
       key: ValueKey('askodoxPlan-$code'),
       margin: const EdgeInsets.only(bottom: 14),
@@ -291,7 +288,7 @@ class _Plan extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxCredits(askodoxPosInt(plan['credits_paise'])),
                 style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
-            Text(te ? 'credits, ప్రతి నెలా' : 'credits every month', style: const TextStyle(fontSize: 17)),
+            Text(askodoxWords(te, 'credits, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
             const SizedBox(height: 10),
             Text('${_rs(plan['full_price_paise'])} / ${te ? 'నెల' : 'month'}',
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
@@ -301,12 +298,12 @@ class _Plan extends StatelessWidget {
             if (running)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(te ? 'ఇప్పుడు ఇదే నడుస్తోంది' : 'This one runs now',
+                child: Text(askodoxWords(te, 'ఇప్పుడు ఇదే నడుస్తోంది', 'This one runs now'),
                     style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               ),
             const SizedBox(height: 12),
             if (!owner)
-              Text(te ? 'షాపు ఓనర్ మాత్రమే తీసుకోగలరు.' : 'Only the shop\'s owner can take it.', style: TextStyle(color: AskodoxLook.muted))
+              Text(askodoxWords(te, 'షాపు ఓనర్ మాత్రమే తీసుకోగలరు.', 'Only the shop\'s owner can take it.'), style: TextStyle(color: AskodoxLook.muted))
             else ...[
               if (off > 0 && plan['can_buy'] == true)
                 Padding(
@@ -325,9 +322,9 @@ class _Plan extends StatelessWidget {
                 key: ValueKey('askodoxPlanBuy-$code'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                 onPressed: plan['can_buy'] == true && onBuy != null ? () => onBuy!(plan) : null,
-                child: Text(why.isNotEmpty ? why : (running ? (te ? 'ఇంకో నెల తీసుకోండి' : 'Take one more month') : (te ? 'తీసుకోండి' : 'Take it'))),
+                child: Text(why.isNotEmpty ? why : (running ? (askodoxWords(te, 'ఇంకో నెల తీసుకోండి', 'Take one more month')) : (askodoxWords(te, 'తీసుకోండి', 'Take it')))),
               ),
-              if (trial != null && !soon && trial!['taken'] != true && trialWhy != (te ? 'త్వరలో' : 'Soon')) ...[
+              if (trial != null && !soon && trial!['taken'] != true && trialWhy != (askodoxWords(te, 'త్వరలో', 'Soon'))) ...[
                 const SizedBox(height: 8),
                 OutlinedButton(
                   key: ValueKey('askodoxTrialBuy-$code'),
@@ -367,7 +364,7 @@ class _Term extends StatelessWidget {
       decoration: BoxDecoration(
           color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accentText, width: 2)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${te ? 'మీ' : 'Your'} ${term['name']}${trial ? (te ? ' ట్రయల్' : ' trial') : ''}${term['mode'] == 'test' ? ' · TEST' : ''}',
+        Text('${askodoxWords(te, 'మీ', 'Your')} ${term['name']}${trial ? (te ? ' ట్రయల్' : ' trial') : ''}${term['mode'] == 'test' ? ' · TEST' : ''}',
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
         if (!trial)
           Text(
@@ -416,7 +413,7 @@ class _Taste extends StatelessWidget {
         decoration:
             BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'ఫ్రీగా వాడి చూడండి' : 'Try it free', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'ఫ్రీగా వాడి చూడండి', 'Try it free'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           for (final k in view.taste)
             _Bar(
               label: '${te ? k['label_te'] : k['label']}',

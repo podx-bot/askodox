@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/media_picker.dart';
 import '../data/pos_hardware.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Reads the text inside a QR from a photo (camera or gallery). Injectable for tests.
 abstract interface class AskodoxQrReader {
@@ -55,7 +56,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
             (Icons.shield_outlined, 'Escrow (coming, optional): for online deals where the buyer wants extra safety — a licensed third-party partner holds the money and releases it to you on the agreed terms. ASKODOX never holds it.',
                 'Escrow (త్వరలో, కావాలంటేనే): online డీల్స్‌లో కొనేవారికి అదనపు భద్రత కావాలంటే — లైసెన్స్ ఉన్న third-party భాగస్వామి డబ్బు పట్టుకుని, ఒప్పుకున్న షరతుల ప్రకారం మీకు విడుదల చేస్తుంది. ASKODOX ఎప్పుడూ పట్టుకోదు.'),
           ];
-    final title = Text(te ? 'ముందుగా తెలుసుకోండి' : 'Know this first', style: const TextStyle(fontWeight: FontWeight.w800));
+    final title = Text(askodoxWords(te, 'ముందుగా తెలుసుకోండి', 'Know this first'), style: const TextStyle(fontWeight: FontWeight.w800));
     final lines = [
       for (final (icon, en, tel) in rows)
         Padding(
@@ -87,7 +88,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              title: Text(te ? 'మరిన్ని' : 'More', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              title: Text(askodoxWords(te, 'మరిన్ని', 'More'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               children: lines.skip(1).toList(),
             ),
           ),

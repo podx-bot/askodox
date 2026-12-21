@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The person's own page layout (owner 2026-11-19): on hub pages (Tools, Money, Shopping, business pages) each section's
 /// buttons can be put in their own order (drag, phone style), renamed, hidden and brought back, and the section heading
@@ -134,8 +135,8 @@ Future<void> askodoxArrangeSection(
         title: Text(label),
         content: TextField(key: const Key('askodoxLayoutName'), controller: box, autofocus: true, maxLength: 40),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(te ? 'వద్దు' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, box.text.trim()), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(dialog, box.text.trim()), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -162,12 +163,12 @@ Future<void> askodoxArrangeSection(
             ListTile(
               key: const Key('askodoxLayoutHeading'),
               title: Text(layout.title ?? shippedTitle, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-              subtitle: Text(te ? 'పట్టుకుని లాగి క్రమం మార్చండి. 👁 దాచు / చూపు, ✏️ పేరు మార్చు.' : 'Hold and drag to reorder. 👁 hide / show, ✏️ rename.'),
+              subtitle: Text(askodoxWords(te, 'పట్టుకుని లాగి క్రమం మార్చండి. 👁 దాచు / చూపు, ✏️ పేరు మార్చు.', 'Hold and drag to reorder. 👁 hide / show, ✏️ rename.')),
               trailing: IconButton(
-                tooltip: te ? 'హెడ్డింగ్ పేరు మార్చు' : 'Rename heading',
+                tooltip: askodoxWords(te, 'హెడ్డింగ్ పేరు మార్చు', 'Rename heading'),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () async {
-                  final name = await ask(ctx, te ? 'హెడ్డింగ్ పేరు' : 'Heading name', layout.title ?? shippedTitle);
+                  final name = await ask(ctx, askodoxWords(te, 'హెడ్డింగ్ పేరు', 'Heading name'), layout.title ?? shippedTitle);
                   if (name == null) return;
                   save(name.isEmpty || name == shippedTitle ? layout.copyWith(clearTitle: true) : layout.copyWith(title: name));
                 },
@@ -205,10 +206,10 @@ Future<void> askodoxArrangeSection(
                         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
                             key: ValueKey('askodoxLayoutRename-$id'),
-                            tooltip: te ? 'పేరు మార్చు' : 'Rename',
+                            tooltip: askodoxWords(te, 'పేరు మార్చు', 'Rename'),
                             icon: const Icon(Icons.edit_outlined, size: 20),
                             onPressed: () async {
-                              final name = await ask(ctx, te ? 'బటన్ పేరు' : 'Button name', layout.names[id] ?? byId[id]!.title);
+                              final name = await ask(ctx, askodoxWords(te, 'బటన్ పేరు', 'Button name'), layout.names[id] ?? byId[id]!.title);
                               if (name == null) return;
                               final names = {...layout.names}..remove(id);
                               if (name.isNotEmpty && name != byId[id]!.title) names[id] = name;
@@ -217,7 +218,7 @@ Future<void> askodoxArrangeSection(
                           ),
                           IconButton(
                             key: ValueKey('askodoxLayoutHide-$id'),
-                            tooltip: layout.hidden.contains(id) ? (te ? 'చూపు' : 'Show') : (te ? 'దాచు' : 'Hide'),
+                            tooltip: layout.hidden.contains(id) ? (askodoxWords(te, 'చూపు', 'Show')) : (askodoxWords(te, 'దాచు', 'Hide')),
                             icon: Icon(layout.hidden.contains(id) ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
                             onPressed: () {
                               final hidden = {...layout.hidden};
@@ -226,7 +227,7 @@ Future<void> askodoxArrangeSection(
                               } else if (visible <= 1) {
                                 // never an empty section: the last button stays
                                 ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-                                    content: Text(te ? 'కనీసం ఒక బటన్ ఉండాలి.' : 'At least one button stays.')));
+                                    content: Text(askodoxWords(te, 'కనీసం ఒక బటన్ ఉండాలి.', 'At least one button stays.'))));
                                 return;
                               } else {
                                 hidden.add(id);
@@ -252,7 +253,7 @@ Future<void> askodoxArrangeSection(
                   setSheet(() {});
                 },
                 icon: const Icon(Icons.restart_alt),
-                label: Text(te ? 'మొదటి లాగే (డిఫాల్ట్)' : 'Reset to default'),
+                label: Text(askodoxWords(te, 'మొదటి లాగే (డిఫాల్ట్)', 'Reset to default')),
               ),
             ),
           ]),

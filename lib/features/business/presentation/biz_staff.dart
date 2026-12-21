@@ -12,6 +12,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
 import 'biz_hub.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Staff & attendance (owner 2026-11-18): the staff group page, the shop phone attendance (kiosk) and tasks. Today's
 /// attendance, one person's month, salary and the staff list are 3-step pages (steps/presentation); their old pages here
@@ -35,12 +36,12 @@ String _clock(Object? iso) {
 
 /// P / A / OT / leave / half in words and a colour everyone can read.
 (String, Color) askodoxAttLabel(String status, bool te) => switch (status) {
-      'P' => (te ? 'వచ్చారు' : 'Present', _green),
-      'OT' => (te ? 'ఎక్కువ గంటలు' : 'Overtime', _orange),
-      'A' => (te ? 'రాలేదు' : 'Absent', _red),
-      'leave' => (te ? 'సెలవు' : 'Leave', _purple),
-      'half' => (te ? 'సగం రోజు' : 'Half day', _orange),
-      _ => (te ? 'ఇంకా రాలేదు' : 'Not yet', const Color(0xFF5A4530)),
+      'P' => (askodoxWords(te, 'వచ్చారు', 'Present'), _green),
+      'OT' => (askodoxWords(te, 'ఎక్కువ గంటలు', 'Overtime'), _orange),
+      'A' => (askodoxWords(te, 'రాలేదు', 'Absent'), _red),
+      'leave' => (askodoxWords(te, 'సెలవు', 'Leave'), _purple),
+      'half' => (askodoxWords(te, 'సగం రోజు', 'Half day'), _orange),
+      _ => (askodoxWords(te, 'ఇంకా రాలేదు', 'Not yet'), const Color(0xFF5A4530)),
     };
 
 Widget _pill(String text, Color color) => Container(
@@ -64,11 +65,11 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
       businessId: businessId,
       tone: tone,
       icon: Icons.groups_outlined,
-      title: te ? 'సిబ్బంది & హాజరు' : 'Staff & attendance',
-      trail: [te ? 'సిబ్బంది & హాజరు' : 'Staff & attendance'],
+      title: askodoxWords(te, 'సిబ్బంది & హాజరు', 'Staff & attendance'),
+      trail: [askodoxWords(te, 'సిబ్బంది & హాజరు', 'Staff & attendance')],
       page: 'staff',
       onRefresh: () async => ref.invalidate(askodoxAttTodayProvider(businessId)),
-      askHint: te ? '"చింతయ్యకి 500 అడ్వాన్స్ రాయి"' : '"Advance 500 to Chintayya"',
+      askHint: askodoxWords(te, '"చింతయ్యకి 500 అడ్వాన్స్ రాయి"', '"Advance 500 to Chintayya"'),
       children: today.when(
         loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
         error: (e, _) => [AskodoxPosError(error: e, onRetry: () => ref.invalidate(askodoxAttTodayProvider(businessId)))],
@@ -91,42 +92,42 @@ class AskodoxBizStaffScreen extends ConsumerWidget {
               );
           return [
             AskodoxBizStrip(cells: [
-              (te ? 'వచ్చారు' : 'Present', '${askodoxPosInt(counts['present'])}/${people.length}', _green),
-              (te ? 'ఆలస్యం' : 'Late', '${askodoxPosInt(counts['late'])}', _orange),
-              (te ? 'దూరంగా' : 'Far away', '${askodoxPosInt(counts['far'])}', _red),
+              (askodoxWords(te, 'వచ్చారు', 'Present'), '${askodoxPosInt(counts['present'])}/${people.length}', _green),
+              (askodoxWords(te, 'ఆలస్యం', 'Late'), '${askodoxPosInt(counts['late'])}', _orange),
+              (askodoxWords(te, 'దూరంగా', 'Far away'), '${askodoxPosInt(counts['far'])}', _red),
             ]),
-            AskodoxBizSection(boss ? (te ? 'ఈ రోజు — నొక్కితే వారి పేజీ' : 'Today — tap for their page') : (te ? 'నా హాజరు' : 'My attendance')),
+            AskodoxBizSection(boss ? (askodoxWords(te, 'ఈ రోజు — నొక్కితే వారి పేజీ', 'Today — tap for their page')) : (askodoxWords(te, 'నా హాజరు', 'My attendance'))),
             if (people.isEmpty)
-              Text(te ? 'ఇంకా సిబ్బంది లేరు. "సిబ్బందిని చేర్చు" నొక్కండి.' : 'No staff yet. Tap "Add staff".'),
+              Text(askodoxWords(te, 'ఇంకా సిబ్బంది లేరు. "సిబ్బందిని చేర్చు" నొక్కండి.', 'No staff yet. Tap "Add staff".')),
             AskodoxBizGrid(children: [
               for (final p in people)
                 _PersonTile(businessId: businessId, person: p),
             ]),
-            AskodoxBizSection(te ? 'రోజూ వాడేవి' : 'Every day'),
+            AskodoxBizSection(askodoxWords(te, 'రోజూ వాడేవి', 'Every day')),
             AskodoxBizGrid(children: [
-              tile('askodoxStaffCheckIn', Icons.fingerprint, te ? 'హాజరు వేయి' : 'Check in / out',
-                  te ? 'మీ ఫోన్ లాక్‌తో' : 'With your phone lock', 'purple', '/biz/$businessId/staff/checkin'),
-              tile('askodoxStaffTasks', Icons.task_alt, te ? 'పనులు' : 'Tasks', te ? 'ఎవరికి ఏ పని' : 'Who does what', 'purple',
+              tile('askodoxStaffCheckIn', Icons.fingerprint, askodoxWords(te, 'హాజరు వేయి', 'Check in / out'),
+                  askodoxWords(te, 'మీ ఫోన్ లాక్‌తో', 'With your phone lock'), 'purple', '/biz/$businessId/staff/checkin'),
+              tile('askodoxStaffTasks', Icons.task_alt, askodoxWords(te, 'పనులు', 'Tasks'), askodoxWords(te, 'ఎవరికి ఏ పని', 'Who does what'), 'purple',
                   '/biz/$businessId/staff/tasks'),
               if (boss) ...[
-                tile('askodoxStaffToday', Icons.how_to_reg_outlined, te ? 'ఈ రోజు హాజరు' : "Today's attendance",
-                    te ? 'ఒక్క నొక్కుతో P / A / OT / సెలవు' : 'One tap P / A / OT / leave', 'green', '/biz/$businessId/staff/today'),
-                tile('askodoxStaffKiosk', Icons.camera_front_outlined, te ? 'షాప్ ఫోన్ హాజరు' : 'Shop phone attendance',
-                    te ? 'ఫోన్ లేనివారికి — ఫోటోతో' : 'For people without a phone — with a photo', 'teal',
+                tile('askodoxStaffToday', Icons.how_to_reg_outlined, askodoxWords(te, 'ఈ రోజు హాజరు', "Today's attendance"),
+                    askodoxWords(te, 'ఒక్క నొక్కుతో P / A / OT / సెలవు', 'One tap P / A / OT / leave'), 'green', '/biz/$businessId/staff/today'),
+                tile('askodoxStaffKiosk', Icons.camera_front_outlined, askodoxWords(te, 'షాప్ ఫోన్ హాజరు', 'Shop phone attendance'),
+                    askodoxWords(te, 'ఫోన్ లేనివారికి — ఫోటోతో', 'For people without a phone — with a photo'), 'teal',
                     '/biz/$businessId/staff/kiosk'),
-                tile('askodoxStaffSalary', Icons.payments_outlined, te ? 'జీతాలు & అడ్వాన్స్' : 'Salary & advance',
-                    te ? 'ఆటో లెక్క' : 'Worked out for you', 'green', '/biz/$businessId/staff/salary'),
+                tile('askodoxStaffSalary', Icons.payments_outlined, askodoxWords(te, 'జీతాలు & అడ్వాన్స్', 'Salary & advance'),
+                    askodoxWords(te, 'ఆటో లెక్క', 'Worked out for you'), 'green', '/biz/$businessId/staff/salary'),
               ],
             ]),
             if (boss) ...[
-              AskodoxBizSection(te ? 'ఒకసారి సెట్ చేసేవి' : 'Set once'),
+              AskodoxBizSection(askodoxWords(te, 'ఒకసారి సెట్ చేసేవి', 'Set once')),
               AskodoxBizGrid(children: [
-                tile('askodoxStaffAdd', Icons.person_add_alt_1_outlined, te ? 'సిబ్బందిని చేర్చు' : 'Add staff',
-                    te ? 'పేరు, నంబర్, పాత్ర' : 'Name, number, role', 'gray', askodoxBizRoute(businessId, 'staff.add')),
-                tile('askodoxStaffSetup', Icons.tune, te ? 'హాజరు సెటప్' : 'Attendance setup',
-                    te ? 'సమయం, దూరం, పద్ధతి' : 'Hours, distance, method', 'gray', '/biz/$businessId/staff/setup'),
-                tile('askodoxStaffSounds', Icons.notifications_active_outlined, te ? 'ఎవరికి ఏ సౌండ్' : 'Who hears what',
-                    te ? 'ఒక్క పట్టిక' : 'One table', 'purple', askodoxBizRoute(businessId, 'staff.alerts')),
+                tile('askodoxStaffAdd', Icons.person_add_alt_1_outlined, askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'),
+                    askodoxWords(te, 'పేరు, నంబర్, పాత్ర', 'Name, number, role'), 'gray', askodoxBizRoute(businessId, 'staff.add')),
+                tile('askodoxStaffSetup', Icons.tune, askodoxWords(te, 'హాజరు సెటప్', 'Attendance setup'),
+                    askodoxWords(te, 'సమయం, దూరం, పద్ధతి', 'Hours, distance, method'), 'gray', '/biz/$businessId/staff/setup'),
+                tile('askodoxStaffSounds', Icons.notifications_active_outlined, askodoxWords(te, 'ఎవరికి ఏ సౌండ్', 'Who hears what'),
+                    askodoxWords(te, 'ఒక్క పట్టిక', 'One table'), 'purple', askodoxBizRoute(businessId, 'staff.alerts')),
               ]),
             ],
           ];
@@ -176,7 +177,7 @@ class _PersonTile extends StatelessWidget {
                 [
                   '${person['role']}',
                   if (today['in_at'] != null) '${te ? 'వచ్చింది' : 'in'} ${_clock(today['in_at'])}',
-                  if (today['far'] == true) te ? 'షాప్‌కి దూరం' : 'far from shop',
+                  if (today['far'] == true) askodoxWords(te, 'షాప్‌కి దూరం', 'far from shop'),
                 ].join(' · '),
                 style: const TextStyle(fontSize: 11.5, color: _muted)),
           ]),
@@ -204,7 +205,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
     final te = askodoxPosTe(context);
     final who = _who;
     if (who == null) {
-      askodoxPosSnack(context, te ? 'ముందు పేరు నొక్కండి.' : 'Tap a name first.');
+      askodoxPosSnack(context, askodoxWords(te, 'ముందు పేరు నొక్కండి.', 'Tap a name first.'));
       return;
     }
     setState(() => _busy = true);
@@ -222,7 +223,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
       setState(() {
         _last = action == 'in'
             ? (te ? '${_clock(out['in_at'])} కి వచ్చారు ✓' : 'In at ${_clock(out['in_at'])} ✓')
-            : (te ? 'వెళ్ళినట్టు రాశాం ✓' : 'Out ✓');
+            : (askodoxWords(te, 'వెళ్ళినట్టు రాశాం ✓', 'Out ✓'));
         _who = null;
       });
       ref.invalidate(askodoxAttTodayProvider(widget.businessId));
@@ -244,11 +245,11 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
         backgroundColor: const Color(0xFF2B1A0B),
         foregroundColor: AskodoxLook.sheet,
         titleTextStyle: TextStyle(color: AskodoxLook.sheet, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(te ? 'హాజరు — షాప్ ఫోన్' : 'Attendance — shop phone'),
+        title: Text(askodoxWords(te, 'హాజరు — షాప్ ఫోన్', 'Attendance — shop phone')),
       ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          Text(te ? '1. మీ పేరు నొక్కండి  2. వచ్చాను / వెళ్తున్నా  3. ఫోటో' : '1. Tap your name  2. In / out  3. Photo',
+          Text(askodoxWords(te, '1. మీ పేరు నొక్కండి  2. వచ్చాను / వెళ్తున్నా  3. ఫోటో', '1. Tap your name  2. In / out  3. Photo'),
               style: const TextStyle(color: AskodoxLook.camText, fontSize: 15, fontWeight: FontWeight.w700)),
           const SizedBox(height: 14),
           Wrap(spacing: 10, runSpacing: 10, children: [
@@ -283,7 +284,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _green, foregroundColor: AskodoxLook.inkOn(_green), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('in'),
                 icon: const Icon(Icons.login),
-                label: Text(te ? 'వచ్చాను' : 'In', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వచ్చాను', 'In'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
             const SizedBox(width: 10),
@@ -293,7 +294,7 @@ class _AskodoxBizKioskScreenState extends ConsumerState<AskodoxBizKioskScreen> {
                 style: FilledButton.styleFrom(backgroundColor: _red, foregroundColor: AskodoxLook.inkOn(_red), minimumSize: const Size.fromHeight(64)),
                 onPressed: _busy ? null : () => _go('out'),
                 icon: const Icon(Icons.logout),
-                label: Text(te ? 'వెళ్తున్నా' : 'Out', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                label: Text(askodoxWords(te, 'వెళ్తున్నా', 'Out'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               ),
             ),
           ]),
@@ -336,12 +337,12 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           ListTile(
               key: const Key('askodoxTaskChipPin'),
               leading: Icon(pinned ? Icons.push_pin_outlined : Icons.push_pin),
-              title: Text(pinned ? (te ? 'పిన్ తీసేయి' : 'Unpin') : (te ? 'ఎప్పుడూ ముందు ఉంచు (పిన్)' : 'Always first (pin)')),
+              title: Text(pinned ? (askodoxWords(te, 'పిన్ తీసేయి', 'Unpin')) : (askodoxWords(te, 'ఎప్పుడూ ముందు ఉంచు (పిన్)', 'Always first (pin)'))),
               onTap: () => Navigator.pop(ctx, pinned ? 'auto' : 'pin')),
           ListTile(
               key: const Key('askodoxTaskChipHide'),
               leading: const Icon(Icons.close_rounded),
-              title: Text(te ? 'ఈ చిప్ వద్దు' : 'Remove this chip'),
+              title: Text(askodoxWords(te, 'ఈ చిప్ వద్దు', 'Remove this chip')),
               onTap: () => Navigator.pop(ctx, 'hide')),
         ]),
       ),
@@ -382,14 +383,14 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           child: Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(te ? 'పని కేటాయించు' : 'Give a task', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              Text(askodoxWords(te, 'పని కేటాయించు', 'Give a task'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
               TextField(
                   key: const Key('askodoxTaskTitle'),
                   controller: title,
                   autofocus: true,
                   decoration: InputDecoration(
-                      labelText: te ? 'ఏ పని? (ఉదా: టేబుల్స్ శుభ్రం)' : 'What? (e.g. clean the tables)',
+                      labelText: askodoxWords(te, 'ఏ పని? (ఉదా: టేబుల్స్ శుభ్రం)', 'What? (e.g. clean the tables)'),
                       border: const OutlineInputBorder())),
               const SizedBox(height: 8),
               // Owner 2026-11-24: the staff side by side with their photo (today's check-in photo when there is one).
@@ -425,13 +426,13 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
                   if (t != null) setS(() => due = t);
                 },
                 icon: const Icon(Icons.schedule),
-                label: Text(due == null ? (te ? 'ఎప్పటిలోపు? (కావాలంటే)' : 'By when? (optional)') : due!.format(ctx)),
+                label: Text(due == null ? (askodoxWords(te, 'ఎప్పటిలోపు? (కావాలంటే)', 'By when? (optional)')) : due!.format(ctx)),
               ),
               FilledButton(
                   key: const Key('askodoxTaskSave'),
                   style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: AskodoxLook.inkOn(_purple), minimumSize: const Size.fromHeight(48)),
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(te ? 'పంపు — వారి ఫోన్ మోగుతుంది' : 'Send — their phone rings')),
+                  child: Text(askodoxWords(te, 'పంపు — వారి ఫోన్ మోగుతుంది', 'Send — their phone rings'))),
             ]),
           ),
         ),
@@ -466,16 +467,16 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
       businessId: widget.businessId,
       tone: askodoxBizTones['staff']!,
       icon: Icons.task_alt,
-      title: te ? 'పనులు' : 'Tasks',
-      trail: [te ? 'సిబ్బంది & హాజరు' : 'Staff & attendance', te ? 'పనులు' : 'Tasks'],
+      title: askodoxWords(te, 'పనులు', 'Tasks'),
+      trail: [askodoxWords(te, 'సిబ్బంది & హాజరు', 'Staff & attendance'), askodoxWords(te, 'పనులు', 'Tasks')],
       page: 'staff',
       onRefresh: _load,
-      askHint: te ? '"ప్రసాద్‌కి 3 గంటలకు టేబుల్స్ శుభ్రం పని"' : '"Prasad: clean the tables at 3"',
+      askHint: askodoxWords(te, '"ప్రసాద్‌కి 3 గంటలకు టేబుల్స్ శుభ్రం పని"', '"Prasad: clean the tables at 3"'),
       children: [
         AskodoxBizStrip(cells: [
-          (te ? 'జరుగుతున్నవి' : 'Open', '${askodoxPosInt(counts['open'])}', _purple),
-          (te ? 'పూర్తి' : 'Done', '${askodoxPosInt(counts['done'])}', _green),
-          (te ? 'ఆలస్యం' : 'Late', '${askodoxPosInt(counts['late'])}', _red),
+          (askodoxWords(te, 'జరుగుతున్నవి', 'Open'), '${askodoxPosInt(counts['open'])}', _purple),
+          (askodoxWords(te, 'పూర్తి', 'Done'), '${askodoxPosInt(counts['done'])}', _green),
+          (askodoxWords(te, 'ఆలస్యం', 'Late'), '${askodoxPosInt(counts['late'])}', _red),
         ]),
         const SizedBox(height: 10),
         if (boss)
@@ -485,11 +486,11 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
                 minimumSize: const Size.fromHeight(48), foregroundColor: _purple, side: const BorderSide(color: _purple, width: 1.5)),
             onPressed: () => _add(people),
             icon: const Icon(Icons.add),
-            label: Text(te ? 'పని కేటాయించు' : 'Give a task'),
+            label: Text(askodoxWords(te, 'పని కేటాయించు', 'Give a task')),
           ),
         if (boss && _chips.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(te ? 'ఒక్క టచ్‌తో (మీరు ఎక్కువగా ఇచ్చే పనులు)' : 'One tap (the tasks you give most)',
+          Text(askodoxWords(te, 'ఒక్క టచ్‌తో (మీరు ఎక్కువగా ఇచ్చే పనులు)', 'One tap (the tasks you give most)'),
               style: const TextStyle(fontSize: 12.5, color: _muted)),
           const SizedBox(height: 4),
           SizedBox(
@@ -513,7 +514,7 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
           ),
         ],
         const SizedBox(height: 8),
-        if (_data != null && tasks.isEmpty) Text(te ? 'పనులు లేవు.' : 'No tasks.', textAlign: TextAlign.center),
+        if (_data != null && tasks.isEmpty) Text(askodoxWords(te, 'పనులు లేవు.', 'No tasks.'), textAlign: TextAlign.center),
         if (tasks.isNotEmpty)
           Card(
             margin: EdgeInsets.zero,

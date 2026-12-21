@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// ASKODOX mobility (rides, parcels, local delivery, carpool) -- the ONE
 /// backend system at `/api/delivery/*`. Nothing here is "confirmed" until
@@ -220,28 +221,28 @@ const askodoxFulfilmentModes = ['SELLER_DELIVERY', 'CUSTOMER_PICKUP', 'ASKODOX_N
   'NOT_REQUIRED', 'TO_BE_DECIDED'];
 
 String askodoxFulfilmentLabel(String mode, bool te) => switch (mode) {
-      'SELLER_DELIVERY' => te ? 'విక్రేత డెలివరీ చేస్తారు' : 'Seller delivers',
-      'CUSTOMER_PICKUP' => te ? 'నేనే తీసుకుంటాను' : 'I will pick it up',
-      'ASKODOX_NETWORK_DRIVER' => te ? 'ASKODOX డ్రైవర్' : 'ASKODOX network driver',
-      'SELLER_ARRANGED_DRIVER' => te ? 'విక్రేత డ్రైవర్‌ను ఏర్పాటు చేస్తారు' : 'Seller arranges a driver',
-      'CUSTOMER_ARRANGED_DRIVER' => te ? 'నేను డ్రైవర్‌ను ఏర్పాటు చేస్తాను' : 'I arrange my own driver',
-      'COURIER_PARCEL_PROVIDER' => te ? 'కొరియర్' : 'Courier / parcel company',
-      'THIRD_PARTY_PROVIDER' => te ? 'ఇతర డెలివరీ సంస్థ' : 'Another delivery provider',
-      'NOT_REQUIRED' => te ? 'డెలివరీ అవసరం లేదు' : 'No delivery needed',
-      _ => te ? 'ఇంకా నిర్ణయించలేదు' : 'Not decided yet',
+      'SELLER_DELIVERY' => askodoxWords(te, 'విక్రేత డెలివరీ చేస్తారు', 'Seller delivers'),
+      'CUSTOMER_PICKUP' => askodoxWords(te, 'నేనే తీసుకుంటాను', 'I will pick it up'),
+      'ASKODOX_NETWORK_DRIVER' => askodoxWords(te, 'ASKODOX డ్రైవర్', 'ASKODOX network driver'),
+      'SELLER_ARRANGED_DRIVER' => askodoxWords(te, 'విక్రేత డ్రైవర్‌ను ఏర్పాటు చేస్తారు', 'Seller arranges a driver'),
+      'CUSTOMER_ARRANGED_DRIVER' => askodoxWords(te, 'నేను డ్రైవర్‌ను ఏర్పాటు చేస్తాను', 'I arrange my own driver'),
+      'COURIER_PARCEL_PROVIDER' => askodoxWords(te, 'కొరియర్', 'Courier / parcel company'),
+      'THIRD_PARTY_PROVIDER' => askodoxWords(te, 'ఇతర డెలివరీ సంస్థ', 'Another delivery provider'),
+      'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery needed'),
+      _ => askodoxWords(te, 'ఇంకా నిర్ణయించలేదు', 'Not decided yet'),
     };
 
 String askodoxDeliveryStatusLabel(String status, bool te) => switch (status) {
-      'NOT_REQUIRED' => te ? 'డెలివరీ అవసరం లేదు' : 'No delivery',
-      'TO_BE_DECIDED' => te ? 'ఎవరు డెలివరీ చేస్తారో ఇంకా నిర్ణయించలేదు' : 'Who delivers is not decided yet',
-      'NOT_STARTED' => te ? 'డెలివరీ ఇంకా ప్రారంభం కాలేదు' : 'Delivery not started',
-      'NEEDS_DRIVER' => te ? 'డ్రైవర్ దొరకలేదు' : 'No driver yet',
-      'SEARCHING' || 'OFFERED' => te ? 'డ్రైవర్ కోసం వెతుకుతున్నాం -- ఇంకా కన్ఫర్మ్ కాలేదు' : 'Looking for a driver -- not confirmed yet',
-      'DRIVER_ACCEPTED' => te ? 'డ్రైవర్ అంగీకరించారు' : 'Driver accepted',
-      'EN_ROUTE_PICKUP' || 'ARRIVED_PICKUP' => te ? 'డ్రైవర్ పికప్‌కు వస్తున్నారు' : 'Driver heading to pickup',
-      'PICKED_UP' || 'IN_TRANSIT' || 'ARRIVED_DROP' => te ? 'దారిలో ఉంది' : 'On the way',
-      'DELIVERED' => te ? 'డెలివరీ అయింది' : 'Delivered',
-      'CANCELLED' => te ? 'రద్దు' : 'Cancelled',
+      'NOT_REQUIRED' => askodoxWords(te, 'డెలివరీ అవసరం లేదు', 'No delivery'),
+      'TO_BE_DECIDED' => askodoxWords(te, 'ఎవరు డెలివరీ చేస్తారో ఇంకా నిర్ణయించలేదు', 'Who delivers is not decided yet'),
+      'NOT_STARTED' => askodoxWords(te, 'డెలివరీ ఇంకా ప్రారంభం కాలేదు', 'Delivery not started'),
+      'NEEDS_DRIVER' => askodoxWords(te, 'డ్రైవర్ దొరకలేదు', 'No driver yet'),
+      'SEARCHING' || 'OFFERED' => askodoxWords(te, 'డ్రైవర్ కోసం వెతుకుతున్నాం -- ఇంకా కన్ఫర్మ్ కాలేదు', 'Looking for a driver -- not confirmed yet'),
+      'DRIVER_ACCEPTED' => askodoxWords(te, 'డ్రైవర్ అంగీకరించారు', 'Driver accepted'),
+      'EN_ROUTE_PICKUP' || 'ARRIVED_PICKUP' => askodoxWords(te, 'డ్రైవర్ పికప్‌కు వస్తున్నారు', 'Driver heading to pickup'),
+      'PICKED_UP' || 'IN_TRANSIT' || 'ARRIVED_DROP' => askodoxWords(te, 'దారిలో ఉంది', 'On the way'),
+      'DELIVERED' => askodoxWords(te, 'డెలివరీ అయింది', 'Delivered'),
+      'CANCELLED' => askodoxWords(te, 'రద్దు', 'Cancelled'),
       _ => status,
     };
 

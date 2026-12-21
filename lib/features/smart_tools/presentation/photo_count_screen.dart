@@ -13,6 +13,7 @@ import '../../pos/data/pos_repository.dart';
 import '../domain/photo_count.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class _CountPhoto {
   _CountPhoto(this.bytes, this.ratio, this.dots);
@@ -79,7 +80,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
     if (picked.isEmpty || !mounted) return;
     final photo = picked.first;
     if (photo.bytes.length > 4400000) {
-      setState(() => _note = te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.');
+      setState(() => _note = askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'));
       return;
     }
     setState(() {
@@ -98,15 +99,14 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
       hints = [for (final h in (out['hints'] is List ? out['hints'] as List : const [])) '$h'];
       if (_what.text.trim().isEmpty && '${out['what'] ?? ''}'.isNotEmpty) _what.text = '${out['what']}';
       if (dots.isEmpty) {
-        note = te ? 'ఏమీ లెక్కపెట్టలేకపోయాను. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి, లేదా టచ్ చేసి చుక్కలు పెట్టండి.'
-            : 'Could not count anything. Try closer, in good light, or tap to add dots yourself.';
+        note = askodoxWords(te, 'ఏమీ లెక్కపెట్టలేకపోయాను. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి, లేదా టచ్ చేసి చుక్కలు పెట్టండి.', 'Could not count anything. Try closer, in good light, or tap to add dots yourself.');
       }
     } on AskodoxPosException catch (e) {
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
-          ? (te ? 'AI Credits అయిపోయాయి. ఫోటో మీద టచ్ చేసి మీరే లెక్కపెట్టొచ్చు.' : 'AI Credits are used up. Tap on the photo to count by hand.')
-          : (te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.');
+          ? (askodoxWords(te, 'AI Credits అయిపోయాయి. ఫోటో మీద టచ్ చేసి మీరే లెక్కపెట్టొచ్చు.', 'AI Credits are used up. Tap on the photo to count by hand.'))
+          : (askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.'));
     } catch (_) {
-      note = te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.';
+      note = askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.');
     }
     if (!mounted) return;
     setState(() {
@@ -122,9 +122,9 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
   }
 
   String _hintText(String h, bool te) => switch (h) {
-        'stacked' => te ? 'లోపల ఉన్నవి కనిపించవు -- పైన కనిపించేవి మాత్రమే లెక్క.' : 'Stacked: only the ones you can see are counted.',
-        'blurry' => te ? 'ఫోటో మసకగా ఉంది.' : 'The photo is blurry.',
-        'too_many' => te ? 'చాలా ఎక్కువ ఉన్నాయి -- భాగాలుగా ఫోటోలు తీయండి.' : 'Too many in one photo -- take it in parts.',
+        'stacked' => askodoxWords(te, 'లోపల ఉన్నవి కనిపించవు -- పైన కనిపించేవి మాత్రమే లెక్క.', 'Stacked: only the ones you can see are counted.'),
+        'blurry' => askodoxWords(te, 'ఫోటో మసకగా ఉంది.', 'The photo is blurry.'),
+        'too_many' => askodoxWords(te, 'చాలా ఎక్కువ ఉన్నాయి -- భాగాలుగా ఫోటోలు తీయండి.', 'Too many in one photo -- take it in parts.'),
         _ => '',
       };
 
@@ -153,14 +153,14 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
     final te = _te;
     final compare = askodoxCountCompare(_total, widget.expect, te);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఫోటోతో లెక్క' : 'Count from a photo')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఫోటోతో లెక్క', 'Count from a photo'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
           key: const ValueKey('askodoxPhotoCountWhat'),
           controller: _what,
           decoration: InputDecoration(
-            labelText: te ? 'ఏం లెక్కపెట్టాలి? (ఉదా: ఇటుకలు, బాటిల్స్, బస్తాలు)' : 'What to count? (e.g. bricks, bottles, sacks)',
-            helperText: te ? 'ఖాళీగా ఉంచితే ఫోటోలో ఎక్కువగా ఉన్నవి లెక్కపెడతాం.' : 'Leave empty to count what repeats most.',
+            labelText: askodoxWords(te, 'ఏం లెక్కపెట్టాలి? (ఉదా: ఇటుకలు, బాటిల్స్, బస్తాలు)', 'What to count? (e.g. bricks, bottles, sacks)'),
+            helperText: askodoxWords(te, 'ఖాళీగా ఉంచితే ఫోటోలో ఎక్కువగా ఉన్నవి లెక్కపెడతాం.', 'Leave empty to count what repeats most.'),
           ),
         ),
         const SizedBox(height: 12),
@@ -200,7 +200,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
           const SizedBox(height: 8),
           ClipRRect(borderRadius: BorderRadius.circular(16), child: _photoView(_photos[_shown])),
           const SizedBox(height: 6),
-          Text(te ? 'తప్పు చుక్క మీద టచ్ = తీసేయి. మిస్ అయిన దాని మీద టచ్ = కలుపు.' : 'Tap a wrong dot to remove it; tap a missed one to add it.',
+          Text(askodoxWords(te, 'తప్పు చుక్క మీద టచ్ = తీసేయి. మిస్ అయిన దాని మీద టచ్ = కలుపు.', 'Tap a wrong dot to remove it; tap a missed one to add it.'),
               style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         ],
         const SizedBox(height: 12),
@@ -212,7 +212,7 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
                 key: const ValueKey('askodoxPhotoCountCamera'),
                 onPressed: _reading ? null : () => _add('camera'),
                 icon: const Icon(Icons.photo_camera_rounded),
-                label: Text(_photos.isEmpty ? (te ? 'ఫోటో తీయి' : 'Take photo') : (te ? 'ఇంకో ఫోటో కలుపు' : 'Add another photo')),
+                label: Text(_photos.isEmpty ? (askodoxWords(te, 'ఫోటో తీయి', 'Take photo')) : (askodoxWords(te, 'ఇంకో ఫోటో కలుపు', 'Add another photo'))),
               ),
             ),
           ),
@@ -230,9 +230,9 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
               key: const ValueKey('askodoxPhotoCountShare'),
               onPressed: () => ref.read(askodoxShareTextProvider)(
                   askodoxCountShareText(_what.text, [for (final p in _photos) p.dots.length], te),
-                  subject: te ? 'ఫోటో లెక్క' : 'Photo count'),
+                  subject: askodoxWords(te, 'ఫోటో లెక్క', 'Photo count')),
               icon: const Icon(Icons.share_rounded),
-              label: Text(te ? 'షేర్' : 'Share'),
+              label: Text(askodoxWords(te, 'షేర్', 'Share')),
             ),
             const Spacer(),
             TextButton(
@@ -243,12 +243,12 @@ class _AskodoxPhotoCountScreenState extends ConsumerState<AskodoxPhotoCountScree
                 _hints = const [];
                 _note = '';
               }),
-              child: Text(te ? 'కొత్తగా మొదలు' : 'Start again'),
+              child: Text(askodoxWords(te, 'కొత్తగా మొదలు', 'Start again')),
             ),
           ]),
         ],
         const SizedBox(height: 8),
-        Text(te ? 'పొడవు కొలవాలంటే: Tools → ఫోటోతో కొలత.' : 'To measure lengths: Tools → Measure from a photo.',
+        Text(askodoxWords(te, 'పొడవు కొలవాలంటే: Tools → ఫోటోతో కొలత.', 'To measure lengths: Tools → Measure from a photo.'),
             style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
       ]),
     );

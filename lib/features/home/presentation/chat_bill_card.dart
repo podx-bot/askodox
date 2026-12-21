@@ -9,6 +9,7 @@ import '../../pos/data/pos_invoice_pdf.dart' show askodoxShareInvoicePdf;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/escpos.dart' show askodoxReceiptLines;
 import '../../pos/presentation/pos_sale_screen.dart' show askodoxPrintInvoice;
+import '../../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -84,7 +85,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
     final messenger = ScaffoldMessenger.of(context);
     final digits = _phone.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (_pay == 'due' && digits.length < 10) {
-      messenger.showSnackBar(SnackBar(content: Text(te ? 'బాకీకి కస్టమర్ నంబర్ రాయండి.' : 'For pending, type the customer number.')));
+      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'బాకీకి కస్టమర్ నంబర్ రాయండి.', 'For pending, type the customer number.'))));
       return;
     }
     setState(() => _busy = true);
@@ -126,7 +127,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).billSend(_biz, '${bill['id']}', digits);
       if ('${out['channel']}' == 'askodox') {
-        messenger.showSnackBar(SnackBar(content: Text(te ? 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓' : "Sent to the customer's ASKODOX app ✓")));
+        messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓', "Sent to the customer's ASKODOX app ✓"))));
       } else {
         await Clipboard.setData(ClipboardData(text: '${out['text'] ?? ''}'));
         try {
@@ -154,7 +155,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('${widget.card['shop_name'] ?? ''} · ${te ? 'బిల్లు' : 'Bill'}',
+        Text('${widget.card['shop_name'] ?? ''} · ${askodoxWords(te, 'బిల్లు', 'Bill')}',
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
         const SizedBox(height: 6),
         for (final l in _lines)
@@ -174,7 +175,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
           ),
         const Divider(),
         Row(children: [
-          Expanded(child: Text(te ? 'మొత్తం' : 'Total', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+          Expanded(child: Text(askodoxWords(te, 'మొత్తం', 'Total'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
           Text(_rupees(_total), key: const Key('askodoxChatBillTotal'), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: AskodoxLook.accentText)),
         ]),
         if (bill == null && _lines.isNotEmpty) ...[
@@ -197,8 +198,8 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
             decoration: InputDecoration(
                 isDense: true,
                 labelText: _pay == 'due'
-                    ? (te ? 'కస్టమర్ నంబర్ (బాకీకి తప్పనిసరి)' : 'Customer number (needed for pending)')
-                    : (te ? 'కస్టమర్ నంబర్ (కావాలంటే)' : 'Customer number (optional)'),
+                    ? (askodoxWords(te, 'కస్టమర్ నంబర్ (బాకీకి తప్పనిసరి)', 'Customer number (needed for pending)'))
+                    : (askodoxWords(te, 'కస్టమర్ నంబర్ (కావాలంటే)', 'Customer number (optional)')),
                 border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 8),
@@ -207,12 +208,12 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : _make,
             icon: const Icon(Icons.receipt_long),
-            label: Text(te ? 'బిల్లు చేయి' : 'Make bill', style: const TextStyle(fontWeight: FontWeight.w800)),
+            label: Text(askodoxWords(te, 'బిల్లు చేయి', 'Make bill'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
         if (bill != null) ...[
           const SizedBox(height: 8),
-          Text('${te ? 'బిల్లు' : 'Bill'} ${bill['number'] ?? ''} ✓',
+          Text('${askodoxWords(te, 'బిల్లు', 'Bill')} ${bill['number'] ?? ''} ✓',
               key: const Key('askodoxChatBillDone'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF2B824C)))),
           const SizedBox(height: 6),
           Row(children: [
@@ -221,7 +222,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
                 key: const Key('askodoxChatBillPrint'),
                 onPressed: () => askodoxPrintInvoice(context, ref, bill, businessId: _biz),
                 icon: const Icon(Icons.print_outlined, size: 18),
-                label: Text(te ? 'ప్రింట్' : 'Print'),
+                label: Text(askodoxWords(te, 'ప్రింట్', 'Print')),
               ),
             ),
             const SizedBox(width: 6),
@@ -239,7 +240,7 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
                 key: const Key('askodoxChatBillShare'),
                 onPressed: _shareText,
                 icon: const Icon(Icons.share_outlined, size: 18),
-                label: Text(te ? 'షేర్' : 'Share'),
+                label: Text(askodoxWords(te, 'షేర్', 'Share')),
               ),
             ),
           ]),
@@ -249,11 +250,11 @@ class _AskodoxChatBillCardState extends ConsumerState<AskodoxChatBillCard> {
               key: const Key('askodoxChatBillSend'),
               onPressed: () => unawaited(_sendToNumber()),
               icon: const Icon(Icons.send_rounded),
-              label: Text(te ? 'ఈ నంబర్‌కి బిల్లు పంపు' : 'Send the bill to this number'),
+              label: Text(askodoxWords(te, 'ఈ నంబర్‌కి బిల్లు పంపు', 'Send the bill to this number')),
             ),
           ],
           const SizedBox(height: 4),
-          Text(te ? 'తర్వాతి బిల్లుకు నంబర్లు చెప్పండి / టైప్ చేయండి.' : 'Say / type the numbers for the next bill.',
+          Text(askodoxWords(te, 'తర్వాతి బిల్లుకు నంబర్లు చెప్పండి / టైప్ చేయండి.', 'Say / type the numbers for the next bill.'),
               style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
         ],
       ]),

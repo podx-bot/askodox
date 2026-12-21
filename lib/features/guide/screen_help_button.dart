@@ -13,6 +13,7 @@ import 'guide_sheet.dart';
 import 'guide_watch.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The guide button on EVERY screen (a small ASKO tab on the left edge). One
 /// press opens "what to do here" for the screen on top, with "Show me on the
@@ -88,8 +89,8 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
     final String body;
     String? example;
     if (nudge.kind == 'error') {
-      title = te ? 'అది జరగలేదు' : 'That did not go through';
-      body = '${te ? nudge.messageTe : nudge.messageEn}\n\n${te ? 'ఎరుపులో చూపిన బాక్స్ సరిచేసి మళ్ళీ ప్రయత్నించండి.' : 'Fix the box shown in red and try again.'}';
+      title = askodoxWords(te, 'అది జరగలేదు', 'That did not go through');
+      body = '${te ? nudge.messageTe : nudge.messageEn}\n\n${askodoxWords(te, 'ఎరుపులో చూపిన బాక్స్ సరిచేసి మళ్ళీ ప్రయత్నించండి.', 'Fix the box shown in red and try again.')}';
     } else if (field != null) {
       title = te ? field.titleTe : field.titleEn;
       body = te ? field.te : field.en;
@@ -97,7 +98,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
       if (askodoxExampleAlreadyShown(example, nudge.fieldHint)) example = null;
     } else {
       final label = te ? nudge.messageTe : nudge.messageEn;
-      title = label.isEmpty ? (te ? 'ఇక్కడ ఏం రాయాలి' : 'What to write here') : label;
+      title = label.isEmpty ? (askodoxWords(te, 'ఇక్కడ ఏం రాయాలి', 'What to write here')) : label;
       body = te
           ? 'ఈ బాక్స్‌లో ${label.isEmpty ? 'అడిగిన వివరం' : '"$label"'} రాయండి.'
           : 'Type ${label.isEmpty ? 'what is asked' : '"$label"'} in this box.';
@@ -106,7 +107,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
     AskodoxGuideNudges.instance.clear();
     setState(() => _panel = (title: title, body: body, example: example, help: help, path: path));
     if (askodoxGuideVoiceOn) {
-      final spoken = [title, body, if (example != null) '${te ? 'ఉదాహరణ' : 'Example'}: $example'].join('. ');
+      final spoken = [title, body, if (example != null) '${askodoxWords(te, 'ఉదాహరణ', 'Example')}: $example'].join('. ');
       unawaited(ref.read(askodoxGuideSpeakerProvider)(spoken, te ? 'te' : 'en').catchError((_) {}));
     }
   }
@@ -237,7 +238,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
                       Text(panel.body, style: const TextStyle(fontSize: 14, height: 1.35)),
                       if (panel.example != null) ...[
                         const SizedBox(height: 6),
-                        Text('${te ? 'ఉదాహరణ' : 'Example'}: ${panel.example}',
+                        Text('${askodoxWords(te, 'ఉదాహరణ', 'Example')}: ${panel.example}',
                             style: TextStyle(fontSize: 13.5, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
                       ],
                       Row(mainAxisSize: MainAxisSize.min, children: [
@@ -245,9 +246,9 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
                           TextButton(
                             key: const Key('askodoxGuideNudgeExplain'),
                             onPressed: () => _closePanel(explain: true),
-                            child: Text(te ? 'ఈ పేజీ వివరించు' : 'Explain this page'),
+                            child: Text(askodoxWords(te, 'ఈ పేజీ వివరించు', 'Explain this page')),
                           ),
-                        FilledButton(onPressed: _closePanel, child: Text(te ? 'అర్థమైంది' : 'Got it')),
+                        FilledButton(onPressed: _closePanel, child: Text(askodoxWords(te, 'అర్థమైంది', 'Got it'))),
                       ]),
                     ]),
                   ),
@@ -285,17 +286,17 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
                         nudge.kind == 'error'
-                            ? (te ? 'అది జరగలేదు — సహాయం కావాలా?' : 'That did not go through — need help?')
-                            : (te ? 'ఇక్కడ ఏం రాయాలో సహాయం కావాలా?' : 'Need help with what to write here?'),
+                            ? (askodoxWords(te, 'అది జరగలేదు — సహాయం కావాలా?', 'That did not go through — need help?'))
+                            : (askodoxWords(te, 'ఇక్కడ ఏం రాయాలో సహాయం కావాలా?', 'Need help with what to write here?')),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         TextButton(
-                            key: const Key('askodoxGuideNudgeNo'), onPressed: _decline, child: Text(te ? 'వద్దు' : 'No')),
+                            key: const Key('askodoxGuideNudgeNo'), onPressed: _decline, child: Text(askodoxWords(te, 'వద్దు', 'No'))),
                         FilledButton(
                             key: const Key('askodoxGuideNudgeYes'),
                             onPressed: () => _accept(nudge, help, path),
-                            child: Text(te ? 'అవును' : 'Yes')),
+                            child: Text(askodoxWords(te, 'అవును', 'Yes'))),
                       ]),
                     ]),
                   ),
@@ -314,7 +315,7 @@ class _AskodoxScreenHelpLayerState extends ConsumerState<AskodoxScreenHelpLayer>
           child: SafeArea(
             child: Semantics(
               button: true,
-              label: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+              label: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
               child: Material(
                 color: AskodoxLook.sheet,
                 elevation: 3,
@@ -354,7 +355,7 @@ class _GuideLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = Localizations.maybeLocaleOf(context)?.languageCode == 'te';
     // Owner 2026-11-24: one button "చెప్పు" -- first tap explains this page, inside it the mic takes a command.
-    return Text(te ? 'చెప్పు' : 'Tell',
+    return Text(askodoxWords(te, 'చెప్పు', 'Tell'),
         style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF0F5E63))));
   }
 }

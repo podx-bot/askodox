@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-09 ("123 do", after an AI restaurant camera reel): the day's table report -- how many times the tables
 /// filled, how long people sat, how fast tables were cleaned, the busiest hour, each table, the waiting list.
@@ -62,19 +63,19 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
     final data = _data;
     return Scaffold(
       key: const Key('askodoxTableReportPage'),
-      appBar: AskodoxAppBar(title: Text(te ? 'టేబుల్ రిపోర్ట్' : 'Table report')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'టేబుల్ రిపోర్ట్', 'Table report'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           Wrap(spacing: 8, children: [
             ChoiceChip(
               key: const Key('askodoxTableReportToday'),
-              label: Text(te ? 'ఈ రోజు' : 'Today'),
+              label: Text(askodoxWords(te, 'ఈ రోజు', 'Today')),
               selected: _days == 1,
               onSelected: (_) => _pick(1),
             ),
             ChoiceChip(
               key: const Key('askodoxTableReportWeek'),
-              label: Text(te ? '7 రోజులు' : '7 days'),
+              label: Text(askodoxWords(te, '7 రోజులు', '7 days')),
               selected: _days == 7,
               onSelected: (_) => _pick(7),
             ),
@@ -112,14 +113,14 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
         );
     return [
       Row(children: [
-        number('askodoxTableReportTurns', '${askodoxPosInt(d['turns'])}', te ? 'సార్లు నిండాయి' : 'Times filled'),
-        number('askodoxTableReportSit', '${askodoxPosInt(d['avg_sit_minutes'])}m', te ? 'సగటు కూర్చున్నది' : 'Avg. sitting'),
-        number('askodoxTableReportClean', '${askodoxPosInt(d['avg_clean_minutes'])}m', te ? 'శుభ్రానికి సగటు' : 'Avg. to clean'),
+        number('askodoxTableReportTurns', '${askodoxPosInt(d['turns'])}', askodoxWords(te, 'సార్లు నిండాయి', 'Times filled')),
+        number('askodoxTableReportSit', '${askodoxPosInt(d['avg_sit_minutes'])}m', askodoxWords(te, 'సగటు కూర్చున్నది', 'Avg. sitting')),
+        number('askodoxTableReportClean', '${askodoxPosInt(d['avg_clean_minutes'])}m', askodoxWords(te, 'శుభ్రానికి సగటు', 'Avg. to clean')),
       ]),
       const SizedBox(height: 12),
       Text(
           busy == null
-              ? (te ? 'టేబుల్ బిల్లులు వచ్చాక ఇక్కడ కనిపిస్తాయి.' : 'Billed tables show here.')
+              ? (askodoxWords(te, 'టేబుల్ బిల్లులు వచ్చాక ఇక్కడ కనిపిస్తాయి.', 'Billed tables show here.'))
               : (te
                   ? 'ఎక్కువ రద్దీ: ${askodoxTableHour(askodoxPosInt(busy))} గంట'
                   : 'Busiest hour: ${askodoxTableHour(askodoxPosInt(busy))}'),
@@ -150,7 +151,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
           ]),
         ),
       const SizedBox(height: 12),
-      Text(te ? 'ప్రతి టేబుల్' : 'Each table', style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'ప్రతి టేబుల్', 'Each table'), style: const TextStyle(fontWeight: FontWeight.w800)),
       for (final t in tables)
         ListTile(
           key: ValueKey('askodoxTableReportRow-${t['table_id']}'),
@@ -175,11 +176,9 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
           key: const Key('askodoxTableReportLeft')),
       const SizedBox(height: 12),
       Text(
-          te
-              ? 'యాప్ చూసినవి మాత్రమే లెక్కలో ఉంటాయి: టేబుల్ మీద బిల్లు అయిన ఆర్డర్లు, "వెళ్ళిపోయారు", వెయిటింగ్ లిస్ట్. '
-                  'టేబుల్ లేకుండా కౌంటర్‌లో బిల్లు వేసినవి ఇందులో రావు.'
-              : 'Only what the app saw is counted: orders billed on a table, "they left", the waiting list. '
-                  'Counter bills made without the table are not in it.',
+          askodoxWords(te, 'యాప్ చూసినవి మాత్రమే లెక్కలో ఉంటాయి: టేబుల్ మీద బిల్లు అయిన ఆర్డర్లు, "వెళ్ళిపోయారు", వెయిటింగ్ లిస్ట్. '
+                  'టేబుల్ లేకుండా కౌంటర్‌లో బిల్లు వేసినవి ఇందులో రావు.', 'Only what the app saw is counted: orders billed on a table, "they left", the waiting list. '
+                  'Counter bills made without the table are not in it.'),
           key: const Key('askodoxTableReportNote'),
           style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ];

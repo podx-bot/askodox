@@ -15,6 +15,7 @@ import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'interview_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The sign-up interview (owner 2026-12-06): "నమస్తే మనోహర్ గారు, మీరు ఏం చేస్తుంటారు?" -> one question at a time (voice,
 /// typing or a tap answer) while the strip on top shows what is being filled for Me and My Business -> the review of what
@@ -87,16 +88,14 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       _sayLatest();
     } catch (_) {
       if (mounted) {
-        setState(() => _error = _te ? 'ఇప్పుడు కుదరలేదు. మళ్లీ ప్రయత్నించండి.' : 'Could not do that now. Try again.');
+        setState(() => _error = askodoxWords(_te, 'ఇప్పుడు కుదరలేదు. మళ్లీ ప్రయత్నించండి.', 'Could not do that now. Try again.'));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  String _doneLine(bool te) => te
-      ? 'అయిపోయింది! ప్రొఫైల్ సెటప్ పూర్తి. మీరు ఈ రోజే బిజినెస్ నడపొచ్చు.'
-      : 'Done! Your profile is set up. You can run your business today.';
+  String _doneLine(bool te) => askodoxWords(te, 'అయిపోయింది! ప్రొఫైల్ సెటప్ పూర్తి. మీరు ఈ రోజే బిజినెస్ నడపొచ్చు.', 'Done! Your profile is set up. You can run your business today.');
 
   /// Said once when the setup is done: the done line, then how to learn each feature below.
   String _doneSaid(bool te) => '${_doneLine(te)} ${askodoxInterviewFeaturesIntro(te)}';
@@ -140,9 +139,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     final gate = ref.read(deviceLocationGatewayProvider);
     try {
       if (await gate.ensurePermission() != LocationPermissionStatus.granted) {
-        setState(() => _error = te
-            ? 'లొకేషన్ అనుమతి లేదు. షాప్ ఉన్న వీధి / దగ్గరి గుర్తు మాటతో చెప్పండి.'
-            : 'Location is not allowed. Say the street or a landmark instead.');
+        setState(() => _error = askodoxWords(te, 'లొకేషన్ అనుమతి లేదు. షాప్ ఉన్న వీధి / దగ్గరి గుర్తు మాటతో చెప్పండి.', 'Location is not allowed. Say the street or a landmark instead.'));
         return;
       }
       final point = await gate.getCurrentPosition();
@@ -150,7 +147,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       await _run(() => _repo.interviewPin(point.latitude, point.longitude, label: _place, ref: _it.askingRef));
     } catch (_) {
       if (mounted) {
-        setState(() => _error = te ? 'లొకేషన్ దొరకలేదు. మళ్లీ నొక్కండి లేదా వీధి పేరు చెప్పండి.' : 'Could not get the location. Try again or say the street.');
+        setState(() => _error = askodoxWords(te, 'లొకేషన్ దొరకలేదు. మళ్లీ నొక్కండి లేదా వీధి పేరు చెప్పండి.', 'Could not get the location. Try again or say the street.'));
       }
     }
   }
@@ -199,13 +196,13 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
-        title: Text(te ? 'మీ గురించి' : 'About you'),
+        title: Text(askodoxWords(te, 'మీ గురించి', 'About you')),
         actions: [
           if (!_it.done)
             TextButton(
               key: const Key('askodoxInterviewLater'),
               onPressed: _busy ? null : _notNow,
-              child: Text(te ? 'తర్వాత' : 'Later'),
+              child: Text(askodoxWords(te, 'తర్వాత', 'Later')),
             ),
         ],
       ),
@@ -243,7 +240,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AskodoxLook.accentText)),
             const SizedBox(height: 4),
             if (items.isEmpty)
-              Text(te ? 'ఇంకా లేదు' : 'Nothing yet', style: TextStyle(fontSize: 12, color: AskodoxLook.muted))
+              Text(askodoxWords(te, 'ఇంకా లేదు', 'Nothing yet'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted))
             else
               Wrap(spacing: 4, runSpacing: 4, children: [
                 for (final i in items)
@@ -264,13 +261,13 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(te ? 'మీ కోసం నిండుతోంది' : 'Filling for you',
+        Text(askodoxWords(te, 'మీ కోసం నిండుతోంది', 'Filling for you'),
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AskodoxLook.text)),
         const SizedBox(height: 6),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          col(te ? 'నేను' : 'Me', _it.filledMe),
+          col(askodoxWords(te, 'నేను', 'Me'), _it.filledMe),
           const SizedBox(width: 10),
-          col(te ? 'నా బిజినెస్' : 'My Business', _it.filledBusiness),
+          col(askodoxWords(te, 'నా బిజినెస్', 'My Business'), _it.filledBusiness),
         ]),
       ]),
     );
@@ -294,7 +291,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                   ),
                   IconButton(
                     key: const Key('askodoxInterviewHear'),
-                    tooltip: _te ? 'వినండి' : 'Listen',
+                    tooltip: askodoxWords(_te, 'వినండి', 'Listen'),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
                     onPressed: () => _speak(t.text),
@@ -336,7 +333,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: _busy ? null : () => unawaited(_pin()),
                 icon: const Icon(Icons.place_rounded),
-                label: Text(te ? 'నేను ఇప్పుడు షాప్ దగ్గరే ఉన్నాను — ఈ లొకేషన్ తీసుకో' : 'I am at the shop now — take this location'),
+                label: Text(askodoxWords(te, 'నేను ఇప్పుడు షాప్ దగ్గరే ఉన్నాను — ఈ లొకేషన్ తీసుకో', 'I am at the shop now — take this location')),
               ),
             ),
           ),
@@ -346,7 +343,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             child: TextButton(
               key: const Key('askodoxInterviewShow'),
               onPressed: _busy ? null : () => unawaited(_run(_repo.interviewShow)),
-              child: Text(te ? 'చాలు, తయారైనది చూపించు' : 'Enough, show what you built'),
+              child: Text(askodoxWords(te, 'చాలు, తయారైనది చూపించు', 'Enough, show what you built')),
             ),
           ),
         // Owner 2026-12-12: the same Claude-style bar as every chat box. This talk is the sign-up interview itself,
@@ -364,8 +361,8 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           maxLines: 3,
           clearOnSend: false,
           hint: _it.reviewing
-              ? (te ? 'ఏమి మార్చాలో చెప్పండి…' : 'Say what to change…')
-              : (te ? 'మాటతో లేదా టైప్ చేసి చెప్పండి…' : 'Speak or type…'),
+              ? (askodoxWords(te, 'ఏమి మార్చాలో చెప్పండి…', 'Say what to change…'))
+              : (askodoxWords(te, 'మాటతో లేదా టైప్ చేసి చెప్పండి…', 'Speak or type…')),
           onSend: (t) => unawaited(_say(t)),
         ),
       ]),
@@ -389,7 +386,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         Expanded(child: Text(text, style: TextStyle(fontSize: 15, color: AskodoxLook.text))),
         IconButton(
           key: Key('askodoxInterviewRemove-$ref'),
-          tooltip: _te ? 'తీసేయి' : 'Remove',
+          tooltip: askodoxWords(_te, 'తీసేయి', 'Remove'),
           onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewRemove(ref))),
           icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
         ),
@@ -397,22 +394,21 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
 
   List<Widget> _review(bool te) => [
         _card([
-          Text(te ? 'మీరు చెప్పిన దాన్ని బట్టి ఇవి రెడీ చేశాను. వద్దనిదాన్ని ✕ నొక్కండి. మీరు "అవును" అంటేనే సేవ్ అవుతాయి.'
-              : 'I set these up from what you said. Tap ✕ on anything you do not want. Nothing is saved until you say yes.',
+          Text(askodoxWords(te, 'మీరు చెప్పిన దాన్ని బట్టి ఇవి రెడీ చేశాను. వద్దనిదాన్ని ✕ నొక్కండి. మీరు "అవును" అంటేనే సేవ్ అవుతాయి.', 'I set these up from what you said. Tap ✕ on anything you do not want. Nothing is saved until you say yes.'),
               style: const TextStyle(fontSize: 15, height: 1.4)),
         ]),
         if (_it.meLines.isNotEmpty)
           _card([
-            _title(te ? 'నేను పేజీ' : 'Me page'),
+            _title(askodoxWords(te, 'నేను పేజీ', 'Me page')),
             for (final l in _it.meLines) _removable(l.ref, l.text),
           ]),
         for (final s in _it.shops)
           _card([
             Row(children: [
-              Expanded(child: _title('${te ? 'నా బిజినెస్' : 'My Business'} · ${s.name}')),
+              Expanded(child: _title('${askodoxWords(te, 'నా బిజినెస్', 'My Business')} · ${s.name}')),
               IconButton(
                 key: Key('askodoxInterviewRemove-${s.ref}'),
-                tooltip: te ? 'తీసేయి' : 'Remove',
+                tooltip: askodoxWords(te, 'తీసేయి', 'Remove'),
                 onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewRemove(s.ref))),
                 icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
               ),
@@ -428,7 +424,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               ),
             if (s.needsState) ...[
               const SizedBox(height: 8),
-              Text(te ? 'ఈ షాప్ ఏ రాష్ట్రంలో ఉంది?' : 'Which State is this shop in?',
+              Text(askodoxWords(te, 'ఈ షాప్ ఏ రాష్ట్రంలో ఉంది?', 'Which State is this shop in?'),
                   style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.warnStrong)),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 6, children: [
@@ -443,7 +439,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           ]),
         if (_it.suggestions.isNotEmpty)
           _card([
-            _title(te ? 'మీకు పనికొచ్చేవి (సెటప్ తర్వాత చూపిస్తాను)' : 'Useful for you (shown after the setup)'),
+            _title(askodoxWords(te, 'మీకు పనికొచ్చేవి (సెటప్ తర్వాత చూపిస్తాను)', 'Useful for you (shown after the setup)')),
             for (final f in _it.suggestions.take(6))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 3),
@@ -461,7 +457,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                   minimumSize: const Size.fromHeight(56),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: _busy || _it.needsState ? null : () => unawaited(_run(_confirm)),
-              child: Text(te ? 'అవును' : 'Yes', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              child: Text(askodoxWords(te, 'అవును', 'Yes'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             ),
           ),
           const SizedBox(width: 8),
@@ -470,7 +466,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               key: const Key('askodoxInterviewChange'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewChange('', place: _place))),
-              child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+              child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
             ),
           ),
           const SizedBox(width: 8),
@@ -479,14 +475,14 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               key: const Key('askodoxInterviewStop'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), foregroundColor: AskodoxLook.warnStrong),
               onPressed: _busy ? null : _notNow,
-              child: Text(te ? 'కాదు' : 'No'),
+              child: Text(askodoxWords(te, 'కాదు', 'No')),
             ),
           ),
         ]),
         if (_it.needsState)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(te ? 'పైన షాప్ రాష్ట్రం ఎంచుకున్నాక "అవును" పనిచేస్తుంది.' : 'Pick the shop\'s State above, then "Yes" works.',
+            child: Text(askodoxWords(te, 'పైన షాప్ రాష్ట్రం ఎంచుకున్నాక "అవును" పనిచేస్తుంది.', 'Pick the shop\'s State above, then "Yes" works.'),
                 style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           ),
       ];
@@ -523,7 +519,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               _speak(askodoxInterviewHowToSay(f));
             },
             icon: const Icon(Icons.volume_up_rounded, size: 18),
-            label: Text(te ? 'చెప్పు' : 'Tell'),
+            label: Text(askodoxWords(te, 'చెప్పు', 'Tell')),
           ),
           if (f.route.isNotEmpty)
             OutlinedButton.icon(
@@ -531,7 +527,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 44)),
               onPressed: () => _showMe(f),
               icon: const Icon(Icons.touch_app_rounded, size: 18),
-              label: Text(te ? 'చూపించు' : 'Show'),
+              label: Text(askodoxWords(te, 'చూపించు', 'Show')),
             ),
           FilledButton.tonal(
             key: Key('askodoxInterviewFeature-${f.id}'),
@@ -571,7 +567,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       ]),
       if (shown.isNotEmpty)
         _card([
-          _title(te ? 'మీకు ఇంకా ఉపయోగపడేవి' : 'More that helps you'),
+          _title(askodoxWords(te, 'మీకు ఇంకా ఉపయోగపడేవి', 'More that helps you')),
           Text(askodoxInterviewFeaturesIntro(te), style: TextStyle(fontSize: 13, height: 1.35, color: AskodoxLook.muted)),
           for (final f in shown) _featureRow(f, te),
         ]),
@@ -589,7 +585,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 unawaited(_run(() => _repo.interviewStart(name, _lang, restart: true)));
               },
         icon: const Icon(Icons.replay_rounded),
-        label: Text(te ? 'మళ్ళీ మాట్లాడదాం (కొత్త షాప్ / మార్పులు)' : 'Talk again (a new shop / changes)'),
+        label: Text(askodoxWords(te, 'మళ్ళీ మాట్లాడదాం (కొత్త షాప్ / మార్పులు)', 'Talk again (a new shop / changes)')),
       ),
       const SizedBox(height: 8),
       FilledButton(
@@ -600,7 +596,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             minimumSize: const Size.fromHeight(56),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
         onPressed: () => context.go('/'),
-        child: Text(te ? 'హోమ్‌కి వెళ్దాం' : 'Go to Home', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        child: Text(askodoxWords(te, 'హోమ్‌కి వెళ్దాం', 'Go to Home'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
       ),
     ];
   }

@@ -5,6 +5,7 @@ import '../../../core/ui/ui_switches.dart';
 import '../../home/presentation/question_mic.dart';
 import '../domain/step_logic.dart';
 import '../../page_feedback/page_feedback.dart';
+import '../../../core/i18n/app_words.dart';
 
 // The 3-step page kit (owner 2026-11-22, design artifact RGYB6de8vhoNeDwY3DBG9z "3 స్టెప్స్"): every second page has
 // only three pieces -- (1) one big question or one big number on top, (2) big tiles or one list in the middle,
@@ -86,7 +87,7 @@ class AskodoxStepScaffold extends StatelessWidget {
               child: Row(children: [
                 IconButton(
                   key: const Key('askodoxStepBack'),
-                  tooltip: te ? 'వెనక్కి' : 'Back',
+                  tooltip: askodoxWords(te, 'వెనక్కి', 'Back'),
                   icon: Icon(Icons.arrow_back_rounded, color: askodoxStepInk, size: 26),
                   onPressed: () => onBack != null ? onBack!() : Navigator.of(context).maybePop(),
                 ),
@@ -287,7 +288,7 @@ class AskodoxStepBottom extends StatelessWidget {
           ),
         if (label == null && onSpoken != null)
           Expanded(
-            child: Text(te ? 'నొక్కి చెప్పండి' : 'Tap and speak',
+            child: Text(askodoxWords(te, 'నొక్కి చెప్పండి', 'Tap and speak'),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
           ),
       ]),
@@ -347,7 +348,7 @@ class AskodoxStepKeypad extends StatelessWidget {
                 child: Center(
                   child: k == 'del'
                       ? Semantics(
-                          label: te ? 'తీసేయి' : 'Delete',
+                          label: askodoxWords(te, 'తీసేయి', 'Delete'),
                           child: Icon(Icons.backspace_outlined, size: 26, color: askodoxStepInk))
                       : Text(k, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: askodoxStepInk)),
                 ),
@@ -784,7 +785,7 @@ Future<int?> askodoxAskAmount(BuildContext context, {required String title, int 
                 key: const Key('askodoxStepAmountOk'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () => Navigator.of(sheet).pop(askodoxKeypadPaise(typed)),
-                child: Text(okLabel ?? (te ? 'సరే' : 'OK'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(okLabel ?? (askodoxWords(te, 'సరే', 'OK')), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
             ),
           ]),

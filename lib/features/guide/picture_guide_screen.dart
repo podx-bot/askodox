@@ -16,6 +16,7 @@ import 'box_walk.dart' show askodoxWalkGold;
 import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import 'picture_guide_steps.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14: "ఫోన్ సెట్టింగ్స్ ... ఒరిజినల్ స్క్రీన్ లాంటి బొమ్మలు చూపించి ఇక్కడ మీరు ఆన్ చేయాలి" — the steps outside
 /// ASKODOX (phone notification access, Gmail forwarding) as drawn pictures, one tap per picture, spoken, with
@@ -90,7 +91,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       if (s['listenerAllowed'] == true) {
         setState(() {
           _done = true;
-          _note = _te ? 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.' : 'This is already on in this phone.';
+          _note = askodoxWords(_te, 'ఈ ఫోన్‌లో ఇది ఇప్పటికే ఆన్‌లో ఉంది.', 'This is already on in this phone.');
         });
         return;
       }
@@ -123,8 +124,8 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
       setState(() {
         _done = true;
         _note = _gmail || _gmailApp
-            ? (_te ? 'అయిపోయింది. బ్యాంక్ మెయిల్ రాగానే ASKODOX చెప్తుంది.' : 'Done. ASKODOX speaks when a bank mail comes.')
-            : (_te ? 'అయిపోయింది.' : 'Done.');
+            ? (askodoxWords(_te, 'అయిపోయింది. బ్యాంక్ మెయిల్ రాగానే ASKODOX చెప్తుంది.', 'Done. ASKODOX speaks when a bank mail comes.'))
+            : (askodoxWords(_te, 'అయిపోయింది.', 'Done.'));
       });
     } else {
       setState(() => _at = to);
@@ -142,8 +143,8 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
     setState(() {
       _done = on;
       _note = on
-          ? (_te ? 'ఆన్ అయింది! ఇప్పుడు ఒక టెస్ట్ వాయిస్ వినిపించనా?' : 'It is on! Shall I play a test voice now?')
-          : (_te ? 'ఇంకా ఆన్ కాలేదు. ఈ బొమ్మ చూసి మళ్లీ ప్రయత్నించండి.' : 'Not on yet. Look at this picture and try again.');
+          ? (askodoxWords(_te, 'ఆన్ అయింది! ఇప్పుడు ఒక టెస్ట్ వాయిస్ వినిపించనా?', 'It is on! Shall I play a test voice now?'))
+          : (askodoxWords(_te, 'ఇంకా ఆన్ కాలేదు. ఈ బొమ్మ చూసి మళ్లీ ప్రయత్నించండి.', 'Not on yet. Look at this picture and try again.'));
     });
     if (on) {
       _speak();
@@ -179,40 +180,40 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           await _device.invokeMethod<bool>('openPackage', {'package': 'com.google.android.gm'});
         } catch (_) {/* not a phone: the picture still shows the tap */}
       case AskodoxPicAction.copyAddress:
-        await _copy(_address, _te ? 'అడ్రస్ కాపీ అయింది' : 'Address copied');
+        await _copy(_address, askodoxWords(_te, 'అడ్రస్ కాపీ అయింది', 'Address copied'));
       case AskodoxPicAction.copyFilter:
         if (_filter.isEmpty) {
           if (mounted) context.push('/me/payments/mail?step=4');
           return;
         }
-        await _copy(_filter, _te ? 'ఫిల్టర్ పదాలు కాపీ అయ్యాయి' : 'Filter words copied');
+        await _copy(_filter, askodoxWords(_te, 'ఫిల్టర్ పదాలు కాపీ అయ్యాయి', 'Filter words copied'));
       case AskodoxPicAction.none:
         break;
     }
   }
 
   String _actionLabel(AskodoxPicAction a) => switch (a) {
-        AskodoxPicAction.openSettings => _te ? 'నేనే తెరుస్తా' : 'I will open it',
-        AskodoxPicAction.checkAccess => _te ? 'ఆన్ అయిందా చూడు' : 'Check it is on',
-        AskodoxPicAction.openGmail || AskodoxPicAction.openGmailApp => _te ? 'Gmail తెరువు' : 'Open Gmail',
-        AskodoxPicAction.copyAddress => _te ? 'అడ్రస్ కాపీ' : 'Copy address',
-        AskodoxPicAction.copyFilter => _te ? 'ఫిల్టర్ పదాలు కాపీ' : 'Copy filter words',
+        AskodoxPicAction.openSettings => askodoxWords(_te, 'నేనే తెరుస్తా', 'I will open it'),
+        AskodoxPicAction.checkAccess => askodoxWords(_te, 'ఆన్ అయిందా చూడు', 'Check it is on'),
+        AskodoxPicAction.openGmail || AskodoxPicAction.openGmailApp => askodoxWords(_te, 'Gmail తెరువు', 'Open Gmail'),
+        AskodoxPicAction.copyAddress => askodoxWords(_te, 'అడ్రస్ కాపీ', 'Copy address'),
+        AskodoxPicAction.copyFilter => askodoxWords(_te, 'ఫిల్టర్ పదాలు కాపీ', 'Copy filter words'),
         AskodoxPicAction.none => '',
       };
 
   @override
   Widget build(BuildContext context) {
     final title = _gmailApp
-        ? (_te ? 'Gmail నోటిఫికేషన్ బొమ్మలతో' : 'Gmail notifications in pictures')
+        ? (askodoxWords(_te, 'Gmail నోటిఫికేషన్ బొమ్మలతో', 'Gmail notifications in pictures'))
         : _gmail
-        ? (_te ? 'Gmail ఫార్వర్డింగ్ బొమ్మలతో' : 'Gmail forwarding in pictures')
-        : (_te ? 'నోటిఫికేషన్ యాక్సెస్ బొమ్మలతో' : 'Notification access in pictures');
+        ? (askodoxWords(_te, 'Gmail ఫార్వర్డింగ్ బొమ్మలతో', 'Gmail forwarding in pictures'))
+        : (askodoxWords(_te, 'నోటిఫికేషన్ యాక్సెస్ బొమ్మలతో', 'Notification access in pictures'));
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(title: Text(title), actions: [
         IconButton(
             key: const Key('askodoxPicGuideHear'),
-            tooltip: _te ? 'వినిపించు' : 'Hear it',
+            tooltip: askodoxWords(_te, 'వినిపించు', 'Hear it'),
             onPressed: () => _speak(asked: true),
             icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText)),
       ]),
@@ -223,7 +224,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   }
 
   Widget _endCard() {
-    final text = _stopped ? (_te ? 'సరే, ఇప్పటికి ముగించాను. ఎప్పుడైనా మళ్లీ ఇక్కడ మొదలుపెట్టండి.' : 'OK, finished for now. Start again here any time.') : _note;
+    final text = _stopped ? (askodoxWords(_te, 'సరే, ఇప్పటికి ముగించాను. ఎప్పుడైనా మళ్లీ ఇక్కడ మొదలుపెట్టండి.', 'OK, finished for now. Start again here any time.')) : _note;
     final askTest = !_gmail && _done && !_stopped && _note.contains('?');
     return Center(
       child: Padding(
@@ -244,7 +245,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                     } catch (_) {}
                     if (mounted) Navigator.of(context).maybePop();
                   },
-                  child: Text(_te ? 'అవును' : 'Yes')),
+                  child: Text(askodoxWords(_te, 'అవును', 'Yes'))),
               // సరిచెయ్యి: back to the first picture to change the setting.
               OutlinedButton(
                   key: const Key('askodoxPicGuideTestEdit'),
@@ -255,17 +256,17 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                     });
                     _speak();
                   },
-                  child: Text(_te ? 'సరిచెయ్యి' : 'Change')),
+                  child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change'))),
               TextButton(
                   key: const Key('askodoxPicGuideTestNo'),
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(_te ? 'కాదు' : 'No')),
+                  child: Text(askodoxWords(_te, 'కాదు', 'No'))),
             ])
           else
             FilledButton(
                 key: const Key('askodoxPicGuideClose'),
                 onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(_te ? 'సరే' : 'OK')),
+                child: Text(askodoxWords(_te, 'సరే', 'OK'))),
         ]),
       ),
     );
@@ -283,7 +284,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           const Spacer(),
           IconButton(
               key: const Key('askodoxPicGuideSay'),
-              tooltip: _te ? 'మళ్లీ చెప్పు' : 'Say again',
+              tooltip: askodoxWords(_te, 'మళ్లీ చెప్పు', 'Say again'),
               onPressed: _speak,
               icon: const Icon(Icons.volume_up_rounded)),
         ]),
@@ -334,7 +335,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
           OutlinedButton(
               key: const Key('askodoxPicGuideBack'),
               onPressed: _at == 0 ? null : () => _go(_at - 1),
-              child: Text(_te ? '‹ వెనక్కి' : '‹ Back')),
+              child: Text(askodoxWords(_te, '‹ వెనక్కి', '‹ Back'))),
           const SizedBox(width: 8),
           TextButton(
               key: const Key('askodoxPicGuideStop'),
@@ -342,12 +343,12 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                 askodoxHushGuide();
                 setState(() => _stopped = true);
               },
-              child: Text(_te ? 'ముగించు' : 'Finish')),
+              child: Text(askodoxWords(_te, 'ముగించు', 'Finish'))),
           const Spacer(),
           FilledButton(
               key: const Key('askodoxPicGuideNext'),
               onPressed: () => _go(_at + 1),
-              child: Text(_at == _steps.length - 1 ? (_te ? 'అయిపోయింది' : 'Done') : (_te ? 'తర్వాత ›' : 'Next ›'))),
+              child: Text(_at == _steps.length - 1 ? (askodoxWords(_te, 'అయిపోయింది', 'Done')) : (askodoxWords(_te, 'తర్వాత ›', 'Next ›')))),
         ]),
       ),
     ]);

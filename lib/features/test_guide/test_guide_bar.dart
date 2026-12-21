@@ -10,6 +10,7 @@ import '../../core/diagnostics/test_mode.dart';
 import '../guide/in_app_guide.dart';
 import '../home/presentation/question_mic.dart';
 import 'test_guide_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The floating voice test card above every screen (owner 2026-12-05), mounted in the app builder.
 ///
@@ -165,7 +166,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
       _saved = clean;
     });
     _entry.markNeedsBuild();
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(_te ? 'నోట్ అయింది.' : 'Noted.', _te ? 'te' : 'en'));
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(askodoxWords(_te, 'నోట్ అయింది.', 'Noted.'), _te ? 'te' : 'en'));
   }
 
   // ------------------------------------------------------------------- UI --
@@ -215,7 +216,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Text(
-                run.finished ? (_te ? 'టెస్ట్ ✓' : 'Test ✓') : (_te ? 'టెస్ట్ ${run.test?.no}' : 'Test ${run.test?.no}'),
+                run.finished ? (askodoxWords(_te, 'టెస్ట్ ✓', 'Test ✓')) : (_te ? 'టెస్ట్ ${run.test?.no}' : 'Test ${run.test?.no}'),
                 style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
           ),
         ),
@@ -229,7 +230,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
         ? (te ? ' · స్టెప్ ${run.step + 1} / ${t.steps.length}' : ' · step ${run.step + 1} / ${t.steps.length}')
         : '';
     final header = t == null
-        ? (te ? 'టెస్టులు అయిపోయాయి' : 'Tests done')
+        ? (askodoxWords(te, 'టెస్టులు అయిపోయాయి', 'Tests done'))
         : (te ? 'టెస్ట్ ${t.no} / ${run.batch.tests.length}$stepPart' : 'Test ${t.no} / ${run.batch.tests.length}$stepPart');
     return Material(
       key: _cardKey,
@@ -245,8 +246,8 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
                 child: Text(header,
                     key: const Key('askodoxTestGuideHeader'),
                     style: TextStyle(fontWeight: FontWeight.w900, color: AskodoxLook.accentText))),
-            _small(te ? 'మళ్ళీ చెప్పు' : 'Again', const Key('askodoxTestGuideAgain'), () => _speak(run, again: true)),
-            _small(te ? 'దాచు' : 'Hide', const Key('askodoxTestGuideHide'), () => controller.collapse(true)),
+            _small(askodoxWords(te, 'మళ్ళీ చెప్పు', 'Again'), const Key('askodoxTestGuideAgain'), () => _speak(run, again: true)),
+            _small(askodoxWords(te, 'దాచు', 'Hide'), const Key('askodoxTestGuideHide'), () => controller.collapse(true)),
           ]),
           const SizedBox(height: 4),
           ConstrainedBox(
@@ -280,7 +281,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     return switch (run.phase) {
       AskodoxTestPhase.intro => Text('${t.title(te)}\n${t.why(te)}', style: big),
       AskodoxTestPhase.steps => Text(run.currentStep?.say(te) ?? '', key: const Key('askodoxTestGuideStep'), style: big),
-      AskodoxTestPhase.verdict => Text('${te ? 'ఇలా రావాలి:' : 'Should happen:'}\n• ${t.expect(te).join('\n• ')}',
+      AskodoxTestPhase.verdict => Text('${askodoxWords(te, 'ఇలా రావాలి:', 'Should happen:')}\n• ${t.expect(te).join('\n• ')}',
           key: const Key('askodoxTestGuideExpect'), style: big),
     };
   }
@@ -291,12 +292,12 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     if (run.finished) {
       return Row(children: [
         Expanded(
-            child: _big(te ? 'ముగించు' : 'Finish', const Key('askodoxTestGuideFinish'), AskodoxLook.accentText, () {
+            child: _big(askodoxWords(te, 'ముగించు', 'Finish'), const Key('askodoxTestGuideFinish'), AskodoxLook.accentText, () {
           unawaited(controller.stop());
         })),
       ]);
     }
-    final notBtn = _big(te ? 'ఇలా కాదు' : 'Not like this', const Key('askodoxTestGuideNot'), AskodoxLook.warnStrong,
+    final notBtn = _big(askodoxWords(te, 'ఇలా కాదు', 'Not like this'), const Key('askodoxTestGuideNot'), AskodoxLook.warnStrong,
         () => setState(() {
               _noting = true;
               _saved = null;
@@ -305,33 +306,33 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
     return switch (run.phase) {
       AskodoxTestPhase.intro => Row(children: [
           Expanded(
-              child: _big(te ? 'మొదలు' : 'Start', const Key('askodoxTestGuideStart'), AskodoxLook.accentText, () {
+              child: _big(askodoxWords(te, 'మొదలు', 'Start'), const Key('askodoxTestGuideStart'), AskodoxLook.accentText, () {
             setState(() => _saved = null);
             controller.begin();
           })),
           const SizedBox(width: 8),
-          _small(te ? 'వదిలేయ్' : 'Skip', const Key('askodoxTestGuideSkip'), () => controller.verdict('skip')),
+          _small(askodoxWords(te, 'వదిలేయ్', 'Skip'), const Key('askodoxTestGuideSkip'), () => controller.verdict('skip')),
         ]),
       AskodoxTestPhase.steps => Row(children: [
           Expanded(
-              child: _big(te ? 'అయింది ✓' : 'Done ✓', const Key('askodoxTestGuideDone'), AskodoxLook.good, () {
+              child: _big(askodoxWords(te, 'అయింది ✓', 'Done ✓'), const Key('askodoxTestGuideDone'), AskodoxLook.good, () {
             setState(() => _saved = null);
             controller.next();
           })),
           const SizedBox(width: 8),
           Expanded(child: notBtn),
-          _small(te ? 'వెనక్కి' : 'Back', const Key('askodoxTestGuideBack'), controller.back),
+          _small(askodoxWords(te, 'వెనక్కి', 'Back'), const Key('askodoxTestGuideBack'), controller.back),
         ]),
       AskodoxTestPhase.verdict => Row(children: [
           Expanded(
-              child: _big(te ? 'పాస్ ✓' : 'Pass ✓', const Key('askodoxTestGuidePass'), AskodoxLook.good, () {
+              child: _big(askodoxWords(te, 'పాస్ ✓', 'Pass ✓'), const Key('askodoxTestGuidePass'), AskodoxLook.good, () {
             askodoxTestLog('tap', detail: {'test_guide': 'pass', 'test': run.test?.no});
             setState(() => _saved = null);
             controller.verdict('pass');
           })),
           const SizedBox(width: 8),
           Expanded(
-              child: _big(te ? 'ఫెయిల్ ✗' : 'Fail ✗', const Key('askodoxTestGuideFail'), AskodoxLook.warnStrong, () {
+              child: _big(askodoxWords(te, 'ఫెయిల్ ✗', 'Fail ✗'), const Key('askodoxTestGuideFail'), AskodoxLook.warnStrong, () {
             askodoxTestLog('tap', detail: {'test_guide': 'fail', 'test': run.test?.no});
             if (run.notes.isEmpty) {
               // A Fail without a word about it helps nobody: ask what went wrong first, then Fail again.
@@ -341,13 +342,13 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
               });
               _entry.markNeedsBuild();
               unawaited(ref.read(askodoxGuideSpeakerProvider)(
-                  te ? 'ఏం తప్పు జరిగిందో మైక్ నొక్కి చెప్పండి.' : 'Tap the mic and say what went wrong.', te ? 'te' : 'en'));
+                  askodoxWords(te, 'ఏం తప్పు జరిగిందో మైక్ నొక్కి చెప్పండి.', 'Tap the mic and say what went wrong.'), te ? 'te' : 'en'));
               return;
             }
             setState(() => _saved = null);
             controller.verdict('fail');
           })),
-          _small(te ? 'వెనక్కి' : 'Back', const Key('askodoxTestGuideBack'), controller.back),
+          _small(askodoxWords(te, 'వెనక్కి', 'Back'), const Key('askodoxTestGuideBack'), controller.back),
         ]),
     };
   }
@@ -355,7 +356,7 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
   Widget _notePanel(AskodoxTestRun run) {
     final te = _te;
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(te ? 'ఏం జరిగిందో మైక్ నొక్కి చెప్పండి (లేదా టైప్ చేయండి).' : 'Tap the mic and say what happened (or type it).',
+      Text(askodoxWords(te, 'ఏం జరిగిందో మైక్ నొక్కి చెప్పండి (లేదా టైప్ చేయండి).', 'Tap the mic and say what happened (or type it).'),
           style: TextStyle(fontSize: 13.5, color: AskodoxLook.muted)),
       Row(children: [
         AskodoxQuestionMic(
@@ -373,15 +374,15 @@ class _AskodoxTestGuideBarState extends ConsumerState<AskodoxTestGuideBar> {
                   minLines: 1,
                   maxLines: 3,
                   onSubmitted: _saveNote,
-                  decoration: InputDecoration(isDense: true, hintText: te ? 'ఏం జరిగింది?' : 'What happened?'),
+                  decoration: InputDecoration(isDense: true, hintText: askodoxWords(te, 'ఏం జరిగింది?', 'What happened?')),
                 )
-              : _small(te ? 'టైప్ చేస్తా' : 'Type it', const Key('askodoxTestGuideTypeIt'), () {
+              : _small(askodoxWords(te, 'టైప్ చేస్తా', 'Type it'), const Key('askodoxTestGuideTypeIt'), () {
                   setState(() => _typing = true);
                   _entry.markNeedsBuild();
                 }),
         ),
-        if (_typing) _small(te ? 'సేవ్' : 'Save', const Key('askodoxTestGuideNoteSave'), () => _saveNote(_typed.text)),
-        _small(te ? 'రద్దు' : 'Cancel', const Key('askodoxTestGuideNoteCancel'), () {
+        if (_typing) _small(askodoxWords(te, 'సేవ్', 'Save'), const Key('askodoxTestGuideNoteSave'), () => _saveNote(_typed.text)),
+        _small(askodoxWords(te, 'రద్దు', 'Cancel'), const Key('askodoxTestGuideNoteCancel'), () {
           setState(() {
             _noting = false;
             _typing = false;

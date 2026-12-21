@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/i18n/app_words.dart';
 
 // CAMERA EYES, phase 1 (owner 2026-12-10, docs/designs/camera-eyes/design_draft.md). Pure logic, no Flutter:
 // the shop's camera phone turns DVR still pictures into numbers itself. Nothing here leaves the phone.
@@ -576,7 +577,7 @@ String askodoxEyesArrivalLine({
   required bool te,
 }) {
   final kgText = kg.toStringAsFixed(kg == kg.roundToDouble() ? 0 : 1);
-  final ai = aiRead ? (te ? ' (కాటా అంకె AI చదివింది)' : ' (scale read by AI)') : '';
+  final ai = aiRead ? (askodoxWords(te, ' (కాటా అంకె AI చదివింది)', ' (scale read by AI)')) : '';
   final head = te
       ? 'కాటా $kgText kg$ai, సుమారు $birds ${item.te} (కెమెరా అంచనా, $trips trips).'
       : 'Scale $kgText kg$ai, about $birds ${item.en} (camera estimate, $trips trips).';

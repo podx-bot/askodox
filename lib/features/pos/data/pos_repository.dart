@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
+import '../../../core/i18n/app_words.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
 
@@ -31,18 +32,16 @@ class AskodoxPosException implements Exception {
   bool get retryable => kind == 'network' || kind == 'failed';
 
   String message(bool te) => switch (kind) {
-        'sign_in' => te ? 'సైన్ ఇన్ చేయండి.' : 'Sign in first.',
+        'sign_in' => askodoxWords(te, 'సైన్ ఇన్ చేయండి.', 'Sign in first.'),
         // Owner 2026-11-20: this text shows on EVERY page (items, settings, quick bill), so it never claims a bill was
         // kept -- only the sale screen's own offline queue says that, after it really queued the bill.
-        'network' => te
-            ? 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.'
-            : 'Could not reach ASKODOX (no or slow internet). Please tap again.',
-        'permission' => te ? 'మీ పాత్రకు ఈ అనుమతి లేదు.' : 'Your role cannot do this.',
-        'not_found' => te ? 'కనబడలేదు.' : 'Not found.',
+        'network' => askodoxWords(te, 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.', 'Could not reach ASKODOX (no or slow internet). Please tap again.'),
+        'permission' => askodoxWords(te, 'మీ పాత్రకు ఈ అనుమతి లేదు.', 'Your role cannot do this.'),
+        'not_found' => askodoxWords(te, 'కనబడలేదు.', 'Not found.'),
         // Owner 2026-12-04 (app audit): server words shown in English on a Telugu screen. Known codes get their own
         // words here; others still show the server's sentence.
         _ when te && code == 'code' => 'ఇది షాప్ ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీద ఉన్న QR ఫోటో తీయండి.',
-        _ => detail.isNotEmpty ? detail : (te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.'),
+        _ => detail.isNotEmpty ? detail : (askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.')),
       };
 }
 

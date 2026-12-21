@@ -7,6 +7,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
 /// person's conversations, by role, plus what they told about themselves
@@ -16,19 +17,19 @@ class ProfileMemoryScreen extends ConsumerWidget {
   const ProfileMemoryScreen({super.key});
 
   static String roleLabel(String role, bool te) => switch (role) {
-        'buyer' => te ? 'కొనుగోలుదారు' : 'Buyer',
-        'seller' => te ? 'విక్రేత' : 'Seller',
-        'service_provider' => te ? 'సేవ అందించేవారు' : 'Service provider',
-        'service_taker' => te ? 'సేవ / ఉద్యోగం కోరేవారు' : 'Service taker (services / jobs)',
+        'buyer' => askodoxWords(te, 'కొనుగోలుదారు', 'Buyer'),
+        'seller' => askodoxWords(te, 'విక్రేత', 'Seller'),
+        'service_provider' => askodoxWords(te, 'సేవ అందించేవారు', 'Service provider'),
+        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Service taker (services / jobs)'),
         _ => role,
       };
 
   static String statusLabel(String status, bool te) => switch (status) {
-        'active' => te ? 'యాక్టివ్' : 'Active',
-        'updated' => te ? 'నవీకరించబడింది' : 'Updated',
-        'completed' => te ? 'పూర్తయింది' : 'Completed',
-        'cancelled' => te ? 'రద్దు' : 'Cancelled',
-        'expired' => te ? 'గడువు ముగిసింది' : 'Expired',
+        'active' => askodoxWords(te, 'యాక్టివ్', 'Active'),
+        'updated' => askodoxWords(te, 'నవీకరించబడింది', 'Updated'),
+        'completed' => askodoxWords(te, 'పూర్తయింది', 'Completed'),
+        'cancelled' => askodoxWords(te, 'రద్దు', 'Cancelled'),
+        'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
         _ => status,
       };
 

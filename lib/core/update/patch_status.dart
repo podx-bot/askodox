@@ -4,6 +4,7 @@ import 'dart:io' show exit;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-10: "a patch came or not, I could not tell" -- a small strip on top of every page says it:
 /// downloading -> ready (open the app again) -> the new patch number once after the restart.
@@ -160,7 +161,7 @@ String askodoxPatchLine(AskodoxPatchView v, {required bool te}) {
   final n = v.patch == null ? '' : (te ? ' (ప్యాచ్ ${v.patch})' : ' (patch ${v.patch})');
   switch (v.stage) {
     case AskodoxPatchStage.downloading:
-      return te ? 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…' : 'New changes are downloading…';
+      return askodoxWords(te, 'కొత్త మార్పులు డౌన్లోడ్ అవుతున్నాయి…', 'New changes are downloading…');
     case AskodoxPatchStage.ready:
       return te
           ? 'కొత్త మార్పులు వచ్చాయి$n. "ఇప్పుడే మార్చు" నొక్కి, ASKODOX మళ్ళీ తెరవండి.'
@@ -254,12 +255,12 @@ class _AskodoxPatchBannerState extends State<AskodoxPatchBanner> with WidgetsBin
                     TextButton(
                       key: const ValueKey('askodoxPatchRestartNow'),
                       onPressed: askodoxPatchRestartNow,
-                      child: Text(te ? 'ఇప్పుడే మార్చు' : 'Update now'),
+                      child: Text(askodoxWords(te, 'ఇప్పుడే మార్చు', 'Update now')),
                     ),
                   if (v.stage != AskodoxPatchStage.downloading)
                     IconButton(
                       key: const ValueKey('askodoxPatchBannerClose'),
-                      tooltip: te ? 'మూసివేయి' : 'Close',
+                      tooltip: askodoxWords(te, 'మూసివేయి', 'Close'),
                       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                       icon: const Icon(Icons.close, size: 18),
                       onPressed: AskodoxPatchWatcher.instance.hide,

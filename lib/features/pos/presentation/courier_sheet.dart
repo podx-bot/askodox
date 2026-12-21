@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-04: a shop that sends the parcel by courier (DTDC, India Post, RTC parcel, any courier) gives the
 /// courier's name + the AWB / consignment / LR number from its receipt. Quick picks = the backend's
@@ -53,7 +54,7 @@ class _CourierSheetState extends State<_CourierSheet> {
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(te ? 'కొరియర్‌లో పంపారా?' : 'Sent by courier?', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            Text(askodoxWords(te, 'కొరియర్‌లో పంపారా?', 'Sent by courier?'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final c in askodoxCourierPicks)
@@ -69,7 +70,7 @@ class _CourierSheetState extends State<_CourierSheet> {
               key: const Key('askodoxCourierName'),
               controller: _name,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(labelText: te ? 'కొరియర్ పేరు (వేరేది అయితే రాయండి)' : 'Courier name (type another one)'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'కొరియర్ పేరు (వేరేది అయితే రాయండి)', 'Courier name (type another one)')),
             ),
             TextField(
               key: const Key('askodoxCourierAwb'),
@@ -77,14 +78,14 @@ class _CourierSheetState extends State<_CourierSheet> {
               autofocus: true,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                  labelText: te ? 'AWB / కన్సైన్‌మెంట్ / LR నంబర్ (రసీదు మీద)' : 'AWB / consignment / LR number (on the receipt)'),
+                  labelText: askodoxWords(te, 'AWB / కన్సైన్‌మెంట్ / LR నంబర్ (రసీదు మీద)', 'AWB / consignment / LR number (on the receipt)')),
             ),
             const SizedBox(height: 14),
             FilledButton(
               key: const Key('askodoxCourierSave'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: ok ? () => Navigator.pop(context, (_name.text.trim(), _awb.text.trim())) : null,
-              child: Text(te ? 'పంపాను — కస్టమర్‌కి చెప్పు' : 'Sent — tell the customer'),
+              child: Text(askodoxWords(te, 'పంపాను — కస్టమర్‌కి చెప్పు', 'Sent — tell the customer')),
             ),
           ]),
         ),
@@ -114,7 +115,7 @@ class AskodoxCourierCard extends StatelessWidget {
             key: const Key('askodoxCourierAwbCopy'),
             onTap: () {
               Clipboard.setData(ClipboardData(text: awb));
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(te ? 'AWB నంబర్ కాపీ అయింది' : 'AWB number copied')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(askodoxWords(te, 'AWB నంబర్ కాపీ అయింది', 'AWB number copied'))));
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -126,7 +127,7 @@ class AskodoxCourierCard extends StatelessWidget {
               key: const Key('askodoxCourierTrack'),
               onPressed: () => launchUrl(Uri.parse(trackUrl), mode: LaunchMode.externalApplication),
               icon: const Icon(Icons.local_shipping_outlined),
-              label: Text(te ? 'ట్రాక్ చేయండి' : 'Track it'),
+              label: Text(askodoxWords(te, 'ట్రాక్ చేయండి', 'Track it')),
             ),
         ]),
       ),

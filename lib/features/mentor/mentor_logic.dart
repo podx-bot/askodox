@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // ASKODOX Mentor (owner 2026-12-07): pure helpers for the mentor page. The server (`mentor.py`) reads the person's
 // real facts, writes the advice and picks ONE ready setup; the app only shows it and asks అవును / సరిచెయ్యి / కాదు
 // (owner 2026-12-20: no ఆపు).
@@ -6,10 +7,10 @@
 const askodoxMentorSides = ['business', 'start', 'job', 'me'];
 
 String askodoxMentorSideName(String side, {required bool te}) => switch (side) {
-      'business' => te ? 'నా బిజినెస్' : 'My business',
-      'start' => te ? 'కొత్త బిజినెస్' : 'Start a business',
-      'job' => te ? 'పని / ఉద్యోగం' : 'Work / jobs',
-      _ => te ? 'నా డబ్బు' : 'My money',
+      'business' => askodoxWords(te, 'నా బిజినెస్', 'My business'),
+      'start' => askodoxWords(te, 'కొత్త బిజినెస్', 'Start a business'),
+      'job' => askodoxWords(te, 'పని / ఉద్యోగం', 'Work / jobs'),
+      _ => askodoxWords(te, 'నా డబ్బు', 'My money'),
     };
 
 class AskodoxMentorTopic {

@@ -10,6 +10,7 @@ import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import '../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import 'business_story.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Canvas "Interview" (owner 2026-11-29): a first-run "about you" card. ONE chip above the chat ("Tell me about you")
 /// opens it: name -> what all you do (typed, spoken or tapped) -> "what I understood: N kinds of work" -> "Save these?".
@@ -66,7 +67,7 @@ class AskodoxAboutYouChipStrip extends ConsumerWidget {
         child: ActionChip(
           key: const Key('askodoxAboutYouChip'),
           avatar: Icon(Icons.waving_hand_rounded, size: 18, color: AskodoxLook.accentText),
-          label: Text(te ? 'మీ గురించి చెప్పండి' : 'Tell me about you'),
+          label: Text(askodoxWords(te, 'మీ గురించి చెప్పండి', 'Tell me about you')),
           onPressed: () => askodoxSignupInterviewOn ? context.push('/me/interview') : askodoxOpenAboutYou(context),
         ),
       ),
@@ -135,14 +136,14 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
         _kinds = {..._kinds, ...found};
         _step = 2;
         if (found.isEmpty) {
-          _note = _te ? 'మాటల్లోంచి రకం తెలియలేదు. కింద నొక్కి ఎంచుకోండి.' : 'I could not tell the kind from the words. Tap below.';
+          _note = askodoxWords(_te, 'మాటల్లోంచి రకం తెలియలేదు. కింద నొక్కి ఎంచుకోండి.', 'I could not tell the kind from the words. Tap below.');
         }
       });
     } catch (_) {
       if (mounted) {
         setState(() {
           _step = 2;
-          _note = _te ? 'ఇప్పుడు అర్థం చేసుకోలేకపోయాను. కింద నొక్కి ఎంచుకోండి.' : 'Could not read it now. Tap the kinds below.';
+          _note = askodoxWords(_te, 'ఇప్పుడు అర్థం చేసుకోలేకపోయాను. కింద నొక్కి ఎంచుకోండి.', 'Could not read it now. Tap the kinds below.');
         });
       }
     } finally {
@@ -204,16 +205,14 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
     final te = _te;
     final name = _name.text.trim();
     final children = <Widget>[
-      _bubble(te
-          ? 'నమస్తే! నేను ASKODOX. మీ గురించి తెలుసుకుంటే మీ పని నేనే సులువు చేస్తాను. మీ పేరు?'
-          : 'Namaste! I am ASKODOX. If I know about you, I can make your work easier. Your name?'),
+      _bubble(askodoxWords(te, 'నమస్తే! నేను ASKODOX. మీ గురించి తెలుసుకుంటే మీ పని నేనే సులువు చేస్తాను. మీ పేరు?', 'Namaste! I am ASKODOX. If I know about you, I can make your work easier. Your name?')),
       const SizedBox(height: 10),
       TextField(
         key: const Key('askodoxAboutYouName'),
         controller: _name,
         textCapitalization: TextCapitalization.words,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name'),
+        decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు', 'Name')),
       ),
     ];
     if (_step >= 1) {
@@ -230,7 +229,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
           maxLines: 3,
           maxLength: 400,
           decoration: InputDecoration(
-              counterText: '', hintText: te ? 'ఉదా: చికెన్ షాప్, బిర్యానీ పాయింట్' : 'e.g. chicken shop, biryani point'),
+              counterText: '', hintText: askodoxWords(te, 'ఉదా: చికెన్ షాప్, బిర్యానీ పాయింట్', 'e.g. chicken shop, biryani point')),
         ),
       ]);
     }
@@ -246,12 +245,12 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AskodoxLook.line, width: 1.5)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(te ? 'నేను అర్థం చేసుకున్నది' : 'What I understood',
+            Text(askodoxWords(te, 'నేను అర్థం చేసుకున్నది', 'What I understood'),
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
             const SizedBox(height: 4),
             Text(
                 picked.isEmpty
-                    ? (te ? 'ఇంకా ఏ రకమూ లేదు' : 'No kind yet')
+                    ? (askodoxWords(te, 'ఇంకా ఏ రకమూ లేదు', 'No kind yet'))
                     : (te ? '${picked.length} రకాల పని' : '${picked.length} kind${picked.length == 1 ? '' : 's'} of work'),
                 key: const Key('askodoxAboutYouCount'),
                 style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
@@ -277,18 +276,16 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
             ]),
             const SizedBox(height: 10),
             Text(
-                te
-                    ? 'ఈ పేరు, పనులు సేవ్ చేయనా? మీ పనికి సరిపడే సహాయాలు ముందు చూపిస్తాను.'
-                    : 'Save the name and these kinds? Help that fits your work comes first.',
+                askodoxWords(te, 'ఈ పేరు, పనులు సేవ్ చేయనా? మీ పనికి సరిపడే సహాయాలు ముందు చూపిస్తాను.', 'Save the name and these kinds? Help that fits your work comes first.'),
                 style: TextStyle(fontSize: 14, color: AskodoxLook.text)),
           ]),
         ),
       ]);
     }
     final (String label, VoidCallback onPressed, String key) = switch (_step) {
-      0 => (te ? 'తర్వాత' : 'Next', () => setState(() => _step = 1), 'askodoxAboutYouNext'),
-      1 => (te ? 'అర్థం చేసుకో' : 'Understand', () => unawaited(_understand()), 'askodoxAboutYouUnderstand'),
-      _ => (te ? 'సేవ్ చేయి' : 'Save', () => unawaited(_save()), 'askodoxAboutYouSave'),
+      0 => (askodoxWords(te, 'తర్వాత', 'Next'), () => setState(() => _step = 1), 'askodoxAboutYouNext'),
+      1 => (askodoxWords(te, 'అర్థం చేసుకో', 'Understand'), () => unawaited(_understand()), 'askodoxAboutYouUnderstand'),
+      _ => (askodoxWords(te, 'సేవ్ చేయి', 'Save'), () => unawaited(_save()), 'askodoxAboutYouSave'),
     };
     return Column(key: const Key('askodoxAboutYou'), mainAxisSize: MainAxisSize.min, children: [
       Flexible(
@@ -320,7 +317,7 @@ class _AboutYouState extends ConsumerState<AskodoxAboutYouCard> {
               key: Key(_step == 2 ? 'askodoxAboutYouChange' : 'askodoxAboutYouNotNow'),
               style: _second,
               onPressed: _busy ? null : (_step == 2 ? () => setState(() => _step = 1) : () => unawaited(_notNow())),
-              child: Text(_step == 2 ? (te ? 'మార్చు' : 'Change') : (te ? 'ఇప్పుడు కాదు' : 'Not now')),
+              child: Text(_step == 2 ? (askodoxWords(te, 'మార్చు', 'Change')) : (askodoxWords(te, 'ఇప్పుడు కాదు', 'Not now'))),
             ),
           ),
         ]),

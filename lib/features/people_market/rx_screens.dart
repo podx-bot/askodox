@@ -12,6 +12,7 @@ import '../returns/returns_screens.dart' show askodoxReturnPhotoPicker;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): a prescription photo goes to up to 3 nearby pharmacies. The shop's
 /// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / change / no
@@ -127,7 +128,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'ప్రిస్క్రిప్షన్ పంపండి' : 'Send a prescription';
+    final title = askodoxWords(te, 'ప్రిస్క్రిప్షన్ పంపండి', 'Send a prescription');
     final line = Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Text(te ? askodoxRxPharmacistLine.$2 : askodoxRxPharmacistLine.$1,
@@ -139,9 +140,9 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
         title: title,
         step: 1,
         total: 2,
-        question: te ? 'ప్రిస్క్రిప్షన్ ఫోటో తీయండి' : 'Take a photo of the prescription',
+        question: askodoxWords(te, 'ప్రిస్క్రిప్షన్ ఫోటో తీయండి', 'Take a photo of the prescription'),
         more: [
-          AskodoxStepMore('askodoxRxMine', te ? 'నా ప్రిస్క్రిప్షన్లు' : 'My prescriptions', Icons.medication_rounded,
+          AskodoxStepMore('askodoxRxMine', askodoxWords(te, 'నా ప్రిస్క్రిప్షన్లు', 'My prescriptions'), Icons.medication_rounded,
               () => context.push('/me/prescriptions')),
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -156,7 +157,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
               key: const Key('askodoxRxGallery'),
               onPressed: _photos.length >= 3 ? null : () => unawaited(_photo(false)),
               icon: const Icon(Icons.image_rounded),
-              label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+              label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
             ),
           ]),
           const SizedBox(height: 12),
@@ -165,19 +166,17 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
             controller: _note,
             maxLines: 2,
             decoration: InputDecoration(
-                border: const OutlineInputBorder(), labelText: te ? 'షాపుకి మాట (కావాలంటే)' : 'Note to the shop (optional)'),
+                border: const OutlineInputBorder(), labelText: askodoxWords(te, 'షాపుకి మాట (కావాలంటే)', 'Note to the shop (optional)')),
           ),
           line,
           const SizedBox(height: 6),
           Text(
-              te
-                  ? 'ఫోటో మీకు, మీరు పంపిన షాపులకు మాత్రమే కనిపిస్తుంది. 30 రోజుల్లో తీసేస్తాము.'
-                  : 'Only you and the shops you send it to see the photo. It is deleted after 30 days.',
+              askodoxWords(te, 'ఫోటో మీకు, మీరు పంపిన షాపులకు మాత్రమే కనిపిస్తుంది. 30 రోజుల్లో తీసేస్తాము.', 'Only you and the shops you send it to see the photo. It is deleted after 30 days.'),
               style: TextStyle(color: askodoxStepMuted)),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxRxNext'),
-          label: te ? 'దగ్గర షాపులు' : 'Nearby shops',
+          label: askodoxWords(te, 'దగ్గర షాపులు', 'Nearby shops'),
           icon: Icons.arrow_forward,
           onPressed: _photos.isEmpty ? null : () => unawaited(_near()),
         ),
@@ -190,23 +189,23 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
         title: title,
         step: 2,
         total: 2,
-        question: te ? 'ఏ షాపులకు పంపాలి? (3 వరకు)' : 'Which shops? (up to 3)',
+        question: askodoxWords(te, 'ఏ షాపులకు పంపాలి? (3 వరకు)', 'Which shops? (up to 3)'),
         onBack: () => setState(() => _step = 1),
         body: _locating
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                 if (_at == null) ...[
-                  Text(te ? 'లొకేషన్ దొరకలేదు. ఫోన్ లొకేషన్ ఆన్ చేయండి.' : 'No location. Turn on the phone\'s location.',
+                  Text(askodoxWords(te, 'లొకేషన్ దొరకలేదు. ఫోన్ లొకేషన్ ఆన్ చేయండి.', 'No location. Turn on the phone\'s location.'),
                       style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const Key('askodoxRxLocate'),
                     onPressed: () => unawaited(_near()),
                     icon: const Icon(Icons.my_location_rounded),
-                    label: Text(te ? 'మళ్ళీ చూడు' : 'Try again'),
+                    label: Text(askodoxWords(te, 'మళ్ళీ చూడు', 'Try again')),
                   ),
                 ] else if (shops != null && shops.isEmpty)
-                  Text(te ? 'దగ్గర్లో ASKODOX లో మెడికల్ షాపులు ఇంకా లేవు.' : 'No pharmacies on ASKODOX near you yet.'),
+                  Text(askodoxWords(te, 'దగ్గర్లో ASKODOX లో మెడికల్ షాపులు ఇంకా లేవు.', 'No pharmacies on ASKODOX near you yet.')),
                 for (final s in shops ?? const <AskodoxJson>[])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -224,7 +223,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
               ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxRxSend'),
-          label: te ? 'షాపులకు పంపు' : 'Send to the shops',
+          label: askodoxWords(te, 'షాపులకు పంపు', 'Send to the shops'),
           icon: Icons.send_rounded,
           busy: _busy,
           onPressed: (_at == null || _picked.isEmpty) ? null : _send,
@@ -240,7 +239,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
         const Center(child: AskodoxStepDoneMark()),
         const SizedBox(height: 18),
-        Text('${sent['reply'] ?? (te ? 'షాపులకు పంపాను. జవాబు వచ్చాక చెప్తాను.' : 'Sent. I will tell you when they reply.')}',
+        Text('${sent['reply'] ?? (askodoxWords(te, 'షాపులకు పంపాను. జవాబు వచ్చాక చెప్తాను.', 'Sent. I will tell you when they reply.'))}',
             key: const Key('askodoxRxReply'),
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
@@ -248,7 +247,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxRxGoMine'),
-        label: te ? 'నా ప్రిస్క్రిప్షన్లు' : 'My prescriptions',
+        label: askodoxWords(te, 'నా ప్రిస్క్రిప్షన్లు', 'My prescriptions'),
         icon: Icons.arrow_forward,
         onPressed: () => context.pushReplacement('/me/prescriptions'),
       ),
@@ -306,7 +305,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
     final key = '$rid/$biz';
     final delivery = !hx && (_delivery[key] ?? false);
     if (answer == 'yes' && delivery && (_addr[key]?.text.trim() ?? '').isEmpty) {
-      askodoxPosSnack(context, _te ? 'డెలివరీ అడ్రస్ రాయండి.' : 'Write the delivery address.');
+      askodoxPosSnack(context, askodoxWords(_te, 'డెలివరీ అడ్రస్ రాయండి.', 'Write the delivery address.'));
       return;
     }
     setState(() => _busy = key);
@@ -338,18 +337,18 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
     askodoxPosSnack(
         context,
         delivery
-            ? (_te ? 'ఇంటికి పంపాలి: అడ్రస్ రాసి అవును నొక్కండి.' : 'Deliver it: write the address, then tap Yes.')
-            : (_te ? 'షాపులో తీసుకుంటా: అవును నొక్కండి.' : 'I will pick up: tap Yes.'));
+            ? (askodoxWords(_te, 'ఇంటికి పంపాలి: అడ్రస్ రాసి అవును నొక్కండి.', 'Deliver it: write the address, then tap Yes.'))
+            : (askodoxWords(_te, 'షాపులో తీసుకుంటా: అవును నొక్కండి.', 'I will pick up: tap Yes.')));
   }
 
   String _status(String s, bool te) => switch (s) {
-        'asked' => te ? 'షాప్ చూస్తోంది' : 'Shop is checking',
-        'replied' => te ? 'ధర వచ్చింది' : 'Price in',
-        'not_available' => te ? 'అక్కడ లేవు' : 'Not available',
-        'picked' => te ? 'ఆర్డర్ చేశారు' : 'Ordered',
-        'declined' => te ? 'వద్దన్నారు' : 'Said no',
-        'expired' => te ? 'జవాబు రాలేదు' : 'No reply',
-        _ => te ? 'ముగిసింది' : 'Closed',
+        'asked' => askodoxWords(te, 'షాప్ చూస్తోంది', 'Shop is checking'),
+        'replied' => askodoxWords(te, 'ధర వచ్చింది', 'Price in'),
+        'not_available' => askodoxWords(te, 'అక్కడ లేవు', 'Not available'),
+        'picked' => askodoxWords(te, 'ఆర్డర్ చేశారు', 'Ordered'),
+        'declined' => askodoxWords(te, 'వద్దన్నారు', 'Said no'),
+        'expired' => askodoxWords(te, 'జవాబు రాలేదు', 'No reply'),
+        _ => askodoxWords(te, 'ముగిసింది', 'Closed'),
       };
 
   Widget _reply(AskodoxJson req, AskodoxJson r, bool te) {
@@ -375,19 +374,17 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
         for (final li in askodoxPosList(r['items']))
           Text('${li['name']} × ${li['qty']} · ${askodoxPaise(askodoxPosInt(li['line_paise']))}'),
         if (askodoxPosList(r['items']).isNotEmpty)
-          Text('${te ? 'మొత్తం' : 'Total'} ${r['total'] ?? askodoxPaise(askodoxPosInt(r['total_paise']))}',
+          Text('${askodoxWords(te, 'మొత్తం', 'Total')} ${r['total'] ?? askodoxPaise(askodoxPosInt(r['total_paise']))}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
         if ('${r['note'] ?? ''}'.isNotEmpty) Text('${r['note']}', style: TextStyle(color: askodoxStepMuted)),
         if (r['checked_by_pharmacist'] == true)
-          Text(te ? 'ఫార్మసిస్ట్ చెక్ చేశారు' : 'Checked by the pharmacist',
+          Text(askodoxWords(te, 'ఫార్మసిస్ట్ చెక్ చేశారు', 'Checked by the pharmacist'),
               style: TextStyle(color: askodoxStepGreen, fontWeight: FontWeight.w700)),
         if (hx)
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-                te
-                    ? 'షెడ్యూల్ H/X: అసలు ప్రిస్క్రిప్షన్‌తో మీరే షాపుకి వెళ్ళి తీసుకోవాలి.'
-                    : 'Schedule H/X: pick up in person with the original prescription.',
+                askodoxWords(te, 'షెడ్యూల్ H/X: అసలు ప్రిస్క్రిప్షన్‌తో మీరే షాపుకి వెళ్ళి తీసుకోవాలి.', 'Schedule H/X: pick up in person with the original prescription.'),
                 key: Key('askodoxMyRxHx-$biz'),
                 style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
           ),
@@ -398,7 +395,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
             const SizedBox(height: 6),
             AskodoxPeopleChips(
               keyPrefix: 'askodoxMyRxWay-$biz',
-              options: [('pickup', te ? 'షాపులో తీసుకుంటా' : 'I will pick up'), ('delivery', te ? 'ఇంటికి పంపాలి' : 'Deliver it')],
+              options: [('pickup', askodoxWords(te, 'షాపులో తీసుకుంటా', 'I will pick up')), ('delivery', askodoxWords(te, 'ఇంటికి పంపాలి', 'Deliver it'))],
               value: (_delivery[key] ?? false) ? 'delivery' : 'pickup',
               onPick: (v) => setState(() => _delivery[key] = v == 'delivery'),
             ),
@@ -409,7 +406,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                   key: Key('askodoxMyRxAddr-$biz'),
                   controller: _addr.putIfAbsent(key, TextEditingController.new),
                   maxLines: 2,
-                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'అడ్రస్' : 'Address'),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'అడ్రస్', 'Address')),
                 ),
               ),
           ],
@@ -433,7 +430,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
     final list = _list;
     return AskodoxStepScaffold(
       key: const Key('askodoxMyRx'),
-      title: te ? 'నా ప్రిస్క్రిప్షన్లు' : 'My prescriptions',
+      title: askodoxWords(te, 'నా ప్రిస్క్రిప్షన్లు', 'My prescriptions'),
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
@@ -447,7 +444,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                     if (list.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(te ? 'ఇంకా ఏ ప్రిస్క్రిప్షన్ పంపలేదు.' : 'No prescriptions sent yet.',
+                        child: Text(askodoxWords(te, 'ఇంకా ఏ ప్రిస్క్రిప్షన్ పంపలేదు.', 'No prescriptions sent yet.'),
                             textAlign: TextAlign.center),
                       ),
                     for (final req in list)
@@ -468,7 +465,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                                 TextButton(
                                   key: Key('askodoxMyRxCancel-${req['id']}'),
                                   onPressed: () => unawaited(_cancel('${req['id']}')),
-                                  child: Text(te ? 'రద్దు' : 'Cancel'),
+                                  child: Text(askodoxWords(te, 'రద్దు', 'Cancel')),
                                 ),
                             ]),
                             for (final r in askodoxPosList(req['replies'])) _reply(req, r, te),
@@ -479,7 +476,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
                 ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxMyRxNew'),
-        label: te ? 'కొత్త ప్రిస్క్రిప్షన్' : 'New prescription',
+        label: askodoxWords(te, 'కొత్త ప్రిస్క్రిప్షన్', 'New prescription'),
         icon: Icons.photo_camera,
         onPressed: () async {
           await context.push('/me/prescriptions/new');
@@ -577,7 +574,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
     final body = <String, Object?>{'available': available};
     if (available) {
       if (_checked[rid] != true) {
-        askodoxPosSnack(context, te ? 'ముందు ఫార్మసిస్ట్ చెక్ చేసినట్టు టిక్ పెట్టండి.' : 'Tick that the pharmacist checked it.');
+        askodoxPosSnack(context, askodoxWords(te, 'ముందు ఫార్మసిస్ట్ చెక్ చేసినట్టు టిక్ పెట్టండి.', 'Tick that the pharmacist checked it.'));
         return;
       }
       final items = <AskodoxJson>[];
@@ -592,7 +589,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
         items.add({'name': name, 'price_paise': price, 'qty': int.tryParse(l.qty.text.trim()) ?? 1});
       }
       if (items.isEmpty) {
-        askodoxPosSnack(context, te ? 'కనీసం ఒక మందు రాయండి.' : 'Write at least one item.');
+        askodoxPosSnack(context, askodoxWords(te, 'కనీసం ఒక మందు రాయండి.', 'Write at least one item.'));
         return;
       }
       body.addAll({'checked': true, 'items': items, 'schedule_hx': _hx[rid] ?? false});
@@ -601,7 +598,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
     try {
       await _repo.shopRxReply(widget.businessId, rid, body);
       if (mounted) {
-        askodoxPosSnack(context, te ? 'కస్టమర్‌కి పంపాను.' : 'Sent to the customer.');
+        askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్‌కి పంపాను.', 'Sent to the customer.'));
         setState(() => _open = '');
       }
     } catch (e) {
@@ -629,7 +626,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
               child: TextField(
                 key: Key('askodoxShopRxName-$rid-$i'),
                 controller: lines[i].name,
-                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? 'మందు' : 'Item'),
+                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: askodoxWords(te, 'మందు', 'Item')),
               ),
             ),
             const SizedBox(width: 6),
@@ -639,7 +636,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                 key: Key('askodoxShopRxQty-$rid-$i'),
                 controller: lines[i].qty,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? 'ఎన్ని' : 'Qty'),
+                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: askodoxWords(te, 'ఎన్ని', 'Qty')),
               ),
             ),
             const SizedBox(width: 6),
@@ -649,7 +646,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                 key: Key('askodoxShopRxPrice-$rid-$i'),
                 controller: lines[i].price,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: te ? 'ధర ₹' : 'Price ₹'),
+                decoration: InputDecoration(border: const OutlineInputBorder(), isDense: true, labelText: askodoxWords(te, 'ధర ₹', 'Price ₹')),
               ),
             ),
           ]),
@@ -658,22 +655,22 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
         key: Key('askodoxShopRxAddLine-$rid'),
         onPressed: () => setState(() => lines.add(_Line(''))),
         icon: const Icon(Icons.add_rounded),
-        label: Text(te ? 'ఇంకో మందు' : 'Add item'),
+        label: Text(askodoxWords(te, 'ఇంకో మందు', 'Add item')),
       ),
       CheckboxListTile(
         key: Key('askodoxShopRxChecked-$rid'),
         contentPadding: EdgeInsets.zero,
         value: _checked[rid] ?? false,
         onChanged: (v) => setState(() => _checked[rid] = v ?? false),
-        title: Text(te ? 'ఫార్మసిస్ట్‌గా ప్రిస్క్రిప్షన్ చెక్ చేశాను' : 'I checked the prescription as the pharmacist'),
+        title: Text(askodoxWords(te, 'ఫార్మసిస్ట్‌గా ప్రిస్క్రిప్షన్ చెక్ చేశాను', 'I checked the prescription as the pharmacist')),
       ),
       SwitchListTile(
         key: Key('askodoxShopRxHx-$rid'),
         contentPadding: EdgeInsets.zero,
         value: _hx[rid] ?? false,
         onChanged: (v) => setState(() => _hx[rid] = v),
-        title: Text(te ? 'షెడ్యూల్ H / X మందు ఉంది' : 'Has a Schedule H / X medicine'),
-        subtitle: Text(te ? 'కస్టమర్ అసలు ప్రిస్క్రిప్షన్‌తో వచ్చి తీసుకోవాలి' : 'The customer picks up in person with the original'),
+        title: Text(askodoxWords(te, 'షెడ్యూల్ H / X మందు ఉంది', 'Has a Schedule H / X medicine')),
+        subtitle: Text(askodoxWords(te, 'కస్టమర్ అసలు ప్రిస్క్రిప్షన్‌తో వచ్చి తీసుకోవాలి', 'The customer picks up in person with the original')),
       ),
       SizedBox(
         width: double.infinity,
@@ -681,7 +678,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
           key: Key('askodoxShopRxSend-$rid'),
           onPressed: _busy ? null : () => unawaited(_reply(rid, available: true)),
           icon: const Icon(Icons.send_rounded),
-          label: Text(te ? 'ధర పంపు' : 'Send price'),
+          label: Text(askodoxWords(te, 'ధర పంపు', 'Send price')),
         ),
       ),
       const SizedBox(height: 6),
@@ -690,7 +687,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
         child: OutlinedButton(
           key: Key('askodoxShopRxNone-$rid'),
           onPressed: _busy ? null : () => unawaited(_reply(rid, available: false)),
-          child: Text(te ? 'లేవు' : 'Not available'),
+          child: Text(askodoxWords(te, 'లేవు', 'Not available')),
         ),
       ),
     ]);
@@ -702,7 +699,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
     final list = _list;
     return AskodoxStepScaffold(
       key: const Key('askodoxShopRx'),
-      title: te ? 'ప్రిస్క్రిప్షన్ ఫోటోలు' : 'Prescription photos',
+      title: askodoxWords(te, 'ప్రిస్క్రిప్షన్ ఫోటోలు', 'Prescription photos'),
       body: _error != null && list == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : list == null
@@ -716,7 +713,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                     if (list.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(te ? 'ఇంకా ఏ ప్రిస్క్రిప్షన్ రాలేదు.' : 'No prescriptions yet.', textAlign: TextAlign.center),
+                        child: Text(askodoxWords(te, 'ఇంకా ఏ ప్రిస్క్రిప్షన్ రాలేదు.', 'No prescriptions yet.'), textAlign: TextAlign.center),
                       ),
                     for (final r in list)
                       Card(
@@ -733,11 +730,11 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                               ),
                               AskodoxStepPill(
                                   switch ('${r['status']}') {
-                                    'asked' => te ? 'కొత్తది' : 'New',
-                                    'replied' => te ? 'ధర పంపాం' : 'Price sent',
-                                    'picked' => te ? 'ఆర్డర్ వచ్చింది' : 'Ordered',
-                                    'not_available' => te ? 'లేవన్నాం' : 'Not available',
-                                    _ => te ? 'ముగిసింది' : 'Closed',
+                                    'asked' => askodoxWords(te, 'కొత్తది', 'New'),
+                                    'replied' => askodoxWords(te, 'ధర పంపాం', 'Price sent'),
+                                    'picked' => askodoxWords(te, 'ఆర్డర్ వచ్చింది', 'Ordered'),
+                                    'not_available' => askodoxWords(te, 'లేవన్నాం', 'Not available'),
+                                    _ => askodoxWords(te, 'ముగిసింది', 'Closed'),
                                   },
                                   kind: '${r['status']}' == 'asked' ? 'info' : 'grey'),
                             ]),
@@ -758,7 +755,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                                   key: Key('askodoxShopRxOpen-${r['id']}'),
                                   onPressed: () => setState(() => _open = '${r['id']}'),
                                   icon: const Icon(Icons.medication_rounded),
-                                  label: Text(te ? 'చూసి జవాబు ఇవ్వండి' : 'Check and answer'),
+                                  label: Text(askodoxWords(te, 'చూసి జవాబు ఇవ్వండి', 'Check and answer')),
                                 ),
                             ],
                           ]),

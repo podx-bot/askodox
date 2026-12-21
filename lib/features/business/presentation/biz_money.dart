@@ -7,6 +7,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Bills & money inner pages (owner 2026-11-18): the cash entry sheet. The cashbook, dues and bill history are 3-step
 /// pages now (lib/features/steps/); their old pages were removed 2026-12-11 (tester advice 25).
@@ -48,7 +49,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
     final te = askodoxPosTe(context);
     final paise = askodoxParsePaise(_amount.text.trim());
     if (paise == null || paise <= 0) {
-      askodoxPosSnack(context, te ? 'మొత్తం రాయండి.' : 'Write the amount.');
+      askodoxPosSnack(context, askodoxWords(te, 'మొత్తం రాయండి.', 'Write the amount.'));
       return;
     }
     setState(() => _busy = true);
@@ -79,7 +80,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(out ? (te ? '− ఖర్చు రాయండి' : '− Money out') : (te ? '+ ఆదాయం రాయండి' : '+ Money in'),
+          Text(out ? (askodoxWords(te, '− ఖర్చు రాయండి', '− Money out')) : (askodoxWords(te, '+ ఆదాయం రాయండి', '+ Money in')),
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 10),
           TextField(
@@ -106,7 +107,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
             controller: _note,
             maxLength: 120,
             decoration: InputDecoration(
-                labelText: te ? 'ఏమిటి? (ఉదా: కూరగాయలు, గ్యాస్)' : 'What for? (e.g. vegetables, gas)',
+                labelText: askodoxWords(te, 'ఏమిటి? (ఉదా: కూరగాయలు, గ్యాస్)', 'What for? (e.g. vegetables, gas)'),
                 border: const OutlineInputBorder()),
           ),
           FilledButton(
@@ -115,7 +116,7 @@ class AskodoxCashEntrySheetState extends ConsumerState<AskodoxCashEntrySheet> {
                 backgroundColor: out ? const Color(0xFFCF2C17) : const Color(0xFF2B8251), foregroundColor: AskodoxLook.sheet,
                 minimumSize: const Size.fromHeight(50)),
             onPressed: _busy ? null : _save,
-            child: Text(te ? 'సేవ్' : 'Save'),
+            child: Text(askodoxWords(te, 'సేవ్', 'Save')),
           ),
         ]),
       ),

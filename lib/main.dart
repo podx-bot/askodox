@@ -45,10 +45,13 @@ import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
 import 'core/update/patch_status.dart';
 import 'config/theme/askodox_font_loader.dart';
+import 'core/i18n/app_words.dart';
+import 'core/i18n/app_words.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   AskodoxStartupMetrics.markMain();
+  askodoxAppWordsOn = true; // 2026-12-22: Hindi / Tamil ... screens get their own words from the server
   askodoxLiveOrderChip = true; // running orders sit above the chat by themselves
   askodoxSpeakTypedReplies = true; // owner 2026-11-19: text + voice on every reply
   askodoxReplyFollowsInput = true; // owner 2026-12-02: typed -> text only, spoken -> voice (ElevenLabs costs)
@@ -286,7 +289,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
         context: context,
         barrierDismissible: !update.mandatory,
         builder: (dialogContext) => AlertDialog(
-          title: Text(te ? 'ASKODOX అప్‌డేట్ అందుబాటులో ఉంది' : 'ASKODOX update available'),
+          title: Text(askodoxWords(te, 'ASKODOX అప్‌డేట్ అందుబాటులో ఉంది', 'ASKODOX update available')),
           content: Text(
             te
                 ? 'కొత్త వెర్షన్ ${update.version} సిద్ధంగా ఉంది. యాప్‌లోనే అప్‌డేట్ చేసుకోవచ్చు.'
@@ -296,12 +299,12 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
             if (!update.mandatory)
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: Text(te ? 'తర్వాత' : 'Later'),
+                child: Text(askodoxWords(te, 'తర్వాత', 'Later')),
               ),
             FilledButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
               icon: const Icon(Icons.system_update_alt_rounded),
-              label: Text(te ? 'ఇప్పుడే అప్‌డేట్ చేయండి' : 'Update now'),
+              label: Text(askodoxWords(te, 'ఇప్పుడే అప్‌డేట్ చేయండి', 'Update now')),
             ),
           ],
         ),
@@ -309,7 +312,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       if (install != true || !mounted || !context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(te ? 'అప్‌డేట్ డౌన్‌లోడ్ అవుతోంది…' : 'Downloading update…')),
+        SnackBar(content: Text(askodoxWords(te, 'అప్‌డేట్ డౌన్‌లోడ్ అవుతోంది…', 'Downloading update…'))),
       );
       await service.downloadAndInstall(update);
     } catch (_) {

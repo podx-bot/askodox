@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Payment sound alerts without the POS (Phase 1, owner 2026-11-10): the owner names the shop;
 /// staff, who hears it, voice and history all live on the shop's ONE alert page
@@ -15,14 +16,14 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 const askodoxPaymentAlertStaffRoles = ['manager', 'cashier', 'attendant'];
 
 String askodoxStaffRoleLabel(String role, bool te) => switch (role) {
-      'owner' => te ? 'యజమాని' : 'Owner',
-      'manager' => te ? 'మేనేజర్' : 'Manager',
-      'cashier' => te ? 'క్యాషియర్' : 'Cashier',
-      'attendant' => te ? 'అటెండెంట్' : 'Attendant',
-      'accountant' => te ? 'అకౌంటెంట్' : 'Accountant',
-      'waiter' => te ? 'వెయిటర్' : 'Waiter',
-      'kitchen' => te ? 'వంటగది' : 'Kitchen',
-      'delivery' => te ? 'డెలివరీ' : 'Delivery',
+      'owner' => askodoxWords(te, 'యజమాని', 'Owner'),
+      'manager' => askodoxWords(te, 'మేనేజర్', 'Manager'),
+      'cashier' => askodoxWords(te, 'క్యాషియర్', 'Cashier'),
+      'attendant' => askodoxWords(te, 'అటెండెంట్', 'Attendant'),
+      'accountant' => askodoxWords(te, 'అకౌంటెంట్', 'Accountant'),
+      'waiter' => askodoxWords(te, 'వెయిటర్', 'Waiter'),
+      'kitchen' => askodoxWords(te, 'వంటగది', 'Kitchen'),
+      'delivery' => askodoxWords(te, 'డెలివరీ', 'Delivery'),
       _ => role,
     };
 
@@ -117,14 +118,12 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
     final te = askodoxPosTe(context);
     final shops = _shops;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'పేమెంట్ సౌండ్ అలర్ట్' : 'Payment sound alerts')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'పేమెంట్ సౌండ్ అలర్ట్', 'Payment sound alerts'))),
       body: shops == null
           ? (_error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()))
           : ListView(key: const Key('askodoxMyPaymentAlerts'), padding: const EdgeInsets.all(12), children: [
               Text(
-                  te
-                      ? 'డబ్బు మీ అకౌంట్‌లో పడగానే ఫోన్ గట్టిగా చెబుతుంది. మీరు ఎంచుకున్న సిబ్బంది ఫోన్‌లలో కూడా వినిపిస్తుంది. ASKODOX డబ్బు పట్టుకోదు.'
-                      : 'The phone speaks when money reaches your account. The staff you choose hear it on their phones too. ASKODOX never holds money.',
+                  askodoxWords(te, 'డబ్బు మీ అకౌంట్‌లో పడగానే ఫోన్ గట్టిగా చెబుతుంది. మీరు ఎంచుకున్న సిబ్బంది ఫోన్‌లలో కూడా వినిపిస్తుంది. ASKODOX డబ్బు పట్టుకోదు.', 'The phone speaks when money reaches your account. The staff you choose hear it on their phones too. ASKODOX never holds money.'),
                   style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 10),
               if (_message != null)
@@ -143,20 +142,20 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'మీ షాప్ / వ్యాపారం పేరు' : 'Your shop / business name', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(askodoxWords(te, 'మీ షాప్ / వ్యాపారం పేరు', 'Your shop / business name'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             TextField(
               key: const Key('askodoxMyPaymentAlertsName'),
               controller: _name,
               maxLength: 80,
-              decoration: InputDecoration(hintText: te ? 'ఉదా. లక్ష్మి కిరాణా' : 'e.g. Lakshmi Kirana'),
+              decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా. లక్ష్మి కిరాణా', 'e.g. Lakshmi Kirana')),
               onChanged: (_) => setState(() {}),
             ),
             DropdownButtonFormField<String>(
               key: const Key('askodoxMyPaymentAlertsState'),
               isExpanded: true,
               initialValue: _state,
-              decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State')),
               items: [for (final e in _states.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => _state = v),
             ),
@@ -164,7 +163,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
             FilledButton(
               key: const Key('askodoxMyPaymentAlertsCreate'),
               onPressed: _busy || _name.text.trim().isEmpty || _state == null ? null : _create,
-              child: Text(te ? 'మొదలుపెట్టు' : 'Start'),
+              child: Text(askodoxWords(te, 'మొదలుపెట్టు', 'Start')),
             ),
           ]),
         ),
@@ -179,7 +178,7 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${shop['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-          Text('${te ? 'మీ పాత్ర' : 'Your role'}: ${askodoxStaffRoleLabel('${shop['role']}', te)}',
+          Text('${askodoxWords(te, 'మీ పాత్ర', 'Your role')}: ${askodoxStaffRoleLabel('${shop['role']}', te)}',
               style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -187,8 +186,8 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
             onPressed: () => context.push('/me/payment-alerts/$id'),
             icon: const Icon(Icons.volume_up_rounded),
             label: Text(owner
-                ? (te ? 'అలర్ట్స్, సిబ్బంది, హిస్టరీ' : 'Alerts, staff, history')
-                : (te ? 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి' : 'Switch the sound on on this phone')),
+                ? (askodoxWords(te, 'అలర్ట్స్, సిబ్బంది, హిస్టరీ', 'Alerts, staff, history'))
+                : (askodoxWords(te, 'ఈ ఫోన్‌లో సౌండ్ ఆన్ చేయి', 'Switch the sound on on this phone'))),
           ),
         ]),
       ),

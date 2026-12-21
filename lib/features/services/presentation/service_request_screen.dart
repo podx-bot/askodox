@@ -5,6 +5,7 @@ import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import 'service_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// `/services/request/:id` -- where a push about one recharge / bill request opens (the same card as in the chat).
 class AskodoxServiceRequestScreen extends ConsumerStatefulWidget {
@@ -41,9 +42,9 @@ class _ServiceRequestState extends ConsumerState<AskodoxServiceRequestScreen> {
   Widget build(BuildContext context) {
     final place = ref.watch(locationControllerProvider);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'రీఛార్జ్ / బిల్' : 'Recharge / bill')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'రీఛార్జ్ / బిల్', 'Recharge / bill'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        if (_failed) Text(te ? 'దొరకలేదు' : 'Not found'),
+        if (_failed) Text(askodoxWords(te, 'దొరకలేదు', 'Not found')),
         if (_card == null && !_failed) const Center(child: CircularProgressIndicator()),
         if (_card != null)
           AskodoxServiceCard(

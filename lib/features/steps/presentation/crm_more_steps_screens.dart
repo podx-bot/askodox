@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_crm_screens.dart'
     show askodoxCrmAddComplaintDialog, askodoxCrmAddLeadDialog, askodoxCrmComplaintLabel, askodoxCrmPickWhen, askodoxCrmStageLabel, askodoxCrmWhen;
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 11): one complaint `/pos/:id/crm/complaint/:cid` and one customer's history
 /// `/pos/:id/crm/customer/:cid`. The complaint's old page was removed 2026-12-11; the customer's stays at `?full=1`. Money is only recorded.
@@ -57,16 +58,16 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(te ? 'ఎలా పరిష్కరించారు?' : 'How was it solved?'),
+          title: Text(askodoxWords(te, 'ఎలా పరిష్కరించారు?', 'How was it solved?')),
           content: TextField(
               key: const Key('askodoxComplaintStepsResolution'),
               controller: text,
               autofocus: true,
               maxLength: 500,
-              decoration: InputDecoration(labelText: te ? 'పరిష్కారం' : 'Resolution', border: const OutlineInputBorder())),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'పరిష్కారం', 'Resolution'), border: const OutlineInputBorder())),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
-            FilledButton(key: const Key('askodoxComplaintStepsResolutionYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'సేవ్' : 'Save')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
+            FilledButton(key: const Key('askodoxComplaintStepsResolutionYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
           ],
         ),
       );
@@ -88,7 +89,7 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
     try {
       await _repo.crmAddFollowup(widget.businessId, {'complaint_id': widget.complaintId, 'due_at': when, 'note': 'Complaint follow-up'});
       await _load();
-      if (mounted) askodoxPosSnack(context, te ? 'రిమైండర్ పెట్టాం.' : 'Reminder set.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'రిమైండర్ పెట్టాం.', 'Reminder set.'));
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
     }
@@ -101,7 +102,7 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
     if (c == null) {
       return AskodoxStepScaffold(
           key: const Key('askodoxComplaintSteps'),
-          title: te ? 'ఫిర్యాదు' : 'Complaint',
+          title: askodoxWords(te, 'ఫిర్యాదు', 'Complaint'),
           body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
     }
     final status = '${c['status']}';
@@ -114,15 +115,15 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
     };
     return AskodoxStepScaffold(
       key: const Key('askodoxComplaintSteps'),
-      title: te ? 'ఫిర్యాదు' : 'Complaint',
+      title: askodoxWords(te, 'ఫిర్యాదు', 'Complaint'),
       sub: '${c['name']} · ${c['priority']}',
       more: [
-        AskodoxStepMore('askodoxComplaintStepsReminder', te ? 'రిమైండర్' : 'Reminder', Icons.alarm_add, _reminder),
+        AskodoxStepMore('askodoxComplaintStepsReminder', askodoxWords(te, 'రిమైండర్', 'Reminder'), Icons.alarm_add, _reminder),
         if (customerId.isNotEmpty)
-          AskodoxStepMore('askodoxComplaintStepsHistory', te ? 'కస్టమర్ హిస్టరీ' : 'Customer history', Icons.history,
+          AskodoxStepMore('askodoxComplaintStepsHistory', askodoxWords(te, 'కస్టమర్ హిస్టరీ', 'Customer history'), Icons.history,
               () => context.push('/pos/${widget.businessId}/crm/customer/$customerId')),
         if (c['invoice_id'] != null)
-          AskodoxStepMore('askodoxComplaintStepsBill', te ? 'బిల్లు చూడండి' : 'Open bill', Icons.receipt_long_outlined,
+          AskodoxStepMore('askodoxComplaintStepsBill', askodoxWords(te, 'బిల్లు చూడండి', 'Open bill'), Icons.receipt_long_outlined,
               () => context.push('/pos/${widget.businessId}/invoice/${c['invoice_id']}')),
       ],
       body: RefreshIndicator(
@@ -133,17 +134,17 @@ class _ComplaintState extends ConsumerState<AskodoxCrmComplaintStepsScreen> {
           Center(child: AskodoxStepPill(askodoxCrmComplaintLabel(status, te), kind: status == 'resolved' || status == 'closed' ? 'good' : 'warn')),
           if ('${c['detail'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text('${c['detail']}')),
           if ('${c['resolution'] ?? ''}'.isNotEmpty)
-            Padding(padding: const EdgeInsets.only(top: 8), child: Text('${te ? 'పరిష్కారం' : 'Resolution'}: ${c['resolution']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            Padding(padding: const EdgeInsets.only(top: 8), child: Text('${askodoxWords(te, 'పరిష్కారం', 'Resolution')}: ${c['resolution']}', style: const TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 12),
           for (final t in askodoxPosList(c['timeline']))
             AskodoxStepPersonRow(name: '${t['text']}', sub: askodoxCrmWhen(t['at']), amount: '', amountColor: askodoxStepMuted, onTap: () {}),
         ]),
       ),
       bottom: next == null
-          ? AskodoxStepBottom(buttonKey: const Key('askodoxComplaintStepsRemind'), label: te ? 'రిమైండర్' : 'Reminder', icon: Icons.alarm_add, onPressed: _reminder)
+          ? AskodoxStepBottom(buttonKey: const Key('askodoxComplaintStepsRemind'), label: askodoxWords(te, 'రిమైండర్', 'Reminder'), icon: Icons.alarm_add, onPressed: _reminder)
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxComplaintStepsNext'),
-              label: '${te ? 'తర్వాత' : 'Next'}: ${askodoxCrmComplaintLabel(next, te)}',
+              label: '${askodoxWords(te, 'తర్వాత', 'Next')}: ${askodoxCrmComplaintLabel(next, te)}',
               icon: Icons.arrow_forward_rounded,
               onPressed: () => _setStatus(next)),
     );
@@ -197,7 +198,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
     if (d == null) {
       return AskodoxStepScaffold(
           key: const Key('askodoxCrmCustomerSteps'),
-          title: te ? 'కస్టమర్ హిస్టరీ' : 'Customer history',
+          title: askodoxWords(te, 'కస్టమర్ హిస్టరీ', 'Customer history'),
           body: _error != null ? AskodoxPosError(error: _error!, onRetry: _load) : const Center(child: CircularProgressIndicator()));
     }
     final c = askodoxPosMap(d['customer']);
@@ -208,11 +209,11 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       title: '${c['name']}',
       sub: '${c['phone'] ?? ''}',
       more: [
-        AskodoxStepMore('askodoxCrmCustomerStepsLead', te ? 'కొత్త Lead' : 'New lead', Icons.trending_up, () async {
+        AskodoxStepMore('askodoxCrmCustomerStepsLead', askodoxWords(te, 'కొత్త Lead', 'New lead'), Icons.trending_up, () async {
           final id = await askodoxCrmAddLeadDialog(context, ref, widget.businessId, customerId: widget.customerId, customerName: '${c['name']}');
           if (id != null && mounted) await _load();
         }),
-        AskodoxStepMore('askodoxCrmCustomerStepsComplaint', te ? 'ఫిర్యాదు' : 'Complaint', Icons.report_problem_outlined, () async {
+        AskodoxStepMore('askodoxCrmCustomerStepsComplaint', askodoxWords(te, 'ఫిర్యాదు', 'Complaint'), Icons.report_problem_outlined, () async {
           final id = await askodoxCrmAddComplaintDialog(context, ref, widget.businessId, customerId: widget.customerId, customerName: '${c['name']}');
           if (id != null && mounted) await _load();
         }),
@@ -220,7 +221,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: te ? 'మొత్తం కొన్నది' : 'Bought in all', size: 40),
+          AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(s['billed_paise'])), label: askodoxWords(te, 'మొత్తం కొన్నది', 'Bought in all'), size: 40),
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
@@ -231,7 +232,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
           ),
-          _head(te ? 'బిల్లులు' : 'Bills'),
+          _head(askodoxWords(te, 'బిల్లులు', 'Bills')),
           for (final b in askodoxPosList(d['invoices']).take(20))
             AskodoxStepPersonRow(
               key: Key('askodoxCrmCustomerStepsBill-${b['id']}'),
@@ -248,7 +249,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
               amount: askodoxPaise(askodoxPosInt(l['value_paise'])),
               onTap: () => context.push('/pos/${widget.businessId}/crm/lead/${l['id']}'),
             ),
-          _head(te ? 'ఫిర్యాదులు' : 'Complaints'),
+          _head(askodoxWords(te, 'ఫిర్యాదులు', 'Complaints')),
           for (final k in askodoxPosList(d['complaints']))
             AskodoxStepPersonRow(
               name: '${k['subject']}',
@@ -257,7 +258,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
               onTap: () => context.push('/pos/${widget.businessId}/crm/complaint/${k['id']}'),
             ),
           // Everything that happened with this customer, newest first (the old page's timeline).
-          if (askodoxPosList(d['timeline']).isNotEmpty) _head(te ? 'జరిగినవి' : 'Timeline'),
+          if (askodoxPosList(d['timeline']).isNotEmpty) _head(askodoxWords(te, 'జరిగినవి', 'Timeline')),
           for (final (i, t) in askodoxPosList(d['timeline']).take(40).indexed)
             AskodoxStepPersonRow(
               key: Key('askodoxCrmCustomerStepsTimeline-$i'),
@@ -271,7 +272,7 @@ class _CustomerState extends ConsumerState<AskodoxCrmCustomerStepsScreen> {
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCrmCustomerStepsAccount'),
-        label: te ? 'ఖాతా / బాకీ' : 'Account / dues',
+        label: askodoxWords(te, 'ఖాతా / బాకీ', 'Account / dues'),
         icon: Icons.account_balance_wallet_outlined,
         onPressed: () => context.push('/pos/${widget.businessId}/customers/${widget.customerId}'),
       ),

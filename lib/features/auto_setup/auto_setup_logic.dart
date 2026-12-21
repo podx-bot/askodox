@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // Shop auto-setup (owner 2026-12-04): pure state of the one-preview setup. The server guesses (`shop_autosetup.py`);
 // the app shows it, lets any line be changed by voice, and sends only what the person said yes to.
 
@@ -66,7 +67,7 @@ class AskodoxAutoSetupDraft {
     for (final c in choices) {
       if (c.key == subcategory) return te ? c.te : c.en;
     }
-    return te ? 'షాప్' : 'Shop';
+    return askodoxWords(te, 'షాప్', 'Shop');
   }
 
   AskodoxAutoSetupDraft _copy({

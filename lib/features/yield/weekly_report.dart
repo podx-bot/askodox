@@ -7,6 +7,7 @@ import '../money_home/money_home_store.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// This week's report (owner 2026-11-27, design "వారం రిపోర్ట్"): for one item across the owner's shops, the stock that
 /// was not accounted for, the leak day by day, the cost share per shop and the supplier's rate (last lot against the
@@ -98,16 +99,14 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
     final rates = askodoxSupplierRates(all, item);
     return Scaffold(
       key: const Key('askodoxWeekly'),
-      appBar: AskodoxAppBar(title: Text(te ? 'ఈ వారం రిపోర్ట్' : 'This week')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ వారం రిపోర్ట్', 'This week'))),
       body: SafeArea(
         child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (items.isEmpty)
                   Text(
-                      te
-                          ? 'యీల్డ్ & రేట్లు పేజీలో సరుకు, రోజు ముగింపు రాస్తే ఇక్కడ వారం రిపోర్ట్ కనిపిస్తుంది. సంఖ్యలన్నీ మీవే.'
-                          : 'Once you enter lots and day ends on the Yield & rates page, the week shows here. Every number is your own.',
+                      askodoxWords(te, 'యీల్డ్ & రేట్లు పేజీలో సరుకు, రోజు ముగింపు రాస్తే ఇక్కడ వారం రిపోర్ట్ కనిపిస్తుంది. సంఖ్యలన్నీ మీవే.', 'Once you enter lots and day ends on the Yield & rates page, the week shows here. Every number is your own.'),
                       key: const Key('askodoxWeeklyEmpty'))
                 else ...[
                   Wrap(spacing: 8, children: [
@@ -123,7 +122,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te ? 'ఈ వారం లెక్కలో లేనిది' : 'Not accounted for this week',
+                        Text(askodoxWords(te, 'ఈ వారం లెక్కలో లేనిది', 'Not accounted for this week'),
                             style: TextStyle(color: AskodoxLook.muted)),
                         Text('${askodoxYieldKg(total)} kg ≈ ${askodoxYieldRupees(worth)}',
                             key: const Key('askodoxWeeklyTotal'),
@@ -137,7 +136,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te ? 'రోజు వారీ లీక్ (kg)' : 'Leak by day (kg)', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(askodoxWords(te, 'రోజు వారీ లీక్ (kg)', 'Leak by day (kg)'), style: const TextStyle(fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         SizedBox(
                           height: 120,
@@ -168,7 +167,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te ? 'షాప్ వారీగా కాస్ట్ %' : 'Cost share by shop', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(askodoxWords(te, 'షాప్ వారీగా కాస్ట్ %', 'Cost share by shop'), style: const TextStyle(fontWeight: FontWeight.w800)),
                         for (final e in books.entries)
                           Builder(builder: (context) {
                             final bp = askodoxCostShareBp(e.value, item, days);
@@ -176,7 +175,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
                               child: Row(children: [
-                                SizedBox(width: 90, child: Text(names[e.key] ?? (te ? 'షాప్' : 'Shop'), overflow: TextOverflow.ellipsis)),
+                                SizedBox(width: 90, child: Text(names[e.key] ?? (askodoxWords(te, 'షాప్', 'Shop')), overflow: TextOverflow.ellipsis)),
                                 Expanded(
                                   child: LinearProgressIndicator(
                                       value: (bp / 10000).clamp(0.0, 1.0), minHeight: 10, borderRadius: BorderRadius.circular(6)),
@@ -193,8 +192,8 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                   if (rates != null)
                     Card(
                       child: ListTile(
-                        title: Text(te ? 'సప్లయర్ రేటు' : "Supplier's rate", style: const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text(te ? 'క్రితం సరుకు vs ఈ సరుకు' : 'Last lot vs this lot'),
+                        title: Text(askodoxWords(te, 'సప్లయర్ రేటు', "Supplier's rate"), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text(askodoxWords(te, 'క్రితం సరుకు vs ఈ సరుకు', 'Last lot vs this lot')),
                         trailing: Text(
                             '${askodoxYieldRupees(rates.$1)} → ${askodoxYieldRupees(rates.$2)}${rates.$2 > rates.$1 ? ' ▲' : rates.$2 < rates.$1 ? ' ▼' : ''}',
                             key: const Key('askodoxWeeklyRates'),

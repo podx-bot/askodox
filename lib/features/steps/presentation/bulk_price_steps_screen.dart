@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../domain/one_touch_rules.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Bulk price change `/pos/:id/prices` (owner 2026-11-25, "ఒక్క టచ్" seller list): change many prices in 3 steps --
 /// (1) which items: all / sections / picked, (2) how: up or down by % or ₹, or one price, (3) old -> new list, then ✓.
@@ -116,9 +117,9 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'ధరలు ఒకేసారి మార్చు' : 'Change prices at once';
+    final title = askodoxWords(te, 'ధరలు ఒకేసారి మార్చు', 'Change prices at once');
     final more = [
-      AskodoxStepMore('askodoxBulkPriceItems', te ? 'ఐటమ్స్ పేజీ' : 'Items page', Icons.inventory_2_rounded,
+      AskodoxStepMore('askodoxBulkPriceItems', askodoxWords(te, 'ఐటమ్స్ పేజీ', 'Items page'), Icons.inventory_2_rounded,
           () => context.push('/pos/${widget.businessId}/catalogue')),
     ];
     if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
@@ -139,17 +140,17 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       title: title,
       step: 1,
       more: more,
-      question: te ? 'ఏ ఐటమ్స్ ధరలు మార్చాలి?' : 'Which items?',
+      question: askodoxWords(te, 'ఏ ఐటమ్స్ ధరలు మార్చాలి?', 'Which items?'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         if (_items.isEmpty)
           Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(te ? 'ఇంకా ఐటమ్స్ లేవు.' : 'No items yet.', textAlign: TextAlign.center)),
+              child: Text(askodoxWords(te, 'ఇంకా ఐటమ్స్ లేవు.', 'No items yet.'), textAlign: TextAlign.center)),
         AskodoxStepChoice(
           key: const Key('askodoxBulkPriceScope-all'),
           icon: Icons.select_all_rounded,
           color: askodoxStepGreen,
-          title: te ? 'అన్నీ' : 'All items',
+          title: askodoxWords(te, 'అన్నీ', 'All items'),
           sub: te ? '${_items.length} ఐటమ్స్' : '${_items.length} items',
           selected: _scope == 'all',
           onTap: () => setState(() => _scope = 'all'),
@@ -160,8 +161,8 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
             key: const Key('askodoxBulkPriceScope-groups'),
             icon: Icons.view_list_rounded,
             color: askodoxStepInfo,
-            title: te ? 'విభాగాలు' : 'Sections',
-            sub: te ? 'టిఫిన్, డ్రింక్స్ లాంటివి' : 'Like tiffin, drinks',
+            title: askodoxWords(te, 'విభాగాలు', 'Sections'),
+            sub: askodoxWords(te, 'టిఫిన్, డ్రింక్స్ లాంటివి', 'Like tiffin, drinks'),
             selected: _scope == 'groups',
             onTap: () => setState(() => _scope = 'groups'),
           ),
@@ -184,8 +185,8 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
           key: const Key('askodoxBulkPriceScope-items'),
           icon: Icons.checklist_rounded,
           color: askodoxStepWarn,
-          title: te ? 'నేను ఎంచుకుంటా' : 'I pick them',
-          sub: te ? 'టిక్ చేయండి' : 'Tick the items',
+          title: askodoxWords(te, 'నేను ఎంచుకుంటా', 'I pick them'),
+          sub: askodoxWords(te, 'టిక్ చేయండి', 'Tick the items'),
           selected: _scope == 'items',
           onTap: () => setState(() => _scope = 'items'),
         ),
@@ -216,11 +217,11 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
     final percent = _mode.endsWith('percent');
     final ok = askodoxBulkValueOk(_mode, value);
     String label(String m) => switch (m) {
-          'up_percent' => te ? '% పెంచు' : '% up',
-          'down_percent' => te ? '% తగ్గించు' : '% down',
-          'up_rupees' => te ? '₹ పెంచు' : '₹ up',
-          'down_rupees' => te ? '₹ తగ్గించు' : '₹ down',
-          _ => te ? 'ఒకే ధర' : 'One price',
+          'up_percent' => askodoxWords(te, '% పెంచు', '% up'),
+          'down_percent' => askodoxWords(te, '% తగ్గించు', '% down'),
+          'up_rupees' => askodoxWords(te, '₹ పెంచు', '₹ up'),
+          'down_rupees' => askodoxWords(te, '₹ తగ్గించు', '₹ down'),
+          _ => askodoxWords(te, 'ఒకే ధర', 'One price'),
         };
     final sample = _items.isEmpty ? null : _items.first;
     return AskodoxStepScaffold(
@@ -228,7 +229,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       step: 2,
       more: more,
       onBack: _back,
-      question: te ? 'ఎలా మార్చాలి?' : 'How?',
+      question: askodoxWords(te, 'ఎలా మార్చాలి?', 'How?'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
           for (final m in askodoxBulkPriceModes)
@@ -257,7 +258,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
           for (final r in const [100, 500, 1000, 0])
             ChoiceChip(
               key: ValueKey('askodoxBulkPriceRound-$r'),
-              label: Text(r == 0 ? (te ? 'రౌండ్ వద్దు' : 'No rounding') : (te ? '₹${r ~/ 100} కి రౌండ్' : 'Round to ₹${r ~/ 100}')),
+              label: Text(r == 0 ? (askodoxWords(te, 'రౌండ్ వద్దు', 'No rounding')) : (te ? '₹${r ~/ 100} కి రౌండ్' : 'Round to ₹${r ~/ 100}')),
               selected: _round == r,
               onSelected: (_) => setState(() => _round = r),
             ),
@@ -267,7 +268,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBulkPriceNext2'),
-        label: te ? 'కొత్త ధరలు చూడు' : 'See new prices',
+        label: askodoxWords(te, 'కొత్త ధరలు చూడు', 'See new prices'),
         icon: Icons.arrow_forward_rounded,
         busy: _busy,
         onPressed: ok ? _toPreview : null,
@@ -296,7 +297,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       more: more,
       onBack: _back,
       question: te ? '$changing ధరలు మారతాయి. సరేనా?' : '$changing prices will change. OK?',
-      hint: te ? 'పాత బిల్లులు మారవు' : 'Old bills stay as they are',
+      hint: askodoxWords(te, 'పాత బిల్లులు మారవు', 'Old bills stay as they are'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         for (final n in notes)
           Padding(padding: const EdgeInsets.only(bottom: 6), child: AskodoxStepPill(n, kind: 'warn')),
@@ -322,7 +323,7 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBulkPriceApply'),
-        label: te ? 'ధరలు మార్చు ✓' : 'Change prices ✓',
+        label: askodoxWords(te, 'ధరలు మార్చు ✓', 'Change prices ✓'),
         busy: _busy,
         onPressed: changing == 0 ? null : _apply,
       ),
@@ -342,13 +343,13 @@ class _BulkPriceState extends ConsumerState<AskodoxBulkPriceStepsScreen> {
               key: const Key('askodoxBulkPriceDone'),
               style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: askodoxStepInk)),
           const SizedBox(height: 6),
-          Text(te ? 'కొత్త బిల్లుల నుంచి కొత్త ధరలు' : 'New bills use the new prices',
+          Text(askodoxWords(te, 'కొత్త బిల్లుల నుంచి కొత్త ధరలు', 'New bills use the new prices'),
               style: TextStyle(color: askodoxStepMuted)),
         ]),
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBulkPriceClose'),
-        label: te ? 'అయింది' : 'Done',
+        label: askodoxWords(te, 'అయింది', 'Done'),
         onPressed: () => Navigator.of(context).maybePop(),
       ),
     );

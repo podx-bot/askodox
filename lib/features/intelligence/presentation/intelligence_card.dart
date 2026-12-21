@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/net/outbound_clicks.dart';
 import '../data/intelligence_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The round 2 card under an assistant reply: tax / GST facts, a scam
 /// checklist, an awareness-only answer, or a smart-trick calculator link.
@@ -86,22 +87,22 @@ class AskodoxIntelligenceCard extends StatelessWidget {
             padding: const EdgeInsets.only(top: 6),
             child: Text(askodoxStr(scheme['title']), style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          _heading(te ? 'హెచ్చరిక సంకేతాలు' : 'Warning signs'),
+          _heading(askodoxWords(te, 'హెచ్చరిక సంకేతాలు', 'Warning signs')),
           _bullets(_strings(scheme['warning_signs'])),
-          _heading(te ? 'ఎలా నిర్ధారించుకోవాలి' : 'How to verify'),
+          _heading(askodoxWords(te, 'ఎలా నిర్ధారించుకోవాలి', 'How to verify')),
           _bullets(_strings(scheme['verify'])),
-          _heading(te ? 'ఫిర్యాదు ఎక్కడ' : 'Where to report'),
+          _heading(askodoxWords(te, 'ఫిర్యాదు ఎక్కడ', 'Where to report')),
           _bullets([for (final c in schemeChannels) askodoxStr(c['name'])]),
         ],
         if (askodoxList(intelligence['awareness']).isNotEmpty) ...[
-          _heading(te ? 'ఇవి ఎలా పట్టుబడతాయి' : 'How these are caught and what they cost'),
+          _heading(askodoxWords(te, 'ఇవి ఎలా పట్టుబడతాయి', 'How these are caught and what they cost')),
           _bullets([
             for (final a in askodoxList(intelligence['awareness']))
               '${askodoxStr(askodoxMap(a)['practice'])}: ${askodoxStr(askodoxMap(a)['consequence'])}',
           ]),
         ],
         if (_strings(intelligence['lawful_planning']).isNotEmpty) ...[
-          _heading(te ? 'చట్టబద్ధంగా పన్ను తగ్గించుకోవడం' : 'Lawful ways to reduce tax'),
+          _heading(askodoxWords(te, 'చట్టబద్ధంగా పన్ను తగ్గించుకోవడం', 'Lawful ways to reduce tax')),
           _bullets(_strings(intelligence['lawful_planning'])),
         ],
         if (askodoxStr(intelligence['evidence_rule']).isNotEmpty)
@@ -110,7 +111,7 @@ class AskodoxIntelligenceCard extends StatelessWidget {
             child: Text(askodoxStr(intelligence['evidence_rule']), style: const TextStyle(fontSize: 12)),
           ),
         if (sources.isNotEmpty) ...[
-          _heading(te ? 'అధికారిక మూలాలు' : 'Official sources'),
+          _heading(askodoxWords(te, 'అధికారిక మూలాలు', 'Official sources')),
           for (final source in sources.take(4))
             InkWell(
               onTap: () => askodoxOpenOutside(context, Uri.parse(askodoxStr(source['url'])), source: AskodoxOutSource.news),

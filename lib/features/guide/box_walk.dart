@@ -7,6 +7,7 @@ import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
 import '../../shared/widgets/page_boxes.dart';
 import 'box_check.dart';
 import 'guide_watch.dart' show AskodoxFieldGuideInfo;
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, board "బాక్స్ గైడ్"): the guide lights up ONE box of the
 /// page at a time -- the rest of the page goes dim, the box gets a gold ring -- and says "ఇక్కడ ఇది రాయండి, ఇలా
@@ -93,11 +94,11 @@ String askodoxWalkReadBack(List<AskodoxWalkBox> boxes, bool te) {
       if ((b.controller?.text.trim() ?? '').isNotEmpty) '${b.label}: ${b.controller!.text.trim()}',
   ];
   if (parts.isEmpty) {
-    return te ? 'ఇంకా ఏ బాక్స్‌లోనూ రాయలేదు. మళ్లీ మొదటి బాక్స్ చూపించనా?' : 'Nothing is written yet. Show the first box again?';
+    return askodoxWords(te, 'ఇంకా ఏ బాక్స్‌లోనూ రాయలేదు. మళ్లీ మొదటి బాక్స్ చూపించనా?', 'Nothing is written yet. Show the first box again?');
   }
   for (final b in boxes) {
     final wrong = b.mistake;
-    if (wrong != null) return '${b.label}: ${wrong.line(te)} ${te ? 'అలాగే ఉంచనా?' : 'Keep it like that?'}';
+    if (wrong != null) return '${b.label}: ${wrong.line(te)} ${askodoxWords(te, 'అలాగే ఉంచనా?', 'Keep it like that?')}';
   }
   return te
       ? 'మీరు రాసింది: ${parts.join(', ')}. సరిగ్గా ఉందా?'
@@ -186,7 +187,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
     }
     if (!mounted || turn != _turn) return;
     final w = _wordsFor(i);
-    widget.speak?.call(w.line + (w.examples.isEmpty ? '' : (_te ? ' ఉదాహరణ: ' : ' Example: ') + w.examples.first));
+    widget.speak?.call(w.line + (w.examples.isEmpty ? '' : (askodoxWords(_te, ' ఉదాహరణ: ', ' Example: ')) + w.examples.first));
     final more = widget.words == null ? null : await widget.words!(box);
     if (!mounted || more == null || (more.line.isEmpty && more.examples.isEmpty)) return;
     final base = askodoxWalkLine(box, _te);
@@ -257,7 +258,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong)),
         ),
         if (widget.hear != null)
-          askodoxLayerIcon('askodoxBoxWalkHear', Icons.volume_up_rounded, _te ? 'వినిపించు' : 'Hear it',
+          askodoxLayerIcon('askodoxBoxWalkHear', Icons.volume_up_rounded, askodoxWords(_te, 'వినిపించు', 'Hear it'),
               () => widget.hear!(_wrong?.say(_te) ?? w.line)),
       ]),
       if (_i == 0 && widget.intro.trim().isNotEmpty) ...[
@@ -272,13 +273,13 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
       Text(w.line, key: const Key('askodoxBoxWalkLine'), style: TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
       if (_wrong != null) ...[
         const SizedBox(height: 6),
-        Text('${_te ? 'ఇలా కాదు. ' : 'Not like this. '}${_wrong!.line(_te)}',
+        Text('${askodoxWords(_te, 'ఇలా కాదు. ', 'Not like this. ')}${_wrong!.line(_te)}',
             key: const Key('askodoxBoxWalkWrong'),
             style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w700, color: AskodoxLook.camRec)),
       ],
       if (w.examples.isNotEmpty) ...[
         const SizedBox(height: 6),
-        Text(_te ? 'ఉదాహరణలు — నొక్కితే నింపుతా:' : 'Examples — tap one to fill it:',
+        Text(askodoxWords(_te, 'ఉదాహరణలు — నొక్కితే నింపుతా:', 'Examples — tap one to fill it:'),
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         const SizedBox(height: 4),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -289,9 +290,9 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 6, children: [
         if (_i > 0)
-          _button('askodoxBoxWalkBack', _te ? 'వెనక్కి' : 'Back', () => unawaited(_show(_i - 1))),
-        _button('askodoxBoxWalkNext', _te ? 'తర్వాత' : 'Next', _next, main: true),
-        _button('askodoxBoxWalkStop', _te ? 'ముగించు' : 'Finish', () => widget.onEnd(false), icon: Icons.stop_rounded),
+          _button('askodoxBoxWalkBack', askodoxWords(_te, 'వెనక్కి', 'Back'), () => unawaited(_show(_i - 1))),
+        _button('askodoxBoxWalkNext', askodoxWords(_te, 'తర్వాత', 'Next'), _next, main: true),
+        _button('askodoxBoxWalkStop', askodoxWords(_te, 'ముగించు', 'Finish'), () => widget.onEnd(false), icon: Icons.stop_rounded),
       ]),
     ]));
   }
@@ -300,12 +301,12 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
         Text(askodoxWalkReadBack(widget.boxes, _te), style: TextStyle(fontSize: 15.5, height: 1.35, color: AskodoxLook.text)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, children: [
-          _button('askodoxBoxWalkYes', _te ? 'అవును' : 'Yes', () {
-            widget.speak?.call(_te ? 'సరే. ఇప్పుడు పేజీలో సేవ్ / పంపు బటన్ నొక్కండి.' : 'Good. Now tap the page\'s Save / Send button.');
+          _button('askodoxBoxWalkYes', askodoxWords(_te, 'అవును', 'Yes'), () {
+            widget.speak?.call(askodoxWords(_te, 'సరే. ఇప్పుడు పేజీలో సేవ్ / పంపు బటన్ నొక్కండి.', 'Good. Now tap the page\'s Save / Send button.'));
             widget.onEnd(true);
           }, icon: Icons.check_rounded, main: true),
-          _button('askodoxBoxWalkEdit', _te ? 'సరిచెయ్యి' : 'Change', () => unawaited(_show(0)), icon: Icons.edit_rounded),
-          _button('askodoxBoxWalkEnd', _te ? 'కాదు' : 'No', () => widget.onEnd(false), icon: Icons.close_rounded),
+          _button('askodoxBoxWalkEdit', askodoxWords(_te, 'సరిచెయ్యి', 'Change'), () => unawaited(_show(0)), icon: Icons.edit_rounded),
+          _button('askodoxBoxWalkEnd', askodoxWords(_te, 'కాదు', 'No'), () => widget.onEnd(false), icon: Icons.close_rounded),
         ]),
       ]));
 

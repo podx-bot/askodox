@@ -28,6 +28,7 @@ import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/i18n/app_words.dart';
 
 Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
 Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
@@ -168,14 +169,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         Row(children: [
           const SizedBox(width: 6),
           Expanded(
-            child: Text(te ? 'ఇప్పుడు ముందు' : 'Now first',
+            child: Text(askodoxWords(te, 'ఇప్పుడు ముందు', 'Now first'),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
           ),
           TextButton(
             key: const Key('askodoxSideNowOff'),
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => unawaited(_setNowOff(seller, true)),
-            child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
+            child: Text(askodoxWords(te, 'నా ఆర్డర్ ఉంచు', 'Keep my order'), style: TextStyle(color: color, fontSize: 12)),
           ),
         ]),
         Row(children: [
@@ -313,14 +314,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.storefront_rounded, size: 48, color: _sellerColor),
             const SizedBox(height: 10),
-            Text(te ? 'షాప్ డబ్బు చూడటానికి సైన్ ఇన్ చేయండి' : 'Sign in to see your shop money',
+            Text(askodoxWords(te, 'షాప్ డబ్బు చూడటానికి సైన్ ఇన్ చేయండి', 'Sign in to see your shop money'),
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxMoneyHomeSignIn'),
               style: FilledButton.styleFrom(backgroundColor: _sellerColor, foregroundColor: AskodoxLook.inkOn(_sellerColor)),
               onPressed: () => context.push('/onboarding?signin=1'),
-              child: Text(te ? 'సైన్ ఇన్' : 'Sign in'),
+              child: Text(askodoxWords(te, 'సైన్ ఇన్', 'Sign in')),
             ),
           ]),
         ),
@@ -328,10 +329,10 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
 
   Widget _retry(bool te, VoidCallback onRetry) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(te ? 'షాప్ వివరాలు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.' : 'Could not load your shops. Check the internet and try again.',
+          Text(askodoxWords(te, 'షాప్ వివరాలు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.', 'Could not load your shops. Check the internet and try again.'),
               textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: onRetry, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          OutlinedButton(onPressed: onRetry, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       );
 
@@ -350,19 +351,19 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       key: const Key('askodoxMoneyHomeCard'),
       color: _buyerColor,
       onTap: () => context.push('/money?owner=me&lock=1'),
-      title: te ? 'నా డబ్బు · ఈ నెల' : 'My money · this month',
+      title: askodoxWords(te, 'నా డబ్బు · ఈ నెల', 'My money · this month'),
       numbers: [
-        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
-        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
+        (askodoxWords(te, 'వచ్చింది', 'In'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (askodoxWords(te, 'పోయింది', 'Out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
       ],
       lines: [
         for (final i in latest)
-          (i.title.isEmpty ? (te ? 'పేమెంట్' : 'Payment') : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
+          (i.title.isEmpty ? (askodoxWords(te, 'పేమెంట్', 'Payment')) : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
               i.direction == 'in' ? AskodoxLook.adapt(const Color(0xFF2B8244)) : AskodoxLook.adapt(const Color(0xFFCF2F17))),
         if (latest.isEmpty)
           (m?.enabled == true
-              ? (te ? 'ఇంకా పేమెంట్లు రాలేదు' : 'No payments yet')
-              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', AskodoxLook.adapt(const Color(0xFF54402D))),
+              ? (askodoxWords(te, 'ఇంకా పేమెంట్లు రాలేదు', 'No payments yet'))
+              : (askodoxWords(te, 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి', 'Turn on Payment voice to see them here')), '', AskodoxLook.adapt(const Color(0xFF54402D))),
       ],
     );
   }
@@ -372,12 +373,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         key: const Key('askodoxBuyPageCard'),
         color: _buyerColor,
         onTap: () => context.push('/updates'),
-        title: te ? 'కొను — నా ఆర్డర్లు, షాప్‌లు' : 'Buy — my orders and shops',
+        title: askodoxWords(te, 'కొను — నా ఆర్డర్లు, షాప్‌లు', 'Buy — my orders and shops'),
         numbers: const [],
         lines: [
-          (te ? 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.' : 'Order status, shops you follow and their updates — all here.',
+          (askodoxWords(te, 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.', 'Order status, shops you follow and their updates — all here.'),
               '', AskodoxLook.adapt(const Color(0xFF54402D))),
-          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', AskodoxLook.adapt(const Color(0xFF54402D))),
+          (askodoxWords(te, 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.', 'Money, bills and accounts are under "Money".'), '', AskodoxLook.adapt(const Color(0xFF54402D))),
         ],
       );
 
@@ -390,22 +391,22 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       color: _sellerColor,
       onTap: () => context.push(_side ? askodoxBizRoute(id, 'orders.incoming') : '/money?owner=$id&lock=1'),
       // Owner 2026-11-22: one person can own a shop AND work in another -- each shows that person's side of it.
-      title: '${shop['name'] ?? ''}${staff ? (te ? ' · నేను ఇక్కడ సిబ్బంది' : ' · I work here') : ''}',
+      title: '${shop['name'] ?? ''}${staff ? (askodoxWords(te, ' · నేను ఇక్కడ సిబ్బంది', ' · I work here')) : ''}',
       numbers: _side
           ? [
-              (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
+              (askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
                   AskodoxLook.adapt(const Color(0xFF0F5E63))),
             ]
           : [
-        (te ? 'ఈ రోజు అమ్మకం' : 'Today', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
+        (askodoxWords(te, 'ఈ రోజు అమ్మకం', 'Today'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
             AskodoxLook.adapt(const Color(0xFF2B8244))),
-        (te ? 'బాకీ' : 'Dues', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
+        (askodoxWords(te, 'బాకీ', 'Dues'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
             AskodoxLook.adapt(const Color(0xFFC15315))),
-        (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
+        (askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
             AskodoxLook.adapt(const Color(0xFF0F5E63))),
       ],
       lines: _side
-          ? [(te ? 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్' : 'Orders, items, staff, customers, settings', '',
+          ? [(askodoxWords(te, 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్', 'Orders, items, staff, customers, settings'), '',
               AskodoxLook.adapt(const Color(0xFF54402D)))]
           : const [],
     );
@@ -602,7 +603,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   key: const Key('askodoxMoneyHomeDoneFloat'),
                   style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color)),
                   onPressed: () => setState(() => _editing = false),
-                  child: Text(te ? 'పూర్తి' : 'Done'),
+                  child: Text(askodoxWords(te, 'పూర్తి', 'Done')),
                 ),
               ),
             // An open folder sits over the screen (like a phone): its pages can be opened, moved inside it, or dragged
@@ -633,11 +634,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 ? null
                 : IconButton(
                     key: const Key('askodoxSideNowOn'),
-                    tooltip: te ? 'AI ఆర్డర్ వాడు' : 'Use AI order',
+                    tooltip: askodoxWords(te, 'AI ఆర్డర్ వాడు', 'Use AI order'),
                     onPressed: onAiOrder,
                     icon: const Icon(Icons.auto_awesome_rounded),
                   ),
-            hintText: te ? 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి' : 'Which page? Search here',
+            hintText: askodoxWords(te, 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి', 'Which page? Search here'),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
@@ -653,14 +654,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       _searchBox(te),
       Expanded(
         child: hits.isEmpty
-            ? Center(child: Text(te ? 'ఆ పేరుతో పేజీ లేదు' : 'No page by that name'))
+            ? Center(child: Text(askodoxWords(te, 'ఆ పేరుతో పేజీ లేదు', 'No page by that name')))
             : ListView(children: [
                 for (final p in hits)
                   ListTile(
                     key: ValueKey('askodoxSidePageHit-${p.id}'),
                     leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: 20)),
                     title: Text(te ? p.te : p.en),
-                    subtitle: Text(askodoxMoneySectionIds.contains(p.id) && !askodoxBothSectionIds.contains(p.id) ? (te ? 'మనీ లో' : 'in Money') : (te ? 'ఈ పేజీలో' : 'on this page')),
+                    subtitle: Text(askodoxMoneySectionIds.contains(p.id) && !askodoxBothSectionIds.contains(p.id) ? (askodoxWords(te, 'మనీ లో', 'in Money')) : (askodoxWords(te, 'ఈ పేజీలో', 'on this page'))),
                     onTap: () => _open(p, shop),
                   ),
               ]),
@@ -1004,15 +1005,13 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         ),
                         IconButton(
                           key: const Key('askodoxMoneyFolderRename'),
-                          tooltip: te ? 'పేరు మార్చు' : 'Rename',
+                          tooltip: askodoxWords(te, 'పేరు మార్చు', 'Rename'),
                           icon: const Icon(Icons.edit_rounded, size: 20),
                           onPressed: () => _rename(te, shop, f),
                         ),
                       ]),
                       Text(
-                          te
-                              ? 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.'
-                              : 'Hold and drag a page out to put it on the screen; inside the folder to change its place.',
+                          askodoxWords(te, 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.', 'Hold and drag a page out to put it on the screen; inside the folder to change its place.'),
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                       const SizedBox(height: 6),
@@ -1120,11 +1119,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     final inFolder = _current.folderOf(page.id) != null;
     final choice = await _menu(_tileBoxes[page.id], [
       ('pin', Icons.push_pin_rounded,
-          pinned ? (te ? 'హోమ్ చాట్ షార్ట్‌కట్ (మార్చు / తీసేయి)' : 'Home chat shortcut (move / remove)') : (te ? 'హోమ్ చాట్ పైన పెట్టు' : 'Put above the Home chat')),
-      ('arrange', Icons.open_with_rounded, te ? 'జరుపు' : 'Move'),
-      if (!inFolder) ('folder', Icons.create_new_folder_rounded, te ? 'ఫోల్డర్‌లో పెట్టు' : 'Put in a folder'),
-      if (inFolder) ('out', Icons.north_east_rounded, te ? 'ఫోల్డర్ నుంచి బయటకు' : 'Take out of the folder'),
-      ('hide', Icons.visibility_off_outlined, te ? 'దాచు' : 'Hide'),
+          pinned ? (askodoxWords(te, 'హోమ్ చాట్ షార్ట్‌కట్ (మార్చు / తీసేయి)', 'Home chat shortcut (move / remove)')) : (askodoxWords(te, 'హోమ్ చాట్ పైన పెట్టు', 'Put above the Home chat'))),
+      ('arrange', Icons.open_with_rounded, askodoxWords(te, 'జరుపు', 'Move')),
+      if (!inFolder) ('folder', Icons.create_new_folder_rounded, askodoxWords(te, 'ఫోల్డర్‌లో పెట్టు', 'Put in a folder')),
+      if (inFolder) ('out', Icons.north_east_rounded, askodoxWords(te, 'ఫోల్డర్ నుంచి బయటకు', 'Take out of the folder')),
+      ('hide', Icons.visibility_off_outlined, askodoxWords(te, 'దాచు', 'Hide')),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
@@ -1187,17 +1186,17 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       _change(
         shop,
         now.combine(page.id, pick,
-            newFolderId: 'u${DateTime.now().microsecondsSinceEpoch}', name: te ? 'కొత్త ఫోల్డర్' : 'New folder'),
+            newFolderId: 'u${DateTime.now().microsecondsSinceEpoch}', name: askodoxWords(te, 'కొత్త ఫోల్డర్', 'New folder')),
       );
     }
   }
 
   Future<void> _folderMenu(bool te, String? shop, AskodoxLaunchEntry f) async {
     final choice = await _menu(_tileBoxes[f.id], [
-      ('open', Icons.folder_open_rounded, te ? 'తెరువు' : 'Open'),
-      ('rename', Icons.edit_rounded, te ? 'పేరు మార్చు' : 'Rename'),
-      ('ungroup', Icons.unfold_more_rounded, te ? 'ఫోల్డర్ విడదీయి (పేజీలు బయటకు)' : 'Ungroup (pages back out)'),
-      ('arrange', Icons.open_with_rounded, te ? 'జరుపు' : 'Move'),
+      ('open', Icons.folder_open_rounded, askodoxWords(te, 'తెరువు', 'Open')),
+      ('rename', Icons.edit_rounded, askodoxWords(te, 'పేరు మార్చు', 'Rename')),
+      ('ungroup', Icons.unfold_more_rounded, askodoxWords(te, 'ఫోల్డర్ విడదీయి (పేజీలు బయటకు)', 'Ungroup (pages back out)')),
+      ('arrange', Icons.open_with_rounded, askodoxWords(te, 'జరుపు', 'Move')),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
@@ -1217,7 +1216,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     final name = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'ఫోల్డర్ పేరు' : 'Folder name'),
+        title: Text(askodoxWords(te, 'ఫోల్డర్ పేరు', 'Folder name')),
         content: TextField(
           key: const Key('askodoxMoneyFolderName'),
           controller: box,
@@ -1226,11 +1225,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           onSubmitted: (v) => Navigator.pop(d, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
             key: const Key('askodoxMoneyFolderNameSave'),
             onPressed: () => Navigator.pop(d, box.text),
-            child: Text(te ? 'సేవ్' : 'Save'),
+            child: Text(askodoxWords(te, 'సేవ్', 'Save')),
           ),
         ],
       ),
@@ -1274,7 +1273,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(
-              child: Text(te ? 'సర్దుతున్నారు' : 'Arranging',
+              child: Text(askodoxWords(te, 'సర్దుతున్నారు', 'Arranging'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.w900, color: color, fontSize: 15)),
@@ -1283,7 +1282,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               key: const Key('askodoxMoneyHomeDone'),
               style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), visualDensity: VisualDensity.compact),
               onPressed: () => setState(() => _editing = false),
-              child: Text(te ? 'పూర్తి' : 'Done'),
+              child: Text(askodoxWords(te, 'పూర్తి', 'Done')),
             ),
           ]),
           // A narrow phone wraps these instead of squeezing the title.
@@ -1301,22 +1300,20 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (d) => AlertDialog(
-                    content: Text(te ? 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.' : 'Put the screen back as it came? Your folders and order go.'),
+                    content: Text(askodoxWords(te, 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.', 'Put the screen back as it came? Your folders and order go.')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
-                      FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(te ? 'అవును' : 'Yes')),
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
+                      FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
                     ],
                   ),
                 );
                 if (ok == true) _change(shop, null);
               },
-              child: Text(te ? 'మొదటిలా' : 'Reset'),
+              child: Text(askodoxWords(te, 'మొదటిలా', 'Reset')),
             ),
           ]),
           Text(
-              te
-                  ? 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.'
-                  : 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.',
+              askodoxWords(te, 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.', 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.'),
               style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
         ])),
           ),
@@ -1330,9 +1327,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           final layout = _layoutFor(shop, byId.keys.toList());
           return SafeArea(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-              Text(te ? 'దాచిన పేజీలు' : 'Hidden pages', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(askodoxWords(te, 'దాచిన పేజీలు', 'Hidden pages'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               const SizedBox(height: 6),
-              if (layout.hidden.isEmpty) Text(te ? 'ఏమీ లేవు' : 'None'),
+              if (layout.hidden.isEmpty) Text(askodoxWords(te, 'ఏమీ లేవు', 'None')),
               for (final id in layout.hidden)
                 if (byId[id] != null)
                   ListTile(
@@ -1350,7 +1347,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         _change(shop, layout.restore(id));
                         setSheet(() {});
                       },
-                      child: Text(te ? 'తిరిగి పెట్టు' : 'Bring back'),
+                      child: Text(askodoxWords(te, 'తిరిగి పెట్టు', 'Bring back')),
                     ),
                   ),
             ]),
@@ -1428,14 +1425,14 @@ class AskodoxShopChips extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Row(children: [
-        if (owned.isNotEmpty) heading(te ? 'నా బిజినెస్‌లు' : 'My businesses'),
+        if (owned.isNotEmpty) heading(askodoxWords(te, 'నా బిజినెస్‌లు', 'My businesses')),
         for (final s in owned) chip(s),
-        if (working.isNotEmpty) heading(te ? 'నేను పనిచేసే చోట్లు' : 'Where I work'),
+        if (working.isNotEmpty) heading(askodoxWords(te, 'నేను పనిచేసే చోట్లు', 'Where I work')),
         for (final s in working) chip(s),
         ActionChip(
           key: const Key('askodoxMoneyShopAdd'),
           avatar: const Icon(Icons.add_rounded, size: 18),
-          label: Text(te ? 'కొత్త షాప్' : 'Add a shop'),
+          label: Text(askodoxWords(te, 'కొత్త షాప్', 'Add a shop')),
           visualDensity: VisualDensity.compact,
           onPressed: onAdd,
         ),

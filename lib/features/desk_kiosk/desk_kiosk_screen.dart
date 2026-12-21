@@ -21,6 +21,7 @@ import '../pos/presentation/pos_common.dart';
 import 'desk_kiosk_logic.dart';
 import 'package:podx/shared/widgets/askodox_brand.dart';
 import '../../shared/widgets/icon_tips.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Desk (owner 2026-12-04, design canvas XihJBk8qG1vv3md6rwWirN): the shop's own phone or tablet on the
 /// entrance desk. A customer walks up -> reads / talks -> the order fills itself -> one "Confirm" -> the OWNER's UPI QR
@@ -329,11 +330,11 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
           decoration: const InputDecoration(border: OutlineInputBorder(), hintText: '••••'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(_te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(_te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxDeskPinOk'),
               onPressed: () => Navigator.pop(ctx, box.text.trim()),
-              child: Text(_te ? 'సరే' : 'OK')),
+              child: Text(askodoxWords(_te, 'సరే', 'OK'))),
         ],
       ),
     );
@@ -344,10 +345,10 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   /// Owner: lock the phone to the desk (first time = choose a 4-6 digit PIN, kept on this phone only).
   Future<void> _lock() async {
     if (_pinHash == null) {
-      final pin = await _askPin(_te ? 'డెస్క్ PIN పెట్టండి (4-6 అంకెలు)' : 'Set a desk PIN (4-6 digits)');
+      final pin = await _askPin(askodoxWords(_te, 'డెస్క్ PIN పెట్టండి (4-6 అంకెలు)', 'Set a desk PIN (4-6 digits)'));
       if (pin == null || !mounted) return;
       if (!askodoxDeskPinValid(pin)) {
-        askodoxPosSnack(context, _te ? 'PIN 4 నుంచి 6 అంకెలు ఉండాలి.' : 'The PIN must be 4 to 6 digits.');
+        askodoxPosSnack(context, askodoxWords(_te, 'PIN 4 నుంచి 6 అంకెలు ఉండాలి.', 'The PIN must be 4 to 6 digits.'));
         return;
       }
       final salt = '${Random.secure().nextInt(1 << 30)}';
@@ -365,21 +366,19 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     if (!pinned) {
       askodoxPosSnack(
           context,
-          _te
-              ? 'డెస్క్ లాక్ అయింది. ఫోన్ పూర్తిగా లాక్ కావాలంటే Settings లో "App pinning" ఆన్ చేయండి.'
-              : 'Desk locked. To pin the whole phone, turn on "App pinning" in the phone Settings.');
+          askodoxWords(_te, 'డెస్క్ లాక్ అయింది. ఫోన్ పూర్తిగా లాక్ కావాలంటే Settings లో "App pinning" ఆన్ చేయండి.', 'Desk locked. To pin the whole phone, turn on "App pinning" in the phone Settings.'));
     }
   }
 
   /// Owner: the PIN takes the desk out of the lock and closes it.
   Future<void> _unlock() async {
-    final pin = await _askPin(_te ? 'ఓనర్ PIN' : 'Owner PIN');
+    final pin = await _askPin(askodoxWords(_te, 'ఓనర్ PIN', 'Owner PIN'));
     if (pin == null || !mounted) return;
     final saved = _pinHash ?? '';
     final at = saved.indexOf(':');
     final ok = at > 0 && askodoxDeskPinHash(pin, saved.substring(0, at)) == saved.substring(at + 1);
     if (!ok) {
-      askodoxPosSnack(context, _te ? 'PIN తప్పు.' : 'Wrong PIN.');
+      askodoxPosSnack(context, askodoxWords(_te, 'PIN తప్పు.', 'Wrong PIN.'));
       return;
     }
     try {
@@ -425,12 +424,12 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_te ? 'మెనూ తెరవలేకపోయాం.' : 'Could not open the menu.', style: const TextStyle(fontSize: 18)),
+            Text(askodoxWords(_te, 'మెనూ తెరవలేకపోయాం.', 'Could not open the menu.'), style: const TextStyle(fontSize: 18)),
             const SizedBox(height: 12),
             FilledButton(onPressed: () {
               setState(() => _loading = true);
               unawaited(_load());
-            }, child: Text(_te ? 'మళ్ళీ ప్రయత్నించు' : 'Try again')),
+            }, child: Text(askodoxWords(_te, 'మళ్ళీ ప్రయత్నించు', 'Try again'))),
           ]),
         ),
       );
@@ -460,7 +459,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             ),
           IconButton(
             key: const Key('askodoxDeskLock'),
-            tooltip: _locked ? (_te ? 'ఓనర్ మాత్రమే' : 'Owner only') : (_te ? 'డెస్క్ లాక్ చేయి' : 'Lock the desk'),
+            tooltip: _locked ? (askodoxWords(_te, 'ఓనర్ మాత్రమే', 'Owner only')) : (askodoxWords(_te, 'డెస్క్ లాక్ చేయి', 'Lock the desk')),
             onPressed: _locked ? null : _lock,
             icon: Icon(_locked ? Icons.lock_rounded : Icons.lock_open_rounded, color: AskodoxLook.muted),
           ),
@@ -475,7 +474,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             )
           else
             IconButton(
-              tooltip: _te ? 'మూసివేయి' : 'Close',
+              tooltip: askodoxWords(_te, 'మూసివేయి', 'Close'),
               onPressed: () => context.canPop() ? context.pop() : context.go('/'),
               icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),
@@ -563,7 +562,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
           child: ListView(scrollDirection: Axis.horizontal, children: [
             Padding(
               padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(label: Text(_te ? 'అన్నీ' : 'All'), selected: _group.isEmpty, onSelected: (_) => setState(() => _group = '')),
+              child: ChoiceChip(label: Text(askodoxWords(_te, 'అన్నీ', 'All')), selected: _group.isEmpty, onSelected: (_) => setState(() => _group = '')),
             ),
             for (final g in _groups)
               Padding(
@@ -576,7 +575,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
   Widget _menuGrid(double width) {
     final items = _shown;
     if (items.isEmpty) {
-      return Center(child: Text(_te ? 'మెనూలో ఐటమ్స్ లేవు.' : 'No items on the menu yet.'));
+      return Center(child: Text(askodoxWords(_te, 'మెనూలో ఐటమ్స్ లేవు.', 'No items on the menu yet.')));
     }
     return GridView.builder(
       key: const Key('askodoxDeskMenu'),
@@ -616,7 +615,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             ),
             Row(children: [
               Expanded(
-                child: Text(on ? askodoxPaise(askodoxPosInt(m['price_paise'])) : (_te ? 'అయిపోయింది' : 'Finished'),
+                child: Text(on ? askodoxPaise(askodoxPosInt(m['price_paise'])) : (askodoxWords(_te, 'అయిపోయింది', 'Finished')),
                     style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
               ),
               if (q > 0)

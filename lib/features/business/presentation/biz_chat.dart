@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../pos/data/pos_repository.dart';
 import 'biz_hub.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Business work from the MAIN chat (owner 2026-11-18): "ఈ రోజు ఎంత అమ్మాం?", "చికెన్ 65 ఆఫ్ చెయ్యి", "చింతయ్యకి 500
 /// అడ్వాన్స్" typed or spoken in the chat do the same as the ASK bar on the business pages: the answer appears in the
@@ -74,21 +75,21 @@ Future<String?> askodoxConfirmBusinessChange(
   final yes = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(te ? 'ఇలా చేయనా?' : 'Do this?'),
+      title: Text(askodoxWords(te, 'ఇలా చేయనా?', 'Do this?')),
       content: Text('${confirm['summary'] ?? ''}', style: const TextStyle(fontSize: 16)),
       actions: [
         TextButton(
             key: const Key('askodoxChatBizNo'),
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(te ? '✗ వద్దు' : '✗ No')),
+            child: Text(askodoxWords(te, '✗ వద్దు', '✗ No'))),
         FilledButton(
             key: const Key('askodoxChatBizYes'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(te ? '✓ అవును, చేయి' : '✓ Yes, do it')),
+            child: Text(askodoxWords(te, '✓ అవును, చేయి', '✓ Yes, do it'))),
       ],
     ),
   );
-  if (yes != true) return te ? 'సరే, ఏమీ మార్చలేదు.' : 'Okay, nothing changed.';
+  if (yes != true) return askodoxWords(te, 'సరే, ఏమీ మార్చలేదు.', 'Okay, nothing changed.');
   try {
     await ref.read(askodoxPosRepositoryProvider).askConfirm(businessId, {
       for (final e in confirm.entries)
@@ -98,7 +99,7 @@ Future<String?> askodoxConfirmBusinessChange(
   } on AskodoxPosException catch (e) {
     return e.message(te);
   } catch (_) {
-    return te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not do that now. Try again.';
+    return askodoxWords(te, 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not do that now. Try again.');
   }
 }
 
@@ -120,9 +121,9 @@ Future<void> askodoxChatBusinessFollowUp(BuildContext context, WidgetRef ref, As
   if (link != null && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       duration: const Duration(seconds: 8),
-      content: Text(te ? 'పూర్తి రిపోర్ట్ — బార్లు, కారణాలు, సలహాలతో' : 'The full report — bars, reasons, suggestions'),
+      content: Text(askodoxWords(te, 'పూర్తి రిపోర్ట్ — బార్లు, కారణాలు, సలహాలతో', 'The full report — bars, reasons, suggestions')),
       action: SnackBarAction(
-          label: te ? 'తెరువు' : 'Open', onPressed: () => context.push(askodoxBizRoute(a.businessId, link))),
+          label: askodoxWords(te, 'తెరువు', 'Open'), onPressed: () => context.push(askodoxBizRoute(a.businessId, link))),
     ));
   }
 }

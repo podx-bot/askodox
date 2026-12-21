@@ -3,16 +3,18 @@
 /// Owner 2026-12-09 ("123 do"): dirty tables, the waiting list and the day's table report.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 const askodoxTableWatchStates = ['empty', 'seated', 'unseen', 'waiting', 'eating', 'dirty'];
 
 /// The word on the table's card.
 String askodoxTableWatchText(String state, bool te) => switch (state) {
-      'seated' => te ? 'కూర్చున్నారు' : 'Seated',
-      'unseen' => te ? 'వెళ్ళి పలకరించాలి' : 'Go to them',
-      'waiting' => te ? 'ఆర్డర్ వేచి' : 'Order waiting',
-      'eating' => te ? 'తింటున్నారు' : 'Eating',
-      'dirty' => te ? 'శుభ్రం చేయాలి' : 'Clean it',
-      _ => te ? 'ఖాళీ' : 'Free',
+      'seated' => askodoxWords(te, 'కూర్చున్నారు', 'Seated'),
+      'unseen' => askodoxWords(te, 'వెళ్ళి పలకరించాలి', 'Go to them'),
+      'waiting' => askodoxWords(te, 'ఆర్డర్ వేచి', 'Order waiting'),
+      'eating' => askodoxWords(te, 'తింటున్నారు', 'Eating'),
+      'dirty' => askodoxWords(te, 'శుభ్రం చేయాలి', 'Clean it'),
+      _ => askodoxWords(te, 'ఖాళీ', 'Free'),
     };
 
 /// "12m" / "1h 05m"; an empty table shows nothing.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/construction_calculators.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One generic calculator screen driven by [AskodoxCalcSpec]: fields, an
 /// optional choice (shape / mix / unit), a pure compute function. Results
@@ -276,8 +277,8 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
               child: SegmentedButton<AskodoxLengthUnit>(
                 key: const Key('askodoxCalcUnit'),
                 segments: [
-                  ButtonSegment(value: AskodoxLengthUnit.metre, label: Text(te ? 'మీటర్లు' : 'Metres')),
-                  ButtonSegment(value: AskodoxLengthUnit.foot, label: Text(te ? 'అడుగులు' : 'Feet')),
+                  ButtonSegment(value: AskodoxLengthUnit.metre, label: Text(askodoxWords(te, 'మీటర్లు', 'Metres'))),
+                  ButtonSegment(value: AskodoxLengthUnit.foot, label: Text(askodoxWords(te, 'అడుగులు', 'Feet'))),
                 ],
                 selected: {_unit},
                 onSelectionChanged: (s) => setState(() => _unit = s.first),
@@ -312,8 +313,8 @@ class _UnknownTool extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
-      body: Center(child: Text(te ? 'ఈ టూల్ అందుబాటులో లేదు.' : 'This tool is not available.')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్మార్ట్ టూల్స్', 'Smart Tools'))),
+      body: Center(child: Text(askodoxWords(te, 'ఈ టూల్ అందుబాటులో లేదు.', 'This tool is not available.'))),
     );
   }
 }

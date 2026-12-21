@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxPaymentAlertStaffRoles, askodoxStaffRoleLabel;
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The owner's staff for payment alerts (redesign 2026-11-13: ONE place, inside the shop's alert
 /// page under "who hears it" -- it used to sit on the shop list page as well). Staff are added by
@@ -65,9 +66,7 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
       await _load();
       widget.onChanged?.call();
       if (mounted) {
-        setState(() => _message = te
-            ? 'జోడించాం. వాళ్ళు తమ ఫోన్‌లో ASKODOX తెరిచి పేమెంట్లు → అలర్ట్స్ లో సౌండ్ ఆన్ చేసుకోవాలి.'
-            : 'Added. They open ASKODOX on their phone and switch the sound on in Payments → Alerts.');
+        setState(() => _message = askodoxWords(te, 'జోడించాం. వాళ్ళు తమ ఫోన్‌లో ASKODOX తెరిచి పేమెంట్లు → అలర్ట్స్ లో సౌండ్ ఆన్ చేసుకోవాలి.', 'Added. They open ASKODOX on their phone and switch the sound on in Payments → Alerts.'));
       }
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _message = e.message(te));
@@ -85,13 +84,13 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: Text(te ? 'సిబ్బందిని మార్చండి' : 'Edit staff'),
+          title: Text(askodoxWords(te, 'సిబ్బందిని మార్చండి', 'Edit staff')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               key: const Key('askodoxPayAlertStaffEditName'),
               controller: name,
               maxLength: 40,
-              decoration: InputDecoration(counterText: '', labelText: te ? 'పేరు' : 'Name'),
+              decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'పేరు', 'Name')),
             ),
             DropdownButtonFormField<String>(
               key: const Key('askodoxPayAlertStaffEditRole'),
@@ -102,8 +101,8 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
-            FilledButton(key: const Key('askodoxPayAlertStaffEditSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'సేవ్' : 'Save')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+            FilledButton(key: const Key('askodoxPayAlertStaffEditSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
           ],
         ),
       ),
@@ -112,23 +111,23 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
     name.dispose();
     if (ok != true) return;
     await _change(te, () => ref.read(askodoxPosRepositoryProvider).editMember(_id, '${m['phone_last4']}', role: role, label: label),
-        te ? 'మార్చాం.' : 'Saved.');
+        askodoxWords(te, 'మార్చాం.', 'Saved.'));
   }
 
   Future<void> _remove(AskodoxJson m, bool te) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'తొలగించాలా?' : 'Remove this person?'),
-        content: Text(te ? 'ఇకపై వీళ్ళకు పేమెంట్ సౌండ్ వినిపించదు.' : 'They will no longer hear payment alerts.'),
+        title: Text(askodoxWords(te, 'తొలగించాలా?', 'Remove this person?')),
+        content: Text(askodoxWords(te, 'ఇకపై వీళ్ళకు పేమెంట్ సౌండ్ వినిపించదు.', 'They will no longer hear payment alerts.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
-          FilledButton(key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'తొలగించు' : 'Remove')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తొలగించు', 'Remove'))),
         ],
       ),
     );
     if (ok != true) return;
-    await _change(te, () => ref.read(askodoxPosRepositoryProvider).removeMember(_id, '${m['phone_last4']}'), te ? 'తొలగించాం.' : 'Removed.');
+    await _change(te, () => ref.read(askodoxPosRepositoryProvider).removeMember(_id, '${m['phone_last4']}'), askodoxWords(te, 'తొలగించాం.', 'Removed.'));
   }
 
   Future<void> _change(bool te, Future<AskodoxJson> Function() call, String done) async {
@@ -157,13 +156,13 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'సిబ్బంది' : 'Staff', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'సిబ్బంది', 'Staff'), style: const TextStyle(fontWeight: FontWeight.w800)),
           if (_members == null)
             const Padding(padding: EdgeInsets.all(8), child: Center(child: CircularProgressIndicator()))
           else if (staff.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(te ? 'ఇంకా ఎవరినీ జోడించలేదు.' : 'Nobody added yet.', style: const TextStyle(fontSize: 12.5)),
+              child: Text(askodoxWords(te, 'ఇంకా ఎవరినీ జోడించలేదు.', 'Nobody added yet.'), style: const TextStyle(fontSize: 12.5)),
             ),
           for (final m in staff)
             ListTile(
@@ -176,13 +175,13 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 IconButton(
                   key: ValueKey('askodoxPayAlertStaffEdit-${m['phone_last4']}'),
-                  tooltip: te ? 'మార్చు' : 'Edit',
+                  tooltip: askodoxWords(te, 'మార్చు', 'Edit'),
                   icon: const Icon(Icons.edit_outlined),
                   onPressed: _busy ? null : () => _edit(m, te),
                 ),
                 IconButton(
                   key: ValueKey('askodoxPayAlertStaffRemove-${m['phone_last4']}'),
-                  tooltip: te ? 'తొలగించు' : 'Remove',
+                  tooltip: askodoxWords(te, 'తొలగించు', 'Remove'),
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: _busy ? null : () => _remove(m, te),
                 ),
@@ -195,8 +194,8 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
             maxLength: 40,
             decoration: InputDecoration(
                 counterText: '',
-                labelText: te ? 'పేరు (మీకు నచ్చినది, ఉదా. భార్య / స్టాఫ్ 1)' : 'Name (any, e.g. Wife / Staff 1)',
-                helperText: te ? 'పేమెంట్ వచ్చినప్పుడు ఈ పేరు చెబుతుంది.' : 'This name is spoken with their payments.'),
+                labelText: askodoxWords(te, 'పేరు (మీకు నచ్చినది, ఉదా. భార్య / స్టాఫ్ 1)', 'Name (any, e.g. Wife / Staff 1)'),
+                helperText: askodoxWords(te, 'పేమెంట్ వచ్చినప్పుడు ఈ పేరు చెబుతుంది.', 'This name is spoken with their payments.')),
           ),
           const SizedBox(height: 8),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -208,7 +207,7 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
                 keyboardType: TextInputType.phone,
                 maxLength: 10,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(counterText: '', labelText: te ? 'మొబైల్ నంబర్' : 'Mobile number'),
+                decoration: InputDecoration(counterText: '', labelText: askodoxWords(te, 'మొబైల్ నంబర్', 'Mobile number')),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -231,7 +230,7 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
             key: ValueKey('askodoxMyPaymentAlertsAdd-$_id'),
             onPressed: _busy || _phone.text.trim().length != 10 ? null : () => _add(te),
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: Text(te ? 'సిబ్బందిని జోడించు' : 'Add staff'),
+            label: Text(askodoxWords(te, 'సిబ్బందిని జోడించు', 'Add staff')),
           ),
           if (_message != null)
             Padding(

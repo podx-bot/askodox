@@ -9,6 +9,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../domain/live_face.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-23: the live face check of attendance. The front camera takes a small picture about twice a second,
 /// Google ML Kit (free, on this phone, no internet needed) reads the face, and [AskodoxLiveCheck] decides. Pictures are
@@ -75,9 +76,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
       unawaited(_loop());
     } catch (_) {
       if (mounted) {
-        setState(() => _error = _te
-            ? 'కెమెరా తెరవలేకపోయా. సెట్టింగ్స్ లో ASKODOX కి కెమెరా అనుమతి ఇవ్వండి.'
-            : 'Could not open the camera. Allow the camera for ASKODOX in Settings.');
+        setState(() => _error = askodoxWords(_te, 'కెమెరా తెరవలేకపోయా. సెట్టింగ్స్ లో ASKODOX కి కెమెరా అనుమతి ఇవ్వండి.', 'Could not open the camera. Allow the camera for ASKODOX in Settings.'));
       }
     }
   }
@@ -97,9 +96,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
           if (++_failedReads >= 4) {
             _running = false;
             if (mounted) {
-              setState(() => _error = _te
-                  ? 'ముఖం చెక్ ఈ ఫోన్ లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ నొక్కండి.'
-                  : 'The face check is still getting ready on this phone (Google Play services). Turn on the internet and try again in a minute.');
+              setState(() => _error = askodoxWords(_te, 'ముఖం చెక్ ఈ ఫోన్ లో ఇంకా సిద్ధం అవుతోంది (Google Play services). నెట్ ఆన్ చేసి ఒక నిమిషం తర్వాత మళ్ళీ నొక్కండి.', 'The face check is still getting ready on this phone (Google Play services). Turn on the internet and try again in a minute.'));
             }
             return;
           }
@@ -126,9 +123,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
         if (_check.state == AskodoxLiveState.failed) {
           _running = false;
           if (mounted) {
-            setState(() => _error = _te
-                ? 'సమయం అయిపోయింది. మళ్ళీ ప్రయత్నించండి — చెప్పినట్టు తల కదపండి.'
-                : 'Time is up. Try again — move your head as asked.');
+            setState(() => _error = askodoxWords(_te, 'సమయం అయిపోయింది. మళ్ళీ ప్రయత్నించండి — చెప్పినట్టు తల కదపండి.', 'Time is up. Try again — move your head as asked.'));
           }
           return;
         }
@@ -165,7 +160,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
     final move = _check.current;
     final hint = askodoxLiveHintWords(_check.hint);
     final ask = _check.state == AskodoxLiveState.lookStraight || move == null
-        ? (te ? 'నేరుగా ఫోన్ వైపు చూడండి' : 'Look straight at the phone')
+        ? (askodoxWords(te, 'నేరుగా ఫోన్ వైపు చూడండి', 'Look straight at the phone'))
         : (te ? askodoxLiveMoveWords(move).$2 : askodoxLiveMoveWords(move).$1);
     return Scaffold(
       key: const Key('askodoxLiveFace'),
@@ -174,7 +169,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
         backgroundColor: const Color(0xFF0F172A),
         foregroundColor: Colors.white,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(te ? 'ముఖం లైవ్ చెక్' : 'Live face check'),
+        title: Text(askodoxWords(te, 'ముఖం లైవ్ చెక్', 'Live face check')),
       ),
       body: SafeArea(
         child: _error != null
@@ -186,10 +181,10 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 16),
-                  FilledButton(onPressed: _again, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+                  FilledButton(onPressed: _again, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
                   TextButton(
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text(te ? 'వెనక్కి' : 'Back', style: const TextStyle(color: Colors.white70))),
+                      child: Text(askodoxWords(te, 'వెనక్కి', 'Back'), style: const TextStyle(color: Colors.white70))),
                 ]),
               )
             : Column(children: [
@@ -240,9 +235,7 @@ class _AskodoxLiveFaceScreenState extends State<AskodoxLiveFaceScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 0, 22, 14),
                   child: Text(
-                      te
-                          ? 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్ కి మాత్రమే.'
-                          : 'A new order every time — a photo cannot do it. Only the last still goes to the owner.',
+                      askodoxWords(te, 'ప్రతిసారీ కదలికలు వేరే వరుసలో — ఫోటో పెట్టి మోసం చేయలేరు. ఫోటో ఉంచం, చివరి ఒక్క చిత్రం ఓనర్ కి మాత్రమే.', 'A new order every time — a photo cannot do it. Only the last still goes to the owner.'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12)),
                 ),

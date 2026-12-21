@@ -11,6 +11,7 @@ import '../pos/data/pos_repository.dart';
 import 'cash_count_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
+import '../../core/i18n/app_words.dart';
 
 /// Live cash counter (owner 2026-12-02, design canvas "క్యాష్ లెక్క — Live"): like a counting machine -- hold one
 /// note in the box, take it away, the next one. Each piece is spoken ("ఐదు వందలు") and added. "Done" closes with the
@@ -83,20 +84,20 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
       _errors++;
       if (mounted && (e.detail == 'AI_CREDITS_LOW' || e.code == 'AI_CREDITS_LOW')) {
         _tick?.cancel();
-        setState(() => _flash = _te ? 'AI Credits అయిపోయాయి.' : 'AI Credits are used up.');
+        setState(() => _flash = askodoxWords(_te, 'AI Credits అయిపోయాయి.', 'AI Credits are used up.'));
       }
     } catch (_) {
       _errors++;
     } finally {
       _busy = false;
-      if (_errors >= 3 && mounted) setState(() => _flash = _te ? 'నెట్ నెమ్మదిగా ఉంది…' : 'Slow network…');
+      if (_errors >= 3 && mounted) setState(() => _flash = askodoxWords(_te, 'నెట్ నెమ్మదిగా ఉంది…', 'Slow network…'));
     }
   }
 
   void _undo() {
     final gone = _tally.undo();
     if (gone == null) return;
-    setState(() => _flash = _te ? 'చివరిది తీసేశాను' : 'Removed the last one');
+    setState(() => _flash = askodoxWords(_te, 'చివరిది తీసేశాను', 'Removed the last one'));
   }
 
   @override
@@ -121,7 +122,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(te ? 'Live లెక్క' : 'Live count'),
+        title: Text(askodoxWords(te, 'Live లెక్క', 'Live count')),
       ),
       body: SafeArea(
         child: Column(children: [
@@ -136,7 +137,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                     Center(
                         child: Padding(
                       padding: const EdgeInsets.all(20),
-                      child: Text(te ? 'కెమెరా తెరవలేకపోయాను. వీడియో లేదా ఫోటోతో లెక్కించండి.' : 'Could not open the camera. Count with a video or a photo.',
+                      child: Text(askodoxWords(te, 'కెమెరా తెరవలేకపోయాను. వీడియో లేదా ఫోటోతో లెక్కించండి.', 'Could not open the camera. Count with a video or a photo.'),
                           textAlign: TextAlign.center, style: const TextStyle(color: AskodoxLook.camText)),
                     ))
                   else if (camera != null && camera.value.isInitialized)
@@ -178,9 +179,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-                te
-                    ? 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.'
-                    : 'Hold one note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.',
+                askodoxWords(te, 'ఒక్క నోటు డబ్బాలో పెట్టి తీయండి, తర్వాతది పెట్టండి. ఒకే విలువ నోట్లు వరుసగా అయితే మధ్యలో డబ్బా ఖాళీ చేయండి.', 'Hold one note in the box, take it away, then the next. For same-value notes in a row, empty the box in between.'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 13)),
           ),
@@ -228,7 +227,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                   style: OutlinedButton.styleFrom(
                       foregroundColor: AskodoxLook.camText, side: const BorderSide(color: AskodoxLook.camEdge), minimumSize: const Size.fromHeight(52)),
                   onPressed: _tally.added.isEmpty ? null : _undo,
-                  child: Text(te ? 'చివరిది తీసేయి' : 'Remove last'),
+                  child: Text(askodoxWords(te, 'చివరిది తీసేయి', 'Remove last')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -237,7 +236,7 @@ class _AskodoxCashLiveScreenState extends ConsumerState<AskodoxCashLiveScreen> {
                   key: const Key('askodoxCashLiveDone'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: () => Navigator.of(context).pop(_tally.lines),
-                  child: Text(te ? 'అయిపోయింది' : 'Done'),
+                  child: Text(askodoxWords(te, 'అయిపోయింది', 'Done')),
                 ),
               ),
             ]),

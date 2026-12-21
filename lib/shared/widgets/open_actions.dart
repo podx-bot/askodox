@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One action that used to sit inside a "⋮" / popup menu.
 class AskodoxOpenAction {
@@ -63,9 +64,9 @@ Future<bool> askodoxAskYes(BuildContext context, String question, {required bool
       content: Text(question),
       actions: [
         TextButton(
-            key: const Key('askodoxAskYesNo'), onPressed: () => Navigator.of(c).pop(false), child: Text(te ? 'కాదు' : 'No')),
+            key: const Key('askodoxAskYesNo'), onPressed: () => Navigator.of(c).pop(false), child: Text(askodoxWords(te, 'కాదు', 'No'))),
         FilledButton(
-            key: const Key('askodoxAskYesYes'), onPressed: () => Navigator.of(c).pop(true), child: Text(te ? 'అవును' : 'Yes')),
+            key: const Key('askodoxAskYesYes'), onPressed: () => Navigator.of(c).pop(true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
       ],
     ),
   );

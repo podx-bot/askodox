@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../home/application/conversation_archive.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// History filter chips. `null` is "All".
 typedef _Filter = AskodoxConversationStatus?;
@@ -139,10 +140,10 @@ class _WatchlistScreenState extends ConsumerState<WatchlistScreen> {
 
   static String _relativeTime(DateTime time, bool te) {
     final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return te ? 'ఇప్పుడే' : 'Just now';
+    if (diff.inMinutes < 1) return askodoxWords(te, 'ఇప్పుడే', 'Just now');
     if (diff.inHours < 1) return te ? '${diff.inMinutes} నిమిషాల క్రితం' : '${diff.inMinutes} min ago';
     if (diff.inDays < 1) return te ? '${diff.inHours} గంటల క్రితం' : '${diff.inHours} h ago';
-    if (diff.inDays == 1) return te ? 'నిన్న' : 'Yesterday';
+    if (diff.inDays == 1) return askodoxWords(te, 'నిన్న', 'Yesterday');
     return te ? '${diff.inDays} రోజుల క్రితం' : '${diff.inDays} days ago';
   }
 }

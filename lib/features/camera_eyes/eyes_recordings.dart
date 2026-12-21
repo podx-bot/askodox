@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme/askodox_look.dart';
 import 'eyes_recorder.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Plays back the main phone's own recording, like a DVR: pick a camera and an hour, then play (1x / 4x / 16x) or
 /// drag to a moment. Everything is read from this phone; nothing is fetched from anywhere.
@@ -107,9 +108,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   padding: const EdgeInsets.all(24),
                   child: Text(
                       key: const ValueKey('askodoxEyesRecEmpty'),
-                      te
-                          ? 'ఇంకా recording లేదు. కెమెరా కళ్ళు నడుస్తున్నప్పుడు ఈ ఫోన్ లో save అవుతుంది.'
-                          : 'No recording yet. It is saved on this phone while camera eyes runs.'),
+                      askodoxWords(te, 'ఇంకా recording లేదు. కెమెరా కళ్ళు నడుస్తున్నప్పుడు ఈ ఫోన్ లో save అవుతుంది.', 'No recording yet. It is saved on this phone while camera eyes runs.')),
                 )
               : ListView(padding: const EdgeInsets.all(16), children: [
                   Wrap(spacing: 6, runSpacing: 6, children: [
@@ -160,7 +159,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   Row(children: [
                     IconButton.filled(
                       key: const ValueKey('askodoxEyesRecPlay'),
-                      tooltip: _playing ? (te ? 'పాజ్' : 'Pause') : (te ? 'Play' : 'Play'), // owner 2026-12-20: no ఆపు
+                      tooltip: _playing ? (askodoxWords(te, 'పాజ్', 'Pause')) : (te ? 'Play' : 'Play'), // owner 2026-12-20: no ఆపు
                       onPressed: _frames.length < 2 ? null : (_playing ? _pause : _play),
                       icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                     ),
@@ -181,9 +180,7 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
                   ]),
                   const SizedBox(height: 8),
                   Text(
-                      te
-                          ? 'కదలిక ఉన్నప్పుడు సెకనుకి ఒక బొమ్మ, లేనప్పుడు నిమిషానికి ఒకటి. ఈ ఫోన్ లో మాత్రమే ఉంటుంది; పాతది తానే తీసేస్తుంది.'
-                          : 'One picture a second while something moves, one a minute otherwise. Only on this phone; the oldest is removed by itself.',
+                      askodoxWords(te, 'కదలిక ఉన్నప్పుడు సెకనుకి ఒక బొమ్మ, లేనప్పుడు నిమిషానికి ఒకటి. ఈ ఫోన్ లో మాత్రమే ఉంటుంది; పాతది తానే తీసేస్తుంది.', 'One picture a second while something moves, one a minute otherwise. Only on this phone; the oldest is removed by itself.'),
                       style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
                 ]),
     );

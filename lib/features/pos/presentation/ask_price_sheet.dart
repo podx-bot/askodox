@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-04: an item kept as "ask the price" (a shop video showed it with no price) has no fixed price, so
 /// the counter asks this sale's price before it goes on the bill -- never billed at Rs 0. Returns paise, or null.
@@ -43,12 +44,12 @@ class _AskPriceDialogState extends State<_AskPriceDialog> {
         controller: _box,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(prefixText: '₹ ', hintText: te ? 'ఎంతకి ఇస్తున్నారు' : 'What you are selling it for'),
+        decoration: InputDecoration(prefixText: '₹ ', hintText: askodoxWords(te, 'ఎంతకి ఇస్తున్నారు', 'What you are selling it for')),
         onSubmitted: (_) => _done(),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(te ? 'వద్దు' : 'Cancel')),
-        FilledButton(key: const Key('askodoxPosAskPriceOk'), onPressed: _done, child: Text(te ? 'సరే' : 'OK')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+        FilledButton(key: const Key('askodoxPosAskPriceOk'), onPressed: _done, child: Text(askodoxWords(te, 'సరే', 'OK'))),
       ],
     );
   }

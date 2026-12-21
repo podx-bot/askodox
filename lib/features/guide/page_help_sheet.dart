@@ -9,6 +9,7 @@ import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
 import 'page_questions.dart';
 import 'screen_help.dart';
+import '../../core/i18n/app_words.dart';
 
 /// What the person chose to do next on the page itself.
 enum AskodoxPageHelpNext {
@@ -254,7 +255,7 @@ class _AskodoxPageHelpSheetState extends ConsumerState<AskodoxPageHelpSheet> {
               ),
               IconButton(
                 key: const Key('askodoxPageHelpClose'),
-                tooltip: _te ? 'మూసేయి' : 'Close',
+                tooltip: askodoxWords(_te, 'మూసేయి', 'Close'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
               ),

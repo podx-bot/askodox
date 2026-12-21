@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // The today board (owner 2026-12-19, "అన్నీ ఇప్పుడే పెట్టు" on the five board ideas): pure rules, no widgets, no network.
 // Ideas only came from a "Life Planner" reel; nothing of its code or look is used.
 
@@ -70,17 +71,17 @@ String askodoxBoardSpan(int minutes, {required bool te}) {
   switch (phase) {
     case AskodoxShopPhase.beforeOpen:
       final toOpen = (hours.open - (now.hour * 60 + now.minute)) % (24 * 60);
-      return (te ? 'శుభోదయం!' : 'Good morning!',
+      return (askodoxWords(te, 'శుభోదయం!', 'Good morning!'),
           te ? 'తెరిచేందుకు ${askodoxBoardSpan(toOpen, te: true)}' : 'Opens in ${askodoxBoardSpan(toOpen, te: false)}');
     case AskodoxShopPhase.closed:
-      return (te ? 'షాప్ మూసే సమయం అయింది' : 'The shop day is over', te ? 'రేపు మళ్ళీ' : 'See you tomorrow');
+      return (askodoxWords(te, 'షాప్ మూసే సమయం అయింది', 'The shop day is over'), askodoxWords(te, 'రేపు మళ్ళీ', 'See you tomorrow'));
     case AskodoxShopPhase.morning:
     case AskodoxShopPhase.afternoon:
     case AskodoxShopPhase.evening:
       final hello = switch (phase) {
-        AskodoxShopPhase.morning => te ? 'శుభోదయం!' : 'Good morning!',
-        AskodoxShopPhase.afternoon => te ? 'శుభ మధ్యాహ్నం!' : 'Good afternoon!',
-        _ => te ? 'శుభ సాయంత్రం!' : 'Good evening!',
+        AskodoxShopPhase.morning => askodoxWords(te, 'శుభోదయం!', 'Good morning!'),
+        AskodoxShopPhase.afternoon => askodoxWords(te, 'శుభ మధ్యాహ్నం!', 'Good afternoon!'),
+        _ => askodoxWords(te, 'శుభ సాయంత్రం!', 'Good evening!'),
       };
       final left = hours.length - since;
       return (

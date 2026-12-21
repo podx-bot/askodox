@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../privacy/domain/data_notes.dart';
 import '../domain/payment_alert_setup.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The payment-sound setup at the top of the payment alerts screen: progress, then ONE question with "OK" and
 /// "Not now". Every step the phone can check is checked again when the person comes back from Android settings.
@@ -44,7 +45,7 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
         child: ListTile(
           leading: Icon(all ? Icons.check_circle : Icons.schedule, color: all ? const Color(0xFF29843E) : null),
           title: Text(all
-              ? (te ? 'అన్నీ రెడీ. పేమెంట్ వస్తే ఈ ఫోన్ మాట్లాడుతుంది.' : 'All set. This phone speaks when a payment comes.')
+              ? (askodoxWords(te, 'అన్నీ రెడీ. పేమెంట్ వస్తే ఈ ఫోన్ మాట్లాడుతుంది.', 'All set. This phone speaks when a payment comes.'))
               : (te ? 'సెటప్ $done/${steps.length}. మిగతావి తర్వాత అడుగుతాం.' : 'Setup $done/${steps.length}. The rest is asked next time.')),
         ),
       );
@@ -70,11 +71,9 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
           if (sound && notHeard) ...[
             const SizedBox(height: 8),
             Text(
-              te
-                  ? 'చూడండి: 1) వాల్యూమ్ బటన్ తో Media వాల్యూమ్ పెంచండి. 2) బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
-                      '3) Settings → Text-to-speech లో Google ఇంజిన్ ఎంచుకోండి. తర్వాత మళ్ళీ ఓకే నొక్కండి.'
-                  : 'Check: 1) raise the Media volume with the volume button. 2) a connected Bluetooth speaker plays it there. '
-                      '3) choose the Google engine in Settings → Text-to-speech. Then tap OK again.',
+              askodoxWords(te, 'చూడండి: 1) వాల్యూమ్ బటన్ తో Media వాల్యూమ్ పెంచండి. 2) బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
+                      '3) Settings → Text-to-speech లో Google ఇంజిన్ ఎంచుకోండి. తర్వాత మళ్ళీ ఓకే నొక్కండి.', 'Check: 1) raise the Media volume with the volume button. 2) a connected Bluetooth speaker plays it there. '
+                      '3) choose the Google engine in Settings → Text-to-speech. Then tap OK again.'),
               key: const Key('askodoxPayAlertSetupSoundHelp'),
               style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315)),
             ),
@@ -86,14 +85,14 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
                 child: FilledButton(
                     key: const Key('askodoxPayAlertSetupHeardYes'),
                     onPressed: () => onHeard(true),
-                    child: Text(te ? 'వినిపించింది' : 'I heard it')),
+                    child: Text(askodoxWords(te, 'వినిపించింది', 'I heard it'))),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
                     key: const Key('askodoxPayAlertSetupHeardNo'),
                     onPressed: () => onHeard(false),
-                    child: Text(te ? 'వినిపించలేదు' : 'Did not hear')),
+                    child: Text(askodoxWords(te, 'వినిపించలేదు', 'Did not hear'))),
               ),
             ])
           else
@@ -103,14 +102,14 @@ class AskodoxPayAlertSetupCard extends StatelessWidget {
                   child: FilledButton(
                       key: const Key('askodoxPayAlertSetupOk'),
                       onPressed: busy ? null : () => onOk(step),
-                      child: Text(te ? 'ఓకే' : 'OK')),
+                      child: Text(askodoxWords(te, 'ఓకే', 'OK'))),
                 ),
               if (!step.ownerOnly) const SizedBox(width: 10),
               Expanded(
                 child: TextButton(
                     key: const Key('askodoxPayAlertSetupLater'),
                     onPressed: () => onLater(step),
-                    child: Text(te ? 'ఇప్పుడు వద్దు' : 'Not now')),
+                    child: Text(askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'))),
               ),
             ]),
         ]),

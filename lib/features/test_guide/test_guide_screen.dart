@@ -11,6 +11,7 @@ import '../../core/diagnostics/test_mode.dart';
 import '../../core/providers/backend_providers.dart';
 import 'test_guide_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// `/test-guide` (owner 2026-12-05): start a voice test run, see its results, and -- for staff -- add tester numbers
 /// (people of every education level the owner appoints). The run itself happens on the real screens with the
@@ -90,7 +91,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final te = _te;
     final digits = _testerPhone.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 10) {
-      setState(() => _message = te ? '10 అంకెల నంబర్ రాయండి.' : 'Write a 10-digit number.');
+      setState(() => _message = askodoxWords(te, '10 అంకెల నంబర్ రాయండి.', 'Write a 10-digit number.'));
       return;
     }
     final result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/testers',
@@ -99,10 +100,10 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     if (result is ApiSuccess<Map<String, Object?>>) {
       _testerPhone.clear();
       _testerName.clear();
-      setState(() => _message = te ? 'టెస్టర్ చేరారు ✓ వాళ్ళ ఫోన్‌లో ఈ పేజీ తెరిస్తే మొదలు పెట్టొచ్చు.' : 'Tester added ✓');
+      setState(() => _message = askodoxWords(te, 'టెస్టర్ చేరారు ✓ వాళ్ళ ఫోన్‌లో ఈ పేజీ తెరిస్తే మొదలు పెట్టొచ్చు.', 'Tester added ✓'));
       await _loadTesters();
     } else {
-      setState(() => _message = te ? 'చేర్చలేకపోయాం, మళ్ళీ ప్రయత్నించండి.' : 'Could not add, try again.');
+      setState(() => _message = askodoxWords(te, 'చేర్చలేకపోయాం, మళ్ళీ ప్రయత్నించండి.', 'Could not add, try again.'));
     }
   }
 
@@ -116,7 +117,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final batch = _batches.where((b) => b.id == _batch).firstOrNull;
     if (batch == null) return;
     if (_name.text.trim().isEmpty || _network.isEmpty) {
-      setState(() => _message = te ? 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.' : 'Write your name and pick the internet.');
+      setState(() => _message = askodoxWords(te, 'మీ పేరు రాసి, ఇంటర్నెట్ ఎంచుకోండి.', 'Write your name and pick the internet.'));
       return;
     }
     ref.read(askodoxTestGuideProvider.notifier).start(batch,
@@ -131,14 +132,12 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
     final te = _te;
     final run = ref.watch(askodoxTestGuideProvider);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'వాయిస్ టెస్ట్ గైడ్' : 'Voice test guide')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వాయిస్ టెస్ట్ గైడ్', 'Voice test guide'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(key: const Key('askodoxTestGuidePage'), padding: const EdgeInsets.all(16), children: [
               Text(
-                  te
-                      ? 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ తనంతట తానే నోట్ అవుతాయి.'
-                      : 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.',
+                  askodoxWords(te, 'యాప్ ప్రతి టెస్ట్ స్టెప్‌ని చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. చేశాక "అయింది", తప్పు వస్తే "ఇలా కాదు" నొక్కి మాట్లాడండి. టైమ్, పేజీ అన్నీ తనంతట తానే నోట్ అవుతాయి.', 'The app reads each test step aloud and rings the button to press. Tap "Done", or "Not like this" and speak. Time and page are noted by themselves.'),
                   style: TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.text)),
               const SizedBox(height: 12),
               if (_message != null)
@@ -154,9 +153,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                        te
-                            ? 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (sign-in అయి ఉండాలి)'
-                            : 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).',
+                        askodoxWords(te, 'ఈ నంబర్ ఇంకా టెస్టర్ కాదు. ఓనర్‌కి మీ నంబర్ చెప్పండి, వాళ్ళు ఈ పేజీలో చేర్చగానే మళ్ళీ తెరవండి. (sign-in అయి ఉండాలి)', 'This number is not a tester yet. Ask the owner to add it here, then open this page again (signed in).'),
                         style: const TextStyle(fontSize: 15, height: 1.4)),
                   ),
                 )
@@ -170,9 +167,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   key: const Key('askodoxTesterInterview'),
                   onPressed: () => context.push('/guide-session?tester=1'),
                   icon: const Icon(Icons.record_voice_over_outlined),
-                  label: Text(te
-                      ? 'మీ పని గురించి చెప్పండి (ASKODOX నేర్చుకుంటుంది)'
-                      : 'Tell us about your work (ASKODOX learns it)'),
+                  label: Text(askodoxWords(te, 'మీ పని గురించి చెప్పండి (ASKODOX నేర్చుకుంటుంది)', 'Tell us about your work (ASKODOX learns it)')),
                 ),
               ],
               if (_who.staff) ...[const SizedBox(height: 20), _testersCard()],
@@ -201,7 +196,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
               leading: Text(r.result == 'pass' ? '✅' : (r.result == 'fail' ? '❌' : '⏭'), style: const TextStyle(fontSize: 18)),
               title: Text(run.batch.tests.where((t) => t.no == r.no).firstOrNull?.title(te) ?? '${r.no}'),
               subtitle: Text(
-                  '${r.seconds ~/ 60}:${(r.seconds % 60).toString().padLeft(2, '0')} · ${r.sent ? (te ? 'పంపాం ✓' : 'sent ✓') : (te ? 'ఇంకా పంపలేదు' : 'not sent yet')}'
+                  '${r.seconds ~/ 60}:${(r.seconds % 60).toString().padLeft(2, '0')} · ${r.sent ? (askodoxWords(te, 'పంపాం ✓', 'sent ✓')) : (askodoxWords(te, 'ఇంకా పంపలేదు', 'not sent yet'))}'
                   '${r.notes.isEmpty ? '' : '\n${r.notes.map((n) => n.text).join(' / ')}'}'),
             ),
           const SizedBox(height: 8),
@@ -211,20 +206,20 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
               controller.collapse(false);
               context.go('/');
             },
-            child: Text(run.finished ? (te ? 'ఫలితం చూడు' : 'See the result') : (te ? 'కొనసాగించు' : 'Continue')),
+            child: Text(run.finished ? (askodoxWords(te, 'ఫలితం చూడు', 'See the result')) : (askodoxWords(te, 'కొనసాగించు', 'Continue'))),
           ),
           TextButton(
             key: const Key('askodoxTestGuideSendNow'),
             onPressed: () async {
               final ok = await controller.sendPending();
-              if (mounted) setState(() => _message = ok ? (te ? 'పంపాం ✓' : 'Sent ✓') : (te ? 'ఇప్పుడు పంపలేకపోయాం' : 'Could not send now'));
+              if (mounted) setState(() => _message = ok ? (askodoxWords(te, 'పంపాం ✓', 'Sent ✓')) : (askodoxWords(te, 'ఇప్పుడు పంపలేకపోయాం', 'Could not send now')));
             },
-            child: Text(te ? 'ఫలితాలు ఇప్పుడే పంపు' : 'Send results now'),
+            child: Text(askodoxWords(te, 'ఫలితాలు ఇప్పుడే పంపు', 'Send results now')),
           ),
           TextButton(
             key: const Key('askodoxTestGuideStop'),
             onPressed: () => unawaited(controller.stop()),
-            child: Text(te ? 'ఈ టెస్ట్ రన్ ముగించు' : 'Stop this test run'),
+            child: Text(askodoxWords(te, 'ఈ టెస్ట్ రన్ ముగించు', 'Stop this test run')),
           ),
         ]),
       ),
@@ -240,7 +235,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (_batches.isEmpty)
-            Text(te ? 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.' : 'No tests came. Check the internet and reopen.')
+            Text(askodoxWords(te, 'టెస్టులు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'No tests came. Check the internet and reopen.'))
           else
             Wrap(spacing: 8, runSpacing: 6, children: [
               for (final b in _batches)
@@ -254,17 +249,17 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           TextField(
               key: const Key('askodoxTestGuideName'),
               controller: _name,
-              decoration: InputDecoration(labelText: te ? 'టెస్ట్ చేస్తున్న వారి పేరు' : 'Tester name')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'టెస్ట్ చేస్తున్న వారి పేరు', 'Tester name'))),
           TextField(
               key: const Key('askodoxTestGuideModel'),
               controller: _model,
-              decoration: InputDecoration(labelText: te ? 'ఫోన్ కంపెనీ + మోడల్' : 'Phone maker + model')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'ఫోన్ కంపెనీ + మోడల్', 'Phone maker + model'))),
           TextField(
               key: const Key('askodoxTestGuideAndroid'),
               controller: _android,
-              decoration: InputDecoration(labelText: te ? 'Android వెర్షన్' : 'Android version')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'Android వెర్షన్', 'Android version'))),
           const SizedBox(height: 10),
-          Text(te ? 'ఇంటర్నెట్' : 'Internet', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'ఇంటర్నెట్', 'Internet'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
             for (final n in networks)
               ChoiceChip(
@@ -280,7 +275,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
             child: FilledButton(
               key: const Key('askodoxTestGuideBegin'),
               onPressed: _batches.isEmpty ? null : _start,
-              child: Text(te ? 'టెస్టులు మొదలు పెట్టు' : 'Start the tests', style: const TextStyle(fontSize: 17)),
+              child: Text(askodoxWords(te, 'టెస్టులు మొదలు పెట్టు', 'Start the tests'), style: const TextStyle(fontSize: 17)),
             ),
           ),
         ]),
@@ -291,26 +286,26 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
   Widget _testersCard() {
     final te = _te;
     final levels = [
-      ('high', te ? 'చదువు ఎక్కువ' : 'More schooling'),
-      ('medium', te ? 'మధ్యస్థం' : 'Medium'),
-      ('low', te ? 'చదువు తక్కువ' : 'Less schooling'),
+      ('high', askodoxWords(te, 'చదువు ఎక్కువ', 'More schooling')),
+      ('medium', askodoxWords(te, 'మధ్యస్థం', 'Medium')),
+      ('low', askodoxWords(te, 'చదువు తక్కువ', 'Less schooling')),
     ];
     return Card(
       key: const Key('askodoxTestGuideTesters'),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'టెస్టర్లను చేర్చండి (స్టాఫ్ మాత్రమే)' : 'Add testers (staff only)',
+          Text(askodoxWords(te, 'టెస్టర్లను చేర్చండి (స్టాఫ్ మాత్రమే)', 'Add testers (staff only)'),
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           TextField(
               key: const Key('askodoxTestGuideTesterPhone'),
               controller: _testerPhone,
               keyboardType: TextInputType.phone,
-              decoration: InputDecoration(labelText: te ? 'టెస్టర్ ఫోన్ నంబర్' : 'Tester phone number')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'టెస్టర్ ఫోన్ నంబర్', 'Tester phone number'))),
           TextField(
               key: const Key('askodoxTestGuideTesterName'),
               controller: _testerName,
-              decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు', 'Name'))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             for (final l in levels)
@@ -325,7 +320,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           FilledButton(
               key: const Key('askodoxTestGuideAddTester'),
               onPressed: _addTester,
-              child: Text(te ? 'టెస్టర్‌ని చేర్చు' : 'Add tester')),
+              child: Text(askodoxWords(te, 'టెస్టర్‌ని చేర్చు', 'Add tester'))),
           for (final t in _testers)
             ListTile(
               key: ValueKey('askodoxTestGuideTester-${t['last4']}'),
@@ -333,7 +328,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
               title: Text('${t['name'] ?? ''} · ••${t['last4'] ?? ''}'),
               subtitle: Text(levels.where((l) => l.$1 == t['level']).firstOrNull?.$2 ?? ''),
               trailing: IconButton(
-                tooltip: te ? 'తీసేయ్' : 'Remove',
+                tooltip: askodoxWords(te, 'తీసేయ్', 'Remove'),
                 icon: const Icon(Icons.delete_outline_rounded),
                 onPressed: () => unawaited(_removeTester('${t['last4'] ?? ''}')),
               ),

@@ -12,6 +12,7 @@ import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../../core/net/outbound_clicks.dart';
 import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
 /// person's own words), choose parcel / delivery / eat here, and send. Nothing is ordered until the person taps Send.
@@ -100,13 +101,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
           onPressed: _followBusy ? null : _toggleFollow,
           icon: Icon(following ? Icons.check : Icons.add, size: 16),
-          label: Text(following ? (te ? 'ఫాలో అవుతున్నారు' : 'Following') : (te ? 'ఫాలో' : 'Follow')),
+          label: Text(following ? (askodoxWords(te, 'ఫాలో అవుతున్నారు', 'Following')) : (askodoxWords(te, 'ఫాలో', 'Follow'))),
         ),
       TextButton(
         key: const Key('askodoxChatShopPage'),
         style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
         onPressed: () => context.push('/shops/${widget.card['business_id']}'),
-        child: Text(te ? 'షాప్ పేజీ ›' : 'Shop page ›'),
+        child: Text(askodoxWords(te, 'షాప్ పేజీ ›', 'Shop page ›')),
       ),
       for (final l in links)
         ActionChip(
@@ -202,16 +203,16 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     final te = widget.te;
     if (mounted) setState(() => _askSend = false);
     _publish();
-    if (answer == AskodoxConfirmAnswer.no) return te ? 'సరే. ఇంకా ఏం కావాలి?' : 'Okay. Anything else?';
-    if (answer == AskodoxConfirmAnswer.stop) return te ? 'సరే, ఆపాను. మీ లిస్ట్ అలాగే ఉంది.' : 'Okay, stopped. Your list is kept.';
+    if (answer == AskodoxConfirmAnswer.no) return askodoxWords(te, 'సరే. ఇంకా ఏం కావాలి?', 'Okay. Anything else?');
+    if (answer == AskodoxConfirmAnswer.stop) return askodoxWords(te, 'సరే, ఆపాను. మీ లిస్ట్ అలాగే ఉంది.', 'Okay, stopped. Your list is kept.');
     if (_kind == 'delivery') {
       await _send();
-      return te ? 'డెలివరీ చిరునామా కోసం ఆర్డర్ పేజీ తెరిచాను.' : 'Opened the order page for the delivery address.';
+      return askodoxWords(te, 'డెలివరీ చిరునామా కోసం ఆర్డర్ పేజీ తెరిచాను.', 'Opened the order page for the delivery address.');
     }
     await _send();
     return _orderId != null
-        ? (te ? 'ఆర్డర్ పంపాను.' : 'Order sent.')
-        : (te ? 'ఆర్డర్ పంపలేకపోయాను.' : 'Could not send the order.');
+        ? (askodoxWords(te, 'ఆర్డర్ పంపాను.', 'Order sent.'))
+        : (askodoxWords(te, 'ఆర్డర్ పంపలేకపోయాను.', 'Could not send the order.'));
   }
 
   int _priceOf(String id) {
@@ -288,7 +289,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     } on AskodoxPosException catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(e.kind == 'sign_in'
-              ? (te ? 'ఆర్డర్ పెట్టడానికి సైన్ ఇన్ చేయండి.' : 'Sign in to place an order.')
+              ? (askodoxWords(te, 'ఆర్డర్ పెట్టడానికి సైన్ ఇన్ చేయండి.', 'Sign in to place an order.'))
               : e.message(te))));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -313,14 +314,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       _publish();
       messenger.showSnackBar(SnackBar(
         key: const Key('askodoxChatShopMenuInCart'),
-        content: Text(te ? 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి కట్టొచ్చు.'
-            : 'Added to your cart. Add from other shops too and pay once.'),
-        action: SnackBarAction(label: te ? 'కార్ట్ చూడు' : 'See cart', onPressed: () => router.push('/cart')),
+        content: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి కట్టొచ్చు.', 'Added to your cart. Add from other shops too and pay once.')),
+        action: SnackBarAction(label: askodoxWords(te, 'కార్ట్ చూడు', 'See cart'), onPressed: () => router.push('/cart')),
       ));
     } on AskodoxPosException catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text(e.kind == 'sign_in'
-              ? (te ? 'కార్ట్‌లో పెట్టడానికి సైన్ ఇన్ చేయండి.' : 'Sign in to use the cart.')
+              ? (askodoxWords(te, 'కార్ట్‌లో పెట్టడానికి సైన్ ఇన్ చేయండి.', 'Sign in to use the cart.'))
               : e.message(te))));
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -386,7 +386,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${widget.card['name'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                 Row(children: [
-                  Text(open ? (te ? 'ఇప్పుడు తెరిచి ఉంది · ASKODOX లో' : 'Open now · on ASKODOX') : (te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now'),
+                  Text(open ? (askodoxWords(te, 'ఇప్పుడు తెరిచి ఉంది · ASKODOX లో', 'Open now · on ASKODOX')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
                       style: TextStyle(fontSize: 12, color: open ? AskodoxLook.adapt(const Color(0xFF2B824C)) : AskodoxLook.adapt(const Color(0xFFC15315)))),
                   const SizedBox(width: 6),
                   askodoxRatingLine(widget.card['rating'], size: 12),
@@ -402,20 +402,20 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   _txn = askodoxNewTxnId();
                   WidgetsBinding.instance.addPostFrameCallback((_) => _publish());
                 }),
-                child: Text(te ? 'మళ్ళీ అదే' : 'Same again'),
+                child: Text(askodoxWords(te, 'మళ్ళీ అదే', 'Same again')),
               ),
           ]),
           _followRow(te),
           if (_orderId != null) ...[
             const SizedBox(height: 10),
-            Text(te ? 'ఆర్డర్ పంపాం ✓ షాప్ అంగీకరించగానే బిల్లు, Pay ఇక్కడే వస్తాయి.' : 'Order sent ✓ The bill and Pay arrive once the shop accepts.',
+            Text(askodoxWords(te, 'ఆర్డర్ పంపాం ✓ షాప్ అంగీకరించగానే బిల్లు, Pay ఇక్కడే వస్తాయి.', 'Order sent ✓ The bill and Pay arrive once the shop accepts.'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             FilledButton.icon(
               key: const Key('askodoxChatShopMenuTrack'),
               onPressed: () => context.push('/order-desk/track/$_orderId'),
               icon: const Icon(Icons.receipt_long),
-              label: Text(te ? 'ఆర్డర్ ఎక్కడుంది / బిల్లు' : 'Track the order / bill'),
+              label: Text(askodoxWords(te, 'ఆర్డర్ ఎక్కడుంది / బిల్లు', 'Track the order / bill')),
             ),
           ] else if (open) ...[
             const SizedBox(height: 8),
@@ -456,7 +456,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                       ? (te
                           ? '${_reservation!['table_name']} రిజర్వ్ అయింది ✓ ఇప్పుడే ఐటమ్స్ ఆర్డర్ పెట్టవచ్చు'
                           : '${_reservation!['table_name']} reserved ✓ you can order the food now')
-                      : (te ? 'తర్వాత వస్తారా? టేబుల్ ముందే రిజర్వ్ చేయండి' : 'Coming later? Reserve a table now')),
+                      : (askodoxWords(te, 'తర్వాత వస్తారా? టేబుల్ ముందే రిజర్వ్ చేయండి', 'Coming later? Reserve a table now'))),
                 ),
               ),
             if (_kind == 'dine_in')
@@ -466,7 +466,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   key: const Key('askodoxChatShopMenuTableScan'),
                   onPressed: () => context.push('/order-desk/enter'),
                   icon: const Icon(Icons.qr_code_scanner, size: 18),
-                  label: Text(te ? 'టేబుల్ మీద QR స్కాన్ చేయండి (టేబుల్ నంబర్ దానంతట అదే)' : 'Scan the QR on the table (fills the table number)'),
+                  label: Text(askodoxWords(te, 'టేబుల్ మీద QR స్కాన్ చేయండి (టేబుల్ నంబర్ దానంతట అదే)', 'Scan the QR on the table (fills the table number)')),
                 ),
               ),
             if (_groups.length > 1 || _hasFoodMarks) ...[
@@ -475,9 +475,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 scrollDirection: Axis.horizontal,
                 child: Row(children: [
                   if (_hasFoodMarks) ...[
-                    _foodChip('veg', te ? 'వెజ్' : 'Veg', AskodoxLook.adapt(const Color(0xFF2B8251))),
+                    _foodChip('veg', askodoxWords(te, 'వెజ్', 'Veg'), AskodoxLook.adapt(const Color(0xFF2B8251))),
                     const SizedBox(width: 6),
-                    _foodChip('nonveg', te ? 'నాన్-వెజ్' : 'Non-veg', AskodoxLook.adapt(const Color(0xFFCF2C17))),
+                    _foodChip('nonveg', askodoxWords(te, 'నాన్-వెజ్', 'Non-veg'), AskodoxLook.adapt(const Color(0xFFCF2C17))),
                     const SizedBox(width: 10),
                   ],
                   if (_groups.length > 1)
@@ -486,7 +486,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                         padding: const EdgeInsets.only(right: 6),
                         child: ChoiceChip(
                           key: Key('askodoxChatShopMenuGroup-${g.isEmpty ? 'all' : g}'),
-                          label: Text(g.isEmpty ? (te ? 'అన్నీ' : 'All') : g),
+                          label: Text(g.isEmpty ? (askodoxWords(te, 'అన్నీ', 'All')) : g),
                           selected: _group == g,
                           onSelected: (_) => setState(() {
                             _group = g;
@@ -517,7 +517,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                         Text(
                             m['available'] == true
                                 ? _rupees(askodoxPosInt(m['price_paise']))
-                                : (te ? 'ఈరోజు అయిపోయింది' : 'finished today'),
+                                : (askodoxWords(te, 'ఈరోజు అయిపోయింది', 'finished today')),
                             style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                         const SizedBox(width: 8),
                         askodoxRatingLine(m['rating'], size: 11),
@@ -570,7 +570,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               TextButton(
                 key: const Key('askodoxChatShopMenuUnfocus'),
                 onPressed: () => setState(() => _focusOn = false),
-                child: Text(te ? 'మొత్తం మెనూ చూడండి ▾' : 'See the whole menu ▾'),
+                child: Text(askodoxWords(te, 'మొత్తం మెనూ చూడండి ▾', 'See the whole menu ▾')),
               )
             else
             if (!_all && _shown.length > 8)
@@ -602,15 +602,14 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: count == 0 || _busy ? null : _send,
               child: Text(count == 0
-                  ? (te ? 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి' : 'Add items, or say them below')
-                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)} — ${te ? 'ఆర్డర్ పెట్టు' : 'Place order'}'),
+                  ? (askodoxWords(te, 'ఐటమ్స్ చేర్చండి, లేదా కింద చెప్పండి', 'Add items, or say them below'))
+                  : '$count ${te ? 'ఐటమ్స్' : 'items'} · ${_rupees(_total)} · ${_kindLabel(_kind)} — ${askodoxWords(te, 'ఆర్డర్ పెట్టు', 'Place order')}'),
             ),
             if (count > 0 && _kind != 'dine_in' && _orderId == null)
               TextButton(
                 key: const Key('askodoxChatShopMenuToCart'),
                 onPressed: _busy ? null : _toCart,
-                child: Text(te ? 'కార్ట్‌లో పెట్టు (ఇంకో షాప్ కూడా కలిపి ఒకేసారి కట్టొచ్చు)'
-                    : 'Put in cart (add other shops, pay once)'),
+                child: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టు (ఇంకో షాప్ కూడా కలిపి ఒకేసారి కట్టొచ్చు)', 'Put in cart (add other shops, pay once)')),
               ),
           ] else
             Padding(

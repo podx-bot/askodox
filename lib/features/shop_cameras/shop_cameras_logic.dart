@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import '../../core/i18n/app_words.dart';
 
 // Shop CCTV + AI, phase 1 (owner 2026-12-01). The shop's spare phone on the shop Wi-Fi asks the DVR / NVR for ONE
 // still picture per camera every few minutes and sends it to ASKODOX; only numbers come back and are kept
@@ -14,13 +15,13 @@ const askodoxCamBrands = ['hikvision', 'cpplus', 'dahua', 'other'];
 const askodoxCamRoles = ['door', 'rack', 'counter', 'gate', 'kitchen', 'store_room', 'other'];
 
 String askodoxCamRoleName(String role, bool te) => switch (role) {
-      'door' => te ? 'లోపలికి వచ్చే దారి' : 'Door',
-      'rack' => te ? 'ర్యాక్స్ / సామాను' : 'Racks',
-      'counter' => te ? 'కౌంటర్' : 'Counter',
-      'gate' => te ? 'గేటు / బయటికి వెళ్ళే దారి' : 'Gate / exit',
-      'kitchen' => te ? 'వంటగది' : 'Kitchen',
-      'store_room' => te ? 'స్టోర్ రూమ్ / గోడౌన్' : 'Store room',
-      _ => te ? 'ఇతర' : 'Other',
+      'door' => askodoxWords(te, 'లోపలికి వచ్చే దారి', 'Door'),
+      'rack' => askodoxWords(te, 'ర్యాక్స్ / సామాను', 'Racks'),
+      'counter' => askodoxWords(te, 'కౌంటర్', 'Counter'),
+      'gate' => askodoxWords(te, 'గేటు / బయటికి వెళ్ళే దారి', 'Gate / exit'),
+      'kitchen' => askodoxWords(te, 'వంటగది', 'Kitchen'),
+      'store_room' => askodoxWords(te, 'స్టోర్ రూమ్ / గోడౌన్', 'Store room'),
+      _ => askodoxWords(te, 'ఇతర', 'Other'),
     };
 
 /// Camera team slice 4: the server saw smoke / someone at night once and asked for a second look at that camera.

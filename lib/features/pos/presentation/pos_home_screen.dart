@@ -10,6 +10,7 @@ import 'pos_common.dart';
 import 'pos_payment_alerts_screen.dart';
 import 'pos_queue_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
   'general': ('General shop', 'సాధారణ షాపు'),
@@ -106,33 +107,33 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return ListView(key: const Key('askodoxPosSetup'), padding: const EdgeInsets.all(16), children: [
-      Text(te ? 'మీ షాపు వివరాలు' : 'Your shop', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'మీ షాపు వివరాలు', 'Your shop'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       // Say it all once: shop name, address, GSTIN, bill prefix (owner 2026-11-16: one mic that fills the boxes).
       AskodoxFillBar(
         lang: te ? 'te' : 'en',
         fields: () => [
-          AskodoxFillField('name', te ? 'షాపు పేరు' : 'Shop name', controller: _name),
-          AskodoxFillField('address', te ? 'చిరునామా' : 'Address', controller: _address),
+          AskodoxFillField('name', askodoxWords(te, 'షాపు పేరు', 'Shop name'), controller: _name),
+          AskodoxFillField('address', askodoxWords(te, 'చిరునామా', 'Address'), controller: _address),
           AskodoxFillField('gstin', 'GSTIN', controller: _gstin),
-          AskodoxFillField('prefix', te ? 'బిల్లు ముందు అక్షరాలు' : 'Bill prefix', controller: _prefix),
+          AskodoxFillField('prefix', askodoxWords(te, 'బిల్లు ముందు అక్షరాలు', 'Bill prefix'), controller: _prefix),
         ],
       ),
       const SizedBox(height: 8),
-      AskodoxPosField(controller: _name, label: te ? 'షాపు పేరు' : 'Shop name', maxLength: 80),
-      AskodoxPosField(controller: _address, label: te ? 'చిరునామా' : 'Address', maxLength: 240),
+      AskodoxPosField(controller: _name, label: askodoxWords(te, 'షాపు పేరు', 'Shop name'), maxLength: 80),
+      AskodoxPosField(controller: _address, label: askodoxWords(te, 'చిరునామా', 'Address'), maxLength: 240),
       DropdownButtonFormField<String>(
         key: const Key('askodoxPosTemplate'),
         initialValue: _template,
         isExpanded: true,
-        decoration: InputDecoration(labelText: te ? 'వ్యాపార రకం' : 'Business type', border: const OutlineInputBorder(), isDense: true),
+        decoration: InputDecoration(labelText: askodoxWords(te, 'వ్యాపార రకం', 'Business type'), border: const OutlineInputBorder(), isDense: true),
         items: [
           for (final e in askodoxPosTemplates.entries) DropdownMenuItem(value: e.key, child: Text(te ? e.value.$2 : e.value.$1)),
         ],
         onChanged: (v) => setState(() => _template = v ?? _template),
       ),
       const SizedBox(height: 10),
-      Text(te ? 'GST నమోదు' : 'GST registration', style: const TextStyle(fontWeight: FontWeight.w700)),
+      Text(askodoxWords(te, 'GST నమోదు', 'GST registration'), style: const TextStyle(fontWeight: FontWeight.w700)),
       for (final (value, en, tel) in [
         ('unregistered', 'Not registered for GST', 'GST నమోదు లేదు'),
         ('regular', 'Regular GST (tax invoice)', 'రెగ్యులర్ GST (ట్యాక్స్ ఇన్‌వాయిస్)'),
@@ -153,31 +154,29 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
           key: const Key('askodoxPosState'),
           initialValue: _state,
           isExpanded: true,
-          decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State / UT', border: const OutlineInputBorder(), isDense: true),
+          decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State / UT'), border: const OutlineInputBorder(), isDense: true),
           items: [for (final e in _states.entries) DropdownMenuItem(value: e.key, child: Text('${e.value} (${e.key})'))],
           onChanged: (v) => setState(() => _state = v),
         ),
       const SizedBox(height: 10),
-      AskodoxPosField(controller: _prefix, label: te ? 'బిల్లు నంబర్ ముందు అక్షరాలు (1-3)' : 'Bill number prefix (1-3 letters)', maxLength: 3),
+      AskodoxPosField(controller: _prefix, label: askodoxWords(te, 'బిల్లు నంబర్ ముందు అక్షరాలు (1-3)', 'Bill number prefix (1-3 letters)'), maxLength: 3),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
         value: _above5cr,
         onChanged: (v) => setState(() => _above5cr = v),
-        title: Text(te ? 'గత సంవత్సరం టర్నోవర్ ₹5 కోట్లు దాటిందా?' : 'Last year\'s turnover above ₹5 crore?'),
-        subtitle: Text(te ? '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).' : '6-digit HSN and e-invoicing apply (e-invoicing not built yet).'),
+        title: Text(askodoxWords(te, 'గత సంవత్సరం టర్నోవర్ ₹5 కోట్లు దాటిందా?', 'Last year\'s turnover above ₹5 crore?')),
+        subtitle: Text(askodoxWords(te, '6-అంకెల HSN, ఈ-ఇన్‌వాయిస్ వర్తిస్తాయి (ఈ-ఇన్‌వాయిస్ ఇంకా లేదు).', '6-digit HSN and e-invoicing apply (e-invoicing not built yet).')),
       ),
       if (_error != null) Text(_error!, key: const Key('askodoxPosSetupError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       const SizedBox(height: 8),
       FilledButton(
         key: const Key('askodoxPosCreate'),
         onPressed: _busy ? null : _create,
-        child: Text(_busy ? (te ? 'సేవ్ అవుతోంది…' : 'Saving…') : (te ? 'షాపు ప్రారంభించండి' : 'Start billing')),
+        child: Text(_busy ? (askodoxWords(te, 'సేవ్ అవుతోంది…', 'Saving…')) : (askodoxWords(te, 'షాపు ప్రారంభించండి', 'Start billing'))),
       ),
       const SizedBox(height: 8),
       Text(
-        te
-            ? 'HSN / GST రేటు మీ స్వంత వర్గీకరణ నుండి నమోదు చేయండి — ASKODOX ఊహించదు. నివేదికలు అకౌంటెంట్ సమీక్ష కోసం మాత్రమే.'
-            : 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.',
+        askodoxWords(te, 'HSN / GST రేటు మీ స్వంత వర్గీకరణ నుండి నమోదు చేయండి — ASKODOX ఊహించదు. నివేదికలు అకౌంటెంట్ సమీక్ష కోసం మాత్రమే.', 'Enter HSN / GST rates from your own classification — ASKODOX never guesses them. Reports are for your accountant to review.'),
         style: const TextStyle(fontSize: 12),
       ),
     ]);
@@ -200,10 +199,10 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
     final data = ref.watch(askodoxPosBusinessProvider(widget.businessId));
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(data.valueOrNull?['name'] as String? ?? (te ? 'బిల్లింగ్' : 'Billing')),
+        title: Text(data.valueOrNull?['name'] as String? ?? (askodoxWords(te, 'బిల్లింగ్', 'Billing'))),
         actions: [
           IconButton(
-            tooltip: te ? 'షాప్ పేజీ' : 'Shop page',
+            tooltip: askodoxWords(te, 'షాప్ పేజీ', 'Shop page'),
             icon: const Icon(Icons.storefront_outlined),
             onPressed: () => context.push('/shops/${widget.businessId}'),
           ),
@@ -256,10 +255,10 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
             child: ListView(key: const Key('askodoxPosDashboard'), padding: const EdgeInsets.all(12), children: [
               Text(
                 '${switch (reg) {
-                  'regular' => te ? 'రెగ్యులర్ GST' : 'Regular GST',
-                  'composition' => te ? 'కంపోజిషన్' : 'Composition',
-                  _ => te ? 'GST నమోదు లేదు' : 'Not GST registered',
-                }}${b['gstin'] == null ? '' : ' · ${b['gstin']}'} · ${te ? 'మీ పాత్ర' : 'your role'}: ${b['my_role']}',
+                  'regular' => askodoxWords(te, 'రెగ్యులర్ GST', 'Regular GST'),
+                  'composition' => askodoxWords(te, 'కంపోజిషన్', 'Composition'),
+                  _ => askodoxWords(te, 'GST నమోదు లేదు', 'Not GST registered'),
+                }}${b['gstin'] == null ? '' : ' · ${b['gstin']}'} · ${askodoxWords(te, 'మీ పాత్ర', 'your role')}: ${b['my_role']}',
                 style: const TextStyle(fontSize: 12.5),
               ),
               if ('${askodoxPosMap(b['rules'])['einvoice_note'] ?? ''}'.isNotEmpty)
@@ -270,7 +269,7 @@ class _AskodoxPosDashboardScreenState extends ConsumerState<AskodoxPosDashboardS
               AskodoxTileGrid(
                 keyPrefix: 'askodoxPosTile',
                 layoutId: 'pos-dashboard',
-                layoutTitle: te ? 'షాప్ బటన్లు' : 'Shop buttons',
+                layoutTitle: askodoxWords(te, 'షాప్ బటన్లు', 'Shop buttons'),
                 tiles: [
                   for (final (key, icon, en, tel, route) in tiles)
                     AskodoxTile(

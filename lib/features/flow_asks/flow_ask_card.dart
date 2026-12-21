@@ -9,6 +9,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../guide/in_app_guide.dart' show askodoxHushGuide;
+import '../../core/i18n/app_words.dart';
 
 /// MANAGER AGENT ASK (owner 2026-12-22, design docs/designs/agents-chat-first/ section 12): the first unfinished
 /// setup step of a new shop, asked by the server's flow watch after the person had a day to do it alone. One card
@@ -74,7 +75,7 @@ class AskodoxFlowAskCard extends ConsumerWidget {
               Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accentInk),
               const SizedBox(width: 6),
               Expanded(
-                  child: Text(te ? 'మీ షాప్ సెటప్' : 'Your shop setup',
+                  child: Text(askodoxWords(te, 'మీ షాప్ సెటప్', 'Your shop setup'),
                       style: const TextStyle(fontWeight: FontWeight.w800))),
             ]),
             const SizedBox(height: 4),
@@ -84,17 +85,17 @@ class AskodoxFlowAskCard extends ConsumerWidget {
               FilledButton(
                 key: const Key('askodoxFlowAskYes'),
                 onPressed: () => go('yes'),
-                child: Text(te ? 'అవును' : 'Yes'),
+                child: Text(askodoxWords(te, 'అవును', 'Yes')),
               ),
               OutlinedButton(
                 key: const Key('askodoxFlowAskEdit'),
                 onPressed: () => go('edit'),
-                child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
               ),
               TextButton(
                 key: const Key('askodoxFlowAskNo'),
                 onPressed: () => go('no'),
-                child: Text(te ? 'కాదు' : 'No'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
               ),
             ]),
           ]),

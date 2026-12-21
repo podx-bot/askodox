@@ -8,6 +8,7 @@ import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'ondc_order_sheet.dart' show askodoxOndcStateWords, askodoxRupees;
+import '../../core/i18n/app_words.dart';
 
 /// "నా ONDC ఆర్డర్లు" (owner 2026-12-19; backend /api/ondc/orders). Each order: the shop, the items, the total paid
 /// on delivery, where it is now. Refresh asks the shop afresh; cancel (while the shop allows it) asks for one reason
@@ -90,7 +91,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
     final orders = _orders;
     return AskodoxStepScaffold(
       key: const Key('askodoxOndcOrders'),
-      title: te ? 'నా ONDC ఆర్డర్లు' : 'My ONDC orders',
+      title: askodoxWords(te, 'నా ONDC ఆర్డర్లు', 'My ONDC orders'),
       body: _error != null && orders == null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : orders == null
@@ -102,9 +103,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
                       Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                            te
-                                ? 'ఇంకా ONDC ఆర్డర్ లేదు. చాట్‌లో ఏదైనా అడగండి, దగ్గర్లో షాప్‌లు చూపిస్తాను.'
-                                : 'No ONDC order yet. Ask for anything in the chat to see nearby shops.',
+                            askodoxWords(te, 'ఇంకా ONDC ఆర్డర్ లేదు. చాట్‌లో ఏదైనా అడగండి, దగ్గర్లో షాప్‌లు చూపిస్తాను.', 'No ONDC order yet. Ask for anything in the chat to see nearby shops.'),
                             textAlign: TextAlign.center),
                       ),
                     for (final o in orders) _card(o, te),
@@ -123,7 +122,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${o['shop'] ?? ''}${o['test'] == true ? (te ? ' · పరీక్ష' : ' · test') : ''}',
+          Text('${o['shop'] ?? ''}${o['test'] == true ? (askodoxWords(te, ' · పరీక్ష', ' · test')) : ''}',
               style: TextStyle(color: askodoxStepMuted)),
           for (final l in lines)
             Text('${l['name']} × ${askodoxPosInt(l['qty'])}',
@@ -142,11 +141,11 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
                       ? 'warn'
                       : 'info'),
           if ('${o['note']}' == 'amount_changed')
-            Text(te ? 'షాప్ మొత్తం మార్చింది.' : 'The shop changed the total.',
+            Text(askodoxWords(te, 'షాప్ మొత్తం మార్చింది.', 'The shop changed the total.'),
                 style: TextStyle(color: askodoxStepMuted)),
           const SizedBox(height: 6),
           if (_cancelling == id) ...[
-            Text(te ? 'ఎందుకు రద్దు?' : 'Why cancel?', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'ఎందుకు రద్దు?', 'Why cancel?'), style: const TextStyle(fontWeight: FontWeight.w700)),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final r in askodoxPosList(o['cancel_reasons']))
                 ChoiceChip(
@@ -172,7 +171,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
                 key: Key('askodoxOndcRefresh-$id'),
                 onPressed: _busy == id ? null : () => _refresh(id),
                 icon: const Icon(Icons.refresh_rounded),
-                label: Text(te ? 'ఇప్పుడు ఎక్కడ ఉంది?' : 'Where is it now?'),
+                label: Text(askodoxWords(te, 'ఇప్పుడు ఎక్కడ ఉంది?', 'Where is it now?')),
               ),
               if (o['can_cancel'] == true)
                 TextButton(
@@ -183,7 +182,7 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
                             _cancelling = id;
                             _reason = '';
                           }),
-                  child: Text(te ? 'రద్దు చేయి' : 'Cancel'),
+                  child: Text(askodoxWords(te, 'రద్దు చేయి', 'Cancel')),
                 ),
             ]),
         ]),

@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Internet push-to-talk groups (`/api/ptt/*`): store-and-forward voice clips,
 /// members only, clips expire after 24 h. Not an offline radio.
@@ -47,12 +48,12 @@ class AskodoxPttException implements Exception {
   final int? status;
 
   String message(bool te) => switch (code) {
-        'sign_in' => te ? 'వాకీ-టాకీ కోసం సైన్ ఇన్ చేయండి.' : 'Sign in to use push-to-talk.',
-        'not_found' => te ? 'ఈ కోడ్‌తో గ్రూప్ లేదు.' : 'No group with this code.',
-        'not_member' => te ? 'ముందు గ్రూప్‌లో చేరండి.' : 'Join the group first.',
-        'too_long' => te ? 'క్లిప్ చాలా పొడవు (60 సెకన్లు గరిష్టం).' : 'Clip too long (60 seconds max).',
-        'network' => te ? 'ఇంటర్నెట్ కావాలి — ఇది ఆఫ్‌లైన్ రేడియో కాదు.' : 'Internet is needed — this is not an offline radio.',
-        _ => te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.',
+        'sign_in' => askodoxWords(te, 'వాకీ-టాకీ కోసం సైన్ ఇన్ చేయండి.', 'Sign in to use push-to-talk.'),
+        'not_found' => askodoxWords(te, 'ఈ కోడ్‌తో గ్రూప్ లేదు.', 'No group with this code.'),
+        'not_member' => askodoxWords(te, 'ముందు గ్రూప్‌లో చేరండి.', 'Join the group first.'),
+        'too_long' => askodoxWords(te, 'క్లిప్ చాలా పొడవు (60 సెకన్లు గరిష్టం).', 'Clip too long (60 seconds max).'),
+        'network' => askodoxWords(te, 'ఇంటర్నెట్ కావాలి — ఇది ఆఫ్‌లైన్ రేడియో కాదు.', 'Internet is needed — this is not an offline radio.'),
+        _ => askodoxWords(te, 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.'),
       };
 }
 

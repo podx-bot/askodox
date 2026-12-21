@@ -15,6 +15,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'meeting_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Agents Meeting (owner 2026-12-04, reference: a voice "team update meeting"; design canvas XihJBk8qG1vv3md6rwWirN).
 /// The person's OWN agents report what happened and each asks ONE yes / no. Nothing to set up: the agents come from
@@ -107,11 +108,11 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
-        title: Text(te ? 'ఈ రోజు Meeting' : 'Today\'s meeting'),
+        title: Text(askodoxWords(te, 'ఈ రోజు Meeting', 'Today\'s meeting')),
         actions: [
           IconButton(
             key: const Key('askodoxMeetingReplay'),
-            tooltip: te ? 'మళ్ళీ వినిపించు' : 'Hear it again',
+            tooltip: askodoxWords(te, 'మళ్ళీ వినిపించు', 'Hear it again'),
             onPressed: _data == null ? null : () => unawaited(_say(askodoxMeetingSpeech(_data!, te: te))),
             icon: const Icon(Icons.volume_up_rounded),
           ),
@@ -130,7 +131,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
                     padding: const EdgeInsets.only(right: 6),
                     child: ChoiceChip(
                       key: const Key('askodoxMeetingSide-me'),
-                      label: Text(te ? 'నేను' : 'Me'),
+                      label: Text(askodoxWords(te, 'నేను', 'Me')),
                       selected: _shop == null,
                       onSelected: (_) => _switch(null),
                     ),
@@ -159,9 +160,9 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     if (_error != null) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(te ? 'Meeting తెరవలేకపోయాం.' : 'Could not open the meeting.'),
+          Text(askodoxWords(te, 'Meeting తెరవలేకపోయాం.', 'Could not open the meeting.')),
           const SizedBox(height: 10),
-          FilledButton(onPressed: _load, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          FilledButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       );
     }
@@ -172,7 +173,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(te ? 'ఈ రోజు అంతా బాగుంది. ఎదురుచూస్తున్న పని లేదు.' : 'All good today. Nothing waiting.',
+          child: Text(askodoxWords(te, 'ఈ రోజు అంతా బాగుంది. ఎదురుచూస్తున్న పని లేదు.', 'All good today. Nothing waiting.'),
               key: const Key('askodoxMeetingAllGood'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -212,7 +213,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
               child: Text(a.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
             ),
             IconButton(
-              tooltip: te ? 'వినిపించు' : 'Hear it',
+              tooltip: askodoxWords(te, 'వినిపించు', 'Hear it'),
               onPressed: () => unawaited(_say('${a.report} ${a.ask}')),
               icon: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.muted),
             ),
@@ -230,7 +231,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
                   key: Key('askodoxMeetingYes-${a.id}'),
                   style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, foregroundColor: AskodoxLook.sheet),
                   onPressed: () => context.push(a.yesRoute),
-                  child: Text(te ? 'అవును' : 'Yes', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -238,7 +239,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
                 child: OutlinedButton(
                   key: Key('askodoxMeetingNo-${a.id}'),
                   onPressed: () => unawaited(_sayNo(a)),
-                  child: Text(te ? 'వద్దు' : 'No'),
+                  child: Text(askodoxWords(te, 'వద్దు', 'No')),
                 ),
               ),
             ]),
@@ -248,7 +249,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
               child: TextButton(
                 key: Key('askodoxMeetingOpen-${a.id}'),
                 onPressed: () => context.push(a.route),
-                child: Text(te ? 'చూడు' : 'Open'),
+                child: Text(askodoxWords(te, 'చూడు', 'Open')),
               ),
             ),
         ]),
@@ -283,7 +284,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              te ? 'ఏ agent కైనా పని చెప్పండి… “బాకీ వాళ్లకి reminder పంపు”' : 'Tell any agent a job… “send the baaki reminders”',
+              askodoxWords(te, 'ఏ agent కైనా పని చెప్పండి… “బాకీ వాళ్లకి reminder పంపు”', 'Tell any agent a job… “send the baaki reminders”'),
               style: TextStyle(fontSize: 14, color: AskodoxLook.muted),
             ),
           ),

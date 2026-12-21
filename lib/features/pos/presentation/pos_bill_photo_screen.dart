@@ -11,6 +11,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Supplier bill PHOTO -> one review screen -> saved (owner 2026-11-19): the photo fills the supplier, the bill number
 /// and every line; items the shop does not have yet are marked NEW and are added with the bill. Only what the photo
@@ -122,9 +123,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       _totalQtyMilli = out['total_qty_milli'] is num ? (out['total_qty_milli'] as num).round() : null;
       _skipPrintedTotal = false;
       if (!_read) {
-        _error = te
-            ? 'ఫోటో నుంచి బిల్లు చదవలేకపోయాను. వెలుతురులో స్పష్టంగా మళ్ళీ తీయండి, లేదా కింద చేతితో రాయండి.'
-            : 'Could not read the bill from that photo. Take it again, clear and well lit, or write it by hand below.';
+        _error = askodoxWords(te, 'ఫోటో నుంచి బిల్లు చదవలేకపోయాను. వెలుతురులో స్పష్టంగా మళ్ళీ తీయండి, లేదా కింద చేతితో రాయండి.', 'Could not read the bill from that photo. Take it again, clear and well lit, or write it by hand below.');
       }
     });
   }
@@ -134,7 +133,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
     final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
     if (picked.any((a) => a.bytes.length > 4400000)) {
-      askodoxPosSnack(context, te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'));
       return;
     }
     setState(() {
@@ -180,7 +179,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
       });
     }
     if (_billNo.text.trim().isEmpty || (_supplierId == null && _supplierName.text.trim().isEmpty)) {
-      setState(() => _error = te ? 'సప్లయర్ పేరు, బిల్లు నంబర్ నింపండి.' : 'Fill the supplier name and the bill number.');
+      setState(() => _error = askodoxWords(te, 'సప్లయర్ పేరు, బిల్లు నంబర్ నింపండి.', 'Fill the supplier name and the bill number.'));
       return;
     }
     // Owner 2026-11-26: the total written on the bill ("130 kg") against what the rows add up to -- ask, then save.
@@ -296,11 +295,11 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                 key: const Key('askodoxPosBillPhotoConfirm'),
                 content: Text(text),
                 actions: [
-                  TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(te ? 'సరిచేస్తా' : 'Let me fix it')),
+                  TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(askodoxWords(te, 'సరిచేస్తా', 'Let me fix it'))),
                   FilledButton(
                       key: const Key('askodoxPosBillPhotoConfirmYes'),
                       onPressed: () => Navigator.of(dialog).pop(true),
-                      child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+                      child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
                 ],
               )) ??
       false;
@@ -336,12 +335,10 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'బిల్లు ఫోటో' : 'Bill photo')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిల్లు ఫోటో', 'Bill photo'))),
       body: ListView(key: const Key('askodoxPosBillPhoto'), padding: const EdgeInsets.all(12), children: [
         Text(
-            te
-                ? 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.'
-                : 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.',
+            askodoxWords(te, 'సప్లయర్ ఇచ్చిన బిల్లు ఫోటో తీయండి. సప్లయర్, ఐటమ్స్, స్టాక్, GST అన్నీ దానంతట అదే నిండుతాయి. మీరు చూసి "సేవ్" నొక్కితే చాలు.', 'Take a photo of the supplier\'s bill. Supplier, items, stock and GST fill by themselves. Check and tap Save.'),
             style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 8),
         Row(children: [
@@ -350,7 +347,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
               key: const Key('askodoxPosBillPhotoCamera'),
               onPressed: _reading || _saving ? null : () => _photo('scan'),
               icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(te ? 'ఫోటో తీయి' : 'Take photo'),
+              label: Text(askodoxWords(te, 'ఫోటో తీయి', 'Take photo')),
             ),
           ),
           const SizedBox(width: 8),
@@ -359,7 +356,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
               key: const Key('askodoxPosBillPhotoGallery'),
               onPressed: _reading || _saving ? null : () => _photo('photos'),
               icon: const Icon(Icons.photo_library_outlined),
-              label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+              label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
             ),
           ),
         ]),
@@ -369,7 +366,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
             child: Column(children: [
               const CircularProgressIndicator(),
               const SizedBox(height: 8),
-              Text(te ? 'బిల్లు చదువుతున్నాను…' : 'Reading the bill…'),
+              Text(askodoxWords(te, 'బిల్లు చదువుతున్నాను…', 'Reading the bill…')),
             ]),
           ),
         if (_error != null)
@@ -391,7 +388,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                         if (_lines.isEmpty) _lines.add(_BillLine(const {'new': true}));
                       }),
               icon: const Icon(Icons.edit_note_rounded),
-              label: Text(te ? 'ఫోటో లేకుండా చేతితో రాయి' : 'Write it by hand instead'),
+              label: Text(askodoxWords(te, 'ఫోటో లేకుండా చేతితో రాయి', 'Write it by hand instead')),
             ),
           ),
         if (_read && !_reading) ...[
@@ -400,8 +397,8 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
             key: const Key('askodoxPosBillPhotoKind'),
             showSelectedIcon: false,
             segments: [
-              ButtonSegment(value: true, label: Text(te ? 'GST బిల్ (రిజిస్టర్డ్)' : 'GST bill (registered)', textAlign: TextAlign.center)),
-              ButtonSegment(value: false, label: Text(te ? 'GST లేని / చేతి చీటీ' : 'No GST / hand slip', textAlign: TextAlign.center)),
+              ButtonSegment(value: true, label: Text(askodoxWords(te, 'GST బిల్ (రిజిస్టర్డ్)', 'GST bill (registered)'), textAlign: TextAlign.center)),
+              ButtonSegment(value: false, label: Text(askodoxWords(te, 'GST లేని / చేతి చీటీ', 'No GST / hand slip'), textAlign: TextAlign.center)),
             ],
             selected: {_gstBill},
             onSelectionChanged: (v) => setState(() {
@@ -420,13 +417,13 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
               readOnly: _supplierId != null,
               onChanged: (_) => setState(() {}),
               decoration: _box(
-                  _supplierId != null ? (te ? 'సప్లయర్ (మీ జాబితాలో ఉంది ✓)' : 'Supplier (already in your list ✓)') : (te ? 'సప్లయర్ పేరు (కొత్తది అయితే చేరుతుంది)' : 'Supplier name (a new one is added)'),
+                  _supplierId != null ? (askodoxWords(te, 'సప్లయర్ (మీ జాబితాలో ఉంది ✓)', 'Supplier (already in your list ✓)')) : (askodoxWords(te, 'సప్లయర్ పేరు (కొత్తది అయితే చేరుతుంది)', 'Supplier name (a new one is added)')),
                   warn: _supplierName.text.trim().isEmpty).copyWith(
                 suffixIcon: _supplierId == null
                     ? null
                     : IconButton(
                         key: const Key('askodoxPosBillPhotoSupplierChange'),
-                        tooltip: te ? 'వేరే సప్లయర్' : 'Another supplier',
+                        tooltip: askodoxWords(te, 'వేరే సప్లయర్', 'Another supplier'),
                         icon: const Icon(Icons.edit_rounded),
                         onPressed: () => setState(() {
                           _supplierId = null;
@@ -439,15 +436,15 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
               key: const Key('askodoxPosBillPhotoNumber'),
               controller: _billNo,
               onChanged: (_) => setState(() {}),
-              decoration: _box(te ? 'బిల్లు నంబర్' : 'Bill number', warn: _billNo.text.trim().isEmpty)),
+              decoration: _box(askodoxWords(te, 'బిల్లు నంబర్', 'Bill number'), warn: _billNo.text.trim().isEmpty)),
           const SizedBox(height: 8),
           // Owner 2026-11-26: the date written on the bill ("24/11") is shown and can be changed; empty = today.
           InkWell(
             key: const Key('askodoxPosBillPhotoDate'),
             onTap: _pickDate,
             child: InputDecorator(
-              decoration: _box(te ? 'బిల్లు తేదీ' : 'Bill date').copyWith(suffixIcon: const Icon(Icons.event_rounded)),
-              child: Text(_billDate.isEmpty ? (te ? 'ఈ రోజు (మార్చడానికి నొక్కండి)' : 'Today (tap to change)') : _dayFirst(_billDate)),
+              decoration: _box(askodoxWords(te, 'బిల్లు తేదీ', 'Bill date')).copyWith(suffixIcon: const Icon(Icons.event_rounded)),
+              child: Text(_billDate.isEmpty ? (askodoxWords(te, 'ఈ రోజు (మార్చడానికి నొక్కండి)', 'Today (tap to change)')) : _dayFirst(_billDate)),
             ),
           ),
           const SizedBox(height: 6),
@@ -462,10 +459,10 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                       child: TextField(
                           controller: _lines[i].name,
                           readOnly: !_lines[i].isNew,
-                          decoration: _box(_lines[i].isNew ? (te ? 'కొత్త ఐటమ్' : 'New item') : (te ? 'మీ ఐటమ్ ✓' : 'Your item ✓'))),
+                          decoration: _box(_lines[i].isNew ? (askodoxWords(te, 'కొత్త ఐటమ్', 'New item')) : (askodoxWords(te, 'మీ ఐటమ్ ✓', 'Your item ✓')))),
                     ),
                     IconButton(
-                      tooltip: te ? 'ఈ లైన్ తీసేయి' : 'Remove this line',
+                      tooltip: askodoxWords(te, 'ఈ లైన్ తీసేయి', 'Remove this line'),
                       onPressed: () => setState(() => _removed.add(_lines.removeAt(i))),
                       icon: const Icon(Icons.close_rounded),
                     ),
@@ -477,7 +474,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                           controller: _lines[i].qty,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onChanged: (_) => setState(() {}),
-                          decoration: _box('${te ? 'ఎన్ని' : 'Qty'} (${_lines[i].unit})', warn: _lines[i].qty.text.trim().isEmpty)),
+                          decoration: _box('${askodoxWords(te, 'ఎన్ని', 'Qty')} (${_lines[i].unit})', warn: _lines[i].qty.text.trim().isEmpty)),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -485,7 +482,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                           controller: _lines[i].cost,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onChanged: (_) => setState(() {}),
-                          decoration: _box(te ? 'కొన్న ధర ₹' : 'Cost ₹', warn: _lines[i].cost.text.trim().isEmpty)),
+                          decoration: _box(askodoxWords(te, 'కొన్న ధర ₹', 'Cost ₹'), warn: _lines[i].cost.text.trim().isEmpty)),
                     ),
                     if (_lines[i].isNew) ...[
                       const SizedBox(width: 6),
@@ -494,7 +491,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                             controller: _lines[i].price,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             onChanged: (_) => setState(() {}),
-                            decoration: _box(te ? 'అమ్మే ధర ₹ (ఉంటే)' : 'Sell ₹ (if any)')),
+                            decoration: _box(askodoxWords(te, 'అమ్మే ధర ₹ (ఉంటే)', 'Sell ₹ (if any)'))),
                       ),
                     ],
                   ]),
@@ -522,7 +519,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
                     Expanded(
                       child: TextField(
                           controller: _lines[i].expiry,
-                          decoration: _box(te ? 'ఎక్స్‌పైరీ (YYYY-MM-DD)' : 'Expiry (YYYY-MM-DD)')),
+                          decoration: _box(askodoxWords(te, 'ఎక్స్‌పైరీ (YYYY-MM-DD)', 'Expiry (YYYY-MM-DD)'))),
                     ),
                   ]),
                 ]),
@@ -534,29 +531,29 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
               key: const Key('askodoxPosBillPhotoAddLine'),
               onPressed: () => setState(() => _lines.add(_BillLine(const {'new': true}))),
               icon: const Icon(Icons.add_rounded),
-              label: Text(te ? 'ఐటమ్ జోడించు' : 'Add an item'),
+              label: Text(askodoxWords(te, 'ఐటమ్ జోడించు', 'Add an item')),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-              '${te ? 'లైన్ల మొత్తం' : 'Rows add up to'}: '
+              '${askodoxWords(te, 'లైన్ల మొత్తం', 'Rows add up to')}: '
               '${_qtySum != null ? '${_BillLine._milli(_qtySum)} ${_lines.first.unit} · ' : ''}₹${_BillLine._rupees(_amountSum)}',
               key: const Key('askodoxPosBillPhotoSum'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           if (_totalQtyMilli != null && _qtySum != null)
             Text(
-                '${te ? 'బిల్లు మీద రాసిన మొత్తం' : 'Total written on the bill'}: ${_BillLine._milli(_totalQtyMilli)} ${_lines.first.unit}'
-                '${_totalQtyMilli == _qtySum ? ' ✓' : (te ? ' — సరిపోలేదు' : ' — does not match')}',
+                '${askodoxWords(te, 'బిల్లు మీద రాసిన మొత్తం', 'Total written on the bill')}: ${_BillLine._milli(_totalQtyMilli)} ${_lines.first.unit}'
+                '${_totalQtyMilli == _qtySum ? ' ✓' : (askodoxWords(te, ' — సరిపోలేదు', ' — does not match'))}',
                 key: const Key('askodoxPosBillPhotoWrittenQty'),
                 style: TextStyle(
                     fontWeight: FontWeight.w700, color: _totalQtyMilli == _qtySum ? null : const Color(0xFFCA4A16))),
           if (_gstBill && _gstSum > 0) ...[
             Text('${te ? 'GST' : 'GST'}: ₹${_BillLine._rupees(_gstSum)}', key: const Key('askodoxPosBillPhotoGst')),
-            Text('${te ? 'మొత్తం (GST తో)' : 'Total with GST'}: ₹${_BillLine._rupees(_amountSum + _gstSum)}',
+            Text('${askodoxWords(te, 'మొత్తం (GST తో)', 'Total with GST')}: ₹${_BillLine._rupees(_amountSum + _gstSum)}',
                 key: const Key('askodoxPosBillPhotoTotalWithGst'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ],
           if (_totalPaise != null)
-            Text('${te ? 'బిల్లు మీద మొత్తం' : 'Total printed on the bill'}: ₹${_BillLine._rupees(_totalPaise)}',
+            Text('${askodoxWords(te, 'బిల్లు మీద మొత్తం', 'Total printed on the bill')}: ₹${_BillLine._rupees(_totalPaise)}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           const AskodoxEstimateNote(),
@@ -566,7 +563,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
             onPressed: _saving || _lines.isEmpty ? null : () => _save(another: true),
             icon: const Icon(Icons.add_rounded),
-            label: Text(te ? 'సేవ్ చేసి మరో బిల్' : 'Save and add another bill'),
+            label: Text(askodoxWords(te, 'సేవ్ చేసి మరో బిల్', 'Save and add another bill')),
           ),
           const SizedBox(height: 8),
           FilledButton.icon(
@@ -574,7 +571,7 @@ class _AskodoxPosBillPhotoScreenState extends ConsumerState<AskodoxPosBillPhotoS
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             onPressed: _saving || _lines.isEmpty ? null : _save,
             icon: const Icon(Icons.check_rounded),
-            label: Text(_saving ? (te ? 'సేవ్ అవుతోంది…' : 'Saving…') : (te ? 'బిల్లు సేవ్ చేయి (స్టాక్ పెరుగుతుంది)' : 'Save bill (adds the stock)')),
+            label: Text(_saving ? (askodoxWords(te, 'సేవ్ అవుతోంది…', 'Saving…')) : (askodoxWords(te, 'బిల్లు సేవ్ చేయి (స్టాక్ పెరుగుతుంది)', 'Save bill (adds the stock)'))),
           ),
         ],
       ]),

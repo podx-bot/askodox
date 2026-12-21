@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 enum ApiFailureType { network, timeout, authentication, permission, validation, notFound, duplicate, rateLimit, server, unknown }
 
 class ApiFailure implements Exception {
@@ -20,16 +21,16 @@ class ApiFailure implements Exception {
   String localizedMessage(String languageCode) {
     final te = languageCode == 'te';
     return switch (type) {
-      ApiFailureType.network => te ? 'నెట్‌వర్క్ కనెక్షన్‌ను తనిఖీ చేయండి.' : 'Check your network connection.',
-      ApiFailureType.timeout => te ? 'అభ్యర్థన సమయం ముగిసింది. మళ్లీ ప్రయత్నించండి.' : 'The request timed out. Try again.',
-      ApiFailureType.authentication => te ? 'దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.' : 'Please sign in again.',
-      ApiFailureType.permission => te ? 'ఈ చర్యకు మీకు అనుమతి లేదు.' : 'You do not have permission for this action.',
-      ApiFailureType.validation => te ? 'నమోదు చేసిన వివరాలను తనిఖీ చేయండి.' : 'Check the information you entered.',
-      ApiFailureType.notFound => te ? 'అభ్యర్థించిన అంశం కనుగొనబడలేదు.' : 'The requested item was not found.',
-      ApiFailureType.duplicate => te ? 'ఈ అంశం ఇప్పటికే ఉంది.' : 'This item already exists.',
-      ApiFailureType.rateLimit => te ? 'చాలా అభ్యర్థనలు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.' : 'Too many requests. Try again later.',
-      ApiFailureType.server => te ? 'సర్వర్ లోపం సంభవించింది.' : 'A server error occurred.',
-      ApiFailureType.unknown => te ? 'ఊహించని లోపం సంభవించింది.' : 'An unexpected error occurred.',
+      ApiFailureType.network => askodoxWords(te, 'నెట్‌వర్క్ కనెక్షన్‌ను తనిఖీ చేయండి.', 'Check your network connection.'),
+      ApiFailureType.timeout => askodoxWords(te, 'అభ్యర్థన సమయం ముగిసింది. మళ్లీ ప్రయత్నించండి.', 'The request timed out. Try again.'),
+      ApiFailureType.authentication => askodoxWords(te, 'దయచేసి మళ్లీ సైన్ ఇన్ చేయండి.', 'Please sign in again.'),
+      ApiFailureType.permission => askodoxWords(te, 'ఈ చర్యకు మీకు అనుమతి లేదు.', 'You do not have permission for this action.'),
+      ApiFailureType.validation => askodoxWords(te, 'నమోదు చేసిన వివరాలను తనిఖీ చేయండి.', 'Check the information you entered.'),
+      ApiFailureType.notFound => askodoxWords(te, 'అభ్యర్థించిన అంశం కనుగొనబడలేదు.', 'The requested item was not found.'),
+      ApiFailureType.duplicate => askodoxWords(te, 'ఈ అంశం ఇప్పటికే ఉంది.', 'This item already exists.'),
+      ApiFailureType.rateLimit => askodoxWords(te, 'చాలా అభ్యర్థనలు. కొద్దిసేపటి తర్వాత ప్రయత్నించండి.', 'Too many requests. Try again later.'),
+      ApiFailureType.server => askodoxWords(te, 'సర్వర్ లోపం సంభవించింది.', 'A server error occurred.'),
+      ApiFailureType.unknown => askodoxWords(te, 'ఊహించని లోపం సంభవించింది.', 'An unexpected error occurred.'),
     };
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-12 (voice note with two Claude app screenshots): EVERY chat box in the app looks and works like
 /// Claude's -- one rounded bar: `+`, the words, the button in the spot he circled, the mic, and a round light button.
@@ -383,7 +384,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       const SizedBox(width: 8),
       Expanded(
         child: Semantics(
-          label: te ? 'వింటున్నాను' : 'Listening',
+          label: askodoxWords(te, 'వింటున్నాను', 'Listening'),
           child: SizedBox(
           key: _key('Wave'),
           height: 40,

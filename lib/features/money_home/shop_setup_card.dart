@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The kinds of shop offered first (the server's own templates; "Other" = general). The kind decides which pages the
 /// Seller side shows (a hotel gets tables + kitchen) and the ready catalogue.
@@ -158,13 +159,11 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(te ? 'మీ షాప్ మొదలుపెట్టండి' : 'Start your shop',
+              Text(askodoxWords(te, 'మీ షాప్ మొదలుపెట్టండి', 'Start your shop'),
                   style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w900, fontSize: 18)),
               const SizedBox(height: 2),
               Text(
-                  te
-                      ? 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.'
-                      : 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.',
+                  askodoxWords(te, 'షాప్ డబ్బు మీ సొంత డబ్బుతో కలవదు. బిల్లులు, బాకీలు, పేమెంట్ సౌండ్ అన్నీ షాప్ పేరు మీద.', 'Shop money never mixes with your own. Bills, dues and the payment sound stay under the shop.'),
                   style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
             ]),
           ),
@@ -179,12 +178,12 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
           onPressed: () => context.push('/me/auto-setup'),
           icon: const Icon(Icons.auto_awesome_rounded),
-          label: Text(te ? 'పేరు చెప్తే చాలు — మేమే సెట్ చేస్తాం' : 'Just say the name — we set it up',
+          label: Text(askodoxWords(te, 'పేరు చెప్తే చాలు — మేమే సెట్ చేస్తాం', 'Just say the name — we set it up'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ),
       const SizedBox(height: 10),
-      Text(te ? 'లేదా మీరే నింపండి:' : 'Or fill it yourself:', style: TextStyle(color: AskodoxLook.muted)),
+      Text(askodoxWords(te, 'లేదా మీరే నింపండి:', 'Or fill it yourself:'), style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       TextField(
         key: const Key('askodoxShopSetupName'),
@@ -193,8 +192,8 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
         textCapitalization: TextCapitalization.words,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-            labelText: te ? 'షాప్ పేరు' : 'Shop name',
-            hintText: te ? 'ఉదా: శ్రీ లక్ష్మి కిరాణా' : 'e.g. Sri Lakshmi Kirana',
+            labelText: askodoxWords(te, 'షాప్ పేరు', 'Shop name'),
+            hintText: askodoxWords(te, 'ఉదా: శ్రీ లక్ష్మి కిరాణా', 'e.g. Sri Lakshmi Kirana'),
             border: const OutlineInputBorder()),
       ),
       const SizedBox(height: 6),
@@ -202,12 +201,12 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
         key: const Key('askodoxShopSetupState'),
         initialValue: _state,
         isExpanded: true,
-        decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State', border: const OutlineInputBorder()),
+        decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State'), border: const OutlineInputBorder()),
         items: [for (final e in states) DropdownMenuItem(value: e.key, child: Text(e.value))],
         onChanged: (v) => setState(() => _state = v),
       ),
       const SizedBox(height: 14),
-      Text(te ? 'ఏ రకం షాప్?' : 'What kind of shop?',
+      Text(askodoxWords(te, 'ఏ రకం షాప్?', 'What kind of shop?'),
           key: _kindsKey, style: const TextStyle(fontWeight: FontWeight.w800)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
@@ -228,14 +227,14 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
               _error == 'states'
-                  ? (te ? 'రాష్ట్రాల లిస్ట్ రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.' : 'Could not load the states. Check the internet.')
-                  : (te ? 'షాప్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The shop was not saved. Try again.'),
+                  ? (askodoxWords(te, 'రాష్ట్రాల లిస్ట్ రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ తెరవండి.', 'Could not load the states. Check the internet.'))
+                  : (askodoxWords(te, 'షాప్ సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The shop was not saved. Try again.')),
               style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ),
       if (!ready && !_busy)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(te ? 'పైన షాప్ పేరు, రాష్ట్రం పెట్టండి.' : 'Add the shop name and state above.',
+          child: Text(askodoxWords(te, 'పైన షాప్ పేరు, రాష్ట్రం పెట్టండి.', 'Add the shop name and state above.'),
               key: const Key('askodoxShopSetupMissing'), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         ),
       Row(children: [
@@ -254,7 +253,7 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
                 ? const SizedBox(
                     width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.onAccent))
                 : const Icon(Icons.check_rounded),
-            label: Text(te ? 'ఇది వాడతాను' : 'Use this'),
+            label: Text(askodoxWords(te, 'ఇది వాడతాను', 'Use this')),
           ),
         ),
         const SizedBox(width: 10),
@@ -270,15 +269,13 @@ class _AskodoxShopSetupCardState extends ConsumerState<AskodoxShopSetupCard> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             onPressed: _busy ? null : _showKinds,
-            child: Text(te ? 'మార్చు' : 'Change'),
+            child: Text(askodoxWords(te, 'మార్చు', 'Change')),
           ),
         ),
       ]),
       const SizedBox(height: 10),
       Text(
-          te
-              ? 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.'
-              : 'Next: add your QR / UPI and turn on the payment sound -- both are among the shop pages. ASKODOX never holds your money.',
+          askodoxWords(te, 'తర్వాత: మీ QR / UPI పెట్టండి, పేమెంట్ సౌండ్ ఆన్ చేయండి — రెండూ షాప్ పేజీల్లోనే ఉంటాయి. ASKODOX మీ డబ్బు ఎప్పుడూ పట్టుకోదు.', 'Next: add your QR / UPI and turn on the payment sound -- both are among the shop pages. ASKODOX never holds your money.'),
           style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ]);
   }

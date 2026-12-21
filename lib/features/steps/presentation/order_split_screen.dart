@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Canvas "Order" (owner 2026-11-29): a spoken order ("4 chicken biryani, 2 extra packets, 1 kilo mutton") -> ONE card
 /// with each part and the person it goes to -> "OK, send" gives each part as a TASK to that person (their phone rings,
@@ -151,7 +152,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
           ListTile(
             key: const Key('askodoxOrderSplitWho-counter'),
             leading: const Icon(Icons.point_of_sale_rounded),
-            title: Text(te ? 'కౌంటర్ (ఎవరికీ పంపను)' : 'Counter (send to nobody)'),
+            title: Text(askodoxWords(te, 'కౌంటర్ (ఎవరికీ పంపను)', 'Counter (send to nobody)')),
             onTap: () => Navigator.pop(sheet, ''),
           ),
           for (final p in _people)
@@ -198,7 +199,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
   Widget _row(int i, bool te) {
     final ref0 = _who[i];
     final sent = _sent.contains(i);
-    final to = ref0 == null ? (te ? 'కౌంటర్' : 'Counter') : _name(ref0);
+    final to = ref0 == null ? (askodoxWords(te, 'కౌంటర్', 'Counter')) : _name(ref0);
     return InkWell(
       key: ValueKey('askodoxOrderSplitRow-$i'),
       onTap: _busy || sent ? null : () => unawaited(_pick(i)),
@@ -214,7 +215,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                   sent
                       ? (te ? '$to కి పంపాను' : 'Sent to $to')
                       : ref0 == null
-                          ? (te ? 'కౌంటర్ లోనే (నొక్కి మార్చండి)' : 'Stays at the counter (tap to change)')
+                          ? (askodoxWords(te, 'కౌంటర్ లోనే (నొక్కి మార్చండి)', 'Stays at the counter (tap to change)'))
                           : (te ? '$to కి (నొక్కి మార్చండి)' : 'To $to (tap to change)'),
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
@@ -234,10 +235,10 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
     final toSend = [for (final i in _who.keys) if (!_sent.contains(i)) i].length;
     return AskodoxStepScaffold(
       key: const Key('askodoxOrderSplit'),
-      title: te ? 'ఆర్డర్ పంచు' : 'Split an order',
-      question: te ? 'ఏ పని ఎవరికి?' : 'Which part goes to whom?',
+      title: askodoxWords(te, 'ఆర్డర్ పంచు', 'Split an order'),
+      question: askodoxWords(te, 'ఏ పని ఎవరికి?', 'Which part goes to whom?'),
       more: [
-        AskodoxStepMore('askodoxOrderSplitTasks', te ? 'పనులు' : 'Tasks', Icons.checklist_rounded,
+        AskodoxStepMore('askodoxOrderSplitTasks', askodoxWords(te, 'పనులు', 'Tasks'), Icons.checklist_rounded,
             () => context.push('/biz/${widget.businessId}/staff/tasks')),
       ],
       body: _loading
@@ -253,7 +254,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                     textInputAction: TextInputAction.done,
                     onSubmitted: _read,
                     decoration: InputDecoration(
-                      hintText: te ? 'ఆర్డర్ చెప్పండి / టైప్ చేయండి' : 'Say or type the order',
+                      hintText: askodoxWords(te, 'ఆర్డర్ చెప్పండి / టైప్ చేయండి', 'Say or type the order'),
                       suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.auto_fix_high_rounded), 
                           key: const Key('askodoxOrderSplitRead'),
                           icon: const Icon(Icons.auto_fix_high_rounded),
@@ -270,7 +271,7 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: AskodoxLook.line, width: 1.5)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(te ? 'ఆర్డర్' : 'Order',
+                        Text(askodoxWords(te, 'ఆర్డర్', 'Order'),
                             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                         const SizedBox(height: 6),
                         for (var i = 0; i < _lines.length; i++) _row(i, te),
@@ -280,21 +281,19 @@ class _OrderSplitState extends ConsumerState<AskodoxOrderSplitScreen> {
                     const SizedBox(height: 12),
                     Text(
                         _sent.isEmpty
-                            ? (te ? 'ఎవరికీ పంపలేదు — అంతా కౌంటర్ లోనే.' : 'Nothing sent — all stays at the counter.')
-                            : (te ? 'పని పంపాను. వాళ్ళ ఫోన్ మోగుతుంది.' : 'Sent. Their phones ring.'),
+                            ? (askodoxWords(te, 'ఎవరికీ పంపలేదు — అంతా కౌంటర్ లోనే.', 'Nothing sent — all stays at the counter.'))
+                            : (askodoxWords(te, 'పని పంపాను. వాళ్ళ ఫోన్ మోగుతుంది.', 'Sent. Their phones ring.')),
                         key: const Key('askodoxOrderSplitDone'),
                         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                   ],
                   const SizedBox(height: 8),
                   Text(
-                      te
-                          ? 'ఎవరికి ఏ పని ఇస్తారో ASKODOX గుర్తుంచుకుని, తర్వాత అదే వ్యక్తిని ముందే చూపిస్తుంది.'
-                          : 'ASKODOX remembers who gets which job and suggests the same person next time.',
+                      askodoxWords(te, 'ఎవరికి ఏ పని ఇస్తారో ASKODOX గుర్తుంచుకుని, తర్వాత అదే వ్యక్తిని ముందే చూపిస్తుంది.', 'ASKODOX remembers who gets which job and suggests the same person next time.'),
                       style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderSplitSend'),
-        label: _done ? (te ? 'అయిపోయింది' : 'Done') : (te ? 'ఓకే, పంపు ($toSend)' : 'OK, send ($toSend)'),
+        label: _done ? (askodoxWords(te, 'అయిపోయింది', 'Done')) : (te ? 'ఓకే, పంపు ($toSend)' : 'OK, send ($toSend)'),
         icon: _done ? Icons.check_rounded : Icons.send_rounded,
         busy: _busy,
         onPressed: _done ? () => context.pop() : (toSend == 0 ? null : () => unawaited(_send())),

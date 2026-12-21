@@ -1,6 +1,8 @@
 /// Hospital Kit (owner 2026-12-01): the pure rules the screens share with the server (`hospital_kit.py`).
 library;
 
+import '../../core/i18n/app_words.dart';
+
 /// A prescription line as the server takes it. Times are the doctor's ("09:00,21:00"); "only when needed" lines carry
 /// no times and are never reminded.
 Map<String, Object?> askodoxHkLine({
@@ -31,10 +33,10 @@ bool askodoxHkLineReady(Map<String, Object?> line) =>
 String askodoxHkStockLabel(Object? stock, bool te) {
   final state = stock is Map ? '${stock['state'] ?? ''}' : '';
   return switch (state) {
-    'in_stock' => te ? 'షాప్‌లో ఉంది' : 'In stock',
-    'out' => te ? 'షాప్‌లో లేదు' : 'Out of stock',
-    'not_listed' => te ? 'ఐటమ్ లిస్ట్‌లో లేదు' : 'Not in the item list',
-    _ => te ? 'స్టాక్ లెక్క లేదు' : 'Stock not tracked',
+    'in_stock' => askodoxWords(te, 'షాప్‌లో ఉంది', 'In stock'),
+    'out' => askodoxWords(te, 'షాప్‌లో లేదు', 'Out of stock'),
+    'not_listed' => askodoxWords(te, 'ఐటమ్ లిస్ట్‌లో లేదు', 'Not in the item list'),
+    _ => askodoxWords(te, 'స్టాక్ లెక్క లేదు', 'Stock not tracked'),
   };
 }
 

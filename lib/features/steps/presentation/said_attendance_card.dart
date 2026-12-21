@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Canvas "StaffAdd" (owner 2026-11-29): the chat line "Sujatha came today, mark attendance" opens today's attendance
 /// with the words (`?say=`). This card sits on top of that page:
@@ -131,7 +132,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
     final name = _name.text.trim();
     final phone = askodoxSaidStaffPhone(_phone.text);
     if (name.isEmpty || phone == null) {
-      setState(() => _error = te ? 'పేరు, 10 అంకెల ఫోన్ నంబర్ పెట్టండి.' : 'Add the name and a 10-digit phone number.');
+      setState(() => _error = askodoxWords(te, 'పేరు, 10 అంకెల ఫోన్ నంబర్ పెట్టండి.', 'Add the name and a 10-digit phone number.'));
       return;
     }
     setState(() {
@@ -225,7 +226,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
               style: _main,
               onPressed: _busy ? null : () => _markPresent('${p['ref']}', name),
               icon: const Icon(Icons.check_rounded),
-              label: Text(te ? 'హాజరు వెయ్యి' : 'Mark present'),
+              label: Text(askodoxWords(te, 'హాజరు వెయ్యి', 'Mark present')),
             ),
           ],
           _errorLine(),
@@ -239,16 +240,16 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
       padding: const EdgeInsets.all(14),
       decoration: _card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(te ? 'ఈ పేరు స్టాఫ్ లిస్ట్ లో లేదు. ముందు జోడిద్దాం:' : 'This name is not on the staff list. Add them first:',
+        Text(askodoxWords(te, 'ఈ పేరు స్టాఫ్ లిస్ట్ లో లేదు. ముందు జోడిద్దాం:', 'This name is not on the staff list. Add them first:'),
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 10),
-        TextField(key: const Key('askodoxSaidAttName'), controller: _name, decoration: box(te ? 'పేరు' : 'Name')),
+        TextField(key: const Key('askodoxSaidAttName'), controller: _name, decoration: box(askodoxWords(te, 'పేరు', 'Name'))),
         const SizedBox(height: 8),
         TextField(
             key: const Key('askodoxSaidAttPhone'),
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: box(te ? 'ఫోన్ (10 అంకెలు)' : 'Phone (10 digits)')),
+            decoration: box(askodoxWords(te, 'ఫోన్ (10 అంకెలు)', 'Phone (10 digits)'))),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (id, en, tel) in askodoxSaidStaffRoles)
@@ -264,7 +265,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
             key: const Key('askodoxSaidAttPay'),
             controller: _pay,
             keyboardType: TextInputType.number,
-            decoration: box(te ? 'రోజు జీతం (ఖాళీ = తర్వాత)' : 'Pay per day (empty = later)', prefix: '₹ ')),
+            decoration: box(askodoxWords(te, 'రోజు జీతం (ఖాళీ = తర్వాత)', 'Pay per day (empty = later)'), prefix: '₹ ')),
         _errorLine(),
         const SizedBox(height: 12),
         Row(children: [
@@ -277,7 +278,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
               child: _busy
                   ? const SizedBox(
                       width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.onAccent))
-                  : Text(te ? 'సేవ్ చేసి హాజరు వెయ్యి' : 'Save and mark present', textAlign: TextAlign.center),
+                  : Text(askodoxWords(te, 'సేవ్ చేసి హాజరు వెయ్యి', 'Save and mark present'), textAlign: TextAlign.center),
             ),
           ),
           const SizedBox(width: 10),
@@ -287,7 +288,7 @@ class _SaidAttendanceCardState extends ConsumerState<AskodoxSaidAttendanceCard> 
               key: const Key('askodoxSaidAttSkip'),
               style: _second,
               onPressed: _busy ? null : () => setState(() => _hidden = true),
-              child: Text(te ? 'వద్దు' : 'Not now'),
+              child: Text(askodoxWords(te, 'వద్దు', 'Not now')),
             ),
           ),
         ]),

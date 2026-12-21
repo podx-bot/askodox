@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import '../camera_ai/ai_detect.dart' show AskodoxAiThing;
 import '../camera_ai/ai_jobs.dart' show AskodoxAiPathFinder;
 import '../camera_eyes/eyes_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 // Owner 2026-12-20, on his own phone: "వీడియో గ్యాలరీలో సేవ్ అయింది, కానీ ఏం చేసింది, ఏం జరిగింది అనేది ఎక్కడ రికార్డ్
 // అవుతుంది?". While the own phone records (the unloading page), the phone itself watches the same frames: when things
@@ -133,16 +134,16 @@ class AskodoxClipRecord {
 
   /// The record in a few short lines, Telugu or English.
   List<String> lines(bool te) => [
-        if (kind.isNotEmpty) '${te ? 'వీడియో' : 'Video'}: ${askodoxClipKindName(kind, te)}',
+        if (kind.isNotEmpty) '${askodoxWords(te, 'వీడియో', 'Video')}: ${askodoxClipKindName(kind, te)}',
         if (movingSeconds > 0)
           te ? 'కదలిక: $movingSeconds సెకన్లు (${clock(seconds)} లో)' : 'Movement: $movingSeconds s (of ${clock(seconds)})'
         else
-          te ? 'కదలిక కనిపించలేదు' : 'No movement seen',
+          askodoxWords(te, 'కదలిక కనిపించలేదు', 'No movement seen'),
         if (ai) te ? 'ఒకేసారి ఎక్కువలో ఎక్కువ: $peopleMost మంది' : 'Most people at once: $peopleMost',
         if (lineFound)
           te ? 'దారి దాటినవి: లోపలికి $ins, బయటకి $outs' : 'Crossed the path: in $ins, out $outs'
         else if (movingSeconds > 0)
-          te ? 'నడిచే దారి తెలియలేదు (ట్రిప్పులు లెక్కపెట్టలేదు)' : 'No clear walking path (trips not counted)',
+          askodoxWords(te, 'నడిచే దారి తెలియలేదు (ట్రిప్పులు లెక్కపెట్టలేదు)', 'No clear walking path (trips not counted)'),
       ];
 
   /// One spoken sentence when the recording stops (owner 2026-12-20: "సేవ్ అయ్యేటప్పుడే ఏం రీడ్ చేసాము చెప్పాలి").
@@ -151,7 +152,7 @@ class AskodoxClipRecord {
       if (movingSeconds > 0)
         te ? '${clock(seconds)} వీడియోలో $movingSeconds సెకన్లు కదలిక' : 'Movement for $movingSeconds seconds of ${clock(seconds)}'
       else
-        te ? 'ఈ వీడియోలో కదలిక కనిపించలేదు' : 'No movement in this video',
+        askodoxWords(te, 'ఈ వీడియోలో కదలిక కనిపించలేదు', 'No movement in this video'),
       if (ai && peopleMost > 0) te ? 'ఒకేసారి $peopleMost మంది' : '$peopleMost people at once',
       if (lineFound && ins + outs > 0) te ? 'దారి దాటినవి లోపలికి $ins, బయటకి $outs' : 'crossed the path in $ins, out $outs',
     ];
@@ -161,7 +162,7 @@ class AskodoxClipRecord {
   /// Times worth showing, at most [max] (each 'in' / 'out', the first 'move', a new most-people).
   List<String> timeline(bool te, {int max = 8}) {
     String word(AskodoxClipEvent e) => switch (e.kind) {
-          'move' => te ? 'కదలిక మొదలు' : 'movement starts',
+          'move' => askodoxWords(te, 'కదలిక మొదలు', 'movement starts'),
           'still' => te ? 'ఆగింది' : 'stopped',
           'people' => te ? '${e.n} మంది' : '${e.n} people',
           'in' => te ? 'లోపలికి ${e.n}' : 'in ${e.n}',
@@ -318,13 +319,13 @@ const askodoxClipRushSeconds = 20;
 const askodoxClipKinds = ['unload', 'counter', 'crowd', 'rack', 'work', 'still', 'other'];
 
 String askodoxClipKindName(String kind, bool te) => switch (kind) {
-      'unload' => te ? 'సరుకు దింపడం / ఎక్కించడం' : 'Unloading / loading goods',
-      'counter' => te ? 'కౌంటర్ / అమ్మకం' : 'Counter / selling',
-      'crowd' => te ? 'జనం / రద్దీ' : 'People / a rush',
-      'rack' => te ? 'రాక్ / సరుకు అర' : 'Rack / shelf',
-      'work' => te ? 'పని జరుగుతోంది (వంట, రిపేర్, పొలం…)' : 'Work going on (kitchen, repair, farm…)',
-      'still' => te ? 'ఏమీ కదలని చోటు' : 'A still place',
-      _ => te ? 'ఇంకేదైనా' : 'Something else',
+      'unload' => askodoxWords(te, 'సరుకు దింపడం / ఎక్కించడం', 'Unloading / loading goods'),
+      'counter' => askodoxWords(te, 'కౌంటర్ / అమ్మకం', 'Counter / selling'),
+      'crowd' => askodoxWords(te, 'జనం / రద్దీ', 'People / a rush'),
+      'rack' => askodoxWords(te, 'రాక్ / సరుకు అర', 'Rack / shelf'),
+      'work' => askodoxWords(te, 'పని జరుగుతోంది (వంట, రిపేర్, పొలం…)', 'Work going on (kitchen, repair, farm…)'),
+      'still' => askodoxWords(te, 'ఏమీ కదలని చోటు', 'A still place'),
+      _ => askodoxWords(te, 'ఇంకేదైనా', 'Something else'),
     };
 
 /// ASKODOX's own guess of what the clip is, from what it saw (the person says అవును / సరిచెయ్యి / కాదు).

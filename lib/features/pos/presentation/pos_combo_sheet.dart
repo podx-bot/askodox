@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Combo offers (owner 2026-11-20): 2-6 of the shop's own items for one price. The bill takes the saving off by itself
 /// when all of a combo's items are on it (counter, table, parcel and delivery orders).
@@ -104,11 +105,9 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
         child: ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .8),
           child: ListView(shrinkWrap: true, children: [
-            Text(te ? 'కాంబో ఆఫర్లు' : 'Combo offers', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(askodoxWords(te, 'కాంబో ఆఫర్లు', 'Combo offers'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             Text(
-                te
-                    ? 'రెండు మూడు ఐటమ్స్ కలిపి ఒక ధర. బిల్లులో అవన్నీ ఉంటే తగ్గింపు దానంతట అదే పడుతుంది.'
-                    : 'A few items together for one price. The bill takes the saving off by itself when all of them are on it.',
+                askodoxWords(te, 'రెండు మూడు ఐటమ్స్ కలిపి ఒక ధర. బిల్లులో అవన్నీ ఉంటే తగ్గింపు దానంతట అదే పడుతుంది.', 'A few items together for one price. The bill takes the saving off by itself when all of them are on it.'),
                 style: const TextStyle(fontSize: 12.5)),
             if (_error != null)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: const TextStyle(color: Color(0xFFCF3117)))),
@@ -124,7 +123,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text([for (final i in (c['items'] as List? ?? const [])) _itemName('$i')].join(' + ')),
                   trailing: IconButton(
-                    tooltip: te ? 'తీసేయి' : 'Remove',
+                    tooltip: askodoxWords(te, 'తీసేయి', 'Remove'),
                     onPressed: () => _save([for (final x in combos) if (x['id'] != c['id']) x]),
                     icon: const Icon(Icons.delete_outline),
                   ),
@@ -134,7 +133,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                   key: const Key('askodoxPosComboAdd'),
                   onPressed: () => setState(() => _adding = true),
                   icon: const Icon(Icons.add),
-                  label: Text(te ? 'కొత్త కాంబో' : 'New combo'),
+                  label: Text(askodoxWords(te, 'కొత్త కాంబో', 'New combo')),
                 )
               else ...[
                 const SizedBox(height: 8),
@@ -142,9 +141,9 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                     key: const Key('askodoxPosComboName'),
                     controller: _name,
                     decoration: InputDecoration(
-                        labelText: te ? 'కాంబో పేరు' : 'Combo name', isDense: true, border: const OutlineInputBorder())),
+                        labelText: askodoxWords(te, 'కాంబో పేరు', 'Combo name'), isDense: true, border: const OutlineInputBorder())),
                 const SizedBox(height: 8),
-                Text(te ? 'ఐటమ్స్ ఎంచుకోండి (2-6)' : 'Choose the items (2-6)', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(askodoxWords(te, 'ఐటమ్స్ ఎంచుకోండి (2-6)', 'Choose the items (2-6)'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 Wrap(spacing: 6, children: [
                   for (final p in widget.products)
                     FilterChip(
@@ -160,10 +159,10 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                     controller: _price,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                        labelText: te ? 'కాంబో ధర ₹' : 'Combo price ₹',
+                        labelText: askodoxWords(te, 'కాంబో ధర ₹', 'Combo price ₹'),
                         helperText: _picked.isEmpty
                             ? null
-                            : '${te ? 'విడిగా' : 'Separately'}: ${askodoxPaise(_itemsTotal(_picked))}',
+                            : '${askodoxWords(te, 'విడిగా', 'Separately')}: ${askodoxPaise(_itemsTotal(_picked))}',
                         isDense: true,
                         border: const OutlineInputBorder())),
                 const SizedBox(height: 8),
@@ -172,7 +171,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                   onPressed: () {
                     final price = askodoxParsePaise(_price.text);
                     if (_name.text.trim().isEmpty || _picked.length < 2 || _picked.length > 6 || price == null || price <= 0) {
-                      setState(() => _error = te ? 'పేరు, 2-6 ఐటమ్స్, ధర కావాలి.' : 'A name, 2-6 items and the price are needed.');
+                      setState(() => _error = askodoxWords(te, 'పేరు, 2-6 ఐటమ్స్, ధర కావాలి.', 'A name, 2-6 items and the price are needed.'));
                       return;
                     }
                     _save([
@@ -180,7 +179,7 @@ class _CombosSheetState extends ConsumerState<_CombosSheet> {
                       {'name': _name.text.trim(), 'items': _picked.toList(), 'price_paise': price},
                     ]);
                   },
-                  child: Text(te ? 'కాంబో సేవ్ చేయి' : 'Save combo'),
+                  child: Text(askodoxWords(te, 'కాంబో సేవ్ చేయి', 'Save combo')),
                 ),
               ],
             ],

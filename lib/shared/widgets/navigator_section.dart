@@ -7,6 +7,7 @@ import '../../features/guide/in_app_guide.dart';
 import 'askodox_mascot.dart';
 import 'chat_pins.dart';
 import 'page_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Navigator: ONE compact grouped-section look for Profile, My
 /// Business, Listings and every nested page -- a small heading with an icon,
@@ -170,7 +171,7 @@ class AskodoxNavColorTile extends ConsumerWidget {
                 const Spacer(),
                 if (flow != null)
                   Tooltip(
-                    message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                    message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                     child: InkResponse(
                       key: ValueKey('askodoxTileGuide-${row.guide}'),
                       radius: 20,
@@ -239,7 +240,7 @@ class AskodoxNavListRow extends ConsumerWidget {
             ),
             if (flow != null)
               Tooltip(
-                message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                 child: InkResponse(
                   key: ValueKey('askodoxTileGuide-${row.guide}'),
                   radius: 20,
@@ -304,7 +305,7 @@ class AskodoxNavTile extends ConsumerWidget {
                 ),
                 if (flow != null)
                   Tooltip(
-                    message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                    message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                     child: InkResponse(
                       key: ValueKey('askodoxTileGuide-${row.guide}'),
                       radius: 20,

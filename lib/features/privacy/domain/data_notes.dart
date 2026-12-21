@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-01 (DPDP Rules 2025 rule 3): where the app asks for a piece of data it shows ONE short line;
 /// the full details (why, how long, who else sees it, your rights) live in the Privacy Center (`/privacy`)
@@ -74,7 +75,7 @@ class AskodoxDataNote extends StatelessWidget {
           // Screen Auditor 2026-12-05: the link was 17 px tall; a finger needs 48.
           style: TextButton.styleFrom(
               minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
-          child: Text(te ? 'వివరాలు' : 'Details',
+          child: Text(askodoxWords(te, 'వివరాలు', 'Details'),
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
         ),
       ]),

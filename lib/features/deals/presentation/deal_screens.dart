@@ -9,6 +9,7 @@ import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 String _appUser(String raw) => raw.startsWith('app-') ? raw : 'app-$raw';
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
@@ -19,10 +20,10 @@ String _errorWords(BuildContext context, Object? error) {
   if (error is StateError) {
     final m = error.message;
     if (m.toLowerCase().contains('sign in')) return te ? 'డీల్స్ చూడాలంటే సైన్ ఇన్ చేయండి.' : m;
-    return te ? 'ఈ డీల్ కనబడలేదు.' : 'This deal was not found.';
+    return askodoxWords(te, 'ఈ డీల్ కనబడలేదు.', 'This deal was not found.');
   }
-  if (error is ApiFailure && error.statusCode == 404) return te ? 'ఈ డీల్ కనబడలేదు.' : 'This deal was not found.';
-  return te ? 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not load right now. Please try again.';
+  if (error is ApiFailure && error.statusCode == 404) return askodoxWords(te, 'ఈ డీల్ కనబడలేదు.', 'This deal was not found.');
+  return askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not load right now. Please try again.');
 }
 String _t(BuildContext context, String en, String te) => _te(context) ? te : en;
 String _statusLabel(BuildContext context, String raw) {

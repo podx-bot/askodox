@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart' show AskodoxJson;
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-17: the payment voice must work with NO internet (bank SMS still arrives) in the language the person
 /// chose. Shows whether this phone's own speech engine has that language offline; if not, one tap opens the phone's
@@ -78,7 +79,7 @@ class _AskodoxOfflineVoiceCardState extends ConsumerState<AskodoxOfflineVoiceCar
           TextButton(
             key: const Key('askodoxOfflineVoiceInstall'),
             onPressed: () => ref.read(askodoxPaymentAlertsBridgeProvider).installOfflineVoice(),
-            child: Text(te ? 'డౌన్‌లోడ్' : 'Download'),
+            child: Text(askodoxWords(te, 'డౌన్‌లోడ్', 'Download')),
           ),
       ]),
     );

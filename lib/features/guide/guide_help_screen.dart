@@ -12,6 +12,7 @@ import 'in_app_guide.dart' show AskodoxGuideList, askodoxHushGuide;
 import 'page_help_sheet.dart' show askodoxOpenPageHelp;
 import 'page_questions.dart' show askodoxQuestionsFor;
 import 'screen_help.dart' show askodoxEyeHelpFor;
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-16 (approved canvas 3uFJWvNsv8Fj5KLUPBeFvz, design docs/designs/help-modes): the help as MODES with On / Off
 /// switches (show, mistakes, voice), practice on a pretend shop, ready questions. Under "ఇంకా": the one switch for all guide
@@ -57,12 +58,12 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'సహాయ మోడ్స్' : 'Help modes')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
           child: Text(
-            te ? 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.' : 'On while you need it, off when you know it. Change it any time.',
+            askodoxWords(te, 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.', 'On while you need it, off when you know it. Change it any time.'),
             style: TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
           ),
         ),
@@ -81,16 +82,14 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               secondary: Icon(on ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 28, color: on ? AskodoxLook.good : AskodoxLook.muted),
               title: Text(te ? (on ? 'సహాయం మొత్తం ఆన్' : 'సహాయం మొత్తం ఆఫ్') : (on ? 'All help is on' : 'All help is off'),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(te
-                  ? 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.'
-                  : 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.'),
+              subtitle: Text(askodoxWords(te, 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.', 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.')),
             ),
             const Divider(height: 1),
             ListTile(
               key: const Key('askodoxGuideHelpTour'),
               leading: const Icon(Icons.assistant_navigation),
-              title: Text(te ? 'యాప్ టూర్ చూపించు' : 'Show the app tour'),
-              subtitle: Text(te ? 'మధ్యలో ఎప్పుడైనా "టూర్ వదిలేయి" నొక్కి ఆపొచ్చు' : 'Tap "Skip the tour" any time to end it'),
+              title: Text(askodoxWords(te, 'యాప్ టూర్ చూపించు', 'Show the app tour')),
+              subtitle: Text(askodoxWords(te, 'మధ్యలో ఎప్పుడైనా "టూర్ వదిలేయి" నొక్కి ఆపొచ్చు', 'Tap "Skip the tour" any time to end it')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => showModalBottomSheet<void>(
                 context: context,
@@ -128,10 +127,8 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                 notifier.setVoice(v);
               },
               secondary: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
-              title: Text(te ? 'వాయిస్' : 'Voice', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(te
-                  ? 'ఆఫ్ చేస్తే చూపిస్తా, కానీ మాట్లాడను. పేమెంట్ వాయిస్ మారదు'
-                  : 'Off = I show but do not speak. The payment voice stays as it is'),
+              title: Text(askodoxWords(te, 'వాయిస్', 'Voice'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(askodoxWords(te, 'ఆఫ్ చేస్తే చూపిస్తా, కానీ మాట్లాడను. పేమెంట్ వాయిస్ మారదు', 'Off = I show but do not speak. The payment voice stays as it is')),
             ),
           ]),
         ),
@@ -141,8 +138,8 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             ListTile(
               key: const Key('askodoxHelpPractice'),
               leading: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
-              title: Text(te ? 'ప్రాక్టీస్ మోడ్' : 'Practice mode', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(te ? 'ఉత్తుత్తి బిల్లుతో నేర్చుకోండి. ఏదీ సేవ్ కాదు' : 'Learn with a pretend bill. Nothing is saved'),
+              title: Text(askodoxWords(te, 'ప్రాక్టీస్ మోడ్', 'Practice mode'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              subtitle: Text(askodoxWords(te, 'ఉత్తుత్తి బిల్లుతో నేర్చుకోండి. ఏదీ సేవ్ కాదు', 'Learn with a pretend bill. Nothing is saved')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/me/practice'),
             ),
@@ -153,9 +150,9 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               title: Text(
                   asks == from
                       ? (te ? '"${pageName(from)}" గురించి అడగండి' : 'Ask about "${pageName(from)}"')
-                      : (te ? 'ప్రశ్నలు అడగండి' : 'Ask a question'),
+                      : (askodoxWords(te, 'ప్రశ్నలు అడగండి', 'Ask a question')),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : 'Ready questions, answered at once'),
+              subtitle: Text(askodoxWords(te, 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు', 'Ready questions, answered at once')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => askodoxOpenPageHelp(context,
                   pattern: asks, lang: Localizations.localeOf(context).languageCode, here: false),
@@ -164,13 +161,13 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
-          child: Text(te ? 'ఇంకా' : 'More',
+          child: Text(askodoxWords(te, 'ఇంకా', 'More'),
               style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         ),
         if (help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
-            child: Text(te ? 'సహాయం ఆఫ్ చేసిన పేజీలు' : 'Pages where help is stopped',
+            child: Text(askodoxWords(te, 'సహాయం ఆఫ్ చేసిన పేజీలు', 'Pages where help is stopped'),
                 style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
           Card(
@@ -179,12 +176,12 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                 ListTile(
                   key: Key('askodoxGuideHelpOff-$p'),
                   title: Text(pageName(p)),
-                  trailing: TextButton(onPressed: () => notifier.setPageOff(p, false), child: Text(te ? 'మళ్లీ ఆన్' : 'Turn on')),
+                  trailing: TextButton(onPressed: () => notifier.setPageOff(p, false), child: Text(askodoxWords(te, 'మళ్లీ ఆన్', 'Turn on'))),
                 ),
               ListTile(
                 key: const Key('askodoxGuideHelpAllPagesOn'),
                 leading: const Icon(Icons.restart_alt_rounded),
-                title: Text(te ? 'అన్ని పేజీల్లో మళ్లీ ఆన్ చేయి' : 'Turn on for all pages again'),
+                title: Text(askodoxWords(te, 'అన్ని పేజీల్లో మళ్లీ ఆన్ చేయి', 'Turn on for all pages again')),
                 onTap: notifier.allPagesOn,
               ),
             ]),
@@ -196,8 +193,8 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             ListTile(
               key: const Key('askodoxGuideHelpPhonePictures'),
               leading: const Icon(Icons.phone_android_rounded),
-              title: Text(te ? 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో' : 'Phone settings in pictures'),
-              subtitle: Text(te ? 'పేమెంట్ వాయిస్ కోసం నోటిఫికేషన్ యాక్సెస్ ఆన్ చేయడం' : 'Turning on notification access for the payment voice'),
+              title: Text(askodoxWords(te, 'ఫోన్ సెట్టింగ్స్ బొమ్మలతో', 'Phone settings in pictures')),
+              subtitle: Text(askodoxWords(te, 'పేమెంట్ వాయిస్ కోసం నోటిఫికేషన్ యాక్సెస్ ఆన్ చేయడం', 'Turning on notification access for the payment voice')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/me/guide/phone-settings'),
             ),
@@ -206,8 +203,8 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
             ListTile(
               key: const Key('askodoxGuideHelpGmailPictures'),
               leading: const Icon(Icons.mail_outline_rounded),
-              title: Text(te ? 'Gmail నోటిఫికేషన్ బొమ్మలతో' : 'Gmail notifications in pictures'),
-              subtitle: Text(te ? 'బ్యాంక్ మెయిల్ రాగానే వినిపించడానికి' : 'So a bank mail is said as it comes'),
+              title: Text(askodoxWords(te, 'Gmail నోటిఫికేషన్ బొమ్మలతో', 'Gmail notifications in pictures')),
+              subtitle: Text(askodoxWords(te, 'బ్యాంక్ మెయిల్ రాగానే వినిపించడానికి', 'So a bank mail is said as it comes')),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => context.push('/me/guide/gmail-app'),
             ),

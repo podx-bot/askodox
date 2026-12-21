@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'server_restart.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-23 (ASKODOX Lite step 2): where 4G is weak or the net is slow the app turns to "Lite mode" by itself --
 /// the reply text comes at once and its voice plays after it has downloaded, result photos wait for a tap -- and goes
@@ -169,12 +170,8 @@ class AskodoxLiteBanner extends StatelessWidget {
           if (net == AskodoxNet.good) return const SizedBox.shrink();
           final off = net == AskodoxNet.offline;
           final text = off
-              ? (te
-                  ? 'Net లేదు · Lite mode — payment sound, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి'
-                  : 'No internet · Lite mode — payment sound and bills work on the phone')
-              : (te
-                  ? 'Net slow · Lite mode — ముందు text, voice తర్వాత వస్తుంది'
-                  : 'Slow internet · Lite mode — text first, the voice follows');
+              ? (askodoxWords(te, 'Net లేదు · Lite mode — payment sound, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి', 'No internet · Lite mode — payment sound and bills work on the phone'))
+              : (askodoxWords(te, 'Net slow · Lite mode — ముందు text, voice తర్వాత వస్తుంది', 'Slow internet · Lite mode — text first, the voice follows'));
           return Semantics(
             liveRegion: true,
             child: Container(

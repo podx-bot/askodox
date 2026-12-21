@@ -1,16 +1,17 @@
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_commands.dart';
 import 'fast_bill_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The way the money of a delivery goes, beside the amount.
 String askodoxDeliveryMoney(AskodoxJson r, bool te) {
   final there = askodoxPosInt(r['collect_paise']) > 0;
   if (!there) return te ? 'డబ్బు వచ్చింది' : 'paid';
-  if (r['state'] != 'done') return te ? 'అక్కడ తీసుకోవాలి' : 'collect there';
+  if (r['state'] != 'done') return askodoxWords(te, 'అక్కడ తీసుకోవాలి', 'collect there');
   return switch ('${r['money_mode']}') {
     'cash' => te ? '${r['rider']} దగ్గర క్యాష్ ఉంది' : 'cash with ${r['rider']}',
-    'upi' => te ? 'UPI: మీ ఫోన్‌లో చూడండి' : 'UPI: check your phone',
-    _ => te ? 'ముందే కట్టారు' : 'paid before',
+    'upi' => askodoxWords(te, 'UPI: మీ ఫోన్‌లో చూడండి', 'UPI: check your phone'),
+    _ => askodoxWords(te, 'ముందే కట్టారు', 'paid before'),
   };
 }
 
@@ -34,7 +35,7 @@ String askodoxDeliveryLine(AskodoxJson r, bool te) {
           ? ['డెలివరీ అయింది', if (rider.isNotEmpty) rider, if (took > 0) (took == 1 ? '1 నిమిషం' : '$took నిమిషాలు')].join(' · ')
           : ['Delivered', if (rider.isNotEmpty) rider, if (took > 0) '$took min'].join(' · ');
     default:
-      return te ? 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు' : 'None of your people is free';
+      return askodoxWords(te, 'మీ వాళ్ళు ఎవరూ ఖాళీగా లేరు', 'None of your people is free');
   }
 }
 

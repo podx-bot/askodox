@@ -17,6 +17,7 @@ import '../guide/in_app_guide.dart';
 import '../home/presentation/question_mic.dart';
 import '../page_feedback/page_feedback.dart';
 import '../staff/askodox_staff_access.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "Claude కి చూపించు" (owner 2026-12-09: "we test together; I press, you see, you fix and merge").
 ///
@@ -208,7 +209,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     final bytes = await file.readAsBytes();
     if (!mounted) return;
     if (bytes.length > 690 * 1024) {
-      setState(() => _note = _te ? 'ఫోటో చాలా పెద్దది. వేరేది ఎంచుకోండి.' : 'That photo is too big. Pick another.');
+      setState(() => _note = askodoxWords(_te, 'ఫోటో చాలా పెద్దది. వేరేది ఎంచుకోండి.', 'That photo is too big. Pick another.'));
       return;
     }
     setState(() {
@@ -252,7 +253,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     if (id == null) {
       setState(() {
         _sending = false;
-        _note = _te ? 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.' : 'Could not send. Check the net and try again.';
+        _note = askodoxWords(_te, 'పంపలేకపోయాం. నెట్ చూసి మళ్లీ నొక్కండి.', 'Could not send. Check the net and try again.');
       });
       return;
     }
@@ -268,10 +269,10 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(_te ? 'Claude కి చూపించు' : 'Show Claude',
+        Text(askodoxWords(_te, 'Claude కి చూపించు', 'Show Claude'),
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(_te ? 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.' : 'Say what is wrong and how it should be.'),
+        Text(askodoxWords(_te, 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.', 'Say what is wrong and how it should be.')),
         const SizedBox(height: 8),
         Container(
           key: const ValueKey('askodoxClaudeTestMicState'),
@@ -282,9 +283,9 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           ),
           child: Text(
             switch (_mic) {
-              'recording' => _te ? '🔴 వింటున్నాం… మాట్లాడాక పక్కన ఎరుపు ■ నొక్కండి' : '🔴 Listening… tap the red ■ when done',
-              'reading' => _te ? 'మీ మాటలు రాస్తున్నాం…' : 'Writing down your words…',
-              _ => _te ? '🎤 మైక్ నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి' : '🎤 Tap the mic and speak, or type',
+              'recording' => askodoxWords(_te, '🔴 వింటున్నాం… మాట్లాడాక పక్కన ఎరుపు ■ నొక్కండి', '🔴 Listening… tap the red ■ when done'),
+              'reading' => askodoxWords(_te, 'మీ మాటలు రాస్తున్నాం…', 'Writing down your words…'),
+              _ => askodoxWords(_te, '🎤 మైక్ నొక్కి మాట్లాడండి, లేదా టైప్ చేయండి', '🎤 Tap the mic and speak, or type'),
             },
             style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700),
           ),
@@ -298,7 +299,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
             )
           else
             Expanded(
-              child: Text(_te ? 'స్క్రీన్ ఫోటో రాలేదు — గ్యాలరీ నుంచి జోడించండి.' : 'No screen picture -- add one from the gallery.',
+              child: Text(askodoxWords(_te, 'స్క్రీన్ ఫోటో రాలేదు — గ్యాలరీ నుంచి జోడించండి.', 'No screen picture -- add one from the gallery.'),
                   style: TextStyle(color: AskodoxLook.warnText)),
             ),
           for (final (_, bytes) in _photos) ...[
@@ -322,7 +323,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
               minLines: 2,
               maxLines: 5,
               decoration: InputDecoration(
-                  hintText: _te ? 'ఉదా: బటన్ నొక్కితే ఏమీ రాలేదు' : 'e.g. I pressed the button, nothing came'),
+                  hintText: askodoxWords(_te, 'ఉదా: బటన్ నొక్కితే ఏమీ రాలేదు', 'e.g. I pressed the button, nothing came')),
             ),
           ),
           const SizedBox(width: 8),
@@ -349,7 +350,7 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           key: const ValueKey('askodoxClaudeTestSend'),
           onPressed: _sending ? null : _send,
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          child: Text(_sending ? (_te ? 'పంపుతున్నాం…' : 'Sending…') : (_te ? 'పంపు' : 'Send')),
+          child: Text(_sending ? (askodoxWords(_te, 'పంపుతున్నాం…', 'Sending…')) : (askodoxWords(_te, 'పంపు', 'Send'))),
         ),
       ]),
     );

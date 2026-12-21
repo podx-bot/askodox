@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../config/theme/askodox_look.dart';
 import 'glasses_mode.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Glasses Mode page: ONE switch + a press test + how a press works. Any Bluetooth glasses / earbuds / neckband with
 /// a play / pause button or touch area (owner 2026-12-03: "every phone, every device").
@@ -61,12 +62,10 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
           ];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'గ్లాసెస్ మోడ్', 'Glasses Mode'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         Text(
-          te
-              ? 'ఫోన్ చేత్తో పట్టుకోకుండా ASKODOX తో మాట్లాడండి. Bluetooth గ్లాసెస్, ఇయర్‌బడ్స్, నెక్‌బ్యాండ్ — Play / Pause బటన్ ఉంటే చాలు.'
-              : 'Talk to ASKODOX without holding the phone. Bluetooth glasses, earbuds, neckband — a play / pause button is enough.',
+          askodoxWords(te, 'ఫోన్ చేత్తో పట్టుకోకుండా ASKODOX తో మాట్లాడండి. Bluetooth గ్లాసెస్, ఇయర్‌బడ్స్, నెక్‌బ్యాండ్ — Play / Pause బటన్ ఉంటే చాలు.', 'Talk to ASKODOX without holding the phone. Bluetooth glasses, earbuds, neckband — a play / pause button is enough.'),
           style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.4),
         ),
         const SizedBox(height: 14),
@@ -91,17 +90,17 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
           contentPadding: EdgeInsets.zero,
           value: state.on,
           activeThumbColor: AskodoxLook.good,
-          title: Text(te ? 'గ్లాసెస్ మోడ్' : 'Glasses Mode',
+          title: Text(askodoxWords(te, 'గ్లాసెస్ మోడ్', 'Glasses Mode'),
               style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700)),
           subtitle: Text(
-            state.on ? (te ? 'ఆన్' : 'On') : (te ? 'ఆఫ్' : 'Off'),
+            state.on ? (askodoxWords(te, 'ఆన్', 'On')) : (askodoxWords(te, 'ఆఫ్', 'Off')),
             style: TextStyle(color: AskodoxLook.muted),
           ),
           onChanged: (on) => _mode.set(on),
         )),
         if (!state.onPhone) ...[
           const SizedBox(height: 8),
-          Text(te ? 'ఇది Android ఫోన్ యాప్‌లో మాత్రమే పని చేస్తుంది.' : 'This works only in the Android phone app.',
+          Text(askodoxWords(te, 'ఇది Android ఫోన్ యాప్‌లో మాత్రమే పని చేస్తుంది.', 'This works only in the Android phone app.'),
               style: TextStyle(color: AskodoxLook.muted)),
         ],
         if (state.on) ...[
@@ -114,14 +113,14 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
               child: Text(
                 state.testPresses > 0
                     ? (te ? 'బటన్ అందింది ✓ (${state.testPresses})' : 'Button received ✓ (${state.testPresses})')
-                    : (te ? 'టెస్ట్: ఇప్పుడు గ్లాసెస్ బటన్ నొక్కండి' : 'Test: press the glasses button now'),
+                    : (askodoxWords(te, 'టెస్ట్: ఇప్పుడు గ్లాసెస్ బటన్ నొక్కండి', 'Test: press the glasses button now')),
                 style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w600),
               ),
             ),
           ])),
         ],
         const SizedBox(height: 16),
-        Text(te ? 'బటన్ నొక్కితే' : 'A press',
+        Text(askodoxWords(te, 'బటన్ నొక్కితే', 'A press'),
             style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 6),
         _card(Column(children: [
@@ -139,13 +138,11 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
         ])),
         const SizedBox(height: 14),
         Text(
-          te
-              ? '• ASKODOX స్క్రీన్ మీద తెరిచి ఉన్నప్పుడే పని చేస్తుంది. బయటకు వెళ్తే అదే బటన్ మళ్ళీ పాటలకు పని చేస్తుంది.\n'
+          askodoxWords(te, '• ASKODOX స్క్రీన్ మీద తెరిచి ఉన్నప్పుడే పని చేస్తుంది. బయటకు వెళ్తే అదే బటన్ మళ్ళీ పాటలకు పని చేస్తుంది.\n'
                   '• గ్లాసెస్ సొంత AI బటన్ (ఉదా. "Hey Milo") వాటి యాప్‌దే; Play / Pause లేదా టచ్ ఏరియా వాడండి.\n'
-                  '• గ్లాసెస్‌తో తీసిన ఫోటో: వాటి యాప్‌లో ఫోన్‌కి తెచ్చి, చాట్‌లో + నొక్కి పంపండి.'
-              : '• Works while ASKODOX is open on screen. Leave it and the same button plays music again.\n'
+                  '• గ్లాసెస్‌తో తీసిన ఫోటో: వాటి యాప్‌లో ఫోన్‌కి తెచ్చి, చాట్‌లో + నొక్కి పంపండి.', '• Works while ASKODOX is open on screen. Leave it and the same button plays music again.\n'
                   '• The glasses\' own AI button (e.g. "Hey Milo") stays with their app; use play / pause or the touch area.\n'
-                  '• Photos from the glasses: bring them to the phone in their app, then send with + in the chat.',
+                  '• Photos from the glasses: bring them to the phone in their app, then send with + in the chat.'),
           style: TextStyle(color: AskodoxLook.muted, height: 1.45),
         ),
       ]),
