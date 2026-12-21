@@ -332,7 +332,8 @@ void main() {
     });
   });
 
-  testWidgets('every camera-eyes question ends in అవును / కాదు / ఆపు', (tester) async {
+  testWidgets('every camera-eyes question ends in at most అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు)',
+      (tester) async {
     final said = <String>[];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -342,15 +343,49 @@ void main() {
           line: 'ఇది మీ DVR నా?',
           te: true,
           yes: () => said.add('yes'),
+          edit: () => said.add('edit'),
           no: () => said.add('no'),
-          stop: () => said.add('stop'),
         ),
       ),
     ));
-    for (final k in ['yes', 'no', 'stop']) {
+    expect(find.text('అవును'), findsOneWidget);
+    expect(find.text('సరిచెయ్యి'), findsOneWidget);
+    expect(find.text('కాదు'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxEyesDvr-stop')), findsNothing);
+    for (final k in ['yes', 'edit', 'no']) {
       await tester.tap(find.byKey(ValueKey('askodoxEyesDvr-$k')));
     }
-    expect(said, ['yes', 'no', 'stop']);
+    expect(said, ['yes', 'edit', 'no']);
+  });
+
+  testWidgets('a control that ends the running watch says ముగించు, never ఆపు', (tester) async {
+    var stopped = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesRun'),
+          title: 'చూస్తున్నాను',
+          line: 'రాత్రి కాపలా సిద్ధం.',
+          te: true,
+          no: () => stopped = true,
+          noLabel: 'ముగించు',
+        ),
+      ),
+    ));
+    expect(find.text('ముగించు'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('askodoxEyesRun-no')));
+    expect(stopped, isTrue);
+  });
+
+  test('the third కాదు in a row turns those cards off (the old long quiet)', () {
+    expect(askodoxEyesThirdNo({'2026-12-18': 'no', '2026-12-19': 'no'}), isFalse);
+    expect(askodoxEyesThirdNo({'2026-12-20': 'no', '2026-12-18': 'no', '2026-12-19': 'no'}), isTrue);
+    expect(askodoxEyesThirdNo({'2026-12-17': 'no', '2026-12-18': 'yes', '2026-12-19': 'no', '2026-12-20': 'no'}),
+        isFalse);
+    expect(askodoxEyesThirdNo({'b': 'no', 'a': 'no', 'c': 'no'}, byKey: false), isTrue);
+    expect(askodoxEyesThirdNo({'a': 'no', 'b': 'opened', 'c': 'no', 'd': 'no'}, byKey: false), isFalse);
   });
 
   testWidgets('owner 2026-12-20: a question can be అవును / సరిచెయ్యి / కాదు, with no ఆపు', (tester) async {

@@ -50,7 +50,7 @@ SCHEMA = (
 # phone's parser has the same guard, `askodoxCleanItemNames`).
 _NOT_NAMES = {
     "cash", "upi", "online", "gpay", "phonepe", "paytm", "due", "credit", "baaki", "baki", "udhar", "క్యాష్", "నగదు",
-    "బాకీ", "అప్పు", "कैश", "नकद", "उधार", "no", "not", "stop", "wait", "cancel", "కాదు", "వద్దు", "ఆపు", "లేదు",
+    "బాకీ", "అప్పు", "कैश", "नकद", "उधार", "no", "not", "stop", "wait", "cancel", "కాదు", "వద్దు", "ఆపు", "లేదు",  # heard-word: ఆపు said is never a name
     "नहीं", "total", "pay", "bill", "బిల్లు", "బిల్", "kg", "kilo", "g", "gram", "grams", "l", "litre", "ml", "pcs",
     "piece", "pieces", "plate", "plates", "pack", "packet", "dozen", "box", "కిలో", "కేజీ", "గ్రాములు", "లీటర్",
     "ప్లేట్", "ముక్క", "ముక్కలు", "ప్యాకెట్", "किलो", "ग्राम", "लीटर", "parcel", "పార్సెల్", "takeaway", "please",

@@ -131,7 +131,7 @@ void main() {
     final notYet = {askodoxBillNotKey('info-1')};
     expect(askodoxBillAnswer(note, notYet), 'not');
     expect(ids(notYet), ['bill-due-1', 'bill-due-2']);
-    // ఆపు = this company: every APCPDC bill is quiet (any amount, any date), the phone gets the name
+    // 'ఇక గుర్తు చేయొద్దు' (owner 2026-12-20: no ఆపు) = this company: every APCPDC bill is quiet (any amount, any date), the phone gets the name
     final stop = {askodoxBillPaidKey(96200, '2026-12-18'), askodoxBillStopKey('APCPDC')};
     expect(askodoxBillAnswer(note, stop), 'stop');
     final nextMonth = {...due, 'local_id': 'due-3', 'amount_paise': 101000, 'due_date': '2027-01-18'};

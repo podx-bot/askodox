@@ -276,7 +276,8 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
         TextButton(
             key: const Key('askodoxTrialStop'),
             onPressed: _busy ? null : () => _answer('stop'),
-            child: Text(_te ? 'ఆపు' : 'Stop')),
+            // ends the running trial (owner 2026-12-20: no ఆపు; a running thing ends with ముగించు)
+            child: Text(_te ? 'ట్రయల్ ముగించు' : 'Stop')),
       ]),
     ]);
   }
@@ -482,7 +483,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     final s = _report?['summary'] is Map ? Map<String, Object?>.from(_report!['summary'] as Map) : const <String, Object?>{};
     final why = switch (_state) {
       'no' => _te ? 'మీరు "కాదు" అన్నారు. ట్రయల్ డేటా తొలగించాం.' : 'You said no. The trial data was deleted.',
-      'stopped' => _te ? 'ట్రయల్ ఆపేశారు. ట్రయల్ డేటా తొలగించాం.' : 'The trial was stopped. Its data was deleted.',
+      'stopped' => _te ? 'మీరు ట్రయల్ ముగించారు. ట్రయల్ డేటా తొలగించాం.' : 'The trial was stopped. Its data was deleted.',
       _ => _te ? '30 రోజులు జవాబు రాలేదు, ట్రయల్ ముగిసింది.' : 'No answer for 30 days, the trial ended.',
     };
     return _card(key: const Key('askodoxTrialEnded'), [

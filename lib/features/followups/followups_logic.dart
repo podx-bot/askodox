@@ -15,7 +15,7 @@ String askodoxFuBandLabel(String band, bool te) => switch (band) {
       'slipping' => te ? 'జారిపోతున్నారు' : 'Slipping',
       'dropped' => te ? 'వదిలేశారు' : 'Dropped',
       'visit_due' => te ? 'విజిట్ టైమ్' : 'Visit due',
-      'paused' => te ? 'ఆపారు' : 'Paused',
+      'paused' => te ? 'విరామంలో' : 'Paused',
       _ => band,
     };
 

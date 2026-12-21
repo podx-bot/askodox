@@ -1054,7 +1054,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
   /// The bottom bar's words (owner 2026-12-16: the bar only talked, nothing came on the bill): an order is put on the
   /// bill here; a question goes on to the page help.
   bool _fromBar(String words) {
-    // counter camera: అవును / కాదు / ఆపు answer the card first (binding 15)
+    // counter camera: అవును / సరిచెయ్యి / కాదు answer the card first (binding 15; owner 2026-12-20: no ఆపు)
     if (_counterKey.currentState?.hear(words) ?? false) return true;
     if (_products.isEmpty || _issuing || askodoxFastIsQuestion(words)) return false;
     if (askodoxFastIsCancel(words) && ref.read(askodoxFastBillDeskProvider(widget.businessId)).takeBack() != null) return true;
@@ -1414,7 +1414,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         _customer = null;
         _customerPrices = const {};
       });
-      askodoxPosSnack(context, te ? 'బిల్లు ఆపాం. కింద "ఆపిన బిల్లు" నొక్కితే మళ్ళీ వస్తుంది.' : 'Bill held. Tap "Held" below to open it again.');
+      askodoxPosSnack(context, te ? 'బిల్లు పక్కన పెట్టాం. కింద "పక్కన పెట్టిన బిల్లు" నొక్కితే మళ్ళీ వస్తుంది.' : 'Bill held. Tap "Held" below to open it again.');
       await _loadHeld();
       return true;
     }
@@ -1898,7 +1898,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
         actions: [
           IconButton(
             key: const Key('askodoxPosHold'),
-            tooltip: _cart.isEmpty && _held.isNotEmpty ? (te ? 'ఆపిన బిల్లు తెరువు' : 'Open the held bill') : (te ? 'బిల్లు ఆపు' : 'Hold bill'),
+            tooltip: _cart.isEmpty && _held.isNotEmpty ? (te ? 'పక్కన పెట్టిన బిల్లు తెరువు' : 'Open the held bill') : (te ? 'బిల్లు పక్కన పెట్టు' : 'Hold bill'),
             // Nothing on the bill and one put aside: the same button brings it back.
             onPressed: _cart.isNotEmpty
                 ? () => unawaited(_saveDraft('hold'))
@@ -1915,7 +1915,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
           ),
           IconButton(
             key: const Key('askodoxPosHeld'),
-            tooltip: te ? 'ఆపిన బిల్లులు' : 'Held bills',
+            tooltip: te ? 'పక్కన పెట్టిన బిల్లులు' : 'Held bills',
             onPressed: _resume,
             icon: const Icon(Icons.history),
           ),
@@ -2040,7 +2040,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                     child: ActionChip(
                       key: ValueKey('askodoxPosHeldChip-${d['id']}'),
                       backgroundColor: AskodoxLook.warnBg,
-                      label: Text('${te ? 'ఆపిన బిల్లు' : 'Held'}: ${d['title'] ?? ''}',
+                      label: Text('${te ? 'పక్కన పెట్టిన బిల్లు' : 'Held'}: ${d['title'] ?? ''}',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
                       onPressed: _loading ? null : () => unawaited(_openHeld(d)),
                     ),

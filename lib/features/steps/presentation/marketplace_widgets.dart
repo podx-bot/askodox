@@ -7,24 +7,24 @@ import '../../pos/data/pos_repository.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 
-/// Owner 2026-12-11: every marketplace flow ends with only అవును / కాదు / ఆపు.
-/// Owner 2026-12-20: "ఆపు అనే పదం లేదు" -- కాదు already stops. A flow passes [showStop] false to show only
-/// అవును / కాదు.
+/// Owner 2026-12-11: every marketplace flow ends with only three answers -- now
+/// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు; కాదు already means "no, stop, nothing lost").
+/// సరిచెయ్యి is never a dead button: every caller gives it a real change (edit box, cart, photos, count, ...).
+/// Keys: `<prefix>Yes`, `<prefix>Edit`, `<prefix>No`; the old `<prefix>Stop` key stays on the కాదు button
+/// (its job moved there) so older look-ups keep finding it.
 class AskodoxYesNoStop extends StatelessWidget {
   const AskodoxYesNoStop({
     super.key,
     required this.keyPrefix,
     required this.onYes,
+    required this.onEdit,
     required this.onNo,
-    this.onStop,
-    this.showStop = true,
     this.busy = false,
   });
   final String keyPrefix;
   final VoidCallback? onYes;
+  final VoidCallback? onEdit;
   final VoidCallback? onNo;
-  final VoidCallback? onStop;
-  final bool showStop;
   final bool busy;
 
   @override
@@ -38,34 +38,36 @@ class AskodoxYesNoStop extends StatelessWidget {
           onPressed: off ? null : onYes,
           child: busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('అవును (Yes)'),
+              : const Text('అవును (Yes)', textAlign: TextAlign.center),
         ),
       ),
       const SizedBox(width: 8),
       Expanded(
         child: OutlinedButton(
-          key: Key('${keyPrefix}No'),
+          key: Key('${keyPrefix}Edit'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: off ? null : onNo,
-          child: const Text('కాదు (No)'),
+          onPressed: off ? null : onEdit,
+          child: const Text('సరిచెయ్యి (Change)', textAlign: TextAlign.center),
         ),
       ),
-      if (showStop) ...[
-        const SizedBox(width: 8),
-        Expanded(
+      const SizedBox(width: 8),
+      Expanded(
+        child: KeyedSubtree(
+          key: Key('${keyPrefix}Stop'),
           child: TextButton(
-            key: Key('${keyPrefix}Stop'),
+            key: Key('${keyPrefix}No'),
             style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: askodoxStepBad),
-            onPressed: off ? null : onStop,
-            child: const Text('ఆపు (Stop)'),
+            onPressed: off ? null : onNo,
+            child: const Text('కాదు (No)', textAlign: TextAlign.center),
           ),
         ),
-      ],
+      ),
     ]);
   }
 }
 
-/// A sheet with the server's own `reply` text and అవును / కాదు / ఆపు. Returns 'yes' | 'no' | 'stop' (null = closed).
+/// A sheet with the server's own `reply` text and అవును / సరిచెయ్యి / కాదు.
+/// Returns 'yes' | 'edit' | 'no' (null = closed). Every caller must do a real change on 'edit'.
 Future<String?> askodoxAskYesNoStop(BuildContext context,
     {required String keyPrefix, required String text, String title = '', bool test = false}) {
   return showModalBottomSheet<String>(
@@ -98,8 +100,8 @@ Future<String?> askodoxAskYesNoStop(BuildContext context,
           AskodoxYesNoStop(
             keyPrefix: keyPrefix,
             onYes: () => Navigator.pop(ctx, 'yes'),
+            onEdit: () => Navigator.pop(ctx, 'edit'),
             onNo: () => Navigator.pop(ctx, 'no'),
-            onStop: () => Navigator.pop(ctx, 'stop'),
           ),
         ]),
       ),

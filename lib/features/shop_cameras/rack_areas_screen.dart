@@ -12,9 +12,10 @@ import 'shop_cameras_logic.dart';
 /// Where each rack is on a rack camera's picture (owner 2026-12-20, after the camera demo: an empty rack was read as
 /// "half / full" because the camera did not know which part of the picture is which rack).
 ///
-/// ASKODOX looks at the picture first and marks the racks it finds; the owner only says అవును / కాదు / ఆపు. "కాదు"
-/// lets them draw a rack with one finger drag. The picture is sent once to find the racks and is not kept.
-/// Pops the camera with its racks + areas on అవును, null on ఆపు.
+/// ASKODOX looks at the picture first and marks the racks it finds; the owner only says అవును / సరిచెయ్యి / కాదు
+/// (owner 2026-12-20: no ఆపు). "సరిచెయ్యి" lets them draw a rack with one finger drag (while drawing: ASKODOX looks
+/// again). The picture is sent once to find the racks and is not kept.
+/// Pops the camera with its racks + areas on అవును, null on కాదు.
 typedef AskodoxFindRacks = Future<Map<String, Object?>> Function(List<int> picture, String mime, List<String> names);
 
 class AskodoxRackAreasScreen extends ConsumerStatefulWidget {
@@ -105,8 +106,8 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
               : 'ASKODOX could not find the racks. Tap a rack name, then drag a finger around that rack.';
         } else if (missing.isNotEmpty) {
           _note = _te
-              ? 'కనిపించనివి: ${missing.join(', ')}. కాదు నొక్కి గీయవచ్చు.'
-              : 'Not found: ${missing.join(', ')}. Tap No to draw them.';
+              ? 'కనిపించనివి: ${missing.join(', ')}. సరిచెయ్యి నొక్కి గీయవచ్చు.'
+              : 'Not found: ${missing.join(', ')}. Tap Change to draw them.';
         }
       });
     } catch (_) {
@@ -145,7 +146,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
             autofocus: true,
             decoration: InputDecoration(hintText: te ? 'ఉదా: బియ్యం' : 'e.g. Rice')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'ఆపు' : 'Stop')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'కాదు' : 'No')),
           FilledButton(
               key: const ValueKey('askodoxRackNewNameOk'),
               onPressed: () => Navigator.pop(ctx, c.text),
@@ -274,10 +275,10 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    key: const ValueKey('askodoxRackNo'),
+                    key: const ValueKey('askodoxRackEdit'),
                     onPressed: () {
                       if (_drawing) {
-                        // "No" while drawing: let ASKODOX look again.
+                        // సరిచెయ్యి while drawing: let ASKODOX look again.
                         setState(() => _drawing = false);
                         _find();
                       } else {
@@ -289,7 +290,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                     },
                     child: Text(_drawing
                         ? (te ? 'ASKODOX మళ్ళీ చూడాలి' : 'Let ASKODOX look again')
-                        : (te ? 'కాదు, నేను గీస్తాను' : 'No, I will draw')),
+                        : (te ? 'సరిచెయ్యి, నేను గీస్తాను' : 'Change, I will draw')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -297,7 +298,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                   child: OutlinedButton(
                     key: const ValueKey('askodoxRackStop'),
                     onPressed: () => Navigator.pop(context),
-                    child: Text(te ? 'ఆపు' : 'Stop'),
+                    child: Text(te ? 'కాదు' : 'No'),
                   ),
                 ),
               ]),

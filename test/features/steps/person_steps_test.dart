@@ -115,7 +115,7 @@ void main() {
         ],
       };
 
-  testWidgets('staff month: salary lines, advance on the day row, salary settings on yes / no / stop', (tester) async {
+  testWidgets('staff month: salary lines, advance on the day row, salary settings on yes / change / no', (tester) async {
     final api = _Api((m, path, b) => m == 'GET' ? month() : {'ok': true});
     await _pump(tester, api, const AskodoxStaffPersonStepsScreen(businessId: 'b1', staffRef: 'r1'));
     expect(find.byKey(const Key('askodoxPersonStepsSalaryLines')), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('askodoxPersonStepsPayWhat'))).data, contains('₹600 / day'));
     expect(api.calls.keys.where((k) => k.startsWith('PUT')), isEmpty);
-    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayNo')));
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayEdit')));
     await tester.pumpAndSettle();
     expect(find.text('600'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxPersonStepsPayOk')));
@@ -155,7 +155,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxPersonStepsPayOt')), '150');
     await tester.tap(find.byKey(const Key('askodoxPersonStepsPayOk')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayStop')));
+    await tester.tap(find.byKey(const Key('askodoxPersonStepsPayNo')));
     await tester.pumpAndSettle();
     expect(api.calls.keys.where((k) => k.startsWith('PUT')), isEmpty);
     await tester.ensureVisible(find.byKey(const Key('askodoxPersonStepsDay-2026-11-02')));

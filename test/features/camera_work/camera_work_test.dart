@@ -134,10 +134,10 @@ Object? _kinds(String m, String p) => p == '$_b/kinds'
 
 void main() {
   group('rules', () {
-    test('yes / no / stop from a word or a phrase', () {
+    test('yes / no from a word or a phrase (a heard stop word too)', () {
       expect(askodoxCameraChoiceOf('అవును'), 'yes');
       expect(askodoxCameraChoiceOf('కాదు'), 'no');
-      expect(askodoxCameraChoiceOf('ఆపు'), 'stop');
+      expect(askodoxCameraChoiceOf('ఆపు'), 'no'); // heard-word: still heard, as కాదు
       expect(askodoxCameraChoiceOf('yes'), 'yes');
       expect(askodoxCameraChoiceOf('rice two kilos'), '');
     });
@@ -210,7 +210,7 @@ void main() {
     });
   });
 
-  testWidgets('a hand slip from the chat: the card, no -> UPI, the new item ok, yes bills it', (tester) async {
+  testWidgets('a hand slip from the chat: the card, change -> UPI, the new item ok, yes bills it', (tester) async {
     final api = await _pump(tester, (m, p, b) {
       if (p == '$_b/read') return _sale();
       if (p == '$_b/sale') return {'number': 'INV-7', 'total_paise': 24000};
@@ -220,7 +220,7 @@ void main() {
     expect(find.byKey(const Key('askodoxCameraWorkCardTitle')), findsOneWidget);
     expect(find.text('Our own sale bill'), findsOneWidget);
     expect(find.textContaining('Cash'), findsWidgets);
-    await tester.tap(find.byKey(const Key('askodoxCameraWorkNo')));
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkEdit')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Payment: UPI'), findsOneWidget);
     expect(api.calls.containsKey('POST $_b/sale'), isFalse); // nothing saved before yes
@@ -278,7 +278,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
     await tester.pumpAndSettle();
     expect(find.text('An item / packet'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxCameraWorkNo')));
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkEdit')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCameraWorkChip-sale_slip')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxCameraWorkChip-supplier_bill')));
@@ -398,6 +398,32 @@ void main() {
     ]);
   });
 
+  testWidgets('a shop video: change puts a price box on each item, so an item with no price seen is added too',
+      (tester) async {
+    final api = await _pump(tester, (m, p, b) {
+      if (p == '/api/pos/businesses/b1/desk/menu/video') {
+        return {
+          'items': [
+            {'name': 'Cake', 'price_paise': 50000, 'clip': 'tok1'},
+            {'name': 'Bun', 'clip': 'tok2'},
+          ]
+        };
+      }
+      return _kinds(m, p);
+    }, files: [ChatAttachment(name: 'v.mp4', bytes: _jpg, mimeType: 'video/mp4')]);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkVideo')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxCameraWorkVideoPrice-1')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkEdit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxCameraWorkVideoPrice-1')), '20');
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkYes')));
+    await tester.pumpAndSettle();
+    final items = (api.calls['POST /api/pos/businesses/b1/desk/menu/import']! as Map)['items'] as List;
+    expect(items, hasLength(2));
+    expect((items.last as Map)['price_paise'], 2000);
+  });
+
   testWidgets('a doubtful read asks "is it X?" first; yes shows the card, nothing saved before it', (tester) async {
     final api = await _pump(tester, (m, p, b) {
       if (p == '$_b/read') {
@@ -459,7 +485,7 @@ void main() {
     }, files: [ChatAttachment(name: 'a.jpg', bytes: _jpg, mimeType: 'image/jpeg')]);
     await tester.tap(find.byKey(const Key('askodoxCameraWorkCamera')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxCameraWorkNo')));
+    await tester.tap(find.byKey(const Key('askodoxCameraWorkEdit')));
     await tester.pumpAndSettle();
     final chips =
         tester.widgetList<ActionChip>(find.byType(ActionChip)).map((c) => (c.key! as ValueKey).value).toList();

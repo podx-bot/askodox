@@ -272,7 +272,7 @@ class _AskodoxPrimaryHomeScreenState
   int? _cartAskTurn;
   /// This turn's answer came from the AI (its card replaces the streamed line).
   bool _turnAiDecided = false;
-  /// The open yes / no / stop row, by ASSISTANT turn (ONE at a time; not kept in History).
+  /// The open అవును / సరిచెయ్యి / కాదు row, by ASSISTANT turn (ONE at a time; not kept in History).
   final Map<int, _ChatConfirm> _confirmByTurn = {};
   /// "Send to (the shop)" under the AI's answer to a message meant for the open order's shop (design §4.1 C7).
   final Map<int, ({String orderId, String text, String shop})> _relayByTurn = {};
@@ -686,7 +686,7 @@ class _AskodoxPrimaryHomeScreenState
               ? 'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.'
               : 'Microphone permission is off. Allow it in Settings and try again.',
           'voice_unavailable' => te
-              ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది ఆపి మళ్లీ నొక్కండి.'
+              ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది మూసేసి మళ్లీ నొక్కండి.'
               : 'Another app or call is using the mic. Close it and tap again.',
           _ => te
               ? 'వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.'
@@ -2610,7 +2610,7 @@ class _AskodoxPrimaryHomeScreenState
     // Owner 2026-12-11 (design ai-decides-actions §4.1 A): before the AI only the allowed list runs -- the answer to
     // ASKODOX's OWN open card or question, and the shop's free core. Every other card waits for the AI's choice.
     _turnAiDecided = false;
-    // A bare yes / no / stop answers the open confirm row (the shop cart's "send it?" first).
+    // A bare yes / change / no answers the open confirm row (the shop cart's "send it?" first).
     if (attachments.isEmpty && typed.isNotEmpty) {
       final bare = askodoxBareConfirmAnswer(typed);
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
@@ -2626,7 +2626,7 @@ class _AskodoxPrimaryHomeScreenState
           _active = true;
           _turns.add(ConversationTurnRecord(text: typed, isUser: true));
           _turns.add(ConversationTurnRecord(text: heard, isUser: false));
-          // "అంతే" -> the cart asks "send it?": a bare yes / no / stop next answers it (owner 2026-12-11).
+          // "అంతే" -> the cart asks "send it?": a bare yes / change / no next answers it (owner 2026-12-11).
           _cartAskTurn = ref.read(askodoxChatShopCartProvider)?.confirmOpen == true ? _turns.length - 1 : null;
         });
         if (preset == null) _controller.clear();
@@ -3869,21 +3869,48 @@ class _AskodoxPrimaryHomeScreenState
     if (speakResponse && reply.trim().isNotEmpty && reply != '…') unawaited(_speakCardReply(reply, userText));
   }
 
-  /// ONE open yes / no / stop row: a newer one replaces the older ones.
+  /// ONE open అవును / సరిచెయ్యి / కాదు row: a newer one replaces the older ones (owner 2026-12-20: no ఆపు).
   void _setConfirm(int assistantIndex, String kind, Future<String> Function(AskodoxConfirmAnswer answer) run) {
     _confirmByTurn
       ..clear()
       ..[assistantIndex] = _ChatConfirm(kind, run);
   }
 
-  /// A bare yes / no / stop typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
+  /// సరిచెయ్యి on a row: the proposal goes back into the chat box for the person's change (nothing is sent), and
+  /// the reply asks what to change.
+  String _confirmEditReply(String putBack) {
+    final words = putBack.trim();
+    if (words.isNotEmpty) {
+      _controller.text = words;
+      _controller.selection = TextSelection.collapsed(offset: words.length);
+    }
+    return switch (_lang) {
+      'te' => words.isEmpty
+          ? 'సరే, ఏం మార్చాలో చెప్పండి.'
+          : 'సరే, మీ మాటలు కింద బాక్స్‌లో పెట్టాను. మార్చి పంపండి, లేదా ఏం మార్చాలో చెప్పండి.',
+      'hi' => words.isEmpty
+          ? 'ठीक है, बताइए क्या बदलना है।'
+          : 'ठीक है, आपकी बात नीचे बॉक्स में रख दी है। बदलकर भेजिए, या बताइए क्या बदलना है।',
+      _ => words.isEmpty
+          ? 'Okay, tell me what to change.'
+          : 'Okay, your words are back in the box below. Change them and send, or tell me what to change.',
+    };
+  }
+
+  /// A bare yes / change / no typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
   Future<bool> _answerOpenConfirm(AskodoxConfirmAnswer answer, String typed, bool speakResponse,
       {required bool clearComposer}) async {
     final cart = ref.read(askodoxChatShopCartProvider);
     final cartAsk = cart?.answer;
     if (cart != null && cart.confirmOpen && cartAsk != null && _cartAskTurn == _turns.length - 1) {
       setState(() => _sending = true);
-      final reply = await cartAsk(answer);
+      // సరిచెయ్యి on the cart: the cart's own "send it?" closes as a కాదు (nothing sent, the list stays open on
+      // screen for the change) -- the cart never sees an edit, which an older cart could read as a yes.
+      final reply = answer == AskodoxConfirmAnswer.edit
+          ? await cartAsk(AskodoxConfirmAnswer.no).then((_) => _te
+              ? 'సరే, పైన ఉన్న లిస్ట్‌లో మార్చండి, లేదా ఏం మార్చాలో చెప్పండి.'
+              : 'Okay, change the list above, or tell me what to change.')
+          : await cartAsk(answer);
       if (!mounted) return true;
       _cartAskTurn = null;
       _addCardTurns(typed, reply);
@@ -3936,7 +3963,7 @@ class _AskodoxPrimaryHomeScreenState
     return match != null && deck.local.contains(match) ? match : null;
   }
 
-  /// "(shop) కి పంపాలా?" with the yes / no / stop row under it (design §4.1 C2).
+  /// "(shop) కి పంపాలా?" with the అవును / సరిచెయ్యి / కాదు row under it (design §4.1 C2).
   String _askToSendOption(AskodoxChatResults deck, UniversalMatch target, String text) {
     final ask = switch (_lang) {
       'te' => '"${target.title}" కి అభ్యర్థన పంపాలా?',
@@ -3944,6 +3971,8 @@ class _AskodoxPrimaryHomeScreenState
       _ => 'Send the request to "${target.title}"?',
     };
     _addCardTurns(null, ask, (i) => _setConfirm(i, 'option', (answer) async {
+          // సరిచెయ్యి: the request goes back into the box (another option / another word), nothing is sent.
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(text);
           if (answer != AskodoxConfirmAnswer.yes) {
             return _te ? 'సరే, పంపలేదు.' : 'Okay, not sent.';
           }
@@ -3968,6 +3997,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// The sell listing waits for this yes (design §4.1 C6).
   Future<String> _listingAnswer(AskodoxConfirmAnswer answer, UniversalDeal deal) async {
+    if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(deal.rawText);
     if (answer != AskodoxConfirmAnswer.yes) {
       return _te ? 'సరే, లిస్టింగ్ పెట్టలేదు.' : 'Okay, the listing was not put up.';
     }
@@ -4162,6 +4192,7 @@ class _AskodoxPrimaryHomeScreenState
     _addCardTurns(null, reply, (i) {
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(typed);
           if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
           final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
@@ -4808,15 +4839,15 @@ class _AskodoxPrimaryHomeScreenState
     return ask;
   }
 
-  /// The seller's yes publishes the draft through the SAME listing creation as "list my product"; no keeps the
-  /// draft for another price, stop throws it away.
+  /// The seller's yes publishes the draft through the SAME listing creation as "list my product"; సరిచెయ్యి keeps
+  /// the draft for another price, కాదు throws it away (owner 2026-12-20).
   Future<String> _publishDraftAnswer(AskodoxConfirmAnswer answer, AskodoxCatalogDraft draft, Map<String, Object?> fields) async {
-    if (answer == AskodoxConfirmAnswer.stop) {
-      _pendingDraft = null;
-      return _te ? 'సరే, ఆపాను. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, stopped. Draft discarded.';
+    if (answer == AskodoxConfirmAnswer.edit) {
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి.' : 'Okay, not listed. Tell me another price.';
     }
-    if (answer == AskodoxConfirmAnswer.no) {
-      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి, లేదా "వద్దు" అనండి.' : 'Okay, not listed. Tell me another price, or say "cancel".';
+    if (answer != AskodoxConfirmAnswer.yes) {
+      _pendingDraft = null;
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, not listed. Draft discarded.';
     }
     final price = (fields['price'] as num).toDouble();
     final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, fields);
@@ -6099,7 +6130,7 @@ class _AskodoxPrimaryHomeScreenState
       _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', AskodoxLook.accentText),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
       _VoicePhase.transcribing || _VoicePhase.thinking => ('', AskodoxLook.accentText),
-      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ఆపడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
+      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
       _VoicePhase.idle when _sending || _analyzingAttachments => ('', AskodoxLook.accentText),
       _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', AskodoxLook.muted),
     };
@@ -6191,7 +6222,7 @@ class _AskodoxPrimaryHomeScreenState
                       foregroundColor: AskodoxLook.text,
                       minimumSize: const Size(60, 60),
                       side: BorderSide(color: AskodoxLook.line)),
-                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆపు' : 'Mute'),
+                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆఫ్' : 'Mute'),
                   onPressed: () => unawaited(_toggleTalkMute()),
                   icon: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.mic_rounded),
                 ),
@@ -6263,7 +6294,7 @@ class _AskodoxPrimaryHomeScreenState
         switch (_lang) { 'te' => te, 'hi' => hi, _ => en };
     if (_voicePhase == _VoicePhase.recording) {
       if (!askodoxCompanionInChatOn) return null; // owner 2026-12-15: the bar's wave is the one listening cue
-      return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ఆపడానికి నన్ను మళ్లీ నొక్కండి.',
+      return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ముగించడానికి నన్ను మళ్లీ నొక్కండి.',
           hi: 'सुन रहे हैं… रोकने के लिए मुझे फिर से दबाएँ।');
     }
     if (_sending || _analyzingAttachments || _voicePhase != _VoicePhase.idle) return null;
@@ -7283,7 +7314,7 @@ class _AskodoxPrimaryHomeScreenState
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
-            // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for yes / no / stop here.
+            // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
                 kind: confirm.kind,
@@ -7294,10 +7325,12 @@ class _AskodoxPrimaryHomeScreenState
                     answer,
                     switch (answer) {
                       AskodoxConfirmAnswer.yes => askodoxConfirmWords(_answerLang(index)).yes,
-                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_answerLang(index)).no,
-                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_answerLang(index)).stop,
+                      AskodoxConfirmAnswer.edit => askodoxConfirmWords(_answerLang(index)).edit,
+                      AskodoxConfirmAnswer.no || AskodoxConfirmAnswer.stop => askodoxConfirmWords(_answerLang(index)).no,
                     },
                     false)),
+                onEdit: () => unawaited(_answerConfirmAt(
+                    index, AskodoxConfirmAnswer.edit, askodoxConfirmWords(_answerLang(index)).edit, false)),
               ),
             if (_relayByTurn[index] case final relay? when !turn.isUser)
               Padding(
@@ -7817,7 +7850,7 @@ class _AskodoxPrimaryHomeScreenState
         if (_voicePhase == _VoicePhase.speaking) ...[
           IconButton(
             key: Key(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking'),
-            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),
+            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
             visualDensity: VisualDensity.compact,
             onPressed: _speechPaused ? _resumeSpeaking : _pauseSpeaking,
             icon: Icon(_speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
@@ -7832,7 +7865,7 @@ class _AskodoxPrimaryHomeScreenState
           TextButton(
             key: const Key('askodoxStopSpeaking'),
             onPressed: _stopSpeaking,
-            child: Text(te ? 'ఆపండి' : 'Stop'),
+            child: Text(te ? 'ముగించు' : 'Stop'),
           ),
         ],
       ]),
@@ -7872,10 +7905,10 @@ class _AskodoxPrimaryHomeScreenState
         if (speakingHere) ...[
           icon(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking',
               _speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),
+              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
               _speechPaused ? _resumeSpeaking : _pauseSpeaking,
               color: AskodoxLook.accentText),
-          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ఆపండి' : 'Stop', () => unawaited(_stopSpeaking()),
+          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ముగించు' : 'Stop', () => unawaited(_stopSpeaking()),
               color: AskodoxLook.accentText),
           icon('askodoxMuteSpeaking', Icons.volume_off_rounded, te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies',
               _toggleMute),
@@ -10094,7 +10127,7 @@ String askodoxStoreName(UniversalMatch match) {
   return host.startsWith('www.') ? host.substring(4) : (host.isEmpty ? 'store' : host);
 }
 
-/// An open yes / no / stop row in the chat (owner 2026-12-11): what it is about and what each answer does.
+/// An open అవును / సరిచెయ్యి / కాదు row in the chat (owner 2026-12-11): what it is about and what each answer does.
 class _ChatConfirm {
   const _ChatConfirm(this.kind, this.run);
   final String kind;

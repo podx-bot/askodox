@@ -9,7 +9,8 @@ import 'package:podx/features/morning_brief/morning_brief_screen.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/estimate_note.dart';
 
-/// Owner 2026-12-17: the tip takes three answers only (అవును / కాదు / ఆపు). Made-up data only.
+/// Owner 2026-12-17: the tip takes three answers only (అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు). Made-up
+/// data only.
 class _TipRepo extends AskodoxPosRepository {
   _TipRepo() : super(const _NoApi(), authToken: 't');
   final calls = <String>[];
@@ -112,7 +113,7 @@ void main() {
     expect(askodoxBriefTipAsk(const {}, true), 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.');
   });
 
-  testWidgets('the tip: అవును opens its setup, కాదు and ఆపు are sent and the card asks again', (tester) async {
+  testWidgets('the tip: అవును opens its setup, సరిచెయ్యి (another tip) is sent and the card asks again', (tester) async {
     final repo = _TipRepo();
     var loads = 0;
     final router = GoRouter(initialLocation: '/pos/b1/brief', routes: [
@@ -139,6 +140,8 @@ void main() {
     for (final key in ['askodoxBriefTipNo', 'askodoxBriefTipStop', 'askodoxBriefTipGo']) {
       expect(find.byKey(Key(key)), findsOneWidget);
     }
+    expect(find.text('Change'), findsOneWidget);
+    expect(find.text('Stop'), findsNothing);
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxBriefTipNo')), 120);
     await tester.tap(find.byKey(const Key('askodoxBriefTipNo')));
     await tester.pumpAndSettle();

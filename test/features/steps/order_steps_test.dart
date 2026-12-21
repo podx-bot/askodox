@@ -128,7 +128,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Accept without Vada?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropNo')));
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropEdit')));
     await tester.pumpAndSettle();
     expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/orders/o1/confirm'), isFalse);
     await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));

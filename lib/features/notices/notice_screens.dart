@@ -397,7 +397,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
             TextButton(
               key: const Key('askodoxNoticeTurnOff'),
               onPressed: () => context.push('/settings/notifications'),
-              child: Text(te ? 'ఇలాంటివి వద్దా? ఆపేయండి' : "Don't want these? Turn them off"),
+              child: Text(te ? 'ఇలాంటివి వద్దా? ఆఫ్ చేయండి' : "Don't want these? Turn them off"),
             ),
           ]);
         },

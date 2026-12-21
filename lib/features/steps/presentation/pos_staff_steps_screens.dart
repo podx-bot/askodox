@@ -159,7 +159,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   key: Key('askodoxPosStaffStepsPause-$last4'),
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'pause'),
-                  child: Text(paused ? (te ? 'మళ్లీ మొదలుపెట్టు' : 'Resume') : (te ? 'ఆపు (ఆర్డర్లు రావు)' : 'Pause (no orders reach them)'))),
+                  child: Text(paused ? (te ? 'మళ్లీ మొదలుపెట్టు' : 'Resume') : (te ? 'విరామం (ఆర్డర్లు రావు)' : 'Pause (no orders reach them)'))),
               const SizedBox(height: 10),
               FilledButton(
                   key: Key('askodoxPosStaffStepsAccepts-$last4'),
@@ -333,7 +333,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       ];
       final answer = await _askSave(te ? '${_nameOf(m)} కి ఈ మార్పు సేవ్ చేయాలా?' : 'Save this change for ${_nameOf(m)}?', lines.join('\n'));
       if (!mounted) return;
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes') return;
       final saved = await _do(() => _repo.editMember(widget.businessId, last4,
           label: newName == oldName ? null : newName,
@@ -343,7 +343,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     }
   }
 
-  /// People changes wait for a yes (owner rule: yes / no / stop). no = keep changing, stop = nothing changes.
+  /// People changes wait for a yes (owner rule: అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు).
+  /// 'edit' = keep changing, 'no' = nothing changes (the old Stop key lives on కాదు).
   Future<String?> _askSave(String title, String what) {
     final te = _te;
     return showModalBottomSheet<String>(
@@ -374,17 +375,20 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    key: const Key('askodoxStaffEditNo'),
-                    onPressed: () => Navigator.of(sheet).pop('no'),
-                    child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                    key: const Key('askodoxStaffEditEdit'),
+                    onPressed: () => Navigator.of(sheet).pop('edit'),
+                    child: Text(te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
+                  child: KeyedSubtree(
                     key: const Key('askodoxStaffEditStop'),
-                    onPressed: () => Navigator.of(sheet).pop('stop'),
-                    child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep it as it was'),
+                    child: OutlinedButton(
+                      key: const Key('askodoxStaffEditNo'),
+                      onPressed: () => Navigator.of(sheet).pop('no'),
+                      child: Text(te ? 'కాదు, పాతదే ఉంచు' : 'No, keep it as it was'),
+                    ),
                   ),
                 ),
               ]),
@@ -615,7 +619,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     String status(AskodoxJson m) {
       if (m['role'] == 'owner') return te ? 'ఎప్పుడూ' : 'Always';
       if (m['active'] != true) return te ? 'తీసేశారు' : 'Removed';
-      if (m['paused'] == true) return te ? 'ఆపారు' : 'Paused';
+      if (m['paused'] == true) return te ? 'విరామంలో' : 'Paused';
       return m['accepts_orders'] == true ? (te ? 'ఆన్' : 'On') : (te ? 'లేదు' : 'No');
     }
 

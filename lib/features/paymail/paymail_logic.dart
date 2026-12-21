@@ -127,7 +127,9 @@ const Map<String, Map<String, String>> _words = {
   },
   'yes': {'te': 'అవును', 'en': 'Yes', 'hi': 'हाँ'},
   'no': {'te': 'కాదు', 'en': 'No', 'hi': 'नहीं'},
-  'stop': {'te': 'ఆపు', 'en': 'Stop', 'hi': 'रोको'},
+  'edit': {'te': 'సరిచెయ్యి', 'en': 'Change', 'hi': 'बदलें'},
+  // Owner 2026-12-20 (no ఆపు): the old "stop" word is now the payment mail's own off switch, for good.
+  'stop': {'te': 'పూర్తిగా ముగించు', 'en': 'Turn off for good', 'hi': 'पूरी तरह बंद करें'},
   'copy': {'te': 'Copy', 'en': 'Copy', 'hi': 'Copy'},
   'copied': {'te': 'Copy అయింది', 'en': 'Copied', 'hi': 'Copy हो गया'},
   'changeBanks': {'te': 'బ్యాంకులు మార్చు', 'en': 'Change banks', 'hi': 'Bank बदलें'},
@@ -244,7 +246,7 @@ const Map<String, Map<String, String>> _words = {
     'hi': 'यह mail पैसे में नहीं गिना। अपने bank app में जाँचें।',
   },
   'stopTitle': {
-    'te': 'ASKODOX payment mail ఆపేశాను. Gmail లో filter, forwarding address కూడా తీసేయండి (Settings → Filters / Forwarding → delete).',
+    'te': 'ASKODOX payment mail పూర్తిగా ముగించాను. Gmail లో filter, forwarding address కూడా తీసేయండి (Settings → Filters / Forwarding → delete).',
     'en': 'ASKODOX payment mail is stopped. Also remove the filter and the forwarding address in Gmail (Settings -> Filters / Forwarding -> delete).',
     'hi': 'ASKODOX payment mail रोक दिया। Gmail में filter और forwarding address भी हटाएँ (Settings -> Filters / Forwarding -> delete)।',
   },

@@ -45,11 +45,19 @@ void main() {
     expect(speech, startsWith('1 2 3 4'));
   });
 
-  test('yes / no / stop words on the bar answer the advice; other words are a new question', () {
+  test('yes / change / no words on the bar answer the advice; other words are a new question', () {
     expect(askodoxMentorChoiceOf('అవును'), 'yes');
     expect(askodoxMentorChoiceOf('Yes.'), 'yes');
     expect(askodoxMentorChoiceOf('కాదు'), 'no');
-    expect(askodoxMentorChoiceOf('ఆపు'), 'stop');
+    expect(askodoxMentorChoiceOf('సరిచెయ్యి'), 'edit');
+    expect(askodoxMentorChoiceOf('change'), 'edit');
+    // owner 2026-12-20: no ఆపు in the app; a heard stop is a కాదు.
+    expect(askodoxMentorChoiceOf('ఆపు'), 'no'); // heard-word
+    expect(askodoxMentorChoiceOf('stop'), 'no');
+    // The server API keeps its words: సరిచెయ్యి = 'no' (other ways), కాదు = 'stop' (close).
+    expect(askodoxMentorServerChoice('edit'), 'no');
+    expect(askodoxMentorServerChoice('no'), 'stop');
+    expect(askodoxMentorServerChoice('yes'), 'yes');
     expect(askodoxMentorChoiceOf('నా షాప్ అమ్మకాలు ఎలా పెంచాలి'), '');
     expect(askodoxMentorSideName('job', te: true), 'పని / ఉద్యోగం');
   });

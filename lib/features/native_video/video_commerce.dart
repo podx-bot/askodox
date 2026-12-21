@@ -709,7 +709,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                     contentPadding: EdgeInsets.zero,
                     value: paused,
                     onChanged: (v) => _settings(mode, v),
-                    title: Text(t('Pause AI (I take over)', 'AI ఆపండి (నేనే చూసుకుంటాను)'))),
+                    title: Text(t('Pause AI (I take over)', 'AI కి విరామం (నేనే చూసుకుంటాను)'))),
                 const Divider(),
                 _section(t('Needs your reply', 'మీ జవాబు కావాలి'), _list('needs_me'), te),
                 _section(t('AI drafts to approve', 'ఆమోదించాల్సిన AI డ్రాఫ్ట్‌లు'), _list('drafts'), te),

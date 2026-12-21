@@ -1,4 +1,4 @@
-"""Owner 2026-12-11 (marketplace gap 1): a few photos of one item -> its whole listing for a yes / no / stop card."""
+"""Owner 2026-12-11 (marketplace gap 1): a few photos of one item -> its whole listing for an అవును / సరిచెయ్యి / కాదు card."""
 from datetime import datetime, timezone
 
 import pytest
@@ -42,7 +42,7 @@ def test_photos_fill_the_template_and_nothing_invented(env):
     assert out["read"] and out["name"] == "Cotton Kurta" and out["mrp_paise"] == 129900
     assert len(eyes.calls) == 2 and eyes.calls[0][1] == 4  # 4 photos a look
     assert "made_up_key" not in out["details"] and "fit" not in out["details"]  # no unknown keys, no phone numbers
-    assert "అవును / కాదు / ఆపు" in out["reply"]
+    assert "అవును / సరిచెయ్యి / కాదు" in out["reply"]
     with pytest.raises(PosError):
         listing_fill.ListingFill(desk).preview(biz, OWNER, photos * 2, eyes)
     nothing = listing_fill.ListingFill(desk).preview(biz, OWNER, photos[:1], _Eyes({}))

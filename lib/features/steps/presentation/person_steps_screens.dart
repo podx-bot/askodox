@@ -312,7 +312,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
               ? 'ఇప్పుడు: ${_payWords(oldKind, oldPaise, oldOt, te)}\nకొత్తది: ${_payWords(kind, paise, otPaise, te)}'
               : 'Now: ${_payWords(oldKind, oldPaise, oldOt, te)}\nNew: ${_payWords(kind, paise, otPaise, te)}');
       if (!mounted) return;
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes') return;
       try {
         await _repo.staffPay(widget.businessId, widget.staffRef, {'salary_kind': kind, 'salary_paise': paise, 'ot_rate_paise': otPaise});
@@ -325,6 +325,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
     }
   }
 
+  /// అవును / సరిచెయ్యి ('edit' = keep changing) / కాదు ('no' = the old pay stays; the old Stop key is on it too)
+  /// (owner 2026-12-20: no ఆపు).
   Future<String?> _askPay(String title, String what) {
     final te = _te;
     return showModalBottomSheet<String>(
@@ -355,17 +357,20 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    key: const Key('askodoxPersonStepsPayNo'),
-                    onPressed: () => Navigator.of(sheet).pop('no'),
-                    child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                    key: const Key('askodoxPersonStepsPayEdit'),
+                    onPressed: () => Navigator.of(sheet).pop('edit'),
+                    child: Text(te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
+                  child: KeyedSubtree(
                     key: const Key('askodoxPersonStepsPayStop'),
-                    onPressed: () => Navigator.of(sheet).pop('stop'),
-                    child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one'),
+                    child: OutlinedButton(
+                      key: const Key('askodoxPersonStepsPayNo'),
+                      onPressed: () => Navigator.of(sheet).pop('no'),
+                      child: Text(te ? 'కాదు, పాతదే ఉంచు' : 'No, keep the old one'),
+                    ),
                   ),
                 ),
               ]),

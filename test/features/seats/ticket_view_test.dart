@@ -22,12 +22,13 @@ void main() {
     expect(askodoxParseShowTimes('8, 9, 10, 11, 12, 13, 14, 15, 16'), isNull);
   });
 
-  test('the repeat summary names the count and ends with yes / no / stop', () {
+  test('the repeat summary names the count and ends with yes / change / no', () {
     final te = askodoxRepeatSummary(title: 'Pushpa 3', times: ['11:00', '14:00'], days: 7, rupees: 150, te: true);
     expect(te, contains('మొత్తం 14 షోలు'));
-    expect(te, endsWith('అవును / కాదు / ఆపు'));
+    expect(te, endsWith('అవును / సరిచెయ్యి / కాదు'));
     final en = askodoxRepeatSummary(title: 'Pushpa 3', times: ['11:00'], days: 3, rupees: 150, te: false);
     expect(en, contains('Make 3 shows?'));
+    expect(en, endsWith('Yes / Change / No'));
   });
 
   test('a near-me line has the venue, distance, time and free seats', () {

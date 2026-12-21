@@ -187,7 +187,8 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           button('askodoxPaymentNoticeYes', te ? 'అవును, కట్టేశాను' : 'Yes, paid', _paid, main: true),
           button('askodoxPaymentNoticeNo', te ? 'కాదు, ఇంకా కట్టలేదు' : 'No, not yet', _notYet),
-          button('askodoxPaymentNoticeStop', te ? 'ఆపు, ఇక గుర్తు చేయొద్దు' : 'Stop reminding', _stop),
+          // owner 2026-12-20: no ఆపు -- the third answer is a కాదు that ends the reminders
+          button('askodoxPaymentNoticeStop', te ? 'కాదు, ఇక గుర్తు చేయొద్దు' : 'No more reminders', _stop),
         ],
         if (answer.isNotEmpty)
           Text(

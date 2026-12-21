@@ -2,7 +2,7 @@
 
 - A missing tool is made by `skill_engine.py`, never by per-request code: recipe (ready blocks, data only) first, a
   server code tool only when blocks cannot do it, a Business Kit row for an unknown kind of business.
-- The person only says yes / no / stop. Nothing runs before yes. Preview lines come from `describe()` (the skill's own
+- The person only says yes / change / no (అవును / సరిచెయ్యి / కాదు). Nothing runs before yes. Preview lines come from `describe()` (the skill's own
   steps), never from the model's words.
 - Code tools run ONLY through `skill_sandbox.run` (AST `check` + separate process + limits). Never `exec` model code
   anywhere else, never on the phone. Keep `SAFE_ATTRS` without `format` / `format_map`.

@@ -8,7 +8,7 @@ import 'package:podx/features/shop_cameras/rack_areas_screen.dart';
 import 'package:podx/features/shop_cameras/shop_cameras_logic.dart';
 
 // Owner 2026-12-20 ("చెయ్యి"): ASKODOX marks the racks it finds on the camera picture; the owner only says yes,
-// or draws a rack with one finger drag.
+// or draws a rack with one finger drag (సరిచెయ్యి), or no.
 void main() {
   final picture = Uint8List.fromList(img.encodeJpg(img.Image(width: 320, height: 180)));
   const cam = AskodoxShopCam(no: 3, name: 'Racks', role: 'rack', racks: ['Rice', 'Biscuits']);
@@ -94,7 +94,28 @@ void main() {
     expect(got.areas.containsKey('Biscuits'), isFalse);
   });
 
-  testWidgets('stop keeps everything as it was', (tester) async {
+  testWidgets('change (సరిచెయ్యి) on a found rack lets the owner redraw it by finger', (tester) async {
+    final got = await open(tester, (p, m, names) async => {
+          'racks': const [
+            {'name': 'Rice', 'box': [0, 0.5, 0.5, 1]},
+          ],
+        }, () async {
+      expect(find.text('ASKODOX marked these racks. Are they right?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('askodoxRackEdit')));
+      await tester.pumpAndSettle();
+      expect(find.text('Tap a rack name, then drag a finger around that rack on the picture.'), findsOneWidget);
+      final rect = tester.getRect(find.byKey(const ValueKey('askodoxRackPicture')));
+      await tester.dragFrom(
+          rect.topLeft + Offset(rect.width * 0.1, rect.height * 0.1), Offset(rect.width * 0.4, rect.height * 0.5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('askodoxRackYes')));
+    });
+    final box = got!.areas['Rice']!;
+    expect(box[0], closeTo(0.1, 0.03));
+    expect(box[2], closeTo(0.5, 0.03));
+  });
+
+  testWidgets('no (కాదు) keeps everything as it was', (tester) async {
     final got = await open(tester, (p, m, names) async => {'racks': const []}, () async {
       await tester.tap(find.byKey(const ValueKey('askodoxRackStop')));
     });

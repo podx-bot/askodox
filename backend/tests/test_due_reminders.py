@@ -26,7 +26,7 @@ def test_read_keeps_only_printed_facts_and_last4():
     assert out["read"] and out["last4"] == "4321" and "123456789" not in out["title"]
     assert out["marks"] == [30, 7, 1] and out["amount_paise"] == 1250050
     card = due_reminders.card(out)
-    assert "అవును / కాదు / ఆపు" in card["reply"] and "4321" in " ".join(card["keeps"])
+    assert "అవును / సరిచెయ్యి / కాదు" in card["reply"] and "4321" in " ".join(card["keeps"])
     blank = due_reminders.card(due_reminders.read_paper(_Eyes({"kind": "electricity", "due_on": "soon"}), [(b"x", "image/png")]))
     assert blank["read"] is False and "తేదీ" in blank["reply"]
 

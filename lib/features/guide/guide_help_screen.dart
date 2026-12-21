@@ -170,7 +170,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
         if (help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
-            child: Text(te ? 'సహాయం ఆపిన పేజీలు' : 'Pages where help is stopped',
+            child: Text(te ? 'సహాయం ఆఫ్ చేసిన పేజీలు' : 'Pages where help is stopped',
                 style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
           Card(

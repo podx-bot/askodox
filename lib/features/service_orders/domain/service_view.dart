@@ -111,6 +111,6 @@ String askodoxExchangeStatus(String status, bool te) => switch (status) {
       'offered' => te ? 'ధర వచ్చింది' : 'Price came',
       'accepted' => te ? 'అవును అన్నారు — షాపుకి తీసుకెళ్ళండి' : 'Yes -- take it to the shop',
       'declined' => te ? 'వద్దన్నారు' : 'You said no',
-      'cancelled' => te ? 'ఆపేశారు' : 'Stopped',
+      'cancelled' => te ? 'రద్దు అయింది' : 'Stopped',
       _ => status,
     };

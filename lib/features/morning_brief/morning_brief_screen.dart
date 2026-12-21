@@ -137,7 +137,8 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
   }
 
   /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; its setup is ready behind అవును.
-  /// Owner 2026-12-17: three answers only -- అవును opens the setup, కాదు brings another tip, ఆపు stops tips for a while.
+  /// Owner 2026-12-17: three answers only -- అవును opens the setup, సరిచెయ్యి brings another tip, కాదు = no tips for a
+  /// while (owner 2026-12-20: no ఆపు). The server keeps its words: సరిచెయ్యి sends 'no', కాదు sends 'stop'.
   Widget _tip(BuildContext context, WidgetRef ref, Map tip, bool te) {
     final route = '${tip['route'] ?? ''}';
     final id = '${tip['id'] ?? ''}';
@@ -179,19 +180,21 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
             ],
+            // సరిచెయ్యి (registry key 'askodoxBriefTipNo' kept: its job, another tip, is this button's).
             Expanded(
               child: OutlinedButton(
                 key: const Key('askodoxBriefTipNo'),
                 onPressed: () => answer('no'),
-                child: Text(te ? 'కాదు' : 'No'),
+                child: Text(te ? 'సరిచెయ్యి' : 'Change'),
               ),
             ),
             const SizedBox(width: 8),
+            // కాదు (registry key 'askodoxBriefTipStop' moved here): no tips for a while.
             Expanded(
               child: TextButton(
                 key: const Key('askodoxBriefTipStop'),
                 onPressed: () => answer('stop'),
-                child: Text(te ? 'ఆపు' : 'Stop'),
+                child: Text(te ? 'కాదు' : 'No'),
               ),
             ),
           ]),

@@ -181,7 +181,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                               key: const Key('askodoxRadioStop'),
                               onPressed: _stop,
                               icon: const Icon(Icons.stop_rounded),
-                              label: Text(te ? 'ఆపండి' : 'Stop'),
+                              label: Text(te ? 'ముగించు' : 'Stop'),
                             ),
                         ]),
                         if (!s.enabled || !s.access) ...[

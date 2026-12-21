@@ -346,8 +346,9 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
           keyPrefix: 'askodoxOndc',
           busy: _busy,
           onYes: _yes,
+          // సరిచెయ్యి: open the name / phone / address boxes (the count has its own - / + above).
+          onEdit: () => setState(() => _editAddress = true),
           onNo: () => Navigator.of(context).maybePop(),
-          showStop: false,
         ),
       ],
       if (_error.isNotEmpty)

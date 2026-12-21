@@ -111,7 +111,7 @@ void main() {
         expect(find.byKey(const Key('barField')), findsNothing);
         expect(find.byKey(const Key('barTalk')), findsNothing);
         expect(find.byTooltip('వద్దు · Cancel'), findsOneWidget);
-        expect(find.byTooltip('ఆపు · Stop'), findsOneWidget);
+        expect(find.byTooltip('ముగించు · Stop'), findsOneWidget); // owner 2026-12-20: no ఆపు
         expect(find.byTooltip('పంపు · Send'), findsOneWidget);
         await tester.tap(find.byKey(const Key('barRecCancel')));
         await tester.tap(find.byKey(const Key('barRecStop')));

@@ -19,7 +19,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 /// The sign-up interview (owner 2026-12-06): "నమస్తే మనోహర్ గారు, మీరు ఏం చేస్తుంటారు?" -> one question at a time (voice,
 /// typing or a tap answer) while the strip on top shows what is being filled for Me and My Business -> the review of what
 /// ASKODOX built, each line with ✕ -> ONE yes (అవును) saves it all -> the features that fit, each with "why for you".
-/// కాదు = back to the talk to change something; ఆపు = later. Nothing is saved before the yes.
+/// సరిచెయ్యి = back to the talk to change something; కాదు = later (owner 2026-12-20: no ఆపు). Nothing is saved before
+/// the yes.
 class AskodoxSignupInterviewScreen extends ConsumerStatefulWidget {
   const AskodoxSignupInterviewScreen({super.key});
 
@@ -469,7 +470,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               key: const Key('askodoxInterviewChange'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
               onPressed: _busy ? null : () => unawaited(_run(() => _repo.interviewChange('', place: _place))),
-              child: Text(te ? 'కాదు' : 'No'),
+              child: Text(te ? 'సరిచెయ్యి' : 'Change'),
             ),
           ),
           const SizedBox(width: 8),
@@ -478,7 +479,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               key: const Key('askodoxInterviewStop'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56), foregroundColor: AskodoxLook.warnStrong),
               onPressed: _busy ? null : _notNow,
-              child: Text(te ? 'ఆపు' : 'Stop'),
+              child: Text(te ? 'కాదు' : 'No'),
             ),
           ),
         ]),

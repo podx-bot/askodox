@@ -114,7 +114,7 @@ def test_old_phone_exchange_range_offer_and_yes(env):
     with pytest.raises(PosError):
         extras.exchange_answer(BUYER, ask["id"], "yes")  # no price yet
     extras.exchange_offer(shop, OWNER, ask["id"], {"offer_paise": 500000})
-    assert pushes[-1][0] == BUYER and "అవును / కాదు / ఆపు" in pushes[-1][2]
+    assert pushes[-1][0] == BUYER and "అవును / సరిచెయ్యి / కాదు" in pushes[-1][2]
     assert extras.exchange_answer(BUYER, ask["id"], "stop")["status"] == "offered"
     with pytest.raises(PosError):
         extras.exchange_answer(STRANGER, ask["id"], "yes")

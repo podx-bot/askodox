@@ -366,7 +366,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
             child: OutlinedButton(
               key: const Key('askodoxLightLive'),
               onPressed: _toggleLive,
-              child: Text(_live == null ? (te ? 'లైవ్' : 'Live') : (te ? 'ఆపు' : 'Stop')),
+              child: Text(_live == null ? (te ? 'లైవ్' : 'Live') : (te ? 'ముగించు' : 'Stop')), // owner 2026-12-20: no ఆపు
             ),
           ),
         ]),
@@ -503,7 +503,7 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
             child: OutlinedButton(
               key: const Key('askodoxSoundLive'),
               onPressed: _runLive,
-              child: Text(_live ? (te ? 'ఆపు' : 'Stop') : (te ? 'లైవ్' : 'Live')),
+              child: Text(_live ? (te ? 'ముగించు' : 'Stop') : (te ? 'లైవ్' : 'Live')),
             ),
           ),
         ]),

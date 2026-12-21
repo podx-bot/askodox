@@ -145,7 +145,7 @@ class BuyerCart:
                             line.update(ok=False, why="short", left=left)
                             problems.append({"code": "short", "product_id": r["product_id"], "left": left,
                                              "text": f"{item['name']}: {left:g} మాత్రమే ఉంది, {left:g} తీసుకోనా? "
-                                                     "అవును / కాదు / ఆపు"})
+                                                     "అవును / సరిచెయ్యి / కాదు"})
                 if line["ok"]:
                     line["line_paise"] = item["price_paise"] * r["qty_milli"] // 1000
                     total += line["line_paise"]
@@ -218,8 +218,8 @@ class BuyerCart:
             lines.append(f"{len(skipped)} ఐటమ్స్ వెళ్లవు (అయిపోయాయి / ధర అడగాలి / తక్కువ ఉంది).")
         if want == "escrow" and escrow_paise < total:
             lines.append("సేఫ్ పే లేని షాప్‌లకు నేరుగా షాప్‌కే కట్టాలి.")
-        reply = ("\n".join(lines) + f"\nమొత్తం {_rupees(total)}. {len(ready)} షాప్‌లకు ఆర్డర్ పెట్టనా? అవును / కాదు / ఆపు"
-                 if ready else "\n".join(lines) + "\nఏ షాప్‌కీ ఆర్డర్ వెళ్లదు. కార్ట్ మార్చనా? అవును / కాదు / ఆపు")
+        reply = ("\n".join(lines) + f"\nమొత్తం {_rupees(total)}. {len(ready)} షాప్‌లకు ఆర్డర్ పెట్టనా? అవును / సరిచెయ్యి / కాదు"
+                 if ready else "\n".join(lines) + "\nఏ షాప్‌కీ ఆర్డర్ వెళ్లదు. కార్ట్ మార్చనా? అవును / సరిచెయ్యి / కాదు")
         key = json.dumps([[s["business_id"], s["pay_way"], [[line["product_id"], line["qty"], line.get("price_paise"),
                                                            line["ok"]] for line in s["lines"]]] for s in ready]
                          + [kind], sort_keys=True)

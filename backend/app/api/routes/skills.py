@@ -5,8 +5,8 @@
   POST   /api/me/skills/ready/{template_id} ..... start a ready skill (no AI call) -> draft
   GET    /api/me/skills/{id} .................... one skill
   POST   /api/me/skills/{id}/yes ................ అవును: ON now (a business kit joins the kit at once)
-  POST   /api/me/skills/{id}/no ................. కాదు: the next best guess {said}
-  POST   /api/me/skills/{id}/stop ............... ఆపు: paused, nothing lost
+  POST   /api/me/skills/{id}/no ................. సరిచెయ్యి: the next best guess {said} (the change the person says)
+  POST   /api/me/skills/{id}/stop ............... కాదు: paused, nothing lost (owner 2026-12-20: no ఆపు word)
   POST   /api/me/skills/{id}/resume ............. back on
   POST   /api/me/skills/{id}/remove ............. gone
   POST   /api/me/skills/{id}/run ................ run it now (a skill that runs "when you ask")

@@ -15,7 +15,8 @@ import '../steps/presentation/step_kit.dart';
 import 'domain/ticket_view.dart';
 
 /// Owner 2026-12-11 ("BookMyShow marichi poyam"): the no-partner ticket pieces on the seats engine.
-/// `/biz/:id/seats/gate`   the venue's camera reads a ticket QR -> who / seats / when -> అవును / కాదు / ఆపు.
+/// `/biz/:id/seats/gate`   the venue's camera reads a ticket QR -> who / seats / when -> అవును / సరిచెయ్యి / కాదు
+///                         (owner 2026-12-20: no ఆపు; సరిచెయ్యి = read the QR again, కాదు = not let in).
 /// `/biz/:id/seats/repeat` "11, 2, 6, 9 for 7 days" in one go.
 /// `/shows/near`           open shows with free seats near the person, soonest first.
 
@@ -173,8 +174,9 @@ class _GateState extends ConsumerState<AskodoxGateCheckStepsScreen> {
             keyPrefix: 'askodoxGate',
             busy: _busy,
             onYes: () => _answer('yes'),
+            // సరిచెయ్యి: the wrong QR was read -> photograph it again (the ticket stays as it is).
+            onEdit: () => _scan('camera'),
             onNo: () => _answer('no'),
-            onStop: () => _answer('stop'),
           ),
         ],
         if (r != null) ...[
@@ -360,8 +362,9 @@ class _RepeatState extends ConsumerState<AskodoxRepeatShowsStepsScreen> {
           keyPrefix: 'askodoxRepeat',
           busy: _busy,
           onYes: _make,
-          onNo: () => setState(() => _step = 2),
-          onStop: () => context.pop(),
+          // సరిచెయ్యి: back to the times / price / days to change them; కాదు: leave, nothing made.
+          onEdit: () => setState(() => _step = 2),
+          onNo: () => context.pop(),
         ),
         if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error)),
       ]);

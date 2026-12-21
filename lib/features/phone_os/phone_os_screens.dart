@@ -15,7 +15,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Screen 4 (owner 2026-12-08): ONE time setup. ASKODOX asks for each permission and SAYS what it is for; the brand's
 /// own battery / autostart words come from `phone_health`. The person only presses Allow on the phone's own pages and
-/// answers అవును / కాదు / ఆపు. Every switch can be turned off later in Settings.
+/// answers అవును / సరిచెయ్యి (this one later, the next one now) / కాదు (not now; owner 2026-12-20: no ఆపు). Every
+/// switch can be turned off later in Settings.
 class AskodoxPhoneOsSetupScreen extends ConsumerStatefulWidget {
   const AskodoxPhoneOsSetupScreen({super.key});
 
@@ -159,12 +160,12 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
           const SizedBox(height: 8),
           Text(
               te
-                  ? 'ఎప్పుడైనా Settings లో ఆపేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు.'
+                  ? 'ఎప్పుడైనా Settings లో ఆఫ్ చేయవచ్చు. మీ data మీ అనుమతి లేకుండా ఎవరికీ వెళ్లదు.'
                   : 'You can turn any of these off in Settings. Your data goes nowhere without your yes.',
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 12),
           if (_stopped)
-            Text(te ? 'సరే, ఆపేశాను.' : 'OK, stopped.', key: const Key('askodoxPhoneOsStopped'))
+            Text(te ? 'సరే, ఇప్పటికి వదిలేశాను.' : 'OK, stopped.', key: const Key('askodoxPhoneOsStopped'))
           else if (current != null) ...[
             Text(
                 current.id == 'launcher'
@@ -180,13 +181,17 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
                       onPressed: () => _yes(current.id),
                       child: Text(te ? 'అవును' : 'Yes'))),
               const SizedBox(width: 8),
+              // సరిచెయ్యి: this one later, the next one now (the old "No" job, so its key stays on it)
               Expanded(
-                  child: OutlinedButton(
-                      key: const Key('askodoxPhoneOsNo'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                      onPressed: _next,
-                      child: Text(te ? 'కాదు' : 'No'))),
+                  child: KeyedSubtree(
+                      key: const Key('askodoxPhoneOsEdit'),
+                      child: OutlinedButton(
+                          key: const Key('askodoxPhoneOsNo'),
+                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                          onPressed: _next,
+                          child: Text(te ? 'సరిచెయ్యి: ఇది తర్వాత' : 'Change: this one later')))),
               const SizedBox(width: 8),
+              // కాదు: not now, nothing lost (the old "Stop" job, so its key stays on it)
               Expanded(
                   child: OutlinedButton(
                       key: const Key('askodoxPhoneOsStop'),
@@ -195,7 +200,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
                         askodoxHushGuide();
                         setState(() => _stopped = true);
                       },
-                      child: Text(te ? 'ఆపు' : 'Stop'))),
+                      child: Text(te ? 'కాదు' : 'No'))),
             ]),
           ] else
             Text(te ? 'అయిపోయింది ✓' : 'All done ✓', key: const Key('askodoxPhoneOsDone')),
@@ -203,7 +208,7 @@ class _SetupState extends ConsumerState<AskodoxPhoneOsSetupScreen> with WidgetsB
             TextButton(
                 key: const Key('askodoxPhoneOsLauncherOff'),
                 onPressed: () => ref.read(askodoxPhoneOsProvider.notifier).setLauncher(false),
-                child: Text(te ? 'ASKODOX home screen ఆపు' : 'Turn off the ASKODOX home screen')),
+                child: Text(te ? 'ASKODOX home screen ఆఫ్ చేయి' : 'Turn off the ASKODOX home screen')),
         ]),
       ),
     );

@@ -907,7 +907,7 @@ class AskodoxEyesRunner {
     if (c.returns.length >= 6) {
       c.ptzOff = true;
       c.turnedSince = null;
-      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆపాను',
+      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆఫ్ చేశాను',
           'Someone keeps turning ${c.cam.label(false)}; auto-return stopped');
       return false;
     }
@@ -944,7 +944,7 @@ class AskodoxEyesRunner {
         animal = await io.holdBack?.call(c.cam.no) ?? false;
       } catch (_) {}
       if (animal) {
-        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm ఆపాను',
+        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm మోగించలేదు',
             'Only an animal at ${c.cam.label(false)} (cat / dog / bird), alarm held back');
         continue;
       }

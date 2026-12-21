@@ -262,7 +262,7 @@ def test_crm_lead_followup_complaint_and_briefs(api):
         r = c.get(path, headers=h)
         assert r.status_code == 200, (path, r.text)
     assert c.get(f"{base}/morning-brief", headers=auth(stranger)).status_code in (403, 404)
-    # Owner 2026-12-17: today's tip takes yes / no / stop; a no brings the next tip, a stranger gets the shop's 404.
+    # Owner 2026-12-17: today's tip takes yes / no / stop (app: అవును / సరిచెయ్యి / కాదు); a no brings the next tip, a stranger gets the shop's 404.
     tip = c.post(f"{base}/morning-brief/tip", headers=h, json={"tip_id": "shop_link", "choice": "no"})
     assert tip.status_code == 200 and tip.json()["choice"] == "no", tip.text
     assert (tip.json()["tip"] or {}).get("id") != "shop_link"
@@ -270,7 +270,7 @@ def test_crm_lead_followup_complaint_and_briefs(api):
     assert c.post(f"{base}/morning-brief/tip", headers=auth(stranger),
                   json={"tip_id": "shop_link", "choice": "no"}).status_code in (403, 404)
     assert c.post(f"{base}/morning-brief/tip", headers=h, json={"choice": "stop"}).json()["tip"] is None
-    assert "tip" not in c.get(f"{base}/morning-brief", headers=h).json(), "ఆపు = no tip"
+    assert "tip" not in c.get(f"{base}/morning-brief", headers=h).json(), "the long quiet (stop) = no tip"
 
 
 def test_term_memberships_routes_are_not_shadowed_by_staff_members(api):

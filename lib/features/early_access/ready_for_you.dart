@@ -15,13 +15,14 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHus
 
 /// READY FOR YOU (owner 2026-12-09, design docs/designs/interview-unlocks/): after the interview, the pages that fit
 /// what this person said are open for them (already filled by the interview's yes). This card above the chat shows
-/// them ONE at a time: అవును = open it now, తర్వాత = back to 🚧 (they can open it again from the 🚧 page), ఆపు = hide
-/// the card for today. Nothing is sent to anyone and nothing costs money.
+/// them ONE at a time: అవును = open it now, సరిచెయ్యి = this one back to 🚧 and the next one shows (they can open it
+/// again from the 🚧 page), కాదు = hide the card for today (owner 2026-12-20: no ఆపు). Nothing is sent to anyone and
+/// nothing costs money.
 
 /// The person's opened pages from `GET /api/me/early-access` (rows: id, page, route, name, why, how, state).
 final ValueNotifier<List<Map<String, Object?>>> askodoxEarlyAccessPages = ValueNotifier(const []);
 
-/// ఆపు = no card until tomorrow (India day kept as yyyy-mm-dd), account-scoped key.
+/// కాదు = no card until tomorrow (India day kept as yyyy-mm-dd), account-scoped key.
 const askodoxReadyCardStopKey = 'askodox.earlyaccess.card.stop.v1';
 
 String _today() {
@@ -165,15 +166,17 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
                 },
                 child: Text(te ? 'అవును, చూపించు' : 'Yes, show me'),
               ),
+              // సరిచెయ్యి (registry key 'askodoxReadyForYouLater' kept: its job): this page back to 🚧, the next one shows.
               OutlinedButton(
                 key: const Key('askodoxReadyForYouLater'),
                 onPressed: () => unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'no')),
-                child: Text(te ? 'తర్వాత' : 'Later'),
+                child: Text(te ? 'సరిచెయ్యి' : 'Change'),
               ),
+              // కాదు (registry key 'askodoxReadyForYouStop' moved here): no card until tomorrow, nothing lost.
               TextButton(
                 key: const Key('askodoxReadyForYouStop'),
                 onPressed: _stop,
-                child: Text(te ? 'ఆపు' : 'Stop'),
+                child: Text(te ? 'కాదు' : 'No'),
               ),
             ]),
           ]),

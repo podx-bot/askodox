@@ -614,7 +614,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       row('access', _status['listenerAllowed'] == true, te ? '1. పేమెంట్ మెసేజ్ చదివే అనుమతి' : '1. Permission to read payment messages',
           te ? 'లిస్ట్‌లో ASKODOX ఆన్ చేసి వెనక్కి రండి.' : 'Switch ASKODOX on in the list, then come back.', _bridge.openListenerSettings);
     }
-    row('battery', _status['batteryUnrestricted'] != false, te ? '2. ఫోన్ ASKODOX ను ఆపకూడదు' : '2. The phone must not stop ASKODOX',
+    row('battery', _status['batteryUnrestricted'] != false, te ? '2. ఫోన్ ASKODOX ను మూసేయకూడదు' : '2. The phone must not stop ASKODOX',
         _batteryHow(te), _bridge.openBatterySettings);
     if (_status['autostartPage'] == true) {
       row('autostart', _confirmed.contains('autostart'), te ? '3. Autostart ఆన్' : '3. Autostart on',
@@ -891,7 +891,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   Future<void> _setAppOn(AskodoxMyPhoneAlerts m, String pkg, String name, bool on, bool te) async {
     if (!on && askodoxMoneyAppKind(pkg, name) == 'sms') {
       final sure = await _confirm(
-          te ? 'బ్యాంక్ SMS చదవడం ఆపాలా?' : 'Stop reading bank SMS?',
+          te ? 'బ్యాంక్ SMS ఇక చదవొద్దా?' : 'Stop reading bank SMS?',
           te
               ? '$name ఆఫ్ చేస్తే ఇవి కూడా ఆగిపోతాయి: యాప్ పేమెంట్ల బ్యాంక్ నిర్ధారణ (❓ గా ఉంటాయి), అర్థం కాని బ్యాంక్ మెసేజ్ ప్రశ్నలు, SMS నుంచి వచ్చే బిల్లు గుర్తులు, రీఛార్జ్ SMS చెక్.'
               : 'Turning $name OFF also stops: the bank confirming app payments (they stay ❓), questions about bank messages the phone cannot read, bill reminders from SMS, the recharge SMS check.',
@@ -1251,7 +1251,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   }
 
   /// Owner 2026-12-13: a bill row asks "already paid?" -- అవును (no more reminders), కాదు (reminded 2 days before and
-  /// on the day), ఆపు (this company's bills are never said or reminded again). The answer shows on the row after.
+  /// on the day), ఇక గుర్తు చేయొద్దు (this company's bills are never said or reminded again; owner 2026-12-20: no ఆపు,
+  /// the 'Stop' key and the saved billstop key stay). The answer shows on the row after.
   Widget _withBillAsk(AskodoxMyPhoneAlerts m, AskodoxJson e, bool te, Widget lines) {
     if (e['info'] != 'bill') return lines;
     final id = '${e['local_id']}';
@@ -1271,8 +1272,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           Text(te ? 'కట్టేశారా?' : 'Already paid?', style: const TextStyle(fontWeight: FontWeight.w700)),
           pick('Yes', te ? 'అవును' : 'Yes', {paid}),
           pick('No', te ? 'కాదు' : 'No', {askodoxBillNotKey(id)}),
-          // A bill with no company name cannot stop "that company": ఆపు then just ends this bill's reminders.
-          pick('Stop', te ? 'ఆపు' : 'Stop', {paid, if (party.isNotEmpty) askodoxBillStopKey(party)}),
+          // A bill with no company name cannot quiet "that company": it then just ends this bill's reminders.
+          pick('Stop', te ? 'ఇక గుర్తు చేయొద్దు' : 'No more reminders', {paid, if (party.isNotEmpty) askodoxBillStopKey(party)}),
         ])
       else
         Padding(

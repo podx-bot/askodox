@@ -1,5 +1,5 @@
 """Owner 2026-12-11 ("BookMyShow marichi poyam"): the no-partner ticket pieces on the seats engine -- gate QR check
-with అవును / కాదు / ఆపు, shows near me, repeat shows, the venue's cancel rule -- and partner inventory behind the
+with అవును / సరిచెయ్యి / కాదు, shows near me, repeat shows, the venue's cancel rule -- and partner inventory behind the
 OFF flag tickets.partner_inventory (sandbox TEST only). Test accounts only."""
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -43,7 +43,7 @@ def test_ticket_qr_lets_in_once_only_on_yes(venue):
     assert mine[0]["qr"] == ticket["qr"], "the customer's ticket shows the same QR"
 
     pre = seats.entry_preview(biz, owner, ticket["qr"])
-    assert pre["seats"] == ["A1", "A2"] and pre["reply"].endswith("లోపలికి పంపనా? అవును / కాదు / ఆపు")
+    assert pre["seats"] == ["A1", "A2"] and pre["reply"].endswith("లోపలికి పంపనా? అవును / సరిచెయ్యి / కాదు")
     assert pre["warn"] == ""
     for answer in ("no", "stop"):
         out = seats.entry_confirm(biz, owner, ticket["qr"], answer)
@@ -188,7 +188,7 @@ def test_routes_gate_repeat_rules_and_near(monkeypatch):
     assert qr == ticket["qr"]
     assert client.post(f"/api/pos/businesses/{biz}/gate/preview", headers=hb, json={"code": qr}).status_code in (403, 404)
     pre = client.post(f"/api/pos/businesses/{biz}/gate/preview", headers=ho, json={"code": qr}).json()
-    assert pre["reply"].endswith("అవును / కాదు / ఆపు")
+    assert pre["reply"].endswith("అవును / సరిచెయ్యి / కాదు")
     yes = client.post(f"/api/pos/businesses/{biz}/gate/confirm", headers=ho, json={"code": qr, "answer": "yes"}).json()
     assert yes["let_in"] is True
     twice = client.post(f"/api/pos/businesses/{biz}/gate/confirm", headers=ho, json={"code": qr, "answer": "yes"})

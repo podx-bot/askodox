@@ -849,9 +849,9 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     final old = _reviseFrom;
     if (old != null) {
       final said = await _confirmRevise(old, total);
-      if (!mounted || said == 'no' || said == null) return;
-      if (said == 'stop') {
-        // Stop changing: the saved bill stays as it was.
+      if (!mounted || said == 'edit' || said == null) return;
+      if (said == 'no') {
+        // కాదు: the saved bill stays as it was.
         setState(() {
           _saved = old;
           _reviseFrom = null;
@@ -975,8 +975,8 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
     });
   }
 
-  /// Old and new totals side by side; yes = the new bill (the old one is cancelled), no = keep changing, stop = keep
-  /// the old bill as it was.
+  /// Old and new totals side by side (owner 2026-12-20: no ఆపు): అవును = the new bill (the old one is cancelled),
+  /// సరిచెయ్యి = keep changing ('edit'), కాదు = keep the old bill as it was ('no'). The old Stop key stays on కాదు.
   Future<String?> _confirmRevise(AskodoxJson old, int newTotal) {
     final te = _te;
     final oldTotal = askodoxPosInt(askodoxPosMap(old['totals'])['grand_total_paise']);
@@ -1012,17 +1012,20 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
             Row(children: [
               Expanded(
                 child: OutlinedButton(
-                  key: const Key('askodoxBillReviseNo'),
-                  onPressed: () => Navigator.of(sheet).pop('no'),
-                  child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                  key: const Key('askodoxBillReviseEdit'),
+                  onPressed: () => Navigator.of(sheet).pop('edit'),
+                  child: Text(te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton(
+                child: KeyedSubtree(
                   key: const Key('askodoxBillReviseStop'),
-                  onPressed: () => Navigator.of(sheet).pop('stop'),
-                  child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one'),
+                  child: OutlinedButton(
+                    key: const Key('askodoxBillReviseNo'),
+                    onPressed: () => Navigator.of(sheet).pop('no'),
+                    child: Text(te ? 'కాదు, పాతదే ఉంచు' : 'No, keep the old one'),
+                  ),
                 ),
               ),
             ]),

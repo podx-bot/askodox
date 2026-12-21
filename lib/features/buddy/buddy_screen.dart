@@ -33,12 +33,15 @@ AskodoxVoiceEndpointer askodoxBuddyEndpointer() => AskodoxVoiceEndpointer(
       minimumSpeech: const Duration(milliseconds: 250),
     );
 
-/// A question on the page that the person answers with yes / no / stop (by tap or on the eye bar).
+/// A question on the page that the person answers with అవును / కాదు, or అవును / సరిచెయ్యి / కాదు when [edit]
+/// (by tap or on the eye bar; owner 2026-12-20: no ఆపు -- a heard "stop" is a కాదు).
 class _Ask {
-  const _Ask(this.id, this.question, {this.stop = false, this.value = ''});
+  const _Ask(this.id, this.question, {this.edit = false, this.value = ''});
   final String id;
   final String question;
-  final bool stop;
+
+  /// Shows సరిచెయ్యి (the share question: make the video again).
+  final bool edit;
   final String value;
 }
 
@@ -188,6 +191,10 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       case 'share':
         if (choice == 'yes') {
           await _share();
+        } else if (choice == 'edit') {
+          // సరిచెయ్యి: this clip goes, and a new 10 second video starts (say the line again).
+          await _dropClip();
+          if (mounted) await _startListening(forVideo: true);
         } else {
           await _dropClip();
           setState(() => _note = _t('The video is gone from this phone.', 'వీడియో ఈ ఫోన్ నుంచి తీసేశాను.',
@@ -196,7 +203,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
       case 'kids_off':
         if (choice == 'yes') await notifier.setMode(ask.value);
       case 'rest':
-        if (choice == 'yes' || choice == 'stop') {
+        if (choice == 'yes') {
           await _say('bye');
           if (mounted) context.pop();
         }
@@ -433,7 +440,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     if (_me.mode != 'kids' || _restAsked || _played.elapsed < askodoxBuddyKidsRest) return;
     _restAsked = true;
     unawaited(_say('rest'));
-    _setAsk(_Ask('rest', _t('Shall we stop for now?', 'ఇప్పటికి ఆపుదామా?', 'अभी के लिए रुकें?')));
+    _setAsk(_Ask('rest', _t('Shall we finish for now?', 'ఇప్పటికి ముగిద్దామా?', 'अभी के लिए रुकें?')));
   }
 
   // --- feed and tickle ----------------------------------------------------------------------------------------
@@ -690,7 +697,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
     }
     _setAsk(_Ask('share', _t('Put this video on your WhatsApp status? Your contacts will see it.',
         'ఈ వీడియో మీ WhatsApp స్టేటస్‌లో పెట్టనా? మీ కాంటాక్ట్స్ చూస్తారు.',
-        'यह वीडियो आपके WhatsApp स्टेटस पर लगाऊँ? आपके कॉन्टैक्ट देखेंगे।'), stop: true));
+        'यह वीडियो आपके WhatsApp स्टेटस पर लगाऊँ? आपके कॉन्टैक्ट देखेंगे।'), edit: true));
   }
 
   Future<void> _share() async {
@@ -1011,7 +1018,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
         child: Row(children: [
           _button('askodoxBuddyTalk', _busy == _Busy.listening && !_forVideo ? '⏹' : '🎤',
-              _busy == _Busy.listening && !_forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Talk', 'మాట్లాడు', 'बोलो'),
+              _busy == _Busy.listening && !_forVideo ? _t('Stop', 'ముగించు', 'रोको') : _t('Talk', 'మాట్లాడు', 'बोलो'),
               _busy == _Busy.listening
                   ? () => unawaited(_stopListening())
                   : (working ? null : () => unawaited(_stopAct().then((_) => _startListening())))),
@@ -1024,7 +1031,7 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
                     }),
           _button('askodoxBuddyTickle', '🤭', _t('Tickle', 'గిలిగింత', 'गुदगुदी'), working ? null : () => unawaited(_tap())),
           _button('askodoxBuddyVideo', _busy == _Busy.listening && _forVideo ? '⏹' : '🎬',
-              _busy == _Busy.listening && _forVideo ? _t('Stop', 'ఆపు', 'रोको') : _t('Video', 'వీడియో చెయ్', 'वीडियो'),
+              _busy == _Busy.listening && _forVideo ? _t('Stop', 'ముగించు', 'रोको') : _t('Video', 'వీడియో చెయ్', 'वीडियो'),
               _busy == _Busy.listening
                   ? () => unawaited(_stopListening())
                   : (working
@@ -1085,13 +1092,14 @@ class _AskodoxBuddyScreenState extends ConsumerState<AskodoxBuddyScreen> with Wi
           Text(ask.question, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           const SizedBox(height: 10),
           Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 6, children: [
-            if (ask.stop)
+            if (ask.edit)
               TextButton(
-                  key: const Key('askodoxBuddyStop'),
-                  onPressed: () => unawaited(_answer('stop')),
-                  child: Text(_t('Stop', 'ఆపు', 'रोको'))),
+                  key: const Key('askodoxBuddyEdit'),
+                  onPressed: () => unawaited(_answer('edit')),
+                  child: Text(_t('Change', 'సరిచెయ్యి', 'बदलें'))),
+            // On a three-answer question కాదు does the old third button's job, so it keeps that registry key.
             OutlinedButton(
-                key: const Key('askodoxBuddyNo'),
+                key: Key(ask.edit ? 'askodoxBuddyStop' : 'askodoxBuddyNo'),
                 onPressed: () => unawaited(_answer('no')),
                 child: Text(_t('No', 'కాదు', 'नहीं'))),
             FilledButton(

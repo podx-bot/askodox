@@ -298,14 +298,14 @@ void main() {
     expect(find.byKey(const Key('askodoxMemberPause')), findsNothing);
     expect(find.byKey(const Key('askodoxMemberWaive')), findsNothing);
     await _tap(tester, 'askodoxMemberStart');
-    await _tap(tester, 'askodoxMonthlyAskNo');
+    await _tap(tester, 'askodoxMonthlyAskEdit');
     expect(find.byKey(const Key('askodoxMemberStart')), findsOneWidget); // back to the choices
     expect(api.log.where((c) => c.startsWith('POST')), isEmpty);
     await _tap(tester, 'askodoxMemberStart');
     await _tap(tester, 'askodoxMonthlyAskYes');
     expect(api.calls['POST /api/pos/businesses/b1/monthly/members/m1/status'], {'status': 'active'});
 
-    // A member who owes: "let this month go" from the amount step; stop changes nothing, yes waives.
+    // A member who owes: "let this month go" from the amount step; కాదు (old Stop key) changes nothing, yes waives.
     await _tap(tester, 'askodoxMonthlyStepsRow-m2');
     expect(find.byKey(const Key('askodoxMonthlySteps2')), findsOneWidget);
     expect(find.byKey(const Key('askodoxMonthlyStepsQr')), findsOneWidget);

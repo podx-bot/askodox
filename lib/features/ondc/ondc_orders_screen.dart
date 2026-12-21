@@ -162,8 +162,9 @@ class _OndcOrdersState extends ConsumerState<AskodoxOndcOrdersScreen> {
               keyPrefix: 'askodoxOndcCancel',
               busy: _busy == id,
               onYes: _reason.isEmpty ? null : () => _cancel(id),
+              // సరిచెయ్యి: clear the picked reason so another one is picked (owner 2026-12-20: no ఆపు).
+              onEdit: () => setState(() => _reason = ''),
               onNo: () => setState(() => _cancelling = ''),
-              showStop: false,
             ),
           ] else
             Wrap(spacing: 8, children: [

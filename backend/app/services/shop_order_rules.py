@@ -36,7 +36,7 @@ _NIGHT = r"రాత్రి|night|pm|p\.m|సాయంత్రం|evening|sha
 _MORNING = r"ఉదయం|పొద్దున|morning|am|a\.m|subah|सुबह"
 _AFTER = r"తర్వాత|తరువాత|after|ke baad|के बाद|baad|దాటాక|దాటిన"
 _BEFORE = r"ముందు|లోపు|before|se pehle|से पहले|pehle"
-_NO = r"వద్దు|తీసుకోను|తీసుకోవద్దు|ఆపు|ఆపేయి|బంద్|no|stop|don'?t|nahi|नहीं|band|बंद|off"
+_NO = r"వద్దు|తీసుకోను|తీసుకోవద్దు|ఆపు|ఆపేయి|బంద్|no|stop|don'?t|nahi|नहीं|band|बंद|off"  # heard-word: ఆపు is still heard (= కాదు)
 
 
 def _hour(num: str, text_after: str, text_before: str) -> Optional[str]:
@@ -59,14 +59,14 @@ def parse_said(text: str) -> Dict[str, Any]:
     low = raw.lower()
     out: Dict[str, Any] = {}
     if re.search(r"(?:status|స్టేటస్|steps?|స్టెప్స్?)\s*(?:ఆటో|auto)|auto\s*(?:status|steps?)|ఆటో\s*(?:స్టేటస్|స్టెప్స్?)", low):
-        if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop)|నేనే", low):
+        if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop)|నేనే", low):  # heard-word
             out["auto_steps"] = False
         elif re.search(r"\b(?:on|పెట్టు|కావాలి|start|చేయి)", low):
             out["auto_steps"] = True
     elif re.search(r"(?:status|స్టేటస్)\s*(?:నేనే|nene|i will)", low):
         out["auto_steps"] = False
     if re.search(r"auto\s*accept|ఆటో\s*(?:యాక్సెప్ట్|అంగీకారం)|ఆటోమేటిక్", low):
-        if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop|నేనే చూస్తా)", low):
+        if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop|నేనే చూస్తా)", low):  # heard-word
             out["auto_accept"] = False
         elif re.search(r"\b(?:on|పెట్టు|కావాలి|start|చేయి)", low):
             out["auto_accept"] = True

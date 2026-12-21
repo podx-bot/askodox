@@ -19,7 +19,7 @@ import 'picture_guide_steps.dart';
 
 /// Owner 2026-12-14: "ఫోన్ సెట్టింగ్స్ ... ఒరిజినల్ స్క్రీన్ లాంటి బొమ్మలు చూపించి ఇక్కడ మీరు ఆన్ చేయాలి" — the steps outside
 /// ASKODOX (phone notification access, Gmail forwarding) as drawn pictures, one tap per picture, spoken, with
-/// ‹ వెనక్కి / తర్వాత › / ఆపు. ASKODOX does what it can itself ("నేనే తెరుస్తా", copy, check) and the person only taps.
+/// ‹ వెనక్కి / తర్వాత › / ముగించు (owner 2026-12-20: no ఆపు; the test question is అవును / సరిచెయ్యి / కాదు). ASKODOX does what it can itself ("నేనే తెరుస్తా", copy, check) and the person only taps.
 /// kind: 'phone' (notification access), 'gmailapp' (the Gmail app's notifications, owner 2026-12-16) or 'gmail'
 /// (Gmail forwarding, only for people who set it up earlier).
 class AskodoxPictureGuideScreen extends ConsumerStatefulWidget {
@@ -223,7 +223,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
   }
 
   Widget _endCard() {
-    final text = _stopped ? (_te ? 'సరే, ఆపేశాను. ఎప్పుడైనా మళ్లీ ఇక్కడ మొదలుపెట్టండి.' : 'OK, stopped. Start again here any time.') : _note;
+    final text = _stopped ? (_te ? 'సరే, ఇప్పటికి ముగించాను. ఎప్పుడైనా మళ్లీ ఇక్కడ మొదలుపెట్టండి.' : 'OK, finished for now. Start again here any time.') : _note;
     final askTest = !_gmail && _done && !_stopped && _note.contains('?');
     return Center(
       child: Padding(
@@ -245,11 +245,21 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                     if (mounted) Navigator.of(context).maybePop();
                   },
                   child: Text(_te ? 'అవును' : 'Yes')),
+              // సరిచెయ్యి: back to the first picture to change the setting.
               OutlinedButton(
+                  key: const Key('askodoxPicGuideTestEdit'),
+                  onPressed: () {
+                    setState(() {
+                      _done = false;
+                      _at = 0;
+                    });
+                    _speak();
+                  },
+                  child: Text(_te ? 'సరిచెయ్యి' : 'Change')),
+              TextButton(
                   key: const Key('askodoxPicGuideTestNo'),
                   onPressed: () => Navigator.of(context).maybePop(),
                   child: Text(_te ? 'కాదు' : 'No')),
-              TextButton(onPressed: () => Navigator.of(context).maybePop(), child: Text(_te ? 'ఆపు' : 'Stop')),
             ])
           else
             FilledButton(
@@ -332,7 +342,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
                 askodoxHushGuide();
                 setState(() => _stopped = true);
               },
-              child: Text(_te ? 'ఆపు' : 'Stop')),
+              child: Text(_te ? 'ముగించు' : 'Finish')),
           const Spacer(),
           FilledButton(
               key: const Key('askodoxPicGuideNext'),

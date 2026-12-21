@@ -338,7 +338,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
 
   String _actionLabel(String action) => switch (action) {
         'submit' => t('Submit for review', 'రివ్యూకు పంపండి'),
-        'pause' => t('Pause', 'ఆపండి'),
+        'pause' => t('Pause', 'పాజ్'),
         'resume' => t('Resume (re-review)', 'మళ్లీ ప్రారంభించండి'),
         'remove' => t('Remove', 'తీసివేయండి'),
         _ => action,

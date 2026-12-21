@@ -55,7 +55,7 @@ def test_rule_paid_or_returning_accepts_new_cash_asks():
 
 def test_status_auto_is_heard_in_the_chat():
     assert parse_said("status auto off")["auto_steps"] is False
-    assert parse_said("స్టేటస్ ఆటో ఆపు")["auto_steps"] is False
+    assert parse_said("స్టేటస్ ఆటో ఆపు")["auto_steps"] is False  # heard-word: still understood
     assert parse_said("auto status on")["auto_steps"] is True
     assert "auto_steps" not in parse_said("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు")
 

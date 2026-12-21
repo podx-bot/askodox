@@ -208,7 +208,7 @@ class _TodayTab extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                   te
-                      ? 'ఎప్పుడు, ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి. "ఆపేయి" అంటే వెంటనే ఆగుతుంది.'
+                      ? 'ఎప్పుడు, ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి. "ఇక గుర్తు చేయొద్దు" అంటే ఇక రిమైండర్లు రావు.'
                       : 'You choose how often you are reminded. "Off" stops it at once.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
@@ -302,13 +302,14 @@ class _ReminderRow extends ConsumerWidget {
         title: Text('${plan['title']}'),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${plan['shop']}'),
-          // Owner 2026-12-18: the reminder choices were inside a menu -- now in view.
+          // Owner 2026-12-18: the reminder choices were inside a menu -- now in view. (owner 2026-12-20: no ఆపు:
+          // reminders off = 'ఇక గుర్తు చేయొద్దు', the plan for good = 'పూర్తిగా ముగించు', a pause = 'కొన్నాళ్లు విరామం')
           AskodoxOpenActions(key: Key('askodoxFollowUpRemind-${plan['plan_id']}'), padding: const EdgeInsets.only(top: 6), [
             AskodoxOpenAction(te ? 'సాధారణం' : 'Normal', () => set({'remind': 'normal'})),
             AskodoxOpenAction(te ? 'తక్కువ' : 'Less', () => set({'remind': 'less'})),
-            AskodoxOpenAction(te ? 'రిమైండర్ ఆపేయి' : 'Reminders off', () => set({'remind': 'off'})),
-            AskodoxOpenAction(te ? 'ఈ ప్లాన్ ఆపేయి' : 'Stop this plan', () async {
-              if (await askodoxAskYes(context, te ? 'ఈ ప్లాన్ ఆపేయాలా?' : 'Stop this plan?', te: te)) await set({'stop': true});
+            AskodoxOpenAction(te ? 'ఇక గుర్తు చేయొద్దు' : 'Reminders off', () => set({'remind': 'off'})),
+            AskodoxOpenAction(te ? 'ఈ ప్లాన్ పూర్తిగా ముగించు' : 'End this plan', () async {
+              if (await askodoxAskYes(context, te ? 'ఈ ప్లాన్ పూర్తిగా ముగించాలా?' : 'End this plan for good?', te: te)) await set({'stop': true});
             }, danger: true),
           ]),
         ]),
@@ -485,7 +486,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                           ('whatsapp', te ? 'WhatsApp డ్రాఫ్ట్' : 'WhatsApp draft'),
                           (
                             p['status'] == 'paused' ? 'active' : 'paused',
-                            p['status'] == 'paused' ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'ఆపు' : 'Pause')
+                            p['status'] == 'paused' ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'కొన్నాళ్లు విరామం' : 'Pause')
                           ),
                           ('done', te ? 'పూర్తయింది' : 'Finished'),
                         ])

@@ -1,10 +1,10 @@
 """Document due-date reminders (owner 2026-12-11, marketplace gap 5).
 
 A photo of a policy / RC / PUC / licence / bill / rent receipt / fee slip -> what it is, its last 4 digits (never the
-whole number), the due or renewal date and the amount. The person sees a yes / no / stop card listing exactly what will
+whole number), the due or renewal date and the amount. The person sees an అవును / సరిచెయ్యి / కాదు card listing exactly what will
 be KEPT; only their yes saves it (``me_due_reminders``). The reminder push comes on the marked days before the due date
 (30, 7, 1 for insurance / vehicle papers; 3, 1 and the day itself for bills), at 9 AM India time or later, with
-"కట్టాను" (paid -> the next date moves by its "every") and "ఆపు" (stop).
+"కట్టాను" (paid -> the next date moves by its "every") and "ఇక గుర్తు చేయొద్దు" (stop; owner 2026-12-20: no ఆపు).
 
 Nothing is paid here and no partner is contacted; dates are only what is printed (never worked out by the model).
 """
@@ -120,7 +120,7 @@ def _next(due: date, every: str) -> Optional[date]:
 
 
 def card(read: Dict[str, Any]) -> Dict[str, Any]:
-    """What the yes / no / stop card says will be kept (nothing is saved before the yes)."""
+    """What the అవును / సరిచెయ్యి / కాదు card says will be kept (nothing is saved before the yes)."""
     if not read.get("due_on"):
         return {**read, "reply": "ఫోటోలో తేదీ కనిపించలేదు. తేదీ ఉన్న భాగం దగ్గరగా ఇంకో ఫోటో తీయండి, లేదా తేదీ టైప్ చేయండి."}
     keep = [read["kind_te"]] + ([read["title"]] if read["title"] else []) + \
@@ -128,7 +128,7 @@ def card(read: Dict[str, Any]) -> Dict[str, Any]:
         ([f"₹{read['amount_paise'] / 100:g}"] if read.get("amount_paise") else [])
     days = ", ".join(f"{m} రోజుల ముందు" if m else "ఆ రోజు" for m in read["marks"])
     return {**read, "keeps": keep,
-            "reply": f"ఇవి మాత్రమే ఉంచుతాను: {' · '.join(keep)}. {days} గుర్తు చేస్తాను. సేవ్ చేయనా? అవును / కాదు / ఆపు"}
+            "reply": f"ఇవి మాత్రమే ఉంచుతాను: {' · '.join(keep)}. {days} గుర్తు చేస్తాను. సేవ్ చేయనా? అవును / సరిచెయ్యి / కాదు"}
 
 
 class DueReminders:
@@ -240,7 +240,7 @@ class DueReminders:
                 when = "ఈరోజే" if left == 0 else (f"రేపు" if left == 1 else f"{left} రోజుల్లో")
                 money = f" · ₹{row['amount_paise'] / 100:g}" if row["amount_paise"] else ""
                 try:
-                    self.notify(row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఆపు",
+                    self.notify(row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఇక గుర్తు చేయొద్దు",
                                 f"/me/due/{row['id']}", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}")
                     sent += 1
                 except Exception:

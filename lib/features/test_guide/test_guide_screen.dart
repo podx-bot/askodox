@@ -224,7 +224,7 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
           TextButton(
             key: const Key('askodoxTestGuideStop'),
             onPressed: () => unawaited(controller.stop()),
-            child: Text(te ? 'ఈ టెస్ట్ రన్ ఆపేయ్' : 'Stop this test run'),
+            child: Text(te ? 'ఈ టెస్ట్ రన్ ముగించు' : 'Stop this test run'),
           ),
         ]),
       ),

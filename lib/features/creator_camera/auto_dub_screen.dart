@@ -344,7 +344,7 @@ class _AskodoxAutoDubScreenState extends ConsumerState<AskodoxAutoDubScreen> {
           onPressed: _toggleRecord,
           icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
           label: Text(_recording
-              ? _t('ఆపండి', 'Stop')
+              ? _t('ముగించు', 'Stop')
               : (_voicePath.isEmpty ? _t('నొక్కి మాట్లాడండి', 'Tap and speak') : _t('మళ్ళీ రికార్డ్', 'Record again'))),
         ),
       ),

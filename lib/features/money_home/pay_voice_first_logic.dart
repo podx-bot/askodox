@@ -1,7 +1,8 @@
 /// PAYMENT VOICE FIRST (owner 2026-12-13, design docs/designs/payment-voice-first/): right after sign-in, BEFORE the
 /// "నేను / నా బిజినెస్" introduction, ASKODOX walks the person through the payment voice setup one step at a time --
-/// each step spoken, the taps written with the exact button words, three answers only: అవును / కాదు / ఆపు. Closed
-/// testing needs every tester to use the app for 14 days; a phone that speaks every payment does that by itself.
+/// each step spoken, the taps written with the exact button words, three answers only: అవును / సరిచెయ్యి / కాదు
+/// (owner 2026-12-20: no ఆపు; సరిచెయ్యి = the step's other way, కాదు = stop for now, nothing lost). Closed testing needs
+/// every tester to use the app for 14 days; a phone that speaks every payment does that by itself.
 ///
 /// Pure (no Flutter): the phone's status (`AskodoxPaymentAlertsBridge.status`) + what the person confirmed go in; the
 /// steps, the taps and "should Home open it now?" come out.
@@ -32,7 +33,8 @@ class AskodoxPayVoiceMemory {
   /// When every main step was done (ms). 0 = never finished.
   int doneAt;
 
-  /// When the person last pressed ఆపు (ms) and how many times in a row (reset when the setup finishes).
+  /// When the person last pressed కాదు (stop for now; ms) and how many times in a row (reset when the setup finishes).
+  /// The JSON keys stay `stopped_at` / `stops` so phones keep what they remembered.
   int stoppedAt;
   int stops;
 
@@ -83,7 +85,8 @@ List<AskodoxPayVoiceStep> askodoxPayVoiceSteps(Map<String, Object?> status, {Set
   ];
 }
 
-/// The step to show now: the first unfinished one the person did not put off (కాదు) in this visit.
+/// The step to show now: the first unfinished one the person did not put off (సరిచెయ్యి: "this one later") in this
+/// visit.
 AskodoxPayVoiceStep? askodoxPayVoiceNext(List<AskodoxPayVoiceStep> steps, Set<String> putOff) {
   for (final s in steps) {
     if (!s.done && !putOff.contains(s.id)) return s;
@@ -98,7 +101,7 @@ bool askodoxPayVoiceMainDone(List<AskodoxPayVoiceStep> steps) =>
 /// or null (leave the person alone).
 ///
 /// - at most once a day ([AskodoxPayVoiceMemory.askedDay]);
-/// - ఆపు = not again that day; ఆపు 3 times in a row = once a week (never nagging);
+/// - కాదు = not again that day; కాదు 3 times in a row = once a week (never nagging);
 /// - finished and healthy = never (a missing sound test or Autostart alone does not re-open it).
 String? askodoxPayVoiceShouldOpen(Map<String, Object?> status, AskodoxPayVoiceMemory memory, DateTime now,
     {Set<String> confirmed = const {}}) {
@@ -139,7 +142,7 @@ String askodoxPayVoiceTitle(String step, {required bool te, String reason = 'fir
           ? (te ? 'పేమెంట్ వాయిస్ ఆగిపోయింది. మళ్లీ ఆన్ చేద్దామా?' : 'Payment voice stopped. Switch it on again?')
           : (te ? 'డబ్బు వచ్చిన వెంటనే ఫోన్ గట్టిగా చెప్పాలా?' : 'Should the phone say it aloud the moment money comes?'),
       'access' => te ? 'పేమెంట్ మెసేజ్ చదివే అనుమతి ఇద్దాం' : 'Let ASKODOX read payment messages',
-      'battery' => te ? 'ఫోన్ ASKODOX ను ఆపకుండా చేద్దాం' : 'Stop the phone from putting ASKODOX to sleep',
+      'battery' => te ? 'ఫోన్ ASKODOX ను నిద్రపుచ్చకుండా చేద్దాం' : 'Stop the phone from putting ASKODOX to sleep',
       'autostart' => te ? 'ఫోన్ ఆన్ అవగానే ASKODOX కూడా మొదలవ్వాలి' : 'ASKODOX must start when the phone starts',
       'grey' => te ? 'ASKODOX స్విచ్ నొక్కలేకపోతున్నారా?' : 'Can\'t switch ASKODOX on?',
       _ => te ? 'ఒక టెస్ట్ పేమెంట్ విందాం' : 'Let\'s hear a test payment',
@@ -228,17 +231,30 @@ List<String> askodoxPayVoiceTaps(String step, {required String maker, required b
     default:
       return [
         te ? '$yes. "100 రూపాయలు అందింది" అని వినిపిస్తుంది.' : '$yes. You will hear "100 rupees received".',
-        te ? 'వినిపించిందా? "అవును" లేదా "కాదు" నొక్కండి' : 'Did you hear it? Tap "Yes" or "No"',
+        te ? 'వినిపించిందా? "అవును" నొక్కండి. వినిపించకపోతే "సరిచెయ్యి"' : 'Did you hear it? Tap "Yes". If not, tap "Change"',
       ];
   }
 }
 
-/// What a person can do when the test voice was not heard (shown and spoken after కాదు).
+/// What a person can do when the test voice was not heard (shown and spoken after సరిచెయ్యి).
 List<String> askodoxPayVoiceNotHeardTaps({required bool te}) => [
       te ? 'ఫోన్ పక్కన ఉన్న వాల్యూమ్ "+" బటన్ నొక్కి "Media" వాల్యూమ్ పెంచండి' : 'Press the volume "+" button to raise the "Media" volume',
       te ? 'బ్లూటూత్ స్పీకర్ / ఇయర్‌ఫోన్ కలిపి ఉంటే అక్కడ వస్తుంది — తీసేయండి' : 'A connected Bluetooth speaker / earphone plays it there — disconnect it',
       te ? 'మళ్లీ "అవును" నొక్కండి' : 'Tap "Yes" again',
     ];
+
+/// సరిచెయ్యి on a step = the step's other way: pick the apps by hand (My phone page), the grey-switch way for the
+/// permission (or back to the usual page), the battery setting in App info, raise the volume first, or (Autostart, which
+/// the phone cannot check) "this one later".
+String askodoxPayVoiceEditLabel(String step, {required bool te, bool grey = false}) => switch (step) {
+      'on' => te ? 'సరిచెయ్యి: యాప్‌లు నేనే ఎంచుకుంటా' : 'Change: I pick the apps',
+      'access' => grey
+          ? (te ? 'సరిచెయ్యి: మామూలు అనుమతి పేజీ' : 'Change: the usual permission page')
+          : (te ? 'సరిచెయ్యి: స్విచ్ నొక్కలేకపోతున్నా' : 'Change: the switch will not turn on'),
+      'battery' => te ? 'సరిచెయ్యి: App info లో చేస్తా' : 'Change: do it in App info',
+      'sound' => te ? 'సరిచెయ్యి: ముందు వాల్యూమ్ పెంచుతా' : 'Change: raise the volume first',
+      _ => te ? 'సరిచెయ్యి: ఇది తర్వాత' : 'Change: this one later',
+    };
 
 /// The one line ASKODOX says for a step: the question, why, then the taps.
 String askodoxPayVoiceSpoken(String step, {required String maker, required bool te, String reason = 'first'}) {

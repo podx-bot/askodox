@@ -1506,7 +1506,7 @@ class PosFrontDesk:
                "stock_new": target / 1000, "saved": False,
                "reply": (f"{product['name']}: షెల్ఫ్‌లో {seen_milli / 1000:g}"
                          + (f", బిల్ అయి ఇంకా ఇవ్వనివి {waiting / 1000:g}" if waiting else "")
-                         + f". ఆన్‌లైన్ స్టాక్ {target / 1000:g} గా పెట్టనా? అవును / కాదు / ఆపు")}
+                         + f". ఆన్‌లైన్ స్టాక్ {target / 1000:g} గా పెట్టనా? అవును / సరిచెయ్యి / కాదు")}
         if not save:
             return out
         with self.store._tx() as conn:

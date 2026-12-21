@@ -5,9 +5,9 @@ vehicle service (and any other job-card shop). ONE flow on the existing job card
 
 1. The customer ASKS from the app: what (item), a photo / short note, a file for printing, pickup or "I'll bring it",
    and for tailoring their saved measurements (a copy goes with the job).            -> status ``asked``
-2. The shop QUOTES: "ఇంత అవుతుంది, చేయనా? అవును / కాదు / ఆపు" (+ pickup time, ready date, warranty days). -> ``quoted``
-3. The customer answers: అవును -> ``pickup`` (the shop collects, or the customer brings it); కాదు -> ``declined``;
-   ఆపు -> nothing changes (they decide later).
+2. The shop QUOTES: "ఇంత అవుతుంది, చేయనా? అవును / సరిచెయ్యి / కాదు" (+ pickup time, ready date, warranty days). -> ``quoted``
+3. The customer answers (owner 2026-12-20: no ఆపు): API ``yes`` -> ``pickup`` (the shop collects, or the customer
+   brings it); ``no`` -> ``declined``; ``stop`` -> nothing changes (they decide later).
 4. The shop moves it on the job card (received -> working -> ready -> drop -> delivered) with BEFORE / AFTER photos as
    proof. Laundry / ironing: one AI look counts the clothes in the before photo; the shop says yes / no to the count
    (or types it) -- the model never decides alone.
@@ -373,7 +373,7 @@ class ServiceOrders:
             view["reply"] = (f"{shop}: {row['item']} కి {_rupees(row['estimate_paise'])} అవుతుంది."
                              + (f" {row['quote_note']}." if row["quote_note"] else "")
                              + (f" {_warranty_note(int(row['warranty_days'] or 0))}." if row["warranty_days"] else "")
-                             + " చేయనా? అవును / కాదు / ఆపు")
+                             + " చేయనా? అవును / సరిచెయ్యి / కాదు")
         return view
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
@@ -441,7 +441,7 @@ class ServiceOrders:
                 raise PosError(404, "job", "Job not found.")
             if answer == "stop":
                 out = self._mine_view(conn, row, row["shop"])
-                out["reply"] = "సరే, ఆపాను. మళ్ళీ చూసి చెప్పండి."
+                out["reply"] = "సరే, ఇప్పటికి ఏమీ మార్చలేదు. మళ్ళీ చూసి చెప్పండి."
                 return out
             if row["status"] != "quoted":
                 raise PosError(409, "status", "There is no price waiting for your answer.")

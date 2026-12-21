@@ -291,7 +291,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
               ),
               IconButton(
                 key: const Key('askodoxGuideSpeak'),
-                tooltip: _speaking ? (te ? 'ఆపు' : 'Stop') : (te ? 'చదివి వినిపించు' : 'Read aloud'),
+                tooltip: _speaking ? (te ? 'ముగించు' : 'Stop') : (te ? 'చదివి వినిపించు' : 'Read aloud'),
                 onPressed: _toggleVoice,
                 icon: Icon(_speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
               ),

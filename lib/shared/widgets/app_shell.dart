@@ -391,7 +391,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
         // ring of actions.
         Expanded(child: Semantics(
           button: true,
-          label: live.listening ? (isTe ? 'ఆపి పంపండి' : 'Stop and send') : (isTe ? 'అడగండి' : 'Ask'),
+          label: live.listening ? (isTe ? 'ముగించి పంపండి' : 'Stop and send') : (isTe ? 'అడగండి' : 'Ask'),
           child: GestureDetector(
             key: const Key('askodoxNavSpeak'),
             onTap: onCompanion,

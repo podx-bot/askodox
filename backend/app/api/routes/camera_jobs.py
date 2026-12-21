@@ -155,7 +155,8 @@ class RedIn(BaseModel):
 
 @router.post(PREFIX + "/{item_id}/red")
 def red(business_id: str, item_id: int, body: RedIn, request: Request) -> dict:
-    """A smoke / night-person alarm: "కాదు" (that camera sleeps an hour) or a boss's "ఆపు" (the check is off)."""
+    """A smoke / night-person alarm: "కాదు" (that camera sleeps an hour) or a boss's "పూర్తిగా ముగించు" (old API
+    value "stop": the check is off). Owner 2026-12-20: no ఆపు word."""
     return _run(_service(request).red_answer, business_id, _user(request), item_id, body.answer)
 
 

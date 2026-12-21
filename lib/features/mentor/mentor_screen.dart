@@ -18,8 +18,8 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
 /// business, a job seeker / giver, and anyone's own money. The server reads the person's REAL facts (the shop's week,
 /// its agents, what they told ASKODOX, the page they came from), answers in a few lines and picks ONE ready setup;
-/// the person only says అవును / కాదు / ఆపు. Words said on the bottom bar (the eye bar) come to this page while it is
-/// in front. `/mentor` = everyone; `/pos/:id/mentor` = that shop's side first.
+/// the person only says అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Words said on the bottom bar (the eye
+/// bar) come to this page while it is in front. `/mentor` = everyone; `/pos/:id/mentor` = that shop's side first.
 class AskodoxMentorScreen extends ConsumerStatefulWidget {
   const AskodoxMentorScreen({super.key, this.businessId, this.say = '', this.topic = '', this.from = ''});
   final String? businessId;
@@ -101,7 +101,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
     } catch (_) {}
   }
 
-  /// Words from the bottom bar: a yes / no / stop answers the advice on screen; anything else is a new question.
+  /// Words from the bottom bar: a yes / change / no answers the advice on screen; anything else is a new question.
   void _onWords(String text) {
     final choice = askodoxMentorChoiceOf(text);
     if (choice.isNotEmpty && _answer != null) {
@@ -151,14 +151,14 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
     try {
       final out = await ref
           .read(askodoxSignedApiProvider)
-          .post<Map<String, Object?>>('/api/me/mentor/${answer.id}/choice', body: {'choice': choice});
+          .post<Map<String, Object?>>('/api/me/mentor/${answer.id}/choice', body: {'choice': askodoxMentorServerChoice(choice)});
       if (out is ApiSuccess<Map<String, Object?>>) data = out.data;
     } catch (_) {}
     if (!mounted) return;
     switch (choice) {
       case 'yes':
         _open(AskodoxMentorSetup.from(data['setup'], te: _te) ?? answer.setup);
-      case 'no':
+      case 'edit': // సరిచెయ్యి: the other ready ways to pick from
         final others = askodoxMentorSetups(data['others'], te: _te);
         setState(() => _others = others.isEmpty ? answer.others : others);
         unawaited(_say(_te ? 'సరే. వేరే దారి ఎంచుకోండి, లేదా కింద ఏం కావాలో చెప్పండి.' : 'OK. Pick another way, or say below what you need.'));
@@ -167,7 +167,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
           _answer = null;
           _others = const [];
         });
-        unawaited(_say(_te ? 'సరే, ఆపేశాను. ఏదైనా అడగాలంటే కింద చెప్పండి.' : 'OK, stopped. Ask below any time.'));
+        unawaited(_say(_te ? 'సరే, ఏమీ చేయలేదు. ఏదైనా అడగాలంటే కింద చెప్పండి.' : 'OK, nothing done. Ask below any time.'));
     }
   }
 
@@ -238,8 +238,8 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
       Text(
         te
-            ? 'మీ నిజమైన లెక్కలు చూసి సలహా ఇస్తాను, దానికి సెటప్ కూడా రెడీ చేస్తాను. మీరు అవును / కాదు / ఆపు చెప్తే చాలు. కింద బార్‌లో అడగండి లేదా మైక్ నొక్కి చెప్పండి.'
-            : 'I read your real numbers, give advice and get its setup ready. You only say yes / no / stop. Ask in the bar below or tap the mic.',
+            ? 'మీ నిజమైన లెక్కలు చూసి సలహా ఇస్తాను, దానికి సెటప్ కూడా రెడీ చేస్తాను. మీరు అవును / సరిచెయ్యి / కాదు చెప్తే చాలు. కింద బార్‌లో అడగండి లేదా మైక్ నొక్కి చెప్పండి.'
+            : 'I read your real numbers, give advice and get its setup ready. You only say yes / change / no. Ask in the bar below or tap the mic.',
         style: TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted),
       ),
       const SizedBox(height: 10),
@@ -355,20 +355,22 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
               ),
               const SizedBox(width: 8),
               Expanded(
+                // సరిచెయ్యి (registry key 'askodoxMentorNo' kept: its job, the other ways, is this button's).
                 child: OutlinedButton(
                   key: const Key('askodoxMentorNo'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 52)),
-                  onPressed: () => unawaited(_choose('no')),
-                  child: Text(te ? 'కాదు' : 'No'),
+                  onPressed: () => unawaited(_choose('edit')),
+                  child: Text(te ? 'సరిచెయ్యి' : 'Change'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
+                // కాదు (registry key 'askodoxMentorStop' moved here): closes the advice, nothing done.
                 child: TextButton(
                   key: const Key('askodoxMentorStop'),
                   style: TextButton.styleFrom(minimumSize: const Size(0, 52)),
-                  onPressed: () => unawaited(_choose('stop')),
-                  child: Text(te ? 'ఆపు' : 'Stop'),
+                  onPressed: () => unawaited(_choose('no')),
+                  child: Text(te ? 'కాదు' : 'No'),
                 ),
               ),
             ]),

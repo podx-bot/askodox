@@ -1,7 +1,7 @@
 """Full listing from photos (owner 2026-12-11, marketplace gap 1: "video/photo nunchi full listing").
 
 The seller shows 1-8 photos of ONE item (front, back label, size tag) and may say a line. ASKODOX fills the whole
-listing for a yes / no / stop card:
+listing for an అవును / సరిచెయ్యి / కాదు card:
 
 * the item's name (English + Telugu), unit, brand, MRP printed on the pack;
 * this shop's own template details (catalogue_templates: size, colour, material, warranty, expiry, ...) -- every value
@@ -214,7 +214,7 @@ class ListingFill:
         filled = len(draft["details"])
         draft["reply"] = (f"{draft['name']}: {filled} వివరాలు ఫోటో నుంచి నింపాను"
                           + (f", {len(draft['missing'])} కనిపించలేదు" if draft["missing"] else "")
-                          + ". సేవ్ చేయనా? అవును / కాదు / ఆపు")
+                          + ". సేవ్ చేయనా? అవును / సరిచెయ్యి / కాదు")
         return draft
 
     def save(self, business_id: str, user: str, draft: Dict[str, Any]) -> Dict[str, Any]:

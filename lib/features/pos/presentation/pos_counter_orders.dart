@@ -472,10 +472,11 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
               Row(children: [
                 Expanded(
                     child: Text(te ? 'ఎవరికి డెలివరీ?' : 'Deliver to whom?', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                // కాదు = not a delivery, nothing kept (owner 2026-12-20: no ఆపు; the key stays)
                 TextButton(
                   key: const Key('askodoxCounterDeliveryStop'),
                   onPressed: () => Navigator.pop(context),
-                  child: Text(te ? 'ఆపు' : 'Stop', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(te ? 'కాదు' : 'No', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
               ]),
               // Say it: "98480 22338, Gandhi nagar 3rd line" fills the number and the place (owner 2026-12-17).

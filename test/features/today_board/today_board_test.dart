@@ -145,6 +145,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Owner 2026-12-20: the three answers are అవును / సరిచెయ్యి / కాదు (no ఆపు); సరిచెయ్యి = another amount.
+  testWidgets('the jar\'s సరిచెయ్యి saves the amount really put aside; no ఆపు button', (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const Key('askodoxBoardTarget-edit')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBoardTarget-stop')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxBoardJarGoal-rent')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxBoardRupeesBox')), '12000');
+    await tester.tap(find.byKey(const Key('askodoxBoardRupeesSave')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('askodoxBoardJar-edit')));
+    await tester.tap(find.byKey(const Key('askodoxBoardJar-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxBoardRupeesBox')), '500');
+    await tester.tap(find.byKey(const Key('askodoxBoardRupeesSave')));
+    await tester.pumpAndSettle();
+    expect(find.text('₹500 / ₹12,000'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBoardJarAsk')), findsNothing, reason: 'answered for today');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a cashier never reads the month\'s money and has no target card', (tester) async {
     final repo = await _pump(tester, role: 'cashier');
     expect(repo.calls, isNot(contains('month')));

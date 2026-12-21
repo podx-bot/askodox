@@ -564,7 +564,7 @@ class SeatRulesIn(BaseModel):
 
 @router.post("/businesses/{business_id}/gate/preview")
 def gate_preview(business_id: str, body: GateCodeIn, request: Request) -> Dict[str, Any]:
-    """The venue's camera read a ticket QR: who / which seats / when, then 'లోపలికి పంపనా? అవును / కాదు / ఆపు'."""
+    """The venue's camera read a ticket QR: who / which seats / when, then 'లోపలికి పంపనా? అవును / సరిచెయ్యి / కాదు'."""
     return _call(_seats(request).entry_preview, business_id, _user(request, "seats-gate", 600), body.code)
 
 

@@ -76,5 +76,11 @@ void main() {
     expect(find.byKey(const Key('askodoxPayMailGuide')), findsOneWidget, reason: 'no separate bank screen when banks were found');
     expect(find.byKey(const Key('askodoxPayMailBanks')), findsNothing);
     expect(server.posts, containsAll(['/api/me/paymail', '/api/me/paymail/filter']));
+    // సరిచెయ్యి on a Gmail step = the step before (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు, no stop answer)
+    expect(find.byKey(const Key('askodoxPayMailStepStop')), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxPayMailStepEdit')), 200);
+    await tester.tap(find.byKey(const Key('askodoxPayMailStepEdit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxPayMailBanks')), findsOneWidget, reason: 'step 1 -> back to the banks');
   });
 }

@@ -39,6 +39,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
   Object? _error;
   bool _busy = false;
   final _text = TextEditingController();
+  final _textFocus = FocusNode();
   AskodoxJson? _preview;
   int? _gstBp;
   bool _withGst = true;
@@ -49,6 +50,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
   String _voice = '';
   // step 3
   final _code = TextEditingController();
+  final _codeFocus = FocusNode();
   AskodoxJson? _pc;
   List<AskodoxJson> _devices = const [];
 
@@ -68,6 +70,8 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
   void dispose() {
     _text.dispose();
     _code.dispose();
+    _textFocus.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -168,12 +172,15 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
     });
   }
 
+  /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). సరిచెయ్యి = back to the rates words, kept, cursor in
+  /// the box; కాదు = close and clear (what the old stop did).
   Future<void> _answer(String answer) async {
     final p = _preview;
     if (p == null) return;
     if (answer != 'yes') {
       setState(() => _preview = null);
-      if (answer == 'stop') _text.clear();
+      if (answer == 'no') _text.clear();
+      if (answer == 'edit') _textFocus.requestFocus();
       return;
     }
     if (p['gst_needed'] == true && _gstBp == null) {
@@ -237,6 +244,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
       TextField(
         key: const Key('askodoxPrintSetupRatesText'),
         controller: _text,
+        focusNode: _textFocus,
         minLines: 1,
         maxLines: 3,
         decoration: InputDecoration(
@@ -293,8 +301,8 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               keyPrefix: 'askodoxPrintSetupRates',
               busy: _busy,
               onYes: askodoxPosList(p['rows']).isEmpty ? null : () => unawaited(_answer('yes')),
+              onEdit: () => unawaited(_answer('edit')),
               onNo: () => unawaited(_answer('no')),
-              onStop: () => unawaited(_answer('stop')),
             ),
           ]),
         ),
@@ -379,8 +387,9 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
                     keyPrefix: 'askodoxPrintSetupLink',
                     busy: _busy,
                     onYes: () => unawaited(_makeLink()),
-                    onNo: () => context.push('/pos/$_id/link'),
-                    onStop: () => unawaited(_go(1)),
+                    // సరిచెయ్యి: pick another link name on the shop-link page; కాదు: back to step 1.
+                    onEdit: () => context.push('/pos/$_id/link'),
+                    onNo: () => unawaited(_go(1)),
                   ),
                 ]),
               )
@@ -425,12 +434,14 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
     });
   }
 
+  /// సరిచెయ్యి = the code stays in the box to correct; కాదు = close and clear (the old stop).
   Future<void> _pcAnswer(String answer) async {
     if (answer != 'yes') {
       setState(() {
         _pc = null;
-        if (answer == 'stop') _code.clear();
+        if (answer == 'no') _code.clear();
       });
+      if (answer == 'edit') _codeFocus.requestFocus();
       return;
     }
     await _guard(() async {
@@ -450,6 +461,12 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
     final sure = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxPrintSetupRemove',
         text: te ? 'ఈ కంప్యూటర్ తీసేయాలా? (${d['name'] ?? d['browser']})' : 'Remove this computer? (${d['name'] ?? d['browser']})');
+    if (sure == 'edit' && mounted) {
+      // సరిచెయ్యి: put another computer in its place -- the cursor goes to the 6-digit code box.
+      _codeFocus.requestFocus();
+      askodoxPosSnack(context, te ? 'వేరే కంప్యూటర్ 6 అంకెలు ఇక్కడ రాయండి.' : 'Type the other computer\'s 6 digits here.');
+      return;
+    }
     if (sure != 'yes' || !mounted) return;
     await _guard(() async {
       await _repo.printDeviceRemove(_id, '${d['id']}');
@@ -470,6 +487,7 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
       TextField(
         key: const Key('askodoxPrintSetupCode'),
         controller: _code,
+        focusNode: _codeFocus,
         keyboardType: TextInputType.number,
         maxLength: 7,
         decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? '6 అంకెల కోడ్' : '6-digit code'),
@@ -493,8 +511,8 @@ class _PrintSetupState extends ConsumerState<AskodoxPrintSetupScreen> {
               keyPrefix: 'askodoxPrintSetupPc',
               busy: _busy,
               onYes: () => unawaited(_pcAnswer('yes')),
+              onEdit: () => unawaited(_pcAnswer('edit')),
               onNo: () => unawaited(_pcAnswer('no')),
-              onStop: () => unawaited(_pcAnswer('stop')),
             ),
           ]),
         ),

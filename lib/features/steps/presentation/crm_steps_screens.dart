@@ -22,7 +22,8 @@ import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 
 /// A yes / no / stop (or a pick) on a sheet: (value, label, key, main button).
-Future<String?> _crmAsk(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons) =>
+Future<String?> _crmAsk(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons,
+        {String stopKey = ''}) =>
     showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -35,6 +36,18 @@ Future<String?> _crmAsk(BuildContext context, String title, String line, List<(S
             if (line.isNotEmpty) Text(line, style: TextStyle(fontSize: 15, color: askodoxStepMuted)),
             const SizedBox(height: 12),
             for (final (value, label, key, main) in buttons) ...[
+              // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): the కాదు button ('no') also carries [stopKey], the
+              // old ...Stop key, whose job (change nothing) it does now.
+              if (value == 'no' && stopKey.isNotEmpty)
+                KeyedSubtree(
+                  key: Key(stopKey),
+                  child: OutlinedButton(
+                      key: Key(key),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      onPressed: () => Navigator.pop(ctx, value),
+                      child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                )
+              else
               main
                   ? FilledButton(
                       key: Key(key),
@@ -53,7 +66,7 @@ Future<String?> _crmAsk(BuildContext context, String title, String line, List<(S
       ),
     );
 
-/// A quotation's status (sent / accepted / rejected / expired), set after a yes / no / stop. [openLead] adds "Open
+/// A quotation's status (sent / accepted / rejected / expired), set after a yes / change / no. [openLead] adds "Open
 /// the enquiry" when the quotation belongs to one. True when the status changed.
 Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String businessId, AskodoxJson quote,
     {VoidCallback? openLead}) async {
@@ -80,11 +93,12 @@ Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String b
         te ? 'ఇది ఎంక్వైరీ హిస్టరీలో కనిపిస్తుంది.' : 'This shows in the enquiry\'s history.',
         [
           ('yes', te ? 'అవును, పెట్టు' : 'Yes, mark it', 'askodoxCrmQuoteYes', true),
-          ('no', te ? 'కాదు, వేరేది' : 'No, another one', 'askodoxCrmQuoteNo', false),
-          ('stop', te ? 'ఆపు, ఏమీ మార్చకు' : 'Stop, change nothing', 'askodoxCrmQuoteStop', false),
-        ]);
+          ('edit', te ? 'సరిచెయ్యి, వేరేది' : 'Change, another one', 'askodoxCrmQuoteEdit', false),
+          ('no', te ? 'కాదు, ఏమీ మార్చకు' : 'No, change nothing', 'askodoxCrmQuoteNo', false),
+        ],
+        stopKey: 'askodoxCrmQuoteStop');
     if (!context.mounted) return false;
-    if (said == 'no') continue;
+    if (said == 'edit') continue;
     if (said != 'yes') return false;
     try {
       await ref.read(askodoxPosRepositoryProvider).crmSetQuote(businessId, '${quote['draft_id']}', {'status': pick});
@@ -98,7 +112,7 @@ Future<bool> askodoxCrmQuoteStatus(BuildContext context, WidgetRef ref, String b
 
 /// Owner 2026-11-24 (3-step design, batch 10): one enquiry / lead `/pos/:id/crm/lead/:lid`. Top = what it is worth, middle =
 /// what happened (follow-ups, quotations, then the timeline), bottom = ONE big button (move to the next stage). The stage
-/// pill sets ANY stage (back as well; won / lost open again only for the owner or a manager, after a yes / no / stop;
+/// pill sets ANY stage (back as well; won / lost open again only for the owner or a manager, after a yes / change / no;
 /// lost needs a reason). Notes, follow-up, quotation, assign, lost and customer are in the header menu. The old lead
 /// page is gone (tester advice 25, owner 2026-12-11). Money is only recorded.
 class AskodoxCrmLeadStepsScreen extends ConsumerStatefulWidget {
@@ -238,11 +252,12 @@ class _LeadState extends ConsumerState<AskodoxCrmLeadStepsScreen> {
           '${askodoxCrmStageLabel(stage, te)} → ${askodoxCrmStageLabel(pick, te)}',
           [
             ('yes', te ? 'అవును, తెరువు' : 'Yes, open it', 'askodoxCrmReopenYes', true),
-            ('no', te ? 'కాదు, వేరే స్టేజ్' : 'No, another stage', 'askodoxCrmReopenNo', false),
-            ('stop', te ? 'ఆపు, ఇలాగే ఉంచు' : 'Stop, keep it closed', 'askodoxCrmReopenStop', false),
-          ]);
+            ('edit', te ? 'సరిచెయ్యి, వేరే స్టేజ్' : 'Change, another stage', 'askodoxCrmReopenEdit', false),
+            ('no', te ? 'కాదు, ఇలాగే ఉంచు' : 'No, keep it closed', 'askodoxCrmReopenNo', false),
+          ],
+          stopKey: 'askodoxCrmReopenStop');
       if (!mounted) return;
-      if (said == 'no') return _changeStage(lead);
+      if (said == 'edit') return _changeStage(lead);
       if (said != 'yes') return;
     }
     await _stage(lead, pick);
