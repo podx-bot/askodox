@@ -82,7 +82,8 @@ void askodoxApplyOwnerUi() {
   askodoxHeyAskoInChat = false;
   askodoxBrandInTopBarsOn = true;
   askodoxPageFeedbackOn = true;
-  askodoxEarlyAccessOn = true;
+  // Owner 2026-12-22 "తయారవుతున్న పేజీలు ఓపెన్ చేసేయండి": every page open for everyone (no 🚧 wall).
+  askodoxEarlyAccessOn = false;
   askodoxHomeTilesOn = false;
   askodoxCompanionInChatOn = false;
 }
