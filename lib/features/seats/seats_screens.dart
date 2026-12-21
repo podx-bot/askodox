@@ -587,7 +587,7 @@ void _showQr(BuildContext context, AskodoxJson t, bool te) {
           Text(askodoxWords(te, 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.', 'Show this QR at the gate. It lets you in once.'),
               textAlign: TextAlign.center),
           const SizedBox(height: 4),
-          SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+          SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
         ]),
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],

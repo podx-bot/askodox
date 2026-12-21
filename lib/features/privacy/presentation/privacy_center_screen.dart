@@ -214,7 +214,7 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'రద్దు'))),
-            FilledButton(
+            FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxConfirmDelete'),
               style: FilledButton.styleFrom(backgroundColor: const Color(0xFFCF2F17), foregroundColor: AskodoxLook.sheet),
               onPressed: typed.text.trim().toUpperCase() == 'DELETE' ? () => Navigator.pop(context, true) : null,

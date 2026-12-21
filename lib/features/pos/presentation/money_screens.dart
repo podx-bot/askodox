@@ -1597,7 +1597,7 @@ class _UpcomingStepsState extends ConsumerState<AskodoxUpcomingStepsScreen> {
           title: Text(te ? '${d.name} తొలగించాలా?' : 'Delete ${d.name}?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-            FilledButton(
+            FilledButton(style: askodoxDangerStyle(),
                 key: const Key('askodoxUpcomingStepsDeleteYes'),
                 onPressed: () => Navigator.pop(dialog, true),
                 child: Text(askodoxWords(te, 'తొలగించు', 'Delete'))),

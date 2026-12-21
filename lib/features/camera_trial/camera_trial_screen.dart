@@ -287,7 +287,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
               child: Container(height: 8, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4))),
             ),
           ),
-          SizedBox(width: 28, child: Text(' $v', style: TextStyle(fontSize: 11, color: AskodoxLook.muted))),
+          SizedBox(width: 28, child: Text(' $v', style: TextStyle(fontSize: 12, color: AskodoxLook.muted))),
         ]);
     return Column(children: [
       for (final h in hours)

@@ -138,7 +138,7 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
                     Text('${_l('expires')}: ${offer.expiresAt!.split('T').first}', style: const TextStyle(fontSize: 12)),
                   if (offer.verifiedAt != null)
                     Text('${_l('verified')}: ${offer.verifiedAt!.split('T').first}',
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF594430))),
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
                   if (_codes[offer.id] != null)
                     Row(children: [
                       Text('${_l('your_code')}: '),
@@ -169,7 +169,7 @@ class _AskodoxBenefitsSheetState extends ConsumerState<AskodoxBenefitsSheet> {
                 ]),
               ),
             ),
-          Text(note.isNotEmpty ? note : _l('offers_note'), style: const TextStyle(fontSize: 11, color: Color(0xFF594430))),
+          Text(note.isNotEmpty ? note : _l('offers_note'), style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
         ]),
       ),
     );

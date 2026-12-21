@@ -484,7 +484,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             CircleAvatar(radius: 14, child: Text('${r['name']}'.isEmpty ? '?' : '${r['name']}'.characters.first)),
             const SizedBox(width: 8),
             Expanded(child: Text('${r['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
-            Text(askodoxClockWords(r['at'], te), style: const TextStyle(fontSize: 11, color: Color(0xFF54402D))),
+            Text(askodoxClockWords(r['at'], te), style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
             if (r['mine'] != true)
               IconButton(
                 tooltip: askodoxWords(te, 'రిపోర్ట్', 'Report'),

@@ -6487,7 +6487,7 @@ class _AskodoxPrimaryHomeScreenState
                 child: Text('DEMO',
                     style: TextStyle(
                         color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 10),
@@ -8282,7 +8282,7 @@ class _DemoProfileCard extends StatelessWidget {
           const Spacer(),
           Text(meta,
               style: TextStyle(
-                  color: _ink, fontSize: 11, fontWeight: FontWeight.w700)),
+                  color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -9652,7 +9652,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                                 ? 'Affiliate'
                                 : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
                         style: TextStyle(
-                            color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 11, fontWeight: FontWeight.w800)),
+                            color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
                 Text(match.title,
                     maxLines: compact ? 2 : 3,
@@ -9971,7 +9971,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   te
                       ? 'వారు అంగీకరించే వరకు ఫోన్/కాంటాక్ట్ దాచబడి ఉంటుంది.'
                       : 'Phone/contact stays hidden until they accept.',
-                  style: TextStyle(color: _muted, fontSize: 11),
+                  style: TextStyle(color: _muted, fontSize: 12),
                 ),
               ),
             ]),
@@ -9992,7 +9992,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   askodoxVideoDisclosure(match.disclosure, telugu: _te),
                   maxLines: compact ? 1 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
-                  style: TextStyle(color: _muted, fontSize: 11)),
+                  style: TextStyle(color: _muted, fontSize: 12)),
             ),
         ],
       ]),

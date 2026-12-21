@@ -1637,7 +1637,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
                       Text(te ? 'అడుగు' : 'Ask',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
                     ]),
                   ),
                 ),

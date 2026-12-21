@@ -161,7 +161,7 @@ class _SoundPeopleState extends ConsumerState<AskodoxPaymentSoundPeople> {
           content: Text(askodoxWords(te, 'ఈ షాప్ వాళ్లకి కనపడదు, పేమెంట్ సౌండ్ కూడా రాదు. తర్వాత సిబ్బంది పేజీలో తిరిగి తేవచ్చు.', 'They lose this shop and its payment sound. You can bring them back on the Staff page.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
-            FilledButton(key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
+            FilledButton(style: askodoxDangerStyle(), key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
           ],
         ),
       );

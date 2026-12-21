@@ -461,7 +461,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: Text(text,
                         maxLines: 1,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: active ? AskodoxLook.sheet : _navInk)),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: active ? AskodoxLook.sheet : _navInk)),
                   ),
                 ),
               ),
@@ -497,7 +497,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
             Text(askodoxSideStateName(seller: seller, te: isTe),
                 key: const Key('askodoxNavShoppingState'),
                 maxLines: 1,
-                style: TextStyle(fontSize: 11, fontWeight: onPage ? FontWeight.w900 : FontWeight.w800, color: color)),
+                style: TextStyle(fontSize: 12, fontWeight: onPage ? FontWeight.w900 : FontWeight.w800, color: color)),
           ]),
         ]),
       ),
@@ -511,7 +511,7 @@ class _PrimaryBottomBar extends ConsumerWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(selected ? selectedIcon : icon, color: selected ? _navAccent : _navInk, size: 24),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w700, color: selected ? _navAccent : _navInk)),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: selected ? FontWeight.w800 : FontWeight.w700, color: selected ? _navAccent : _navInk)),
         ]),
       ));
 }

@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPaymentSheet, AskodoxPosPayResult;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../config/theme/askodox_look.dart';
 
 String _name(AskodoxJson item, bool te) =>
     te && '${item['name_te'] ?? ''}'.isNotEmpty ? '${item['name_te']}' : '${item['name'] ?? ''}';
@@ -324,7 +325,7 @@ class _SelfShopCheckStepsState extends ConsumerState<AskodoxSelfShopCheckStepsSc
         content: Text('${_name(item, te)} · ${_line(item)}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-          FilledButton(
+          FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxSelfShopCheckStepsRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
               child: Text(askodoxWords(te, 'తీసేయి', 'Take off'))),

@@ -1694,7 +1694,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                       style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 ),
                 Text('${no > 0 ? '#$no · ' : ''}$price',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
               ]),
             ),
             if (inCart > 0)
@@ -1764,7 +1764,7 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
                   key: const Key('askodoxPosTotal'), style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w900)),
               if (preview != null && preview.taxPaise > 0)
                 Text('${askodoxWords(te, 'పన్ను', 'Tax')} ${askodoxPaise(preview.taxPaise)} · ${askodoxWords(te, 'అంచనా; సర్వర్ బిల్లు అంతిమం', 'preview; the server bill is final')}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
             ]),
           ),
           if (p != null && (unit == 'kg' || unit == 'g'))

@@ -25,7 +25,8 @@ def _watch(request: Request) -> FlowWatch:
 def asks(request: Request, lang: str = "te") -> Dict[str, Any]:
     user = _authenticated_app_user(request)
     rate_limit.check(request, f"flow-asks:{user}", limit=120)
-    return {"asks": _watch(request).asks(user, lang)}
+    watch = _watch(request)
+    return {"asks": watch.asks(user, lang), "checklist": watch.checklist(user, lang)}
 
 
 @router.post("/{flow}/{step}")

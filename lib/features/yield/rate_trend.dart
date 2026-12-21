@@ -152,7 +152,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                         ),
                         const SizedBox(height: 4),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                         ]),
                         const SizedBox(height: 6),
                         Row(children: [

@@ -1898,7 +1898,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
                       style: TextStyle(fontSize: 13, height: 1.15, fontWeight: FontWeight.w800, color: askodoxStepInk)),
                 ),
                 Text('${no > 0 ? '#$no · ' : ''}$price',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: askodoxStepMuted)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
               ]),
             ),
             if (qty > 0)

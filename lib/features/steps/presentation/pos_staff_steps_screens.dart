@@ -225,7 +225,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           content: Text(askodoxWords(te, 'ఈ షాప్ వాళ్లకి కనపడదు. పాత బిల్లుల్లో పేరు అలాగే ఉంటుంది. తర్వాత తిరిగి తేవచ్చు.', 'They lose this shop. Old bills keep the name. You can bring them back.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
-            FilledButton(key: const Key('askodoxPosStaffStepsRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
+            FilledButton(style: askodoxDangerStyle(), key: const Key('askodoxPosStaffStepsRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
           ],
         ),
       );
