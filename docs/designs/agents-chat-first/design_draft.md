@@ -189,3 +189,22 @@ switch on. Each step: PR -> CI green -> merge -> Shorebird patch (Dart-only) -> 
 10. Flow-mode demo runs per group as its own matrix job, only the changed group per PR.
 11. The fastest catalogue way is data per kit (`business_kit` rows), not code.
 12. Section 6 (outside connectors) is a placeholder until each provider's terms are read.
+
+## 12. Manager watch, binding (after review B) -- built in `backend/app/services/flow_watch.py`
+
+- Table `flow_progress(user_id, flow, subject, step, state open|asked|done|declined|escalated, asks, last_ask_at,
+  step_since, task_id, updated_at, PK(user_id, flow, subject))`; `subject` = business id for seller_join. Counters only.
+- Rows: only shops created on / after CUTOFF 2026-12-22, owner `app-*`, never staff / testers (`staff_calls._staff_or_tester`).
+- Step facts (seller_join): place = `pos_businesses.address`; catalogue = active `pos_products` with price > 0; upi =
+  `user_payment_methods` kind upi active; payment voice = `pos_alert_devices.listener_on=1 AND revoked=0`; hours =
+  `pos_closing_time`; first bill = `pos_invoices` invoice issued. Sign-up flow 4.1 is NOT in FLOWS: payment-voice-first
+  lives in phone prefs and `AskodoxStartupHint` already re-asks it daily (no double asking).
+- Ask = push `notify_async`, 08-21 IST, event key `flow:<user>:<flow>:<subject>:<step>:<asks>` (push_sent sends a key
+  once), route = the chat key's own CATALOG route; max 2 a person a day; a step moved on = a fresh day. Push can be muted by the
+  person's notices switch: the chat card still shows the ask.
+- కాదు = `declined`, never asked again about that flow. 3 asks = `create_task_once` kind `support`, role
+  `staff_calls._role`, evidence without numbers, state `escalated` (no second task after staff close it).
+- API `GET /api/me/flow-asks`, `POST /api/me/flow-asks/{flow}/{step}?subject=` {answer yes|edit|no}. App card = next
+  step (Dart, Shorebird patch). Job `flow_watch` 600 s, scans at most 400 open rows. Retention 180 days after the end
+  (`data_notices` row), erased with the account, `test_reset` finds it by `user_id`.
+- `AGENT_OF` keeps its name (the map is read as "which group's agent"); groups never carry permissions.
