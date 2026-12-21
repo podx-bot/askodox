@@ -2131,11 +2131,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'For each trip tap the count, then the weight, then "Add the trip". The total grows on top; "Undo last" takes one back.',
     '"All unloaded": enter the rate and the lot is saved on Yield & rates.',
     'While it records, your phone itself notes what happened (movement, people, trips) under the video\'s name: you see it when you stop, and on the camera page. Only this text stays on the phone; the video is never sent.',
+    'Opened from the camera page it is for ANY video (counter, people, rack, work): no trip pad. ASKODOX says what it reads while it records, speaks a summary when you stop and asks what the video is: Yes / Change / No. Only "unloading" opens the trip pad. 5 or more people for 20 seconds sends one loud ASKODOX alert to the owner\'s phone.',
   ], [
     'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; ASKODOX కి ఏమీ రాదు.',
     'ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి. మొత్తం పైన పెరుగుతుంది; తప్పైతే "చివరిది తీసేయి".',
     '"దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
     'రికార్డ్ అవుతున్నప్పుడు మీ ఫోనే ఏం జరిగిందో (కదలిక, మనుషులు, ట్రిప్పులు) వీడియో పేరుతో రాసుకుంటుంది: ఆపగానే ఇక్కడ, కెమెరా పేజీలో కనిపిస్తుంది. ఈ మాటలు మాత్రమే ఫోన్‌లో ఉంటాయి; వీడియో ఎక్కడికీ వెళ్ళదు.',
+    'కెమెరా పేజీ నుంచి తెరిస్తే ఏ వీడియో అయినా (కౌంటర్, జనం, రాక్, పని): ట్రిప్ బటన్లు రావు. తీస్తున్నప్పుడే ASKODOX చూసింది చెప్తుంది, ఆపగానే మాట్లాడి చెప్పి, ఇది ఏ వీడియో అని అడుగుతుంది: అవును / సరిచెయ్యి / కాదు. "సరుకు దింపడం" అంటేనే ట్రిప్ లెక్క. 5 మంది కంటే ఎక్కువ 20 సెకన్లు ఉంటే యజమాని ఫోన్‌కి ASKODOX అలర్ట్ (గట్టి శబ్దంతో).',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
     'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',

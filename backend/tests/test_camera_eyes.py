@@ -249,3 +249,27 @@ def test_camera_ai_alarm_kinds_have_their_own_words_caps_and_ignore_quiet_tonigh
     assert eyes.alert(biz, OWNER, secret, "Shop", push, kind="nonsense")["reason"] == "quiet"  # unknown -> motion
     kinds = {a["kind"] for a in eyes.alerts(biz, OWNER)["alerts"]}
     assert kinds == {"birth", "herd_missing", "sound"}
+
+
+def test_own_phone_rush_alert_is_an_app_alarm_capped_and_skips_the_recording_phone(shop):
+    # Owner 2026-12-20: a rush seen by his own phone while it records -> ONE loud ASKODOX alarm (never WhatsApp), any
+    # shop member may send it (no camera-phone secret), fixed words, spaced and capped per day.
+    eyes, biz, _, clock = shop
+    push = FakePush()
+    out = eyes.own_alert(biz, CASHIER, "rush", 7, push, "recording-phone-token")
+    assert out["reason"] == "sent" and out["kind"] == "rush"
+    user, data, key, skip = push.data[-1]
+    assert user == OWNER and data["type"] == "alarm" and data["route"] == f"/pos/{biz}/camera-eyes"
+    assert "7 మంది" in data["text"] and "Camera eyes: a rush" in data["text"] and skip == ["recording-phone-token"]
+    assert key.startswith("camera_alarm:")
+    assert eyes.own_alert(biz, OWNER, "rush", 9, push)["reason"] == "too_soon"
+    for _ in range(5):
+        clock["now"] += timedelta(minutes=31)
+        assert eyes.own_alert(biz, OWNER, "rush", 6, push)["reason"] == "sent"
+    clock["now"] += timedelta(minutes=31)
+    assert eyes.own_alert(biz, OWNER, "rush", 6, push)["reason"] == "day_cap"
+    assert {a["kind"] for a in eyes.alerts(biz, OWNER)["alerts"]} == {"rush"}
+    with pytest.raises(ce.EyesError):
+        eyes.own_alert(biz, OWNER, "motion", 3, push)
+    with pytest.raises(Exception):
+        eyes.own_alert(biz, "stranger-9", "rush", 3, push)

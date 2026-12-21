@@ -18,6 +18,9 @@ import '../camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCamera
 import '../camera_eyes/eyes_source.dart' show askodoxEyesYToGrey;
 import 'clip_watch.dart';
 import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
+import '../../services/push_registration.dart' show askodoxPushBackendProvider;
 import 'yield_math.dart';
 import 'yield_store.dart';
 
@@ -28,6 +31,11 @@ import 'yield_store.dart';
 /// Owner 2026-12-20: while it records, the phone also WATCHES the same frames (clip_watch.dart): movement, people (the
 /// on-phone AI, when its file is here) and trips across the walking path. A small text record per gallery clip is kept
 /// on the phone and shown here and on the camera page; the video still never leaves the phone.
+/// Owner 2026-12-20 (his meat-shop counter video landed on the weight pad): opened from camera eyes the page is for ANY
+/// video ([AskodoxUnloadLiveScreen.look]): no trip / weight pad; while it records ASKODOX says what it reads (movement,
+/// people, trips across a path); at the stop it shows and speaks a summary and asks what the video is (అవును /
+/// సరిచెయ్యి / కాదు). Only 'unload' opens the pad. A rush (5+ people for 20 s) sends one loud ASKODOX alarm to the
+/// owner's phone (never WhatsApp).
 class AskodoxUnloadTrip {
   const AskodoxUnloadTrip(this.count, this.grams);
   final int count, grams;
@@ -64,8 +72,15 @@ final askodoxUnloadSaverProvider = Provider<Future<bool> Function(String path, S
     });
 
 class AskodoxUnloadLiveScreen extends ConsumerStatefulWidget {
-  const AskodoxUnloadLiveScreen({super.key, required this.businessId, this.item = ''});
+  const AskodoxUnloadLiveScreen({super.key, required this.businessId, this.item = '', this.look = false});
   final String businessId;
+
+  /// Any video (from camera eyes): the weight pad shows only after the person says it is unloading.
+  final bool look;
+
+  /// A clip record to show as just recorded (tests: no camera there).
+  @visibleForTesting
+  static AskodoxClipRecord? debugRecord;
 
   /// The thing being unloaded (a yield item); '' = asked at the end.
   final String item;
@@ -98,6 +113,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   AskodoxClipRecord? _record;
   bool _tripAskDone = false;
   int? _addEdit; // సరిచెయ్యి: how many seen trips to add, changed with - / +
+  late bool _unloadOn = !widget.look; // the trip / weight pad
+  bool _kindDone = false, _kindEdit = false;
+  bool _rushSent = false;
+  String _rushLine = '';
+  bool _aiGetting = false;
 
   /// Read once: the last part is saved also while the page is closing.
   late final Future<bool> Function(String path, String name) _save;
@@ -110,6 +130,23 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _save = ref.read(askodoxUnloadSaverProvider);
     WidgetsBinding.instance.addObserver(this);
     unawaited(_open());
+    unawaited(_getAi());
+    final debug = AskodoxUnloadLiveScreen.debugRecord;
+    if (debug != null) _record = debug;
+  }
+
+  /// The person AI (owner 2026-12-20: his phone had no file, so no people line): loaded, or fetched once (~4 MB from
+  /// ASKODOX, no AI cost). Without it the page still watches movement and the path.
+  Future<void> _getAi() async {
+    final vision = AskodoxAiVision.instance;
+    if (vision.loaded(AskodoxAiKind.detect)) return;
+    try {
+      if (!await vision.hasFile(AskodoxAiKind.detect)) {
+        if (mounted) setState(() => _aiGetting = true);
+      }
+      await vision.ready(AskodoxAiKind.detect);
+    } catch (_) {}
+    if (mounted) setState(() => _aiGetting = false);
   }
 
   @override
@@ -118,7 +155,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     _tick?.cancel();
     _part?.cancel();
     final camera = _camera;
-    final name = _name();
+    final name = _name(widget.look);
     if (_recording) unawaited(_keep(widget.businessId, _endWatch(name)));
     if (camera != null) unawaited(_closeCamera(camera, _save, _recording, name));
     unawaited(_screenOn(false));
@@ -146,10 +183,10 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) unawaited(_stop());
   }
 
-  static String _name() {
+  static String _name([bool look = false]) {
     final t = DateTime.now();
     String two(int n) => n.toString().padLeft(2, '0');
-    return 'askodox-unload-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}.mp4';
+    return 'askodox-${look ? 'clip' : 'unload'}-${t.year}${two(t.month)}${two(t.day)}-${two(t.hour)}${two(t.minute)}${two(t.second)}.mp4';
   }
 
   Future<void> _screenOn(bool on) async {
@@ -208,7 +245,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     if (camera == null || !_recording || _changing) return;
     _changing = true;
     String? path;
-    final name = _name();
+    final name = _name(widget.look && !_unloadOn);
     try {
       path = (await camera.stopVideoRecording()).path;
     } catch (_) {}
@@ -219,6 +256,19 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
       _record = record;
       _tripAskDone = false;
       _addEdit = null;
+      _kindDone = false;
+      _kindEdit = false;
+      if (!_unloadOn && mounted) {
+        // said at once, as the clip goes to the gallery (owner 2026-12-20)
+        final te = _te;
+        final guess = askodoxClipGuess(record);
+        final line = te
+            ? '${record.say(true)} ఇది ${askodoxClipKindName(guess, true)} అనుకుంటున్నాను, అవునా?'
+            : '${record.say(false)} I think this is ${askodoxClipKindName(guess, false).toLowerCase()}, right?';
+        try {
+          unawaited(ref.read(askodoxGuideSpeakerProvider)(line, te ? 'te' : 'en').catchError((_) {}));
+        } catch (_) {}
+      }
     }
     if (again) {
       try {
@@ -248,6 +298,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
   /// Starts recording with the phone watching the frames; a phone that can't stream while recording just records.
   Future<void> _record0(CameraController camera) async {
     _watch = AskodoxClipWatch();
+    _rushSent = false;
+    _rushLine = '';
     _clipStart = DateTime.now();
     try {
       await camera.startVideoRecording(onAvailable: _onFrame);
@@ -282,12 +334,36 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         final seen = await vision.detect(await compute(askodoxAiYuvSquare, yuv), minScore: 0.4);
         if (seen != null && !seen.busy && identical(watch, _watch)) {
           watch.people(seen.things.where((t) => t.label == 'person').length, sec);
+          if (watch.rushNow && !_rushSent) unawaited(_sendRush(watch.peopleNow));
+          if (mounted) setState(() {});
         }
       } catch (_) {
       } finally {
         _aiBusy = false;
       }
     }());
+  }
+
+  /// One loud ASKODOX alarm to the owner's phone for a rush (the server spaces and caps them); this phone is skipped.
+  Future<void> _sendRush(int people) async {
+    _rushSent = true;
+    final te = _te;
+    try {
+      String token = '';
+      try {
+        token = await ref.read(askodoxPushBackendProvider).token() ?? '';
+      } catch (_) {}
+      final out = await ref
+          .read(askodoxPosRepositoryProvider)
+          .eyesOwnAlert(widget.businessId, people: people, pushToken: token);
+      final sent = out['reason'] == 'sent';
+      _rushLine = sent
+          ? (te ? 'రద్దీ: $people మంది. యజమాని ఫోన్‌కి ASKODOX అలర్ట్ పంపాను.' : 'Rush: $people people. Sent an ASKODOX alert to the owner\'s phone.')
+          : (te ? 'రద్దీ: $people మంది. (అలర్ట్ కొద్దిసేపటి క్రితమే వెళ్ళింది.)' : 'Rush: $people people. (An alert went a short while ago.)');
+    } catch (_) {
+      _rushLine = te ? 'రద్దీ: $people మంది. నెట్ లేక అలర్ట్ వెళ్ళలేదు.' : 'Rush: $people people. No net, the alert did not go.';
+    }
+    if (mounted) setState(() {});
   }
 
   /// The record of the part that just ended (null when the phone could not watch it).
@@ -380,6 +456,137 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     );
   }
 
+  /// The person said what the clip is: kept with its record; 'unload' opens the trip / weight pad.
+  void _setKind(String kind) {
+    final r = _record;
+    if (r == null) return;
+    final kept = r.withKind(kind);
+    setState(() {
+      _record = kept;
+      _kindDone = true;
+      _kindEdit = false;
+      if (kind == 'unload') _unloadOn = true;
+    });
+    unawaited(_keep(widget.businessId, kept));
+  }
+
+  /// "ASKODOX thinks this is …, right?" with అవును / సరిచెయ్యి (pick the kind) / కాదు; never ఆపు (owner 2026-12-20).
+  Widget? _kindAsk(bool te) {
+    final r = _record;
+    if (r == null || _kindDone || r.kind.isNotEmpty) return null;
+    final guess = askodoxClipGuess(r);
+    return Container(
+      key: const Key('askodoxClipKind'),
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AskodoxLook.accent, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Text(
+            _kindEdit
+                ? (te ? 'ఇది ఏ వీడియో?' : 'What is this video?')
+                : (te
+                    ? 'ASKODOX అనుకుంటోంది: ఇది ${askodoxClipKindName(guess, true)}. అవునా?'
+                    : 'ASKODOX thinks this is: ${askodoxClipKindName(guess, false)}. Right?'),
+            key: const Key('askodoxClipKindLine'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        if (!_kindEdit && guess == 'unload')
+          Text(te ? 'అవును అంటే ట్రిప్పుల లెక్క (ఎన్ని, బరువు) తెరుస్తాను.' : 'Yes opens the trip count (how many, weight).',
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        if (_kindEdit)
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final k in askodoxClipKinds)
+              ActionChip(
+                  key: ValueKey('askodoxClipKind-$k'), label: Text(askodoxClipKindName(k, te)), onPressed: () => _setKind(k)),
+          ])
+        else
+          Wrap(spacing: 8, children: [
+            FilledButton(
+                key: const Key('askodoxClipKindYes'), onPressed: () => _setKind(guess), child: Text(te ? 'అవును' : 'Yes')),
+            OutlinedButton(
+                key: const Key('askodoxClipKindEdit'),
+                onPressed: () => setState(() => _kindEdit = true),
+                child: Text(te ? 'సరిచెయ్యి' : 'Change')),
+            OutlinedButton(
+                key: const Key('askodoxClipKindNo'),
+                onPressed: () => setState(() => _kindDone = true),
+                child: Text(te ? 'కాదు' : 'No')),
+          ]),
+      ]),
+    );
+  }
+
+  /// What ASKODOX reads WHILE it records (owner 2026-12-20).
+  List<Widget> _liveLines(bool te) {
+    final w = _watch;
+    const big = TextStyle(fontSize: 17, fontWeight: FontWeight.w800);
+    if (w == null) {
+      return [
+        Text(te ? 'ఈ ఫోన్ రికార్డ్ చేస్తూ చూడలేదు; వీడియో మాత్రం సేవ్ అవుతుంది.' : 'This phone cannot watch while it records; the video is still saved.',
+            style: big)
+      ];
+    }
+    final trips = w.tripsNow;
+    final aiOn = AskodoxAiVision.instance.loaded(AskodoxAiKind.detect);
+    return [
+      Text(te ? 'ASKODOX చూస్తోంది · $_clock' : 'ASKODOX is watching · $_clock',
+          key: const Key('askodoxClipLive'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+      Text(w.movingNow ? (te ? 'కదలిక ఉంది' : 'Movement now') : (te ? 'ఇప్పుడు కదలిక లేదు' : 'No movement now'), style: big),
+      Text(
+          w.aiLooked
+              ? (te ? 'ఇప్పుడు ${w.peopleNow} మంది (ఎక్కువలో ఎక్కువ ${w.peopleMost})' : '${w.peopleNow} people now (most ${w.peopleMost})')
+              : aiOn
+                  ? (te ? 'మనుషుల్ని లెక్కపెడుతోంది…' : 'Counting people…')
+                  : (te ? 'మనుషుల లెక్క AI ఇంకా రాలేదు; కదలిక చూస్తోంది' : 'The people AI is not here yet; watching movement'),
+          style: big),
+      if (trips != null)
+        Text(te ? 'దారి దాటినవి: లోపలికి ${trips.$1}, బయటకి ${trips.$2}' : 'Crossed the path: in ${trips.$1}, out ${trips.$2}',
+            style: big),
+    ];
+  }
+
+  Widget? _savedLine(bool te) => _saved + _notSaved > 0
+      ? Text(
+          _notSaved > 0
+              ? (te ? 'వీడియో గ్యాలరీలో సేవ్ కాలేదు. ఈ ఫోన్‌లో ఆండ్రాయిడ్ 10 కావాలి.' : 'The video was not saved to the gallery (Android 10 or newer is needed).')
+              : (te ? 'వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అయింది ✓' : 'Video saved in your phone\'s gallery ✓'),
+          key: const Key('askodoxUnloadSaved'),
+          style: TextStyle(fontWeight: FontWeight.w700, color: _notSaved > 0 ? AskodoxLook.warnText : AskodoxLook.good))
+      : null;
+
+  /// Any video (from camera eyes): the camera, then what ASKODOX reads; no trip / weight pad.
+  List<Widget> _looking(bool te) => [
+        Expanded(flex: 3, child: _view(te)),
+        Expanded(
+          flex: 2,
+          child: ListView(key: const Key('askodoxClipPanel'), padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), children: [
+            if (_recording)
+              ..._liveLines(te)
+            else if (_record == null)
+              Text(
+                  te
+                      ? 'రికార్డ్ నొక్కండి. ASKODOX చూస్తూ ఏం జరుగుతోందో ఇక్కడే చెప్తుంది. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.'
+                      : 'Tap record. ASKODOX tells you here what is happening as it watches. The video stays in your gallery.',
+                  key: const Key('askodoxClipHint'),
+                  style: const TextStyle(fontSize: 16)),
+            if (_aiGetting)
+              Text(te ? 'మనుషుల్ని లెక్కపెట్టే AI తెచ్చుకుంటున్నాను (ఒక్కసారే)…' : 'Getting the people AI (only once)…',
+                  style: TextStyle(color: AskodoxLook.muted)),
+            if (_rushLine.isNotEmpty)
+              Text(_rushLine,
+                  key: const Key('askodoxClipRush'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
+            if (!_recording) ...[
+              if (_savedLine(te) case final w?) w,
+              if (_kindAsk(te) case final w?) w, // the one question first, what it saw under it
+              if (_seen(te) case final w?) w,
+            ],
+          ]),
+        ),
+      ];
+
   void _say(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
 
   int get _tripCount => int.tryParse(_count) ?? 0;
@@ -449,8 +656,8 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
         child: Text(
             _noCamera
                 ? (te
-                    ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి. లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.'
-                    : 'The camera did not open. Allow the camera and the mic for ASKODOX in Settings. You can still count here.')
+                    ? 'కెమెరా తెరవలేకపోయాను. సెట్టింగ్స్‌లో ASKODOX కి కెమెరా, మైక్ అనుమతి ఇవ్వండి.${_unloadOn ? ' లెక్క మాత్రం ఇక్కడే వేసుకోవచ్చు.' : ''}'
+                    : 'The camera did not open. Allow the camera and the mic for ASKODOX in Settings.${_unloadOn ? ' You can still count here.' : ''}')
                 : (te ? 'కెమెరా తెరుస్తున్నాను…' : 'Opening the camera…'),
             key: const Key('askodoxUnloadNoCamera'),
             textAlign: TextAlign.center,
@@ -519,13 +726,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
                     onPressed: () => setState(_trips.removeLast),
                     child: Text(te ? 'చివరిది తీసేయి' : 'Undo last')),
             ]),
-            if (_saved + _notSaved > 0)
-              Text(
-                  _notSaved > 0
-                      ? (te ? 'వీడియో గ్యాలరీలో సేవ్ కాలేదు. ఈ ఫోన్‌లో ఆండ్రాయిడ్ 10 కావాలి.' : 'The video was not saved to the gallery (Android 10 or newer is needed).')
-                      : (te ? 'వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అయింది ✓' : 'Video saved in your phone\'s gallery ✓'),
-                  key: const Key('askodoxUnloadSaved'),
-                  style: TextStyle(fontWeight: FontWeight.w700, color: _notSaved > 0 ? AskodoxLook.warnText : AskodoxLook.good)),
+            if (_savedLine(te) case final w?) w,
             if (_seen(te) case final w?) w,
             const SizedBox(height: 4),
             Row(children: [
@@ -627,8 +828,11 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
     final total = askodoxUnloadTotal(_trips);
     return Scaffold(
       key: const Key('askodoxUnloadLive'),
-      appBar: AskodoxAppBar(title: Text(te ? 'సరుకు దింపడం · లైవ్' : 'Unloading · live')),
-      body: SafeArea(child: Column(children: _ending ? _ended(te, total) : _counting(te, total))),
+      appBar: AskodoxAppBar(
+          title: Text(_unloadOn ? (te ? 'సరుకు దింపడం · లైవ్' : 'Unloading · live') : (te ? 'నా ఫోన్ కెమెరా · లైవ్' : 'My phone camera · live'),
+              key: const Key('askodoxUnloadTitle'))),
+      body: SafeArea(
+          child: Column(children: _ending ? _ended(te, total) : (_unloadOn ? _counting(te, total) : _looking(te)))),
     );
   }
 }
