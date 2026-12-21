@@ -1,0 +1,77 @@
+"""Manager agent watch (design docs/designs/agents-chat-first/ section 12)."""
+import sqlite3
+from datetime import datetime, timedelta, timezone
+
+from app.services.flow_watch import ASKS_BEFORE_STAFF, FlowWatch
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _db(tmp_path):
+    path = str(tmp_path / "f.db")
+    with sqlite3.connect(path) as c:
+        c.execute("CREATE TABLE pos_businesses (id TEXT, owner_user_id TEXT, address TEXT, created_at TEXT)")
+        c.execute("CREATE TABLE pos_products (business_id TEXT, active INT, price_paise INT)")
+        c.execute("INSERT INTO pos_businesses VALUES ('b1','app-1','','2026-12-23T00:00:00+00:00')")
+        c.execute("INSERT INTO pos_businesses VALUES ('old','app-2','','2026-11-01T00:00:00+00:00')")
+        c.execute("INSERT INTO pos_businesses VALUES ('b3','app-staff','','2026-12-23T00:00:00+00:00')")
+    return path
+
+
+class Clock:
+    def __init__(self):
+        self.t = datetime(2026, 12, 23, 10, 0, tzinfo=IST)
+
+    def __call__(self):
+        return self.t
+
+
+def test_waits_a_day_then_asks_then_staff_task(tmp_path):
+    path, clock, pushes, tasks = _db(tmp_path), Clock(), [], []
+    w = FlowWatch(path, notify=lambda u, **k: pushes.append((u, k)), escalate=lambda d: tasks.append(d) or {"id": "t1"},
+                  skip_user=lambda u: u == "app-staff", now=clock)
+    w.run()  # seed + first look
+    w.run()
+    assert not pushes  # a day to do it alone; old shop and staff never seeded
+    with sqlite3.connect(path) as c:
+        assert [r[0] for r in c.execute("SELECT subject FROM flow_progress")] == ["b1"]
+    for day in range(ASKS_BEFORE_STAFF):
+        clock.t += timedelta(days=1)
+        w.run()
+    assert len(pushes) == ASKS_BEFORE_STAFF and pushes[0][1]["route"] == "/me/auto-setup"
+    assert len({p[1]["event_key"] for p in pushes}) == ASKS_BEFORE_STAFF  # a new key per ask (push_sent)
+    clock.t += timedelta(days=1)
+    w.run()
+    assert len(tasks) == 1 and tasks[0]["dedupe_key"] == "flow:app-1:seller_join:b1:place"
+    clock.t += timedelta(days=1)
+    w.run()
+    assert len(tasks) == 1 and len(pushes) == ASKS_BEFORE_STAFF  # escalated = quiet
+
+
+def test_moves_to_next_step_when_fact_appears_and_no_stops(tmp_path):
+    path, clock, pushes = _db(tmp_path), Clock(), []
+    w = FlowWatch(path, notify=lambda u, **k: pushes.append(k), now=clock)
+    w.run(); clock.t += timedelta(days=1); w.run()
+    assert w.asks("app-1")[0]["step"] == "place"
+    with sqlite3.connect(path) as c:
+        c.execute("UPDATE pos_businesses SET address='Vuyyuru' WHERE id='b1'")
+    w.run()
+    assert w.asks("app-1") == []  # step changed: a fresh day before asking catalogue
+    clock.t += timedelta(days=1); w.run()
+    ask = w.asks("app-1")[0]
+    assert ask["step"] == "catalogue" and ask["answers"] == ["yes", "edit", "no"]
+    assert w.answer("app-1", "seller_join", "b1", "catalogue", "no") == {"state": "declined"}
+    clock.t += timedelta(days=3); w.run()
+    assert w.asks("app-1") == [] and len([p for p in pushes if ":b1:" in p["event_key"]]) == 2
+
+
+def test_no_push_at_night_and_two_a_day(tmp_path):
+    path, clock, pushes = _db(tmp_path), Clock(), []
+    clock.t = datetime(2026, 12, 23, 23, 0, tzinfo=IST)
+    w = FlowWatch(path, notify=lambda u, **k: pushes.append(k), now=clock)
+    w.run(); clock.t += timedelta(days=1); w.run()
+    assert pushes == []
+    clock.t = (clock.t + timedelta(days=1)).replace(hour=9); w.run()
+    assert len(pushes) == 2  # b1 + b3 (no skip set): two owners, one ask each
+    clock.t += timedelta(hours=1); w.run()
+    assert len(pushes) == 2  # one ask a step a day

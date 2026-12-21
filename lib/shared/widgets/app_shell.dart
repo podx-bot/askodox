@@ -3,6 +3,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/navigation/open_route.dart';
+import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
@@ -148,6 +149,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       if (r is ApiSuccess<Map<String, Object?>>) await askodoxSetEarlyAccessFull(r.data['staff'] == true);
     } catch (_) {}
     await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
+    await askodoxRefreshFlowAsks(ref.read(askodoxSignedApiProvider));
   }
 
   /// FCM: register this phone's token (idempotent) and open the screen a

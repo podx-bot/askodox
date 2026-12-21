@@ -536,6 +536,27 @@ def _staff_calls(container: Any) -> Any:
     return staff_calls.tick(container, notify=notify)
 
 
+def _flow_watch(container: Any) -> Any:
+    """Manager agent: the first unfinished setup step of each new shop, asked by itself (flow_watch.py)."""
+    from app.services import staff_calls
+    from app.services.flow_watch import FlowWatch
+    from app.services.push_service import push_service
+
+    def notify(user_id: str, **kwargs: Any) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    def escalate(data: Dict[str, Any]) -> Any:
+        from app.api.routes.platform import platform
+        from app.api.routes.staff_workspace import create_task_once
+
+        data = dict(data, assignee_role=staff_calls._role(container))
+        record, _new = create_task_once(platform(container), data, actor="system:flow_watch")
+        return record
+
+    return FlowWatch(container.settings.database_path, notify=notify, escalate=escalate,
+                     skip_user=lambda user: staff_calls._staff_or_tester(container, user)).run()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -561,4 +582,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("due_reminders", 3600.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
-            ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls)]
+            ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
+            ("flow_watch", 600.0, _flow_watch)]
