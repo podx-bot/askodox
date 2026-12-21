@@ -13626,7 +13626,12 @@
       "domains": [
         "pos"
       ],
-      "api": [],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/own-alert"
+        }
+      ],
       "ui": {
         "keys": [
           "askodoxUnloadRecord",
@@ -13636,18 +13641,23 @@
           "askodoxYieldQuestion",
           "askodoxEyesMyPhone",
           "askodoxUnloadSeen",
-          "askodoxEyesClips"
+          "askodoxEyesClips",
+          "askodoxClipPanel",
+          "askodoxClipKind",
+          "askodoxUnloadTitle"
         ],
         "symbols": [
           "AskodoxUnloadLiveScreen",
           "askodoxLotAnswer",
-          "AskodoxClipWatch"
+          "AskodoxClipWatch",
+          "askodoxClipGuess"
         ]
       },
       "flags": {},
       "tests": {
         "backend": [
-          "tests/test_plain_telugu_words.py"
+          "tests/test_plain_telugu_words.py",
+          "tests/test_camera_eyes.py"
         ],
         "flutter": [
           "test/features/yield/unload_live_test.dart",
@@ -13667,7 +13677,13 @@
           "approved_by": "owner",
           "change": "2026-12-20 (owner tested it on his phone: \"ఏం జరిగింది అనేది ఎక్కడ రికార్డ్ అవుతుంది?\"): while it records, the phone watches the same frames (movement, people with the on-phone AI when its file is here, trips across the walking path it finds); a small text record per gallery clip stays on the phone, shown after each part (అవును / సరిచెయ్యి / కాదు to add trips the camera saw but were not typed; no ఆపు anywhere, owner 2026-12-20) and on the camera eyes page. The video still never leaves the phone.",
           "date": "2026-12-20"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-20 (owner tested patch 56 on his phone with a meat-shop counter video: \"నేను తీసే వీడియో బరువులది కాదు, మరి ఎందుకు అది వచ్చింది\"; \"అలర్ట్స్ ... మన యాప్‌లోనే, WhatsApp కాదు\"): opened from camera eyes the page is for ANY video (look mode): no trip / weight pad; while it records it shows movement, people now / most (the person AI file is fetched once by itself) and live trips once a path shows; at the stop it shows and speaks a summary and asks what the video is (ASKODOX's guess: unloading / counter / people / rack / work / still / other) with అవును / సరిచెయ్యి / కాదు; only 'unloading' opens the pad; the kind is kept in the clip record. 5+ people for 20 s sends ONE loud ASKODOX alarm to the owner's phone via POST camera-eyes/own-alert (kind rush, any shop member, recording phone skipped, 6 a day, 30 min apart; never WhatsApp). Yield's entry (?item=) stays the unloading page.",
+          "date": "2026-12-20"
         }
+
       ]
     },
     {

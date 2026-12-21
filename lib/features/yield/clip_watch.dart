@@ -43,7 +43,12 @@ class AskodoxClipRecord {
     required this.events,
     this.typedTrips = 0,
     this.ai = false,
+    this.kind = '',
   });
+
+  /// What the clip is, as the person said (అవును on ASKODOX's guess, or their pick): one of [askodoxClipKinds]; '' =
+  /// not said.
+  final String kind;
 
   /// The gallery file's name (Movies/ASKODOX).
   final String clip;
@@ -68,7 +73,22 @@ class AskodoxClipRecord {
       lineFound: lineFound,
       events: events,
       typedTrips: trips,
-      ai: ai);
+      ai: ai,
+      kind: kind);
+
+  AskodoxClipRecord withKind(String k) => AskodoxClipRecord(
+      clip: clip,
+      at: at,
+      seconds: seconds,
+      movingSeconds: movingSeconds,
+      peopleMost: peopleMost,
+      ins: ins,
+      outs: outs,
+      lineFound: lineFound,
+      events: events,
+      typedTrips: typedTrips,
+      ai: ai,
+      kind: k);
 
   Map<String, Object?> toJson() => {
         'clip': clip,
@@ -81,6 +101,7 @@ class AskodoxClipRecord {
         'out': outs,
         'line': lineFound,
         'typed': typedTrips,
+        if (kind.isNotEmpty) 'kind': kind,
         'events': [for (final e in events) e.toJson()],
       };
 
@@ -100,6 +121,7 @@ class AskodoxClipRecord {
       outs: n('out'),
       lineFound: raw['line'] == true,
       typedTrips: n('typed'),
+      kind: raw['kind'] is String ? raw['kind'] as String : '',
       events: [for (final e in (raw['events'] is List ? raw['events'] as List : const [])) AskodoxClipEvent.from(e)]
           .whereType<AskodoxClipEvent>()
           .toList(),
@@ -111,6 +133,7 @@ class AskodoxClipRecord {
 
   /// The record in a few short lines, Telugu or English.
   List<String> lines(bool te) => [
+        if (kind.isNotEmpty) '${te ? 'వీడియో' : 'Video'}: ${askodoxClipKindName(kind, te)}',
         if (movingSeconds > 0)
           te ? 'కదలిక: $movingSeconds సెకన్లు (${clock(seconds)} లో)' : 'Movement: $movingSeconds s (of ${clock(seconds)})'
         else
@@ -121,6 +144,19 @@ class AskodoxClipRecord {
         else if (movingSeconds > 0)
           te ? 'నడిచే దారి తెలియలేదు (ట్రిప్పులు లెక్కపెట్టలేదు)' : 'No clear walking path (trips not counted)',
       ];
+
+  /// One spoken sentence when the recording stops (owner 2026-12-20: "సేవ్ అయ్యేటప్పుడే ఏం రీడ్ చేసాము చెప్పాలి").
+  String say(bool te) {
+    final parts = <String>[
+      if (movingSeconds > 0)
+        te ? '${clock(seconds)} వీడియోలో $movingSeconds సెకన్లు కదలిక' : 'Movement for $movingSeconds seconds of ${clock(seconds)}'
+      else
+        te ? 'ఈ వీడియోలో కదలిక కనిపించలేదు' : 'No movement in this video',
+      if (ai && peopleMost > 0) te ? 'ఒకేసారి $peopleMost మంది' : '$peopleMost people at once',
+      if (lineFound && ins + outs > 0) te ? 'దారి దాటినవి లోపలికి $ins, బయటకి $outs' : 'crossed the path in $ins, out $outs',
+    ];
+    return '${parts.join(te ? ', ' : ', ')}.';
+  }
 
   /// Times worth showing, at most [max] (each 'in' / 'out', the first 'move', a new most-people).
   List<String> timeline(bool te, {int max = 8}) {
@@ -149,12 +185,27 @@ class AskodoxClipWatch {
   double _moving = 0, _last = 0;
   int _people = 0, _peopleNow = 0;
   bool _ai = false;
+  AskodoxEyesTracker? _live;
+  double? _rushFrom;
 
   /// Something moved in the last 2 s (for the live line on the recording).
   bool get movingNow => _lastMove != null && _last - _lastMove! < 2;
 
   /// People the AI saw on its last look.
   int get peopleNow => _peopleNow;
+
+  /// The most people at once so far; whether the AI has looked at all.
+  int get peopleMost => _people;
+  bool get aiLooked => _ai;
+
+  /// Trips across the walking path so far (live; the final count comes from [finish]). Null = no path found yet.
+  (int, int)? get tripsNow {
+    final t = _live;
+    return t == null ? null : (t.ins, t.outs);
+  }
+
+  /// [askodoxClipRushPeople] or more people for [askodoxClipRushSeconds]: a rush worth one alert.
+  bool get rushNow => _rushFrom != null && _last - _rushFrom! >= askodoxClipRushSeconds;
 
   void look(List<int> grey, double sec) {
     _last = sec;
@@ -164,6 +215,19 @@ class AskodoxClipWatch {
     final blobs = askodoxEyesBlobs([for (final v in bg) v.round()], grey, w, h);
     _looks.add((sec, blobs));
     _path.feed([for (final b in blobs) AskodoxAiThing('person', 1, b.x - 0.01, b.y - 0.01, b.x + 0.01, b.y + 0.01)]);
+    if (_live != null) {
+      _live!.feed(blobs);
+    } else if (_looks.length % 10 == 0) {
+      // live trips (owner 2026-12-20: say what it reads WHILE it records): once the path shows, catch up on the looks
+      final line = _path.line(inside: 'b');
+      if (line != null) {
+        final t = AskodoxEyesTracker(line);
+        for (final (_, b) in _looks) {
+          t.feed(b);
+        }
+        _live = t;
+      }
+    }
     if (blobs.isNotEmpty) {
       if (_moveFrom == null) {
         _moveFrom = sec;
@@ -180,6 +244,11 @@ class AskodoxClipWatch {
   void people(int n, double sec) {
     _ai = true;
     _peopleNow = n;
+    if (n >= askodoxClipRushPeople) {
+      _rushFrom ??= sec;
+    } else {
+      _rushFrom = null;
+    }
     if (n > _people) {
       _people = n;
       _events
@@ -237,4 +306,32 @@ List<AskodoxClipRecord> askodoxClipList(String? json) {
 String askodoxClipAdd(String? json, AskodoxClipRecord r) {
   final all = [r, ...askodoxClipList(json).where((x) => x.clip != r.clip)];
   return jsonEncode([for (final x in all.take(askodoxClipKeep)) x.toJson()]);
+}
+
+/// A rush: this many people for this long while the own phone records -> one loud alert to the owner's phone (the
+/// server caps it). Owner 2026-12-20: "అలర్ట్స్ వెంటనే మన ఫోన్‌కి, ASKODOX యాప్‌లోనే" (no WhatsApp).
+const askodoxClipRushPeople = 5;
+const askodoxClipRushSeconds = 20;
+
+/// What a clip can be, for every kind of business (owner 2026-12-20: "నేను తీసే వీడియో బరువులది కాదు, మరి ఎందుకు
+/// అది వచ్చింది"). Only 'unload' opens the trip / weight pad.
+const askodoxClipKinds = ['unload', 'counter', 'crowd', 'rack', 'work', 'still', 'other'];
+
+String askodoxClipKindName(String kind, bool te) => switch (kind) {
+      'unload' => te ? 'సరుకు దింపడం / ఎక్కించడం' : 'Unloading / loading goods',
+      'counter' => te ? 'కౌంటర్ / అమ్మకం' : 'Counter / selling',
+      'crowd' => te ? 'జనం / రద్దీ' : 'People / a rush',
+      'rack' => te ? 'రాక్ / సరుకు అర' : 'Rack / shelf',
+      'work' => te ? 'పని జరుగుతోంది (వంట, రిపేర్, పొలం…)' : 'Work going on (kitchen, repair, farm…)',
+      'still' => te ? 'ఏమీ కదలని చోటు' : 'A still place',
+      _ => te ? 'ఇంకేదైనా' : 'Something else',
+    };
+
+/// ASKODOX's own guess of what the clip is, from what it saw (the person says అవును / సరిచెయ్యి / కాదు).
+String askodoxClipGuess(AskodoxClipRecord r) {
+  if (r.movingSeconds == 0) return 'still';
+  if (r.lineFound && r.ins >= 2 && (!r.ai || r.peopleMost <= 3)) return 'unload';
+  if (r.ai && r.peopleMost >= askodoxClipRushPeople) return 'crowd';
+  if (r.ai && r.peopleMost >= 1) return 'counter';
+  return 'work';
 }

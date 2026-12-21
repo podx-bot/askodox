@@ -925,7 +925,12 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         title: te ? 'రాత్రి కాపలా' : 'Night guard',
         line: [
           for (final a in tonight)
-            te ? '${_clock('${a['at']}')} · ${a['cam_name']} లో కదలిక' : '${_clock('${a['at']}')} · movement at ${a['cam_name']}'
+            if (a['kind'] == 'rush')
+              te
+                  ? '${_clock('${a['at']}')} · రద్దీ: ${a['cam_name']} మంది (ఫోన్ వీడియో)'
+                  : '${_clock('${a['at']}')} · rush: ${a['cam_name']} people (phone video)'
+            else
+              te ? '${_clock('${a['at']}')} · ${a['cam_name']} లో కదలిక' : '${_clock('${a['at']}')} · movement at ${a['cam_name']}'
         ].join('\n'),
         yesLabel: te ? 'చూశాను, సరే' : 'Seen, OK',
         yes: () => setState(() => _seenAlerts.addAll([for (final a in tonight) '${a['id']}'])),
@@ -993,19 +998,20 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'ఇప్పుడు సరుకు దింపుకుంటున్నారా?' : 'Unloading goods now?', style: Theme.of(context).textTheme.titleMedium),
+            // owner 2026-12-20: any video (shop, counter, people, unloading, rack…), not only unloading
+            Text(te ? 'మీ ఫోన్‌తో వీడియో తీయండి' : 'Record with your own phone', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(
                 te
-                    ? 'మీ ఫోన్‌తోనే వీడియో తీస్తూ లెక్క వేసుకోండి. వీడియో మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; అందులో ఏం జరిగిందో ASKODOX ఇక్కడ రాస్తుంది.'
-                    : 'Record with your own phone while you count. The video is saved in your phone\'s gallery; ASKODOX writes here what happened in it.',
+                    ? 'ఏ వీడియో అయినా: షాప్, కౌంటర్, జనం, సరుకు దింపడం. తీస్తున్నప్పుడే ASKODOX చూసి చెప్తుంది; ఆపగానే ఏం జరిగిందో చెప్తుంది. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.'
+                    : 'Any video: the shop, the counter, people, unloading. ASKODOX tells you what it sees while you record, and sums it up when you stop. The video stays in your gallery.',
                 style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const ValueKey('askodoxEyesMyPhone'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
               onPressed: () async {
-                await context.push('/pos/${widget.businessId}/unload-live');
+                await context.push('/pos/${widget.businessId}/unload-live?look=1');
                 await _loadClips();
               },
               icon: const Icon(Icons.videocam_rounded),
