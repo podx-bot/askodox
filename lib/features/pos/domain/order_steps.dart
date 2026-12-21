@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 /// A customer's order as STEPS (owner 2026-11-17): every step once, the time it happened in plain words
 /// ("సాయంత్రం 7:05"), the step it is waiting on now, and ONE way to pay -- never a step twice, never a raw timestamp.
 library;
@@ -26,18 +27,18 @@ String askodoxClockWords(Object? iso, bool te, {DateTime? now}) {
 
 /// The name of one step of an order.
 String askodoxOrderStepName(String stage, bool te) => switch (stage) {
-      'placed' => te ? 'ఆర్డర్ పంపారు' : 'Order sent',
-      'accepted' => te ? 'షాప్ ఒప్పుకుంది' : 'Shop accepted',
-      'preparing' => te ? 'తయారవుతోంది' : 'Being made',
-      'ready' => te ? 'సిద్ధం' : 'Ready',
-      'packed' => te ? 'ప్యాక్ చేశారు' : 'Packed',
-      'served' => te ? 'టేబుల్‌కి వచ్చింది' : 'Served',
-      'handed' => te ? 'మీకు ఇచ్చారు' : 'Handed over',
-      'out_for_delivery' => te ? 'దారిలో ఉంది' : 'On the way',
-      'delivered' => te ? 'అందింది' : 'Delivered',
-      'done' => te ? 'పూర్తయింది' : 'Done',
-      'rejected' => te ? 'షాప్ తీసుకోలేదు' : 'Shop could not take it',
-      'cancelled' => te ? 'రద్దు చేశారు' : 'Cancelled',
+      'placed' => askodoxWords(te, 'ఆర్డర్ పంపారు', 'Order sent'),
+      'accepted' => askodoxWords(te, 'షాప్ ఒప్పుకుంది', 'Shop accepted'),
+      'preparing' => askodoxWords(te, 'తయారవుతోంది', 'Being made'),
+      'ready' => askodoxWords(te, 'సిద్ధం', 'Ready'),
+      'packed' => askodoxWords(te, 'ప్యాక్ చేశారు', 'Packed'),
+      'served' => askodoxWords(te, 'టేబుల్‌కి వచ్చింది', 'Served'),
+      'handed' => askodoxWords(te, 'మీకు ఇచ్చారు', 'Handed over'),
+      'out_for_delivery' => askodoxWords(te, 'దారిలో ఉంది', 'On the way'),
+      'delivered' => askodoxWords(te, 'అందింది', 'Delivered'),
+      'done' => askodoxWords(te, 'పూర్తయింది', 'Done'),
+      'rejected' => askodoxWords(te, 'షాప్ తీసుకోలేదు', 'Shop could not take it'),
+      'cancelled' => askodoxWords(te, 'రద్దు చేశారు', 'Cancelled'),
       _ => stage,
     };
 

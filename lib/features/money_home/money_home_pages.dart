@@ -6,6 +6,7 @@ import '../business/presentation/biz_hub.dart' show AskodoxBizKind, askodoxBizKi
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/shop_page_names.dart';
 import 'launcher_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One page on the Money screen (owner 2026-11-22): an icon with its name under it, phone style.
 class AskodoxLaunchPage {
@@ -108,7 +109,7 @@ Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
-  return n == null ? (te ? 'ఫోల్డర్' : 'Folder') : (te ? n.$2 : n.$1);
+  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : n.$1);
 }
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)

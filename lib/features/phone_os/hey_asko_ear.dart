@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import 'phone_os.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "Hey Asko" without pressing the mic (owner 2026-12-08, design "ఇప్పుడు / మారిస్తే"): ONLY while the Home chat is
 /// on screen and idle. Another page, another app, a locked screen, a voice turn or a spoken reply = not listening.
@@ -144,10 +145,10 @@ class _EarState extends ConsumerState<AskodoxHeyAskoEar> with WidgetsBindingObse
     if (_unavailable) return const SizedBox.shrink();
     final te = _te;
     final label = !on
-        ? (te ? '"Hey Asko" ఆఫ్ · నొక్కితే ఆన్' : '"Hey Asko" off · tap to turn on')
+        ? (askodoxWords(te, '"Hey Asko" ఆఫ్ · నొక్కితే ఆన్', '"Hey Asko" off · tap to turn on'))
         : _listening
-            ? (te ? '"Hey Asko" అనండి' : 'Say "Hey Asko"')
-            : (te ? '"Hey Asko" (ఇప్పుడు వినడం లేదు)' : '"Hey Asko" (not listening now)');
+            ? (askodoxWords(te, '"Hey Asko" అనండి', 'Say "Hey Asko"'))
+            : (askodoxWords(te, '"Hey Asko" (ఇప్పుడు వినడం లేదు)', '"Hey Asko" (not listening now)'));
     return Align(
       alignment: Alignment.centerLeft,
       child: Padding(
@@ -157,7 +158,7 @@ class _EarState extends ConsumerState<AskodoxHeyAskoEar> with WidgetsBindingObse
           avatar: Icon(on ? Icons.hearing : Icons.hearing_disabled,
               size: 18, color: on && _listening ? AskodoxLook.accentText : AskodoxLook.muted),
           label: Text(label, style: const TextStyle(fontSize: 12.5)),
-          tooltip: te ? 'నొక్కితే "Hey Asko" ఆన్ / ఆఫ్' : 'Tap to turn "Hey Asko" on / off',
+          tooltip: askodoxWords(te, 'నొక్కితే "Hey Asko" ఆన్ / ఆఫ్', 'Tap to turn "Hey Asko" on / off'),
           onPressed: () => unawaited(ref.read(askodoxHeyAskoOnProvider.notifier).set(!on)),
         ),
       ),

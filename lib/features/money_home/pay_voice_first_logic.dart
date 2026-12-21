@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 /// PAYMENT VOICE FIRST (owner 2026-12-13, design docs/designs/payment-voice-first/): right after sign-in, BEFORE the
 /// "నేను / నా బిజినెస్" introduction, ASKODOX walks the person through the payment voice setup one step at a time --
 /// each step spoken, the taps written with the exact button words, three answers only: అవును / సరిచెయ్యి / కాదు
@@ -139,121 +140,107 @@ String askodoxPayVoiceMaker(String maker) {
 /// The question at the top of a step.
 String askodoxPayVoiceTitle(String step, {required bool te, String reason = 'first'}) => switch (step) {
       'on' => reason == 'broken'
-          ? (te ? 'పేమెంట్ వాయిస్ ఆగిపోయింది. మళ్లీ ఆన్ చేద్దామా?' : 'Payment voice stopped. Switch it on again?')
-          : (te ? 'డబ్బు వచ్చిన వెంటనే ఫోన్ గట్టిగా చెప్పాలా?' : 'Should the phone say it aloud the moment money comes?'),
-      'access' => te ? 'పేమెంట్ మెసేజ్ చదివే అనుమతి ఇద్దాం' : 'Let ASKODOX read payment messages',
-      'battery' => te ? 'ఫోన్ ASKODOX ను నిద్రపుచ్చకుండా చేద్దాం' : 'Stop the phone from putting ASKODOX to sleep',
-      'autostart' => te ? 'ఫోన్ ఆన్ అవగానే ASKODOX కూడా మొదలవ్వాలి' : 'ASKODOX must start when the phone starts',
-      'grey' => te ? 'ASKODOX స్విచ్ నొక్కలేకపోతున్నారా?' : 'Can\'t switch ASKODOX on?',
-      _ => te ? 'ఒక టెస్ట్ పేమెంట్ విందాం' : 'Let\'s hear a test payment',
+          ? (askodoxWords(te, 'పేమెంట్ వాయిస్ ఆగిపోయింది. మళ్లీ ఆన్ చేద్దామా?', 'Payment voice stopped. Switch it on again?'))
+          : (askodoxWords(te, 'డబ్బు వచ్చిన వెంటనే ఫోన్ గట్టిగా చెప్పాలా?', 'Should the phone say it aloud the moment money comes?')),
+      'access' => askodoxWords(te, 'పేమెంట్ మెసేజ్ చదివే అనుమతి ఇద్దాం', 'Let ASKODOX read payment messages'),
+      'battery' => askodoxWords(te, 'ఫోన్ ASKODOX ను నిద్రపుచ్చకుండా చేద్దాం', 'Stop the phone from putting ASKODOX to sleep'),
+      'autostart' => askodoxWords(te, 'ఫోన్ ఆన్ అవగానే ASKODOX కూడా మొదలవ్వాలి', 'ASKODOX must start when the phone starts'),
+      'grey' => askodoxWords(te, 'ASKODOX స్విచ్ నొక్కలేకపోతున్నారా?', 'Can\'t switch ASKODOX on?'),
+      _ => askodoxWords(te, 'ఒక టెస్ట్ పేమెంట్ విందాం', 'Let\'s hear a test payment'),
     };
 
 /// Why it matters, in one line.
 String askodoxPayVoiceWhy(String step, {required bool te}) => switch (step) {
-      'on' => te
-          ? 'మీ ఫోన్‌లో ఉన్న PhonePe, Google Pay, Paytm, బ్యాంక్ యాప్‌లు, SMS అన్నీ ASKODOX చేర్చుకుంటుంది. ఏ బ్యాంక్ అయినా సరే.'
-          : 'ASKODOX adds every PhonePe, Google Pay, Paytm, bank app and SMS on this phone. Any bank works.',
-      'access' => te
-          ? 'పేమెంట్ యాప్, బ్యాంక్ SMS నోటిఫికేషన్‌లో డబ్బు, పేరు మాత్రమే చదువుతుంది. మీ మెసేజ్‌లు ఎవరికీ వెళ్లవు.'
-          : 'Only the amount and name in payment app / bank SMS notifications are read. Your messages go nowhere.',
-      'battery' => te
-          ? 'లేకపోతే కొంతసేపటికి ఫోన్ ASKODOX ను నిద్రపుచ్చుతుంది, పేమెంట్ చెప్పదు.'
-          : 'Otherwise the phone puts ASKODOX to sleep after a while and payments are not said.',
-      'autostart' => te
-          ? 'మీ ఫోన్ కంపెనీ (Xiaomi, Vivo, Oppo లాంటివి) దీన్ని వేరుగా అడుగుతుంది.'
-          : 'Your phone\'s maker (Xiaomi, Vivo, Oppo ...) asks for this separately.',
-      'grey' => te
-          ? 'కొన్ని Android 13+ ఫోన్లలో స్విచ్ బూడిద రంగులో ఉండి నొక్కనివ్వదు. ఇలా తెరవచ్చు.'
-          : 'On some Android 13+ phones the switch is grey and will not turn on. This opens it.',
-      _ => te ? 'వాల్యూమ్ సరిగ్గా ఉందో చూద్దాం.' : 'Let\'s check the volume is right.',
+      'on' => askodoxWords(te, 'మీ ఫోన్‌లో ఉన్న PhonePe, Google Pay, Paytm, బ్యాంక్ యాప్‌లు, SMS అన్నీ ASKODOX చేర్చుకుంటుంది. ఏ బ్యాంక్ అయినా సరే.', 'ASKODOX adds every PhonePe, Google Pay, Paytm, bank app and SMS on this phone. Any bank works.'),
+      'access' => askodoxWords(te, 'పేమెంట్ యాప్, బ్యాంక్ SMS నోటిఫికేషన్‌లో డబ్బు, పేరు మాత్రమే చదువుతుంది. మీ మెసేజ్‌లు ఎవరికీ వెళ్లవు.', 'Only the amount and name in payment app / bank SMS notifications are read. Your messages go nowhere.'),
+      'battery' => askodoxWords(te, 'లేకపోతే కొంతసేపటికి ఫోన్ ASKODOX ను నిద్రపుచ్చుతుంది, పేమెంట్ చెప్పదు.', 'Otherwise the phone puts ASKODOX to sleep after a while and payments are not said.'),
+      'autostart' => askodoxWords(te, 'మీ ఫోన్ కంపెనీ (Xiaomi, Vivo, Oppo లాంటివి) దీన్ని వేరుగా అడుగుతుంది.', 'Your phone\'s maker (Xiaomi, Vivo, Oppo ...) asks for this separately.'),
+      'grey' => askodoxWords(te, 'కొన్ని Android 13+ ఫోన్లలో స్విచ్ బూడిద రంగులో ఉండి నొక్కనివ్వదు. ఇలా తెరవచ్చు.', 'On some Android 13+ phones the switch is grey and will not turn on. This opens it.'),
+      _ => askodoxWords(te, 'వాల్యూమ్ సరిగ్గా ఉందో చూద్దాం.', 'Let\'s check the volume is right.'),
     };
 
 /// The taps, ONE per line, with the exact words the phone shows (owner 2026-12-12: "each tap its own numbered step with
 /// the exact button name"). The first tap is always ASKODOX's own అవును, which opens the right page.
 List<String> askodoxPayVoiceTaps(String step, {required String maker, required bool te}) {
   final family = askodoxPayVoiceMaker(maker);
-  final yes = te ? 'కింద "అవును" నొక్కండి' : 'Tap "Yes" below';
-  final back = te ? 'ఫోన్ "Back" (←) నొక్కి ASKODOX కి రండి' : 'Press the phone\'s "Back" (←) to come back to ASKODOX';
+  final yes = askodoxWords(te, 'కింద "అవును" నొక్కండి', 'Tap "Yes" below');
+  final back = askodoxWords(te, 'ఫోన్ "Back" (←) నొక్కి ASKODOX కి రండి', 'Press the phone\'s "Back" (←) to come back to ASKODOX');
   switch (step) {
     case 'on':
-      return [te ? 'కింద "అవును" నొక్కండి. మిగతాది ASKODOX చేస్తుంది.' : 'Tap "Yes" below. ASKODOX does the rest.'];
+      return [askodoxWords(te, 'కింద "అవును" నొక్కండి. మిగతాది ASKODOX చేస్తుంది.', 'Tap "Yes" below. ASKODOX does the rest.')];
     case 'access':
       // Xiaomi / Vivo / Oppo families show a switch beside each app; Samsung and Android's own page open the app first.
       final listWithSwitch = family == 'xiaomi' || family == 'vivo' || family == 'oppo';
       return [
         te ? '$yes ("Notification access" పేజీ తెరుచుకుంటుంది)' : '$yes (the "Notification access" page opens)',
         if (listWithSwitch) ...[
-          te ? 'లిస్ట్‌లో "ASKODOX" పక్కన ఉన్న స్విచ్ నొక్కండి' : 'Tap the switch beside "ASKODOX" in the list',
+          askodoxWords(te, 'లిస్ట్‌లో "ASKODOX" పక్కన ఉన్న స్విచ్ నొక్కండి', 'Tap the switch beside "ASKODOX" in the list'),
           if (family == 'xiaomi')
-            te ? 'హెచ్చరిక వస్తే కొన్ని సెకన్లు ఆగి "OK" నొక్కండి' : 'If a warning comes, wait a few seconds and tap "OK"'
+            askodoxWords(te, 'హెచ్చరిక వస్తే కొన్ని సెకన్లు ఆగి "OK" నొక్కండి', 'If a warning comes, wait a few seconds and tap "OK"')
           else
-            te ? '"Allow" నొక్కండి' : 'Tap "Allow"',
+            askodoxWords(te, '"Allow" నొక్కండి', 'Tap "Allow"'),
         ] else ...[
-          te ? 'లిస్ట్‌లో "ASKODOX" నొక్కండి' : 'Tap "ASKODOX" in the list',
-          te ? '"Allow notification access" స్విచ్ ఆన్ చేయండి' : 'Switch "Allow notification access" on',
-          te ? '"Allow" నొక్కండి' : 'Tap "Allow"',
+          askodoxWords(te, 'లిస్ట్‌లో "ASKODOX" నొక్కండి', 'Tap "ASKODOX" in the list'),
+          askodoxWords(te, '"Allow notification access" స్విచ్ ఆన్ చేయండి', 'Switch "Allow notification access" on'),
+          askodoxWords(te, '"Allow" నొక్కండి', 'Tap "Allow"'),
         ],
         back,
       ];
     case 'battery':
       final page = switch (family) {
-        'samsung' => te ? '"Battery" → "Unrestricted" ఎంచుకోండి' : 'Choose "Battery" → "Unrestricted"',
-        'xiaomi' => te ? '"Battery saver" → "No restrictions" ఎంచుకోండి' : 'Choose "Battery saver" → "No restrictions"',
-        'vivo' => te
-            ? '"Battery" → "Allow high background power consumption" ఆన్ చేయండి'
-            : 'Switch on "Battery" → "Allow high background power consumption"',
-        'oppo' => te ? '"Battery usage" → "Allow background activity" ఆన్ చేయండి' : 'Switch on "Battery usage" → "Allow background activity"',
-        _ => te ? '"ASKODOX" → "Unrestricted" / "Don\'t optimise" ఎంచుకోండి' : 'Choose "ASKODOX" → "Unrestricted" / "Don\'t optimise"',
+        'samsung' => askodoxWords(te, '"Battery" → "Unrestricted" ఎంచుకోండి', 'Choose "Battery" → "Unrestricted"'),
+        'xiaomi' => askodoxWords(te, '"Battery saver" → "No restrictions" ఎంచుకోండి', 'Choose "Battery saver" → "No restrictions"'),
+        'vivo' => askodoxWords(te, '"Battery" → "Allow high background power consumption" ఆన్ చేయండి', 'Switch on "Battery" → "Allow high background power consumption"'),
+        'oppo' => askodoxWords(te, '"Battery usage" → "Allow background activity" ఆన్ చేయండి', 'Switch on "Battery usage" → "Allow background activity"'),
+        _ => askodoxWords(te, '"ASKODOX" → "Unrestricted" / "Don\'t optimise" ఎంచుకోండి', 'Choose "ASKODOX" → "Unrestricted" / "Don\'t optimise"'),
       };
       return [
         yes,
-        te ? 'చిన్న box వస్తే "Allow" నొక్కండి. అంతే.' : 'If a small box comes, tap "Allow". That is all.',
+        askodoxWords(te, 'చిన్న box వస్తే "Allow" నొక్కండి. అంతే.', 'If a small box comes, tap "Allow". That is all.'),
         te ? 'box కాకుండా పేజీ వస్తే: $page' : 'If a page comes instead: $page',
         back,
       ];
     case 'autostart':
       return [
         yes,
-        te ? 'లిస్ట్‌లో "ASKODOX" స్విచ్ ఆన్ చేయండి' : 'Switch "ASKODOX" on in the list',
-        te
-            ? 'PhonePe, Google Pay, Paytm, మీ బ్యాంక్ యాప్, Messages స్విచ్‌లు కూడా ఆన్ చేయండి'
-            : 'Also switch on PhonePe, Google Pay, Paytm, your bank app and Messages',
+        askodoxWords(te, 'లిస్ట్‌లో "ASKODOX" స్విచ్ ఆన్ చేయండి', 'Switch "ASKODOX" on in the list'),
+        askodoxWords(te, 'PhonePe, Google Pay, Paytm, మీ బ్యాంక్ యాప్, Messages స్విచ్‌లు కూడా ఆన్ చేయండి', 'Also switch on PhonePe, Google Pay, Paytm, your bank app and Messages'),
         back,
       ];
     case 'grey':
       return [
         yes,
-        te ? 'పైన కుడివైపు "⋮" నొక్కండి' : 'Tap "⋮" at the top right',
-        te ? '"Allow restricted settings" నొక్కండి' : 'Tap "Allow restricted settings"',
+        askodoxWords(te, 'పైన కుడివైపు "⋮" నొక్కండి', 'Tap "⋮" at the top right'),
+        askodoxWords(te, '"Allow restricted settings" నొక్కండి', 'Tap "Allow restricted settings"'),
         back,
-        te ? 'తర్వాత మళ్లీ అనుమతి step లో "అవును" నొక్కండి' : 'Then tap "Yes" again on the permission step',
+        askodoxWords(te, 'తర్వాత మళ్లీ అనుమతి step లో "అవును" నొక్కండి', 'Then tap "Yes" again on the permission step'),
       ];
     default:
       return [
         te ? '$yes. "100 రూపాయలు అందింది" అని వినిపిస్తుంది.' : '$yes. You will hear "100 rupees received".',
-        te ? 'వినిపించిందా? "అవును" నొక్కండి. వినిపించకపోతే "సరిచెయ్యి"' : 'Did you hear it? Tap "Yes". If not, tap "Change"',
+        askodoxWords(te, 'వినిపించిందా? "అవును" నొక్కండి. వినిపించకపోతే "సరిచెయ్యి"', 'Did you hear it? Tap "Yes". If not, tap "Change"'),
       ];
   }
 }
 
 /// What a person can do when the test voice was not heard (shown and spoken after సరిచెయ్యి).
 List<String> askodoxPayVoiceNotHeardTaps({required bool te}) => [
-      te ? 'ఫోన్ పక్కన ఉన్న వాల్యూమ్ "+" బటన్ నొక్కి "Media" వాల్యూమ్ పెంచండి' : 'Press the volume "+" button to raise the "Media" volume',
-      te ? 'బ్లూటూత్ స్పీకర్ / ఇయర్‌ఫోన్ కలిపి ఉంటే అక్కడ వస్తుంది — తీసేయండి' : 'A connected Bluetooth speaker / earphone plays it there — disconnect it',
-      te ? 'మళ్లీ "అవును" నొక్కండి' : 'Tap "Yes" again',
+      askodoxWords(te, 'ఫోన్ పక్కన ఉన్న వాల్యూమ్ "+" బటన్ నొక్కి "Media" వాల్యూమ్ పెంచండి', 'Press the volume "+" button to raise the "Media" volume'),
+      askodoxWords(te, 'బ్లూటూత్ స్పీకర్ / ఇయర్‌ఫోన్ కలిపి ఉంటే అక్కడ వస్తుంది — తీసేయండి', 'A connected Bluetooth speaker / earphone plays it there — disconnect it'),
+      askodoxWords(te, 'మళ్లీ "అవును" నొక్కండి', 'Tap "Yes" again'),
     ];
 
 /// సరిచెయ్యి on a step = the step's other way: pick the apps by hand (My phone page), the grey-switch way for the
 /// permission (or back to the usual page), the battery setting in App info, raise the volume first, or (Autostart, which
 /// the phone cannot check) "this one later".
 String askodoxPayVoiceEditLabel(String step, {required bool te, bool grey = false}) => switch (step) {
-      'on' => te ? 'సరిచెయ్యి: యాప్‌లు నేనే ఎంచుకుంటా' : 'Change: I pick the apps',
+      'on' => askodoxWords(te, 'సరిచెయ్యి: యాప్‌లు నేనే ఎంచుకుంటా', 'Change: I pick the apps'),
       'access' => grey
-          ? (te ? 'సరిచెయ్యి: మామూలు అనుమతి పేజీ' : 'Change: the usual permission page')
-          : (te ? 'సరిచెయ్యి: స్విచ్ నొక్కలేకపోతున్నా' : 'Change: the switch will not turn on'),
-      'battery' => te ? 'సరిచెయ్యి: App info లో చేస్తా' : 'Change: do it in App info',
-      'sound' => te ? 'సరిచెయ్యి: ముందు వాల్యూమ్ పెంచుతా' : 'Change: raise the volume first',
-      _ => te ? 'సరిచెయ్యి: ఇది తర్వాత' : 'Change: this one later',
+          ? (askodoxWords(te, 'సరిచెయ్యి: మామూలు అనుమతి పేజీ', 'Change: the usual permission page'))
+          : (askodoxWords(te, 'సరిచెయ్యి: స్విచ్ నొక్కలేకపోతున్నా', 'Change: the switch will not turn on')),
+      'battery' => askodoxWords(te, 'సరిచెయ్యి: App info లో చేస్తా', 'Change: do it in App info'),
+      'sound' => askodoxWords(te, 'సరిచెయ్యి: ముందు వాల్యూమ్ పెంచుతా', 'Change: raise the volume first'),
+      _ => askodoxWords(te, 'సరిచెయ్యి: ఇది తర్వాత', 'Change: this one later'),
     };
 
 /// The one line ASKODOX says for a step: the question, why, then the taps.

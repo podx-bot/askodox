@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../steps/presentation/step_kit.dart';
 import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-16 (help modes): learn the bill page on a pretend shop. NOTHING here can be saved: this file has no
 /// repository, no network call and no phone storage -- keep it so (guard: `help_modes_test.dart`).
@@ -190,10 +191,10 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
           Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.warnText, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(_te ? 'ప్రాక్టీస్ · ఏదీ సేవ్ కాదు' : 'Practice · nothing is saved',
+            child: Text(askodoxWords(_te, 'ప్రాక్టీస్ · ఏదీ సేవ్ కాదు', 'Practice · nothing is saved'),
                 style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnText)),
           ),
-          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(_te ? 'బయటికి' : 'Leave')),
+          TextButton(key: const Key('askodoxPracticeLeave'), onPressed: _leave, child: Text(askodoxWords(_te, 'బయటికి', 'Leave'))),
         ]),
       );
 
@@ -213,7 +214,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
           Expanded(child: Text(_note, style: TextStyle(fontSize: 16, height: 1.35, color: AskodoxLook.text))),
           IconButton(
             key: const Key('askodoxPracticeHear'),
-            tooltip: _te ? 'వినిపించు' : 'Hear it',
+            tooltip: askodoxWords(_te, 'వినిపించు', 'Hear it'),
             onPressed: () => unawaited(
                 ref.read(askodoxGuideSpeakerProvider)(_note, _te ? 'te' : 'en').catchError((Object _) {})),
             icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
@@ -272,24 +273,24 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
                 key: const Key('askodoxPracticePay-cash'),
                 icon: Icons.payments_outlined,
                 color: AskodoxLook.good,
-                title: _te ? 'క్యాష్' : 'Cash',
-                sub: _te ? 'చేతికి డబ్బు' : 'Money in hand',
+                title: askodoxWords(_te, 'క్యాష్', 'Cash'),
+                sub: askodoxWords(_te, 'చేతికి డబ్బు', 'Money in hand'),
                 onTap: () => _tapPay(AskodoxPracticePay.cash)),
             const SizedBox(height: 10),
             AskodoxStepChoice(
                 key: const Key('askodoxPracticePay-online'),
                 icon: Icons.qr_code_2_rounded,
                 color: AskodoxLook.accentText,
-                title: _te ? 'ఆన్‌లైన్' : 'Online',
-                sub: _te ? 'UPI, ఏ యాప్ అయినా' : 'UPI, any app',
+                title: askodoxWords(_te, 'ఆన్‌లైన్', 'Online'),
+                sub: askodoxWords(_te, 'UPI, ఏ యాప్ అయినా', 'UPI, any app'),
                 onTap: () => _tapPay(AskodoxPracticePay.online)),
             const SizedBox(height: 10),
             AskodoxStepChoice(
                 key: const Key('askodoxPracticePay-due'),
                 icon: Icons.person_outline_rounded,
                 color: AskodoxLook.warnStrong,
-                title: _te ? 'బాకీ' : 'Due',
-                sub: _te ? 'తర్వాత ఇస్తారు' : 'Pays later',
+                title: askodoxWords(_te, 'బాకీ', 'Due'),
+                sub: askodoxWords(_te, 'తర్వాత ఇస్తారు', 'Pays later'),
                 onTap: () => _tapPay(AskodoxPracticePay.due)),
           ],
         _ => [
@@ -309,13 +310,13 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
   Widget build(BuildContext context) {
     final last = _lesson == askodoxPracticeLessons.length - 1;
     return AskodoxStepScaffold(
-      title: _te ? 'ప్రాక్టీస్: బిల్లు చేయి' : 'Practice: make a bill',
+      title: askodoxWords(_te, 'ప్రాక్టీస్: బిల్లు చేయి', 'Practice: make a bill'),
       sub: _te ? 'పాఠం ${_lesson + 1} / ${askodoxPracticeLessons.length}' : 'Lesson ${_lesson + 1} of ${askodoxPracticeLessons.length}',
       step: _step,
       question: switch (_step) {
-        1 => _te ? 'ఏం ఇచ్చారు?' : 'What did they take?',
-        2 => _te ? 'ఎలా కట్టారు?' : 'How did they pay?',
-        _ => _te ? 'అయింది' : 'Done',
+        1 => askodoxWords(_te, 'ఏం ఇచ్చారు?', 'What did they take?'),
+        2 => askodoxWords(_te, 'ఎలా కట్టారు?', 'How did they pay?'),
+        _ => askodoxWords(_te, 'అయింది', 'Done'),
       },
       onBack: _step == 2
           ? () {
@@ -334,7 +335,7 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
         if (_total > 0)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Text('${_te ? 'మొత్తం' : 'Total'} ₹$_total',
+            child: Text('${askodoxWords(_te, 'మొత్తం', 'Total')} ₹$_total',
                 key: const Key('askodoxPracticeTotal'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: AskodoxLook.text)),
@@ -358,17 +359,17 @@ class _AskodoxPracticeScreenState extends ConsumerState<AskodoxPracticeScreen> {
                           : () => _start(_lesson + 1),
                   child: Text(
                       _step == 1
-                          ? (_te ? 'తర్వాత' : 'Next')
+                          ? (askodoxWords(_te, 'తర్వాత', 'Next'))
                           : last
-                              ? (_te ? 'నా షాప్‌లో నిజమైన బిల్లు చేస్తా' : 'Make a real bill in my shop')
-                              : (_te ? 'తర్వాతి పాఠం' : 'Next lesson'),
+                              ? (askodoxWords(_te, 'నా షాప్‌లో నిజమైన బిల్లు చేస్తా', 'Make a real bill in my shop'))
+                              : (askodoxWords(_te, 'తర్వాతి పాఠం', 'Next lesson')),
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
                 if (_step == 3)
                   TextButton(
                     key: const Key('askodoxPracticeAgain'),
                     onPressed: () => _start(last ? 0 : _lesson),
-                    child: Text(_te ? 'మళ్ళీ చేస్తా' : 'Do it again'),
+                    child: Text(askodoxWords(_te, 'మళ్ళీ చేస్తా', 'Do it again')),
                   ),
               ]),
             ),

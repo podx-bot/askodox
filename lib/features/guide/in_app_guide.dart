@@ -18,6 +18,7 @@ import '../../services/voice_endpointing.dart' show askodoxSpeechChunks, askodox
 import '../../shared/widgets/askodox_mascot.dart';
 import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'guide_switch.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Screen Guide INSIDE the app: it points at the real button on the
 /// real screen (dim + spotlight + pulse + arrow), says what to do in Telugu
@@ -695,7 +696,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
   void _speak(AskodoxGuideState s) {
     if (_pausedFor(s)) return;
     final line = s.done
-        ? (_te ? 'పూర్తయింది!' : 'Done!')
+        ? (askodoxWords(_te, 'పూర్తయింది!', 'Done!'))
         : (_te ? s.step.te : s.step.en);
     final key = '${s.flow.id}:${s.index}:${s.done}';
     if (_spoken == key) return;
@@ -824,9 +825,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Text(
-                  _te
-                      ? 'ఇది ప్రైవేట్ స్క్రీన్ -- గైడ్ ఆగింది. ఇక్కడి వివరాలు చదవదు.'
-                      : 'Private screen -- the guide is paused and reads nothing here.',
+                  askodoxWords(_te, 'ఇది ప్రైవేట్ స్క్రీన్ -- గైడ్ ఆగింది. ఇక్కడి వివరాలు చదవదు.', 'Private screen -- the guide is paused and reads nothing here.'),
                   style: TextStyle(color: AskodoxLook.sheet)),
             ),
           ),
@@ -868,9 +867,9 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
     final step = s.step;
     final lost = !s.done && r == null && _missing >= 6;
     final text = s.done
-        ? (_te ? 'పూర్తయింది! 🎉' : 'Done! 🎉')
+        ? (askodoxWords(_te, 'పూర్తయింది! 🎉', 'Done! 🎉'))
         : lost
-            ? (_te ? 'ఈ బటన్ ఈ స్క్రీన్‌లో లేదు.' : 'That button is not on this screen.')
+            ? (askodoxWords(_te, 'ఈ బటన్ ఈ స్క్రీన్‌లో లేదు.', 'That button is not on this screen.'))
             : (_te ? step.te : step.en);
     return Positioned(
       left: 12,
@@ -914,23 +913,23 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
                 TextButton(
                     key: const Key('askodoxGuideTakeMe'),
                     onPressed: () => _takeMeThere(step.route!),
-                    child: Text(_te ? 'అక్కడికి తీసుకెళ్లు' : 'Take me there')),
+                    child: Text(askodoxWords(_te, 'అక్కడికి తీసుకెళ్లు', 'Take me there'))),
               if (!s.done && (!s.last || step.fill || step.info))
                 TextButton(
                     key: const Key('askodoxGuideSkip'),
                     onPressed: () => ref.read(askodoxGuideProvider.notifier).advance(),
                     child: Text(step.fill
-                        ? (_te ? 'రాశాను, తర్వాత' : 'Done, next')
+                        ? (askodoxWords(_te, 'రాశాను, తర్వాత', 'Done, next'))
                         : step.info
-                            ? (_te ? 'తర్వాత' : 'Next')
-                            : (_te ? 'తర్వాతి దశ' : 'Skip step'))),
+                            ? (askodoxWords(_te, 'తర్వాత', 'Next'))
+                            : (askodoxWords(_te, 'తర్వాతి దశ', 'Skip step')))),
               TextButton(
                   key: const Key('askodoxGuideStop'),
                   onPressed: () {
                     askodoxHushGuide();
                     ref.read(askodoxGuideProvider.notifier).stop();
                   },
-                  child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'టూర్ వదిలేయి' : 'Skip the tour'))),
+                  child: Text(s.done ? (askodoxWords(_te, 'మూసివేయండి', 'Close')) : (askodoxWords(_te, 'టూర్ వదిలేయి', 'Skip the tour')))),
             ]),
           ])),
           ]),

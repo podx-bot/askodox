@@ -18,6 +18,7 @@ import '../../trips/presentation/trip_card.dart' show askodoxOpenOutsideApp;
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Counter bill as the cashier's counter for EVERY order (owner 2026-11-24): "now" bills at once; a table, parcel or
 /// delivery order goes to the kitchen through the front desk (`POST .../desk/orders`, source counter) -- the KOT, the
@@ -171,8 +172,8 @@ class _AskodoxCounterTablesState extends ConsumerState<AskodoxCounterTables> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(
             ask
-                ? (te ? 'మీ షాప్‌లో మొత్తం ఎన్ని టేబుల్స్?' : 'How many tables are there?')
-                : (te ? 'ఏ టేబుల్? నొక్కితే ఆర్డర్ వెళ్తుంది' : 'Which table? A tap sends the order'),
+                ? (askodoxWords(te, 'మీ షాప్‌లో మొత్తం ఎన్ని టేబుల్స్?', 'How many tables are there?'))
+                : (askodoxWords(te, 'ఏ టేబుల్? నొక్కితే ఆర్డర్ వెళ్తుంది', 'Which table? A tap sends the order')),
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
         const SizedBox(height: 10),
         if (tables == null || _making)
@@ -194,7 +195,7 @@ class _AskodoxCounterTablesState extends ConsumerState<AskodoxCounterTables> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 backgroundColor: t['order'] == null ? AskodoxLook.sheet : AskodoxLook.warnBg,
                 label: Text(
-                    '${t['name'] ?? t['id']}${t['order'] == null ? '' : (te ? ' · ఉన్నారు' : ' · in use')}',
+                    '${t['name'] ?? t['id']}${t['order'] == null ? '' : (askodoxWords(te, ' · ఉన్నారు', ' · in use'))}',
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 onPressed: () => Navigator.pop(context, <String, Object?>{'kind': 'dine_in', 'table_id': '${t['id']}'}),
               ),
@@ -204,7 +205,7 @@ class _AskodoxCounterTablesState extends ConsumerState<AskodoxCounterTables> {
             child: TextButton(
               key: const Key('askodoxCounterTablesMore'),
               onPressed: () => setState(() => _adding = true),
-              child: Text(te ? 'ఇంకా టేబుల్స్ ఉన్నాయి' : 'There are more tables'),
+              child: Text(askodoxWords(te, 'ఇంకా టేబుల్స్ ఉన్నాయి', 'There are more tables')),
             ),
           ),
         ],
@@ -367,7 +368,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     // The map opens at the shop (or this phone); only a tap there is the customer's place.
     final view = _shop ?? (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
     final place = await AskodoxMapPinPicker.open(context,
-        title: te ? 'ఎక్కడికి డెలివరీ?' : 'Deliver where?',
+        title: askodoxWords(te, 'ఎక్కడికి డెలివరీ?', 'Deliver where?'),
         center: view,
         initial: _lat == null || _lng == null ? null : AskodoxPlace(latitude: _lat!, longitude: _lng!, label: _address.text));
     if (place == null || !mounted) return;
@@ -403,7 +404,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
 
   static String _colourWord(String colour, bool te) => switch (colour) {
         'free' => te ? 'ఖాళీ' : 'free',
-        'busy' => te ? 'పనిలో' : 'on a job',
+        'busy' => askodoxWords(te, 'పనిలో', 'on a job'),
         'off' => te ? 'ఆఫ్' : 'off',
         _ => '', // never said: only the name
       };
@@ -419,23 +420,23 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
     final free = _people.where((p) => p['colour'] == 'free').length;
     final own = [for (final p in _people) if (p['colour'] != 'off') '${p['label']}'];
     final who = _rider == ''
-        ? (te ? 'తర్వాత చెప్తాను' : 'I will say later')
+        ? (askodoxWords(te, 'తర్వాత చెప్తాను', 'I will say later'))
         : _rider != null
             ? _riderLabel
             : free > 0
                 ? (te ? 'ఖాళీగా ఉన్న $free మందిని ASKODOX అడుగుతుంది' : 'ASKODOX asks the $free free people')
                 : own.isNotEmpty
                     ? (te ? 'ASKODOX అడుగుతుంది: ${own.take(3).join(', ')}' : 'ASKODOX asks: ${own.take(3).join(', ')}')
-                    : (te ? 'మీ వాళ్ళు లేరు. పంపాక Porter / Rapido వస్తాయి' : 'Nobody of your own. Porter / Rapido show after sending');
+                    : (askodoxWords(te, 'మీ వాళ్ళు లేరు. పంపాక Porter / Rapido వస్తాయి', 'Nobody of your own. Porter / Rapido show after sending'));
     final money = askodoxPaise(widget.totalPaise).replaceFirst(RegExp(r'\.00$'), '');
     final address = _address.text.trim();
     final placeLine = address.isNotEmpty
         ? [if (_name.text.trim().isNotEmpty) _name.text.trim(), address].join(' · ')
         : _lat != null
-            ? (te ? 'మ్యాప్‌లో పెట్టారు' : 'Marked on the map')
+            ? (askodoxWords(te, 'మ్యాప్‌లో పెట్టారు', 'Marked on the map'))
             : full
-                ? (te ? 'చోటు తెలియదు: పంపాక లింక్‌లో కస్టమరే పెడతారు' : 'Place not known: the customer marks it on the link')
-                : (te ? 'చోటు చెప్పలేదు: కావాలంటే మైక్ నొక్కి చెప్పండి' : 'No place said: tap the mic and say it, if you like');
+                ? (askodoxWords(te, 'చోటు తెలియదు: పంపాక లింక్‌లో కస్టమరే పెడతారు', 'Place not known: the customer marks it on the link'))
+                : (askodoxWords(te, 'చోటు చెప్పలేదు: కావాలంటే మైక్ నొక్కి చెప్పండి', 'No place said: tap the mic and say it, if you like'));
     Widget choice(String key, String label, bool on, VoidCallback onTap) => ChoiceChip(
           key: Key(key),
           label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -449,7 +450,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
             Icon(icon, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Expanded(child: Text(text, maxLines: 3, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-            TextButton(key: Key(key), onPressed: onTap, child: Text(open ? (te ? 'మూసేయి' : 'Close') : (te ? 'మార్చు' : 'Change'))),
+            TextButton(key: Key(key), onPressed: onTap, child: Text(open ? (askodoxWords(te, 'మూసేయి', 'Close')) : (askodoxWords(te, 'మార్చు', 'Change')))),
           ]),
         );
     Widget pay(String key, String label, Color color, String way) => FilledButton(
@@ -471,12 +472,12 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(
-                    child: Text(te ? 'ఎవరికి డెలివరీ?' : 'Deliver to whom?', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
+                    child: Text(askodoxWords(te, 'ఎవరికి డెలివరీ?', 'Deliver to whom?'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900))),
                 // కాదు = not a delivery, nothing kept (owner 2026-12-20: no ఆపు; the key stays)
                 TextButton(
                   key: const Key('askodoxCounterDeliveryStop'),
                   onPressed: () => Navigator.pop(context),
-                  child: Text(te ? 'కాదు' : 'No', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'కాదు', 'No'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                 ),
               ]),
               // Say it: "98480 22338, Gandhi nagar 3rd line" fills the number and the place (owner 2026-12-17).
@@ -486,14 +487,14 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                 child: Row(children: [
                   AskodoxQuestionMic(key: const Key('askodoxCounterSayPlace'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: _heard),
                   Expanded(
-                    child: Text(te ? 'చోటు / ఫోన్ నోటితో చెప్పండి (కావాలంటే)' : 'Say the place / phone (if you like)',
+                    child: Text(askodoxWords(te, 'చోటు / ఫోన్ నోటితో చెప్పండి (కావాలంటే)', 'Say the place / phone (if you like)'),
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
                   ),
                 ]),
               ),
               const SizedBox(height: 8),
               if (!full) ...[
-                Text(_phone.isEmpty ? (te ? 'ఫోన్ నంబర్ (కావాలంటే) నొక్కండి' : 'Phone number (if you like)') : _phone,
+                Text(_phone.isEmpty ? (askodoxWords(te, 'ఫోన్ నంబర్ (కావాలంటే) నొక్కండి', 'Phone number (if you like)')) : _phone,
                     key: const Key('askodoxCounterPhone'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -503,7 +504,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                 const SizedBox(height: 6),
                 AskodoxBillPad(onKey: _key, keyHeight: 44),
                 if (_known.isNotEmpty) ...[
-                  _head(te ? 'ముందు తీసుకున్నవాళ్ళు' : 'Earlier customers'),
+                  _head(askodoxWords(te, 'ముందు తీసుకున్నవాళ్ళు', 'Earlier customers')),
                   for (final r in _known.take(6))
                     ListTile(
                       key: Key('askodoxCounterKnown-${r['phone']}'),
@@ -538,7 +539,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                       });
                       unawaited(_find());
                     },
-                    child: Text(te ? 'మార్చు' : 'Change'),
+                    child: Text(askodoxWords(te, 'మార్చు', 'Change')),
                   ),
                 ]),
               ],
@@ -551,7 +552,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                 onPressed: _map,
                 icon: Icon(_lat == null ? Icons.map_outlined : Icons.check_circle, color: _lat == null ? null : AskodoxLook.good),
                 label: Text(
-                    _lat == null ? (te ? 'మ్యాప్‌లో చూపించండి' : 'Show it on the map') : (te ? 'మ్యాప్‌లో పెట్టారు · మార్చు' : 'Set on the map · change'),
+                    _lat == null ? (askodoxWords(te, 'మ్యాప్‌లో చూపించండి', 'Show it on the map')) : (askodoxWords(te, 'మ్యాప్‌లో పెట్టారు · మార్చు', 'Set on the map · change')),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(height: 8),
@@ -563,7 +564,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                       isDense: true,
-                      labelText: _lat == null ? (te ? 'లేదా చిరునామా రాయండి' : 'Or write the address') : (te ? 'ఇంటి నంబర్, గుర్తు' : 'House number, landmark'),
+                      labelText: _lat == null ? (askodoxWords(te, 'లేదా చిరునామా రాయండి', 'Or write the address')) : (askodoxWords(te, 'ఇంటి నంబర్, గుర్తు', 'House number, landmark')),
                       border: const OutlineInputBorder())),
               const SizedBox(height: 10),
               TextField(
@@ -571,22 +572,22 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                   controller: _name,
                   maxLength: 40,
                   decoration: InputDecoration(
-                      isDense: true, counterText: '', labelText: te ? 'పేరు (కావాలంటే)' : 'Name (optional)', border: const OutlineInputBorder())),
+                      isDense: true, counterText: '', labelText: askodoxWords(te, 'పేరు (కావాలంటే)', 'Name (optional)'), border: const OutlineInputBorder())),
               ],
               decided('askodoxCounterRider', Icons.delivery_dining_rounded, who, _riderOpen, () => setState(() => _riderOpen = !_riderOpen)),
               if (_riderOpen) Wrap(spacing: 8, runSpacing: 6, children: [
                 if (_people.isNotEmpty)
-                  choice('askodoxCounterRider-auto', te ? 'ASKODOX అడుగుతుంది' : 'ASKODOX asks', _rider == null, () => _pickRider(null, '')),
+                  choice('askodoxCounterRider-auto', askodoxWords(te, 'ASKODOX అడుగుతుంది', 'ASKODOX asks'), _rider == null, () => _pickRider(null, '')),
                 for (final p in _people)
                   choice(
                       'askodoxCounterRider-${p['id']}',
                       [p['label'], _colourWord('${p['colour']}', te)].where((w) => '$w'.isNotEmpty).join(' · '),
                       _rider == '${p['id']}',
                       () => _pickRider('${p['id']}', '${p['label']}')),
-                choice('askodoxCounterRider-later', te ? 'తర్వాత చెప్తాను' : 'I will say later', _rider == '', () => _pickRider('', '')),
+                choice('askodoxCounterRider-later', askodoxWords(te, 'తర్వాత చెప్తాను', 'I will say later'), _rider == '', () => _pickRider('', '')),
               ]),
               if (_riderOpen && _people.isEmpty)
-                Text(te ? 'మీ డెలివరీ వాళ్ళని స్టాఫ్ పేజీలో చేర్చితే ఇక్కడ కనబడతారు.' : 'Add your delivery people on the Staff page and they show here.',
+                Text(askodoxWords(te, 'మీ డెలివరీ వాళ్ళని స్టాఫ్ పేజీలో చేర్చితే ఇక్కడ కనబడతారు.', 'Add your delivery people on the Staff page and they show here.'),
                     style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
             ]),
           ),
@@ -594,15 +595,15 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'డబ్బు ఎలా? నొక్కగానే ఆర్డర్ వెళ్తుంది' : 'How is it paid? One tap sends the order',
+            Text(askodoxWords(te, 'డబ్బు ఎలా? నొక్కగానే ఆర్డర్ వెళ్తుంది', 'How is it paid? One tap sends the order'),
                 style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             pay('askodoxCounterSend', te ? 'అక్కడ తీసుకోవాలి $money' : 'Collect there $money', AskodoxLook.accent, ''),
             const SizedBox(height: 6),
             Row(children: [
-              Expanded(child: pay('askodoxCounterPaid-cash', te ? 'ముందే క్యాష్' : 'Paid cash', AskodoxLook.good, 'cash')),
+              Expanded(child: pay('askodoxCounterPaid-cash', askodoxWords(te, 'ముందే క్యాష్', 'Paid cash'), AskodoxLook.good, 'cash')),
               const SizedBox(width: 8),
-              Expanded(child: pay('askodoxCounterPaid-upi', te ? 'ముందే UPI' : 'Paid UPI', AskodoxLook.accentText, 'upi')),
+              Expanded(child: pay('askodoxCounterPaid-upi', askodoxWords(te, 'ముందే UPI', 'Paid UPI'), AskodoxLook.accentText, 'upi')),
             ]),
           ]),
         ),
@@ -711,7 +712,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
     final line = going.isNotEmpty
         ? (te ? '$going కి చెప్పాను.' : 'Told $going.')
         : nobody
-            ? (te ? 'మీ డెలివరీ వాళ్ళు ఇప్పుడు లేరు. బయట యాప్‌కి ఇవ్వనా?' : 'None of your delivery people now. Give it to an outside app?')
+            ? (askodoxWords(te, 'మీ డెలివరీ వాళ్ళు ఇప్పుడు లేరు. బయట యాప్‌కి ఇవ్వనా?', 'None of your delivery people now. Give it to an outside app?'))
             : (te ? 'మీ డెలివరీ వాళ్ళని అడిగాను${asked.isEmpty ? '' : ': $asked'}.' : 'Asked your delivery people${asked.isEmpty ? '' : ': $asked'}.');
     final km = _job['km'];
     final apps = ref.watch(askodoxDeliveryAppsProvider);
@@ -739,14 +740,14 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
             Icon(Icons.check_circle, color: AskodoxLook.good, size: 30),
             const SizedBox(width: 8),
             Expanded(
-                child: Text(widget.fromOrders ? (te ? 'డెలివరీ' : 'Delivery') : (te ? 'ఆర్డర్ వెళ్ళింది' : 'The order is sent'),
+                child: Text(widget.fromOrders ? (askodoxWords(te, 'డెలివరీ', 'Delivery')) : (askodoxWords(te, 'ఆర్డర్ వెళ్ళింది', 'The order is sent')),
                     style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 6),
           Text(line, key: const Key('askodoxCounterDeliveryLine'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           if (km is num) Text(te ? 'దూరం $km km · ${_job['minutes'] ?? '-'} నిమిషాలు' : '$km km · ${_job['minutes'] ?? '-'} min'),
           if (unbilled)
-            Text(te ? 'బిల్లు అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ / UPI నొక్కండి.' : 'Not billed. Tap Cash / UPI in Live orders.',
+            Text(askodoxWords(te, 'బిల్లు అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ / UPI నొక్కండి.', 'Not billed. Tap Cash / UPI in Live orders.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w800)),
           if (nobody) ...[const SizedBox(height: 8), outside],
           if ('${_job['share_text'] ?? ''}'.isNotEmpty) ...[
@@ -759,10 +760,10 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
               label: FittedBox(
                 child: Text(
                     !hasPhone
-                        ? (te ? 'కస్టమర్‌కి లింక్ పంపు' : 'Send the customer the link')
+                        ? (askodoxWords(te, 'కస్టమర్‌కి లింక్ పంపు', 'Send the customer the link'))
                         : place
-                        ? (te ? 'కస్టమర్‌కి WhatsApp: ఎక్కడ ఉందో లింక్' : 'WhatsApp the customer the tracking link')
-                        : (te ? 'కస్టమర్‌కి WhatsApp: మీ చోటు పెట్టండి' : 'WhatsApp the customer: mark your place'),
+                        ? (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: ఎక్కడ ఉందో లింక్', 'WhatsApp the customer the tracking link'))
+                        : (askodoxWords(te, 'కస్టమర్‌కి WhatsApp: మీ చోటు పెట్టండి', 'WhatsApp the customer: mark your place')),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
               ),
             ),
@@ -771,14 +772,14 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
           Text(
               _ready > 0
                   ? (te ? '$_ready నిమిషాల్లో రెడీ అని పెట్టాను ✓' : 'Set: ready in $_ready minutes ✓')
-                  : (te ? 'ఎన్ని నిమిషాల్లో రెడీ?' : 'Ready in how many minutes?'),
+                  : (askodoxWords(te, 'ఎన్ని నిమిషాల్లో రెడీ?', 'Ready in how many minutes?')),
               key: const Key('askodoxCounterReadyLine'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           AskodoxReadyChips(prefix: 'askodoxCounterReady', chosen: _ready, onTap: _busy ? null : _readyIn),
           if (!nobody) ...[
             const SizedBox(height: 12),
-            Text(te ? 'మీ వాళ్ళు రాకపోతే బయట యాప్:' : 'If none of them can come, an outside app:', style: const TextStyle(fontSize: 14)),
+            Text(askodoxWords(te, 'మీ వాళ్ళు రాకపోతే బయట యాప్:', 'If none of them can come, an outside app:'), style: const TextStyle(fontSize: 14)),
             const SizedBox(height: 4),
             outside,
           ],
@@ -793,7 +794,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
                     Navigator.pop(context);
                     context.push('/desk/${widget.businessId}');
                   },
-                  child: FittedBox(child: Text(te ? 'వచ్చిన ఆర్డర్లు' : 'Live orders')),
+                  child: FittedBox(child: Text(askodoxWords(te, 'వచ్చిన ఆర్డర్లు', 'Live orders'))),
                 ),
               ),
               const SizedBox(width: 8),
@@ -804,7 +805,7 @@ class _AskodoxCounterDeliverySentState extends ConsumerState<AskodoxCounterDeliv
                 style: OutlinedButton.styleFrom(minimumSize: const Size(0, 50)),
                 onPressed: () => Navigator.pop(context),
                 child: FittedBox(
-                    child: Text(widget.fromOrders ? (te ? 'అయింది' : 'Done') : (te ? 'తర్వాతి బిల్లు' : 'Next bill'),
+                    child: Text(widget.fromOrders ? (askodoxWords(te, 'అయింది', 'Done')) : (askodoxWords(te, 'తర్వాతి బిల్లు', 'Next bill')),
                         style: const TextStyle(fontWeight: FontWeight.w900))),
               ),
             ),

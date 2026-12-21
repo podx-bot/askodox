@@ -6,6 +6,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'shop_plan_data.dart';
+import '../../core/i18n/app_words.dart';
 
 /// True = the mic / camera may start. At the limit it says what ended and the ways on (owner 2026-12-16): the plans, going
 /// on with credits, or typing, which is always free. Never asked in the middle of a bill.
@@ -57,9 +58,9 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
     final byHand = voice || widget.kind == 'photo';
     final credits = voice ? 5 : 2;
     final title = switch (widget.kind) {
-      'voice' => te ? 'ఈ నెల గొంతు బిల్లులు అయిపోయాయి' : 'The voice bills are used up',
-      'photo' => te ? 'ఫోటోతో నింపడం అయిపోయింది' : 'Filling from photos is used up',
-      _ => te ? 'ఇది మీ ప్లాన్‌లో లేదు లేదా అయిపోయింది' : 'This is not in your plan, or it is used up',
+      'voice' => askodoxWords(te, 'ఈ నెల గొంతు బిల్లులు అయిపోయాయి', 'The voice bills are used up'),
+      'photo' => askodoxWords(te, 'ఫోటోతో నింపడం అయిపోయింది', 'Filling from photos is used up'),
+      _ => askodoxWords(te, 'ఇది మీ ప్లాన్‌లో లేదు లేదా అయిపోయింది', 'This is not in your plan, or it is used up'),
     };
     return SafeArea(
       child: SingleChildScrollView(
@@ -71,8 +72,8 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
           const SizedBox(height: 6),
           Text(
               !owner
-                  ? (te ? 'షాపు ఓనర్‌కి చెప్పండి. అప్పటివరకు టైప్ చేస్తే ఫ్రీ.' : 'Tell the shop\'s owner. Until then typing is free.')
-                  : (te ? 'మీ లెక్కలన్నీ అలాగే ఉన్నాయి. ఎలా కొనసాగిద్దాం?' : 'Everything you saved is safe. How shall we go on?'),
+                  ? (askodoxWords(te, 'షాపు ఓనర్‌కి చెప్పండి. అప్పటివరకు టైప్ చేస్తే ఫ్రీ.', 'Tell the shop\'s owner. Until then typing is free.'))
+                  : (askodoxWords(te, 'మీ లెక్కలన్నీ అలాగే ఉన్నాయి. ఎలా కొనసాగిద్దాం?', 'Everything you saved is safe. How shall we go on?')),
               style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           const SizedBox(height: 16),
           if (owner)
@@ -84,7 +85,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
                 Navigator.of(context).pop();
                 router.push('/pos/${widget.businessId}/plans');
               },
-              child: Text(te ? 'ప్లాన్‌లు చూడండి' : 'See the plans'),
+              child: Text(askodoxWords(te, 'ప్లాన్‌లు చూడండి', 'See the plans')),
             ),
           if (owner && byHand) ...[
             const SizedBox(height: 10),
@@ -101,7 +102,7 @@ class _AskodoxPlanLimitSheetState extends ConsumerState<AskodoxPlanLimitSheet> {
             key: const Key('askodoxPlanLimitType'),
             style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(byHand ? (te ? 'టైప్ చేసుకుంటా (ఫ్రీ)' : 'I will type it (free)') : (te ? 'సరే' : 'OK')),
+            child: Text(byHand ? (askodoxWords(te, 'టైప్ చేసుకుంటా (ఫ్రీ)', 'I will type it (free)')) : (askodoxWords(te, 'సరే', 'OK'))),
           ),
           if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnStrong)),
         ]),

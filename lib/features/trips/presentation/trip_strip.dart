@@ -11,6 +11,7 @@ import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
 import 'trip_card.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Top of Home (owner 2026-12-01, chat-only): the "3 min" pill of MY live trip (tap = the live card), the offers
 /// waiting for MY answer as a driver / delivery person (20 s, both engines) and the trip I am driving (steps, OTP,
@@ -148,7 +149,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final steps = [for (final s in (trip['steps'] as List? ?? const [])) '$s'];
     final step = askodoxTripStep(trip);
     final word = trip['nobody'] == true
-        ? (te ? 'ఎవరూ దొరకలేదు' : 'Nobody found')
+        ? (askodoxWords(te, 'ఎవరూ దొరకలేదు', 'Nobody found'))
         : steps.length == 5
             ? steps[step]
             : '${trip['stage'] ?? ''}';
@@ -191,7 +192,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
   Widget _consent(Map consent) {
     final text = (consent['text'] as Map?) ?? const {};
     return _box(key: const Key('askodoxTripConsent'), children: [
-      Text(te ? 'ట్రిప్ సమయంలో లొకేషన్ షేర్' : 'Location shared during trips',
+      Text(askodoxWords(te, 'ట్రిప్ సమయంలో లొకేషన్ షేర్', 'Location shared during trips'),
           style: const TextStyle(fontWeight: FontWeight.w800)),
       const SizedBox(height: 4),
       Text('${text[te ? 'te' : 'en'] ?? ''}', style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
@@ -200,7 +201,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         key: const Key('askodoxTripConsentAgree'),
         style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
         onPressed: _busy ? null : () => _act(() => ref.read(askodoxPosRepositoryProvider).dispatchConsent()),
-        child: Text(te ? 'సరే, ఒప్పుకుంటున్నా' : 'I agree'),
+        child: Text(askodoxWords(te, 'సరే, ఒప్పుకుంటున్నా', 'I agree')),
       ),
     ]);
   }
@@ -246,13 +247,13 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : 'You get ₹${(o['fee_paise'] as num) ~/ 100}'),
       const SizedBox(height: 6),
       if (engine == 'network' && prices != null) ...[
-        Text(te ? 'ASKODOX సూచించిన ధరలు (అంచనా) — నొక్కితే ఒప్పుకున్నట్టే' : 'ASKODOX suggested prices (estimate) — tap to take it',
+        Text(askodoxWords(te, 'ASKODOX సూచించిన ధరలు (అంచనా) — నొక్కితే ఒప్పుకున్నట్టే', 'ASKODOX suggested prices (estimate) — tap to take it'),
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         const SizedBox(height: 4),
         Wrap(children: [
-          priceChip(te ? 'సరైన' : 'Fair', prices['fair'], 'accept'),
-          priceChip(te ? 'మధ్యస్థ' : 'Medium', prices['medium'], 'quote'),
-          priceChip(te ? 'ఎక్కువ' : 'High', prices['high'], 'quote'),
+          priceChip(askodoxWords(te, 'సరైన', 'Fair'), prices['fair'], 'accept'),
+          priceChip(askodoxWords(te, 'మధ్యస్థ', 'Medium'), prices['medium'], 'quote'),
+          priceChip(askodoxWords(te, 'ఎక్కువ', 'High'), prices['high'], 'quote'),
         ]),
         Row(children: [
           Expanded(
@@ -279,21 +280,21 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                     }
                     _act(() => repo.dispatchAnswer(engine, id, 'quote', amount: amount, te: te));
                   },
-            child: Text(te ? 'పంపు' : 'Send'),
+            child: Text(askodoxWords(te, 'పంపు', 'Send')),
           ),
         ]),
       ] else if (engine == 'network')
         FilledButton(
           key: ValueKey('askodoxOfferAccept-$id'),
           onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, 'accept', te: te)),
-          child: Text(te ? 'తీసుకుంటా' : 'Take it'),
+          child: Text(askodoxWords(te, 'తీసుకుంటా', 'Take it')),
         )
       else
         Wrap(spacing: 6, children: [
           for (final a in const ['accept', '10', '20', '30'])
             ActionChip(
               key: ValueKey('askodoxOfferShop-$a-$id'),
-              label: Text(a == 'accept' ? (te ? 'ఇప్పుడే' : 'Now') : (te ? '$a ని.' : '$a min'),
+              label: Text(a == 'accept' ? (askodoxWords(te, 'ఇప్పుడే', 'Now')) : (te ? '$a ని.' : '$a min'),
                   style: const TextStyle(fontWeight: FontWeight.w800)),
               onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, a, te: te)),
             ),
@@ -337,7 +338,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       if (steps.length == 5)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('${steps[step]} · ${te ? 'లొకేషన్ షేర్ అవుతోంది' : 'location shared'}',
+          child: Text('${steps[step]} · ${askodoxWords(te, 'లొకేషన్ షేర్ అవుతోంది', 'location shared')}',
               style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
         ),
       Row(children: [
@@ -345,14 +346,14 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           TextButton.icon(
             key: ValueKey('askodoxTripDirections-$id'),
             icon: Icon(Icons.navigation, color: AskodoxLook.accentText),
-            label: Text(te ? 'దారి' : 'Directions'),
+            label: Text(askodoxWords(te, 'దారి', 'Directions')),
             onPressed: () => launchUrl(Uri.parse('${d['maps_url']}'), mode: LaunchMode.externalApplication),
           ),
         if ('${d['customer_phone'] ?? ''}'.isNotEmpty)
           TextButton.icon(
             key: ValueKey('askodoxTripCallCustomer-$id'),
             icon: Icon(Icons.call, color: AskodoxLook.accentText),
-            label: Text(te ? 'కాల్' : 'Call'),
+            label: Text(askodoxWords(te, 'కాల్', 'Call')),
             onPressed: () => launchUrl(Uri.parse('tel:${d['customer_phone']}')),
           ),
       ]),
@@ -365,7 +366,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
               keyboardType: TextInputType.number,
               maxLength: 4,
               decoration: InputDecoration(
-                  isDense: true, counterText: '', hintText: needs == 'pickup' ? (te ? 'పికప్ OTP' : 'Pickup OTP') : (te ? 'డెలివరీ OTP' : 'Delivery OTP')),
+                  isDense: true, counterText: '', hintText: needs == 'pickup' ? (askodoxWords(te, 'పికప్ OTP', 'Pickup OTP')) : (askodoxWords(te, 'డెలివరీ OTP', 'Delivery OTP'))),
             ),
           ),
           TextButton(
@@ -375,7 +376,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           ),
           IconButton(
             key: ValueKey('askodoxTripPhoto-$id'),
-            tooltip: te ? 'ఫోటో' : 'Photo',
+            tooltip: askodoxWords(te, 'ఫోటో', 'Photo'),
             icon: Icon(Icons.photo_camera, color: AskodoxLook.accentText),
             onPressed: _busy ? null : () => _photo(id, needs),
           ),
@@ -406,7 +407,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       code = await showDialog<String>(
             context: context,
             builder: (c) => AlertDialog(
-              title: Text(te ? 'కస్టమర్ డెలివరీ కోడ్' : "Customer's delivery code"),
+              title: Text(askodoxWords(te, 'కస్టమర్ డెలివరీ కోడ్', "Customer's delivery code")),
               content: TextField(
                   key: const Key('askodoxTripShopCode'),
                   controller: field,
@@ -442,7 +443,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     if (picked.isEmpty || !mounted) return;
     if (picked.first.bytes.length > 1500000) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(te ? 'ఫోటో చాలా పెద్దది. మళ్ళీ తీయండి.' : 'Photo too large. Please take it again.')));
+          .showSnackBar(SnackBar(content: Text(askodoxWords(te, 'ఫోటో చాలా పెద్దది. మళ్ళీ తీయండి.', 'Photo too large. Please take it again.'))));
       return;
     }
     await _act(() => ref.read(askodoxPosRepositoryProvider)

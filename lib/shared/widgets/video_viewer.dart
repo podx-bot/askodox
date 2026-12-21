@@ -5,6 +5,7 @@ import 'package:video_player/video_player.dart';
 import '../../config/theme/askodox_look.dart';
 import 'icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// A picture-story video (`/api/in-app/explain/TOKEN/video`) played INSIDE the app (owner 2026-12-04: the link
 /// opened a server page in the browser and said "expired"). Other links keep opening outside.
@@ -74,10 +75,10 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
         backgroundColor: AskodoxLook.camBg,
         foregroundColor: AskodoxLook.camText,
         titleTextStyle: TextStyle(color: AskodoxLook.camText, fontSize: 20, fontWeight: FontWeight.w800),
-        title: Text(widget.title.isEmpty ? (te ? 'వీడియో' : 'Video') : widget.title),
+        title: Text(widget.title.isEmpty ? (askodoxWords(te, 'వీడియో', 'Video')) : widget.title),
         actions: [
           IconButton(
-            tooltip: te ? 'సేవ్ / షేర్' : 'Save / share',
+            tooltip: askodoxWords(te, 'సేవ్ / షేర్', 'Save / share'),
             icon: const Icon(Icons.download_rounded),
             onPressed: () => launchUrl(widget.uri, mode: LaunchMode.externalApplication),
           ),
@@ -88,7 +89,7 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
             ? Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  te ? 'వీడియో ఇప్పుడు రాలేదు. కొంచెం సేపు తర్వాత మళ్ళీ నొక్కండి.' : 'The video did not come now. Please tap again in a little while.',
+                  askodoxWords(te, 'వీడియో ఇప్పుడు రాలేదు. కొంచెం సేపు తర్వాత మళ్ళీ నొక్కండి.', 'The video did not come now. Please tap again in a little while.'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: AskodoxLook.camText, fontSize: 16),
                 ),
@@ -97,7 +98,7 @@ class _AskodoxVideoViewerState extends State<AskodoxVideoViewer> {
                 ? Column(mainAxisSize: MainAxisSize.min, children: [
                     const CircularProgressIndicator(color: AskodoxLook.camText),
                     const SizedBox(height: 16),
-                    Text(te ? 'వీడియో తయారవుతోంది…' : 'Making the video…',
+                    Text(askodoxWords(te, 'వీడియో తయారవుతోంది…', 'Making the video…'),
                         style: const TextStyle(color: AskodoxLook.camMuted, fontSize: 15)),
                   ])
                 : GestureDetector(

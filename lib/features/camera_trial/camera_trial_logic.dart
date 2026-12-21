@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // Camera trial (design docs/designs/camera-trial/, boards 32-37): pure helpers for the trial page, kept apart so they
 // are tested without a screen. The server gives bills and DVR readings per IST hour; the owner phone's camera eyes
 // book adds the phone camera's own hourly counts (door ins, visits, most at once). Nothing here guesses a person.
@@ -37,7 +38,7 @@ String askodoxTrialMoney(Map<String, Object?> plan, {required bool te}) {
   final parts = <String>[];
   final monthly = int.tryParse('${plan['monthly'] ?? ''}');
   parts.add(monthly == null
-      ? (te ? 'నెల ఫీజు: ఇంకా నిర్ణయించలేదు' : 'Monthly fee: not decided yet')
+      ? (askodoxWords(te, 'నెల ఫీజు: ఇంకా నిర్ణయించలేదు', 'Monthly fee: not decided yet'))
       : (te ? 'నెలకు ₹$monthly' : '₹$monthly a month'));
   final once = plan['one_time'];
   final buy = int.tryParse('${plan['buy'] ?? 0}') ?? 0;
@@ -45,7 +46,7 @@ String askodoxTrialMoney(Map<String, Object?> plan, {required bool te}) {
     if (once is List && once.length == 2) {
       parts.add(te ? 'కొనడానికి సుమారు ₹${once[0]} - ₹${once[1]}' : 'To buy about ₹${once[0]} - ₹${once[1]}');
     } else {
-      parts.add(te ? 'కొనే ధర: మీ CCTV వ్యక్తి చెప్తారు' : 'Buying price: your CCTV person will tell');
+      parts.add(askodoxWords(te, 'కొనే ధర: మీ CCTV వ్యక్తి చెప్తారు', 'Buying price: your CCTV person will tell'));
     }
   }
   return parts.join(' · ');
@@ -53,9 +54,9 @@ String askodoxTrialMoney(Map<String, Object?> plan, {required bool te}) {
 
 /// Plan name by its key (now / enough / full).
 String askodoxTrialPlanName(String key, {required bool te}) => switch (key) {
-      'now' => te ? 'ఉన్నవాటితోనే' : 'With what you have',
-      'enough' => te ? 'సరిపడా' : 'Enough',
-      _ => te ? 'పూర్తి' : 'Full',
+      'now' => askodoxWords(te, 'ఉన్నవాటితోనే', 'With what you have'),
+      'enough' => askodoxWords(te, 'సరిపడా', 'Enough'),
+      _ => askodoxWords(te, 'పూర్తి', 'Full'),
     };
 
 /// The setup step's button goes to a page that exists, or nowhere.

@@ -12,6 +12,7 @@ import '../domain/pos_scale.dart';
 import '../../../shared/widgets/askodox_field_guide.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 
 // ------------------------------------------------------------------ items
@@ -63,7 +64,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
     if (picked.any((a) => a.bytes.length > 4400000)) {
-      askodoxPosSnack(context, te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'));
       return;
     }
     setState(() => _readingPhoto = true);
@@ -73,7 +74,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
       ]);
       if (!mounted) return;
       if (out['read'] != true) {
-        askodoxPosSnack(context, te ? 'ఫోటో నుంచి చదవలేకపోయాను. పేరు కనిపించేలా మళ్ళీ తీయండి.' : 'Could not read that photo. Take it again with the name visible.');
+        askodoxPosSnack(context, askodoxWords(te, 'ఫోటో నుంచి చదవలేకపోయాను. పేరు కనిపించేలా మళ్ళీ తీయండి.', 'Could not read that photo. Take it again with the name visible.'));
         return;
       }
       setState(() {
@@ -105,7 +106,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
       if (!mounted) return;
       final item = askodoxPosMap(out['item']);
       if (out['found'] != true || item.isEmpty) {
-        setState(() => _barcodeNote = te ? 'ఈ బార్‌కోడ్ ఇంకా ఎక్కడా లేదు. పేరు రాయండి.' : 'This barcode is new. Type the name.');
+        setState(() => _barcodeNote = askodoxWords(te, 'ఈ బార్‌కోడ్ ఇంకా ఎక్కడా లేదు. పేరు రాయండి.', 'This barcode is new. Type the name.'));
         return;
       }
       setState(() {
@@ -128,7 +129,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
     final te = askodoxPosTe(context);
     final price = askodoxParsePaise(_price.text);
     if (_name.text.trim().isEmpty || price == null) {
-      setState(() => _error = te ? 'పేరు, ధర తప్పనిసరి.' : 'Name and price are required.');
+      setState(() => _error = askodoxWords(te, 'పేరు, ధర తప్పనిసరి.', 'Name and price are required.'));
       return;
     }
     setState(() {
@@ -173,14 +174,14 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final categories = {
-      'taxable': te ? 'పన్ను వర్తించేది' : 'Taxable',
-      'exempt': te ? 'మినహాయింపు (exempt)' : 'Exempt',
-      'nil_rated': te ? 'నిల్ రేటు' : 'Nil rated',
-      'non_gst': te ? 'GST కాదు' : 'Non-GST',
-      'zero_rated_lut': te ? 'ఎగుమతి (LUT)' : 'Zero-rated export (LUT)',
+      'taxable': askodoxWords(te, 'పన్ను వర్తించేది', 'Taxable'),
+      'exempt': askodoxWords(te, 'మినహాయింపు (exempt)', 'Exempt'),
+      'nil_rated': askodoxWords(te, 'నిల్ రేటు', 'Nil rated'),
+      'non_gst': askodoxWords(te, 'GST కాదు', 'Non-GST'),
+      'zero_rated_lut': askodoxWords(te, 'ఎగుమతి (LUT)', 'Zero-rated export (LUT)'),
     };
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'కొత్త సరుకు' : 'New item')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కొత్త సరుకు', 'New item'))),
       body: ListView(key: const Key('askodoxPosItemForm'), padding: const EdgeInsets.all(16), children: [
         Row(children: [
           Expanded(
@@ -191,13 +192,13 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.photo_camera_outlined),
               label: Text(_readingPhoto
-                  ? (te ? 'చదువుతున్నాను…' : 'Reading…')
-                  : (te ? 'ప్యాకెట్ ఫోటో తీయండి — పేరు, ధర నిండుతాయి' : 'Photo of the packet — fills name and price')),
+                  ? (askodoxWords(te, 'చదువుతున్నాను…', 'Reading…'))
+                  : (askodoxWords(te, 'ప్యాకెట్ ఫోటో తీయండి — పేరు, ధర నిండుతాయి', 'Photo of the packet — fills name and price'))),
             ),
           ),
           IconButton(
             key: const Key('askodoxPosItemPhotoGallery'),
-            tooltip: te ? 'గ్యాలరీ' : 'Gallery',
+            tooltip: askodoxWords(te, 'గ్యాలరీ', 'Gallery'),
             onPressed: _readingPhoto || _busy ? null : () => _fromPhoto('photos'),
             icon: const Icon(Icons.photo_library_outlined),
           ),
@@ -213,17 +214,17 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
                 style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315))),
           ),
         const SizedBox(height: 12),
-        AskodoxPosField(controller: _name, label: te ? 'పేరు (ఇంగ్లీష్)' : 'Name', maxLength: 80,
+        AskodoxPosField(controller: _name, label: askodoxWords(te, 'పేరు (ఇంగ్లీష్)', 'Name'), maxLength: 80,
             guideEn: 'The item name customers know, with the size if it matters. It is printed on the bill and shown online.',
             guideTe: 'కస్టమర్లకు తెలిసిన సరుకు పేరు, అవసరమైతే సైజుతో. ఇది బిల్లులో, ఆన్‌లైన్‌లో కనిపిస్తుంది.',
             exampleEn: 'Sona Masoori rice 25 kg', exampleTe: 'Sona Masoori rice 25 kg'),
-        AskodoxPosField(controller: _nameTe, label: te ? 'తెలుగు పేరు' : 'Telugu name (optional)', maxLength: 80,
+        AskodoxPosField(controller: _nameTe, label: askodoxWords(te, 'తెలుగు పేరు', 'Telugu name (optional)'), maxLength: 80,
             guideEn: 'The same name in Telugu, so you can search it in Telugu at the counter. Optional.',
             guideTe: 'అదే పేరు తెలుగులో — కౌంటర్‌లో తెలుగులో వెతకడానికి. కావాలంటే రాయండి.',
             exampleEn: 'సోనా మసూరి బియ్యం 25 కిలో', exampleTe: 'సోనా మసూరి బియ్యం 25 కిలో'),
         Row(children: [
           Expanded(
-              child: AskodoxPosField(controller: _price, number: true, label: te ? 'అమ్మకం ధర (₹)' : 'Selling price (₹)',
+              child: AskodoxPosField(controller: _price, number: true, label: askodoxWords(te, 'అమ్మకం ధర (₹)', 'Selling price (₹)'),
                   guideEn: 'Your selling price for ONE unit (the unit next to it). You can set a different online price later.',
                   guideTe: 'ఒక్క యూనిట్‌కి మీ అమ్మకం ధర (పక్కన ఉన్న యూనిట్). ఆన్‌లైన్ ధర తర్వాత విడిగా పెట్టొచ్చు.',
                   exampleEn: '1450', exampleTe: '1450')),
@@ -231,7 +232,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           Expanded(
             child: DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: _unit,
-              decoration: InputDecoration(labelText: te ? 'యూనిట్' : 'Unit', border: const OutlineInputBorder(), isDense: true),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'యూనిట్', 'Unit'), border: const OutlineInputBorder(), isDense: true),
               items: [for (final u in _units) DropdownMenuItem(value: u, child: Text(u))],
               onChanged: (v) => setState(() => _unit = v ?? _unit),
             ),
@@ -240,7 +241,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
         DropdownButtonFormField<String>(
           initialValue: _category,
           isExpanded: true,
-          decoration: InputDecoration(labelText: te ? 'పన్ను రకం' : 'Tax type', border: const OutlineInputBorder(), isDense: true),
+          decoration: InputDecoration(labelText: askodoxWords(te, 'పన్ను రకం', 'Tax type'), border: const OutlineInputBorder(), isDense: true),
           items: [for (final e in categories.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
           onChanged: (v) => setState(() => _category = v ?? _category),
         ),
@@ -250,7 +251,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             key: const Key('askodoxPosRate'),
             initialValue: _rate,
             decoration: InputDecoration(
-                labelText: te ? 'GST రేటు (మీ వర్గీకరణ)' : 'GST rate (your classification)',
+                labelText: askodoxWords(te, 'GST రేటు (మీ వర్గీకరణ)', 'GST rate (your classification)'),
                 border: const OutlineInputBorder(),
                 isDense: true,
                 suffixIcon: const AskodoxFieldGuideButton(
@@ -264,20 +265,20 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           contentPadding: EdgeInsets.zero,
           value: _inclusive,
           onChanged: (v) => setState(() => _inclusive = v),
-          title: Text(te ? 'ధరలో GST కలిసి ఉంది' : 'Price includes GST'),
+          title: Text(askodoxWords(te, 'ధరలో GST కలిసి ఉంది', 'Price includes GST')),
         ),
         AskodoxPosField(controller: _hsn, number: true, decimal: false, label: 'HSN / SAC', maxLength: 8,
-            hint: te ? 'మీ అకౌంటెంట్ ఇచ్చిన కోడ్' : 'Code from your own classification',
+            hint: askodoxWords(te, 'మీ అకౌంటెంట్ ఇచ్చిన కోడ్', 'Code from your own classification'),
             guideEn: 'The 4, 6 or 8 digit tax code for this item. Take it from your accountant or your supplier\'s bill — ASKODOX never guesses it. Not needed if you are not GST registered.',
             guideTe: 'ఈ సరుకు 4, 6 లేదా 8 అంకెల పన్ను కోడ్. మీ అకౌంటెంట్ నుండి లేదా సప్లయర్ బిల్లు నుండి తీసుకోండి — ASKODOX ఊహించదు. GST లేనివారికి అవసరం లేదు.'),
         Row(children: [
           Expanded(
-              child: AskodoxPosField(controller: _barcode, label: te ? 'బార్‌కోడ్ (కావాలంటే)' : 'Barcode (optional)', maxLength: 64,
+              child: AskodoxPosField(controller: _barcode, label: askodoxWords(te, 'బార్‌కోడ్ (కావాలంటే)', 'Barcode (optional)'), maxLength: 64,
                   guideEn: 'The number under the bars on the pack. Tap the scan button to read it from a photo. Optional.',
                   guideTe: 'ప్యాక్‌పై గీతల కింద ఉన్న నంబర్. ఫోటో నుండి చదవడానికి స్కాన్ బటన్ నొక్కండి. కావాలంటే రాయండి.')),
           IconButton(
             key: const Key('askodoxPosItemScan'),
-            tooltip: te ? 'బార్‌కోడ్ స్కాన్' : 'Scan barcode',
+            tooltip: askodoxWords(te, 'బార్‌కోడ్ స్కాన్', 'Scan barcode'),
             onPressed: () async {
               try {
                 final code = await ref.read(askodoxBarcodeScannerProvider).scan(context);
@@ -293,7 +294,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           ),
           IconButton(
             key: const Key('askodoxPosItemBarcodeFill'),
-            tooltip: te ? 'బార్‌కోడ్‌తో నింపు' : 'Fill from the barcode',
+            tooltip: askodoxWords(te, 'బార్‌కోడ్‌తో నింపు', 'Fill from the barcode'),
             onPressed: () => _fillFromBarcode(te),
             icon: const Icon(Icons.auto_fix_high_outlined),
           ),
@@ -307,23 +308,23 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
           contentPadding: EdgeInsets.zero,
           value: _track,
           onChanged: (v) => setState(() => _track = v),
-          title: Text(te ? 'స్టాక్ లెక్క పెట్టు' : 'Track stock'),
+          title: Text(askodoxWords(te, 'స్టాక్ లెక్క పెట్టు', 'Track stock')),
         ),
         SwitchListTile(
           key: const Key('askodoxPosTrackBatches'),
           contentPadding: EdgeInsets.zero,
           value: _batches,
           onChanged: (v) => setState(() => _batches = v),
-          title: Text(te ? 'బ్యాచ్ / ఎక్స్‌పైరీ లెక్క (మందులు మొదలైనవి)' : 'Track batch / expiry (medicines etc.)'),
-          subtitle: Text(te ? 'స్టాక్ కొనుగోలు బిల్లుతో బ్యాచ్ వారీగా వస్తుంది; ఎక్స్‌పైర్ అయినది అమ్మకానికి రాదు.' : 'Stock comes in per batch through purchase bills; expired stock is never sold.'),
+          title: Text(askodoxWords(te, 'బ్యాచ్ / ఎక్స్‌పైరీ లెక్క (మందులు మొదలైనవి)', 'Track batch / expiry (medicines etc.)')),
+          subtitle: Text(askodoxWords(te, 'స్టాక్ కొనుగోలు బిల్లుతో బ్యాచ్ వారీగా వస్తుంది; ఎక్స్‌పైర్ అయినది అమ్మకానికి రాదు.', 'Stock comes in per batch through purchase bills; expired stock is never sold.')),
         ),
         SwitchListTile(
           key: const Key('askodoxPosTrackSerials'),
           contentPadding: EdgeInsets.zero,
           value: _serials,
           onChanged: (v) => setState(() => _serials = v),
-          title: Text(te ? 'సీరియల్ / IMEI ప్రతి పీస్‌కి (మొబైల్స్, ఎలక్ట్రానిక్స్)' : 'Serial / IMEI per piece (mobiles, electronics)'),
-          subtitle: Text(te ? 'కొనుగోలు బిల్లుతో నంబర్లు వస్తాయి; అమ్మేటప్పుడు ఏ పీస్ అమ్మారో ఎంచుకోవాలి.' : 'Numbers come in on purchase bills; each sale picks the exact pieces.'),
+          title: Text(askodoxWords(te, 'సీరియల్ / IMEI ప్రతి పీస్‌కి (మొబైల్స్, ఎలక్ట్రానిక్స్)', 'Serial / IMEI per piece (mobiles, electronics)')),
+          subtitle: Text(askodoxWords(te, 'కొనుగోలు బిల్లుతో నంబర్లు వస్తాయి; అమ్మేటప్పుడు ఏ పీస్ అమ్మారో ఎంచుకోవాలి.', 'Numbers come in on purchase bills; each sale picks the exact pieces.')),
         ),
         if (_serials)
           CheckboxListTile(
@@ -331,11 +332,11 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             contentPadding: EdgeInsets.zero,
             value: _imei,
             onChanged: (v) => setState(() => _imei = v ?? false),
-            title: Text(te ? 'ఇవి IMEI నంబర్లు (15 అంకెలు, చెక్ అంకెతో పరీక్ష)' : 'These are IMEIs (15 digits, check digit verified)'),
+            title: Text(askodoxWords(te, 'ఇవి IMEI నంబర్లు (15 అంకెలు, చెక్ అంకెతో పరీక్ష)', 'These are IMEIs (15 digits, check digit verified)')),
           ),
         if (_track && !_batches && !_serials) AskodoxPosField(controller: _opening, number: true, label: te ? 'ప్రస్తుత స్టాక్' : 'Opening stock ($_unit)'),
         if (_error != null) Text(_error!, key: const Key('askodoxPosItemError'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
-        FilledButton(key: const Key('askodoxPosSaveItem'), onPressed: _busy ? null : _save, child: Text(te ? 'సేవ్' : 'Save')),
+        FilledButton(key: const Key('askodoxPosSaveItem'), onPressed: _busy ? null : _save, child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
       ]),
     );
   }
@@ -408,7 +409,7 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(te ? 'వీళ్ళని కస్టమర్ లిస్ట్‌లో చేర్చాలా? (${_rows.length})' : 'Save these customers? (${_rows.length})',
               style: Theme.of(context).textTheme.titleSmall),
-          Text(te ? 'మీ షాప్‌లో ఆర్డర్ చేసినవాళ్ళు / బిల్లు పంపినవాళ్ళు.' : 'People who ordered or got a bill from you.',
+          Text(askodoxWords(te, 'మీ షాప్‌లో ఆర్డర్ చేసినవాళ్ళు / బిల్లు పంపినవాళ్ళు.', 'People who ordered or got a bill from you.'),
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 6),
           SizedBox(
@@ -437,12 +438,12 @@ class _AskodoxCustomerSuggestionsState extends ConsumerState<AskodoxCustomerSugg
                     ),
                     IconButton(
                         key: ValueKey('askodoxCustomerSuggestionSave-$phone'),
-                        tooltip: te ? 'చేర్చు' : 'Save',
+                        tooltip: askodoxWords(te, 'చేర్చు', 'Save'),
                         onPressed: () => _save(r),
                         icon: const Icon(Icons.check_circle_rounded, color: Color(0xFF29843E))),
                     IconButton(
                         key: ValueKey('askodoxCustomerSuggestionSkip-$phone'),
-                        tooltip: te ? 'వద్దు' : 'No',
+                        tooltip: askodoxWords(te, 'వద్దు', 'No'),
                         onPressed: () => _skip(r),
                         icon: const Icon(Icons.close_rounded)),
                   ]),

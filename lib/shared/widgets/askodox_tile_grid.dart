@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat_pins.dart';
 import 'page_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One tile of the shared tile grid (the POS dashboard look): icon + bold
 /// title (+ optional small subtitle / status label).
@@ -105,7 +106,7 @@ class AskodoxTileGrid extends StatelessWidget {
             for (final t in this.tiles) AskodoxLayoutItem(id: t.id, title: t.title, icon: t.icon),
           ]),
           icon: const Icon(Icons.tune_rounded, size: 16),
-          label: Text(te ? 'క్రమం మార్చు' : 'Arrange', style: const TextStyle(fontSize: 12)),
+          label: Text(askodoxWords(te, 'క్రమం మార్చు', 'Arrange'), style: const TextStyle(fontSize: 12)),
         ),
       ),
       grid,
@@ -242,7 +243,7 @@ class _PinButton extends ConsumerWidget {
     return IconButton(
       key: ValueKey('askodoxPin-${tile.id}'),
       iconSize: 18,
-      tooltip: pinned ? (te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat') : (te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
+      tooltip: pinned ? (askodoxWords(te, 'చాట్ పైనుంచి తీసేయి', 'Remove from above the chat')) : (askodoxWords(te, 'చాట్ పైన పిన్ చేయి', 'Pin above the chat')),
       icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : AskodoxLook.adapt(const Color(0xFF7A5E42))),
       onPressed: () => askodoxOfferChatPin(context, mine),
     );

@@ -14,6 +14,7 @@ import '../../core/providers/backend_providers.dart';
 import 'creator_library.dart';
 import 'creator_upload.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 const _base = String.fromEnvironment(
@@ -37,20 +38,20 @@ String askodoxDubClock(num seconds) {
 String askodoxDubProblem(String code, bool te) {
   switch (code) {
     case 'AI_CREDITS_LOW':
-      return te ? 'AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ "డబ్ చేయి" నొక్కండి.' : 'AI Credits are used up. Recharge and tap Dub again.';
+      return askodoxWords(te, 'AI Credits అయిపోయాయి. రీఛార్జ్ చేసి మళ్ళీ "డబ్ చేయి" నొక్కండి.', 'AI Credits are used up. Recharge and tap Dub again.');
     case 'too_long':
-      return te ? 'వీడియో 3 నిమిషాల కంటే చిన్నదిగా ఉండాలి.' : 'The video must be under 3 minutes.';
+      return askodoxWords(te, 'వీడియో 3 నిమిషాల కంటే చిన్నదిగా ఉండాలి.', 'The video must be under 3 minutes.');
     case 'too_short':
-      return te ? 'గొంతు చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.' : 'That was too short. Speak for 10 seconds.';
+      return askodoxWords(te, 'గొంతు చాలా చిన్నది. 10 సెకన్లు మాట్లాడండి.', 'That was too short. Speak for 10 seconds.');
     case 'voice_unavailable':
     case 'mix_failed':
-      return te ? 'ఇప్పుడు డబ్ చేయలేకపోయాను. క్రెడిట్స్ కట్ కాలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.' : 'Could not dub now. Nothing was deducted. Try again in a little while.';
+      return askodoxWords(te, 'ఇప్పుడు డబ్ చేయలేకపోయాను. క్రెడిట్స్ కట్ కాలేదు. కాసేపు ఆగి మళ్ళీ ప్రయత్నించండి.', 'Could not dub now. Nothing was deducted. Try again in a little while.');
     case 'no_lines':
-      return te ? '[ ] ఖాళీలు నింపండి, లేదా ఆ లైన్లు తీసేయండి.' : 'Fill the [ ] blanks or remove those lines.';
+      return askodoxWords(te, '[ ] ఖాళీలు నింపండి, లేదా ఆ లైన్లు తీసేయండి.', 'Fill the [ ] blanks or remove those lines.');
     case 'EXPIRED':
-      return te ? 'వీడియో గడువు అయిపోయింది. మళ్ళీ మొదలుపెట్టండి.' : 'That video expired. Start again.';
+      return askodoxWords(te, 'వీడియో గడువు అయిపోయింది. మళ్ళీ మొదలుపెట్టండి.', 'That video expired. Start again.');
     default:
-      return te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.';
+      return askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.');
   }
 }
 

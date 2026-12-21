@@ -8,6 +8,7 @@ import 'kitchen_logic.dart';
 import 'kitchen_store.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Kitchen stock (design "kitchen stock"): the person's own home items with what is left, a "finished" button, a
 /// buy list of what runs low, and the month's grocery spend the person noted. Phone only; nothing is preset.
@@ -79,7 +80,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
       },
       child: Scaffold(
         key: const Key('askodoxKitchen'),
-        appBar: AskodoxAppBar(title: Text(te ? 'వంటగది స్టాక్' : 'Kitchen stock')),
+        appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వంటగది స్టాక్', 'Kitchen stock'))),
         body: SafeArea(
           child: !state.loaded
               ? const Center(child: CircularProgressIndicator())
@@ -95,7 +96,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
     final month = askodoxKitchenMonthSpend(book.spends, ref.read(askodoxKitchenClockProvider)());
     final items = [...book.items]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return [
-      Text(te ? 'మీ ఇంటి లెక్క మీరే పెట్టండి' : 'Put in your own home figures',
+      Text(askodoxWords(te, 'మీ ఇంటి లెక్క మీరే పెట్టండి', 'Put in your own home figures'),
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       if (items.isEmpty)
@@ -103,9 +104,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-                te
-                    ? 'ఇంట్లో ఉన్న సరుకులు ఒక్కొక్కటిగా చేర్చండి. ఎంత ఉందో రాయండి. తక్కువైనవి ఆటోగా కొనుగోలు లిస్ట్‌కి వెళ్తాయి.'
-                    : 'Add what is in the kitchen, one by one, with how much there is. What runs low goes to the buy list by itself.',
+                askodoxWords(te, 'ఇంట్లో ఉన్న సరుకులు ఒక్కొక్కటిగా చేర్చండి. ఎంత ఉందో రాయండి. తక్కువైనవి ఆటోగా కొనుగోలు లిస్ట్‌కి వెళ్తాయి.', 'Add what is in the kitchen, one by one, with how much there is. What runs low goes to the buy list by itself.'),
                 key: const Key('askodoxKitchenEmpty')),
           ),
         ),
@@ -115,7 +114,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
           child: ListTile(
             onTap: () => _open(i),
             title: Text(i.name),
-            subtitle: Text(i.finished ? (te ? 'అయిపోయింది' : 'Finished') : (askodoxKitchenLow(i) ? (te ? 'తక్కువ' : 'Running low') : ''),
+            subtitle: Text(i.finished ? (askodoxWords(te, 'అయిపోయింది', 'Finished')) : (askodoxKitchenLow(i) ? (askodoxWords(te, 'తక్కువ', 'Running low')) : ''),
                 style: TextStyle(color: AskodoxLook.accentText)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
@@ -130,7 +129,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
                   onPressed: () => ctl.adjust(i.id, askodoxKitchenStep(i.unit))),
               IconButton(
                   key: ValueKey('askodoxKitchenFinish-${i.id}'),
-                  tooltip: te ? 'అయిపోయింది' : 'Finished',
+                  tooltip: askodoxWords(te, 'అయిపోయింది', 'Finished'),
                   icon: const Icon(Icons.remove_shopping_cart_outlined),
                   onPressed: () => ctl.finish(i.id)),
             ]),
@@ -141,23 +140,23 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
           key: const Key('askodoxKitchenAdd'),
           onPressed: () => _open(null),
           icon: const Icon(Icons.add),
-          label: Text(te ? 'సరుకు చేర్చు' : 'Add an item')),
+          label: Text(askodoxWords(te, 'సరుకు చేర్చు', 'Add an item'))),
       const SizedBox(height: 16),
-      Text(te ? 'కొనుగోలు లిస్ట్' : 'Buy list', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'కొనుగోలు లిస్ట్', 'Buy list'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       if (buy.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text(te ? 'ఇప్పుడు కొనాల్సినవి ఏవీ గుర్తించలేదు.' : 'Nothing to buy right now.', key: const Key('askodoxKitchenBuyEmpty')),
+          child: Text(askodoxWords(te, 'ఇప్పుడు కొనాల్సినవి ఏవీ గుర్తించలేదు.', 'Nothing to buy right now.'), key: const Key('askodoxKitchenBuyEmpty')),
         ),
       for (final i in buy) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('• ${i.name}', key: ValueKey('askodoxKitchenBuy-${i.id}'))),
       if (buy.isNotEmpty)
         TextButton.icon(
             key: const Key('askodoxKitchenShare'),
-            onPressed: () => ref.read(askodoxShareTextProvider)(askodoxKitchenBuyText(book.items, te), subject: te ? 'కొనుగోలు లిస్ట్' : 'Buy list'),
+            onPressed: () => ref.read(askodoxShareTextProvider)(askodoxKitchenBuyText(book.items, te), subject: askodoxWords(te, 'కొనుగోలు లిస్ట్', 'Buy list')),
             icon: const Icon(Icons.share_rounded),
-            label: Text(te ? 'లిస్ట్ పంపు' : 'Share the list')),
+            label: Text(askodoxWords(te, 'లిస్ట్ పంపు', 'Share the list'))),
       const SizedBox(height: 16),
-      Text(te ? 'ఈ నెల కిరాణా ఖర్చు' : 'Groceries this month', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'ఈ నెల కిరాణా ఖర్చు', 'Groceries this month'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       Text(askodoxKitchenRupees(month),
           key: const Key('askodoxKitchenMonth'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: AskodoxLook.figures)),
       Row(children: [
@@ -166,15 +165,13 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
                 key: const Key('askodoxKitchenSpend'),
                 controller: _spend,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(hintText: te ? 'ఈ రోజు ఖర్చు ₹' : 'Spent today ₹'))),
+                decoration: InputDecoration(hintText: askodoxWords(te, 'ఈ రోజు ఖర్చు ₹', 'Spent today ₹')))),
         const SizedBox(width: 8),
-        FilledButton(key: const Key('askodoxKitchenSpendAdd'), onPressed: _addSpend, child: Text(te ? 'చేర్చు' : 'Add')),
+        FilledButton(key: const Key('askodoxKitchenSpendAdd'), onPressed: _addSpend, child: Text(askodoxWords(te, 'చేర్చు', 'Add'))),
       ]),
       const SizedBox(height: 12),
       Text(
-          te
-              ? 'కుటుంబంలో ఎవరైనా వాడినా స్టాక్ మార్చొచ్చు. ఈ లిస్ట్ ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటుంది.'
-              : 'Anyone at home can change the stock. This list stays on this phone, in your account only.',
+          askodoxWords(te, 'కుటుంబంలో ఎవరైనా వాడినా స్టాక్ మార్చొచ్చు. ఈ లిస్ట్ ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటుంది.', 'Anyone at home can change the stock. This list stays on this phone, in your account only.'),
           style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       const SizedBox(height: 8),
       const AskodoxEstimateNote(),
@@ -182,7 +179,7 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
   }
 
   List<Widget> _form(bool te) => [
-        TextField(key: const Key('askodoxKitchenName'), controller: _name, decoration: InputDecoration(labelText: te ? 'సరుకు పేరు' : 'Item name')),
+        TextField(key: const Key('askodoxKitchenName'), controller: _name, decoration: InputDecoration(labelText: askodoxWords(te, 'సరుకు పేరు', 'Item name'))),
         const SizedBox(height: 10),
         Wrap(spacing: 8, children: [
           for (final u in askodoxKitchenUnits)
@@ -193,15 +190,15 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
             key: const Key('askodoxKitchenQty'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: te ? 'ఇప్పుడు ఎంత ఉంది' : 'How much is there now')),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇప్పుడు ఎంత ఉంది', 'How much is there now'))),
         const SizedBox(height: 10),
         TextField(
             key: const Key('askodoxKitchenLow'),
             controller: _low,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: te ? 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)' : 'Put on the list at or below (your own level)')),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంత కంటే తక్కువైతే లిస్ట్‌కి చేర్చు (మీరే పెట్టండి)', 'Put on the list at or below (your own level)'))),
         const SizedBox(height: 16),
-        FilledButton(key: const Key('askodoxKitchenSave'), onPressed: _save, child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+        FilledButton(key: const Key('askodoxKitchenSave'), onPressed: _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         if (_editId.isNotEmpty)
           TextButton(
               key: const Key('askodoxKitchenRemove'),
@@ -209,6 +206,6 @@ class _AskodoxKitchenScreenState extends ConsumerState<AskodoxKitchenScreen> {
                 await ref.read(askodoxKitchenProvider.notifier).removeItem(_editId);
                 if (mounted) setState(() => _adding = false);
               },
-              child: Text(te ? 'తీసేయి' : 'Remove')),
+              child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
       ];
 }

@@ -12,6 +12,7 @@ import '../../config/theme/askodox_look.dart';
 import '../privacy/domain/data_notes.dart';
 import '../steps/presentation/step_kit.dart';
 import 'print_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// QR print, the customer's page `/order-desk/print?code=` / `?slug=` (owner 2026-12-13, design
 /// docs/designs/qr-print section 15.10): 1 the files (any file, the paper scanner or photos; one file per upload) ->
@@ -89,7 +90,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
       if (!mounted) return;
       if (businessId != null) {
         setState(() => _loading = false);
-        askodoxPosSnack(context, _te ? 'ఈ షాప్ ఇంకా ప్రింట్ ఆర్డర్లు తీసుకోదు.' : 'This shop does not take print orders yet.');
+        askodoxPosSnack(context, askodoxWords(_te, 'ఈ షాప్ ఇంకా ప్రింట్ ఆర్డర్లు తీసుకోదు.', 'This shop does not take print orders yet.'));
         return;
       }
       setState(() {
@@ -172,7 +173,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
       } catch (_) {}
     }
     if (!mounted) return;
-    askodoxPosSnack(context, _te ? 'ఫైళ్ళు తీసేశాం.' : 'Your files are removed.');
+    askodoxPosSnack(context, askodoxWords(_te, 'ఫైళ్ళు తీసేశాం.', 'Your files are removed.'));
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -184,7 +185,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
   Future<void> _askQuote() async {
     final te = _te;
     if (_here == null) {
-      askodoxPosSnack(context, te ? 'ముందు చెప్పండి: మీరు షాప్‌లో ఉన్నారా?' : 'First say: are you in the shop?');
+      askodoxPosSnack(context, askodoxWords(te, 'ముందు చెప్పండి: మీరు షాప్‌లో ఉన్నారా?', 'First say: are you in the shop?'));
       return;
     }
     for (final f in _files) {
@@ -227,7 +228,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
       if (!mounted) return;
       if (e.code == 'total_changed' && e.extra['total_paise'] != null) {
         setState(() => _quote = {...q, 'total_paise': e.extra['total_paise']});
-        askodoxPosSnack(context, te ? 'మొత్తం మారింది. కొత్త మొత్తం చూసి మళ్ళీ పంపండి.' : 'The total changed. See the new total and send again.');
+        askodoxPosSnack(context, askodoxWords(te, 'మొత్తం మారింది. కొత్త మొత్తం చూసి మళ్ళీ పంపండి.', 'The total changed. See the new total and send again.'));
       } else {
         askodoxPosSnack(context, e.message(te));
         if (e.retryable) return;
@@ -243,14 +244,14 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         key: Key('askodoxPrintFile-$i'),
         name: f.name,
         sub: f.other
-            ? (te ? 'పేజీలు షాప్‌లో లెక్కిస్తారు · కౌంటర్‌లో కట్టాలి' : 'Pages counted at the shop · pay at the counter')
+            ? (askodoxWords(te, 'పేజీలు షాప్‌లో లెక్కిస్తారు · కౌంటర్‌లో కట్టాలి', 'Pages counted at the shop · pay at the counter'))
             : (te ? '${f.pages} పేజీలు' : '${f.pages} pages'),
         amount: '',
         onTap: () {},
         action: TextButton(
           key: Key('askodoxPrintFileDrop-$i'),
           onPressed: () => _drop(f),
-          child: Text(te ? 'తీసేయి' : 'Remove'),
+          child: Text(askodoxWords(te, 'తీసేయి', 'Remove')),
         ),
       );
 
@@ -286,22 +287,22 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: askodoxStepInk)),
         const SizedBox(height: 6),
         if (rates.colours.length > 1)
-          _chips<String>([('bw', 'B&W'), ('colour', te ? 'కలర్' : 'Colour')], f.colour, (v) => f.colour = v,
+          _chips<String>([('bw', 'B&W'), ('colour', askodoxWords(te, 'కలర్', 'Colour'))], f.colour, (v) => f.colour = v,
               'askodoxPrintColour-$i'),
         if (rates.sides.length > 1)
-          _chips<int>([(1, te ? 'ఒక వైపు' : 'One side'), (2, te ? 'రెండు వైపులా' : 'Both sides')], f.sides,
+          _chips<int>([(1, askodoxWords(te, 'ఒక వైపు', 'One side')), (2, askodoxWords(te, 'రెండు వైపులా', 'Both sides'))], f.sides,
               (v) => f.sides = v, 'askodoxPrintSides-$i'),
         if (rates.sizes.length > 1)
           _chips<String>([for (final s in rates.sizes) (s, s)], f.size, (v) => f.size = v, 'askodoxPrintSize-$i'),
         if (!rates.has(f.colour, f.sides, f.size))
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(te ? 'ఈ రకం ఈ షాప్‌లో లేదు · వేరేది ఎంచుకోండి' : 'This shop does not print this kind · pick another',
+            child: Text(askodoxWords(te, 'ఈ రకం ఈ షాప్‌లో లేదు · వేరేది ఎంచుకోండి', 'This shop does not print this kind · pick another'),
                 style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w700)),
           ),
         const SizedBox(height: 6),
         Row(children: [
-          Text(te ? 'కాపీలు' : 'Copies', style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+          Text(askodoxWords(te, 'కాపీలు', 'Copies'), style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepMuted)),
           const SizedBox(width: 8),
           TextButton(
             key: Key('askodoxPrintLess-$i'),
@@ -334,7 +335,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
-              labelText: te ? 'ఈ ఫైల్‌లో ఎన్ని పేజీలు?' : 'How many pages in this file?',
+              labelText: askodoxWords(te, 'ఈ ఫైల్‌లో ఎన్ని పేజీలు?', 'How many pages in this file?'),
             ),
           )
         else if (f.pages > 1)
@@ -345,8 +346,8 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
-              labelText: te ? 'ఏ పేజీలు? (ఖాళీ = అన్నీ)' : 'Which pages? (blank = all)',
-              hintText: te ? 'ఉదా: 1-3, 5' : 'e.g. 1-3, 5',
+              labelText: askodoxWords(te, 'ఏ పేజీలు? (ఖాళీ = అన్నీ)', 'Which pages? (blank = all)'),
+              hintText: askodoxWords(te, 'ఉదా: 1-3, 5', 'e.g. 1-3, 5'),
             ),
           ),
       ]),
@@ -358,10 +359,10 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
     final te = _te;
     final info = _info;
     final shopName = '${info?['name'] ?? ''}';
-    final title = te ? 'ప్రింట్ చేయించు' : 'Get it printed';
+    final title = askodoxWords(te, 'ప్రింట్ చేయించు', 'Get it printed');
     final more = [
       if (_files.isNotEmpty)
-        AskodoxStepMore('askodoxPrintStop', te ? 'కాదు · ఫైళ్ళు తీసేయి' : 'No · remove my files', Icons.close_rounded,
+        AskodoxStepMore('askodoxPrintStop', askodoxWords(te, 'కాదు · ఫైళ్ళు తీసేయి', 'No · remove my files'), Icons.close_rounded,
             () => unawaited(_stop())),
     ];
     if (_loading) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
@@ -371,9 +372,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-              te
-                  ? 'ఈ షాప్ ఇప్పుడు ప్రింట్ ఆర్డర్లు తీసుకోవడం లేదు. షాప్‌కి వెళ్ళి ఇవ్వండి.'
-                  : 'This shop is not taking print orders right now. Please give it at the shop.',
+              askodoxWords(te, 'ఈ షాప్ ఇప్పుడు ప్రింట్ ఆర్డర్లు తీసుకోవడం లేదు. షాప్‌కి వెళ్ళి ఇవ్వండి.', 'This shop is not taking print orders right now. Please give it at the shop.'),
               key: const Key('askodoxPrintNoShop'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16)),
@@ -388,14 +387,14 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           title: title,
           sub: shopName,
           step: 1,
-          question: te ? 'ఏ ఫైల్ ప్రింట్ చేయాలి?' : 'Which file to print?',
-          hint: te ? 'PDF, ఫోటో, Word / Excel ఫైల్ · పేపర్ అయితే స్కాన్ చేయండి' : 'PDF, photo, Word / Excel · scan a paper',
+          question: askodoxWords(te, 'ఏ ఫైల్ ప్రింట్ చేయాలి?', 'Which file to print?'),
+          hint: askodoxWords(te, 'PDF, ఫోటో, Word / Excel ఫైల్ · పేపర్ అయితే స్కాన్ చేయండి', 'PDF, photo, Word / Excel · scan a paper'),
           more: more,
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
             if (closed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: AskodoxStepPill(te ? 'షాప్ ఇప్పుడు మూసి ఉంది' : 'The shop is closed now', kind: 'warn'),
+                child: AskodoxStepPill(askodoxWords(te, 'షాప్ ఇప్పుడు మూసి ఉంది', 'The shop is closed now'), kind: 'warn'),
               ),
             Wrap(spacing: 10, runSpacing: 10, children: [
               FilledButton.icon(
@@ -403,21 +402,21 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
                 style: FilledButton.styleFrom(minimumSize: const Size(150, 54)),
                 onPressed: _uploading > 0 ? null : () => unawaited(_pick('files')),
                 icon: const Icon(Icons.attach_file_rounded),
-                label: Text(te ? 'ఫైల్ ఎంచుకో' : 'Choose a file'),
+                label: Text(askodoxWords(te, 'ఫైల్ ఎంచుకో', 'Choose a file')),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxPrintScan'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(150, 54)),
                 onPressed: _uploading > 0 ? null : () => unawaited(_pick('scan')),
                 icon: const Icon(Icons.photo_camera_rounded),
-                label: Text(te ? 'పేపర్ స్కాన్' : 'Scan a paper'),
+                label: Text(askodoxWords(te, 'పేపర్ స్కాన్', 'Scan a paper')),
               ),
               OutlinedButton.icon(
                 key: const Key('askodoxPrintPhotos'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(150, 54)),
                 onPressed: _uploading > 0 ? null : () => unawaited(_pick('photos')),
                 icon: const Icon(Icons.photo_library_outlined),
-                label: Text(te ? 'ఫోటోలు' : 'Photos'),
+                label: Text(askodoxWords(te, 'ఫోటోలు', 'Photos')),
               ),
             ]),
             const AskodoxDataNote('print_files'),
@@ -428,7 +427,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxPrintNext'),
-            label: te ? 'తర్వాత · ఎలా ప్రింట్' : 'Next · how to print',
+            label: askodoxWords(te, 'తర్వాత · ఎలా ప్రింట్', 'Next · how to print'),
             onPressed: _files.isEmpty || _uploading > 0 ? null : () => setState(() => _step = 2),
           ),
         ),
@@ -437,29 +436,29 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           title: title,
           sub: shopName,
           step: 2,
-          question: te ? 'ఎలా ప్రింట్ చేయాలి?' : 'How to print it?',
+          question: askodoxWords(te, 'ఎలా ప్రింట్ చేయాలి?', 'How to print it?'),
           onBack: () => setState(() => _step = 1),
           more: more,
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
             for (var i = 0; i < _files.length; i++) _howCard(i, _files[i], te),
             const SizedBox(height: 4),
-            Text(te ? 'మీరు షాప్‌లో ఉన్నారా?' : 'Are you in the shop?',
+            Text(askodoxWords(te, 'మీరు షాప్‌లో ఉన్నారా?', 'Are you in the shop?'),
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 6),
             _chips<String>([
-              ('yes', te ? 'అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా' : 'Yes · I pay at the counter after'),
-              ('no', te ? 'కాదు · ఇప్పుడే UPI లో కడతా' : 'No · I pay now by UPI'),
+              ('yes', askodoxWords(te, 'అవును · ప్రింట్ అయ్యాక కౌంటర్‌లో కడతా', 'Yes · I pay at the counter after')),
+              ('no', askodoxWords(te, 'కాదు · ఇప్పుడే UPI లో కడతా', 'No · I pay now by UPI')),
             ], _here == null ? '' : (_here! ? 'yes' : 'no'), (v) => _here = v == 'yes', 'askodoxPrintHere'),
             if (_files.any((f) => f.other))
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(te ? 'Word / Excel ఫైళ్ళు: డబ్బు కౌంటర్‌లోనే.' : 'Word / Excel files: pay at the counter.',
+                child: Text(askodoxWords(te, 'Word / Excel ఫైళ్ళు: డబ్బు కౌంటర్‌లోనే.', 'Word / Excel files: pay at the counter.'),
                     style: TextStyle(color: askodoxStepMuted)),
               ),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxPrintQuote'),
-            label: te ? 'మొత్తం చూడు' : 'See the total',
+            label: askodoxWords(te, 'మొత్తం చూడు', 'See the total'),
             busy: _busy,
             onPressed: _busy ? null : () => unawaited(_askQuote()),
           ),
@@ -469,12 +468,12 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
           title: title,
           sub: shopName,
           step: 3,
-          question: te ? 'పంపాలా?' : 'Send it?',
+          question: askodoxWords(te, 'పంపాలా?', 'Send it?'),
           onBack: () => setState(() => _step = 2),
           more: more,
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
             AskodoxStepBigNumber(askodoxPaise(askodoxPosInt(_quote?['total_paise'])),
-                key: const Key('askodoxPrintTotal'), label: te ? 'మొత్తం (షాప్ రేట్లతో)' : 'Total (the shop\'s rates)'),
+                key: const Key('askodoxPrintTotal'), label: askodoxWords(te, 'మొత్తం (షాప్ రేట్లతో)', 'Total (the shop\'s rates)')),
             const SizedBox(height: 6),
             Text('${_quote?['summary'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 10),
@@ -489,13 +488,13 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
             const SizedBox(height: 10),
             AskodoxStepPill(
                 '${_quote?['pay']}' == 'counter'
-                    ? (te ? 'ప్రింట్ అయ్యాక కౌంటర్‌లో కట్టండి' : 'Pay at the counter after printing')
-                    : (te ? 'షాప్ తీసుకోగానే షాప్ UPI కి కట్టండి' : 'Pay the shop\'s own UPI once it accepts'),
+                    ? (askodoxWords(te, 'ప్రింట్ అయ్యాక కౌంటర్‌లో కట్టండి', 'Pay at the counter after printing'))
+                    : (askodoxWords(te, 'షాప్ తీసుకోగానే షాప్ UPI కి కట్టండి', 'Pay the shop\'s own UPI once it accepts')),
                 kind: 'info'),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxPrintSend'),
-            label: te ? 'పంపు' : 'Send',
+            label: askodoxWords(te, 'పంపు', 'Send'),
             icon: Icons.send_rounded,
             busy: _busy,
             onPressed: _busy ? null : () => unawaited(_send()),
@@ -508,13 +507,13 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
   Widget _chooseShop(bool te, String title) => AskodoxStepScaffold(
         key: const Key('askodoxPrintChooseShop'),
         title: title,
-        question: te ? 'ఏ షాప్‌లో ప్రింట్?' : 'Which shop prints it?',
-        hint: te ? 'షాప్ పేరు రాయండి, లేదా షాప్ QR స్కాన్ చేయండి' : 'Type the shop name, or scan the shop QR',
+        question: askodoxWords(te, 'ఏ షాప్‌లో ప్రింట్?', 'Which shop prints it?'),
+        hint: askodoxWords(te, 'షాప్ పేరు రాయండి, లేదా షాప్ QR స్కాన్ చేయండి', 'Type the shop name, or scan the shop QR'),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
           AskodoxStepSearch(
             fieldKey: const Key('askodoxPrintShopSearch'),
             controller: _search,
-            hint: te ? 'షాప్ పేరు' : 'Shop name',
+            hint: askodoxWords(te, 'షాప్ పేరు', 'Shop name'),
             onChanged: _findShops,
           ),
           const SizedBox(height: 10),
@@ -530,7 +529,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPrintScanQr'),
-          label: te ? 'షాప్ QR స్కాన్' : 'Scan the shop QR',
+          label: askodoxWords(te, 'షాప్ QR స్కాన్', 'Scan the shop QR'),
           icon: Icons.qr_code_2_rounded,
           outline: true,
           onPressed: () => context.push('/order-desk/enter'),

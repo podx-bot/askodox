@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 /// Auto delivery & rides (owner 2026-12-01): the pure rules the chat cards follow. The server decides everything;
 /// these only read its answer the same way everywhere (tests in test/features/trips/trip_logic_test.dart).
 library;
@@ -44,7 +45,7 @@ Map<String, Object?>? askodoxDefaultQuote(Map<String, Object?> card) {
 
 /// A partner's own rate must sit between the minimum and the peak (the server refuses anything else).
 String? askodoxQuoteProblem(double? amount, Map<String, Object?>? prices, {required bool te}) {
-  if (amount == null || amount <= 0) return te ? 'రేటు రాయండి' : 'Enter your rate';
+  if (amount == null || amount <= 0) return askodoxWords(te, 'రేటు రాయండి', 'Enter your rate');
   if (prices == null) return null;
   final min = (prices['minimum'] as num?)?.toDouble();
   final max = (prices['max'] as num?)?.toDouble();

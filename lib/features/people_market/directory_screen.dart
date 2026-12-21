@@ -9,6 +9,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): the shops directory -- every kind of shop on ASKODOX by kind and area,
 /// with how far, open now and the rating. One tap opens the shop's own page.
@@ -85,7 +86,7 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
     final shops = askodoxPosList(_out?['shops']);
     return AskodoxStepScaffold(
       key: const Key('askodoxShopsDirectory'),
-      title: te ? 'దగ్గర షాపులు' : 'Shops near me',
+      title: askodoxWords(te, 'దగ్గర షాపులు', 'Shops near me'),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         TextField(
           key: const Key('askodoxDirSearch'),
@@ -94,12 +95,12 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
           onSubmitted: (_) => unawaited(_load()),
           decoration: InputDecoration(
               border: const OutlineInputBorder(), isDense: true, prefixIcon: const Icon(Icons.search_rounded),
-              hintText: te ? 'షాప్ పేరు, ఏరియా…' : 'Shop name, area…'),
+              hintText: askodoxWords(te, 'షాప్ పేరు, ఏరియా…', 'Shop name, area…')),
         ),
         const SizedBox(height: 8),
         AskodoxPeopleChips(
           keyPrefix: 'askodoxDirKind',
-          options: [('', te ? 'అన్నీ' : 'All'), for (final k in _kinds) ('${k['key']}', te ? '${k['te']}' : '${k['en']}')],
+          options: [('', askodoxWords(te, 'అన్నీ', 'All')), for (final k in _kinds) ('${k['key']}', te ? '${k['te']}' : '${k['en']}')],
           value: _kind,
           onPick: (v) {
             setState(() => _kind = v);
@@ -129,10 +130,10 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
             setState(() => _openNow = v ?? false);
             unawaited(_load());
           },
-          title: Text(te ? 'ఇప్పుడు తెరిచి ఉన్నవి మాత్రమే' : 'Open now only'),
+          title: Text(askodoxWords(te, 'ఇప్పుడు తెరిచి ఉన్నవి మాత్రమే', 'Open now only')),
         ),
         if (_at == null && !_loading)
-          Text(te ? 'లొకేషన్ లేదు: దూరం చూపించలేను.' : 'No location: distances are not shown.',
+          Text(askodoxWords(te, 'లొకేషన్ లేదు: దూరం చూపించలేను.', 'No location: distances are not shown.'),
               style: TextStyle(color: askodoxStepWarn)),
         if ('${_out?['reply'] ?? ''}'.isNotEmpty)
           Padding(
@@ -158,7 +159,7 @@ class _DirState extends ConsumerState<AskodoxShopsDirectoryScreen> {
                 if ('${s['address'] ?? ''}'.isNotEmpty) Text('${s['address']}', maxLines: 1, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 4),
                 Wrap(spacing: 6, children: [
-                  AskodoxStepPill(s['open_now'] == true ? (te ? 'తెరిచి ఉంది' : 'Open now') : (te ? 'మూసి ఉంది' : 'Closed'),
+                  AskodoxStepPill(s['open_now'] == true ? (askodoxWords(te, 'తెరిచి ఉంది', 'Open now')) : (askodoxWords(te, 'మూసి ఉంది', 'Closed')),
                       kind: s['open_now'] == true ? 'good' : 'grey'),
                   if (s['rating'] != null)
                     AskodoxStepPill('★ ${s['rating']} (${s['ratings']})', kind: 'info'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// A ride / parcel price question ("Vuyyuru nunchi Vijayawada ki auto entha", "tata ace 12 km entha") -- owner
 /// 2026-12-01. The server decides; this only keeps ordinary talk away from it.
@@ -64,7 +65,7 @@ class _FareCardState extends State<AskodoxFareCard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(color: AskodoxLook.line, borderRadius: BorderRadius.circular(10)),
-              child: Text(te ? 'అంచనా' : 'Estimate', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              child: Text(askodoxWords(te, 'అంచనా', 'Estimate'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
             ),
           ]),
           const SizedBox(height: 8),
@@ -79,20 +80,18 @@ class _FareCardState extends State<AskodoxFareCard> {
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            price(te ? 'సరైన ధర' : 'Fair', row['fair'], big: true),
-            price(te ? 'రద్దీలో' : 'Busy', row['medium']),
-            price(te ? 'పీక్ సమయం' : 'Peak', row['high']),
+            price(askodoxWords(te, 'సరైన ధర', 'Fair'), row['fair'], big: true),
+            price(askodoxWords(te, 'రద్దీలో', 'Busy'), row['medium']),
+            price(askodoxWords(te, 'పీక్ సమయం', 'Peak'), row['high']),
           ]),
           const SizedBox(height: 8),
-          Text('${te ? 'కనీస ధర' : 'Minimum'}: ₹${row['minimum']}',
+          Text('${askodoxWords(te, 'కనీస ధర', 'Minimum')}: ₹${row['minimum']}',
               key: const Key('askodoxFareMinimum'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           Text(
-            te
-                ? 'ఇవి Rapido / Ola / Uber / Porter లాంటి యాప్‌లు వాడే పద్ధతిలో (కనీస ధర + కిలోమీటర్‌కి రేటు) వేసిన అంచనాలు. '
-                    'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.'
-                : 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
-                    'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.',
+            askodoxWords(te, 'ఇవి Rapido / Ola / Uber / Porter లాంటి యాప్‌లు వాడే పద్ధతిలో (కనీస ధర + కిలోమీటర్‌కి రేటు) వేసిన అంచనాలు. '
+                    'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.', 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
+                    'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.'),
             style: TextStyle(fontSize: 12, height: 1.35, color: AskodoxLook.muted),
           ),
           if (widget.onFind != null) ...[

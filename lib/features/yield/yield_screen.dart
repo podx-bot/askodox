@@ -15,6 +15,7 @@ import 'yield_guide.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Yield & rates (owner 2026-11-27, design canvas buy / dressing / rate board / day end): what a lot cost, what came
 /// out of it, the real cost of a sellable kg, the profit at the owner's selling rate, and the day's stock against
@@ -177,11 +178,11 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final state = ref.watch(askodoxYieldProvider);
     final book = state.book(widget.businessId);
     final title = switch (_step) {
-      1 => te ? '1 / 3 · కొన్నది' : '1 / 3 · Bought',
-      2 => te ? '2 / 3 · తర్వాత తూకం' : '2 / 3 · Weighed after',
-      3 => te ? '3 / 3 · రేటు' : '3 / 3 · Rate',
-      9 => te ? 'రోజు ముగింపు' : 'Day end',
-      _ => te ? 'యీల్డ్ & రేట్లు' : 'Yield & rates',
+      1 => askodoxWords(te, '1 / 3 · కొన్నది', '1 / 3 · Bought'),
+      2 => askodoxWords(te, '2 / 3 · తర్వాత తూకం', '2 / 3 · Weighed after'),
+      3 => askodoxWords(te, '3 / 3 · రేటు', '3 / 3 · Rate'),
+      9 => askodoxWords(te, 'రోజు ముగింపు', 'Day end'),
+      _ => askodoxWords(te, 'యీల్డ్ & రేట్లు', 'Yield & rates'),
     };
     return PopScope(
       canPop: _step == 0,
@@ -261,7 +262,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
             key: const Key('askodoxYieldOwnItem'),
             controller: _own,
             maxLength: 30,
-            decoration: InputDecoration(labelText: te ? 'వేరే వస్తువు పేరు' : 'Another item', counterText: ''),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'వేరే వస్తువు పేరు', 'Another item'), counterText: ''),
           ),
         ),
         const SizedBox(width: 8),
@@ -273,7 +274,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
             _own.clear();
             setState(() => _item = name);
           },
-          child: Text(te ? 'ఎంచుకో' : 'Use'),
+          child: Text(askodoxWords(te, 'ఎంచుకో', 'Use')),
         ),
       ]),
       const SizedBox(height: 8),
@@ -286,7 +287,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           key: const ValueKey('askodoxYieldUnloadLive'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.videocam_rounded),
-          title: Text(te ? 'నా ఫోన్‌తో వీడియో తీస్తూ దింపుకుంటాను' : 'Unload with my phone recording'),
+          title: Text(askodoxWords(te, 'నా ఫోన్‌తో వీడియో తీస్తూ దింపుకుంటాను', 'Unload with my phone recording')),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/pos/${widget.businessId}/unload-live?item=${Uri.encodeQueryComponent(_item)}'),
         ),
@@ -296,7 +297,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           key: const ValueKey('askodoxYieldCameraEyes'),
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.visibility_outlined),
-          title: Text(te ? 'కెమెరా కళ్ళు: సరుకు కాటా, trips కెమెరా తో' : 'Camera eyes: weigh + count deliveries by camera'),
+          title: Text(askodoxWords(te, 'కెమెరా కళ్ళు: సరుకు కాటా, trips కెమెరా తో', 'Camera eyes: weigh + count deliveries by camera')),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
         ),
@@ -305,10 +306,8 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-                te
-                    ? 'కొన్న బరువు, రేటు రాస్తే: అమ్మే ప్రతి కిలో అసలు ఖర్చు, లాభం వెంటనే కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.'
-                    : 'Enter what you bought and its rate: the real cost of each sellable kg and the profit show at once. '
-                        'Every number is your own.',
+                askodoxWords(te, 'కొన్న బరువు, రేటు రాస్తే: అమ్మే ప్రతి కిలో అసలు ఖర్చు, లాభం వెంటనే కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.', 'Enter what you bought and its rate: the real cost of each sellable kg and the profit show at once. '
+                        'Every number is your own.'),
                 key: const Key('askodoxYieldEmpty')),
           ),
         )
@@ -318,47 +317,47 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         AskodoxYieldExtras(businessId: widget.businessId, item: _item, cost: last.cost!, sell: last.sellPaise),
       if (yields.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Text(te ? 'మీ గత యీల్డ్ % (మీ స్వంత రికార్డ్)' : 'Your last yields % (your own record)',
+        Text(askodoxWords(te, 'మీ గత యీల్డ్ % (మీ స్వంత రికార్డ్)', 'Your last yields % (your own record)'),
             style: TextStyle(color: AskodoxLook.muted)),
         Wrap(spacing: 8, children: [
           for (final y in yields) Chip(label: Text(askodoxYieldPercent(y))),
         ]),
       ],
-      _next('askodoxYieldNew', te ? 'కొత్త సరుకు వచ్చింది' : 'New lot came in', _newLot),
+      _next('askodoxYieldNew', askodoxWords(te, 'కొత్త సరుకు వచ్చింది', 'New lot came in'), _newLot),
       const SizedBox(height: 8),
       OutlinedButton(
         key: const Key('askodoxYieldDayEnd'),
         onPressed: last == null ? null : _openDay,
-        child: Text(te ? 'రోజు ముగింపు · స్టాక్ + లాభం' : 'Day end · stock + profit'),
+        child: Text(askodoxWords(te, 'రోజు ముగింపు · స్టాక్ + లాభం', 'Day end · stock + profit')),
       ),
       OutlinedButton.icon(
         key: const Key('askodoxYieldWeekly'),
         onPressed: () => context.push('/weekly'),
         icon: const Icon(Icons.bar_chart_rounded),
-        label: Text(te ? 'ఈ వారం రిపోర్ట్' : 'This week'),
+        label: Text(askodoxWords(te, 'ఈ వారం రిపోర్ట్', 'This week')),
       ),
       OutlinedButton.icon(
         key: const Key('askodoxYieldSetup'),
         onPressed: () => context.push('/pos/${widget.businessId}/stock-setup'),
         icon: const Icon(Icons.tune_rounded),
-        label: Text(te ? 'స్టాక్ సెటప్ (3 స్టెప్స్)' : 'Stock setup (3 steps)'),
+        label: Text(askodoxWords(te, 'స్టాక్ సెటప్ (3 స్టెప్స్)', 'Stock setup (3 steps)')),
       ),
       OutlinedButton.icon(
         key: const Key('askodoxYieldLive'),
         onPressed: () => context.push('/pos/${widget.businessId}/live-stock'),
         icon: const Icon(Icons.inventory_2_outlined),
-        label: Text(te ? 'ఇవాళ లైవ్ స్టాక్' : "Today's live stock"),
+        label: Text(askodoxWords(te, 'ఇవాళ లైవ్ స్టాక్', "Today's live stock")),
       ),
       OutlinedButton.icon(
         key: const Key('askodoxYieldTrend'),
         onPressed: () => context.push('/trend'),
         icon: const Icon(Icons.show_chart_rounded),
-        label: Text(te ? 'రేటు ట్రెండ్' : 'Rate trend'),
+        label: Text(askodoxWords(te, 'రేటు ట్రెండ్', 'Rate trend')),
       ),
       AskodoxClosingRow(businessId: widget.businessId),
       if (lots.length > 1) ...[
         const SizedBox(height: 12),
-        Text(te ? 'రేటు ట్రెండ్ (గత సరుకులు)' : 'Rate trend (last lots)',
+        Text(askodoxWords(te, 'రేటు ట్రెండ్ (గత సరుకులు)', 'Rate trend (last lots)'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         for (final b in lots)
           ListTile(
@@ -368,7 +367,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
             onTap: () => _open(b, b.outGrams <= 0 ? 2 : 3),
             title: Text('${b.day.substring(8)}-${b.day.substring(5, 7)} · ${te ? 'కొన్న' : 'buy'} ${askodoxYieldRupees(b.ratePaise)}'),
             subtitle: Text(b.cost == null
-                ? (te ? 'తూకం వేయాలి' : 'To be weighed')
+                ? (askodoxWords(te, 'తూకం వేయాలి', 'To be weighed'))
                 : '${te ? 'ఖర్చు' : 'cost'} ${askodoxYieldRupees(b.cost!)} · ${te ? 'అమ్మే' : 'sell'} ${askodoxYieldRupees(b.sellPaise)}'),
             trailing: b.cost == null || b.sellPaise <= 0
                 ? null
@@ -389,19 +388,19 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
             te
                 ? '${askodoxYieldKg(waiting.liveGrams)} కిలో కొన్నారు. కోసి శుభ్రం చేశాక ఎంత వచ్చిందో తూకం వేయండి.'
                 : 'You bought ${askodoxYieldKg(waiting.liveGrams)} kg. Weigh what came out after cutting and cleaning.',
-            te ? 'తూకం రాస్తాను' : 'Enter the weight',
+            askodoxWords(te, 'తూకం రాస్తాను', 'Enter the weight'),
             () => _open(waiting, 2)
           )
         : last != null && last.sellPaise <= 0
             ? (
                 te ? 'అమ్మే కిలోకి మీ ఖర్చు ${askodoxYieldRupees(last.cost ?? 0)}. మీరు ఎంతకి అమ్ముతారు?' : 'A sellable kg cost you ${askodoxYieldRupees(last.cost ?? 0)}. What do you sell it for?',
-                te ? 'అమ్మే రేటు పెడతాను' : 'Set the selling rate',
+                askodoxWords(te, 'అమ్మే రేటు పెడతాను', 'Set the selling rate'),
                 () => _open(last, 3)
               )
             : last != null && last.day == _today && book.dayOf(_item, _today) == null
                 ? (
-                    te ? 'షాప్ మూసేముందు మిగిలింది తూకం వేయండి: ఈ రోజు లాభం, తేడా తెలుస్తాయి.' : 'Before closing, weigh what is left: today\'s profit and any gap show.',
-                    te ? 'రోజు ముగింపు' : 'Day end',
+                    askodoxWords(te, 'షాప్ మూసేముందు మిగిలింది తూకం వేయండి: ఈ రోజు లాభం, తేడా తెలుస్తాయి.', 'Before closing, weigh what is left: today\'s profit and any gap show.'),
+                    askodoxWords(te, 'రోజు ముగింపు', 'Day end'),
                     _openDay
                   )
                 : null;
@@ -412,7 +411,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'తర్వాత పని' : 'Next', style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'తర్వాత పని', 'Next'), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           Text(next.$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
@@ -439,18 +438,18 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('${askodoxYieldItemName(b.item, te)} · ${te ? 'రేట్ బోర్డ్' : 'rate board'}',
+            Text('${askodoxYieldItemName(b.item, te)} · ${askodoxWords(te, 'రేట్ బోర్డ్', 'rate board')}',
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            _line(te ? 'కొన్న రేటు (కిలో)' : 'Bought at (a kg)', askodoxYieldRupees(b.ratePaise), keyName: 'askodoxYieldBoardBuy'),
-            _line(te ? 'మొత్తం కొనుగోలు ఖర్చు' : 'Everything spent', askodoxYieldRupees(b.total), keyName: 'askodoxYieldBoardTotal'),
+            _line(askodoxWords(te, 'కొన్న రేటు (కిలో)', 'Bought at (a kg)'), askodoxYieldRupees(b.ratePaise), keyName: 'askodoxYieldBoardBuy'),
+            _line(askodoxWords(te, 'మొత్తం కొనుగోలు ఖర్చు', 'Everything spent'), askodoxYieldRupees(b.total), keyName: 'askodoxYieldBoardTotal'),
             if (b.yieldBp != null)
-              _line(te ? 'యీల్డ్' : 'Yield', askodoxYieldPercent(b.yieldBp!), keyName: 'askodoxYieldBoardYield'),
-            _line(te ? 'అమ్మే కిలో అసలు ఖర్చు' : 'Real cost of a sellable kg',
-                cost == null ? (te ? 'తూకం వేయాలి' : 'To be weighed') : askodoxYieldRupees(cost),
+              _line(askodoxWords(te, 'యీల్డ్', 'Yield'), askodoxYieldPercent(b.yieldBp!), keyName: 'askodoxYieldBoardYield'),
+            _line(askodoxWords(te, 'అమ్మే కిలో అసలు ఖర్చు', 'Real cost of a sellable kg'),
+                cost == null ? (askodoxWords(te, 'తూకం వేయాలి', 'To be weighed')) : askodoxYieldRupees(cost),
                 keyName: 'askodoxYieldBoardCost', strong: true),
-            if (b.sellPaise > 0) _line(te ? 'అమ్మే రేటు' : 'Selling rate', askodoxYieldRupees(b.sellPaise)),
+            if (b.sellPaise > 0) _line(askodoxWords(te, 'అమ్మే రేటు', 'Selling rate'), askodoxYieldRupees(b.sellPaise)),
             if (gain != null)
-              _line(te ? 'కిలోకి లాభం' : 'Profit a kg',
+              _line(askodoxWords(te, 'కిలోకి లాభం', 'Profit a kg'),
                   '${askodoxYieldRupees(gain.profit)}${gain.marginBp == null ? '' : ' · ${askodoxYieldPercent(gain.marginBp!)}'}',
                   keyName: 'askodoxYieldBoardProfit', strong: true, color: gain.profit >= 0 ? AskodoxLook.good : AskodoxLook.accentText),
             if (low)
@@ -481,16 +480,16 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final d = _draft();
     final ready = d.liveGrams > 0 && d.ratePaise > 0;
     return [
-      Text('${askodoxYieldItemName(_item, te)} · ${te ? 'మీ సంఖ్యలు మీరే రాయండి' : 'enter your own numbers'}',
+      Text('${askodoxYieldItemName(_item, te)} · ${askodoxWords(te, 'మీ సంఖ్యలు మీరే రాయండి', 'enter your own numbers')}',
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 10),
-      _field('askodoxYieldLive', _live, te ? 'కొన్న మొత్తం బరువు' : 'Weight bought', suffix: 'kg'),
-      _field('askodoxYieldRate', _rate, te ? 'కొన్న రేటు (కిలోకి)' : 'Rate (a kg)', suffix: '₹'),
-      _field('askodoxYieldCount', _count, te ? 'సంఖ్య (కావాలంటే)' : 'Count (optional)'),
-      _field('askodoxYieldTransport', _transport, te ? 'రవాణా' : 'Transport', suffix: '₹'),
-      _field('askodoxYieldLabour', _labour, te ? 'దించే కూలి' : 'Unloading', suffix: '₹'),
-      _line(te ? 'మొత్తం కొనుగోలు ఖర్చు' : 'Everything spent', askodoxYieldRupees(d.total), keyName: 'askodoxYieldTotal', strong: true),
-      _next('askodoxYieldNext1', te ? 'సేవ్ చేసి తూకానికి వెళ్ళు' : 'Save and go to weighing', !ready
+      _field('askodoxYieldLive', _live, askodoxWords(te, 'కొన్న మొత్తం బరువు', 'Weight bought'), suffix: 'kg'),
+      _field('askodoxYieldRate', _rate, askodoxWords(te, 'కొన్న రేటు (కిలోకి)', 'Rate (a kg)'), suffix: '₹'),
+      _field('askodoxYieldCount', _count, askodoxWords(te, 'సంఖ్య (కావాలంటే)', 'Count (optional)')),
+      _field('askodoxYieldTransport', _transport, askodoxWords(te, 'రవాణా', 'Transport'), suffix: '₹'),
+      _field('askodoxYieldLabour', _labour, askodoxWords(te, 'దించే కూలి', 'Unloading'), suffix: '₹'),
+      _line(askodoxWords(te, 'మొత్తం కొనుగోలు ఖర్చు', 'Everything spent'), askodoxYieldRupees(d.total), keyName: 'askodoxYieldTotal', strong: true),
+      _next('askodoxYieldNext1', askodoxWords(te, 'సేవ్ చేసి తూకానికి వెళ్ళు', 'Save and go to weighing'), !ready
           ? null
           : () async {
               await _save(done: false);
@@ -503,20 +502,20 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final d = _draft();
     final y = d.yieldBp;
     return [
-      _line(te ? 'కొన్నది' : 'Bought', '${askodoxYieldKg(d.liveGrams)} kg'),
+      _line(askodoxWords(te, 'కొన్నది', 'Bought'), '${askodoxYieldKg(d.liveGrams)} kg'),
       const SizedBox(height: 6),
-      _field('askodoxYieldOut', _out, te ? 'అమ్మడానికి వచ్చింది (తూకం)' : 'Came out to sell (weighed)', suffix: 'kg'),
+      _field('askodoxYieldOut', _out, askodoxWords(te, 'అమ్మడానికి వచ్చింది (తూకం)', 'Came out to sell (weighed)'), suffix: 'kg'),
       // Fixed places (an empty box until there is a number): a row appearing must never move the boxes under it.
       y == null
           ? const SizedBox.shrink()
-          : _line(te ? 'యీల్డ్' : 'Yield', askodoxYieldPercent(y), keyName: 'askodoxYieldPercent', strong: true),
+          : _line(askodoxWords(te, 'యీల్డ్', 'Yield'), askodoxYieldPercent(y), keyName: 'askodoxYieldPercent', strong: true),
       y == null
           ? const SizedBox.shrink()
-          : _line(te ? 'తగ్గింది' : 'Went down by', '${askodoxYieldKg(d.liveGrams - d.outGrams)} kg', keyName: 'askodoxYieldLost'),
-      _field('askodoxYieldBy', _by, te ? 'ఇతర భాగాలు అమ్మిన ఆదాయం (కావాలంటే)' : 'Income from by-products (optional)', suffix: '₹'),
-      _line(te ? 'అమ్మే కిలో అసలు ఖర్చు' : 'Real cost of a sellable kg', d.cost == null ? '—' : askodoxYieldRupees(d.cost!),
+          : _line(askodoxWords(te, 'తగ్గింది', 'Went down by'), '${askodoxYieldKg(d.liveGrams - d.outGrams)} kg', keyName: 'askodoxYieldLost'),
+      _field('askodoxYieldBy', _by, askodoxWords(te, 'ఇతర భాగాలు అమ్మిన ఆదాయం (కావాలంటే)', 'Income from by-products (optional)'), suffix: '₹'),
+      _line(askodoxWords(te, 'అమ్మే కిలో అసలు ఖర్చు', 'Real cost of a sellable kg'), d.cost == null ? '—' : askodoxYieldRupees(d.cost!),
           keyName: 'askodoxYieldCost', strong: true),
-      _next('askodoxYieldNext2', te ? 'రేటుకి వెళ్ళు' : 'Go to the rate', d.cost == null
+      _next('askodoxYieldNext2', askodoxWords(te, 'రేటుకి వెళ్ళు', 'Go to the rate'), d.cost == null
           ? null
           : () async {
               await _save(done: false);
@@ -528,7 +527,7 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
           _out.clear();
           await _save(done: true);
         },
-        child: Text(te ? 'తూకం తర్వాత వేస్తా' : 'I will weigh later'),
+        child: Text(askodoxWords(te, 'తూకం తర్వాత వేస్తా', 'I will weigh later')),
       ),
     ];
   }
@@ -539,19 +538,19 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final gain = cost == null || d.sellPaise <= 0 ? null : askodoxYieldProfit(d.sellPaise, cost);
     final min = askodoxYieldParsePaise(_min.text);
     return [
-      _line(te ? 'అమ్మే కిలో అసలు ఖర్చు' : 'Real cost of a sellable kg', cost == null ? '—' : askodoxYieldRupees(cost), strong: true),
+      _line(askodoxWords(te, 'అమ్మే కిలో అసలు ఖర్చు', 'Real cost of a sellable kg'), cost == null ? '—' : askodoxYieldRupees(cost), strong: true),
       const SizedBox(height: 6),
-      _field('askodoxYieldSell', _sell, te ? 'మీ అమ్మే రేటు (కిలోకి)' : 'Your selling rate (a kg)', suffix: '₹'),
-      _field('askodoxYieldMin', _min, te ? 'మీ కనిష్ట లాభం (కిలోకి, మీరే పెట్టుకోండి)' : 'Your least profit (a kg, you set it)',
+      _field('askodoxYieldSell', _sell, askodoxWords(te, 'మీ అమ్మే రేటు (కిలోకి)', 'Your selling rate (a kg)'), suffix: '₹'),
+      _field('askodoxYieldMin', _min, askodoxWords(te, 'మీ కనిష్ట లాభం (కిలోకి, మీరే పెట్టుకోండి)', 'Your least profit (a kg, you set it)'),
           suffix: '₹'),
       if (gain != null)
-        _line(te ? 'కిలోకి లాభం' : 'Profit a kg',
+        _line(askodoxWords(te, 'కిలోకి లాభం', 'Profit a kg'),
             '${askodoxYieldRupees(gain.profit)}${gain.marginBp == null ? '' : ' · ${askodoxYieldPercent(gain.marginBp!)}'}',
             keyName: 'askodoxYieldProfit', strong: true, color: gain.profit >= 0 ? AskodoxLook.good : AskodoxLook.accentText),
       if (gain != null && min > 0 && gain.profit < min)
-        Text(te ? 'మీరు పెట్టుకున్న కనిష్ట లాభం కంటే తక్కువ.' : 'Under the least profit you set.',
+        Text(askodoxWords(te, 'మీరు పెట్టుకున్న కనిష్ట లాభం కంటే తక్కువ.', 'Under the least profit you set.'),
             key: const Key('askodoxYieldLow'), style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
-      _next('askodoxYieldSave', te ? 'సేవ్ చేయి' : 'Save', d.sellPaise <= 0 ? null : () => _save(done: true)),
+      _next('askodoxYieldSave', askodoxWords(te, 'సేవ్ చేయి', 'Save'), d.sellPaise <= 0 ? null : () => _save(done: true)),
     ];
   }
 
@@ -563,18 +562,18 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
     final weighed = _actual.text.trim().isNotEmpty;
     const reasons = [('weight', 'Weight went down', 'తూకం తగ్గింది'), ('free', 'Given free', 'ఉచితంగా ఇచ్చాం'), ('unknown', 'To be found', 'తెలుసుకోవాలి')];
     return [
-      Text('${askodoxYieldItemName(_item, te)} · ${te ? 'స్టాక్ లెక్క (kg)' : 'stock (kg)'}',
+      Text('${askodoxYieldItemName(_item, te)} · ${askodoxWords(te, 'స్టాక్ లెక్క (kg)', 'stock (kg)')}',
           style: TextStyle(color: AskodoxLook.muted)),
       const SizedBox(height: 10),
-      _field('askodoxYieldOpening', _opening, te ? 'ఉదయం స్టాక్' : 'Morning stock', suffix: 'kg'),
-      _line(te ? '+ ఈ రోజు వచ్చింది' : '+ came today', askodoxYieldKg(d.madeGrams), keyName: 'askodoxYieldMade'),
-      _field('askodoxYieldSold', _sold, te ? 'అమ్మింది' : 'Sold', suffix: 'kg'),
-      _line(te ? '= ఉండాల్సింది' : '= should be there', askodoxYieldKg(d.expected), keyName: 'askodoxYieldExpected', strong: true),
-      _field('askodoxYieldActual', _actual, te ? 'నిజంగా ఉంది (తూకం)' : 'Really there (weighed)', suffix: 'kg'),
+      _field('askodoxYieldOpening', _opening, askodoxWords(te, 'ఉదయం స్టాక్', 'Morning stock'), suffix: 'kg'),
+      _line(askodoxWords(te, '+ ఈ రోజు వచ్చింది', '+ came today'), askodoxYieldKg(d.madeGrams), keyName: 'askodoxYieldMade'),
+      _field('askodoxYieldSold', _sold, askodoxWords(te, 'అమ్మింది', 'Sold'), suffix: 'kg'),
+      _line(askodoxWords(te, '= ఉండాల్సింది', '= should be there'), askodoxYieldKg(d.expected), keyName: 'askodoxYieldExpected', strong: true),
+      _field('askodoxYieldActual', _actual, askodoxWords(te, 'నిజంగా ఉంది (తూకం)', 'Really there (weighed)'), suffix: 'kg'),
       // Fixed places, as above: the boxes under these rows keep their place (and their keyboard) while typing.
       !weighed
           ? const SizedBox.shrink()
-          : _line(te ? 'తేడా' : 'Difference', '${askodoxYieldKg(d.diff)} kg ≈ ${askodoxYieldRupees(value)}',
+          : _line(askodoxWords(te, 'తేడా', 'Difference'), '${askodoxYieldKg(d.diff)} kg ≈ ${askodoxYieldRupees(value)}',
               keyName: 'askodoxYieldDiff', strong: true, color: d.diff == 0 ? AskodoxLook.good : AskodoxLook.accentText),
       !weighed || d.diff == 0
           ? const SizedBox.shrink()
@@ -591,17 +590,17 @@ class _AskodoxYieldScreenState extends ConsumerState<AskodoxYieldScreen> {
         key: const Key('askodoxYieldStockPhoto'),
         icon: Icon(_photoName.isNotEmpty || _photoBytes != null ? Icons.check_circle_outline : Icons.photo_camera_outlined),
         label: Text(_photoName.isNotEmpty || _photoBytes != null
-            ? (te ? 'స్టాక్ ఫోటో సేవ్ అవుతుంది (ఫోన్‌లోనే)' : 'Stock photo will be kept (on this phone)')
-            : (te ? 'స్టాక్ ఫోటో తీయండి' : 'Take a stock photo')),
+            ? (askodoxWords(te, 'స్టాక్ ఫోటో సేవ్ అవుతుంది (ఫోన్‌లోనే)', 'Stock photo will be kept (on this phone)'))
+            : (askodoxWords(te, 'స్టాక్ ఫోటో తీయండి', 'Take a stock photo'))),
         onPressed: _takeStockPhoto,
       ),
       const Divider(height: 28),
-      _field('askodoxYieldOther', _other, te ? 'ఇతర ఖర్చులు (కరెంట్, కూలి…)' : 'Other costs (power, wages…)', suffix: '₹'),
-      _line(te ? 'అమ్మకం' : 'Sales', askodoxYieldRupees(money.sales), keyName: 'askodoxYieldSales'),
-      _line(te ? '− అసలు ఖర్చు' : '− cost of what was sold', askodoxYieldRupees(money.spent), keyName: 'askodoxYieldSpent'),
-      _line(te ? 'ఈ రోజు లాభం (ఉజ్జాయింపు)' : 'Profit today (rough)', askodoxYieldRupees(money.profit),
+      _field('askodoxYieldOther', _other, askodoxWords(te, 'ఇతర ఖర్చులు (కరెంట్, కూలి…)', 'Other costs (power, wages…)'), suffix: '₹'),
+      _line(askodoxWords(te, 'అమ్మకం', 'Sales'), askodoxYieldRupees(money.sales), keyName: 'askodoxYieldSales'),
+      _line(askodoxWords(te, '− అసలు ఖర్చు', '− cost of what was sold'), askodoxYieldRupees(money.spent), keyName: 'askodoxYieldSpent'),
+      _line(askodoxWords(te, 'ఈ రోజు లాభం (ఉజ్జాయింపు)', 'Profit today (rough)'), askodoxYieldRupees(money.profit),
           keyName: 'askodoxYieldDayProfit', strong: true, color: money.profit >= 0 ? AskodoxLook.good : AskodoxLook.accentText),
-      _next('askodoxYieldDaySave', te ? 'సేవ్ చేయి' : 'Save', () async {
+      _next('askodoxYieldDaySave', askodoxWords(te, 'సేవ్ చేయి', 'Save'), () async {
         var day = d;
         final bytes = _photoBytes;
         if (bytes != null) {

@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 /// QR print (owner 2026-12-13, design docs/designs/qr-print section 15): the app's pure rules. The money is NEVER
 /// worked out here: every total comes from the server's quote (the real bill engine), the paise from its pay request.
 library;
@@ -118,8 +119,8 @@ Map<String, Object?> askodoxPrintBlock(String draft, List<AskodoxPrintChoice> fi
 
 /// "12 B&W A4" -- the short line of one file on the shop's card.
 String askodoxPrintFileLine(Map<String, Object?> f, bool te) {
-  final colour = f['colour'] == 'colour' ? (te ? 'కలర్' : 'Colour') : 'B&W';
-  final sides = '${f['sides']}' == '2' ? (te ? ' · రెండు వైపులా' : ' · both sides') : '';
+  final colour = f['colour'] == 'colour' ? (askodoxWords(te, 'కలర్', 'Colour')) : 'B&W';
+  final sides = '${f['sides']}' == '2' ? (askodoxWords(te, ' · రెండు వైపులా', ' · both sides')) : '';
   final range = '${f['range'] ?? 'all'}';
   final pages = '${f['pages'] ?? 0}';
   final copies = int.tryParse('${f['copies'] ?? 1}') ?? 1;
@@ -129,13 +130,13 @@ String askodoxPrintFileLine(Map<String, Object?> f, bool te) {
 
 /// The money line of a print order for the shop (never claims money the shop has not confirmed).
 String askodoxPrintMoneyLine(Map<String, Object?> p, bool te) {
-  if (p['billed'] == true) return te ? 'డబ్బు అందింది ✓ (బిల్ అయింది)' : 'Money in ✓ (billed)';
+  if (p['billed'] == true) return askodoxWords(te, 'డబ్బు అందింది ✓ (బిల్ అయింది)', 'Money in ✓ (billed)');
   if (p['paid_notice'] == true) {
-    return te ? 'UPI వచ్చినట్టు ఉంది · ఖాతాలో చూసి "డబ్బు వచ్చింది" నొక్కండి' : 'A UPI payment looks matched · check, then tap "Money in"';
+    return askodoxWords(te, 'UPI వచ్చినట్టు ఉంది · ఖాతాలో చూసి "డబ్బు వచ్చింది" నొక్కండి', 'A UPI payment looks matched · check, then tap "Money in"');
   }
   if (p['customer_said_paid'] == true) {
-    return te ? 'కస్టమర్ "కట్టాను" అన్నారు · ఖాతాలో చూడండి' : 'The customer says paid · check your account';
+    return askodoxWords(te, 'కస్టమర్ "కట్టాను" అన్నారు · ఖాతాలో చూడండి', 'The customer says paid · check your account');
   }
-  if (p['pay_mode'] == 'counter') return te ? 'కౌంటర్‌లో కడతారు' : 'Pays at the counter';
-  return te ? 'డబ్బు ఇంకా రాలేదు' : 'Money not in yet';
+  if (p['pay_mode'] == 'counter') return askodoxWords(te, 'కౌంటర్‌లో కడతారు', 'Pays at the counter');
+  return askodoxWords(te, 'డబ్బు ఇంకా రాలేదు', 'Money not in yet');
 }

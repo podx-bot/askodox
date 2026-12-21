@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'eyes_store.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes, MANY PHONES (owner 2026-12-11): no budget for CCTV, so old phones become the cameras. Every old phone
 // on the same Wi-Fi (or on the main phone's hotspot when the shop has no Wi-Fi) runs a tiny camera server; the MAIN
@@ -303,11 +304,9 @@ List<String> askodoxEyesLoadLines({
             'Choose fewer days or free some space on this phone.');
   }
   if (wifiBusy) {
-    out.add(te
-        ? 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల picture ఆలస్యంగా వస్తోంది. Router ని ఫోన్లకు దగ్గరగా పెట్టండి, '
-            'లేదా కొన్ని ఫోన్లు తీసేయండి.'
-        : 'The Wi-Fi is busy with many phones: some pictures come late. Move the router closer to the phones, '
-            'or take a few phones off.');
+    out.add(askodoxWords(te, 'Wi-Fi కి ఫోన్లు ఎక్కువయ్యాయి: కొన్ని ఫోన్ల picture ఆలస్యంగా వస్తోంది. Router ని ఫోన్లకు దగ్గరగా పెట్టండి, '
+            'లేదా కొన్ని ఫోన్లు తీసేయండి.', 'The Wi-Fi is busy with many phones: some pictures come late. Move the router closer to the phones, '
+            'or take a few phones off.'));
   }
   if (helpers > batch) {
     final secs = ((helpers + batch - 1) ~/ batch * 0.6).toStringAsFixed(1);

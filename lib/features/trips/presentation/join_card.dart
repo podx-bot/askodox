@@ -5,6 +5,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_repository.dart';
 import 'trip_card.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What each vehicle usually takes (the person changes the ticks). ONE list for every category (owner 2026-12-01):
 /// bike / auto / cab, goods, food / grocery / medical deliveries and home-service workers.
@@ -59,7 +60,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
   Future<void> _apply() async {
     if (_name.text.trim().length < 2 || _services.isEmpty || !_agree) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'పేరు, పని, లొకేషన్ ఒప్పందం — మూడూ కావాలి.' : 'Name, work and the location agreement are needed.')));
+          content: Text(askodoxWords(te, 'పేరు, పని, లొకేషన్ ఒప్పందం — మూడూ కావాలి.', 'Name, work and the location agreement are needed.'))));
       return;
     }
     setState(() => _busy = true);
@@ -72,9 +73,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
         'trip_location_consent': true,
       });
       if (!mounted) return;
-      setState(() => _done = te
-          ? 'దరఖాస్తు అందింది. ASKODOX సిబ్బంది మీ పత్రాలు (లైసెన్స్, RC, ఇన్సూరెన్స్ / ID) చూసి ఓకే చేస్తారు. తర్వాత ఆన్‌లైన్ అవ్వవచ్చు.'
-          : 'Application received. ASKODOX staff check your documents (licence, RC, insurance / ID) and approve; then you can go online.');
+      setState(() => _done = askodoxWords(te, 'దరఖాస్తు అందింది. ASKODOX సిబ్బంది మీ పత్రాలు (లైసెన్స్, RC, ఇన్సూరెన్స్ / ID) చూసి ఓకే చేస్తారు. తర్వాత ఆన్‌లైన్ అవ్వవచ్చు.', 'Application received. ASKODOX staff check your documents (licence, RC, insurance / ID) and approve; then you can go online.'));
     } on AskodoxPosException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
     } finally {
@@ -85,7 +84,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
   @override
   Widget build(BuildContext context) {
     final invite = widget.invite;
-    final title = '${invite['title'] ?? (te ? 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్' : 'Become a driver / delivery partner — 0% commission')}';
+    final title = '${invite['title'] ?? (askodoxWords(te, 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి — 0% కమిషన్', 'Become a driver / delivery partner — 0% commission'))}';
     return Card(
       key: const Key('askodoxJoinCard'),
       color: AskodoxLook.sheet,
@@ -110,7 +109,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                   key: const Key('askodoxJoinStart'),
                   style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
                   onPressed: () => setState(() => _open = true),
-                  child: Text(te ? 'చేరతాను' : 'Join'),
+                  child: Text(askodoxWords(te, 'చేరతాను', 'Join')),
                 ),
               ),
               if ('${invite['share_text'] ?? ''}'.isNotEmpty)
@@ -125,11 +124,11 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
             TextField(
                 key: const Key('askodoxJoinName'),
                 controller: _name,
-                decoration: InputDecoration(labelText: te ? 'మీ పేరు' : 'Your name')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'మీ పేరు', 'Your name'))),
             TextField(
                 key: const Key('askodoxJoinTown'),
                 controller: _town,
-                decoration: InputDecoration(labelText: te ? 'మీ ఊరు' : 'Your town')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'మీ ఊరు', 'Your town'))),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final v in askodoxJoinVehicles.entries)
@@ -159,9 +158,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
               value: _agree,
               onChanged: (v) => setState(() => _agree = v ?? false),
               title: Text(
-                te
-                    ? 'ట్రిప్ సమయంలో మాత్రమే నా లొకేషన్ షేర్ అవుతుంది (ఒప్పుకున్నప్పటి నుంచి డెలివరీ వరకు). ఖాళీగా / ఆఫ్‌లో ఉన్నప్పుడు కాదు. ఇది తప్పనిసరి.'
-                    : 'My location is shared ONLY during trips (from accepting until delivered), never while free / off duty. This is required.',
+                askodoxWords(te, 'ట్రిప్ సమయంలో మాత్రమే నా లొకేషన్ షేర్ అవుతుంది (ఒప్పుకున్నప్పటి నుంచి డెలివరీ వరకు). ఖాళీగా / ఆఫ్‌లో ఉన్నప్పుడు కాదు. ఇది తప్పనిసరి.', 'My location is shared ONLY during trips (from accepting until delivered), never while free / off duty. This is required.'),
                 style: const TextStyle(fontSize: 13),
               ),
             ),
@@ -174,7 +171,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                     foregroundColor: AskodoxLook.onAccent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: _busy ? null : _apply,
-                child: Text(te ? 'దరఖాస్తు పంపు' : 'Send application', style: const TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(askodoxWords(te, 'దరఖాస్తు పంపు', 'Send application'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
             ),
           ],

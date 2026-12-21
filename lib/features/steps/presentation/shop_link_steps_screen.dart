@@ -12,6 +12,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/shop_link_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// `/pos/:id/link` (owner 2026-11-22, design artifact GyGuSkNsVrf6cxXQBZk7h4): the shop's ONE free public page,
 /// `askodox.com/s/<name>`, in 3 steps -- ① what to show (menu + prices, call, map, own UPI, an offer line, the WhatsApp
@@ -141,9 +142,9 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       if (e.code.startsWith('slug_')) setState(() => _slugProblem = e.code == 'slug_taken' ? 'taken' : e.code.substring(5));
       final text = switch (e.code) {
         'slug_taken' => askodoxSlugProblemText('taken', te)!,
-        'no_links' => te ? 'ఆఫర్ లైన్‌లో వెబ్ లింక్‌లు వద్దు.' : 'No web links in the offer line.',
-        'whatsapp' => te ? 'WhatsApp నంబర్: 6-9 తో మొదలయ్యే 10 అంకెలు.' : 'WhatsApp number: 10 digits starting with 6-9.',
-        'owner_only' => te ? 'షాప్ ఓనర్ మాత్రమే లింక్ మార్చగలరు.' : 'Only the shop owner can change the link.',
+        'no_links' => askodoxWords(te, 'ఆఫర్ లైన్‌లో వెబ్ లింక్‌లు వద్దు.', 'No web links in the offer line.'),
+        'whatsapp' => askodoxWords(te, 'WhatsApp నంబర్: 6-9 తో మొదలయ్యే 10 అంకెలు.', 'WhatsApp number: 10 digits starting with 6-9.'),
+        'owner_only' => askodoxWords(te, 'షాప్ ఓనర్ మాత్రమే లింక్ మార్చగలరు.', 'Only the shop owner can change the link.'),
         _ => e.message(te),
       };
       askodoxPosSnack(context, text);
@@ -161,7 +162,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         .catchError((_) => false);
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
     }
   }
 
@@ -173,13 +174,13 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         .catchError((_) => false);
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, te ? 'SMS యాప్ తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'SMS app did not open — message copied.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'SMS యాప్ తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'SMS app did not open — message copied.'));
     }
   }
 
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _url));
-    if (mounted) askodoxPosSnack(context, _te ? 'లింక్ కాపీ అయింది.' : 'Link copied.');
+    if (mounted) askodoxPosSnack(context, askodoxWords(_te, 'లింక్ కాపీ అయింది.', 'Link copied.'));
   }
 
   Future<void> _open() async {
@@ -218,12 +219,12 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     final enabled = _link['enabled'] != false;
     return [
       if (_owner && _made)
-        AskodoxStepMore('askodoxShopLinkEdit', te ? 'లింక్ మార్చు' : 'Change the link', Icons.edit_rounded,
+        AskodoxStepMore('askodoxShopLinkEdit', askodoxWords(te, 'లింక్ మార్చు', 'Change the link'), Icons.edit_rounded,
             () => setState(() => _step = 1)),
       if (_owner && _made)
-        AskodoxStepMore('askodoxShopLinkOnOff', enabled ? (te ? 'లింక్ ఆఫ్ చేయి' : 'Turn the link off') : (te ? 'లింక్ ఆన్ చేయి' : 'Turn the link on'),
+        AskodoxStepMore('askodoxShopLinkOnOff', enabled ? (askodoxWords(te, 'లింక్ ఆఫ్ చేయి', 'Turn the link off')) : (askodoxWords(te, 'లింక్ ఆన్ చేయి', 'Turn the link on')),
             enabled ? Icons.link_off_rounded : Icons.link_rounded, () => _save(enabled: !enabled)),
-      AskodoxStepMore('askodoxShopLinkUpi', te ? 'నా QR / ఖాతాలు (UPI)' : 'My QR / accounts (UPI)', Icons.qr_code_2_rounded,
+      AskodoxStepMore('askodoxShopLinkUpi', askodoxWords(te, 'నా QR / ఖాతాలు (UPI)', 'My QR / accounts (UPI)'), Icons.qr_code_2_rounded,
           () => context.push('/me/payment-methods')),
     ];
   }
@@ -231,7 +232,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'నా షాప్ లింక్' : 'My shop link';
+    final title = askodoxWords(te, 'నా షాప్ లింక్', 'My shop link');
     if (_data == null) {
       return AskodoxStepScaffold(
         key: const Key('askodoxShopLink0'),
@@ -247,7 +248,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Center(
-            child: Text(te ? 'షాప్ లింక్‌ని షాప్ ఓనర్ మాత్రమే తయారు చేయగలరు.' : 'Only the shop owner can make the shop link.',
+            child: Text(askodoxWords(te, 'షాప్ లింక్‌ని షాప్ ఓనర్ మాత్రమే తయారు చేయగలరు.', 'Only the shop owner can make the shop link.'),
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: askodoxStepMuted)),
           ),
         ),
@@ -260,14 +261,14 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           sub: _shop,
           step: 2,
           color: _tone,
-          question: te ? 'రంగు & లింక్ పేరు' : 'Colour & link name',
-          hint: te ? 'English లో చిన్న పేరు — కస్టమర్లు గుర్తుపెట్టుకునేలా' : 'A short English name customers remember',
+          question: askodoxWords(te, 'రంగు & లింక్ పేరు', 'Colour & link name'),
+          hint: askodoxWords(te, 'English లో చిన్న పేరు — కస్టమర్లు గుర్తుపెట్టుకునేలా', 'A short English name customers remember'),
           onBack: () => setState(() => _step = 1),
           more: _more(),
           body: _nameStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxShopLinkSave'),
-            label: _made ? (te ? 'మార్పులు సేవ్ చేయి' : 'Save changes') : (te ? 'లింక్ తయారు చేయి' : 'Make the link'),
+            label: _made ? (askodoxWords(te, 'మార్పులు సేవ్ చేయి', 'Save changes')) : (askodoxWords(te, 'లింక్ తయారు చేయి', 'Make the link')),
             icon: Icons.check_rounded,
             color: _tone,
             busy: _busy,
@@ -285,7 +286,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           body: _doneStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxShopLinkSend'),
-            label: te ? 'WhatsApp లో పంపు' : 'Send on WhatsApp',
+            label: askodoxWords(te, 'WhatsApp లో పంపు', 'Send on WhatsApp'),
             icon: Icons.send_rounded,
             onPressed: _link['enabled'] == false ? null : _sendWhatsApp,
           ),
@@ -296,13 +297,13 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           sub: _shop,
           step: 1,
           color: _tone,
-          question: te ? 'లింక్‌లో ఏమి చూపించాలి?' : 'What should the link show?',
-          hint: te ? 'కస్టమర్ ఫోన్‌లో మీ షాప్ పేజీ — ఉచితం' : "Your shop's page on the customer's phone — free",
+          question: askodoxWords(te, 'లింక్‌లో ఏమి చూపించాలి?', 'What should the link show?'),
+          hint: askodoxWords(te, 'కస్టమర్ ఫోన్‌లో మీ షాప్ పేజీ — ఉచితం', "Your shop's page on the customer's phone — free"),
           more: _more(),
           body: _showStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxShopLinkNext'),
-            label: te ? 'తర్వాత' : 'Next',
+            label: askodoxWords(te, 'తర్వాత', 'Next'),
             icon: Icons.arrow_forward_rounded,
             color: _tone,
             onPressed: () => setState(() => _step = 2),
@@ -335,19 +336,19 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
     final hasUpi = _data?['has_upi'] == true;
     final upiId = '${_data?['upi_id'] ?? ''}';
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-      _toggle('show_menu', Icons.restaurant_menu_rounded, te ? 'మెనూ / సరుకులు' : 'Menu / items',
-          te ? 'కస్టమర్ ఎంచుకుని పంపితే ఆర్డర్ మీ యాప్ Live orders లోకి వస్తుంది' : 'Customers pick and the order comes into your Live orders'),
+      _toggle('show_menu', Icons.restaurant_menu_rounded, askodoxWords(te, 'మెనూ / సరుకులు', 'Menu / items'),
+          askodoxWords(te, 'కస్టమర్ ఎంచుకుని పంపితే ఆర్డర్ మీ యాప్ Live orders లోకి వస్తుంది', 'Customers pick and the order comes into your Live orders')),
       if (_show['show_menu'] == true)
-        _toggle('show_prices', Icons.currency_rupee_rounded, te ? 'ధరలు' : 'Prices', te ? 'మెనూలో ధరలు చూపించు' : 'Show prices on the menu'),
-      _toggle('show_call', Icons.call_rounded, te ? 'కాల్ బటన్' : 'Call button', te ? 'షాప్ ఫోన్‌కి ఒక్క నొక్కుతో' : 'One tap to the shop phone'),
-      _toggle('show_map', Icons.place_rounded, te ? 'దారి (మ్యాప్)' : 'Directions (map)', te ? 'షాప్ చిరునామాకి దారి' : 'Directions to the shop address'),
+        _toggle('show_prices', Icons.currency_rupee_rounded, askodoxWords(te, 'ధరలు', 'Prices'), askodoxWords(te, 'మెనూలో ధరలు చూపించు', 'Show prices on the menu')),
+      _toggle('show_call', Icons.call_rounded, askodoxWords(te, 'కాల్ బటన్', 'Call button'), askodoxWords(te, 'షాప్ ఫోన్‌కి ఒక్క నొక్కుతో', 'One tap to the shop phone')),
+      _toggle('show_map', Icons.place_rounded, askodoxWords(te, 'దారి (మ్యాప్)', 'Directions (map)'), askodoxWords(te, 'షాప్ చిరునామాకి దారి', 'Directions to the shop address')),
       _toggle(
           'show_pay',
           Icons.qr_code_rounded,
-          te ? 'UPI తో కట్టడం' : 'Pay by UPI',
+          askodoxWords(te, 'UPI తో కట్టడం', 'Pay by UPI'),
           hasUpi
               ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : 'Your own UPI: $upiId — money comes straight to you')
-              : (te ? 'ముందు నా QR / ఖాతాలు లో UPI సేవ్ చేయండి →' : 'First save your UPI in My QR / accounts →'),
+              : (askodoxWords(te, 'ముందు నా QR / ఖాతాలు లో UPI సేవ్ చేయండి →', 'First save your UPI in My QR / accounts →')),
           onSubTap: hasUpi ? null : () => context.push('/me/payment-methods')),
       const SizedBox(height: 6),
       TextField(
@@ -355,8 +356,8 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         controller: _offer,
         maxLength: 80,
         decoration: InputDecoration(
-          labelText: te ? 'ఆఫర్ లైన్ (కావాలంటే)' : 'Offer line (optional)',
-          hintText: te ? 'ఉదా: ఆదివారం 10% తగ్గింపు' : 'e.g. Sunday 10% off',
+          labelText: askodoxWords(te, 'ఆఫర్ లైన్ (కావాలంటే)', 'Offer line (optional)'),
+          hintText: askodoxWords(te, 'ఉదా: ఆదివారం 10% తగ్గింపు', 'e.g. Sunday 10% off'),
           border: const OutlineInputBorder(),
         ),
       ),
@@ -368,13 +369,11 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
         maxLength: 10,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(
-          labelText: te ? 'WhatsApp బ్యాకప్ నంబర్ (కావాలంటే)' : 'WhatsApp backup number (optional)',
+          labelText: askodoxWords(te, 'WhatsApp బ్యాకప్ నంబర్ (కావాలంటే)', 'WhatsApp backup number (optional)'),
           border: const OutlineInputBorder(),
           counterText: '',
           helperMaxLines: 3,
-          helperText: te
-              ? 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ Live orders లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.'
-              : 'Link orders come into your ASKODOX Live orders. With this number customers also get a "WhatsApp" button — that message comes to this number. Empty = no such button.',
+          helperText: askodoxWords(te, 'లింక్ ఆర్డర్లు మీ ASKODOX యాప్ Live orders లోకే వస్తాయి. ఈ నంబర్ ఇస్తే కస్టమర్‌కి "WhatsApp లో" బటన్ కూడా ఉంటుంది — ఆ మెసేజ్ ఈ నంబర్‌కి వస్తుంది. ఖాళీ = ఆ బటన్ ఉండదు.', 'Link orders come into your ASKODOX Live orders. With this number customers also get a "WhatsApp" button — that message comes to this number. Empty = no such button.'),
         ),
       ),
     ]);
@@ -414,7 +413,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
           prefixText: 'askodox.com/s/',
           border: const OutlineInputBorder(),
           errorText: problem,
-          helperText: problem == null ? (te ? 'ఈ పేరు ఖాళీగా ఉంది ✓' : 'This name is free ✓') : null,
+          helperText: problem == null ? (askodoxWords(te, 'ఈ పేరు ఖాళీగా ఉంది ✓', 'This name is free ✓')) : null,
         ),
       ),
       const SizedBox(height: 14),
@@ -468,39 +467,39 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
       const SizedBox(height: 6),
       Text(
           enabled
-              ? (te ? 'WhatsApp గ్రూపులు, స్టేటస్, Instagram bio లో పెట్టండి — QR పోస్టర్ కౌంటర్ దగ్గర.' : 'Put it in WhatsApp groups, status, Instagram bio — the QR poster at the counter.')
-              : (te ? 'లింక్ ఆఫ్‌లో ఉంది — కస్టమర్లకు కనిపించదు (⋮ లో ఆన్ చేయండి).' : 'The link is off — customers cannot open it (turn it on in ⋮).'),
+              ? (askodoxWords(te, 'WhatsApp గ్రూపులు, స్టేటస్, Instagram bio లో పెట్టండి — QR పోస్టర్ కౌంటర్ దగ్గర.', 'Put it in WhatsApp groups, status, Instagram bio — the QR poster at the counter.'))
+              : (askodoxWords(te, 'లింక్ ఆఫ్‌లో ఉంది — కస్టమర్లకు కనిపించదు (⋮ లో ఆన్ చేయండి).', 'The link is off — customers cannot open it (turn it on in ⋮).')),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       const SizedBox(height: 18),
       Wrap(alignment: WrapAlignment.spaceEvenly, spacing: 6, runSpacing: 10, children: [
         AskodoxStepRoundAction(
-            key: const Key('askodoxShopLinkCopy'), icon: Icons.copy_rounded, label: te ? 'కాపీ' : 'Copy', color: askodoxStepInfo, onTap: _copy),
+            key: const Key('askodoxShopLinkCopy'), icon: Icons.copy_rounded, label: askodoxWords(te, 'కాపీ', 'Copy'), color: askodoxStepInfo, onTap: _copy),
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkPoster'),
             icon: Icons.qr_code_2_rounded,
-            label: te ? 'QR పోస్టర్' : 'QR poster',
+            label: askodoxWords(te, 'QR పోస్టర్', 'QR poster'),
             color: askodoxStepInk,
             onTap: enabled ? _poster : null),
         // ASKODOX Lite step 6: one plain SMS for keypad / small phones (no app, no WhatsApp needed).
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkSms'),
             icon: Icons.sms_rounded,
-            label: te ? 'SMS కార్డ్' : 'SMS card',
+            label: askodoxWords(te, 'SMS కార్డ్', 'SMS card'),
             color: const Color(0xFF0F5E63),
             onTap: enabled ? _sms : null),
         AskodoxStepRoundAction(
             key: const Key('askodoxShopLinkOpen'),
             icon: Icons.open_in_new_rounded,
-            label: te ? 'చూడు' : 'Open',
+            label: askodoxWords(te, 'చూడు', 'Open'),
             color: _tone,
             onTap: enabled ? _open : null),
       ]),
       const SizedBox(height: 18),
       AskodoxStepBlocks([
-        (te ? 'ఈ రోజు చూసినవాళ్లు' : 'Seen today', '$today', askodoxStepInfo),
-        (te ? '7 రోజుల్లో' : 'Last 7 days', '$views', askodoxStepInk),
-        (te ? 'ఆర్డర్లు (7 రో.)' : 'Orders (7 d)', '$orders', const Color(0xFF29843E)),
+        (askodoxWords(te, 'ఈ రోజు చూసినవాళ్లు', 'Seen today'), '$today', askodoxStepInfo),
+        (askodoxWords(te, '7 రోజుల్లో', 'Last 7 days'), '$views', askodoxStepInk),
+        (askodoxWords(te, 'ఆర్డర్లు (7 రో.)', 'Orders (7 d)'), '$orders', const Color(0xFF29843E)),
       ]),
       const SizedBox(height: 10),
       // Phase 2 (owner 2026-11-25): how many people installed ASKODOX from this shop's link (a number only).

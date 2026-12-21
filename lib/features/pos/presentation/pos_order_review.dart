@@ -5,6 +5,7 @@ import '../domain/pos_commands.dart';
 import '../domain/pos_money.dart';
 import '../domain/pos_pricing.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One line the cashier approved from a spoken / typed order.
 class AskodoxPosOrderLine {
@@ -111,9 +112,9 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
   String? _problem(_Row r, bool te) {
     final c = r.command;
     if (c.needsChoice) {
-      return c.candidates.length == 1 ? (te ? 'ఇదేనా? నొక్కండి' : 'This one? Tap it') : (te ? 'ఏది? ఎంచుకోండి' : 'Which one? Pick');
+      return c.candidates.length == 1 ? (askodoxWords(te, 'ఇదేనా? నొక్కండి', 'This one? Tap it')) : (askodoxWords(te, 'ఏది? ఎంచుకోండి', 'Which one? Pick'));
     }
-    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return te ? 'ఏ సరుకో పక్కన జాబితాలో ఎంచుకోండి' : 'Pick the item from the list';
+    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return askodoxWords(te, 'ఏ సరుకో పక్కన జాబితాలో ఎంచుకోండి', 'Pick the item from the list');
     final p = _product(c.item!.id);
     final min = p == null ? null : askodoxMinQty(p);
     if (min != null && (c.qtyMilli ?? 0) < min) {
@@ -184,12 +185,12 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
             padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
             child: Row(children: [
               Expanded(
-                child: Text(te ? 'ఈ సరుకులు బిల్లులో వేయాలా?' : 'Add these to the bill?',
+                child: Text(askodoxWords(te, 'ఈ సరుకులు బిల్లులో వేయాలా?', 'Add these to the bill?'),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
               IconButton(
                 key: const Key('askodoxPosMultiRead'),
-                tooltip: te ? 'చదివి వినిపించు' : 'Read aloud',
+                tooltip: askodoxWords(te, 'చదివి వినిపించు', 'Read aloud'),
                 onPressed: () => _readAloud(te),
                 icon: const Icon(Icons.volume_up_outlined),
               ),
@@ -205,19 +206,19 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: Row(children: [
               Expanded(
-                child: Text('${te ? 'మొత్తం (పన్ను ముందు)' : 'Total (before tax)'} ${askodoxPaise(_total)}',
+                child: Text('${askodoxWords(te, 'మొత్తం (పన్ను ముందు)', 'Total (before tax)')} ${askodoxPaise(_total)}',
                     key: const Key('askodoxPosMultiTotal'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               OutlinedButton(
                 key: const Key('askodoxPosMultiAdd'),
                 onPressed: good == 0 ? null : () => _finish(false),
-                child: Text(te ? 'జోడించు' : 'Add'),
+                child: Text(askodoxWords(te, 'జోడించు', 'Add')),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 key: const Key('askodoxPosMultiPay'),
                 onPressed: good == 0 ? null : () => _finish(true),
-                child: Text(te ? 'జోడించి బిల్లు' : 'Add & pay'),
+                child: Text(askodoxWords(te, 'జోడించి బిల్లు', 'Add & pay')),
               ),
             ]),
           ),
@@ -238,7 +239,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
         title: Text('"${r.phrase}" — $problem'),
         trailing: PopupMenuButton<AskodoxPosItemRef>(
           key: ValueKey('askodoxPosMultiChoose-$i'),
-          tooltip: te ? 'సరుకు ఎంచుకోండి' : 'Choose the item',
+          tooltip: askodoxWords(te, 'సరుకు ఎంచుకోండి', 'Choose the item'),
           onSelected: (item) => _pick(r, item),
           itemBuilder: (_) => [
             for (final ref in _refs) PopupMenuItem(value: ref, child: Text(te && ref.nameTe.isNotEmpty ? ref.nameTe : ref.name)),
@@ -265,7 +266,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
         trailing: c.item == null
             ? PopupMenuButton<AskodoxPosItemRef>(
                 key: ValueKey('askodoxPosMultiChoose-$i'),
-                tooltip: te ? 'సరుకు ఎంచుకోండి' : 'Choose the item',
+                tooltip: askodoxWords(te, 'సరుకు ఎంచుకోండి', 'Choose the item'),
                 onSelected: (item) => _pick(r, item),
                 itemBuilder: (_) => [
                   for (final ref in _refs) PopupMenuItem(value: ref, child: Text(te && ref.nameTe.isNotEmpty ? ref.nameTe : ref.name)),
@@ -287,8 +288,8 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
       title: Text('${askodoxQty(c.qtyMilli!, c.item!.unit)} ${te && c.item!.nameTe.isNotEmpty ? c.item!.nameTe : c.item!.name}'),
       subtitle: Text([
         '${askodoxPaise(rate)}/${c.item!.unit}',
-        if (tier) (te ? '· పరిమాణం ధర' : '· quantity rate'),
-        if (c.pricePaise != null) (te ? '· ధర మార్పు (మేనేజర్)' : '· price change (manager)'),
+        if (tier) (askodoxWords(te, '· పరిమాణం ధర', '· quantity rate')),
+        if (c.pricePaise != null) (askodoxWords(te, '· ధర మార్పు (మేనేజర్)', '· price change (manager)')),
       ].join(' ')),
       secondary: Text(askodoxPaise(amount), style: const TextStyle(fontWeight: FontWeight.w700)),
     );

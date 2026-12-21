@@ -6,6 +6,7 @@ import '../fast_bill/fast_bill_widgets.dart' show AskodoxBillPad;
 import '../home/presentation/question_mic.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
+import '../../core/i18n/app_words.dart';
 
 /// A rough share: a 2 kg bird gives about 1.5 kg WITH skin (250 g a kg goes) and about 1.3 kg WITHOUT skin (350 g a kg
 /// goes); one bird can be 100 g up or down (liver, gizzard). Offered as a STARTING ESTIMATE: used only after the owner's
@@ -146,7 +147,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Wrap(key: Key('${keyPrefix}EditRow'), crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: [
-            Text(te ? 'స్కిన్ తో: ' : 'With skin: ', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'స్కిన్ తో: ', 'With skin: '), style: const TextStyle(fontWeight: FontWeight.w700)),
             OutlinedButton(
                 key: Key('${keyPrefix}Less'),
                 onPressed: edit > 3000 ? () => setState(() => _editBp = edit - 100) : null,
@@ -170,18 +171,18 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
               setState(() => _editBp = null);
               yes(use);
             },
-            child: Text(te ? 'అవును' : 'Yes')),
+            child: Text(askodoxWords(te, 'అవును', 'Yes'))),
         OutlinedButton(
             key: Key('${keyPrefix}Edit'),
             onPressed: () => setState(() => _editBp ??= bp),
-            child: Text(te ? 'సరిచెయ్యి' : 'Change')),
+            child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
         OutlinedButton(
             key: Key('${keyPrefix}No'),
             onPressed: () => setState(() {
                   _notNow = true;
                   _editBp = null;
                 }),
-            child: Text(te ? 'కాదు' : 'No')),
+            child: Text(askodoxWords(te, 'కాదు', 'No'))),
       ]),
     ]);
   }
@@ -203,11 +204,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       if (tip == null || _notNow || book.guideOff.contains(widget.item)) return const SizedBox.shrink();
       return _card(key: const Key('askodoxYieldTip'), [
         Text(
-            te
-                ? 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
-                    '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). దీనితో మొదలుపెట్టనా? మీ కోళ్లు తూకం వేశాక మీ సొంత లెక్కే వాడతాను.'
-                : 'Only an estimate: a 2 kg bird may give about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
-                    'down a bird). Start with this? It moves to your own numbers once you weigh your lots.',
+            askodoxWords(te, 'ఊహించిన లెక్క మాత్రమే: 2 కిలో కోడికి స్కిన్ తో సుమారు 1.5 కిలో, స్కిన్ లేకుండా 1.3 కిలో రావచ్చు '
+                    '(ఒక్కో కోడికి 100 గ్రా అటు ఇటు). దీనితో మొదలుపెట్టనా? మీ కోళ్లు తూకం వేశాక మీ సొంత లెక్కే వాడతాను.', 'Only an estimate: a 2 kg bird may give about 1.5 kg with skin and 1.3 kg without skin (100 g up or '
+                    'down a bird). Start with this? It moves to your own numbers once you weigh your lots.'),
             style: const TextStyle(height: 1.4)),
         const SizedBox(height: 10),
         _yesEditNo(
@@ -231,16 +230,14 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
-              te
-                  ? 'ఈరోజు కోళ్లకి రావాల్సిన దానికంటే తక్కువ లెక్క తేలింది (అమ్మింది + మిగిలింది). ఎక్కడో తేడా ఉంది, ఒకసారి చూడండి.'
-                  : 'Today\'s lots gave less than they should (sold + left). Something is off, please check once.',
+              askodoxWords(te, 'ఈరోజు కోళ్లకి రావాల్సిన దానికంటే తక్కువ లెక్క తేలింది (అమ్మింది + మిగిలింది). ఎక్కడో తేడా ఉంది, ఒకసారి చూడండి.', 'Today\'s lots gave less than they should (sold + left). Something is off, please check once.'),
               key: const Key('askodoxYieldLeak'),
               style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         ),
       if (check == 'ok')
         Padding(
           padding: const EdgeInsets.only(top: 10),
-          child: Text(te ? 'ఈరోజు లెక్క సరిపోయింది.' : 'Today\'s count adds up.',
+          child: Text(askodoxWords(te, 'ఈరోజు లెక్క సరిపోయింది.', 'Today\'s count adds up.'),
               key: const Key('askodoxYieldCheckOk'), style: TextStyle(color: AskodoxLook.good)),
         ),
       if (learned != null) ...[
@@ -270,7 +267,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           onPressed: again,
         );
     return [
-      Text(asking < 3 ? '${asking + 1} / 3 · ${te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"}' : (te ? 'ఈరోజు కొన్న కోళ్లు' : "Today's lot"),
+      Text(asking < 3 ? '${asking + 1} / 3 · ${askodoxWords(te, 'ఈరోజు కొన్న కోళ్లు', "Today's lot")}' : (askodoxWords(te, 'ఈరోజు కొన్న కోళ్లు', "Today's lot")),
           style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
       if (lot != AskodoxYieldGuideCard.empty)
         Wrap(spacing: 6, children: [
@@ -292,9 +289,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           Expanded(
             child: Text(
                 switch (asking) {
-                  0 => te ? 'మొత్తం ఎన్ని కిలోలు?' : 'How many kilos in all?',
-                  1 => te ? 'కిలో ఎంతకి కొన్నారు?' : 'What did a kilo cost?',
-                  _ => te ? 'ఎన్ని కోళ్లు?' : 'How many birds?',
+                  0 => askodoxWords(te, 'మొత్తం ఎన్ని కిలోలు?', 'How many kilos in all?'),
+                  1 => askodoxWords(te, 'కిలో ఎంతకి కొన్నారు?', 'What did a kilo cost?'),
+                  _ => askodoxWords(te, 'ఎన్ని కోళ్లు?', 'How many birds?'),
                 },
                 key: const Key('askodoxYieldQuestion'),
                 style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
@@ -303,7 +300,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
         ]),
         Text(
             _typed.isEmpty
-                ? (te ? 'చెప్పండి లేదా కింద నొక్కండి' : 'Say it, or tap below')
+                ? (askodoxWords(te, 'చెప్పండి లేదా కింద నొక్కండి', 'Say it, or tap below'))
                 : (asking == 1 ? '₹$_typed' : '$_typed${asking == 0 ? (te ? ' కిలో' : ' kg') : ''}'),
             key: const Key('askodoxYieldTyped'),
             style: TextStyle(
@@ -331,13 +328,13 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           key: const Key('askodoxYieldAnswer'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
           onPressed: (double.tryParse(_typed) ?? 0) > 0 ? () => _answer(_typed) : null,
-          child: Text(te ? 'తర్వాత' : 'Next', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          child: Text(askodoxWords(te, 'తర్వాత', 'Next'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
         ),
         if (asking == 2)
           TextButton(
               key: const Key('askodoxYieldNoCount'),
               onPressed: () => setState(() => _noCount = true),
-              child: Text(te ? 'లెక్క పెట్టలేదు, వదిలేయి' : 'Not counted, skip')),
+              child: Text(askodoxWords(te, 'లెక్క పెట్టలేదు, వదిలేయి', 'Not counted, skip'))),
       ] else
         ..._forecast(te, guide, lot, min),
     ];
@@ -366,10 +363,10 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
       const SizedBox(height: 4),
       Text(te ? 'మొత్తం కొనుగోలు: ${askodoxYieldRupees(total)}' : 'Bought for: ${askodoxYieldRupees(total)}',
           key: const Key('askodoxYieldGuideTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-      Text(te ? 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):' : 'Estimate (the real weight may differ a little):',
+      Text(askodoxWords(te, 'ఊహించిన లెక్క (అసలు తూకం కొంచెం వేరుగా ఉండొచ్చు):', 'Estimate (the real weight may differ a little):'),
           style: TextStyle(color: AskodoxLook.muted)),
-      form(te ? 'స్కిన్ తో' : 'With skin', guide.withSkinBp, 'askodoxYieldGuideSkin'),
-      form(te ? 'స్కిన్ లేకుండా' : 'Without skin', guide.skinlessBp, 'askodoxYieldGuideSkinless'),
+      form(askodoxWords(te, 'స్కిన్ తో', 'With skin'), guide.withSkinBp, 'askodoxYieldGuideSkin'),
+      form(askodoxWords(te, 'స్కిన్ లేకుండా', 'Without skin'), guide.skinlessBp, 'askodoxYieldGuideSkinless'),
       const SizedBox(height: 10),
       FilledButton(
         key: const Key('askodoxYieldGuideSave'),
@@ -382,7 +379,7 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
                   id: 'lot_${now.microsecondsSinceEpoch}', item: widget.item, day: _today, liveGrams: lot.liveGrams,
                   ratePaise: lot.ratePaise, count: lot.count));
           final book = ref.read(askodoxYieldProvider).book(widget.businessId);
-          final skinless = te ? 'స్కిన్ లేకుండా' : 'Without skin';
+          final skinless = askodoxWords(te, 'స్కిన్ లేకుండా', 'Without skin');
           if (book.formsOf(widget.item).every((f) => f.name != skinless)) {
             await store.saveForm(widget.businessId, widget.item, AskodoxYieldForm(
                 name: skinless, yieldBp: askodoxYieldRoundDiv(guide.skinlessBp * 10000, guide.withSkinBp)));
@@ -390,9 +387,9 @@ class _AskodoxYieldGuideCardState extends ConsumerState<AskodoxYieldGuideCard> {
           if (!mounted) return;
           _clear();
           ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-              content: Text(te ? 'సేవ్ అయింది. తర్వాత ఏం చేయాలో పైన ఉంది.' : 'Saved. What to do next is at the top.')));
+              content: Text(askodoxWords(te, 'సేవ్ అయింది. తర్వాత ఏం చేయాలో పైన ఉంది.', 'Saved. What to do next is at the top.'))));
         },
-        child: Text(te ? 'సరే, సేవ్ చేయి' : 'OK, save it'),
+        child: Text(askodoxWords(te, 'సరే, సేవ్ చేయి', 'OK, save it')),
       ),
     ];
   }

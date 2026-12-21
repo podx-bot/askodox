@@ -12,6 +12,7 @@ import '../../core/providers/backend_providers.dart';
 import '../../core/share/askodox_image_share.dart';
 import '../../services/media_picker.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Photo try-on (owner 2026-11-24): "this dress / chappal / frame / hairstyle on ME", "this stove / TV / tile / paint
 /// on MY table / wall / floor". Your photo + the item's photo -> one AI picture (POST /api/images/try-on), labelled as
@@ -29,13 +30,13 @@ class AskodoxTryOnScreen extends ConsumerStatefulWidget {
 
 /// The words for a refusal / failure code from the server (or the HTTP status).
 String askodoxTryOnProblem(String code, bool te) => switch (code) {
-      'consent' => te ? 'మీ ఫోటో, లేదా ఫోటోలో ఉన్నవాళ్ళు ఒప్పుకున్న ఫోటో మాత్రమే వాడండి.' : 'Use your own photo, or one the person agreed to.',
-      'blocked_item' => te ? 'ఈ రకం వస్తువుకి ట్రై-ఆన్ లేదు.' : 'Try-on is not offered for this kind of item.',
-      'daily_limit' => te ? 'ఈ రోజు ఫోటోల లిమిట్ అయిపోయింది. రేపు మళ్ళీ ప్రయత్నించండి.' : "Today's picture limit is used up. Try tomorrow.",
-      'credits_low' => te ? 'AI Credits సరిపోవు. కొంచెం రీఛార్జ్ చేసి మళ్ళీ ప్రయత్నించండి.' : 'Not enough AI Credits. Recharge a little and try again.',
-      'sign_in' => te ? 'ముందు సైన్ ఇన్ చేయండి.' : 'Sign in first.',
-      'not_configured' || 'off' => te ? 'ట్రై-ఆన్ ఇప్పుడు ఆన్‌లో లేదు.' : 'Try-on is not switched on right now.',
-      _ => te ? 'చిత్రం ఈసారి రాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The picture could not be made this time. Try again.',
+      'consent' => askodoxWords(te, 'మీ ఫోటో, లేదా ఫోటోలో ఉన్నవాళ్ళు ఒప్పుకున్న ఫోటో మాత్రమే వాడండి.', 'Use your own photo, or one the person agreed to.'),
+      'blocked_item' => askodoxWords(te, 'ఈ రకం వస్తువుకి ట్రై-ఆన్ లేదు.', 'Try-on is not offered for this kind of item.'),
+      'daily_limit' => askodoxWords(te, 'ఈ రోజు ఫోటోల లిమిట్ అయిపోయింది. రేపు మళ్ళీ ప్రయత్నించండి.', "Today's picture limit is used up. Try tomorrow."),
+      'credits_low' => askodoxWords(te, 'AI Credits సరిపోవు. కొంచెం రీఛార్జ్ చేసి మళ్ళీ ప్రయత్నించండి.', 'Not enough AI Credits. Recharge a little and try again.'),
+      'sign_in' => askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Sign in first.'),
+      'not_configured' || 'off' => askodoxWords(te, 'ట్రై-ఆన్ ఇప్పుడు ఆన్‌లో లేదు.', 'Try-on is not switched on right now.'),
+      _ => askodoxWords(te, 'చిత్రం ఈసారి రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The picture could not be made this time. Try again.'),
     };
 
 class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
@@ -86,12 +87,12 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
           ListTile(
               key: const Key('askodoxTryOnCamera'),
               leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(te ? 'ఫోటో తీయి' : 'Take a photo'),
+              title: Text(askodoxWords(te, 'ఫోటో తీయి', 'Take a photo')),
               onTap: () => Navigator.pop(sheet, 'camera')),
           ListTile(
               key: const Key('askodoxTryOnGallery'),
               leading: const Icon(Icons.photo_library_outlined),
-              title: Text(te ? 'గ్యాలరీ నుంచి' : 'From the gallery'),
+              title: Text(askodoxWords(te, 'గ్యాలరీ నుంచి', 'From the gallery')),
               onTap: () => Navigator.pop(sheet, 'photos')),
         ]),
       ),
@@ -113,7 +114,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
     final te = _te;
     final mine = _mine, item = _item;
     if (mine == null || item == null) {
-      setState(() => _problem = te ? 'రెండు ఫోటోలు కావాలి.' : 'Both photos are needed.');
+      setState(() => _problem = askodoxWords(te, 'రెండు ఫోటోలు కావాలి.', 'Both photos are needed.'));
       return;
     }
     if (_mode == 'on_me' && !_consent) {
@@ -178,7 +179,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
         options: ApiRequestOptions(authToken: session.user == null ? null : session.tokenPlaceholder));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'రిపోర్ట్ పంపాం. ధన్యవాదాలు.' : 'Reported. Thank you.')));
+          content: Text(askodoxWords(te, 'రిపోర్ట్ పంపాం. ధన్యవాదాలు.', 'Reported. Thank you.'))));
       setState(() => _result = null);
     }
   }
@@ -212,13 +213,13 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
     final te = _te;
     final onMe = _mode == 'on_me';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ట్రై చేసి చూడు' : 'Try it')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ట్రై చేసి చూడు', 'Try it'))),
       body: ListView(padding: const EdgeInsets.all(14), children: [
         SegmentedButton<String>(
           key: const Key('askodoxTryOnMode'),
           segments: [
-            ButtonSegment(value: 'on_me', icon: const Icon(Icons.person_outline), label: Text(te ? 'నా మీద' : 'On me')),
-            ButtonSegment(value: 'in_home', icon: const Icon(Icons.home_outlined), label: Text(te ? 'నా ఇంట్లో' : 'In my home')),
+            ButtonSegment(value: 'on_me', icon: const Icon(Icons.person_outline), label: Text(askodoxWords(te, 'నా మీద', 'On me'))),
+            ButtonSegment(value: 'in_home', icon: const Icon(Icons.home_outlined), label: Text(askodoxWords(te, 'నా ఇంట్లో', 'In my home'))),
           ],
           selected: {_mode},
           onSelectionChanged: (v) => setState(() {
@@ -228,16 +229,16 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
         ),
         const SizedBox(height: 12),
         Row(children: [
-          _photoBox(_mine, onMe ? (te ? 'మీ ఫోటో' : 'Your photo') : (te ? 'గది / టేబుల్ / గోడ ఫోటో' : 'Room / table / wall photo'),
+          _photoBox(_mine, onMe ? (askodoxWords(te, 'మీ ఫోటో', 'Your photo')) : (askodoxWords(te, 'గది / టేబుల్ / గోడ ఫోటో', 'Room / table / wall photo')),
               onMe ? Icons.person_add_alt_1 : Icons.add_home_outlined, const Key('askodoxTryOnMine'), () => _pick(true)),
           const SizedBox(width: 10),
-          _photoBox(_item, te ? 'వస్తువు ఫోటో' : 'Item photo', Icons.checkroom, const Key('askodoxTryOnItem'), () => _pick(false)),
+          _photoBox(_item, askodoxWords(te, 'వస్తువు ఫోటో', 'Item photo'), Icons.checkroom, const Key('askodoxTryOnItem'), () => _pick(false)),
         ]),
         const SizedBox(height: 10),
         TextField(
           key: const Key('askodoxTryOnName'),
           controller: _name,
-          decoration: InputDecoration(labelText: te ? 'ఏమిటి (కావాలంటే)' : 'What it is (optional)', border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: askodoxWords(te, 'ఏమిటి (కావాలంటే)', 'What it is (optional)'), border: const OutlineInputBorder()),
         ),
         if (!onMe) ...[
           const SizedBox(height: 10),
@@ -245,7 +246,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
             key: const Key('askodoxTryOnSize'),
             controller: _size,
             decoration: InputDecoration(
-                labelText: te ? 'సైజ్ (ఉదా: 55 inch, 3 బర్నర్)' : 'Size (e.g. 55 inch, 3 burner)',
+                labelText: askodoxWords(te, 'సైజ్ (ఉదా: 55 inch, 3 బర్నర్)', 'Size (e.g. 55 inch, 3 burner)'),
                 border: const OutlineInputBorder()),
           ),
         ],
@@ -255,7 +256,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
             contentPadding: EdgeInsets.zero,
             value: _consent,
             onChanged: (v) => setState(() => _consent = v ?? false),
-            title: Text(te ? 'ఇది నా ఫోటో, లేదా ఫోటోలో ఉన్నవాళ్ళు ఒప్పుకున్నారు' : 'This is my photo, or the person in it agreed'),
+            title: Text(askodoxWords(te, 'ఇది నా ఫోటో, లేదా ఫోటోలో ఉన్నవాళ్ళు ఒప్పుకున్నారు', 'This is my photo, or the person in it agreed')),
           ),
         const SizedBox(height: 8),
         FilledButton.icon(
@@ -265,7 +266,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
           icon: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.auto_awesome),
-          label: Text(_busy ? (te ? 'తయారు చేస్తున్నాను… (30-60 సెకన్లు)' : 'Making it… (30-60 seconds)') : (te ? 'చూపించు' : 'Show me')),
+          label: Text(_busy ? (askodoxWords(te, 'తయారు చేస్తున్నాను… (30-60 సెకన్లు)', 'Making it… (30-60 seconds)')) : (askodoxWords(te, 'చూపించు', 'Show me'))),
         ),
         if (_problem != null)
           Padding(
@@ -284,7 +285,7 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
                 key: const Key('askodoxTryOnShare'),
                 onPressed: () => askodoxShareImage(_result!, name: 'askodox-try-on', text: 'ASKODOX ✨'),
                 icon: const Icon(Icons.share_outlined),
-                label: Text(te ? 'షేర్' : 'Share'),
+                label: Text(askodoxWords(te, 'షేర్', 'Share')),
               ),
             ),
             const SizedBox(width: 8),
@@ -292,15 +293,13 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
               key: const Key('askodoxTryOnReport'),
               onPressed: _report,
               icon: const Icon(Icons.flag_outlined),
-              label: Text(te ? 'రిపోర్ట్' : 'Report'),
+              label: Text(askodoxWords(te, 'రిపోర్ట్', 'Report')),
             ),
           ]),
         ],
         const SizedBox(height: 12),
         Text(
-            te
-                ? 'మీ ఫోటోలు చిత్రం తయారు చేయడానికి మాత్రమే; ASKODOX దాచుకోదు. AI చిత్రం కాబట్టి నిజమైన ఫిట్, రంగు కొంచెం వేరుగా ఉండొచ్చు.'
-                : 'Your photos are used only to make the picture; ASKODOX does not keep them. It is an AI picture, so the real fit and colour may differ.',
+            askodoxWords(te, 'మీ ఫోటోలు చిత్రం తయారు చేయడానికి మాత్రమే; ASKODOX దాచుకోదు. AI చిత్రం కాబట్టి నిజమైన ఫిట్, రంగు కొంచెం వేరుగా ఉండొచ్చు.', 'Your photos are used only to make the picture; ASKODOX does not keep them. It is an AI picture, so the real fit and colour may differ.'),
             style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
       ]),
     );

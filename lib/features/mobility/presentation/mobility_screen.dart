@@ -13,6 +13,7 @@ import 'place_field.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Rides, parcels, carpool and the partner (driver / delivery) workspace --
 /// one screen on top of ONE backend (`/api/delivery`). Every status shown is
@@ -42,25 +43,25 @@ const askodoxGoodsKinds = ['goods_mini_truck', 'goods_tempo', 'goods_lorry', 'pa
 const askodoxMaxStops = 5;
 
 String askodoxKindLabel(String kind, bool te) => switch (kind) {
-      'ride_auto' => te ? 'ఆటో' : 'Auto',
-      'ride_bike' => te ? 'బైక్ టాక్సీ' : 'Bike taxi',
-      'ride_taxi' => te ? 'టాక్సీ / కార్' : 'Taxi / car',
-      'ride_airport' => te ? 'ఎయిర్‌పోర్ట్' : 'Airport',
-      'ride_outstation' => te ? 'ఔట్‌స్టేషన్' : 'Outstation',
-      'driver_only' => te ? 'డ్రైవర్ మాత్రమే' : 'Driver only',
-      'parcel' => te ? 'పార్సెల్' : 'Parcel',
-      'documents' => te ? 'డాక్యుమెంట్లు' : 'Documents',
-      'local_delivery' => te ? 'లోకల్ డెలివరీ' : 'Local delivery',
-      'pickup_drop' => te ? 'పికప్ & డ్రాప్' : 'Pickup & drop',
-      'food' => te ? 'ఫుడ్' : 'Food',
-      'grocery' => te ? 'కిరాణా' : 'Grocery',
-      'product' => te ? 'ప్రొడక్ట్ డెలివరీ' : 'Product delivery',
-      'goods_mini_truck' => te ? 'మినీ ట్రక్' : 'Mini truck',
-      'goods_tempo' => te ? 'టెంపో' : 'Tempo',
-      'goods_lorry' => te ? 'లారీ' : 'Lorry',
-      'packers_movers' => te ? 'ప్యాకర్స్ & మూవర్స్' : 'Packers & movers',
-      'courier_intercity' => te ? 'ఇంటర్‌సిటీ కొరియర్' : 'Intercity courier',
-      'cold_chain' => te ? 'కోల్డ్ చైన్' : 'Cold chain',
+      'ride_auto' => askodoxWords(te, 'ఆటో', 'Auto'),
+      'ride_bike' => askodoxWords(te, 'బైక్ టాక్సీ', 'Bike taxi'),
+      'ride_taxi' => askodoxWords(te, 'టాక్సీ / కార్', 'Taxi / car'),
+      'ride_airport' => askodoxWords(te, 'ఎయిర్‌పోర్ట్', 'Airport'),
+      'ride_outstation' => askodoxWords(te, 'ఔట్‌స్టేషన్', 'Outstation'),
+      'driver_only' => askodoxWords(te, 'డ్రైవర్ మాత్రమే', 'Driver only'),
+      'parcel' => askodoxWords(te, 'పార్సెల్', 'Parcel'),
+      'documents' => askodoxWords(te, 'డాక్యుమెంట్లు', 'Documents'),
+      'local_delivery' => askodoxWords(te, 'లోకల్ డెలివరీ', 'Local delivery'),
+      'pickup_drop' => askodoxWords(te, 'పికప్ & డ్రాప్', 'Pickup & drop'),
+      'food' => askodoxWords(te, 'ఫుడ్', 'Food'),
+      'grocery' => askodoxWords(te, 'కిరాణా', 'Grocery'),
+      'product' => askodoxWords(te, 'ప్రొడక్ట్ డెలివరీ', 'Product delivery'),
+      'goods_mini_truck' => askodoxWords(te, 'మినీ ట్రక్', 'Mini truck'),
+      'goods_tempo' => askodoxWords(te, 'టెంపో', 'Tempo'),
+      'goods_lorry' => askodoxWords(te, 'లారీ', 'Lorry'),
+      'packers_movers' => askodoxWords(te, 'ప్యాకర్స్ & మూవర్స్', 'Packers & movers'),
+      'courier_intercity' => askodoxWords(te, 'ఇంటర్‌సిటీ కొరియర్', 'Intercity courier'),
+      'cold_chain' => askodoxWords(te, 'కోల్డ్ చైన్', 'Cold chain'),
       _ => kind,
     };
 
@@ -469,11 +470,11 @@ class _BookTabState extends ConsumerState<_BookTab> {
 }
 
 String askodoxHandlingLabel(String h, bool te) => switch (h) {
-      'fragile' => te ? 'పగిలే వస్తువు' : 'Fragile',
-      'refrigerated' => te ? 'చల్లగా ఉంచాలి' : 'Refrigerated',
-      'heavy' => te ? 'భారీ' : 'Heavy',
-      'liquid' => te ? 'ద్రవం' : 'Liquid',
-      'livestock' => te ? 'పశువులు' : 'Livestock',
+      'fragile' => askodoxWords(te, 'పగిలే వస్తువు', 'Fragile'),
+      'refrigerated' => askodoxWords(te, 'చల్లగా ఉంచాలి', 'Refrigerated'),
+      'heavy' => askodoxWords(te, 'భారీ', 'Heavy'),
+      'liquid' => askodoxWords(te, 'ద్రవం', 'Liquid'),
+      'livestock' => askodoxWords(te, 'పశువులు', 'Livestock'),
       _ => h,
     };
 
@@ -491,11 +492,11 @@ Future<double?> askodoxAskAmount(BuildContext context, {required String title, r
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(prefixText: '₹ ')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+        TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
         FilledButton(
             key: const ValueKey('mobility-bid-send'),
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(te ? 'పంపండి' : 'Send')),
+            child: Text(askodoxWords(te, 'పంపండి', 'Send'))),
       ],
     ),
   );
@@ -1039,11 +1040,11 @@ String askodoxScheduleText(DateTime at) {
 }
 
 String askodoxTripStepLabel(String step, bool te) => switch (step) {
-      'EN_ROUTE_PICKUP' => te ? 'పికప్‌కు బయలుదేరాను' : 'On my way to pickup',
-      'ARRIVED_PICKUP' => te ? 'పికప్ వద్ద ఉన్నాను' : 'Arrived at pickup',
-      'PICKED_UP' => te ? 'పికప్ చేశాను' : 'Picked up',
-      'IN_TRANSIT' => te ? 'దారిలో ఉన్నాను' : 'On the way',
-      'ARRIVED_DROP' => te ? 'డ్రాప్ వద్ద ఉన్నాను' : 'Arrived at drop',
-      'DELIVERED' => te ? 'పూర్తి చేశాను' : 'Delivered / trip done',
+      'EN_ROUTE_PICKUP' => askodoxWords(te, 'పికప్‌కు బయలుదేరాను', 'On my way to pickup'),
+      'ARRIVED_PICKUP' => askodoxWords(te, 'పికప్ వద్ద ఉన్నాను', 'Arrived at pickup'),
+      'PICKED_UP' => askodoxWords(te, 'పికప్ చేశాను', 'Picked up'),
+      'IN_TRANSIT' => askodoxWords(te, 'దారిలో ఉన్నాను', 'On the way'),
+      'ARRIVED_DROP' => askodoxWords(te, 'డ్రాప్ వద్ద ఉన్నాను', 'Arrived at drop'),
+      'DELIVERED' => askodoxWords(te, 'పూర్తి చేశాను', 'Delivered / trip done'),
       _ => step,
     };

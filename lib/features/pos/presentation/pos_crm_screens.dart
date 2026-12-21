@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Business CRM helpers on the ONE POS core (backend `pos_crm.py`): stage / source / status words, the date picker
 /// and the add-lead / add-complaint dialogs. The pages are the 3-step ones (`AskodoxEnquiriesStepsScreen`,
@@ -45,38 +46,38 @@ List<String> askodoxCrmStageMoves(String from, {required bool canReopen}) {
 }
 
 String askodoxCrmStageLabel(String stage, bool te) => switch (stage) {
-      'new' => te ? 'కొత్తది' : 'New',
-      'contacted' => te ? 'మాట్లాడాం' : 'Contacted',
-      'quoted' => te ? 'Quotation ఇచ్చాం' : 'Quoted',
-      'negotiation' => te ? 'బేరం జరుగుతోంది' : 'Negotiation',
-      'won' => te ? 'Won (ఫైనల్)' : 'Won',
-      'lost' => te ? 'Lost (పోయింది)' : 'Lost',
+      'new' => askodoxWords(te, 'కొత్తది', 'New'),
+      'contacted' => askodoxWords(te, 'మాట్లాడాం', 'Contacted'),
+      'quoted' => askodoxWords(te, 'Quotation ఇచ్చాం', 'Quoted'),
+      'negotiation' => askodoxWords(te, 'బేరం జరుగుతోంది', 'Negotiation'),
+      'won' => askodoxWords(te, 'Won (ఫైనల్)', 'Won'),
+      'lost' => askodoxWords(te, 'Lost (పోయింది)', 'Lost'),
       _ => stage,
     };
 
 String askodoxCrmSourceLabel(String source, bool te) => switch (source) {
-      'walk_in' => te ? 'షాప్‌కి వచ్చారు' : 'Walk-in',
+      'walk_in' => askodoxWords(te, 'షాప్‌కి వచ్చారు', 'Walk-in'),
       'phone_call' => te ? 'Phone call' : 'Phone call',
       'whatsapp' => 'WhatsApp',
       'askodox' => te ? 'ASKODOX app' : 'ASKODOX app',
-      'referral' => te ? 'ఎవరో చెప్పారు' : 'Referral',
+      'referral' => askodoxWords(te, 'ఎవరో చెప్పారు', 'Referral'),
       'online' => 'Online',
-      _ => te ? 'ఇతర' : 'Other',
+      _ => askodoxWords(te, 'ఇతర', 'Other'),
     };
 
 String askodoxCrmQuoteLabel(String status, bool te) => switch (status) {
-      'sent' => te ? 'పంపాం' : 'Sent',
-      'accepted' => te ? 'ఒప్పుకున్నారు' : 'Accepted',
-      'rejected' => te ? 'వద్దన్నారు' : 'Rejected',
-      'expired' => te ? 'గడువు అయిపోయింది' : 'Expired',
-      'billed' => te ? 'Bill అయింది' : 'Billed',
+      'sent' => askodoxWords(te, 'పంపాం', 'Sent'),
+      'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు', 'Accepted'),
+      'rejected' => askodoxWords(te, 'వద్దన్నారు', 'Rejected'),
+      'expired' => askodoxWords(te, 'గడువు అయిపోయింది', 'Expired'),
+      'billed' => askodoxWords(te, 'Bill అయింది', 'Billed'),
       _ => te ? 'Draft' : 'Draft',
     };
 
 String askodoxCrmComplaintLabel(String status, bool te) => switch (status) {
-      'in_progress' => te ? 'పని జరుగుతోంది' : 'In progress',
-      'resolved' => te ? 'పరిష్కారం అయింది' : 'Resolved',
-      'closed' => te ? 'Close చేశాం' : 'Closed',
+      'in_progress' => askodoxWords(te, 'పని జరుగుతోంది', 'In progress'),
+      'resolved' => askodoxWords(te, 'పరిష్కారం అయింది', 'Resolved'),
+      'closed' => askodoxWords(te, 'Close చేశాం', 'Closed'),
       _ => te ? 'Open' : 'Open',
     };
 
@@ -115,31 +116,31 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text(te ? 'కొత్త Lead / Enquiry' : 'New lead / enquiry'),
+        title: Text(askodoxWords(te, 'కొత్త Lead / Enquiry', 'New lead / enquiry')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Wrap(spacing: 6, children: [
               for (final k in const ['lead', 'enquiry'])
                 ChoiceChip(
                   key: ValueKey('askodoxCrmKind-$k'),
-                  label: Text(k == 'lead' ? (te ? 'Lead (అమ్మే అవకాశం)' : 'Lead (sale chance)') : (te ? 'Enquiry (ప్రశ్న)' : 'Enquiry (question)')),
+                  label: Text(k == 'lead' ? (askodoxWords(te, 'Lead (అమ్మే అవకాశం)', 'Lead (sale chance)')) : (askodoxWords(te, 'Enquiry (ప్రశ్న)', 'Enquiry (question)'))),
                   selected: kind == k,
                   onSelected: (_) => setLocal(() => kind = k),
                 ),
             ]),
             const SizedBox(height: 8),
             if (customerId == null) ...[
-              AskodoxPosField(controller: name, label: te ? 'పేరు' : 'Name', maxLength: 80),
-              AskodoxPosField(controller: phone, number: true, decimal: false, label: te ? 'ఫోన్' : 'Phone', maxLength: 15),
+              AskodoxPosField(controller: name, label: askodoxWords(te, 'పేరు', 'Name'), maxLength: 80),
+              AskodoxPosField(controller: phone, number: true, decimal: false, label: askodoxWords(te, 'ఫోన్', 'Phone'), maxLength: 15),
             ],
             AskodoxPosField(
                 controller: need,
-                label: te ? 'ఏం కావాలి' : 'What they need',
+                label: askodoxWords(te, 'ఏం కావాలి', 'What they need'),
                 maxLength: 500,
                 exampleEn: '6-seater dining table, teak',
                 exampleTe: '6 మంది dining table, teak'),
-            AskodoxPosField(controller: value, number: true, label: te ? 'అంచనా విలువ ₹' : 'Estimated value ₹'),
-            Text(te ? 'ఎక్కడ నుండి వచ్చారు' : 'Where they came from', style: Theme.of(ctx).textTheme.labelMedium),
+            AskodoxPosField(controller: value, number: true, label: askodoxWords(te, 'అంచనా విలువ ₹', 'Estimated value ₹')),
+            Text(askodoxWords(te, 'ఎక్కడ నుండి వచ్చారు', 'Where they came from'), style: Theme.of(ctx).textTheme.labelMedium),
             Wrap(spacing: 6, runSpacing: 4, children: [
               for (final s in askodoxCrmSources)
                 ChoiceChip(
@@ -155,16 +156,16 @@ Future<String?> askodoxCrmAddLeadDialog(BuildContext context, WidgetRef ref, Str
                 if (when != null) setLocal(() => followup = when);
               },
               icon: const Icon(Icons.alarm_add),
-              label: Text(followup == null ? (te ? 'Follow-up reminder పెట్టండి' : 'Set a follow-up reminder') : askodoxCrmWhen(followup)),
+              label: Text(followup == null ? (askodoxWords(te, 'Follow-up reminder పెట్టండి', 'Set a follow-up reminder')) : askodoxCrmWhen(followup)),
             ),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxCrmSaveLead'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(te ? 'Save చేయండి' : 'Save')),
+              child: Text(askodoxWords(te, 'Save చేయండి', 'Save'))),
         ],
       ),
     ),
@@ -202,28 +203,28 @@ Future<String?> askodoxCrmAddComplaintDialog(BuildContext context, WidgetRef ref
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text(te ? 'కొత్త Complaint' : 'New complaint'),
+        title: Text(askodoxWords(te, 'కొత్త Complaint', 'New complaint')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (customerId == null) ...[
-              AskodoxPosField(controller: name, label: te ? 'Customer పేరు' : 'Customer name', maxLength: 80),
-              AskodoxPosField(controller: phone, number: true, decimal: false, label: te ? 'ఫోన్' : 'Phone', maxLength: 15),
+              AskodoxPosField(controller: name, label: askodoxWords(te, 'Customer పేరు', 'Customer name'), maxLength: 80),
+              AskodoxPosField(controller: phone, number: true, decimal: false, label: askodoxWords(te, 'ఫోన్', 'Phone'), maxLength: 15),
             ],
             AskodoxPosField(
                 controller: subject,
-                label: te ? 'సమస్య (ఒక line)' : 'Problem (one line)',
+                label: askodoxWords(te, 'సమస్య (ఒక line)', 'Problem (one line)'),
                 maxLength: 120,
                 exampleEn: 'Table leg loose',
                 exampleTe: 'Table కాలు వదులుగా ఉంది'),
-            AskodoxPosField(controller: detail, label: te ? 'వివరాలు' : 'Details', maxLength: 1000),
+            AskodoxPosField(controller: detail, label: askodoxWords(te, 'వివరాలు', 'Details'), maxLength: 1000),
             Wrap(spacing: 6, children: [
               for (final p in const ['low', 'normal', 'high', 'urgent'])
                 ChoiceChip(
                   label: Text(switch (p) {
-                    'low' => te ? 'తక్కువ' : 'Low',
-                    'high' => te ? 'ఎక్కువ' : 'High',
-                    'urgent' => te ? 'వెంటనే' : 'Urgent',
-                    _ => te ? 'మామూలు' : 'Normal',
+                    'low' => askodoxWords(te, 'తక్కువ', 'Low'),
+                    'high' => askodoxWords(te, 'ఎక్కువ', 'High'),
+                    'urgent' => askodoxWords(te, 'వెంటనే', 'Urgent'),
+                    _ => askodoxWords(te, 'మామూలు', 'Normal'),
                   }),
                   selected: priority == p,
                   onSelected: (_) => setLocal(() => priority = p),
@@ -232,11 +233,11 @@ Future<String?> askodoxCrmAddComplaintDialog(BuildContext context, WidgetRef ref
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxCrmSaveComplaint'),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(te ? 'Save చేయండి' : 'Save')),
+              child: Text(askodoxWords(te, 'Save చేయండి', 'Save'))),
         ],
       ),
     ),

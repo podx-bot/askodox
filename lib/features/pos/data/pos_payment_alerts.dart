@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/money_accounts.dart';
 import '../domain/money_ledger.dart';
 import 'pos_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Rows of this account that were put away while another number used this phone (owner 2026-12-16; account-scoped).
 const askodoxPayRowsKey = 'askodox.payrows.v1';
@@ -988,15 +989,11 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 /// default and bank alerts often land in Updates, so no notification comes -- the phone can read only what is notified.
 String askodoxBankMailHint(String package, bool te) {
   if (package == 'com.google.android.gm') {
-    return te
-        ? 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
-            'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
-        : 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
-            'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.';
+    return askodoxWords(te, 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
+            'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
+            'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.');
   }
-  return te
-      ? 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
-      : 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.';
+  return askodoxWords(te, 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.');
 }
 
 /// Owner 2026-12-14: the apps this person switched OFF on this phone (My phone payments → Apps). The shop config this

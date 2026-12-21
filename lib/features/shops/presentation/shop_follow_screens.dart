@@ -4,10 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 bool _te(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
-String _errorText(Object error, bool te) => te ? 'ఇప్పుడు సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not load right now. Try again.';
+String _errorText(Object error, bool te) => askodoxWords(te, 'ఇప్పుడు సాధ్యం కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not load right now. Try again.');
 
 /// One shop: its name, what it does, how many people follow it, and Follow / Unfollow.
 /// Shop owners see "your shop" and no follow button; everyone else sees the same follow control.
@@ -76,16 +77,16 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
       if (profile['status'] == 'verified')
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(te ? '✓ ASKODOX నిర్ధారించింది' : '✓ Verified by ASKODOX'),
+          child: Text(askodoxWords(te, '✓ ASKODOX నిర్ధారించింది', '✓ Verified by ASKODOX')),
         ),
-      if (_categoryText(profile, te).isNotEmpty) line(te ? 'ఏం దొరుకుతుంది' : 'What they offer', _categoryText(profile, te)),
+      if (_categoryText(profile, te).isNotEmpty) line(askodoxWords(te, 'ఏం దొరుకుతుంది', 'What they offer'), _categoryText(profile, te)),
       if (v('description').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(v('description'))),
-      if (v('hours').isNotEmpty) line(te ? 'సమయం' : 'Hours', v('hours')),
-      if (v('landmark').isNotEmpty) line(te ? 'గుర్తు' : 'Landmark', v('landmark')),
-      if (v('offers').isNotEmpty) line(te ? 'ఆఫర్లు' : 'Offers', v('offers')),
-      if (v('delivery').isNotEmpty) line(te ? 'డెలివరీ' : 'Delivery', v('delivery')),
+      if (v('hours').isNotEmpty) line(askodoxWords(te, 'సమయం', 'Hours'), v('hours')),
+      if (v('landmark').isNotEmpty) line(askodoxWords(te, 'గుర్తు', 'Landmark'), v('landmark')),
+      if (v('offers').isNotEmpty) line(askodoxWords(te, 'ఆఫర్లు', 'Offers'), v('offers')),
+      if (v('delivery').isNotEmpty) line(askodoxWords(te, 'డెలివరీ', 'Delivery'), v('delivery')),
       if (v('whatsapp').isNotEmpty) line('WhatsApp', v('whatsapp')),
-      if (v('website').isNotEmpty) line(te ? 'వెబ్‌సైట్' : 'Website', v('website')),
+      if (v('website').isNotEmpty) line(askodoxWords(te, 'వెబ్‌సైట్', 'Website'), v('website')),
       if (v('facebook').isNotEmpty) line('Facebook', v('facebook')),
       if (v('instagram').isNotEmpty) line('Instagram', v('instagram')),
       if (v('youtube').isNotEmpty) line('YouTube', v('youtube')),
@@ -98,7 +99,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
     final te = _te(context);
     final shop = _shop;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్' : 'Shop')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్', 'Shop'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: shop == null
@@ -117,19 +118,19 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                       : '${shop['followers']} followers'),
                   const SizedBox(height: 16),
                   if (shop['is_owner'] == true) ...[
-                    Text(te ? 'ఇది మీ షాప్.' : 'This is your shop.'),
+                    Text(askodoxWords(te, 'ఇది మీ షాప్.', 'This is your shop.')),
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: () => context.push('/shops/${widget.businessId}/post'),
                       icon: const Icon(Icons.edit_outlined),
-                      label: Text(te ? 'ఈ రోజు పోస్ట్ చేయండి' : "Post today's picture"),
+                      label: Text(askodoxWords(te, 'ఈ రోజు పోస్ట్ చేయండి', "Post today's picture")),
                     ),
                   ] else ...[
                     FilledButton(
                       onPressed: _busy ? null : _toggle,
                       child: Text(shop['following'] == true
-                          ? (te ? 'ఫాలో వద్దు' : 'Unfollow')
-                          : (te ? 'ఫాలో చేయండి' : 'Follow')),
+                          ? (askodoxWords(te, 'ఫాలో వద్దు', 'Unfollow'))
+                          : (askodoxWords(te, 'ఫాలో చేయండి', 'Follow'))),
                     ),
                   ],
                   if (_error != null) ...[
@@ -159,10 +160,10 @@ class _AskodoxFollowingShopsScreenState extends ConsumerState<AskodoxFollowingSh
     final te = _te(context);
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(te ? 'నేను ఫాలో చేస్తున్న షాప్‌లు' : 'Shops I follow'),
+        title: Text(askodoxWords(te, 'నేను ఫాలో చేస్తున్న షాప్‌లు', 'Shops I follow')),
         actions: [
           IconButton(
-            tooltip: te ? 'షాప్ అప్‌డేట్స్' : 'Shop updates',
+            tooltip: askodoxWords(te, 'షాప్ అప్‌డేట్స్', 'Shop updates'),
             icon: const Icon(Icons.dynamic_feed_outlined),
             onPressed: () => context.push('/me/shop-feed'),
           ),
@@ -180,9 +181,7 @@ class _AskodoxFollowingShopsScreenState extends ConsumerState<AskodoxFollowingSh
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(te
-                    ? 'ఇంకా ఏ షాప్‌ను ఫాలో చేయలేదు. షాప్ పేజీలో ఫాలో నొక్కండి.'
-                    : 'You do not follow any shop yet. Open a shop and tap Follow.'),
+                child: Text(askodoxWords(te, 'ఇంకా ఏ షాప్‌ను ఫాలో చేయలేదు. షాప్ పేజీలో ఫాలో నొక్కండి.', 'You do not follow any shop yet. Open a shop and tap Follow.')),
               ),
             );
           }

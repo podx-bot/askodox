@@ -16,6 +16,7 @@ import '../shop_plans/shop_plan_data.dart';
 import '../shop_plans/shop_plan_limit.dart';
 import '../steps/domain/step_logic.dart';
 import 'fast_bill_desk.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The result of the newest fast bill + any bill the shop's rules refused (owner's canvas, screen 3).
 class AskodoxFastBillCard extends ConsumerWidget {
@@ -61,11 +62,11 @@ class AskodoxFastBillCard extends ConsumerWidget {
             for (final t in desk.tokens)
               InputChip(
                 key: Key('askodoxFastBillTokenChip-${t.token}'),
-                label: Text('${te ? 'టోకెన్' : 'Token'} ${t.token} · ${askodoxStepRupees(t.totalPaise)}',
+                label: Text('${askodoxWords(te, 'టోకెన్', 'Token')} ${t.token} · ${askodoxStepRupees(t.totalPaise)}',
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
                 onDeleted: () => desk.dropToken(t),
                 deleteIcon: const Icon(Icons.close, size: 18),
-                deleteButtonTooltipMessage: te ? 'తీసేయి' : 'Remove',
+                deleteButtonTooltipMessage: askodoxWords(te, 'తీసేయి', 'Remove'),
               ),
           ]),
         if (bill != null)
@@ -81,10 +82,10 @@ class AskodoxFastBillCard extends ConsumerWidget {
               messenger?.showSnackBar(SnackBar(
                 key: const Key('askodoxFastBillGone'),
                 duration: const Duration(seconds: 4),
-                content: Text(te ? 'కార్డు తీసేశాను, బిల్లు భద్రంగా ఉంది' : 'Card removed, the bill is kept',
+                content: Text(askodoxWords(te, 'కార్డు తీసేశాను, బిల్లు భద్రంగా ఉంది', 'Card removed, the bill is kept'),
                     style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 action: SnackBarAction(
-                    key: const Key('askodoxFastBillBack'), label: te ? 'తిరిగి తెచ్చు' : 'Bring back', onPressed: desk.unhide),
+                    key: const Key('askodoxFastBillBack'), label: askodoxWords(te, 'తిరిగి తెచ్చు', 'Bring back'), onPressed: desk.unhide),
               ));
             },
             child: _card(context, desk, bill, te),
@@ -112,12 +113,12 @@ class AskodoxFastBillCard extends ConsumerWidget {
                 desk.drop(bill);
                 onChange(bill);
               },
-              child: Text(te ? 'సరిచేయి' : 'Fix it'),
+              child: Text(askodoxWords(te, 'సరిచేయి', 'Fix it')),
             ),
             TextButton(
               key: const Key('askodoxFastBillDrop'),
               onPressed: () => desk.drop(bill),
-              child: Text(te ? 'వదిలేయి' : 'Drop it'),
+              child: Text(askodoxWords(te, 'వదిలేయి', 'Drop it')),
             ),
           ]),
         ]),
@@ -130,11 +131,11 @@ class AskodoxFastBillCard extends ConsumerWidget {
         ? (te ? 'క్యాష్' : 'cash')
         : bill.pay == 'upi' || bill.order?['payments'] is List
             ? 'UPI'
-            : (te ? 'డబ్బు ఇంకా తీసుకోలేదు' : 'not paid yet');
+            : (askodoxWords(te, 'డబ్బు ఇంకా తీసుకోలేదు', 'not paid yet'));
     final what = switch (bill.kind) {
-      'dine_in' => te ? 'టేబుల్' : 'Table',
-      'delivery' => te ? 'డెలివరీ' : 'Delivery',
-      _ => te ? 'పార్సిల్' : 'Parcel',
+      'dine_in' => askodoxWords(te, 'టేబుల్', 'Table'),
+      'delivery' => askodoxWords(te, 'డెలివరీ', 'Delivery'),
+      _ => askodoxWords(te, 'పార్సిల్', 'Parcel'),
     };
     final problem = askodoxPosList(bill.result?['problems']).map((p) => p['step']).any((s) => s == 'bill' || s == 'accept');
     final status = order
@@ -142,9 +143,9 @@ class AskodoxFastBillCard extends ConsumerWidget {
             ? (te ? '$what · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : '$what · waiting for the net, it goes by itself')
             : '$what · $way')
         : switch (bill.stage) {
-      AskodoxFastStage.waiting => te ? 'క్యాష్ · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది' : 'Cash · waiting for the net, it goes by itself',
-      AskodoxFastStage.kept => te ? 'బిల్లు అయింది · క్యాష్ · net వచ్చాక వెళ్తుంది' : 'Bill made · cash · sent when the net is back',
-      _ => te ? 'బిల్లు అయింది · క్యాష్' : 'Bill made · cash',
+      AskodoxFastStage.waiting => askodoxWords(te, 'క్యాష్ · net కోసం ఆగింది, దానంతట అదే వెళ్తుంది', 'Cash · waiting for the net, it goes by itself'),
+      AskodoxFastStage.kept => askodoxWords(te, 'బిల్లు అయింది · క్యాష్ · net వచ్చాక వెళ్తుంది', 'Bill made · cash · sent when the net is back'),
+      _ => askodoxWords(te, 'బిల్లు అయింది · క్యాష్', 'Bill made · cash'),
     };
     final white = TextStyle(color: AskodoxLook.sheet);
     return Container(
@@ -168,7 +169,7 @@ class AskodoxFastBillCard extends ConsumerWidget {
           ),
         ]),
         if (problem)
-          Text(te ? 'ఆర్డర్ వెళ్ళింది, బిల్లు మాత్రం అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ నొక్కండి.' : 'The order is sent but not billed. Tap Cash in Live orders.',
+          Text(askodoxWords(te, 'ఆర్డర్ వెళ్ళింది, బిల్లు మాత్రం అవ్వలేదు. వచ్చిన ఆర్డర్లలో క్యాష్ నొక్కండి.', 'The order is sent but not billed. Tap Cash in Live orders.'),
               key: const Key('askodoxFastBillProblem'), style: white.copyWith(fontSize: 16, fontWeight: FontWeight.w900)),
         if (bill.stage == AskodoxFastStage.saved && bill.totalChanged)
           Text(
@@ -210,21 +211,21 @@ class AskodoxFastBillCard extends ConsumerWidget {
                   }
                 }
               },
-              child: Text(order && !held ? (te ? 'ఆర్డర్లు చూడు' : 'See orders') : (te ? 'మార్చు' : 'Change'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              child: Text(order && !held ? (askodoxWords(te, 'ఆర్డర్లు చూడు', 'See orders')) : (askodoxWords(te, 'మార్చు', 'Change')), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           if (held)
             TextButton(
               key: const Key('askodoxFastBillCancel'),
               style: TextButton.styleFrom(foregroundColor: AskodoxLook.sheet, minimumSize: const Size(64, 48)),
               onPressed: desk.takeBack,
-              child: Text(te ? 'రద్దు' : 'Cancel', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              child: Text(askodoxWords(te, 'రద్దు', 'Cancel'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           if (bill.stage == AskodoxFastStage.saved && bill.invoice != null)
             TextButton(
               key: const Key('askodoxFastBillOpen'),
               style: TextButton.styleFrom(foregroundColor: AskodoxLook.sheet, minimumSize: const Size(64, 48)),
               onPressed: () => context.push('/pos/$businessId/invoice/${bill.invoice!['id']}'),
-              child: Text(te ? 'WhatsApp / ప్రింట్' : 'WhatsApp / print', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              child: Text(askodoxWords(te, 'WhatsApp / ప్రింట్', 'WhatsApp / print'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
             ),
         ]),
       ]),
@@ -357,7 +358,7 @@ class _AskodoxHoldMicState extends ConsumerState<AskodoxHoldMic> {
       ),
       Semantics(
         button: true,
-        label: te ? 'పట్టుకుని బిల్లు చెప్పండి' : 'Hold and say the bill',
+        label: askodoxWords(te, 'పట్టుకుని బిల్లు చెప్పండి', 'Hold and say the bill'),
         onTap: _down,
         child: Listener(
           key: const Key('askodoxHoldMicButton'),
@@ -416,9 +417,9 @@ class AskodoxBillPad extends StatelessWidget {
                 child: Center(
                   child: k == 'del'
                       ? Semantics(
-                          label: te ? 'తగ్గించు' : 'Take away', child: Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
+                          label: askodoxWords(te, 'తగ్గించు', 'Take away'), child: Icon(Icons.backspace_outlined, size: 22, color: AskodoxLook.text))
                       : Semantics(
-                          label: k == 'C' ? (te ? 'ఖాళీ చేయి' : 'Clear') : null,
+                          label: k == 'C' ? (askodoxWords(te, 'ఖాళీ చేయి', 'Clear')) : null,
                           child: Text(k, style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
                 ),
               ),

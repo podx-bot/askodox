@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 /// Reel Machine (owner 2026-12-07): pure helpers for the page -- no Flutter, so tests read them directly.
 library;
 
@@ -151,19 +152,19 @@ List<AskodoxReelDraft> askodoxReelDrafts(Object? raw) =>
   final menu = shopId.isEmpty ? '/my-shop/menu' : '/desk/$shopId/menu';
   switch (d.reason) {
     case 'no_photos':
-      return (te ? 'items కి ఫోటోలు లేవు. ఫోటోలు పెడితే రీల్ వస్తుంది.' : 'Your items have no photos. Add photos for the reel.', menu);
+      return (askodoxWords(te, 'items కి ఫోటోలు లేవు. ఫోటోలు పెడితే రీల్ వస్తుంది.', 'Your items have no photos. Add photos for the reel.'), menu);
     case 'no_offers':
-      return (te ? 'ఏ item కీ ఆఫర్ లేదు. ఒక item కి ఆఫర్ పెట్టండి.' : 'No item has an offer. Put an offer on an item.', menu);
+      return (askodoxWords(te, 'ఏ item కీ ఆఫర్ లేదు. ఒక item కి ఆఫర్ పెట్టండి.', 'No item has an offer. Put an offer on an item.'), menu);
     case 'no_sales':
-      return (te ? 'గత 7 రోజుల్లో బిల్లులు లేవు.' : 'No bills in the last 7 days.', '');
+      return (askodoxWords(te, 'గత 7 రోజుల్లో బిల్లులు లేవు.', 'No bills in the last 7 days.'), '');
     case 'no_my_photos':
-      return (te ? 'ఈ రీల్ కోసం ఫోటోలు పెట్టండి.' : 'Add photos for this reel.', '');
+      return (askodoxWords(te, 'ఈ రీల్ కోసం ఫోటోలు పెట్టండి.', 'Add photos for this reel.'), '');
     case 'no_credits':
-      return (te ? 'AI Credits అయిపోయాయి. కొంచెం recharge చేయండి.' : 'AI Credits ran out. A small recharge brings reels back.', '/ai-credits');
+      return (askodoxWords(te, 'AI Credits అయిపోయాయి. కొంచెం recharge చేయండి.', 'AI Credits ran out. A small recharge brings reels back.'), '/ai-credits');
     case 'paused_quiet':
-      return (te ? 'చివరి రీల్స్ కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.' : 'No answer to the last reels, so I paused them. Switch on again if you want.', '');
+      return (askodoxWords(te, 'చివరి రీల్స్ కి జవాబు రాలేదు, విరామం ఇచ్చాను. కావాలంటే మళ్ళీ ఆన్ చేయండి.', 'No answer to the last reels, so I paused them. Switch on again if you want.'), '');
     default:
-      return (te ? 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.' : 'This reel could not be made. I try again next time.', '');
+      return (askodoxWords(te, 'ఈసారి రీల్ తయారవలేదు. తర్వాతి టైమ్‌కి మళ్ళీ చేస్తాను.', 'This reel could not be made. I try again next time.'), '');
   }
 }
 
@@ -182,9 +183,5 @@ bool askodoxReelMachineOn(Map<String, Object?>? overview) => overview?['on'] != 
 
 /// What the switch says (shown and spoken when it is flipped).
 String askodoxReelSwitchLine({required bool on, required bool te}) => on
-    ? (te
-        ? 'రీల్ మెషీన్ ఆన్‌లో ఉంది. మీరు చెప్పిన సమయానికి రీల్ రెడీ చేసి, మీ అవును కోసం చూపిస్తాను.'
-        : 'Reel Machine is ON. I make the reel at your time and show it for your yes.')
-    : (te
-        ? 'రీల్ మెషీన్ ఆఫ్‌లో ఉంది. రీల్స్ తయారవ్వవు, notification రాదు, credits కట్ అవ్వవు. మీ plans అలాగే ఉంటాయి, ఆన్ చేస్తే మళ్ళీ మొదలవుతాయి.'
-        : 'Reel Machine is OFF. No reels are made, no notifications, no credits used. Your plans are kept and start again when you switch it ON.');
+    ? (askodoxWords(te, 'రీల్ మెషీన్ ఆన్‌లో ఉంది. మీరు చెప్పిన సమయానికి రీల్ రెడీ చేసి, మీ అవును కోసం చూపిస్తాను.', 'Reel Machine is ON. I make the reel at your time and show it for your yes.'))
+    : (askodoxWords(te, 'రీల్ మెషీన్ ఆఫ్‌లో ఉంది. రీల్స్ తయారవ్వవు, notification రాదు, credits కట్ అవ్వవు. మీ plans అలాగే ఉంటాయి, ఆన్ చేస్తే మళ్ళీ మొదలవుతాయి.', 'Reel Machine is OFF. No reels are made, no notifications, no credits used. Your plans are kept and start again when you switch it ON.'));

@@ -10,6 +10,7 @@ import '../money_home/money_home_store.dart';
 import '../pos/data/pos_repository.dart';
 import 'morning_brief_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The chip above the Home chat. On only in `main()`; tests keep it off.
 bool askodoxMorningBriefChip = false;
@@ -71,19 +72,19 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     final brief = ref.watch(askodoxMorningBriefProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు' : 'Today')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు', 'Today'))),
       body: SafeArea(
         child: brief.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(te ? 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not show this now. Please try again.',
+              Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not show this now. Please try again.'),
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('askodoxBriefRetry'),
                 onPressed: () => ref.invalidate(askodoxMorningBriefProvider(businessId)),
-                child: Text(te ? 'మళ్ళీ' : 'Try again'),
+                child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again')),
               ),
             ]),
           ),
@@ -110,7 +111,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         if (data['tip'] case final Map tip) _tip(context, ref, tip, te),
         if (handled.isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text(te ? 'నిన్న ASKODOX చూసుకున్నవి' : 'What ASKODOX took care of yesterday',
+          Text(askodoxWords(te, 'నిన్న ASKODOX చూసుకున్నవి', 'What ASKODOX took care of yesterday'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Row(children: [
@@ -122,9 +123,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         Text(
-            te
-                ? 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది'
-                : 'ASKODOX drafts · it is sent only when you approve',
+            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
             key: const Key('askodoxBriefApproveNote'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
@@ -157,7 +156,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'ఈ రోజు సలహా' : "Today's tip",
+          Text(askodoxWords(te, 'ఈ రోజు సలహా', "Today's tip"),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
           Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
@@ -175,7 +174,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
                 child: FilledButton(
                   key: const Key('askodoxBriefTipGo'),
                   onPressed: () => answer('yes'),
-                  child: Text(te ? 'అవును' : 'Yes'),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -185,7 +184,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               child: OutlinedButton(
                 key: const Key('askodoxBriefTipNo'),
                 onPressed: () => answer('no'),
-                child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
               ),
             ),
             const SizedBox(width: 8),
@@ -194,7 +193,7 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
               child: TextButton(
                 key: const Key('askodoxBriefTipStop'),
                 onPressed: () => answer('stop'),
-                child: Text(te ? 'కాదు' : 'No'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
               ),
             ),
           ]),

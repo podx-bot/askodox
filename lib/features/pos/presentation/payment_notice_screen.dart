@@ -11,6 +11,7 @@ import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../domain/money_ledger.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What a payment notification is about, from the id the phone gave it: a reminder (`due_said:<due>:<day>:<left>`),
 /// or a history row (its own local id, also as `bill|<id>` / `ask|<id>`).
@@ -144,7 +145,7 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
         );
     return Scaffold(
       key: const Key('askodoxPaymentNotice'),
-      appBar: AskodoxAppBar(title: Text(te ? 'నోటిఫికేషన్' : 'Notification')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటిఫికేషన్', 'Notification'))),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (amount is num)
           Text(askodoxRupees(amount),
@@ -176,38 +177,38 @@ class _AskodoxPaymentNoticeScreenState extends ConsumerState<AskodoxPaymentNotic
         ),
         if (message.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(te ? 'ఈ మెసేజ్ నుంచి చదివాం (ఈ ఫోన్‌లోనే ఉంటుంది)' : 'Read from this message (stays on this phone)',
+          Text(askodoxWords(te, 'ఈ మెసేజ్ నుంచి చదివాం (ఈ ఫోన్‌లోనే ఉంటుంది)', 'Read from this message (stays on this phone)'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           SelectableText(message, key: const Key('askodoxPaymentNoticeMessage')),
         ],
         const SizedBox(height: 8),
         if (bill && answer.isEmpty) ...[
-          Text(te ? 'ఇది కట్టేశారా?' : 'Already paid?',
+          Text(askodoxWords(te, 'ఇది కట్టేశారా?', 'Already paid?'),
               textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          button('askodoxPaymentNoticeYes', te ? 'అవును, కట్టేశాను' : 'Yes, paid', _paid, main: true),
-          button('askodoxPaymentNoticeNo', te ? 'కాదు, ఇంకా కట్టలేదు' : 'No, not yet', _notYet),
+          button('askodoxPaymentNoticeYes', askodoxWords(te, 'అవును, కట్టేశాను', 'Yes, paid'), _paid, main: true),
+          button('askodoxPaymentNoticeNo', askodoxWords(te, 'కాదు, ఇంకా కట్టలేదు', 'No, not yet'), _notYet),
           // owner 2026-12-20: no ఆపు -- the third answer is a కాదు that ends the reminders
-          button('askodoxPaymentNoticeStop', te ? 'కాదు, ఇక గుర్తు చేయొద్దు' : 'No more reminders', _stop),
+          button('askodoxPaymentNoticeStop', askodoxWords(te, 'కాదు, ఇక గుర్తు చేయొద్దు', 'No more reminders'), _stop),
         ],
         if (answer.isNotEmpty)
           Text(
               switch (answer) {
-                'paid' => te ? '✓ కట్టేశారు. దీనికి ఇక గుర్తు చేయను.' : '✓ Paid. No more reminders for this.',
-                'stop' => te ? 'సరే, ఇక గుర్తు చేయను.' : 'OK, no more reminders.',
-                _ => te ? 'సరే, కట్టాల్సిన రోజు మళ్ళీ గుర్తు చేస్తాను.' : 'OK, I will remind you again on the day.',
+                'paid' => askodoxWords(te, '✓ కట్టేశారు. దీనికి ఇక గుర్తు చేయను.', '✓ Paid. No more reminders for this.'),
+                'stop' => askodoxWords(te, 'సరే, ఇక గుర్తు చేయను.', 'OK, no more reminders.'),
+                _ => askodoxWords(te, 'సరే, కట్టాల్సిన రోజు మళ్ళీ గుర్తు చేస్తాను.', 'OK, I will remind you again on the day.'),
               },
               key: const Key('askodoxPaymentNoticeAnswer'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
         if (widget.shop.isNotEmpty)
-          button('askodoxPaymentNoticeShop', te ? 'షాప్ పేమెంట్లు చూడు' : 'See the shop payments',
+          button('askodoxPaymentNoticeShop', askodoxWords(te, 'షాప్ పేమెంట్లు చూడు', 'See the shop payments'),
               () => context.push('/pos/${Uri.encodeComponent(widget.shop)}/payment-alerts'))
         else if (_about.due.isNotEmpty)
-          button('askodoxPaymentNoticeAll', te ? 'రాబోయే చెల్లింపులన్నీ చూడు' : 'See everything coming up',
+          button('askodoxPaymentNoticeAll', askodoxWords(te, 'రాబోయే చెల్లింపులన్నీ చూడు', 'See everything coming up'),
               () => context.push('/me/dues'))
         else
-          button('askodoxPaymentNoticeAll', te ? 'పేమెంట్ హిస్టరీ చూడు' : 'See the payment history',
+          button('askodoxPaymentNoticeAll', askodoxWords(te, 'పేమెంట్ హిస్టరీ చూడు', 'See the payment history'),
               () => context.push('/me/payments/phone?open=history')),
       ]),
     );

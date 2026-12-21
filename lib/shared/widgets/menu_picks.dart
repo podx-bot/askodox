@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // ☰ menu "what you need now" (owner 2026-12-04, design canvas 5bESMSB6GfavZMmBge4vKB): ASKODOX picks the top places
 // itself from how much the person opens each one and the time of day, so nobody has to learn press-and-hold first.
 // Pins the person made always come first; nothing is pinned by the app (owner 2026-12-01 rule stays).
@@ -49,9 +50,9 @@ List<AskodoxMenuPlace> askodoxRankMenuPlaces(
 /// The short reason under a picked place: opened often, or right for this time of day.
 String askodoxMenuPickWhy(AskodoxMenuPlace p, {required Map<String, int> uses, required int hour, required bool te}) {
   final n = uses['menu:${p.value}'] ?? 0;
-  if (n >= 2) return te ? 'మీరు ఎక్కువ వాడేది' : 'You open this often';
+  if (n >= 2) return askodoxWords(te, 'మీరు ఎక్కువ వాడేది', 'You open this often');
   final evening = hour >= 18 || hour < 4;
-  if (p.value.startsWith('/money')) return evening ? (te ? 'రోజు లెక్క సమయం' : 'Time for the day\'s total') : (te ? 'డబ్బు వివరాలు' : 'Your money');
-  if (p.value == '/') return te ? 'ఏదైనా అడగండి' : 'Ask anything';
+  if (p.value.startsWith('/money')) return evening ? (askodoxWords(te, 'రోజు లెక్క సమయం', 'Time for the day\'s total')) : (askodoxWords(te, 'డబ్బు వివరాలు', 'Your money'));
+  if (p.value == '/') return askodoxWords(te, 'ఏదైనా అడగండి', 'Ask anything');
   return '';
 }

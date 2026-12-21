@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'eyes_keep.dart';
 import 'eyes_source.dart';
 import 'eyes_store.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes: this phone's BACK (camera 0) and FRONT (camera 20) cameras together (owner 2026-12-11: "a phone has
 // a front and a back camera; when needed can it record from both?" -> "yes, add it"). ASKODOX finds what the phone
@@ -691,19 +692,17 @@ class AskodoxEyesDualPhone {
   /// One line for the run card, in the person's language.
   String line(bool te) {
     final base = switch (mode) {
-      AskodoxEyesDualMode.together => te ? 'వెనుక + ముందు కెమెరా: ఒకేసారి' : 'Back + front camera: both at once',
+      AskodoxEyesDualMode.together => askodoxWords(te, 'వెనుక + ముందు కెమెరా: ఒకేసారి', 'Back + front camera: both at once'),
       AskodoxEyesDualMode.turns => te
           ? 'వెనుక + ముందు కెమెరా: ${askodoxEyesTurnSlot.inSeconds} సెకన్లకు ఒకసారి మార్చి మార్చి'
           : 'Back + front camera: taking turns every ${askodoxEyesTurnSlot.inSeconds} s',
-      AskodoxEyesDualMode.backOnly => te
-          ? 'ఫోన్ బాగా వేడెక్కింది: ముందు కెమెరా ఆపాను, చల్లబడ్డాక మళ్ళీ'
-          : 'The phone is very hot: front camera paused until it cools',
-      AskodoxEyesDualMode.frontOnly => te ? 'ముందు కెమెరా మాత్రమే' : 'Front camera only',
-      AskodoxEyesDualMode.backChosen => te ? 'వెనుక కెమెరా మాత్రమే' : 'Back camera only',
+      AskodoxEyesDualMode.backOnly => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: ముందు కెమెరా ఆపాను, చల్లబడ్డాక మళ్ళీ', 'The phone is very hot: front camera paused until it cools'),
+      AskodoxEyesDualMode.frontOnly => askodoxWords(te, 'ముందు కెమెరా మాత్రమే', 'Front camera only'),
+      AskodoxEyesDualMode.backChosen => askodoxWords(te, 'వెనుక కెమెరా మాత్రమే', 'Back camera only'),
     };
     final why = switch (reason) {
-      'hot' when mode == AskodoxEyesDualMode.turns => te ? ' (ఫోన్ వేడిగా ఉంది)' : ' (the phone is warm)',
-      'battery' => te ? ' (బ్యాటరీ తక్కువ, ఛార్జర్ పెట్టండి)' : ' (battery low, plug in the charger)',
+      'hot' when mode == AskodoxEyesDualMode.turns => askodoxWords(te, ' (ఫోన్ వేడిగా ఉంది)', ' (the phone is warm)'),
+      'battery' => askodoxWords(te, ' (బ్యాటరీ తక్కువ, ఛార్జర్ పెట్టండి)', ' (battery low, plug in the charger)'),
       _ => '',
     };
     return '$base$why';
@@ -714,20 +713,16 @@ class AskodoxEyesDualPhone {
     final skip = _turns.skipFrontUntil;
     final dark = mode == AskodoxEyesDualMode.turns && skip != null && _clock().isBefore(skip);
     if (torch.on && (lightAuto?.call() ?? false)) {
-      final l = te ? 'లైట్ వెలిగించాను (చీకటి)' : 'Light on (dark)';
+      final l = askodoxWords(te, 'లైట్ వెలిగించాను (చీకటి)', 'Light on (dark)');
       if (!dark) return l;
       return te
           ? '$l. ముందు కెమెరాకి చీకట్లో ఏమీ కనబడలేదు; వెనుక కెమెరా లైట్ తో చూస్తోంది.'
           : '$l. Dark: the front camera saw nothing; the back camera watches with the light.';
     }
     return switch (torch.why) {
-      'hot' => te
-          ? 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్ లో ఒక చిన్న లైట్ వేసి ఉంచండి.'
-          : 'The phone is very hot: light off. Keep one small light on in the shop.',
-      'covered' => te
-          ? 'కెమెరా మూసుకుపోయిందా? లైట్ వేసినా ఏమీ కనబడలేదు. కెమెరా ముందు ఏమీ లేకుండా చూడండి.'
-          : 'Is the camera covered? Nothing showed even with the light on. Clear the camera.',
-      'max' => te ? 'ఈ రోజు 10 గంటలు లైట్ వెలిగింది: ఆపాను.' : 'The light was on 10 hours today: off now.',
+      'hot' => askodoxWords(te, 'ఫోన్ బాగా వేడెక్కింది: లైట్ ఆపాను. షాప్ లో ఒక చిన్న లైట్ వేసి ఉంచండి.', 'The phone is very hot: light off. Keep one small light on in the shop.'),
+      'covered' => askodoxWords(te, 'కెమెరా మూసుకుపోయిందా? లైట్ వేసినా ఏమీ కనబడలేదు. కెమెరా ముందు ఏమీ లేకుండా చూడండి.', 'Is the camera covered? Nothing showed even with the light on. Clear the camera.'),
+      'max' => askodoxWords(te, 'ఈ రోజు 10 గంటలు లైట్ వెలిగింది: ఆపాను.', 'The light was on 10 hours today: off now.'),
       _ => '',
     };
   }

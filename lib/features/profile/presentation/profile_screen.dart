@@ -30,6 +30,7 @@ import '../../guide/in_app_guide.dart';
 import '../../guide/screen_help_button.dart' show askodoxGuideButtonOn;
 import '../../home/presentation/question_mic.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Which part of Profile is open: 'me' (default), 'settings' (opened from the
 /// header Menu in Phase 1 -- owner 2026-11-09: settings live in the Menu so
@@ -58,9 +59,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _checkUpdate() async {
     if (_checking || _installing) return;
     if (!AskodoxUpdateService.enabled) {
-      setState(() => _message = _te
-          ? 'Signed live buildలో update feature పనిచేస్తుంది.'
-          : 'Updates work in signed live builds.');
+      setState(() => _message = askodoxWords(_te, 'Signed live buildలో update feature పనిచేస్తుంది.', 'Updates work in signed live builds.'));
       return;
     }
     setState(() {
@@ -74,12 +73,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       setState(() {
         _update = result.update;
         _message = result.update == null
-            ? (_te
-                ? 'మీ ASKODOX ఇప్పటికే తాజా వెర్షన్‌లో ఉంది.'
-                : 'ASKODOX is already up to date.')
-            : (_te
-                ? 'కొత్త ASKODOX update సిద్ధంగా ఉంది.'
-                : 'A new ASKODOX update is ready.');
+            ? (askodoxWords(_te, 'మీ ASKODOX ఇప్పటికే తాజా వెర్షన్‌లో ఉంది.', 'ASKODOX is already up to date.'))
+            : (askodoxWords(_te, 'కొత్త ASKODOX update సిద్ధంగా ఉంది.', 'A new ASKODOX update is ready.'));
       });
     } catch (e) {
       if (mounted) setState(() => _message = 'Update check failed: $e');
@@ -101,9 +96,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         if (mounted) setState(() => _progress = value);
       });
       if (mounted) {
-        setState(() => _message = _te
-            ? 'Android install promptను confirm చేయండి.'
-            : 'Confirm the Android install prompt.');
+        setState(() => _message = askodoxWords(_te, 'Android install promptను confirm చేయండి.', 'Confirm the Android install prompt.'));
       }
     } catch (e) {
       if (mounted) setState(() => _message = 'Update failed: $e');
@@ -178,7 +171,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final locationState = ref.watch(locationControllerProvider);
     final selectedLocation = locationState.defaultLocation;
     final locationLabel = selectedLocation == null
-        ? (te ? 'లొకేషన్ ఎంచుకోండి' : 'Choose location')
+        ? (askodoxWords(te, 'లొకేషన్ ఎంచుకోండి', 'Choose location'))
         : selectedLocation.address.trim().isNotEmpty
             ? selectedLocation.address
             : selectedLocation.name;

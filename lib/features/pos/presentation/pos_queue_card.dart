@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Bills made without the net (owner 2026-12-18 audit: this card lived only on the old shop dashboard): how many wait
 /// to be sent, how many the server refused, and "Send now". Nothing shows while the queue is empty.
@@ -71,7 +72,7 @@ class _AskodoxPosQueueCardState extends ConsumerState<AskodoxPosQueueCard> {
           trailing: TextButton(
               key: const Key('askodoxPosQueueSend'),
               onPressed: _syncing ? null : _sync,
-              child: Text(te ? 'ఇప్పుడు పంపు' : 'Send now')),
+              child: Text(askodoxWords(te, 'ఇప్పుడు పంపు', 'Send now'))),
         ),
       ),
     );

@@ -11,6 +11,7 @@ import '../data/askodox_video_service.dart';
 import 'video_study_panel.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What the viewer returns when the user wants to discuss the video.
 const askodoxVideoAskResult = 'ask';
@@ -544,7 +545,7 @@ class _AskodoxVideoChatBarState extends State<_AskodoxVideoChatBar> {
           lang: te ? 'te' : 'en',
           talk: false,
           clearOnSend: false,
-          hint: te ? 'ఈ వీడియో గురించి అడగండి…' : 'Ask about this video…',
+          hint: askodoxWords(te, 'ఈ వీడియో గురించి అడగండి…', 'Ask about this video…'),
           onPlus: _attach,
           onMic: () => Navigator.of(context).pop(askodoxVideoVoiceResult),
           onSend: (_) => _send(),

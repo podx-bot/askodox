@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 // Camera eyes phase 2, owner side: what the camera saw -> cards that fill the app on a yes (design section 4).
 // Pure Dart (tests): the screen only draws these. F1 counter sales -> bills, F3 open + check-in reminder,
 // F6 / F7 the day report lines and the words to say, F8 the counter-wait lines.
@@ -242,7 +243,7 @@ String askodoxEyesDayName(String day, bool te) {
 
 /// The F1 card's words.
 String askodoxEyesSalesLine(AskodoxEyesSalesCard c, {required bool te, required String today}) {
-  final when = c.day == today ? (te ? 'ఈ రోజు' : 'Today') : askodoxEyesDayName(c.day, te);
+  final when = c.day == today ? (askodoxWords(te, 'ఈ రోజు', 'Today')) : askodoxEyesDayName(c.day, te);
   final cam = askodoxEyesKg(c.cameraKg), bill = askodoxEyesKg(c.billKg), miss = askodoxEyesKg(c.missingKg);
   final n = c.missing.length;
   switch (c.mode) {
@@ -358,7 +359,7 @@ String askodoxEyesRemindLine(Map<String, Object?> out, bool te) {
     if (already > 0) te ? '$already మందికి ఈ రోజు ముందే పంపాను.' : '$already were already reminded today.',
     if (noApp.isNotEmpty)
       te ? '${noApp.join(', ')} కి ASKODOX app లేదు: మీరే చెప్పండి.' : '${noApp.join(', ')} have no ASKODOX app: please tell them.',
-    te ? 'Check-in వాళ్లే చేయాలి, నేను mark చేయను.' : 'They still check in themselves; I never mark it.',
+    askodoxWords(te, 'Check-in వాళ్లే చేయాలి, నేను mark చేయను.', 'They still check in themselves; I never mark it.'),
   ];
   return parts.join(' ');
 }
@@ -423,7 +424,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
       for (final t in tables.take(8))
         '${t['name'] ?? ''} ${t['visits']}${te ? ' సార్లు' : 'x'} (${_mins(int.tryParse('${t['busy_s']}') ?? 0, te)})'
     ];
-    out.add('${te ? 'టేబుల్స్' : 'Tables'}: ${parts.join(', ')}${tables.length > 8 ? ' …' : ''}');
+    out.add('${askodoxWords(te, 'టేబుల్స్', 'Tables')}: ${parts.join(', ')}${tables.length > 8 ? ' …' : ''}');
   }
   final drawer = int.tryParse('${box['drawer'] ?? 0}') ?? 0;
   if (drawer > 0) out.add(te ? 'Drawer సుమారు $drawer సార్లు తెరిచారు' : 'The drawer opened about $drawer times');
@@ -443,7 +444,7 @@ List<String> askodoxEyesDayLines(Map<String, Object?> box,
 String askodoxEyesDaySay(String day, List<String> lines, bool te) {
   if (lines.isEmpty) return '';
   final head = te ? '${askodoxEyesDayName(day, te)} కెమెరా report.' : 'Camera report for ${askodoxEyesDayName(day, te)}.';
-  return '$head ${lines.join('. ')}. ${te ? 'ఇవి కెమెరా అంచనాలు.' : 'These are camera estimates.'}';
+  return '$head ${lines.join('. ')}. ${askodoxWords(te, 'ఇవి కెమెరా అంచనాలు.', 'These are camera estimates.')}';
 }
 
 /// Today's "waiting at the counter" times (design F8), newest last, at most 6.

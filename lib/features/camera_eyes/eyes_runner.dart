@@ -8,6 +8,7 @@ import 'eyes_crypto.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
 import 'eyes_store.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes: the loop on the CAMERA PHONE (the screen stays on while it runs, the phone on its charger).
 // By day it counts trips across each camera's line, people in a zone, and reads the scale while goods are unloaded.
@@ -639,7 +640,7 @@ class AskodoxEyesRunner {
   }
 
   String _spotName(_SpotState sp, bool te) =>
-      sp.spot.tableName.isNotEmpty ? sp.spot.tableName : (te ? 'టేబుల్' : 'Table');
+      sp.spot.tableName.isNotEmpty ? sp.spot.tableName : (askodoxWords(te, 'టేబుల్', 'Table'));
 
   /// The sales scale: read only while its spot moved in the last 20 s, at most once a second, and not again after
   /// three identical reads until the spot moves (a 2 GB phone stays cool).

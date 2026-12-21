@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/voice_endpointing.dart';
 import '../home/presentation/askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
+import '../../core/i18n/app_words.dart';
 
 /// "చెప్పు" (owner 2026-11-24): the guide's second tap = a mic that takes a COMMAND. It stops by itself after
 /// 3 s of quiet once you spoke (6 s if nothing was said; tester 2026-12-11: 2 s cut people off mid-sentence), shows the words, and sends them after 3 s unless you
@@ -84,7 +85,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
     if (started != true) {
       setState(() => _phase = _Phase.idle);
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(_te ? 'మైక్ ఆన్ కాలేదు. అనుమతి చూసి మళ్ళీ నొక్కండి.' : 'The mic did not start. Check permission and try again.')));
+          content: Text(askodoxWords(_te, 'మైక్ ఆన్ కాలేదు. అనుమతి చూసి మళ్ళీ నొక్కండి.', 'The mic did not start. Check permission and try again.'))));
       return;
     }
     _ear = askodoxCommandEndpointer();
@@ -127,7 +128,7 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
     if (text == null || text.trim().isEmpty) {
       setState(() => _phase = _Phase.idle);
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(_te ? 'మాట వినపడలేదు. మళ్ళీ నొక్కి చెప్పండి.' : "Didn't catch that. Tap and say it again.")));
+          content: Text(askodoxWords(_te, 'మాట వినపడలేదు. మళ్ళీ నొక్కి చెప్పండి.', "Didn't catch that. Tap and say it again."))));
       return;
     }
     _words.text = text.trim();
@@ -203,11 +204,11 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
                   )
                 else
                   const Spacer(),
-                TextButton(key: const Key('askodoxCommandStop'), onPressed: _halt, child: Text(te ? 'కాదు' : 'No')),
+                TextButton(key: const Key('askodoxCommandStop'), onPressed: _halt, child: Text(askodoxWords(te, 'కాదు', 'No'))),
                 if (!editing)
-                  TextButton(key: const Key('askodoxCommandChange'), onPressed: _edit, child: Text(te ? 'సరిచెయ్యి' : 'Change'))
+                  TextButton(key: const Key('askodoxCommandChange'), onPressed: _edit, child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')))
                 else
-                  FilledButton(key: const Key('askodoxCommandSend'), onPressed: _send, child: Text(te ? 'పంపు' : 'Send')),
+                  FilledButton(key: const Key('askodoxCommandSend'), onPressed: _send, child: Text(askodoxWords(te, 'పంపు', 'Send'))),
               ]),
             ]),
           ),
@@ -228,10 +229,10 @@ class _AskodoxCommandMicState extends ConsumerState<AskodoxCommandMic> {
               ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.sheet))
               : Icon(listening ? Icons.stop_rounded : Icons.mic_rounded, size: 18 + 10 * _level),
           label: Text(listening
-              ? (te ? 'వింటున్నాను… మాట్లాడటం అయిపోతే పంపుతాను' : 'Listening… stop talking and I send it')
+              ? (askodoxWords(te, 'వింటున్నాను… మాట్లాడటం అయిపోతే పంపుతాను', 'Listening… stop talking and I send it'))
               : reading
-                  ? (te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…')
-                  : (te ? 'చెప్పు — చెప్పండి, చేస్తాను' : 'Tell — say it, I will do it')),
+                  ? (askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding…'))
+                  : (askodoxWords(te, 'చెప్పు — చెప్పండి, చేస్తాను', 'Tell — say it, I will do it'))),
         );
     }
   }

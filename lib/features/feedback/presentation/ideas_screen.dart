@@ -9,6 +9,7 @@ import '../../home/presentation/question_mic.dart';
 import '../../pos/presentation/pos_common.dart' show askodoxPosTe;
 import '../../staff/askodox_staff_access.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// "మీ ఐడియా చెప్పండి" (owner 2026-11-18): anyone says or types an idea; it goes to the backend as data
 /// (`POST /api/feedback`, kind `idea`, contact details masked on the server) for the team to read.
@@ -73,7 +74,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
     });
     if (reference == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_te ? 'పంపలేకపోయాం — ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.' : 'Could not send — check the internet and try again.')));
+          content: Text(askodoxWords(_te, 'పంపలేకపోయాం — ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not send — check the internet and try again.'))));
     }
   }
 
@@ -83,7 +84,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
     return Scaffold(
       key: const Key('askodoxIdeas'),
       backgroundColor: const Color(0xFFFFF6E8),
-      appBar: AskodoxAppBar(title: Text(te ? 'సలహాలు & సూచనలు' : 'Ideas & suggestions')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సలహాలు & సూచనలు', 'Ideas & suggestions'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.all(16), children: [
           Container(
@@ -94,15 +95,13 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                    te
-                        ? 'ఏది ఇంకా సులువుగా ఉండాలి? ఏం కొత్తగా కావాలి? మాట్లాడి చెప్పండి లేదా రాయండి — మా టీమ్ ప్రతి ఐడియా చదువుతుంది.'
-                        : 'What should be easier? What new thing do you need? Say it or type it — our team reads every idea.',
+                    askodoxWords(te, 'ఏది ఇంకా సులువుగా ఉండాలి? ఏం కొత్తగా కావాలి? మాట్లాడి చెప్పండి లేదా రాయండి — మా టీమ్ ప్రతి ఐడియా చదువుతుంది.', 'What should be easier? What new thing do you need? Say it or type it — our team reads every idea.'),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
             ]),
           ),
           const SizedBox(height: 14),
-          Text(te ? 'దేని గురించి?' : 'About what?', style: const TextStyle(fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'దేని గురించి?', 'About what?'), style: const TextStyle(fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final (k, tl, en) in _topics)
@@ -128,7 +127,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
                   maxLength: 2000,
                   decoration: InputDecoration(
                     border: InputBorder.none,
-                    hintText: te ? 'ఉదా: రాత్రి రిపోర్ట్ వాట్సాప్‌లో కూడా రావాలి' : 'e.g. send the night report on WhatsApp too',
+                    hintText: askodoxWords(te, 'ఉదా: రాత్రి రిపోర్ట్ వాట్సాప్‌లో కూడా రావాలి', 'e.g. send the night report on WhatsApp too'),
                   ),
                 ),
               ),
@@ -141,7 +140,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
             ]),
           ),
           const SizedBox(height: 6),
-          Text(te ? 'ఫోన్ నంబర్, OTP, కార్డ్ నంబర్లు రాయకండి.' : 'Do not write phone numbers, OTPs or card numbers.',
+          Text(askodoxWords(te, 'ఫోన్ నంబర్, OTP, కార్డ్ నంబర్లు రాయకండి.', 'Do not write phone numbers, OTPs or card numbers.'),
               style: const TextStyle(fontSize: 12, color: Color(0xFF5A4530))),
           const SizedBox(height: 12),
           FilledButton.icon(
@@ -151,7 +150,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
             icon: _sending
                 ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: AskodoxLook.sheet))
                 : const Icon(Icons.send_rounded),
-            label: Text(te ? 'పంపు' : 'Send', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+            label: Text(askodoxWords(te, 'పంపు', 'Send'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           ),
           if (_sent != null) ...[
             const SizedBox(height: 14),
@@ -160,7 +159,7 @@ class _AskodoxIdeasScreenState extends ConsumerState<AskodoxIdeasScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: const Color(0xFFE1F0EA), borderRadius: BorderRadius.circular(14)),
               child: Text(
-                  te ? '🙏 ధన్యవాదాలు! మీ ఐడియా మా టీమ్‌కి చేరింది. ఇంకోటి ఉంటే రాయండి.' : '🙏 Thank you! Your idea reached our team. Send another any time.',
+                  askodoxWords(te, '🙏 ధన్యవాదాలు! మీ ఐడియా మా టీమ్‌కి చేరింది. ఇంకోటి ఉంటే రాయండి.', '🙏 Thank you! Your idea reached our team. Send another any time.'),
                   style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2B8251))),
             ),
           ],

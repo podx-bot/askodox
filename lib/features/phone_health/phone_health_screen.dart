@@ -6,6 +6,7 @@ import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
 import 'phone_health.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ఫోన్ ఆరోగ్యం (owner 2026-11-26): check -> fix one by one on the phone maker's own page -> (only if the person
 /// presses "పంపు") a report to ASKODOX. The app looks at its OWN settings only and never taps a setting itself.
@@ -78,18 +79,16 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
         context: context,
         builder: (dialog) => AlertDialog(
               key: const Key('askodoxPhoneHealthConsent'),
-              title: Text(te ? 'ASKODOX కి పంపాలా?' : 'Send to ASKODOX?'),
-              content: Text(te
-                  ? 'పంపేది ఇంతే: ఫోన్ కంపెనీ పేరు, app వెర్షన్, పైన కనిపించే లైన్లు సరిగా ఉన్నాయా లేదా. '
-                      'మీ messages, photos, వేరే apps ఏవీ వెళ్ళవు. మీరు "పంపు" నొక్కితేనే వెళ్తుంది.'
-                  : 'Only this is sent: the phone maker, the app version, and whether each line above is fine. '
-                      'No messages, photos or other apps. It goes only when you press Send.'),
+              title: Text(askodoxWords(te, 'ASKODOX కి పంపాలా?', 'Send to ASKODOX?')),
+              content: Text(askodoxWords(te, 'పంపేది ఇంతే: ఫోన్ కంపెనీ పేరు, app వెర్షన్, పైన కనిపించే లైన్లు సరిగా ఉన్నాయా లేదా. '
+                      'మీ messages, photos, వేరే apps ఏవీ వెళ్ళవు. మీరు "పంపు" నొక్కితేనే వెళ్తుంది.', 'Only this is sent: the phone maker, the app version, and whether each line above is fine. '
+                      'No messages, photos or other apps. It goes only when you press Send.')),
               actions: [
-                TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(te ? 'వద్దు' : 'No')),
+                TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
                 FilledButton(
                     key: const Key('askodoxPhoneHealthSendYes'),
                     onPressed: () => Navigator.of(dialog).pop(true),
-                    child: Text(te ? 'పంపు' : 'Send')),
+                    child: Text(askodoxWords(te, 'పంపు', 'Send'))),
               ],
             ));
     if (agreed != true || !mounted) return;
@@ -98,13 +97,13 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
     try {
       await ref.read(askodoxPosRepositoryProvider).phoneHealthReport(askodoxPhoneReport(checks,
           maker: _maker, appBuild: AskodoxUpdateService.compiledBuildNumber, why: widget.why));
-      message = te ? 'పంపాం. మా team చూసి సాయం చేస్తుంది.' : 'Sent. Our team will look and help.';
+      message = askodoxWords(te, 'పంపాం. మా team చూసి సాయం చేస్తుంది.', 'Sent. Our team will look and help.');
     } on AskodoxPosException catch (e) {
       message = e.kind == 'sign_in'
-          ? (te ? 'పంపడానికి ముందు సైన్ ఇన్ అవ్వండి.' : 'Sign in first to send.')
+          ? (askodoxWords(te, 'పంపడానికి ముందు సైన్ ఇన్ అవ్వండి.', 'Sign in first to send.'))
           : e.message(te);
     } catch (_) {
-      message = te ? 'పంపలేకపోయాం. ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.' : 'Could not send. Check the internet and try again.';
+      message = askodoxWords(te, 'పంపలేకపోయాం. ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not send. Check the internet and try again.');
     }
     if (!mounted) return;
     setState(() {
@@ -119,23 +118,21 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
     final checks = _checks;
     final toFix = checks == null ? 0 : checks.where((c) => c.state == 'bad').length;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఫోన్ ఆరోగ్యం' : 'Phone health')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఫోన్ ఆరోగ్యం', 'Phone health'))),
       body: checks == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
               Text(
                   !_onPhone
-                      ? (te ? 'ఈ check Android ఫోన్ లో మాత్రమే పనిచేస్తుంది.' : 'This check works on an Android phone only.')
+                      ? (askodoxWords(te, 'ఈ check Android ఫోన్ లో మాత్రమే పనిచేస్తుంది.', 'This check works on an Android phone only.'))
                       : toFix == 0
-                          ? (te ? 'అన్నీ సరిగా ఉన్నాయి.' : 'Everything is fine.')
+                          ? (askodoxWords(te, 'అన్నీ సరిగా ఉన్నాయి.', 'Everything is fine.'))
                           : (te ? '$toFix సరిచేయాలి. ఒక్కొక్కటి నొక్కండి.' : '$toFix to fix. Tap them one by one.'),
                   key: const Key('askodoxPhoneHealthSummary'),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(
-                  te
-                      ? 'ASKODOX తన సొంత settings మాత్రమే చూస్తుంది. వేరే apps, messages, photos చూడదు.'
-                      : 'ASKODOX looks at its own settings only. Never other apps, messages or photos.',
+                  askodoxWords(te, 'ASKODOX తన సొంత settings మాత్రమే చూస్తుంది. వేరే apps, messages, photos చూడదు.', 'ASKODOX looks at its own settings only. Never other apps, messages or photos.'),
                   style: Theme.of(context).textTheme.bodySmall),
               const SizedBox(height: 8),
               for (final c in checks) _row(context, c, te),
@@ -145,13 +142,13 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
                     key: const Key('askodoxPhoneHealthAgain'),
                     onPressed: _check,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: Text(te ? 'మళ్ళీ check చేయి' : 'Check again')),
+                    label: Text(askodoxWords(te, 'మళ్ళీ check చేయి', 'Check again'))),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                     key: const Key('askodoxPhoneHealthSend'),
                     onPressed: _sending ? null : () => _send(te),
                     icon: const Icon(Icons.send_rounded),
-                    label: Text(te ? 'ఇంకా సమస్య ఉంది: ASKODOX కి report పంపు' : 'Still a problem: send a report to ASKODOX')),
+                    label: Text(askodoxWords(te, 'ఇంకా సమస్య ఉంది: ASKODOX కి report పంపు', 'Still a problem: send a report to ASKODOX'))),
                 if (_sent != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -190,7 +187,7 @@ class _AskodoxPhoneHealthScreenState extends ConsumerState<AskodoxPhoneHealthScr
               FilledButton.tonal(
                   key: ValueKey('askodoxPhoneFix-${check.id}'),
                   onPressed: () => _fix(check),
-                  child: Text(te ? 'ఆ page తెరువు' : 'Open that page')),
+                  child: Text(askodoxWords(te, 'ఆ page తెరువు', 'Open that page'))),
             ],
           ],
         ]),

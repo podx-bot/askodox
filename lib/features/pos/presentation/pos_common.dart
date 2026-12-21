@@ -5,6 +5,7 @@ import '../../../shared/widgets/page_boxes.dart';
 
 import '../../guide/guide_watch.dart';
 import '../data/pos_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 bool askodoxPosTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -24,9 +25,9 @@ String askodoxPosChannel(AskodoxJson product, Object? shopDefault) {
 }
 
 String askodoxPosChannelLabel(String channel, bool te) => switch (channel) {
-      'online' => te ? 'ఆన్‌లైన్ మాత్రమే' : 'Online only',
-      'both' => te ? 'రెండూ' : 'Both',
-      _ => te ? 'POS మాత్రమే' : 'POS only',
+      'online' => askodoxWords(te, 'ఆన్‌లైన్ మాత్రమే', 'Online only'),
+      'both' => askodoxWords(te, 'రెండూ', 'Both'),
+      _ => askodoxWords(te, 'POS మాత్రమే', 'POS only'),
     };
 
 bool askodoxPosCan(AskodoxJson business, String permission) =>
@@ -163,12 +164,12 @@ class AskodoxPosError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
-    final text = error is AskodoxPosException ? (error as AskodoxPosException).message(te) : (te ? 'లోడ్ కాలేదు.' : 'Could not load.');
+    final text = error is AskodoxPosException ? (error as AskodoxPosException).message(te) : (askodoxWords(te, 'లోడ్ కాలేదు.', 'Could not load.'));
     final tile = ListTile(
       key: const Key('askodoxPosError'),
       leading: const Icon(Icons.error_outline),
       title: Text(text),
-      trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(te ? 'మళ్ళీ' : 'Retry')),
+      trailing: onRetry == null ? null : TextButton(onPressed: onRetry, child: Text(askodoxWords(te, 'మళ్ళీ', 'Retry'))),
     );
     // Screen Auditor 2026-12-05: inside another list (the business pages) a ListView here had no height and the
     // whole page broke when loading failed. A list only when the space is bounded (pull-to-refresh pages).

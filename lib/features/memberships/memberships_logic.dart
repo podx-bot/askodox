@@ -1,3 +1,4 @@
+import '../../core/i18n/app_words.dart';
 /// Term memberships (owner 2026-11-27): the pure rules the screens share with the server (`pos_memberships.py`).
 library;
 
@@ -38,21 +39,21 @@ int askodoxTermPaise(String typed) {
 String askodoxTermStateText(String state, int daysLeft, bool te) {
   switch (state) {
     case 'ending':
-      if (daysLeft == 0) return te ? 'ఈ రోజు ముగుస్తుంది' : 'Ends today';
+      if (daysLeft == 0) return askodoxWords(te, 'ఈ రోజు ముగుస్తుంది', 'Ends today');
       return te ? '$daysLeft రోజుల్లో ముగుస్తుంది' : 'Ends in $daysLeft days';
     case 'ended':
-      return te ? 'ముగిసింది · ఫీజు రావాలి' : 'Ended · fee to come';
+      return askodoxWords(te, 'ముగిసింది · ఫీజు రావాలి', 'Ended · fee to come');
     case 'left':
-      return te ? 'వదిలి వెళ్ళారు' : 'Left';
+      return askodoxWords(te, 'వదిలి వెళ్ళారు', 'Left');
     case 'stopped':
-      return te ? 'ముగిసింది' : 'Stopped';
+      return askodoxWords(te, 'ముగిసింది', 'Stopped');
     default:
       return te ? '$daysLeft రోజులు మిగిలాయి' : '$daysLeft days left';
   }
 }
 
 String askodoxTermMonthsText(int months, bool te) {
-  if (months == 12) return te ? '1 సంవత్సరం' : '1 year';
-  if (months == 1) return te ? '1 నెల' : '1 month';
+  if (months == 12) return askodoxWords(te, '1 సంవత్సరం', '1 year');
+  if (months == 1) return askodoxWords(te, '1 నెల', '1 month');
   return te ? '$months నెలలు' : '$months months';
 }

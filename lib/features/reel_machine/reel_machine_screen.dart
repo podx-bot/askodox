@@ -19,6 +19,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import 'reel_machine_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -85,7 +86,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       unawaited(_speak(askodoxReelSwitchLine(on: on, te: _te)));
       await _load();
     } else {
-      setState(() => _note = _te ? 'ఇప్పుడు మార్చలేకపోయాం. నెట్ చూసి మళ్ళీ నొక్కండి.' : 'Could not change it now. Check the internet and try again.');
+      setState(() => _note = askodoxWords(_te, 'ఇప్పుడు మార్చలేకపోయాం. నెట్ చూసి మళ్ళీ నొక్కండి.', 'Could not change it now. Check the internet and try again.'));
     }
   }
 
@@ -204,7 +205,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         setState(() => _note = out.failure.localizedMessage(_lang));
       }
     } catch (_) {
-      if (mounted) setState(() => _note = _te ? 'ఇంటర్నెట్ చూసి మళ్ళీ చెప్పండి.' : 'Check the internet and say it again.');
+      if (mounted) setState(() => _note = askodoxWords(_te, 'ఇంటర్నెట్ చూసి మళ్ళీ చెప్పండి.', 'Check the internet and say it again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -219,12 +220,12 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         _card = null;
         _box.text = card.words;
       });
-      unawaited(_speak(_te ? 'సరే. మార్చి మళ్ళీ చెప్పండి.' : 'OK. Change it and say it again.'));
+      unawaited(_speak(askodoxWords(_te, 'సరే. మార్చి మళ్ళీ చెప్పండి.', 'OK. Change it and say it again.')));
       return;
     }
     if (choice != 'yes') {
       setState(() => _card = null);
-      unawaited(_speak(_te ? 'సరే, ఈ ప్లాన్ వద్దు.' : 'OK, not this plan.'));
+      unawaited(_speak(askodoxWords(_te, 'సరే, ఈ ప్లాన్ వద్దు.', 'OK, not this plan.')));
       return;
     }
     setState(() => _busy = true);
@@ -238,8 +239,8 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         setState(() {
           _card = null;
           _note = makingNow
-              ? (_te ? 'మొదటి రీల్ ఇప్పుడే తయారవుతోంది. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.' : 'The first reel is being made now. See it here in 2-3 minutes.')
-              : (_te ? 'సెట్ అయింది. టైమ్‌కి రీల్ రెడీ అవుతుంది.' : 'Set. The reel will be ready at its time.');
+              ? (askodoxWords(_te, 'మొదటి రీల్ ఇప్పుడే తయారవుతోంది. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.', 'The first reel is being made now. See it here in 2-3 minutes.'))
+              : (askodoxWords(_te, 'సెట్ అయింది. టైమ్‌కి రీల్ రెడీ అవుతుంది.', 'Set. The reel will be ready at its time.'));
         });
         unawaited(_speak(_note));
         await _load();
@@ -266,15 +267,13 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (choice == 'yes') {
           final share = '${out.data['share_text'] ?? d.caption}';
           final published = out.data['published'] == true;
-          setState(() => _note = (_te
-                  ? 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. Caption copy అయింది, paste చేయండి.'
-                  : 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.') +
-              (published ? (_te ? ' ASKODOX Videos కి కూడా పంపాను (చెక్ అయ్యాక కనిపిస్తుంది).' : ' Also sent to ASKODOX Videos (shows after review).') : ''));
+          setState(() => _note = (askodoxWords(_te, 'బయటికి పంపుతున్నాను. WhatsApp తెరిస్తే "My status" నొక్కండి. Caption copy అయింది, paste చేయండి.', 'Sending it out. In WhatsApp tap "My status". The caption is copied, paste it.')) +
+              (published ? (askodoxWords(_te, ' ASKODOX Videos కి కూడా పంపాను (చెక్ అయ్యాక కనిపిస్తుంది).', ' Also sent to ASKODOX Videos (shows after review).')) : ''));
           unawaited(_speak(_note));
           await Clipboard.setData(ClipboardData(text: share));
           await _shareVideo('${out.data['video_path'] ?? d.videoPath}');
         } else {
-          setState(() => _note = _te ? 'సరే, ఈ రీల్ వద్దు. తర్వాతి టైమ్‌కి కొత్తది వస్తుంది.' : 'OK, not this one. A new one comes next time.');
+          setState(() => _note = askodoxWords(_te, 'సరే, ఈ రీల్ వద్దు. తర్వాతి టైమ్‌కి కొత్తది వస్తుంది.', 'OK, not this one. A new one comes next time.'));
           unawaited(_speak(_note));
         }
         await _load();
@@ -282,12 +281,10 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         if (askodoxReelPriceChanged(out.failure.statusCode, out.failure.message)) {
           setState(() {
             _priceChanged = d.id;
-            _note = (_te
-                    ? 'ఈ రీల్ చేశాక ధర / item మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? '
-                    : 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ') +
+            _note = (askodoxWords(_te, 'ఈ రీల్ చేశాక ధర / item మారింది, అందుకే పంపలేదు. ఈ రోజు ధరలతో మళ్ళీ చేయనా? ', 'A price / item changed after this reel was made, so it was not sent. Make it again with today\'s prices? ')) +
                 (out.failure.message ?? '');
           });
-          unawaited(_speak(_te ? 'ధర మారింది. ఈ రోజు ధరలతో మళ్ళీ చేయనా?' : 'A price changed. Make it again with today\'s prices?'));
+          unawaited(_speak(askodoxWords(_te, 'ధర మారింది. ఈ రోజు ధరలతో మళ్ళీ చేయనా?', 'A price changed. Make it again with today\'s prices?')));
         } else {
           setState(() => _note = out.failure.localizedMessage(_lang));
         }
@@ -310,9 +307,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           .post<Map<String, Object?>>('/api/me/reels/auto/drafts/${d.id}/change', body: {'words': words.trim()});
       if (!mounted) return;
       if (out is ApiSuccess<Map<String, Object?>>) {
-        setState(() => _note = _te
-            ? 'సరే, మార్చి మళ్ళీ చేస్తున్నాను. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.'
-            : 'OK, making it again with the change. See it here in 2-3 minutes.');
+        setState(() => _note = askodoxWords(_te, 'సరే, మార్చి మళ్ళీ చేస్తున్నాను. 2-3 నిమిషాల్లో ఇక్కడే చూడొచ్చు.', 'OK, making it again with the change. See it here in 2-3 minutes.'));
         unawaited(_speak(_note));
         await _load();
       } else if (out is ApiError<Map<String, Object?>>) {
@@ -328,21 +323,21 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     final words = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_te ? 'ఏం మార్చాలి?' : 'What should change?'),
+        title: Text(askodoxWords(_te, 'ఏం మార్చాలి?', 'What should change?')),
         content: TextField(
           key: const Key('askodoxReelChangeBox'),
           controller: box,
           autofocus: true,
           maxLines: 3,
           decoration: InputDecoration(
-              hintText: _te ? 'ఉదా: రైతా ముందు పెట్టు, బిర్యానీ వద్దు' : 'e.g. Raita first, leave out biryani'),
+              hintText: askodoxWords(_te, 'ఉదా: రైతా ముందు పెట్టు, బిర్యానీ వద్దు', 'e.g. Raita first, leave out biryani')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(_te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(askodoxWords(_te, 'వద్దు', 'Cancel'))),
           FilledButton(
             key: const Key('askodoxReelChangeSend'),
             onPressed: () => Navigator.of(ctx).pop(box.text),
-            child: Text(_te ? 'మార్చి చేయి' : 'Make it'),
+            child: Text(askodoxWords(_te, 'మార్చి చేయి', 'Make it')),
           ),
         ],
       ),
@@ -370,10 +365,10 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       await _device.invokeMethod<bool>('shareFile', {
         'path': file.path,
         'mime': 'video/mp4',
-        'title': _te ? 'రీల్ షేర్' : 'Share reel',
+        'title': askodoxWords(_te, 'రీల్ షేర్', 'Share reel'),
       });
     } catch (_) {
-      if (mounted) setState(() => _note = _te ? 'వీడియో షేర్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not share the video. Try again.');
+      if (mounted) setState(() => _note = askodoxWords(_te, 'వీడియో షేర్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not share the video. Try again.'));
     }
   }
 
@@ -388,7 +383,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     final out = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/reels/auto/plans/${plan['id']}/now');
     if (!mounted) return;
     setState(() => _note = out is ApiSuccess
-        ? (_te ? 'రీల్ తయారవుతోంది, 2-3 నిమిషాలు.' : 'Making the reel, 2-3 minutes.')
+        ? (askodoxWords(_te, 'రీల్ తయారవుతోంది, 2-3 నిమిషాలు.', 'Making the reel, 2-3 minutes.'))
         : (out is ApiError<Map<String, Object?>> ? out.failure.localizedMessage(_lang) : ''));
     await _load();
   }
@@ -408,11 +403,11 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
       appBar: AskodoxAppBar(
-        title: Text(te ? 'ఆటో రీల్స్' : 'Auto reels'),
+        title: Text(askodoxWords(te, 'ఆటో రీల్స్', 'Auto reels')),
         actions: [
           IconButton(
             key: const Key('askodoxReelHear'),
-            tooltip: te ? 'మళ్ళీ వినిపించు' : 'Hear it again',
+            tooltip: askodoxWords(te, 'మళ్ళీ వినిపించు', 'Hear it again'),
             onPressed: () => unawaited(_speak(_card?.speech(te: te) ?? askodoxReelIntro(te: te, hasShop: _shops.isNotEmpty))),
             icon: const Icon(Icons.volume_up_rounded),
           ),
@@ -431,9 +426,9 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
     if (_error != null) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(te ? 'రీల్స్ పేజీ తెరవలేకపోయాం.' : 'Could not open reels.'),
+          Text(askodoxWords(te, 'రీల్స్ పేజీ తెరవలేకపోయాం.', 'Could not open reels.')),
           const SizedBox(height: 10),
-          FilledButton(onPressed: () => unawaited(_load()), child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          FilledButton(onPressed: () => unawaited(_load()), child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       );
     }
@@ -470,7 +465,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           ),
         ChoiceChip(
           key: const Key('askodoxReelSide-me'),
-          label: Text(te ? 'నా ఫోటోలతో' : 'My photos'),
+          label: Text(askodoxWords(te, 'నా ఫోటోలతో', 'My photos')),
           selected: _side == 'me',
           onSelected: (_) => setState(() => _side = 'me'),
         ),
@@ -490,13 +485,13 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           child: Row(children: [
             const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
             const SizedBox(width: 12),
-            Expanded(child: Text(te ? 'రీల్ తయారవుతోంది…' : 'Making the reel…', style: const TextStyle(fontSize: 15))),
+            Expanded(child: Text(askodoxWords(te, 'రీల్ తయారవుతోంది…', 'Making the reel…'), style: const TextStyle(fontSize: 15))),
           ]),
         ),
       for (final d in problems) _problemCard(d, te),
       if (_plans.isNotEmpty) ...[
         const SizedBox(height: 8),
-        Text(te ? 'నా రీల్ plans' : 'My reel plans', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'నా రీల్ plans', 'My reel plans'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         for (final p in _plans) _planRow(p, te),
       ],
@@ -516,9 +511,9 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
 
   /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). కాదు = 'no' (this one only; a plan is ended from its row).
   Widget _yesEditNo({required String prefix, required void Function(String) on}) => Wrap(spacing: 8, runSpacing: 8, children: [
-        FilledButton(key: Key('$prefix-yes'), onPressed: _busy ? null : () => on('yes'), child: Text(_te ? 'అవును' : 'Yes')),
-        OutlinedButton(key: Key('$prefix-edit'), onPressed: _busy ? null : () => on('edit'), child: Text(_te ? 'సరిచెయ్యి' : 'Change')),
-        TextButton(key: Key('$prefix-no'), onPressed: _busy ? null : () => on('no'), child: Text(_te ? 'కాదు' : 'No')),
+        FilledButton(key: Key('$prefix-yes'), onPressed: _busy ? null : () => on('yes'), child: Text(askodoxWords(_te, 'అవును', 'Yes'))),
+        OutlinedButton(key: Key('$prefix-edit'), onPressed: _busy ? null : () => on('edit'), child: Text(askodoxWords(_te, 'సరిచెయ్యి', 'Change'))),
+        TextButton(key: Key('$prefix-no'), onPressed: _busy ? null : () => on('no'), child: Text(askodoxWords(_te, 'కాదు', 'No'))),
       ]);
 
   Widget _planCard(AskodoxReelCard c, bool te) => _box2(
@@ -553,7 +548,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           TextButton(
             key: const Key('askodoxReelConceptFix'),
             onPressed: () => unawaited(context.push(route)),
-            child: Text(te ? 'ఇక్కడ సరిచేయండి' : 'Fix it here'),
+            child: Text(askodoxWords(te, 'ఇక్కడ సరిచేయండి', 'Fix it here')),
           ),
         const SizedBox(height: 4),
       ];
@@ -562,7 +557,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       const SizedBox(height: 8),
       if (c.flow.isNotEmpty) Text(c.flow, style: const TextStyle(fontSize: 14, height: 1.4)),
       const SizedBox(height: 8),
-      Text(te ? 'మొదట వచ్చేవి:' : 'It starts with:',
+      Text(askodoxWords(te, 'మొదట వచ్చేవి:', 'It starts with:'),
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       for (final (i, item) in c.preview.indexed)
@@ -593,19 +588,19 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
         key: Key('askodoxReelReady-${d.id}'),
         strong: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'మీ రీల్ రెడీ — చూసి చెప్పండి' : 'Your reel is ready — watch and say',
+          Text(askodoxWords(te, 'మీ రీల్ రెడీ — చూసి చెప్పండి', 'Your reel is ready — watch and say'),
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: Key('askodoxReelPlay-${d.id}'),
-            onPressed: () => unawaited(askodoxOpenVideo(context, _videoUri(d.videoPath), title: te ? 'రీల్' : 'Reel')),
+            onPressed: () => unawaited(askodoxOpenVideo(context, _videoUri(d.videoPath), title: askodoxWords(te, 'రీల్', 'Reel'))),
             icon: const Icon(Icons.play_circle_fill_rounded),
-            label: Text(te ? 'రీల్ చూడండి' : 'Watch the reel'),
+            label: Text(askodoxWords(te, 'రీల్ చూడండి', 'Watch the reel')),
           ),
           const SizedBox(height: 8),
           Text(d.caption, style: const TextStyle(fontSize: 14, height: 1.4)),
           const SizedBox(height: 6),
-          Text(te ? 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.' : 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.',
+          Text(askodoxWords(te, 'అవును అంటే: మీ WhatsApp / Instagram లో షేర్ కి తెరుస్తాను, ASKODOX Videos కి కూడా పంపుతాను.', 'Yes = your own share sheet opens (WhatsApp / Instagram), and it goes to ASKODOX Videos too.'),
               style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           _yesEditNo(prefix: 'askodoxReelDraft-${d.id}', on: (choice) => unawaited(_answerDraft(d, choice))),
@@ -615,11 +610,11 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
               key: Key('askodoxReelRemake-${d.id}'),
               onPressed: _busy ? null : () => unawaited(_changeDraft(d, '')),
               icon: const Icon(Icons.refresh_rounded),
-              label: Text(te ? 'ఈ రోజు ధరలతో మళ్ళీ చేయి' : 'Make again with today\'s prices'),
+              label: Text(askodoxWords(te, 'ఈ రోజు ధరలతో మళ్ళీ చేయి', 'Make again with today\'s prices')),
             )
           else
             // the change itself is the సరిచెయ్యి button above; this line only tells the other way to say it
-            Text(te ? 'మార్చాలంటే "సరిచెయ్యి" నొక్కండి, లేదా కింద బార్‌లో ఏం మార్చాలో చెప్పండి.' : 'To change it tap "Change", or say what to change in the bar below.',
+            Text(askodoxWords(te, 'మార్చాలంటే "సరిచెయ్యి" నొక్కండి, లేదా కింద బార్‌లో ఏం మార్చాలో చెప్పండి.', 'To change it tap "Change", or say what to change in the bar below.'),
                 key: Key('askodoxReelChange-${d.id}'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         ]),
       );
@@ -635,7 +630,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           FilledButton(
             key: Key('askodoxReelFix-${d.id}'),
             onPressed: () => unawaited(context.push(route)),
-            child: Text(te ? 'ఇక్కడ సరిచేయండి' : 'Fix it here'),
+            child: Text(askodoxWords(te, 'ఇక్కడ సరిచేయండి', 'Fix it here')),
           ),
         ],
       ]),
@@ -650,30 +645,30 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
       key: Key('askodoxReelPlan-${p['id']}'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${card['what'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        Text('${card['when'] ?? ''}${on ? '' : (te ? ' · విరామంలో ఉంది' : ' · paused')}',
+        Text('${card['when'] ?? ''}${on ? '' : (askodoxWords(te, ' · విరామంలో ఉంది', ' · paused'))}',
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         if (me) Text(te ? 'ఫోటోలు: ${p['photos'] ?? 0}' : 'Photos: ${p['photos'] ?? 0}', style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 6, children: [
           ActionChip(
             key: Key('askodoxReelNow-${p['id']}'),
-            label: Text(te ? 'ఇప్పుడే చేసి చూపించు' : 'Make one now'),
+            label: Text(askodoxWords(te, 'ఇప్పుడే చేసి చూపించు', 'Make one now')),
             onPressed: () => unawaited(_makeNow(p)),
           ),
           if (me)
             ActionChip(
               key: Key('askodoxReelPhotos-${p['id']}'),
-              label: Text(te ? 'ఫోటోలు పెట్టు' : 'Add photos'),
+              label: Text(askodoxWords(te, 'ఫోటోలు పెట్టు', 'Add photos')),
               onPressed: () => unawaited(_addPhotos(p)),
             ),
           ActionChip(
             key: Key('askodoxReelToggle-${p['id']}'),
-            label: Text(on ? (te ? 'కాసేపు విరామం' : 'Pause') : (te ? 'మళ్ళీ ఆన్' : 'Switch on')),
+            label: Text(on ? (askodoxWords(te, 'కాసేపు విరామం', 'Pause')) : (askodoxWords(te, 'మళ్ళీ ఆన్', 'Switch on'))),
             onPressed: () => unawaited(_status(p, on ? 'paused' : 'on')),
           ),
           ActionChip(
             key: Key('askodoxReelStop-${p['id']}'),
-            label: Text(te ? 'పూర్తిగా ముగించు' : 'End for good'),
+            label: Text(askodoxWords(te, 'పూర్తిగా ముగించు', 'End for good')),
             onPressed: () => unawaited(_status(p, 'stopped')),
           ),
         ]),
@@ -689,7 +684,7 @@ class _ReelState extends ConsumerState<AskodoxReelMachineScreen> {
           fieldKey: const Key('askodoxReelWords'),
           controller: _box,
           lang: te ? 'te' : 'en',
-          hint: te ? 'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి' : 'Say when and what reel you want',
+          hint: askodoxWords(te, 'ఎప్పుడు, ఏ రీల్ కావాలో చెప్పండి', 'Say when and what reel you want'),
           talk: false,
           onSend: _onWords,
         ),

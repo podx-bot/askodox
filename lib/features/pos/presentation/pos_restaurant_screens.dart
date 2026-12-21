@@ -7,6 +7,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Held bills and quotations (drafts -- not financial records).
 class AskodoxPosDraftsScreen extends ConsumerStatefulWidget {
@@ -30,13 +31,13 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'పక్కన పెట్టిన బిల్లులు / కొటేషన్లు' : 'Held bills / quotations')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'పక్కన పెట్టిన బిల్లులు / కొటేషన్లు', 'Held bills / quotations'))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _drafts,
         builder: (context, snap) {
           if (snap.hasError) return AskodoxPosError(error: snap.error!);
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          if (snap.data!.isEmpty) return Center(child: Text(te ? 'ఏమీ లేవు.' : 'Nothing held.'));
+          if (snap.data!.isEmpty) return Center(child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing held.')));
           return ListView(key: const Key('askodoxPosDrafts'), children: [
             for (final d in snap.data!)
               ListTile(

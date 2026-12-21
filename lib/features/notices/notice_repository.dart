@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Paid notifications (owner 2026-11-24): anyone sends one to their shop's followers and / or people nearby, a
 /// few paise per person reached (AI Credits; free while charging is off). Server: `routes/notices.py`.
@@ -56,19 +57,17 @@ String askodoxNoticeRupees(int paise) => '₹${(paise ~/ 100)}.${(paise % 100).t
 
 /// One line a person understands for each reason the server gives.
 String askodoxNoticeReason(String code, bool te) => switch (code) {
-      'not_owner' => te ? 'ఫాలోవర్స్‌కి షాప్ ఓనర్ మాత్రమే పంపగలరు.' : 'Only the shop owner can notify its followers.',
-      'no_location' => te ? 'దగ్గరలో వాళ్ళకి పంపాలంటే ముందు మీ లొకేషన్ పెట్టండి.' : 'Set your location first to reach people nearby.',
-      'nobody' => te
-          ? 'ఇప్పుడు ఎవరికీ చేరదు (ఫాలోవర్స్ లేరు / దగ్గరలో ASKODOX వాడేవాళ్ళు లేరు / ఈరోజు ఇప్పటికే పంపారు).'
-          : 'Nobody can be reached now (no followers / nobody nearby / already sent today).',
-      'quiet_hours' => te ? 'ఉదయం 8 నుంచి రాత్రి 9 లోపే పంపుతాం. ఉదయం పంపండి.' : 'Notifications go out 8 am – 9 pm. Send in the morning.',
-      'daily_limit' => te ? 'ఈరోజు పంపాల్సినవి అయిపోయాయి. రేపు పంపండి.' : "You've sent today's notifications. Send more tomorrow.",
-      'AI_CREDITS_LOW' => te ? 'AI Credits సరిపోవు. కొంచెం రీఛార్జ్ చేయండి లేదా తక్కువ మందిని ఎంచుకోండి.' : 'Not enough AI Credits. Recharge a little or choose fewer people.',
-      'no_links' => te ? 'లింక్‌లు, ఫోన్ నంబర్లు వద్దు — నోటిఫికేషన్ మీ ASKODOX పేజీనే తెరుస్తుంది.' : 'No links or phone numbers — it opens your ASKODOX page.',
-      'image' => te ? 'ఫోటో 3 MB లోపు PNG / JPEG ఉండాలి.' : 'The picture must be a PNG / JPEG up to 3 MB.',
-      'sign_in' => te ? 'ముందు సైన్ ఇన్ అవ్వండి.' : 'Sign in first.',
-      'network' => te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.' : 'Check the internet and try again.',
-      _ => te ? 'ఇప్పుడు కుదరలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not do it now. Please try again.',
+      'not_owner' => askodoxWords(te, 'ఫాలోవర్స్‌కి షాప్ ఓనర్ మాత్రమే పంపగలరు.', 'Only the shop owner can notify its followers.'),
+      'no_location' => askodoxWords(te, 'దగ్గరలో వాళ్ళకి పంపాలంటే ముందు మీ లొకేషన్ పెట్టండి.', 'Set your location first to reach people nearby.'),
+      'nobody' => askodoxWords(te, 'ఇప్పుడు ఎవరికీ చేరదు (ఫాలోవర్స్ లేరు / దగ్గరలో ASKODOX వాడేవాళ్ళు లేరు / ఈరోజు ఇప్పటికే పంపారు).', 'Nobody can be reached now (no followers / nobody nearby / already sent today).'),
+      'quiet_hours' => askodoxWords(te, 'ఉదయం 8 నుంచి రాత్రి 9 లోపే పంపుతాం. ఉదయం పంపండి.', 'Notifications go out 8 am – 9 pm. Send in the morning.'),
+      'daily_limit' => askodoxWords(te, 'ఈరోజు పంపాల్సినవి అయిపోయాయి. రేపు పంపండి.', "You've sent today's notifications. Send more tomorrow."),
+      'AI_CREDITS_LOW' => askodoxWords(te, 'AI Credits సరిపోవు. కొంచెం రీఛార్జ్ చేయండి లేదా తక్కువ మందిని ఎంచుకోండి.', 'Not enough AI Credits. Recharge a little or choose fewer people.'),
+      'no_links' => askodoxWords(te, 'లింక్‌లు, ఫోన్ నంబర్లు వద్దు — నోటిఫికేషన్ మీ ASKODOX పేజీనే తెరుస్తుంది.', 'No links or phone numbers — it opens your ASKODOX page.'),
+      'image' => askodoxWords(te, 'ఫోటో 3 MB లోపు PNG / JPEG ఉండాలి.', 'The picture must be a PNG / JPEG up to 3 MB.'),
+      'sign_in' => askodoxWords(te, 'ముందు సైన్ ఇన్ అవ్వండి.', 'Sign in first.'),
+      'network' => askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి.', 'Check the internet and try again.'),
+      _ => askodoxWords(te, 'ఇప్పుడు కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not do it now. Please try again.'),
     };
 
 /// What the AI designer is asked for: the subject is the person's own words; the picture carries the heading and a

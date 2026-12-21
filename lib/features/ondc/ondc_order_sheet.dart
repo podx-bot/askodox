@@ -10,6 +10,7 @@ import '../../core/providers/backend_providers.dart';
 import '../matching/data/universal_match_repository.dart';
 import '../pos/data/pos_repository.dart';
 import '../steps/presentation/marketplace_widgets.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ONDC order sheet (owner 2026-12-19 "ONDC పని మొదలుపెట్టు"; design docs/designs/ondc-buyer/ section 8).
 ///
@@ -38,24 +39,24 @@ String askodoxRupees(Object? paise) {
 /// Plain words for an order's state (server `ondc/buyer.py` states + the seller's delivery step).
 String askodoxOndcStateWords(String state, String sellerState, bool te) {
   final step = switch (sellerState) {
-    'Pending' => te ? 'షాప్ సిద్ధం చేస్తోంది' : 'The shop is getting it ready',
-    'Packed' => te ? 'ప్యాక్ అయ్యింది' : 'Packed',
-    'Agent-assigned' => te ? 'డెలివరీ మనిషి వచ్చాడు' : 'A delivery person is assigned',
-    'Order-picked-up' => te ? 'షాప్ నుంచి బయలుదేరింది' : 'Picked up from the shop',
-    'Out-for-delivery' => te ? 'దారిలో ఉంది' : 'On the way',
-    'Order-delivered' => te ? 'అందింది' : 'Delivered',
+    'Pending' => askodoxWords(te, 'షాప్ సిద్ధం చేస్తోంది', 'The shop is getting it ready'),
+    'Packed' => askodoxWords(te, 'ప్యాక్ అయ్యింది', 'Packed'),
+    'Agent-assigned' => askodoxWords(te, 'డెలివరీ మనిషి వచ్చాడు', 'A delivery person is assigned'),
+    'Order-picked-up' => askodoxWords(te, 'షాప్ నుంచి బయలుదేరింది', 'Picked up from the shop'),
+    'Out-for-delivery' => askodoxWords(te, 'దారిలో ఉంది', 'On the way'),
+    'Order-delivered' => askodoxWords(te, 'అందింది', 'Delivered'),
     _ => '',
   };
   if (step.isNotEmpty && state != 'cancelled' && state != 'not_placed') return step;
   return switch (state) {
-    'checking' => te ? 'షాప్ జవాబు కోసం చూస్తున్నాం' : 'Waiting for the shop to confirm',
-    'created' => te ? 'ఆర్డర్ షాప్‌కి చేరింది' : 'The shop has the order',
-    'accepted' => te ? 'షాప్ ఒప్పుకుంది' : 'The shop accepted',
-    'in_progress' => te ? 'సిద్ధం అవుతోంది' : 'Being prepared',
-    'completed' => te ? 'అందింది' : 'Delivered',
-    'cancelled' => te ? 'రద్దు అయ్యింది' : 'Cancelled',
-    'cancel_asked' => te ? 'రద్దు అడిగాం' : 'Cancel asked',
-    'not_placed' => te ? 'ఆర్డర్ వెళ్లలేదు, డబ్బు ఏమీ పోలేదు' : 'Not placed, no money was taken',
+    'checking' => askodoxWords(te, 'షాప్ జవాబు కోసం చూస్తున్నాం', 'Waiting for the shop to confirm'),
+    'created' => askodoxWords(te, 'ఆర్డర్ షాప్‌కి చేరింది', 'The shop has the order'),
+    'accepted' => askodoxWords(te, 'షాప్ ఒప్పుకుంది', 'The shop accepted'),
+    'in_progress' => askodoxWords(te, 'సిద్ధం అవుతోంది', 'Being prepared'),
+    'completed' => askodoxWords(te, 'అందింది', 'Delivered'),
+    'cancelled' => askodoxWords(te, 'రద్దు అయ్యింది', 'Cancelled'),
+    'cancel_asked' => askodoxWords(te, 'రద్దు అడిగాం', 'Cancel asked'),
+    'not_placed' => askodoxWords(te, 'ఆర్డర్ వెళ్లలేదు, డబ్బు ఏమీ పోలేదు', 'Not placed, no money was taken'),
     _ => state,
   };
 }
@@ -149,17 +150,17 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
       };
 
   String _words(AskodoxPosException e) {
-    if (e.kind == 'sign_in') return te ? 'ముందు సైన్ ఇన్ చేయండి.' : 'Sign in first.';
+    if (e.kind == 'sign_in') return askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Sign in first.');
     if (e.kind == 'network') return e.message(te);
     return switch (e.code) {
-      'gone' => te ? 'ఈ షాప్ జాబితా పాతబడింది. మళ్ళీ వెతకండి.' : 'This list is old. Please search again.',
-      'busy' => te ? 'ఇప్పుడు చాలా మంది అడుగుతున్నారు. కాసేపాగి నొక్కండి.' : 'Busy right now. Try again in a moment.',
-      'no_answer' => te ? 'షాప్ జవాబు ఇవ్వలేదు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.' : 'The shop did not answer. Try again soon.',
-      'seller_said_no' => te ? 'ఈ షాప్ ఇప్పుడు ఇవ్వలేనంది.' : 'The shop cannot take this now.',
-      'qty' => te ? 'ఇన్ని ఇవ్వలేరు. తక్కువ పెట్టండి.' : 'The shop cannot give that many.',
-      'address' => te ? 'అడ్రస్ పూర్తిగా రాయండి (పిన్ కోడ్ 6 అంకెలు, ఫోన్ 10 అంకెలు).' : 'Please fill the full address.',
-      'off' => te ? 'ఇది ఇప్పుడు అందుబాటులో లేదు.' : 'Not available right now.',
-      _ => te ? 'కుదరలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.',
+      'gone' => askodoxWords(te, 'ఈ షాప్ జాబితా పాతబడింది. మళ్ళీ వెతకండి.', 'This list is old. Please search again.'),
+      'busy' => askodoxWords(te, 'ఇప్పుడు చాలా మంది అడుగుతున్నారు. కాసేపాగి నొక్కండి.', 'Busy right now. Try again in a moment.'),
+      'no_answer' => askodoxWords(te, 'షాప్ జవాబు ఇవ్వలేదు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.', 'The shop did not answer. Try again soon.'),
+      'seller_said_no' => askodoxWords(te, 'ఈ షాప్ ఇప్పుడు ఇవ్వలేనంది.', 'The shop cannot take this now.'),
+      'qty' => askodoxWords(te, 'ఇన్ని ఇవ్వలేరు. తక్కువ పెట్టండి.', 'The shop cannot give that many.'),
+      'address' => askodoxWords(te, 'అడ్రస్ పూర్తిగా రాయండి (పిన్ కోడ్ 6 అంకెలు, ఫోన్ 10 అంకెలు).', 'Please fill the full address.'),
+      'off' => askodoxWords(te, 'ఇది ఇప్పుడు అందుబాటులో లేదు.', 'Not available right now.'),
+      _ => askodoxWords(te, 'కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.'),
     };
   }
 
@@ -195,7 +196,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
     if (!_addressReady) {
       setState(() {
         _editAddress = true;
-        _error = te ? 'అడ్రస్ పూర్తిగా రాయండి.' : 'Please fill the address.';
+        _error = askodoxWords(te, 'అడ్రస్ పూర్తిగా రాయండి.', 'Please fill the address.');
       });
       return;
     }
@@ -284,20 +285,20 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
                 style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700, fontSize: 15))),
         IconButton(
             key: const Key('askodoxOndcLess'),
-            tooltip: te ? 'ఒకటి తగ్గించు' : 'One less',
+            tooltip: askodoxWords(te, 'ఒకటి తగ్గించు', 'One less'),
             onPressed: _busy || _qty <= 1 ? null : () => _setQty(_qty - 1),
             icon: const Icon(Icons.remove)),
         Text('$_qty', style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16)),
         IconButton(
             key: const Key('askodoxOndcMore'),
-            tooltip: te ? 'ఒకటి పెంచు' : 'One more',
+            tooltip: askodoxWords(te, 'ఒకటి పెంచు', 'One more'),
             onPressed: _busy || _qty >= _max ? null : () => _setQty(_qty + 1),
             icon: const Icon(Icons.add)),
       ]),
       if (_busy && _order.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Text(te ? 'షాప్‌ని అసలు ధర అడుగుతున్నాను...' : 'Asking the shop for its real price...',
+          child: Text(askodoxWords(te, 'షాప్‌ని అసలు ధర అడుగుతున్నాను...', 'Asking the shop for its real price...'),
               style: TextStyle(color: AskodoxLook.muted)),
         ),
       if (lines.isNotEmpty) ...[
@@ -314,7 +315,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         Divider(color: AskodoxLook.line),
         Row(children: [
           Expanded(
-              child: Text(te ? 'మొత్తం' : 'Total',
+              child: Text(askodoxWords(te, 'మొత్తం', 'Total'),
                   style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w800, fontSize: 16))),
           Text(askodoxRupees(quote['total_paise']),
               key: const Key('askodoxOndcTotal'),
@@ -322,7 +323,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         ]),
         const SizedBox(height: 8),
         _fact(Icons.payments_outlined,
-            te ? 'డబ్బు ఇప్పుడు కాదు, సరుకు వచ్చాక (క్యాష్ / UPI)' : 'Pay when it comes (cash / UPI), not now'),
+            askodoxWords(te, 'డబ్బు ఇప్పుడు కాదు, సరుకు వచ్చాక (క్యాష్ / UPI)', 'Pay when it comes (cash / UPI), not now')),
         if ('${quote['delivery_time']}'.isNotEmpty)
           _fact(Icons.local_shipping_outlined, _when('${quote['delivery_time']}')),
         _fact(Icons.info_outline_rounded, _terms()),
@@ -330,9 +331,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         _addressBox(),
         const SizedBox(height: 10),
         Text(
-            te
-                ? 'అవును అంటే: మీ పేరు, ఫోన్, అడ్రస్ ఈ ఒక్క షాప్‌కి వెళ్తాయి, ఆర్డర్ పడుతుంది.'
-                : 'Yes = your name, phone and address go to this one shop and the order is placed.',
+            askodoxWords(te, 'అవును అంటే: మీ పేరు, ఫోన్, అడ్రస్ ఈ ఒక్క షాప్‌కి వెళ్తాయి, ఆర్డర్ పడుతుంది.', 'Yes = your name, phone and address go to this one shop and the order is placed.'),
             style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
         if (_changed.isNotEmpty)
           Padding(
@@ -362,7 +361,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
               TextButton.icon(
                   onPressed: _busy ? null : _quote,
                   icon: const Icon(Icons.refresh_rounded),
-                  label: Text(te ? 'మళ్ళీ' : 'Retry')),
+                  label: Text(askodoxWords(te, 'మళ్ళీ', 'Retry'))),
           ]),
         ),
     ];
@@ -372,10 +371,10 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
     final qty = askodoxPosInt(l['qty']);
     final type = '${l['type'] ?? ''}';
     final title = switch (type) {
-      'delivery' => te ? 'డెలివరీ' : 'Delivery',
-      'packing' => te ? 'ప్యాకింగ్' : 'Packing',
-      'tax' => te ? 'పన్ను' : 'Tax',
-      'discount' => te ? 'తగ్గింపు' : 'Discount',
+      'delivery' => askodoxWords(te, 'డెలివరీ', 'Delivery'),
+      'packing' => askodoxWords(te, 'ప్యాకింగ్', 'Packing'),
+      'tax' => askodoxWords(te, 'పన్ను', 'Tax'),
+      'discount' => askodoxWords(te, 'తగ్గింపు', 'Discount'),
       _ => '${l['title'] ?? ''}',
     };
     return qty > 1 && type == 'item' ? '$title × $qty' : title;
@@ -387,7 +386,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
     final hours = int.tryParse(m?.group(2) ?? '') ?? 0;
     final minutes = int.tryParse(m?.group(3) ?? '') ?? 0;
     final total = days * 1440 + hours * 60 + minutes;
-    if (total <= 0) return te ? 'డెలివరీ సమయం షాప్ చెబుతుంది' : 'The shop tells the delivery time';
+    if (total <= 0) return askodoxWords(te, 'డెలివరీ సమయం షాప్ చెబుతుంది', 'The shop tells the delivery time');
     final text = total < 120
         ? (te ? '$total నిమిషాలు' : '$total minutes')
         : total < 2880
@@ -425,7 +424,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
         TextButton(
             key: const Key('askodoxOndcEditAddress'),
             onPressed: () => setState(() => _editAddress = true),
-            child: Text(te ? 'మార్చు' : 'Change')),
+            child: Text(askodoxWords(te, 'మార్చు', 'Change'))),
       ]);
     }
     Widget field(TextEditingController c, String te1, String en, {TextInputType? type}) => Padding(
@@ -474,7 +473,7 @@ class _AskodoxOndcOrderSheetState extends ConsumerState<AskodoxOndcOrderSheet> {
           router.push('/me/ondc-orders');
         },
         icon: const Icon(Icons.receipt_long_outlined),
-        label: Text(te ? 'నా ONDC ఆర్డర్లు' : 'My ONDC orders'),
+        label: Text(askodoxWords(te, 'నా ONDC ఆర్డర్లు', 'My ONDC orders')),
       ),
     ]);
   }

@@ -8,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'shop_cameras_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Where each rack is on a rack camera's picture (owner 2026-12-20, after the camera demo: an empty rack was read as
 /// "half / full" because the camera did not know which part of the picture is which rack).
@@ -101,9 +102,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
         if (_areas.isEmpty) {
           _drawing = true;
           _selected = _names.isEmpty ? null : _names.first;
-          _note = _te
-              ? 'ASKODOX కి ర్యాక్‌లు కనిపించలేదు. ర్యాక్ పేరు నొక్కి, ఫోటో మీద వేలితో ఆ ర్యాక్ చుట్టూ లాగండి.'
-              : 'ASKODOX could not find the racks. Tap a rack name, then drag a finger around that rack.';
+          _note = askodoxWords(_te, 'ASKODOX కి ర్యాక్‌లు కనిపించలేదు. ర్యాక్ పేరు నొక్కి, ఫోటో మీద వేలితో ఆ ర్యాక్ చుట్టూ లాగండి.', 'ASKODOX could not find the racks. Tap a rack name, then drag a finger around that rack.');
         } else if (missing.isNotEmpty) {
           _note = _te
               ? 'కనిపించనివి: ${missing.join(', ')}. సరిచెయ్యి నొక్కి గీయవచ్చు.'
@@ -116,7 +115,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
         _drawing = true;
         _selected = _names.isEmpty ? null : _names.first;
         _note =
-            _te ? 'నెట్ / AI Credits చూడండి. వేలితో గీయవచ్చు.' : 'Check the net / AI Credits. You can draw by finger.';
+            askodoxWords(_te, 'నెట్ / AI Credits చూడండి. వేలితో గీయవచ్చు.', 'Check the net / AI Credits. You can draw by finger.');
       });
     }
     if (mounted) setState(() => _finding = false);
@@ -139,18 +138,18 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'ర్యాక్ పేరు' : 'Rack name'),
+        title: Text(askodoxWords(te, 'ర్యాక్ పేరు', 'Rack name')),
         content: TextField(
             key: const ValueKey('askodoxRackNewName'),
             controller: c,
             autofocus: true,
-            decoration: InputDecoration(hintText: te ? 'ఉదా: బియ్యం' : 'e.g. Rice')),
+            decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: బియ్యం', 'e.g. Rice'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'కాదు' : 'No')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'కాదు', 'No'))),
           FilledButton(
               key: const ValueKey('askodoxRackNewNameOk'),
               onPressed: () => Navigator.pop(ctx, c.text),
-              child: Text(te ? 'అవును' : 'Yes')),
+              child: Text(askodoxWords(te, 'అవును', 'Yes'))),
         ],
       ),
     );
@@ -226,11 +225,11 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
         ActionChip(
             key: const ValueKey('askodoxRackAdd'),
             avatar: const Icon(Icons.add_rounded, size: 18),
-            label: Text(te ? 'ర్యాక్ కలుపు' : 'Add rack'),
+            label: Text(askodoxWords(te, 'ర్యాక్ కలుపు', 'Add rack')),
             onPressed: _addName),
     ]);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ర్యాక్‌లు ఎక్కడ ఉన్నాయి' : 'Where the racks are')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ర్యాక్‌లు ఎక్కడ ఉన్నాయి', 'Where the racks are'))),
       // While drawing, a finger drag draws a rack: the page must not scroll under it.
       body: ListView(
           padding: const EdgeInsets.all(16),
@@ -242,17 +241,13 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
               Row(key: const ValueKey('askodoxRackFinding'), children: [
                 const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(width: 10),
-                Expanded(child: Text(te ? 'ASKODOX ర్యాక్‌లు వెతుకుతోంది...' : 'ASKODOX is finding the racks...')),
+                Expanded(child: Text(askodoxWords(te, 'ASKODOX ర్యాక్‌లు వెతుకుతోంది...', 'ASKODOX is finding the racks...'))),
               ])
             else ...[
               Text(
                 _drawing
-                    ? (te
-                        ? 'ర్యాక్ పేరు నొక్కి, ఫోటో మీద వేలితో ఆ ర్యాక్ చుట్టూ లాగండి.'
-                        : 'Tap a rack name, then drag a finger around that rack on the picture.')
-                    : (te
-                        ? 'ASKODOX ఈ ర్యాక్‌లు చూసింది. సరిగ్గా ఉన్నాయా?'
-                        : 'ASKODOX marked these racks. Are they right?'),
+                    ? (askodoxWords(te, 'ర్యాక్ పేరు నొక్కి, ఫోటో మీద వేలితో ఆ ర్యాక్ చుట్టూ లాగండి.', 'Tap a rack name, then drag a finger around that rack on the picture.'))
+                    : (askodoxWords(te, 'ASKODOX ఈ ర్యాక్‌లు చూసింది. సరిగ్గా ఉన్నాయా?', 'ASKODOX marked these racks. Are they right?')),
                 key: const ValueKey('askodoxRackAsk'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
@@ -268,7 +263,7 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                 child: FilledButton(
                   key: const ValueKey('askodoxRackYes'),
                   onPressed: _areas.isEmpty ? null : _yes,
-                  child: Text(te ? 'అవును' : 'Yes'),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
                 ),
               ),
               const SizedBox(height: 8),
@@ -289,8 +284,8 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                       }
                     },
                     child: Text(_drawing
-                        ? (te ? 'ASKODOX మళ్ళీ చూడాలి' : 'Let ASKODOX look again')
-                        : (te ? 'సరిచెయ్యి, నేను గీస్తాను' : 'Change, I will draw')),
+                        ? (askodoxWords(te, 'ASKODOX మళ్ళీ చూడాలి', 'Let ASKODOX look again'))
+                        : (askodoxWords(te, 'సరిచెయ్యి, నేను గీస్తాను', 'Change, I will draw'))),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -298,15 +293,13 @@ class _AskodoxRackAreasScreenState extends ConsumerState<AskodoxRackAreasScreen>
                   child: OutlinedButton(
                     key: const ValueKey('askodoxRackStop'),
                     onPressed: () => Navigator.pop(context),
-                    child: Text(te ? 'కాదు' : 'No'),
+                    child: Text(askodoxWords(te, 'కాదు', 'No')),
                   ),
                 ),
               ]),
               const SizedBox(height: 10),
               Text(
-                te
-                    ? 'ఫోటో ఒక్కసారి ర్యాక్‌లు వెతకడానికి మాత్రమే పంపుతాం, దాచం. తర్వాత ప్రతి ర్యాక్ తన భాగం నుంచే నిండుగా / సగం / ఖాళీ అని చదువుతాం.'
-                    : 'The picture is sent once to find the racks and not kept. After this each rack is read from its own part of the picture.',
+                askodoxWords(te, 'ఫోటో ఒక్కసారి ర్యాక్‌లు వెతకడానికి మాత్రమే పంపుతాం, దాచం. తర్వాత ప్రతి ర్యాక్ తన భాగం నుంచే నిండుగా / సగం / ఖాళీ అని చదువుతాం.', 'The picture is sent once to find the racks and not kept. After this each rack is read from its own part of the picture.'),
                 style: TextStyle(color: AskodoxLook.muted, fontSize: 12),
               ),
             ],

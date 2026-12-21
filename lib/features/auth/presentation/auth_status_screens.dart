@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class AuthMessageScreen extends StatelessWidget {
   const AuthMessageScreen({
@@ -32,7 +33,7 @@ class AuthMessageScreen extends StatelessWidget {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.maybePop(context),
-                child: Text(te ? 'వెనక్కి వెళ్లండి' : 'Go back'),
+                child: Text(askodoxWords(te, 'వెనక్కి వెళ్లండి', 'Go back')),
               ),
             ],
           ),

@@ -1,5 +1,6 @@
 import 'pos_money.dart';
 import 'pos_name_sound.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Typed / spoken counter commands in English and Telugu, e.g.
 /// "add 2 kg chicken at 240 per kg", "అర కిలో చికెన్", "remove chicken",
@@ -117,18 +118,18 @@ class AskodoxPosCommand {
     final name = item == null ? query : (te && item!.nameTe.isNotEmpty ? item!.nameTe : item!.name);
     return switch (kind) {
       AskodoxPosCommandKind.add => [
-          te ? 'జోడించాలా:' : 'Add:',
+          askodoxWords(te, 'జోడించాలా:', 'Add:'),
           if (qtyMilli != null) askodoxQty(qtyMilli!, item?.unit ?? ''),
           name,
-          if (pricePaise != null) '@ ${askodoxPaise(pricePaise!)}${te ? ' (ధర మార్పు)' : ' (price change)'}',
+          if (pricePaise != null) '@ ${askodoxPaise(pricePaise!)}${askodoxWords(te, ' (ధర మార్పు)', ' (price change)')}',
         ].join(' '),
-      AskodoxPosCommandKind.remove => '${te ? 'తీసేయాలా:' : 'Remove:'} $name',
+      AskodoxPosCommandKind.remove => '${askodoxWords(te, 'తీసేయాలా:', 'Remove:')} $name',
       AskodoxPosCommandKind.discount => discountBp != null
-          ? '${te ? 'డిస్కౌంట్:' : 'Discount:'} ${askodoxRate(discountBp!)}'
-          : '${te ? 'డిస్కౌంట్:' : 'Discount:'} ${askodoxPaise(discountPaise ?? 0)}',
-      AskodoxPosCommandKind.clear => te ? 'బిల్లు మొత్తం ఖాళీ చేయాలా?' : 'Clear the whole bill?',
-      AskodoxPosCommandKind.checkout => te ? 'బిల్లు చేయాలా?' : 'Go to payment?',
-      AskodoxPosCommandKind.unknown => te ? 'అర్థం కాలేదు' : 'Not understood',
+          ? '${askodoxWords(te, 'డిస్కౌంట్:', 'Discount:')} ${askodoxRate(discountBp!)}'
+          : '${askodoxWords(te, 'డిస్కౌంట్:', 'Discount:')} ${askodoxPaise(discountPaise ?? 0)}',
+      AskodoxPosCommandKind.clear => askodoxWords(te, 'బిల్లు మొత్తం ఖాళీ చేయాలా?', 'Clear the whole bill?'),
+      AskodoxPosCommandKind.checkout => askodoxWords(te, 'బిల్లు చేయాలా?', 'Go to payment?'),
+      AskodoxPosCommandKind.unknown => askodoxWords(te, 'అర్థం కాలేదు', 'Not understood'),
     };
   }
 }

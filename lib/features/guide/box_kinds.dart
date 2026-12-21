@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import '../../core/i18n/app_words.dart';
 
 /// What a page box asks for (owner 2026-12-08: "a place box must offer the map, not 'write Gandhinagar'").
 ///
@@ -39,10 +40,10 @@ List<String> askodoxTimeChoices(DateTime now, bool te) {
   String at(String word, DateTime day, int hour) =>
       '$word ${askodoxTimeWords(DateTime(day.year, day.month, day.day, hour), te)}';
   return [
-    '${te ? 'ఇప్పుడే' : 'Right now'} (${askodoxTimeWords(now, te)})',
-    if (now.hour < 17) at(te ? 'ఈ రోజు' : 'Today', today, 18),
-    at(te ? 'రేపు' : 'Tomorrow', tomorrow, 9),
-    at(te ? 'రేపు' : 'Tomorrow', tomorrow, 18),
+    '${askodoxWords(te, 'ఇప్పుడే', 'Right now')} (${askodoxTimeWords(now, te)})',
+    if (now.hour < 17) at(askodoxWords(te, 'ఈ రోజు', 'Today'), today, 18),
+    at(askodoxWords(te, 'రేపు', 'Tomorrow'), tomorrow, 9),
+    at(askodoxWords(te, 'రేపు', 'Tomorrow'), tomorrow, 18),
   ];
 }
 

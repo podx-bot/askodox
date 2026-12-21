@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 /// Shop link rules on the phone (owner 2026-11-22): the same slug rules as the server (`shop_links.py`), so the
 /// owner sees `askodox.com/s/<name>` exactly as it will be before saving. The server still decides (taken names).
 library;
@@ -41,10 +42,10 @@ String askodoxSlugProblem(String slug) {
 /// The owner's words for a slug problem (null = fine).
 String? askodoxSlugProblemText(String problem, bool te) => switch (problem) {
       '' => null,
-      'too_short' => te ? 'కనీసం 3 అక్షరాలు (English)' : 'At least 3 letters (English)',
-      'reserved' => te ? 'ఈ పేరు వాడలేం — వేరే పేరు' : 'This name is kept — try another',
-      'taken' => te ? 'ఈ పేరు వేరే షాప్‌ది — వేరే పేరు' : 'Another shop has it — try another',
-      _ => te ? 'English అక్షరాలు, అంకెలు, - మాత్రమే' : 'English letters, numbers and - only',
+      'too_short' => askodoxWords(te, 'కనీసం 3 అక్షరాలు (English)', 'At least 3 letters (English)'),
+      'reserved' => askodoxWords(te, 'ఈ పేరు వాడలేం — వేరే పేరు', 'This name is kept — try another'),
+      'taken' => askodoxWords(te, 'ఈ పేరు వేరే షాప్‌ది — వేరే పేరు', 'Another shop has it — try another'),
+      _ => askodoxWords(te, 'English అక్షరాలు, అంకెలు, - మాత్రమే', 'English letters, numbers and - only'),
     };
 
 /// The message the owner sends to customers / WhatsApp groups / status.

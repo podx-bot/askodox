@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Round 2 intelligence APIs (`/api/intel/...`): tax / GST rules and
 /// calculators, scam checklists, smart-trick calculators. The backend owns
@@ -16,11 +17,9 @@ class AskodoxIntelException implements Exception {
   final String detail;
 
   String message(bool te) => switch (code) {
-        'invalid' => detail.isNotEmpty ? detail : (te ? 'విలువలు సరిచూడండి.' : 'Please check the values.'),
-        'network' => te ? 'ఇంటర్నెట్ కనెక్షన్ చూడండి.' : 'Check your internet connection.',
-        _ => te
-            ? 'ఈ సమాచారం ఇప్పుడు అందుబాటులో లేదు. తర్వాత ప్రయత్నించండి.'
-            : 'This information is not available right now. Please try again later.',
+        'invalid' => detail.isNotEmpty ? detail : (askodoxWords(te, 'విలువలు సరిచూడండి.', 'Please check the values.')),
+        'network' => askodoxWords(te, 'ఇంటర్నెట్ కనెక్షన్ చూడండి.', 'Check your internet connection.'),
+        _ => askodoxWords(te, 'ఈ సమాచారం ఇప్పుడు అందుబాటులో లేదు. తర్వాత ప్రయత్నించండి.', 'This information is not available right now. Please try again later.'),
       };
 
   @override

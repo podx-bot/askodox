@@ -10,6 +10,7 @@ import '../../pos/presentation/my_payment_alerts_screen.dart' show askodoxStaffR
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 const _roles = ['manager', 'cashier', 'waiter', 'kitchen', 'accountant', 'attendant', 'delivery'];
 
@@ -71,7 +72,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           ? (te ? '🔊 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆన్' : '🔊 Payment sound ON on ${_nameOf(m)}\'s phone')
           : (te ? '🔇 ${_nameOf(m)} ఫోన్‌లో పేమెంట్ సౌండ్ ఆఫ్' : '🔇 Payment sound OFF on ${_nameOf(m)}\'s phone')),
       action: SnackBarAction(
-          label: te ? 'వెనక్కి' : 'Undo',
+          label: askodoxWords(te, 'వెనక్కి', 'Undo'),
           onPressed: () => unawaited(_do(() => _repo.setPaymentSoundHears(widget.businessId, last4, !on)))),
     ));
   }
@@ -108,7 +109,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     }
   }
 
-  String _nameOf(AskodoxJson m) => '${m['label'] ?? ''}'.isNotEmpty ? '${m['label']}' : (m['role'] == 'owner' ? (_te ? 'మీరు' : 'You') : '••${m['phone_last4']}');
+  String _nameOf(AskodoxJson m) => '${m['label'] ?? ''}'.isNotEmpty ? '${m['label']}' : (m['role'] == 'owner' ? (askodoxWords(_te, 'మీరు', 'You')) : '••${m['phone_last4']}');
 
   Future<void> _person(AskodoxJson m) async {
     if (m['role'] == 'owner') return;
@@ -137,10 +138,10 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   onChanged: (v) => Navigator.pop(ctx, v ? 'sound:on' : 'sound:off'),
                   secondary: Icon(_hearsOf(m) ? Icons.volume_up_rounded : Icons.volume_off_rounded,
                       color: _hearsOf(m) ? askodoxStepGreen : askodoxStepMuted),
-                  title: Text(te ? 'పేమెంట్ సౌండ్' : 'Payment sound', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  title: Text(askodoxWords(te, 'పేమెంట్ సౌండ్', 'Payment sound'), style: const TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: Text(_hearsOf(m)
-                      ? (te ? 'ఆన్ — డబ్బు వస్తే వీళ్ల ఫోన్ చెబుతుంది' : 'ON — their phone says the shop\'s payments')
-                      : (te ? 'ఆఫ్ — వీళ్ల ఫోన్ చెప్పదు' : 'OFF — their phone stays quiet')),
+                      ? (askodoxWords(te, 'ఆన్ — డబ్బు వస్తే వీళ్ల ఫోన్ చెబుతుంది', 'ON — their phone says the shop\'s payments'))
+                      : (askodoxWords(te, 'ఆఫ్ — వీళ్ల ఫోన్ చెప్పదు', 'OFF — their phone stays quiet'))),
                 ),
               ),
               const SizedBox(height: 6),
@@ -153,28 +154,28 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   key: Key('askodoxPosStaffStepsRestore-$last4'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'restore'),
-                  child: Text(te ? 'తిరిగి తెచ్చు' : 'Bring back'))
+                  child: Text(askodoxWords(te, 'తిరిగి తెచ్చు', 'Bring back')))
             else ...[
               FilledButton(
                   key: Key('askodoxPosStaffStepsPause-$last4'),
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'pause'),
-                  child: Text(paused ? (te ? 'మళ్లీ మొదలుపెట్టు' : 'Resume') : (te ? 'విరామం (ఆర్డర్లు రావు)' : 'Pause (no orders reach them)'))),
+                  child: Text(paused ? (askodoxWords(te, 'మళ్లీ మొదలుపెట్టు', 'Resume')) : (askodoxWords(te, 'విరామం (ఆర్డర్లు రావు)', 'Pause (no orders reach them)')))),
               const SizedBox(height: 10),
               FilledButton(
                   key: Key('askodoxPosStaffStepsAccepts-$last4'),
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'accepts'),
-                  child: Text(m['accepts_orders'] == true ? (te ? 'ఆర్డర్లు ఒప్పుకోవద్దు' : 'Stop accepting orders') : (te ? 'ఆర్డర్లు ఒప్పుకోవచ్చు' : 'May accept orders'))),
+                  child: Text(m['accepts_orders'] == true ? (askodoxWords(te, 'ఆర్డర్లు ఒప్పుకోవద్దు', 'Stop accepting orders')) : (askodoxWords(te, 'ఆర్డర్లు ఒప్పుకోవచ్చు', 'May accept orders')))),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                   key: Key('askodoxStaffEdit-$last4'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.pop(ctx, 'edit'),
                   icon: const Icon(Icons.edit_outlined),
-                  label: Text(te ? 'పేరు & ఏవి తెరవచ్చు' : 'Name & what they can open')),
+                  label: Text(askodoxWords(te, 'పేరు & ఏవి తెరవచ్చు', 'Name & what they can open'))),
               const SizedBox(height: 10),
-              Text(te ? 'పాత్ర మార్చు' : 'Change role', style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'పాత్ర మార్చు', 'Change role'), style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 for (final r in _roles)
@@ -190,7 +191,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   key: Key('askodoxPosStaffStepsRemove-$last4'),
                   style: OutlinedButton.styleFrom(foregroundColor: askodoxStepBad, minimumSize: const Size.fromHeight(50)),
                   onPressed: () => Navigator.pop(ctx, 'remove'),
-                  child: Text(te ? 'తీసేయి' : 'Remove')),
+                  child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
             ],
           ]),
         ),
@@ -221,10 +222,10 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(te ? '${_nameOf(m)} ని తీసేయాలా?' : 'Remove ${_nameOf(m)}?'),
-          content: Text(te ? 'ఈ షాప్ వాళ్లకి కనపడదు. పాత బిల్లుల్లో పేరు అలాగే ఉంటుంది. తర్వాత తిరిగి తేవచ్చు.' : 'They lose this shop. Old bills keep the name. You can bring them back.'),
+          content: Text(askodoxWords(te, 'ఈ షాప్ వాళ్లకి కనపడదు. పాత బిల్లుల్లో పేరు అలాగే ఉంటుంది. తర్వాత తిరిగి తేవచ్చు.', 'They lose this shop. Old bills keep the name. You can bring them back.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
-            FilledButton(key: const Key('askodoxPosStaffStepsRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'తీసేయి' : 'Remove')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+            FilledButton(key: const Key('askodoxPosStaffStepsRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
           ],
         ),
       );
@@ -234,7 +235,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
           duration: const Duration(seconds: 8),
           content: Text(te ? '${_nameOf(m)} ని తీసేశాం' : '${_nameOf(m)} removed'),
           action: SnackBarAction(
-              label: te ? 'తిరిగి తెచ్చు' : 'Undo',
+              label: askodoxWords(te, 'తిరిగి తెచ్చు', 'Undo'),
               onPressed: () => unawaited(_do(() => _repo.editMember(widget.businessId, last4, role: '${m['role']}')))),
         ));
       }
@@ -250,7 +251,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
 
   String _canOpenLine(AskodoxJson m, bool te) {
     final names = _toolNames(_toolsOf(m).where((t) => t != 'payalerts'), te);
-    if (names.isEmpty) return te ? 'ఏవీ తెరవలేరు' : 'Can open nothing yet';
+    if (names.isEmpty) return askodoxWords(te, 'ఏవీ తెరవలేరు', 'Can open nothing yet');
     return te ? 'తెరవచ్చు: $names' : 'Can open: $names';
   }
 
@@ -277,7 +278,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(te ? 'పేరు & ఏవి తెరవచ్చు' : 'Name & what they can open',
+                Text(askodoxWords(te, 'పేరు & ఏవి తెరవచ్చు', 'Name & what they can open'),
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 Text('${askodoxStaffRoleLabel(role, te)} · ••••$last4', style: TextStyle(color: askodoxStepMuted)),
                 const SizedBox(height: 12),
@@ -286,9 +287,9 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   initialValue: name,
                   maxLength: 40,
                   onChanged: (v) => name = v,
-                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Name'),
+                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'పేరు', 'Name')),
                 ),
-                Text(te ? 'వీళ్లు ఏవి తెరవచ్చు? (మీరు టిక్ చేసినవి మాత్రమే)' : 'What can they open? (only what you tick)',
+                Text(askodoxWords(te, 'వీళ్లు ఏవి తెరవచ్చు? (మీరు టిక్ చేసినవి మాత్రమే)', 'What can they open? (only what you tick)'),
                     style: const TextStyle(fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
@@ -304,16 +305,14 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 ]),
                 const SizedBox(height: 6),
                 Text(
-                    te
-                        ? 'పేమెంట్ సౌండ్ కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).'
-                        : 'Payment sound has its own switch (top of this person\'s sheet).',
+                    askodoxWords(te, 'పేమెంట్ సౌండ్ కి వేరే స్విచ్ ఉంది (ఈ వ్యక్తి షీట్ పైన).', 'Payment sound has its own switch (top of this person\'s sheet).'),
                     style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPosSaveMember'),
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.of(sheet).pop(true),
-                  child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'సరే', 'OK'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -338,7 +337,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       final saved = await _do(() => _repo.editMember(widget.businessId, last4,
           label: newName == oldName ? null : newName,
           tools: added.isEmpty && dropped.isEmpty ? null : [for (final t in askodoxStaffTools) if (tools.contains(t.$1)) t.$1]));
-      if (saved && mounted) askodoxPosSnack(context, te ? '✓ సేవ్ అయింది' : '✓ Saved');
+      if (saved && mounted) askodoxPosSnack(context, askodoxWords(te, '✓ సేవ్ అయింది', '✓ Saved'));
       return;
     }
   }
@@ -368,7 +367,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   key: const Key('askodoxStaffEditYes'),
                   style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop('yes'),
-                  child: Text(te ? 'అవును, సేవ్ చేయి' : 'Yes, save it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'అవును, సేవ్ చేయి', 'Yes, save it'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ),
               const SizedBox(height: 8),
@@ -377,7 +376,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                   child: OutlinedButton(
                     key: const Key('askodoxStaffEditEdit'),
                     onPressed: () => Navigator.of(sheet).pop('edit'),
-                    child: Text(te ? 'సరిచెయ్యి, ఇంకా మారుస్తా' : 'Change, keep changing'),
+                    child: Text(askodoxWords(te, 'సరిచెయ్యి, ఇంకా మారుస్తా', 'Change, keep changing')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -387,7 +386,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                     child: OutlinedButton(
                       key: const Key('askodoxStaffEditNo'),
                       onPressed: () => Navigator.of(sheet).pop('no'),
-                      child: Text(te ? 'కాదు, పాతదే ఉంచు' : 'No, keep it as it was'),
+                      child: Text(askodoxWords(te, 'కాదు, పాతదే ఉంచు', 'No, keep it as it was')),
                     ),
                   ),
                 ),
@@ -411,7 +410,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     final te = _te;
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
     if (digits.length < 10) {
-      askodoxPosSnack(context, te ? '10 అంకెల నంబర్ రాయండి.' : 'Enter a 10 digit number.');
+      askodoxPosSnack(context, askodoxWords(te, '10 అంకెల నంబర్ రాయండి.', 'Enter a 10 digit number.'));
       setState(() => _step = 1);
       return;
     }
@@ -429,9 +428,9 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
   List<AskodoxStepMore> _more() {
     final te = _te;
     return [
-      AskodoxStepMore('askodoxPosStaffStepsSoundPage', te ? 'పేమెంట్ సౌండ్: ఎవరు వింటారు' : 'Payment sound: who hears it', Icons.volume_up_rounded,
+      AskodoxStepMore('askodoxPosStaffStepsSoundPage', askodoxWords(te, 'పేమెంట్ సౌండ్: ఎవరు వింటారు', 'Payment sound: who hears it'), Icons.volume_up_rounded,
           () => context.push('/me/payment-alerts/${widget.businessId}/who')),
-      AskodoxStepMore('askodoxPosStaffStepsAlerts', te ? 'ఆర్డర్ అలర్ట్స్: ఏ స్టెప్ ఎవరికి' : 'Order alerts: who hears each step', Icons.notifications_active_rounded,
+      AskodoxStepMore('askodoxPosStaffStepsAlerts', askodoxWords(te, 'ఆర్డర్ అలర్ట్స్: ఏ స్టెప్ ఎవరికి', 'Order alerts: who hears each step'), Icons.notifications_active_rounded,
           () => context.push('/desk/${widget.businessId}/settings')),
     ];
   }
@@ -439,15 +438,15 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'సిబ్బంది' : 'Staff';
+    final title = askodoxWords(te, 'సిబ్బంది', 'Staff');
     if (_step == 1) {
       return AskodoxStepScaffold(
         key: const Key('askodoxPosStaffSteps1'),
         title: title,
         step: 1,
         total: 3,
-        question: te ? 'ఎవరిని చేర్చాలి?' : 'Who do you add?',
-        hint: te ? 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేస్తే ఈ షాప్ కనిపిస్తుంది.' : 'They see this shop after signing in to ASKODOX with that number.',
+        question: askodoxWords(te, 'ఎవరిని చేర్చాలి?', 'Who do you add?'),
+        hint: askodoxWords(te, 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేస్తే ఈ షాప్ కనిపిస్తుంది.', 'They see this shop after signing in to ASKODOX with that number.'),
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -457,17 +456,17 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
               keyboardType: TextInputType.phone,
               maxLength: 13,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఫోన్ నంబర్ (10 అంకెలు)' : 'Phone number (10 digits)')),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఫోన్ నంబర్ (10 అంకెలు)', 'Phone number (10 digits)'))),
           const SizedBox(height: 8),
           TextField(
               key: const Key('askodoxPosStaffStepsName'),
               controller: _name,
               maxLength: 40,
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Name')),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'పేరు', 'Name'))),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPosStaffStepsNext1'),
-          label: te ? 'తర్వాత' : 'Next',
+          label: askodoxWords(te, 'తర్వాత', 'Next'),
           icon: Icons.arrow_forward_rounded,
           onPressed: _phone.text.replaceAll(RegExp(r'\D'), '').length < 10 ? null : () => setState(() => _step = 2),
         ),
@@ -479,8 +478,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         title: title,
         step: 2,
         total: 3,
-        question: te ? 'ఏ పని?' : 'Their job',
-        hint: te ? 'పని = ఏ పేజీలు తెరవచ్చు. పేమెంట్ సౌండ్ తర్వాతి స్టెప్‌లో మీరే చెప్తారు.' : 'The job = which pages they open. Payment sound is your next answer.',
+        question: askodoxWords(te, 'ఏ పని?', 'Their job'),
+        hint: askodoxWords(te, 'పని = ఏ పేజీలు తెరవచ్చు. పేమెంట్ సౌండ్ తర్వాతి స్టెప్‌లో మీరే చెప్తారు.', 'The job = which pages they open. Payment sound is your next answer.'),
         onBack: () => setState(() => _step = 1),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -500,7 +499,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPosStaffStepsNext2'),
-          label: te ? 'తర్వాత' : 'Next',
+          label: askodoxWords(te, 'తర్వాత', 'Next'),
           icon: Icons.arrow_forward_rounded,
           onPressed: () => setState(() => _step = 4),
         ),
@@ -514,8 +513,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
         title: title,
         step: 3,
         total: 3,
-        question: te ? 'డబ్బు వస్తే వీళ్ల ఫోన్ కూడా చెప్పాలా?' : 'Should their phone also say when money comes?',
-        hint: te ? 'తర్వాత ఎప్పుడైనా ఒక్క స్విచ్‌తో మార్చవచ్చు.' : 'You can change it any time with one switch.',
+        question: askodoxWords(te, 'డబ్బు వస్తే వీళ్ల ఫోన్ కూడా చెప్పాలా?', 'Should their phone also say when money comes?'),
+        hint: askodoxWords(te, 'తర్వాత ఎప్పుడైనా ఒక్క స్విచ్‌తో మార్చవచ్చు.', 'You can change it any time with one switch.'),
         onBack: () => setState(() => _step = 2),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -523,8 +522,8 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             key: const Key('askodoxPosStaffStepsSoundYes'),
             icon: Icons.volume_up_rounded,
             color: askodoxStepGreen,
-            title: te ? 'అవును, చెప్పాలి' : 'Yes, it should',
-            sub: te ? 'షాపుకి వచ్చే ప్రతి పేమెంట్ వీళ్ల ఫోన్ చెబుతుంది' : 'Their phone says every shop payment',
+            title: askodoxWords(te, 'అవును, చెప్పాలి', 'Yes, it should'),
+            sub: askodoxWords(te, 'షాపుకి వచ్చే ప్రతి పేమెంట్ వీళ్ల ఫోన్ చెబుతుంది', 'Their phone says every shop payment'),
             selected: hears,
             onTap: () => setState(() => _hears = true),
           ),
@@ -533,15 +532,15 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
             key: const Key('askodoxPosStaffStepsSoundNo'),
             icon: Icons.volume_off_rounded,
             color: askodoxStepMuted,
-            title: te ? 'కాదు, వద్దు' : 'No',
-            sub: te ? 'వీళ్ల ఫోన్ పేమెంట్లు చెప్పదు' : 'Their phone stays quiet about payments',
+            title: askodoxWords(te, 'కాదు, వద్దు', 'No'),
+            sub: askodoxWords(te, 'వీళ్ల ఫోన్ పేమెంట్లు చెప్పదు', 'Their phone stays quiet about payments'),
             selected: !hears,
             onTap: () => setState(() => _hears = false),
           ),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPosStaffStepsSave'),
-          label: te ? 'చేర్చు ✓' : 'Add ✓',
+          label: askodoxWords(te, 'చేర్చు ✓', 'Add ✓'),
           icon: Icons.check_rounded,
           busy: _busy,
           onPressed: _busy ? null : _save,
@@ -562,15 +561,15 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
               label: te ? 'చేరారు · ${askodoxStaffRoleLabel(_role, te)}' : 'Added · ${askodoxStaffRoleLabel(_role, te)}', size: 32),
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(te ? 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేయాలి.' : 'They sign in to ASKODOX with that number.', textAlign: TextAlign.center),
+            child: Text(askodoxWords(te, 'వాళ్లు అదే నంబర్‌తో ASKODOX లో సైన్ ఇన్ చేయాలి.', 'They sign in to ASKODOX with that number.'), textAlign: TextAlign.center),
           ),
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Text(
                 [
                   _newTools().contains('payalerts')
-                      ? (te ? '🔊 పేమెంట్ సౌండ్ వింటారు' : '🔊 They hear the payment sound')
-                      : (te ? '🔇 పేమెంట్ సౌండ్ వినరు' : '🔇 No payment sound'),
+                      ? (askodoxWords(te, '🔊 పేమెంట్ సౌండ్ వింటారు', '🔊 They hear the payment sound'))
+                      : (askodoxWords(te, '🔇 పేమెంట్ సౌండ్ వినరు', '🔇 No payment sound')),
                   if (_newTools().any((t) => t != 'payalerts'))
                     te
                         ? 'తెరవచ్చు: ${_toolNames(_newTools().where((t) => t != 'payalerts'), te)}'
@@ -587,13 +586,13 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
                 key: const Key('askodoxPosStaffStepsDoneEdit'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                 onPressed: () => unawaited(_edit(m)),
-                child: Text(te ? 'ఏవి తెరవచ్చు మార్చు' : 'Change what they can open'),
+                child: Text(askodoxWords(te, 'ఏవి తెరవచ్చు మార్చు', 'Change what they can open')),
               ),
             ),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPosStaffStepsDone'),
-          label: te ? 'లిస్ట్‌కి' : 'Back to the list',
+          label: askodoxWords(te, 'లిస్ట్‌కి', 'Back to the list'),
           icon: Icons.arrow_back_rounded,
           onPressed: () => setState(() {
             _step = 0;
@@ -617,10 +616,10 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
     final accepting = current.where((m) => m['role'] == 'owner' || (m['accepts_orders'] == true && m['paused'] != true)).length;
     // Short word on the right (the row has little room); the longer wording sits under the name.
     String status(AskodoxJson m) {
-      if (m['role'] == 'owner') return te ? 'ఎప్పుడూ' : 'Always';
-      if (m['active'] != true) return te ? 'తీసేశారు' : 'Removed';
-      if (m['paused'] == true) return te ? 'విరామంలో' : 'Paused';
-      return m['accepts_orders'] == true ? (te ? 'ఆన్' : 'On') : (te ? 'లేదు' : 'No');
+      if (m['role'] == 'owner') return askodoxWords(te, 'ఎప్పుడూ', 'Always');
+      if (m['active'] != true) return askodoxWords(te, 'తీసేశారు', 'Removed');
+      if (m['paused'] == true) return askodoxWords(te, 'విరామంలో', 'Paused');
+      return m['accepts_orders'] == true ? (askodoxWords(te, 'ఆన్', 'On')) : (askodoxWords(te, 'లేదు', 'No'));
     }
 
     return AskodoxStepScaffold(
@@ -630,11 +629,11 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepBigNumber('$accepting', label: te ? 'మంది ఆర్డర్లు ఒప్పుకుంటారు' : 'people accept orders', size: 44),
+          AskodoxStepBigNumber('$accepting', label: askodoxWords(te, 'మంది ఆర్డర్లు ఒప్పుకుంటారు', 'people accept orders'), size: 44),
           Padding(
             padding: const EdgeInsets.only(top: 4, bottom: 8),
             child: Text(
-                te ? 'కొత్త ఆర్డర్ వస్తే వీళ్ల ఫోన్లలో మోగుతుంది. ఎవరో ఒకరు నొక్కితే చాలు.' : 'A new order rings these phones; one tap from any is enough.',
+                askodoxWords(te, 'కొత్త ఆర్డర్ వస్తే వీళ్ల ఫోన్లలో మోగుతుంది. ఎవరో ఒకరు నొక్కితే చాలు.', 'A new order rings these phones; one tap from any is enough.'),
                 key: const Key('askodoxPosStaffStepsAccepting'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: askodoxStepMuted)),
@@ -653,7 +652,7 @@ class _StaffState extends ConsumerState<AskodoxPosStaffStepsScreen> {
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxPosStaffStepsAdd'),
-        label: te ? 'వ్యక్తిని చేర్చు' : 'Add a person',
+        label: askodoxWords(te, 'వ్యక్తిని చేర్చు', 'Add a person'),
         icon: Icons.person_add_alt_1,
         onPressed: () => setState(() => _step = 1),
       ),

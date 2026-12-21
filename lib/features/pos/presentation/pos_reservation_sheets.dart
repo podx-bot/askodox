@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 String _clock(DateTime t) {
   final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
@@ -123,10 +124,10 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${widget.shopName} · ${te ? 'టేబుల్ రిజర్వ్' : 'Reserve a table'}',
+          Text('${widget.shopName} · ${askodoxWords(te, 'టేబుల్ రిజర్వ్', 'Reserve a table')}',
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 10),
-          Text(te ? 'ఎప్పుడు వస్తారు?' : 'When will you come?', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'ఎప్పుడు వస్తారు?', 'When will you come?'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 6, children: [
             for (final (m, en, tel) in const [(30, '30 min', '30 నిమిషాల్లో'), (60, '1 hour', '1 గంటలో'), (120, '2 hours', '2 గంటల్లో')])
               ChoiceChip(
@@ -143,14 +144,14 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
               ),
             ChoiceChip(
               key: const Key('askodoxReservePick'),
-              label: Text(_picked == null ? (te ? 'టైమ్ ఎంచుకో' : 'Pick a time') : _dayClock(_picked!, te)),
+              label: Text(_picked == null ? (askodoxWords(te, 'టైమ్ ఎంచుకో', 'Pick a time')) : _dayClock(_picked!, te)),
               selected: _picked != null,
               onSelected: (_) => _pickTime(),
             ),
           ]),
           const SizedBox(height: 8),
           Row(children: [
-            Text(te ? 'ఎంత మంది?' : 'How many people?', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'ఎంత మంది?', 'How many people?'), style: const TextStyle(fontWeight: FontWeight.w700)),
             const Spacer(),
             IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline), 
                 key: const Key('askodoxReservePeopleLess'),
@@ -177,11 +178,11 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
           if (tables == null)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
           else if (!_hasTables)
-            Text(te ? 'ఈ షాప్ ఇంకా టేబుల్స్ పెట్టలేదు.' : 'This shop has not set up its tables yet.')
+            Text(askodoxWords(te, 'ఈ షాప్ ఇంకా టేబుల్స్ పెట్టలేదు.', 'This shop has not set up its tables yet.'))
           else if (tables.isEmpty)
-            Text(te ? 'ఆ సమయానికి ఖాళీ టేబుల్ లేదు. వేరే టైమ్ ఎంచుకోండి.' : 'No table is free at that time. Try another time.')
+            Text(askodoxWords(te, 'ఆ సమయానికి ఖాళీ టేబుల్ లేదు. వేరే టైమ్ ఎంచుకోండి.', 'No table is free at that time. Try another time.'))
           else ...[
-            Text('${te ? 'ఖాళీ టేబుల్స్' : 'Free tables'} · ${_dayClock(_at, te)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('${askodoxWords(te, 'ఖాళీ టేబుల్స్', 'Free tables')} · ${_dayClock(_at, te)}', style: const TextStyle(fontWeight: FontWeight.w700)),
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .35),
               child: ListView(shrinkWrap: true, children: [
@@ -196,7 +197,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                     subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : 'seats'}'),
                     trailing: FilledButton(
                       onPressed: _busy ? null : () => _book(t),
-                      child: Text(te ? 'రిజర్వ్' : 'Reserve'),
+                      child: Text(askodoxWords(te, 'రిజర్వ్', 'Reserve')),
                     ),
                   ),
               ]),
@@ -260,21 +261,21 @@ class _ShopReservationsState extends ConsumerState<_ShopReservations> {
     final te = widget.te;
     final rows = _rows;
     String label(String s) => switch (s) {
-          'booked' => te ? 'రిజర్వ్ అయింది' : 'Reserved',
-          'arrived' => te ? 'వచ్చారు' : 'Arrived',
-          'no_show' => te ? 'రాలేదు' : 'Did not come',
-          _ => te ? 'రద్దు' : 'Cancelled',
+          'booked' => askodoxWords(te, 'రిజర్వ్ అయింది', 'Reserved'),
+          'arrived' => askodoxWords(te, 'వచ్చారు', 'Arrived'),
+          'no_show' => askodoxWords(te, 'రాలేదు', 'Did not come'),
+          _ => askodoxWords(te, 'రద్దు', 'Cancelled'),
         };
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'టేబుల్ రిజర్వేషన్లు' : 'Table reservations', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          Text(askodoxWords(te, 'టేబుల్ రిజర్వేషన్లు', 'Table reservations'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
           if (rows == null)
             const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
           else if (rows.isEmpty)
-            Text(te ? 'ఇప్పుడు రిజర్వేషన్లు లేవు.' : 'No reservations right now.')
+            Text(askodoxWords(te, 'ఇప్పుడు రిజర్వేషన్లు లేవు.', 'No reservations right now.'))
           else
             ConstrainedBox(
               constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .6),
@@ -291,9 +292,9 @@ class _ShopReservationsState extends ConsumerState<_ShopReservations> {
                     trailing: '${r['status']}' != 'booked'
                         ? null
                         : Row(mainAxisSize: MainAxisSize.min, children: [
-                            TextButton(onPressed: () => _set('${r['id']}', 'arrived'), child: Text(te ? 'వచ్చారు' : 'Arrived')),
+                            TextButton(onPressed: () => _set('${r['id']}', 'arrived'), child: Text(askodoxWords(te, 'వచ్చారు', 'Arrived'))),
                             IconButton(
-                                tooltip: te ? 'రద్దు' : 'Cancel',
+                                tooltip: askodoxWords(te, 'రద్దు', 'Cancel'),
                                 onPressed: () => _set('${r['id']}', 'cancelled'),
                                 icon: const Icon(Icons.close_rounded, color: Color(0xFFCF3117))),
                           ]),

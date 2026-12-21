@@ -17,6 +17,7 @@ import '../../features/home/presentation/question_mic.dart'
 import '../../features/phone_os/phone_os.dart';
 import '../../services/voice_endpointing.dart' show askodoxMergeVoiceDraft, askodoxPageMicMax;
 import 'askodox_chat_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The Talk button on a page box (owner 2026-12-12): the same hands-free voice conversation as Home -- Home opens and
 /// its talk mode starts (the centre Ask does the same).
@@ -471,8 +472,8 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
             : AskodoxChatBarReading(
           key: Key('${widget.keyPrefix}Reading'),
           status: _phase == AskodoxBarMicPhase.reading
-              ? (_te ? 'చదువుతున్నాను…' : 'Reading…')
-              : (_te ? 'వింటున్నాను…' : 'Listening…'),
+              ? (askodoxWords(_te, 'చదువుతున్నాను…', 'Reading…'))
+              : (askodoxWords(_te, 'వింటున్నాను…', 'Listening…')),
           words: _live?.text ?? '',
           elapsed: _phase == AskodoxBarMicPhase.listening ? askodoxMicClock(_sample * _ticks) : '',
           wordsKey: Key('${widget.keyPrefix}ReadingWords'),

@@ -9,6 +9,7 @@ import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../../core/ui/ui_switches.dart';
 import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
+import '../../../core/i18n/app_words.dart';
 
 /// The recording red, kept in ONE place (stop icon + the running clock).
 Color get _stopRed => AskodoxLook.adapt(const Color(0xFFCF1D17));
@@ -204,7 +205,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
         key: const Key('askodoxQuestionMic'),
         // Always a full finger-size button (Screen Auditor 2026-12-05: 40 px in the Profile search bar).
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        tooltip: _phase == _MicPhase.recording ? (_te ? 'ముగించు' : 'Stop') : (_te ? 'మాట్లాడండి' : 'Speak'),
+        tooltip: _phase == _MicPhase.recording ? (askodoxWords(_te, 'ముగించు', 'Stop')) : (askodoxWords(_te, 'మాట్లాడండి', 'Speak')),
         onPressed: _phase == _MicPhase.transcribing ? null : _toggle,
         icon: switch (_phase) {
           _MicPhase.transcribing =>

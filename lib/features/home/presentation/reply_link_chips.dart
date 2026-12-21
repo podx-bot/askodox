@@ -7,6 +7,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../domain/reply_links.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Tiny link chips at the start of a reply that names shown results (see
 /// reply_links.dart). A tap opens the result the same way its card does:
@@ -44,7 +45,7 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
     }
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'లింక్ తెరవడం సాధ్యం కాలేదు.' : 'This link could not be opened.')));
+          content: Text(askodoxWords(te, 'లింక్ తెరవడం సాధ్యం కాలేదు.', 'This link could not be opened.'))));
     }
   }
 
@@ -58,7 +59,7 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
         for (var i = 0; i < matches.length; i++)
           Semantics(
             button: true,
-            label: '${te ? 'తెరవండి' : 'Open'} ${askodoxReplyLinkLabel(matches[i])}',
+            label: '${askodoxWords(te, 'తెరవండి', 'Open')} ${askodoxReplyLinkLabel(matches[i])}',
             child: InkWell(
               key: ValueKey('askodoxReplyLink-$turn-$i'),
               borderRadius: BorderRadius.circular(14),

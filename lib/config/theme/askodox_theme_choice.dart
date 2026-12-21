@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'askodox_look.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Light / dark / same as the phone (owner 2026-12-19: "dark theme for whoever wants dark, white theme for whoever
 /// wants white"). Kept on the phone. Default = light, the look everyone already knows: a page that still writes its
@@ -17,9 +18,9 @@ final askodoxThemeChoice = ValueNotifier<AskodoxThemeChoice>(AskodoxThemeChoice.
 
 /// Words for each choice (menu, profile, chat).
 String askodoxThemeChoiceName(AskodoxThemeChoice c, {required bool te}) => switch (c) {
-      AskodoxThemeChoice.light => te ? 'వైట్' : 'Light',
-      AskodoxThemeChoice.dark => te ? 'డార్క్' : 'Dark',
-      AskodoxThemeChoice.phone => te ? 'ఫోన్ లాగా' : 'Same as phone',
+      AskodoxThemeChoice.light => askodoxWords(te, 'వైట్', 'Light'),
+      AskodoxThemeChoice.dark => askodoxWords(te, 'డార్క్', 'Dark'),
+      AskodoxThemeChoice.phone => askodoxWords(te, 'ఫోన్ లాగా', 'Same as phone'),
     };
 
 /// A choice from its saved / spoken name ('light', 'dark', 'phone' / 'system'); null when it is none of them.

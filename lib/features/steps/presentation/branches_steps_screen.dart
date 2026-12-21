@@ -7,6 +7,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 23): all my branches `/me/branches`. Top = today's sales of every linked branch
 /// together, middle = ONE list of the branches (tap = take it out of the link), bottom = ONE big button (link shops).
@@ -59,7 +60,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(te ? 'రెండు లేదా ఎక్కువ షాపులు టిక్ చేయండి' : 'Tick two or more of your own shops',
+              Text(askodoxWords(te, 'రెండు లేదా ఎక్కువ షాపులు టిక్ చేయండి', 'Tick two or more of your own shops'),
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
               for (final s in _shops)
                 CheckboxListTile(
@@ -74,7 +75,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
                 key: const Key('askodoxBranchesStepsLink'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
                 onPressed: picked.length >= 2 ? () => Navigator.pop(ctx, true) : null,
-                child: Text(te ? 'లింక్' : 'Link'),
+                child: Text(askodoxWords(te, 'లింక్', 'Link')),
               ),
             ]),
           ),
@@ -96,10 +97,10 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
         context: context,
         builder: (dialog) => AlertDialog(
               title: Text('${b['name']}'),
-              content: Text(te ? 'ఈ శాఖని లింక్ నుంచి తీసేయాలా? దాని బిల్లులు అలాగే ఉంటాయి.' : 'Take this branch out of the link? Its bills stay as they are.'),
+              content: Text(askodoxWords(te, 'ఈ శాఖని లింక్ నుంచి తీసేయాలా? దాని బిల్లులు అలాగే ఉంటాయి.', 'Take this branch out of the link? Its bills stay as they are.')),
               actions: [
-                TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(te ? 'వద్దు' : 'No')),
-                TextButton(key: const Key('askodoxBranchesStepsRemoveYes'), onPressed: () => Navigator.of(dialog).pop(true), child: Text(te ? 'తీసేయి' : 'Remove')),
+                TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
+                TextButton(key: const Key('askodoxBranchesStepsRemoveYes'), onPressed: () => Navigator.of(dialog).pop(true), child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),
               ],
             ));
     if (yes != true || !mounted) return;
@@ -114,7 +115,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'నా అన్ని శాఖలు' : 'All my branches';
+    final title = askodoxWords(te, 'నా అన్ని శాఖలు', 'All my branches');
     const more = <AskodoxStepMore>[];
     if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
     var sales = 0;
@@ -134,13 +135,13 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         AskodoxStepBigNumber(askodoxRupee(sales),
-            label: rows.isEmpty ? (te ? 'ఇంకా శాఖలు లింక్ చేయలేదు' : 'No branches linked yet') : (te ? 'ఈ రోజు మొత్తం · $bills బిల్లులు' : 'Today, all branches · $bills bills'),
+            label: rows.isEmpty ? (askodoxWords(te, 'ఇంకా శాఖలు లింక్ చేయలేదు', 'No branches linked yet')) : (te ? 'ఈ రోజు మొత్తం · $bills బిల్లులు' : 'Today, all branches · $bills bills'),
             size: 44),
         const SizedBox(height: 10),
         if (rows.isEmpty)
           Padding(
               padding: const EdgeInsets.all(24),
-              child: Text(te ? 'మీ సొంత షాపులను లింక్ చేస్తే డెలివరీ వాళ్ళు అన్నిటికీ కలిసి పనిచేస్తారు.' : 'Link your own shops and their delivery people work as one pool.',
+              child: Text(askodoxWords(te, 'మీ సొంత షాపులను లింక్ చేస్తే డెలివరీ వాళ్ళు అన్నిటికీ కలిసి పనిచేస్తారు.', 'Link your own shops and their delivery people work as one pool.'),
                   textAlign: TextAlign.center)),
         for (final b in rows)
           AskodoxStepPersonRow(
@@ -155,7 +156,7 @@ class _BranchesStepsState extends ConsumerState<AskodoxBranchesStepsScreen> {
           ? null
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxBranchesStepsAdd'),
-              label: te ? 'శాఖలను లింక్ చేయి' : 'Link shops',
+              label: askodoxWords(te, 'శాఖలను లింక్ చేయి', 'Link shops'),
               icon: Icons.link_rounded,
               onPressed: _link,
             ),

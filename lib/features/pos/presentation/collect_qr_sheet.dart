@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24: ONE rule for every way of working -- the customer pays to the OWNER's own UPI QR; the owner and
 /// the person who showed it both hear when the money's notice arrives; the owner's "I saw it" records the money on the
@@ -85,22 +86,22 @@ class _CollectQrSheetState extends State<_CollectQrSheet> {
           const SizedBox(height: 8),
           Text(
               done
-                  ? (te ? '✓ ఓనర్ నిర్ధారించారు, రికార్డ్ అయింది' : '✓ Owner confirmed, recorded')
+                  ? (askodoxWords(te, '✓ ఓనర్ నిర్ధారించారు, రికార్డ్ అయింది', '✓ Owner confirmed, recorded'))
                   : got
-                      ? (te ? '✓ డబ్బు వచ్చిన నోటీసు వచ్చింది. బ్యాంక్ లో చూసి నిర్ధారించండి.' : '✓ Payment notice arrived. Check your bank, then confirm.')
-                      : (te ? 'కస్టమర్ ఈ QR స్కాన్ చేసి కట్టాలి. డబ్బు ఓనర్ UPI కే వెళ్తుంది.' : 'Customer scans and pays. Money goes to the owner\'s UPI.'),
+                      ? (askodoxWords(te, '✓ డబ్బు వచ్చిన నోటీసు వచ్చింది. బ్యాంక్ లో చూసి నిర్ధారించండి.', '✓ Payment notice arrived. Check your bank, then confirm.'))
+                      : (askodoxWords(te, 'కస్టమర్ ఈ QR స్కాన్ చేసి కట్టాలి. డబ్బు ఓనర్ UPI కే వెళ్తుంది.', 'Customer scans and pays. Money goes to the owner\'s UPI.')),
               textAlign: TextAlign.center,
               key: const Key('askodoxCollectQrState')),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: OutlinedButton(onPressed: _refresh, child: Text(te ? 'రిఫ్రెష్' : 'Refresh'))),
+            Expanded(child: OutlinedButton(onPressed: _refresh, child: Text(askodoxWords(te, 'రిఫ్రెష్', 'Refresh')))),
             if (!done) ...[
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton(
                   key: const Key('askodoxCollectQrConfirm'),
                   onPressed: _busy ? null : _confirm,
-                  child: Text(te ? 'డబ్బు వచ్చింది' : 'Money received'),
+                  child: Text(askodoxWords(te, 'డబ్బు వచ్చింది', 'Money received')),
                 ),
               ),
             ],

@@ -11,6 +11,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart';
 import '../home/presentation/question_mic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Languages offered for the other person (the phone's own language is always one of the two sides).
 const askodoxFaceTalkLanguages = <String, String>{
@@ -39,7 +40,7 @@ class AskodoxFaceLine {
 /// The text the chat gets when the talk ends: every line in order, then what to pull out of it (owner 2026-12-01:
 /// order / money / due / time / next work, ask only what is missing, then "save?"). Any topic, any business.
 String askodoxFaceTalkSummaryAsk(List<AskodoxFaceLine> lines, {required bool te}) {
-  final talk = lines.map((l) => '${l.mine ? (te ? 'నేను' : 'Me') : (te ? 'ఎదుటివారు' : 'Them')}: ${l.said}').join('\n');
+  final talk = lines.map((l) => '${l.mine ? (askodoxWords(te, 'నేను', 'Me')) : (askodoxWords(te, 'ఎదుటివారు', 'Them'))}: ${l.said}').join('\n');
   return te
       ? 'ఇప్పుడే ఫేస్ టు ఫేస్ మాట్లాడుకున్నాం. ఈ మాటల్లో తేలినవి (order, డబ్బు, అప్పు, టైం, తర్వాత చేయాల్సిన పని) '
           'చిన్న summary గా చెప్పు; లేని వివరం ఒక్కటే అడుగు; తర్వాత save చేయనా అని అడుగు.\n$talk'

@@ -9,6 +9,7 @@ import '../../../services/place_name_service.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Names a map point; injectable so tests never touch the network.
 typedef AskodoxPointNamer = Future<String?> Function(double latitude, double longitude);
@@ -194,7 +195,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _runSearch(),
             decoration: InputDecoration(
-              hintText: _te ? 'ఊరు, వీధి, గుర్తు వెతకండి' : 'Search address, area or landmark',
+              hintText: askodoxWords(_te, 'ఊరు, వీధి, గుర్తు వెతకండి', 'Search address, area or landmark'),
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searching
                   ? const Padding(
@@ -283,7 +284,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                 TextButton(
                   key: const Key('askodoxUseJunction'),
                   onPressed: _useJunction,
-                  child: Text(_te ? 'ఇక్కడ పెట్టు' : 'Pin here'),
+                  child: Text(askodoxWords(_te, 'ఇక్కడ పెట్టు', 'Pin here')),
                 ),
             ]),
           ),
@@ -295,8 +296,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               Expanded(
                 child: Text(
                   !_pinned
-                      ? (_te ? 'ఇంటి చోటు మీద నొక్కండి' : 'Tap the map to drop a pin')
-                      : (_naming ? (_te ? 'చోటు పేరు చూస్తున్నాను…' : 'Finding the place name…') : _pinText),
+                      ? (askodoxWords(_te, 'ఇంటి చోటు మీద నొక్కండి', 'Tap the map to drop a pin'))
+                      : (_naming ? (askodoxWords(_te, 'చోటు పేరు చూస్తున్నాను…', 'Finding the place name…')) : _pinText),
                   key: const Key('askodoxPinLabel'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -312,7 +313,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                           longitude: _pin.longitude,
                           label: askodoxLabelNearJunction(_pinText, _junction),
                         )),
-                child: Text(_te ? 'ఇదే చోటు' : 'Use this location'),
+                child: Text(askodoxWords(_te, 'ఇదే చోటు', 'Use this location')),
               ),
             ]),
           ),

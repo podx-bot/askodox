@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_desk_manage_screens.dart' show askodoxDeskSteps;
 import 'step_kit.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 15): the order desk settings `/desk/:id/settings`. Top = ONE question (who hears
 /// each step of an order), middle = ONE list (four steps, tap = pick the people), bottom = ONE big button (the staff page).
@@ -127,7 +128,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       });
       if (mounted) {
         setState(() => _welcome = w);
-        askodoxPosSnack(context, _te ? 'సేవ్ అయింది ✓' : 'Saved ✓');
+        askodoxPosSnack(context, askodoxWords(_te, 'సేవ్ అయింది ✓', 'Saved ✓'));
       }
       return null;
     });
@@ -138,7 +139,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     final chosen = ((routing[step] as List?) ?? const []).map((e) => '$e').toSet();
     return [
       for (final p in people)
-        if (chosen.contains('${p['id']}')) p['you'] == true ? (_te ? 'మీరు' : 'You') : '${p['label']}',
+        if (chosen.contains('${p['id']}')) p['you'] == true ? (askodoxWords(_te, 'మీరు', 'You')) : '${p['label']}',
     ];
   }
 
@@ -153,7 +154,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
         return SafeArea(
           child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
             Text(te ? step.$3 : step.$2, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-            Text(te ? 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.' : 'Choose nobody and the people of that role are told.',
+            Text(askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి వెళ్తుంది.', 'Choose nobody and the people of that role are told.'),
                 style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 6),
             for (final p in people)
@@ -161,7 +162,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
                 key: Key('askodoxDeskStepsRoute-${step.$1}-${p['id']}'),
                 contentPadding: EdgeInsets.zero,
                 value: chosen.contains('${p['id']}'),
-                title: Text(p['you'] == true ? (te ? 'మీరు' : 'You') : '${p['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(p['you'] == true ? (askodoxWords(te, 'మీరు', 'You')) : '${p['label']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(askodoxStaffRoleLabel('${p['role']}', te)),
                 onChanged: (v) async {
                   await _toggle(step.$1, '${p['id']}', v ?? false);
@@ -178,13 +179,13 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     final te = _te;
     return [
       if (_view != 'main')
-        AskodoxStepMore('askodoxDeskStepsMoreAlerts', te ? 'ఏ స్టెప్ ఎవరికి' : 'Who hears each step', Icons.notifications_active_rounded,
+        AskodoxStepMore('askodoxDeskStepsMoreAlerts', askodoxWords(te, 'ఏ స్టెప్ ఎవరికి', 'Who hears each step'), Icons.notifications_active_rounded,
             () => setState(() => _view = 'main')),
       if (_view != 'table')
-        AskodoxStepMore('askodoxDeskStepsMoreTable', te ? 'టేబుల్ దగ్గర అడిగేవి' : 'What a table can ask for', Icons.room_service_outlined,
+        AskodoxStepMore('askodoxDeskStepsMoreTable', askodoxWords(te, 'టేబుల్ దగ్గర అడిగేవి', 'What a table can ask for'), Icons.room_service_outlined,
             () => setState(() => _view = 'table')),
       if (_view != 'welcome')
-        AskodoxStepMore('askodoxDeskStepsMoreWelcome', te ? 'స్వాగతం / ధన్యవాదాలు మాటలు' : 'Welcome / thank-you words', Icons.waving_hand_outlined,
+        AskodoxStepMore('askodoxDeskStepsMoreWelcome', askodoxWords(te, 'స్వాగతం / ధన్యవాదాలు మాటలు', 'Welcome / thank-you words'), Icons.waving_hand_outlined,
             () => setState(() => _view = 'welcome')),
     ];
   }
@@ -192,7 +193,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'ఆర్డర్ అలర్ట్స్' : 'Order alerts';
+    final title = askodoxWords(te, 'ఆర్డర్ అలర్ట్స్', 'Order alerts');
     if (_error != null) {
       return AskodoxStepScaffold(
         title: title,
@@ -209,8 +210,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxDeskSettingsSteps'),
       title: title,
-      question: te ? 'ఏ స్టెప్ ఎవరికి వినిపించాలి?' : 'Who hears each step?',
-      hint: te ? 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.' : 'Choose nobody and the people of that role (and you) are told.',
+      question: askodoxWords(te, 'ఏ స్టెప్ ఎవరికి వినిపించాలి?', 'Who hears each step?'),
+      hint: askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.', 'Choose nobody and the people of that role (and you) are told.'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         for (final step in askodoxDeskSteps)
@@ -219,8 +220,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
             return AskodoxStepPersonRow(
               key: Key('askodoxDeskStepsPick-${step.$1}'),
               name: te ? step.$3 : step.$2,
-              sub: names.isEmpty ? (te ? 'పాత్ర ప్రకారం' : 'By role') : names.join(', '),
-              amount: names.isEmpty ? (te ? 'పాత్ర' : 'Role') : '${names.length}',
+              sub: names.isEmpty ? (askodoxWords(te, 'పాత్ర ప్రకారం', 'By role')) : names.join(', '),
+              amount: names.isEmpty ? (askodoxWords(te, 'పాత్ర', 'Role')) : '${names.length}',
               amountColor: names.isEmpty ? askodoxStepMuted : askodoxStepGreen,
               onTap: () => _pickPeople(step, people),
             );
@@ -228,7 +229,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxDeskStepsStaff'),
-        label: te ? 'సిబ్బంది' : 'Staff',
+        label: askodoxWords(te, 'సిబ్బంది', 'Staff'),
         icon: Icons.people_alt_outlined,
         onPressed: () async {
           await context.push('/pos/${widget.businessId}/staff');
@@ -243,10 +244,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxDeskStepsTable'),
       title: title,
-      question: te ? 'టేబుల్ దగ్గర ఏవి అడగవచ్చు?' : 'What can a table ask for?',
-      hint: te
-          ? 'ఆర్డర్ అంగీకరించాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.'
-          : 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.',
+      question: askodoxWords(te, 'టేబుల్ దగ్గర ఏవి అడగవచ్చు?', 'What can a table ask for?'),
+      hint: askodoxWords(te, 'ఆర్డర్ అంగీకరించాక కస్టమర్ నీళ్లు, గ్రేవీ, బిల్ లాంటివి అడుగుతారు. వెయిటర్‌కి టేబుల్ పేరుతో వెళ్తుంది.', 'After you accept the order the customer can ask for water, gravy, the bill... The waiter gets it with the table name.'),
       onBack: () => setState(() => _view = 'main'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -269,7 +268,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
               contentPadding: EdgeInsets.zero,
               title: Text('${r['en']}', style: const TextStyle(fontWeight: FontWeight.w700)),
               trailing: IconButton(
-                  tooltip: te ? 'తీసేయి' : 'Remove',
+                  tooltip: askodoxWords(te, 'తీసేయి', 'Remove'),
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () => _saveQuick(custom: [for (final c in _customRows) if (c['key'] != r['key']) c])),
             ),
@@ -280,14 +279,14 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
           onSubmitted: (_) => _addQuick(),
           decoration: InputDecoration(
             border: const OutlineInputBorder(),
-            labelText: te ? 'మీ సొంతది చేర్చండి (ఉదా: అప్పడం)' : 'Add your own (e.g. Papad)',
+            labelText: askodoxWords(te, 'మీ సొంతది చేర్చండి (ఉదా: అప్పడం)', 'Add your own (e.g. Papad)'),
             suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.add), key: const Key('askodoxDeskStepsReqAddBtn'), icon: const Icon(Icons.add), onPressed: _addQuick),
           ),
         ),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxDeskStepsTableDone'),
-        label: te ? 'సరే' : 'Done',
+        label: askodoxWords(te, 'సరే', 'Done'),
         icon: Icons.check_rounded,
         onPressed: () => setState(() => _view = 'main'),
       ),
@@ -318,8 +317,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxDeskStepsWelcome'),
       title: title,
-      question: te ? 'కస్టమర్‌కి ఏం చెప్పాలి?' : 'What do you say to the customer?',
-      hint: te ? '{name} = కస్టమర్ పేరు, {shop} = షాప్ పేరు. ఖాళీ = బూడిద రంగు మాట.' : '{name} = the customer, {shop} = your shop. Empty = the grey text.',
+      question: askodoxWords(te, 'కస్టమర్‌కి ఏం చెప్పాలి?', 'What do you say to the customer?'),
+      hint: askodoxWords(te, '{name} = కస్టమర్ పేరు, {shop} = షాప్ పేరు. ఖాళీ = బూడిద రంగు మాట.', '{name} = the customer, {shop} = your shop. Empty = the grey text.'),
       onBack: () => setState(() => _view = 'main'),
       more: _more(),
       body: w == null
@@ -329,17 +328,17 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
                 key: const Key('askodoxDeskStepsWelcomeOn'),
                 contentPadding: EdgeInsets.zero,
                 value: on,
-                title: Text(te ? '🙏 స్వాగతం / ధన్యవాదాలు' : '🙏 Welcome / thank you', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text(te ? 'QR స్కాన్ చేయగానే స్వాగతం, ఆర్డర్ అయ్యాక ధన్యవాదాలు.' : 'A welcome on the QR scan, a thank you after the order.'),
+                title: Text(askodoxWords(te, '🙏 స్వాగతం / ధన్యవాదాలు', '🙏 Welcome / thank you'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                subtitle: Text(askodoxWords(te, 'QR స్కాన్ చేయగానే స్వాగతం, ఆర్డర్ అయ్యాక ధన్యవాదాలు.', 'A welcome on the QR scan, a thank you after the order.')),
                 onChanged: (v) => _saveWelcome(enabled: v),
               ),
-              box('hello', _hello, te ? 'మొదటిసారి వచ్చినవారికి' : 'First visit'),
-              box('again', _again, te ? 'మళ్ళీ వచ్చినవారికి' : 'Returning customer'),
-              box('thanks', _thanks, te ? 'చివర్లో ధన్యవాదాలు' : 'Thank you at the end'),
+              box('hello', _hello, askodoxWords(te, 'మొదటిసారి వచ్చినవారికి', 'First visit')),
+              box('again', _again, askodoxWords(te, 'మళ్ళీ వచ్చినవారికి', 'Returning customer')),
+              box('thanks', _thanks, askodoxWords(te, 'చివర్లో ధన్యవాదాలు', 'Thank you at the end')),
             ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxDeskStepsWelcomeSave'),
-        label: te ? 'సేవ్' : 'Save',
+        label: askodoxWords(te, 'సేవ్', 'Save'),
         icon: Icons.check_rounded,
         busy: _busy,
         onPressed: on ? () => _saveWelcome() : null,
