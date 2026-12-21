@@ -3,8 +3,9 @@ import 'package:flutter/services.dart';
 
 import 'askodox_fonts.dart';
 
-/// The NEW LOOK (owner 2026-11-29, design canvas "ASKODOX కొత్త ఫ్రెష్ డిజైన్", option C): a warm cream page, white cards with a
-/// thin warm line, ONE saffron accent, a deep teal for links and highlights, dark brown text, Noto Sans Telugu as the main letters and fixed-width figures for money.
+/// The NEW LOOK (owner 2026-11-29 option C cream; 2026-12-09 option E royal teal + gold; 2026-12-22 "the whole app in the
+/// Command Center colours"): a warm cream page, white cards with a thin warm line, a deep teal header, ONE gold accent
+/// (the gold of the Command Center's "DOX"), dark brown text, Noto Sans Telugu letters and fixed-width figures for money.
 ///
 /// This file is the ONLY place the new look's colours live. A page never writes a colour of its own: it reads the
 /// theme, or these tokens. Since 1B (2026-11-27) the colours written on the pages are this look's colours too (codemod, value to value),
@@ -37,21 +38,26 @@ abstract final class AskodoxLook {
   static Color get line => _pick(const Color(0xFFEBD9BF), const Color(0xFF365052));
 
   /// The header bar: deep teal in both looks (a little deeper at night), white letters on it.
-  static Color get headerBar => _pick(const Color(0xFF0F5E63), const Color(0xFF0E4447));
+  static Color get headerBar => _pick(const Color(0xFF0B3F43), const Color(0xFF0A3538));
   static const headerInk = Color(0xFFFFFFFF);
 
-  // The brand lockup (AskodoxBrand): the logo's deep violet, its bright arrow, and the light shade on dark surfaces.
-  static const brandInk = Color(0xFF3B1E9E);
-  static const brandViolet = Color(0xFF5B2EE6);
-  static const brandLight = Color(0xFFD4BCFF);
+  // The brand lockup (AskodoxBrand), owner 2026-12-10 logo option A + 2026-12-22 Command Center colours: "ASKO" deep
+  // teal and "DOX" gold. [brandViolet] keeps its old name (camera pages use it as a marker colour) but is the gold that
+  // can be read on the cream page; [brandLight] = the Command Center gold, for dark / teal surfaces.
+  static const brandInk = Color(0xFF0B3F43);
+  static const brandViolet = Color(0xFFA9761A);
+  static const brandLight = Color(0xFFF0BC3F);
 
   // Text.
   static Color get text => _pick(const Color(0xFF2B1A0B), const Color(0xFFF2ECE3));
   static Color get muted => _pick(const Color(0xFF6B5A47), const Color(0xFFB9B0A4));
 
-  // The one accent (buttons, chips, the number that matters) and the "all good" colour.
-  static Color get accent => _pick(const Color(0xFFFF8A3D), const Color(0xFFFF9A55));
+  // The one accent (buttons, chips, the number that matters): the Command Center gold, dark letters on it.
+  static Color get accent => _pick(const Color(0xFFF0BC3F), const Color(0xFFF2C75A));
   static const onAccent = Color(0xFF2B1200);
+  /// Gold that can be SEEN on the cream page (icons, small marks; 3.7:1). Letters on a page stay [text] / [accentText]:
+  /// gold letters on cream cannot be read.
+  static Color get accentInk => _pick(const Color(0xFFA9761A), const Color(0xFFF2C75A));
 
   /// Dark ink for letters / icons on a LIGHT fill (saffron, mint, sky ...). Owner 2026-12-10: white on a light fill was unreadable.
   static const inkOnLight = Color(0xFF2B1A0B);

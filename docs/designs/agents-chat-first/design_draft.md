@@ -1,0 +1,191 @@
+# ASKODOX: 7 agents, every page a skill, every job in the chat (owner 2026-12-21 / 22)
+
+Status: DRAFT 1 (Elephant). Goldfish review pending. Code follows this file; the binding section is the last
+"Decisions after review" section once it exists.
+
+## 0. The owner's words (Telugu, summarised in English)
+
+- "Remove the pages. Keep chat room, history, payment. Whatever the person says, that page's flow opens INSIDE the
+  chat." Shown as mockups 2026-12-21 (seller join in 7 chat screens, royal teal + gold).
+- "Few high-end agents, many skills; one agent looks after a group of skills."  Agreed: 7 agents + 1 manager.
+- "Merge duplicates, remove unrelated pages." Checked in code: only 8 classes are truly unused, almost no true
+  duplicates (sheet https://claude.ai/artifact/SCCGh6heoXBxq7dJNpZ7dq, column వాడకం).
+- "Everyone who joins (200 kits, or a kind we do not have) gets the whole kit made, info taken, catalogue and products
+  uploaded, automatically, watched by an agent, not by an admin every day."
+- "By voice OR by showing a camera (IP / CCTV / phone), ASKODOX understands what it sees, asks 'is this what you want
+  me to watch?', then reads and works."
+- "Orders from outside (web, Swiggy / Zomato style connectors, ONDC) come INTO ASKODOX; the user never leaves."
+- "Automation and speed are the most important."
+- "Change the whole app to the Command Center colours (teal + gold)."
+- "Every flow A to Z, start to end, nothing missed, understand the user, show when needed, small app size, neat
+  colours and letters. Demo-test everything and show me the demo tests as images. 'Not phone tested' must never be a
+  sentence again."
+
+## 1. What already exists (do NOT rebuild)
+
+| Piece | Where | Used as |
+|---|---|---|
+| 7 shop role agents (owner / sales / support / finance / inventory / hr / tax) with facts + safe / sensitive actions + approvals | `backend/app/services/pos_agents.py`, `/pos/:id/agents*` | the shop-side brains of agents 1-3 |
+| Chat page catalogue (key, route, names, meaning line) the AI picks from | `backend/app/services/chat_actions.py` `CATALOG` | the SKILL REGISTRY seed (every row = one skill) |
+| AI-chosen in-chat cards (`chat_card`) + gates | `backend/app/services/ai_choice.py` `CHAT_CARDS`, app `_aiCardTurn` in `askodox_primary_home_screen.dart` | the card protocol: a new card = one value + one `_card*` function |
+| Skill Engine (recipe / code tool / new Business Kit row, judge publishes) | `skill_engine.py`, `skill_sandbox.py` | missing tools and unknown kinds of business |
+| Business Kit 23 x 200 + `seed_missing` | `business_kit.py` | kit per joiner |
+| Sign-up interview (minimum items, problems -> pages, shop_qa, lessons shared) | `signup_interview.py`, `interview_lessons.py` | the JOIN flow brain |
+| Catalogue in: video, shelf photo, barcode master, menu photo, website, words | `pos_menu_video.py`, `pos_menu_photo.py`, `product_master.py`, `pos_site_import.py`, `pos_menu_voice.py` | catalogue skills |
+| Camera eyes (DVR / ONVIF / RTSP / phone / old phones), AI place guess, trial, counter camera | `lib/features/camera_eyes/`, `camera_eyes.py`, `camera_trial.py` | camera agent |
+| Shop link pages + orders without the app, ONDC buyer (off), staff seller calls, nothing-found card | `shop_links.py`, `ondc/`, `staff_calls.py` | order agent |
+| Demo world: every kit by HTTP, load, the real app on 20 emulator profiles with screenshots | `tool/demo_world/`, `.github/workflows/demo-world.yml` | demo testing (section 9) |
+| Theme tokens light / dark + adapt | `lib/config/theme/askodox_look.dart` | colour change (section 7) |
+
+The plan is to JOIN these, not to write a second copy of any of them.
+
+## 2. The 7 agents + manager
+
+Agent = a group of skills with ONE owner of the outcome. It is not a new model call per message: the routing AI
+already picks a `chat_actions` key; the key now also names its agent. An agent adds (a) its facts block for the
+prompt, (b) its cards, (c) its watch-list (what must be finished), (d) its full-screen exceptions.
+
+| # | Agent | Skills (examples; full list = sheet) | Shop brains reused |
+|---|---|---|---|
+| 1 | షాప్ / Shop | bill, items, stock, prices, catalogue in (video / photo / barcode / site / words), menu, tables, kitchen, printer, branches, bookings, job cards, members, seats, school, hospital | sales, inventory, owner |
+| 2 | డబ్బు / Money | payment voice, dues + reminders, cashbook, GST, tax estimate, recharge / bills, AI credits, plans, money study, vault | finance, tax |
+| 3 | స్టాఫ్ & జాబ్స్ / Staff & jobs | attendance, salary, tasks, hire, workforce cards, my work, check-in | hr |
+| 4 | ఆర్డర్ & డెలివరీ / Orders & delivery | buy in chat, cart across shops, ONDC, outside connectors (Swiggy / Zomato / Zepto, section 6), shop link orders, delivery dispatch, rides, returns, price talk, group buy | support |
+| 5 | కెమెరా / Camera | camera eyes setup + run, counter camera, trial, photo count, product check, try-on, creator camera | - |
+| 6 | మార్కెటింగ్ / Marketing | reels, posters, photo video, shop posts, notices, CRM, followers, collab, explainers | sales |
+| 7 | నేను / Me | personal chat, family list, kitchen, home, buddy, mentor, rights help, money learning, settings, language, help modes | - |
+| M | మేనేజర్ / Manager | watches every flow to its end; repair; judge (already in skill engine); asks the ONE missing thing; tells admin only when the user cannot finish | owner agent's approvals |
+
+Rule: one `chat_actions` key belongs to exactly one agent (new column `agent` in `CATALOG`, guard test: every key has
+one of the 8 names). Admin-only pages (26) belong to M and never reach a customer.
+
+## 3. Chat card vs full screen (the 395 pages)
+
+- Default = chat card: question line + filled values + అవును / సరిచెయ్యి / కాదు (`AskodoxYesNoStop`), voice reads it.
+  సరిచెయ్యి opens the same values editable INSIDE the card (never a page).
+- Full screen only where a card cannot do the job (sheet column రూపం, ~90): live camera, map / tracking, video edit,
+  long lists (> 30 rows), call screen, counter fast-billing at rush hour. A full screen opens FROM a card ("పెద్దగా
+  చూడు") and returns to the same chat turn when closed, with its result as a card.
+- Migration per agent: the page stays reachable until its card is demo-tested; then its route redirects to
+  `/?say=<key>` (chat opens the card). Old pages are never kept as "?full=1" (existing rule).
+- The 8 unused classes (sheet) are deleted with agent 1's PR (release_icons check first).
+- Home = chat + history + payment only (owner 2026-11-28 layout: ☰ top with pins, chat box + mic + talk). Bottom bar
+  tabs Live Work / Money / side switch move into ☰ and into cards. Gated by ONE switch `askodoxChatOnlyShell`
+  (ui_switches), off until agent 1 + 2 cards pass demo tests.
+
+## 4. Flows A to Z (the manager's watch-list)
+
+Each flow is a list of STEPS with: what ASKODOX fills by itself, the one thing it may ask, the card, done-condition.
+The manager stores progress per person (`flow_progress` table: person, flow, step, state, updated_at) and, when a
+person comes back or 24 h pass with a step stuck, asks only that step in the chat. 3 unanswered asks = one admin
+task (Command Center to-do), never more.
+
+### 4.1 Sign up (everyone)
+1. OTP (Firebase, autofill) -> 2. language (phone language guessed, one tap to change) -> 3. "what do you do?"
+   (voice / type; buyer, shop, service, delivery, job seeker, many) -> 4. interview (existing) -> 5. permissions only
+   when the first feature needs them (never all at once; payment voice first for sellers, existing order) -> 6. done
+   card with the 3 things ASKODOX set up + one "show me" each.
+
+### 4.2 Seller join (any of 200 kits, or unknown)
+kit pick from words (kit found -> pages; not found -> Skill Engine `kit_make`, judge) -> shop name / place (GPS once)
+/ hours -> catalogue in (ASKODOX offers the fastest: video if a camera is near, else photo, else barcode, else words;
+site link if they said they have one) -> prices only for items without one (one question listing them) -> UPI from
+installed apps (bank account typed only for settlement, optional) -> payment voice (2 permissions + test ₹1) ->
+shop link shared (WhatsApp yes) -> optional: staff, camera, delivery. Done = shop link opened once by a customer OR
+first bill.
+
+### 4.3 Delivery partner / job seeker / job giver / buyer
+Same pattern; existing rules: `trip_live.py` consent before online, workforce cards 18+, buyer address from GPS once.
+
+### 4.4 Order (buyer side)
+said / photo / video -> AI decides search (existing) -> results in the answer -> act_on_option -> yes row -> cart ->
+address + pay way (COD / own UPI; never ASKODOX money) -> placed -> live stage card (ordered / preparing / on the
+way / reached) with voice on each change -> received / return. Sources in order: our sellers, ONDC (when on),
+connectors (section 6), affiliate, nearby (staff call), closest item.
+
+### 4.5 Order (seller side)
+any source (app, shop link, desk phone, counter, ONDC, connector) -> ONE live orders list -> auto-accept by the
+owner's rules -> kitchen / pack -> delivery (own people / dispatch / outside apps) -> money in -> done.
+
+### 4.6 Camera (any camera)
+"show me your camera" -> find (phone / Wi-Fi DVR / ONVIF / RTSP) -> AI names each view (scale, counter, rack, door,
+table, unload) on a face-blurred small picture -> card per view "I will read the weight and offer bills here - yes?"
+-> run -> results as cards. Camera pages leave early access only after the demo camera test (tool/camera_demo) passes
+for that view kind.
+
+## 5. Automatic + fast (non-functional rules for every agent)
+
+- The person answers only అవును / సరిచెయ్యి / కాదు; typed values only for OTPs, bank account, government ids.
+- First visible response < 1 s (card skeleton / status line), card ready < 3 s for data cards; AI cards stream.
+- Phone first: words / numbers / yes-no read on the phone (existing `takeQuick` pattern) before any server call.
+- No new model call where facts answer (pos_agents `answer_lines` pattern; Haiku first, existing rule).
+- App size: cards are data (server sends JSON, one card renderer per KIND, not per skill). Target: base app does not
+  grow; removing page classes shrinks it. Guard `app_size_guard_test.dart` stays.
+
+## 6. Outside order connectors (owner 2026-12-22)
+
+Swiggy (food / Instamart / Dineout) and Zomato publish official MCP connectors for AI assistants (public news,
+2025-11 / 2026-01). Plan: agent 4 gets a connector slot (`outside_connectors` table: person, provider, OAuth token
+sealed with `field_crypt`, scopes). BEFORE building: read each provider's terms for third-party apps; if not allowed
+for ASKODOX, show the outside-app hand-off (existing `outside_apps.py` pattern). Payment stays the person's own (COD /
+provider QR). Browser automation of other sites = NOT built (rule: no scraping).
+
+## 7. Colours: Command Center teal + gold
+
+`AskodoxLook`: accent orange `FF8A3D` -> gold `F0BC3F` (text on gold = `2B1A0B`), header `0F5E63` -> `0B3F43`,
+accent tints from gold, `inkOn` unchanged; wordmark "ASKO" white + "DOX" gold everywhere the name is drawn
+(`AskodoxLogo`, header, sign-in) -- logo SHAPE unchanged (owner 2026-12-17). Dark theme: gold `F2C75A`. Check:
+contrast of every filled button (WCAG 4.5 for text), raw colour baseline does not grow. Dart only -> Shorebird patch.
+
+## 8. Order of work
+
+1. This design + review. 2. Colours (section 7). 3. Agent column in CATALOG + flow_progress + manager watch (server).
+4. Agent 1 Shop cards (bill, items, stock, price, catalogue in) + delete 8 unused classes. 5. Agent 2 Money.
+6. Agent 4 Orders. 7. Agent 3 Staff. 8. Agent 5 Camera. 9. Agent 6 Marketing. 10. Agent 7 Me. 11. Chat-only shell
+switch on. Each step: PR -> CI green -> merge -> Shorebird patch (Dart-only) -> demo test -> image report.
+
+## 9. Demo testing (owner: "show me the demo tests as images")
+
+- Server flows: `tool/demo_world/world.py` (every kit, every shop flow by HTTP) extended with each new card API.
+- App: `demo-world.yml` phones job = real debug app on 20 emulator profiles; ADD a flow mode: a script per flow in
+  section 4 (taps by widget key, waits for the card, screenshot per step) -> report = one picture strip per flow
+  (step screenshots side by side, pass / fail mark) published as release `demo-world-<run>`; the owner gets those
+  pictures in the chat.
+- A step fails = the PR is not merged.
+- What a demo cannot prove (real bank SMS, real camera hardware, real Firebase SMS) is named in the report as
+  "needs one real phone check" with the exact taps, never hidden.
+
+## 10. Open questions for review
+
+- Is one `agent` column on `CATALOG` enough, or do some keys serve two agents?
+- `flow_progress` vs existing `signup_interviews` / `early_access_unlocks`: reuse instead of a new table?
+- Emulator time: 20 profiles x many flows may exceed the 6 h job limit; split by agent?
+
+## 11. Decisions after review A (BINDING; wins over sections above)
+
+1. `CATALOG` tuples stay 5 values (they are unpacked in chat_actions.py, askodox_self.py and tests). New
+   `AGENT_OF: dict[str, str]` next to it; guard: `set(AGENT_OF) == set(_BY_KEY)`, values in the 8 group names.
+2. In code the new seven are GROUPS (`agent_group`), never "agents": `pos_agents.AGENTS` (owner / sales / ... / tax,
+   permissions, four-eyes approvals) stays the only permission source.
+3. Step 3 tags only the 104 chat keys. A page without a key gets one when its group's step adds its card. Admin views
+   stay in `admin_console_nav.py` (staff only), never in chat.
+4. Manager watch (binding 4.0): `FLOWS` = data (flow id -> steps, each with a done-check that is a SQL / store fact,
+   never a model call); job `flow_watch` every 10 min; an ask = one push 08:00-21:00 IST + the chat card on the next
+   open, max 2 asks a person a day across all flows; 3 unanswered = ONE `staff_tasks` row, dedupe key
+   `flow:<person>:<flow>:<step>`. Flow 4.1 reads `signup_interviews` (no copy). `flow_progress` joins
+   `erase_account`, `test_reset` and `data_notices.RETENTION`.
+5. Sign-up order stays as merged (#934): payment-voice-first right after sign-in, then the interview. Section 4.1 is
+   corrected to that order.
+6. Colours: changed tokens = `accent` (F0BC3F / F2C75A), `headerBar` (0B3F43 / 0A3538), `brandInk` 0B3F43,
+   `brandViolet` (name kept, now dark gold A9761A, 3.7:1 on cream, wordmark only), `brandLight` F0BC3F; new
+   `accentInk` for icons on the page. `onAccent` 2B1200 unchanged (10:1 on gold). Gold is never a letter colour on
+   cream. Test `test/config/teal_gold_look_test.dart`. The logo PICTURE (assets/brand + launcher icons) is an asset:
+   Shorebird refuses asset changes, so it is recoloured in the next native release, not in this patch.
+7. Page -> card migration checklist per route: approved_features.json (deprecate with owner yes), screen help entry,
+   guide flow keys, push routes, release_icons.
+8. Every card says what సరిచెయ్యి does (editable values inside the card); manager asks use `AskodoxYesNoStop`.
+9. Card text: te / hi / en from data; other languages translated once on the server (money_study_live pattern) + voice.
+   Demo profiles add ta and kn; pass condition includes the 320 dp and 1.3x font profiles.
+10. Flow-mode demo runs per group as its own matrix job, only the changed group per PR.
+11. The fastest catalogue way is data per kit (`business_kit` rows), not code.
+12. Section 6 (outside connectors) is a placeholder until each provider's terms are read.
