@@ -220,7 +220,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   border: Border.all(color: AskodoxLook.line)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accent),
+                  Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accentInk),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(te ? 'తయారవుతోంది — త్వరలో వస్తుంది' : 'Being built — coming soon',

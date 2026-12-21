@@ -328,7 +328,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         for (var s = 1; s <= 5; s++)
           IconButton(tooltip: askodoxIconTip(Icons.star_border), 
             key: ValueKey('askodoxTripStar-$s'),
-            icon: Icon(Icons.star_border, color: AskodoxLook.accent),
+            icon: Icon(Icons.star_border, color: AskodoxLook.accentInk),
             onPressed: () async {
               setState(() => _stars = s);
               try {
@@ -394,7 +394,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
             key: Key(key),
             style: FilledButton.styleFrom(
                 backgroundColor: AskodoxLook.accent,
-                foregroundColor: AskodoxLook.text,
+                foregroundColor: AskodoxLook.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : onTap,
             child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),

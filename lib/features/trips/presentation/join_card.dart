@@ -108,7 +108,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
               Expanded(
                 child: FilledButton(
                   key: const Key('askodoxJoinStart'),
-                  style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.text),
+                  style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
                   onPressed: () => setState(() => _open = true),
                   child: Text(te ? 'చేరతాను' : 'Join'),
                 ),
@@ -171,7 +171,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                 key: const Key('askodoxJoinApply'),
                 style: FilledButton.styleFrom(
                     backgroundColor: AskodoxLook.accent,
-                    foregroundColor: AskodoxLook.text,
+                    foregroundColor: AskodoxLook.onAccent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
                 onPressed: _busy ? null : _apply,
                 child: Text(te ? 'దరఖాస్తు పంపు' : 'Send application', style: const TextStyle(fontWeight: FontWeight.w800)),

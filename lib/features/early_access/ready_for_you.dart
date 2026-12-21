@@ -136,7 +136,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               border: Border.all(color: AskodoxLook.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accent),
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accentInk),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
