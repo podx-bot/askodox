@@ -251,7 +251,7 @@ class _AskodoxCatalogueEditorSheetState extends ConsumerState<AskodoxCatalogueEd
                     Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 6),
                       child: Text(a.group.toUpperCase(),
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF57432F),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF57432F),
                               letterSpacing: .6)),
                     ),
                   Text('${a.label(widget.lang)}${a.unit == null ? '' : ' (${a.unit})'}${a.required ? ' *' : ''}',

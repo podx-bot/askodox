@@ -287,7 +287,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
                 style: TextStyle(
                     color: statusColor,
                     fontWeight: FontWeight.w800,
-                    fontSize: 11)),
+                    fontSize: 12)),
           ),
         ]),
         const SizedBox(height: 6),
@@ -310,7 +310,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           Text('${order.createdAt!.toLocal()}'.split('.').first,
               style: const TextStyle(
                   color: Color(0xFF7A5E42),
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600)),
         ],
         if (order.buyerNote != null && order.buyerNote!.trim().isNotEmpty) ...[

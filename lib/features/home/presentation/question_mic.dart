@@ -214,7 +214,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
               Icon(Icons.stop_circle_rounded, color: _stopRed, size: 20),
               Text(askodoxMicClock(_clock.elapsed),
                   key: const Key('askodoxQuestionMicClock'),
-                  style: TextStyle(fontSize: 10, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
+                  style: TextStyle(fontSize: 12, height: 1.1, fontWeight: FontWeight.w700, color: _stopRed)),
             ]),
           _MicPhase.idle => const Icon(Icons.mic_rounded),
         },

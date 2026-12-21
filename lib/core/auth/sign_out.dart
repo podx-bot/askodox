@@ -13,6 +13,7 @@ import '../providers/backend_providers.dart';
 import 'app_restart.dart';
 import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
+import '../../config/theme/askodox_look.dart';
 
 /// Sign-out: ONE flow for Profile -> Settings & Privacy and the side menu.
 ///
@@ -198,7 +199,7 @@ Future<bool> askodoxConfirmSignOut(BuildContext context, {required bool te}) asy
             key: const Key('askodoxSignOutCancel'),
             onPressed: () => Navigator.pop(dialog, false),
             child: Text(t('Cancel', 'రద్దు'))),
-        FilledButton(
+        FilledButton(style: askodoxDangerStyle(),
             key: const Key('askodoxSignOutConfirm'),
             onPressed: () => Navigator.pop(dialog, true),
             child: Text(t('Sign out', 'సైన్ అవుట్'))),

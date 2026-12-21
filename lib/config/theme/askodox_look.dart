@@ -404,3 +404,12 @@ class AskodoxPaper extends StatelessWidget {
         ),
       );
 }
+
+
+/// A button that deletes / removes / signs out (design rule 2026-12-22, from the owner's design videos): never the gold
+/// main colour. Red letters and a red line, so the safe choice stays the obvious one.
+ButtonStyle askodoxDangerStyle() => FilledButton.styleFrom(
+      backgroundColor: AskodoxLook.cardA,
+      foregroundColor: AskodoxLook.bad,
+      side: BorderSide(color: AskodoxLook.bad, width: 1.5),
+    );

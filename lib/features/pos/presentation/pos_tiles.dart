@@ -108,7 +108,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF2B823E)), borderRadius: BorderRadius.circular(10)),
                     child: Text(askodoxQty(inCartMilli, ''),
-                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
                 ),
             ]),

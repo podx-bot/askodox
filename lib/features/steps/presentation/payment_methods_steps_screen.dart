@@ -329,7 +329,7 @@ class _PaymentMethodsStepsState extends ConsumerState<AskodoxPaymentMethodsSteps
         title: Text(te ? '${_title(m)} తీసివేయాలా?' : 'Remove ${_title(m)}?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-          FilledButton(
+          FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxPayMethodsStepsRemoveYes'),
               onPressed: () => Navigator.pop(d, true),
               child: Text(askodoxWords(te, 'తీసివేయి', 'Remove'))),

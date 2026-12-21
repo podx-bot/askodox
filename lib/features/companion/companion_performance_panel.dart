@@ -200,7 +200,7 @@ class _AskodoxCompanionPerformancePanelState extends ConsumerState<AskodoxCompan
         const Text(
           'Frames come from Flutter\'s own frame timings while the companion above animates. APK size per '
           'build is in the Live Build artifact (APK_SIZES.txt). GPU counters are not exposed to apps on Android.',
-          style: TextStyle(fontSize: 11, color: Color(0xFFA8BAD3)),
+          style: TextStyle(fontSize: 12, color: Color(0xFFA8BAD3)),
         ),
         Row(children: [
           FilledButton.tonalIcon(

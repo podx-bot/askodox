@@ -470,7 +470,7 @@ class AskodoxStepChoice extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(10)),
                         child: Text(badge!,
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
                       ),
                     ],
                   ]),

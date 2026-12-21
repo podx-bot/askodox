@@ -200,7 +200,7 @@ class _AskodoxCompanionEngineLabState extends State<AskodoxCompanionEngineLab> w
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 12),
           child: Text('Stand-in model: Seed-san by VirtualCast, Inc. (VRM Public License 1.0). '
-              'Measurement only -- not the ASKODOX character.', style: TextStyle(fontSize: 11)),
+              'Measurement only -- not the ASKODOX character.', style: TextStyle(fontSize: 12)),
         ),
         Expanded(child: ListView(padding: const EdgeInsets.all(12), children: [for (final l in _log) Text(l)])),
       ]),

@@ -136,7 +136,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                    Text('${askodoxPosInt(h['turns'])}', style: const TextStyle(fontSize: 11)),
+                    Text('${askodoxPosInt(h['turns'])}', style: const TextStyle(fontSize: 12)),
                     Container(
                       height: 80 * askodoxPosInt(h['turns']) / top,
                       decoration: BoxDecoration(
@@ -144,7 +144,7 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
-                    Text('${askodoxPosInt(h['hour'])}', style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                    Text('${askodoxPosInt(h['hour'])}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                   ]),
                 ),
               ),

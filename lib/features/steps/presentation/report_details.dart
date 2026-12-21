@@ -477,7 +477,7 @@ Widget _stat(String label, String value, Color color) => Expanded(
         decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(12)),
         child: Column(children: [
           FittedBox(child: Text(value, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20, color: color))),
-          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: askodoxStepMuted)),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ]),
       ),
     );
@@ -631,9 +631,9 @@ class AskodoxReportDays extends StatelessWidget {
           ]),
         ),
         Row(children: [
-          Text(_md(series.first['date']), style: TextStyle(fontSize: 10, color: askodoxStepMuted)),
+          Text(_md(series.first['date']), style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
           const Spacer(),
-          Text(_md(series.last['date']), style: TextStyle(fontSize: 10, color: askodoxStepMuted)),
+          Text(_md(series.last['date']), style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ]),
       ]),
     );

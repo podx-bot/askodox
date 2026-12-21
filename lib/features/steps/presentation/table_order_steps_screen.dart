@@ -11,6 +11,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_sale_screen.dart' show AskodoxPosPayResult, AskodoxPosPaymentSheet, askodoxDefaultUpi;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../config/theme/askodox_look.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 33): one running table / parcel order `/pos/:id/order/:oid`.
 /// The job in 3 steps: 1 add items (menu sheet with search) -> 2 send to the kitchen -> 3 bill. Top = the estimate,
@@ -213,7 +214,7 @@ class _TableOrderStepsState extends ConsumerState<AskodoxTableOrderStepsScreen> 
           title: Text(te ? '${item['name']} తీసేయాలా?' : 'Take out ${item['name']}?'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
-            FilledButton(
+            FilledButton(style: askodoxDangerStyle(),
                 key: const Key('askodoxTableOrderStepsRemoveYes'),
                 onPressed: () => Navigator.pop(d, true),
                 child: Text(askodoxWords(te, 'తీసేయి', 'Take out'))),

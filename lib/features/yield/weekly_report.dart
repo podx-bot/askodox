@@ -145,7 +145,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                               Expanded(
                                 child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                                   Text(missing[i] == 0 ? '' : askodoxYieldKg(missing[i]),
-                                      style: TextStyle(fontSize: 10, color: AskodoxLook.muted)),
+                                      style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                                   Container(
                                     key: ValueKey('askodoxWeeklyBar-${days[i]}'),
                                     width: 20,
@@ -155,7 +155,7 @@ class _AskodoxWeeklyReportScreenState extends ConsumerState<AskodoxWeeklyReportS
                                         borderRadius: const BorderRadius.vertical(top: Radius.circular(4))),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(askodoxWeekdayName(days[i], te), style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                                  Text(askodoxWeekdayName(days[i], te), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                                 ]),
                               ),
                           ]),
