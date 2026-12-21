@@ -132,3 +132,6 @@ D. `POST /deals/{id}/ask-sellers` (signed-in owner of an ACTIVE NEED only; 404 o
 8.9 Not built, and why: section reorder (owner's local-first rule 2026-11-10); a per-shop leads on/off switch (the
     existing push "leads" switch mutes the push; caps limit the rest); buyer push on a shop's "ఉంది"
     (existing consent flow unchanged); merging the notify-me chip (kept beside the card).
+
+8.10 Owner 2026-12-20 "ఆపు అనే పదం లేదు" (కాదు already stops): this card, the ONDC cart sheet and the ONDC cancel show
+     only అవును / కాదు (`AskodoxYesNoStop(showStop: false)`). Other screens that still show ఆపు are not changed here.

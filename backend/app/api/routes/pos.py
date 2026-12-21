@@ -349,7 +349,66 @@ def device_series(business_id: str, body: DeviceSeriesIn, request: Request) -> d
 
 @router.get("/businesses/{business_id}/products")
 def products(business_id: str, request: Request, q: str = "", include_inactive: bool = False) -> dict:
-    return {"products": _call(_store(request).products, business_id, _user(request), q, include_inactive)}
+    rows = _call(_store(request).products, business_id, _user(request), q, include_inactive)
+    return {"products": _named(request, business_id, rows)}
+
+
+def _item_names(request: Request):
+    from app.services import item_names
+
+    return item_names.service(_store(request), item_names.writer_of(request.app.state.container))
+
+
+def _named(request: Request, business_id: str, rows: list) -> list:
+    """Owner 2026-12-20 ("2 ఛాయ్" = Tea): other names of each item for the phone's matcher (staff lists only;
+    design `docs/designs/item-other-names/`). A failure leaves the own names, never the list."""
+    try:
+        _item_names(request).attach(business_id, rows)
+    except Exception:  # noqa: BLE001
+        pass
+    return rows
+
+
+class NamesMeaningIn(BaseModel):
+    phrases: List[str] = Field(default_factory=list, max_length=6)
+
+
+class NamesLearnIn(BaseModel):
+    said: str = Field(min_length=1, max_length=60)
+    product_id: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/businesses/{business_id}/names/meaning")
+def names_meaning(business_id: str, body: NamesMeaningIn, request: Request) -> dict:
+    """Which of this shop's items the said words mean ("ఛాయ్" -> Tea): ids from the shop's own menu only. Free
+    (the counter bill is shop core); capped a day per shop and app-wide."""
+    user = _user(request, "names", 120)
+    store = _store(request)
+
+    def run() -> dict:
+        with store._connect() as conn:
+            store._require(conn, business_id, user, "sell")
+            menu = [dict(r) for r in conn.execute(
+                "SELECT id, name, name_te FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY name LIMIT 500",
+                (business_id,))]
+        phrases = [str(p)[:60] for p in body.phrases if str(p).strip()]
+        return {"phrases": _item_names(request).meaning(business_id, phrases, menu)}
+
+    return _call(run)
+
+
+@router.post("/businesses/{business_id}/names/learn")
+def names_learn(business_id: str, body: NamesLearnIn, request: Request) -> dict:
+    """The person picked an item for words the shop did not know: this shop finds it by those words from now on."""
+    user = _user(request, "names", 120)
+    store = _store(request)
+
+    def run() -> dict:
+        with store._connect() as conn:
+            store._require(conn, business_id, user, "sell")
+        return _item_names(request).learn(business_id, body.said, body.product_id)
+
+    return _call(run)
 
 
 @router.post("/businesses/{business_id}/products")

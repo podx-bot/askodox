@@ -352,7 +352,7 @@ def ask_sellers(container, demand: Dict[str, Any], caller: str, *,
         seller = target["user_id"]
         shop_today = db.fetchone(
             "SELECT COUNT(*) AS n FROM universal_notifications WHERE target_user_id = ? AND created_at >= ?"
-            " AND provider_message_id LIKE 'want:%'", (seller, since))
+            " AND (provider_message_id LIKE 'want:%' OR provider_message_id LIKE 'staffcall:%')", (seller, since))
         if shop_today is not None and int(shop_today["n"]) >= SHOP_WANTS_A_DAY:
             continue
         lead_id = repo.reserve_notification(deal_id, caller, seller, 1, target.get("km"), None, message)

@@ -619,10 +619,24 @@ async function tasks(){const d=await api("/admin/cc/workspace/tasks");
  <textarea id="blinks" rows="5" placeholder="https://www.meesho.com/... https://commission-link..."></textarea>
  <div class="row">${(ME.team||[]).map(m=>`<label><input type="checkbox" class="bstaff" value="${esc(m.id)}"> ${esc(m.name)}</label>`).join(" ")}</div>
  <div class="row"><label>ఒక task లో <input id="bper" type="number" value="25" min="1" max="100" style="width:70px"> links</label><button class="p" id="bgo">పంచండి</button></div><div id="bres"></div></div>`:"";
- M.innerHTML=batch+`<div class="card"><h3 style="margin-top:0">My tasks</h3>${d.items.map(t=>{const x=t.data||{};return `<div class="item"><div class="grow"><b>${esc(x.title)}</b> <span class="badge">${esc((x.priority||"normal").toUpperCase())}</span> <span class="badge">${esc(t.status)}</span>
+ const LBL={joined:"✅ చేరారు",not_interested:"వద్దన్నారు",no_answer:"ఫోన్ ఎత్తలేదు (తర్వాత మళ్ళీ)",wrong_number:"తప్పు నంబర్"};
+ const mob=p=>{const d=String(p||"").replace(/\D/g,"").replace(/^91(?=\d{10}$)/,"").replace(/^0(?=\d{10}$)/,"");return /^[6-9]\d{9}$/.test(d)?d:""};
+ const call=t=>{const x=t.data||{},e=x.evidence||{},a=t.answers||{};return `<div class="item" style="display:block"><b>${esc(x.title)}</b> <span class="badge">${esc(t.status)}</span>
+ <div class="mut">${esc(x.why||"")}</div><div>${esc(x.expected_action||"")}</div>
+ <div style="background:#fff6e8;border-radius:10px;padding:10px;margin:8px 0"><b>ఇలా చెప్పండి:</b><div>${esc(e.script||"")}</div></div>
+ ${(e.shops||[]).map((s,i)=>{const k=`${t.id}_${i}`,done=a[s.place_id];return `<div style="border:1px solid #ebd9bf;border-radius:10px;padding:10px;margin:6px 0">
+ <b>${esc(s.name)}</b> ${s.km!=null?`<span class="badge">${esc(String(s.km))} కి.మీ</span>`:""}<div class="mut">${esc(s.address||"")}</div>
+ ${done?`<div class="ok" style="margin-top:6px">${esc(LBL[done]||done)}</div>`:`<div class="row" style="margin-top:6px"><a class="callbtn" href="tel:${esc(s.phone)}" style="background:#167a4b;color:#fff;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:700">📞 కాల్ ${esc(s.phone)}</a></div>
+ <div class="row" style="margin-top:6px"><b>చేరారా?</b> <button class="p" data-q="${k}" data-next="join">అవును</button><button class="s" data-q="${k}" data-next="ask">కాదు</button></div>
+ <div class="row" id="join_${k}" style="display:none;margin-top:6px"><input id="ph_${k}" inputmode="numeric" maxlength="10" value="${esc(mob(s.phone))}" placeholder="వారి ASKODOX మొబైల్ నంబర్"><button class="p" data-t="${t.id}" data-p="${esc(s.place_id)}" data-k="${k}" data-o="joined">సేవ్</button></div>
+ <div class="row" id="ask_${k}" style="display:none;margin-top:6px"><b>ఫోన్ ఎత్తారా?</b> <button class="s" data-t="${t.id}" data-p="${esc(s.place_id)}" data-o="not_interested">అవును, వద్దన్నారు</button><button class="s" data-t="${t.id}" data-p="${esc(s.place_id)}" data-o="no_answer">కాదు, ఎత్తలేదు</button><button class="s" data-t="${t.id}" data-p="${esc(s.place_id)}" data-o="wrong_number">తప్పు నంబర్</button></div>`}</div>`}).join("")}</div>`};
+ M.innerHTML=batch+`<div class="card"><h3 style="margin-top:0">My tasks</h3>${d.items.map(t=>{const x=t.data||{};if(x.kind==="seller_call")return call(t);return `<div class="item"><div class="grow"><b>${esc(x.title)}</b> <span class="badge">${esc((x.priority||"normal").toUpperCase())}</span> <span class="badge">${esc(t.status)}</span>
  <div class="mut">${esc(x.why||"")}</div><div>${esc(x.expected_action||"")}</div>${x.due_at?`<div class="mut">Due ${esc(x.due_at)}</div>`:""}${links(x)}
  <div class="row" style="margin-top:6px">${t.status!=="IN_PROGRESS"?`<button class="s" data-k="start" data-id="${t.id}">Start</button>`:""}<button class="p" data-k="done" data-id="${t.id}">Done</button></div></div></div>`}).join("")||'<p class="mut">No tasks for you right now.</p>'}</div>`;
- M.querySelectorAll("button[data-k]").forEach(b=>b.onclick=async()=>{try{await api(`/admin/cc/workspace/tasks/${b.dataset.id}/${b.dataset.k}`,"POST");start()}catch(e){toast(e.message)}});
+ M.querySelectorAll("button[data-k]:not([data-o])").forEach(b=>b.onclick=async()=>{try{await api(`/admin/cc/workspace/tasks/${b.dataset.id}/${b.dataset.k}`,"POST");start()}catch(e){toast(e.message)}});
+ M.querySelectorAll("button[data-q]").forEach(b=>b.onclick=()=>{const k=b.dataset.q;$("#join_"+k).style.display=b.dataset.next==="join"?"flex":"none";$("#ask_"+k).style.display=b.dataset.next==="ask"?"flex":"none"});
+ M.querySelectorAll("button[data-o]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{const r=await api(`/admin/cc/workspace/calls/${b.dataset.t}/result`,"POST",{place_id:b.dataset.p,outcome:b.dataset.o,phone:b.dataset.k?$("#ph_"+b.dataset.k).value:""});
+  toast(r.pending?"సేవ్ అయ్యింది: వాళ్ళు ASKODOX లో ఈ నంబర్‌తో సైన్ ఇన్ అయ్యాక కస్టమర్ అడిగింది వెళ్తుంది":(r.lead_sent?"కస్టమర్ అడిగింది షాప్‌కి వెళ్ళింది":"సేవ్ అయ్యింది"));start()}catch(e){b.disabled=false;toast(e.message)}});
  M.querySelectorAll("button[data-add]").forEach(b=>b.onclick=()=>{PREFILL={url:b.dataset.add,type:"product"};PREFILL_AFF=b.dataset.aff||"";TAB="add";start()});
  if($("#bgo"))$("#bgo").onclick=async()=>{const rows=$("#blinks").value.split("\n").map(l=>l.trim().split(/\s+/)).filter(r=>r[0]);
   const assignees=[...M.querySelectorAll(".bstaff:checked")].map(c=>c.value);
