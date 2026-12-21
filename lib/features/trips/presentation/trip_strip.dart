@@ -198,7 +198,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
       const SizedBox(height: 6),
       FilledButton(
         key: const Key('askodoxTripConsentAgree'),
-        style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.text),
+        style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
         onPressed: _busy ? null : () => _act(() => ref.read(askodoxPosRepositoryProvider).dispatchConsent()),
         child: Text(te ? 'సరే, ఒప్పుకుంటున్నా' : 'I agree'),
       ),
@@ -388,7 +388,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
             key: ValueKey('askodoxTripNext-$id'),
             style: FilledButton.styleFrom(
                 backgroundColor: AskodoxLook.accent,
-                foregroundColor: AskodoxLook.text,
+                foregroundColor: AskodoxLook.onAccent,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: _busy ? null : () => _step(engine, id, next, d),
             child: Text(te ? word.$1 : word.$2, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
