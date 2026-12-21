@@ -71,7 +71,7 @@ class _IphoneWebLayerState extends State<AskodoxIphoneWebLayer> {
                       : 'Put ASKODOX on the Home Screen? Tap here'),
                 ),
                 IconButton(
-                  tooltip: te ? 'ఆపు' : 'Stop',
+                  tooltip: te ? 'కాదు' : 'No',
                   onPressed: _hide,
                   icon: const Icon(Icons.close),
                 ),

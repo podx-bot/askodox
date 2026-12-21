@@ -127,7 +127,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
     await _poll();
   }
 
-  /// "ఆపు": stops listening and lets the screen sleep.
+  /// "ముగించు" (end the running listening, three-answers rule): stops listening and lets the screen sleep.
   Future<void> _turnOff() async {
     _timer?.cancel();
     _timer = null;
@@ -282,7 +282,7 @@ class _WebPayVoiceState extends ConsumerState<AskodoxWebPayVoiceScreen> with Wid
                           key: const Key('web-pay-voice-stop'),
                           onPressed: _on ? _turnOff : null,
                           icon: const Icon(Icons.stop),
-                          label: Text(te ? 'ఆపు' : 'Stop'),
+                          label: Text(te ? 'ముగించు' : 'End'),
                         ),
                         TextButton(onPressed: _speaking ? null : _testVoice, child: Text(te ? 'వాయిస్ టెస్ట్' : 'Test voice')),
                       ]),

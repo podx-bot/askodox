@@ -10,7 +10,7 @@ import 'web_pay_voice_screen.dart' show askodoxWebIphoneLimits;
 const askodoxWebIphoneSetupDoneKey = 'askodox.web.iphone.setup.v1';
 
 /// ASKODOX on iPhone, one step at a time (owner 2026-12-14): put it on the Home Screen from Safari, then payment
-/// voice. Each step asks అయింది / కాదు / ఆపు.
+/// voice. Each step asks అవును / సరిచెయ్యి / కాదు (సరిచెయ్యి shows how to fix that step; కాదు closes, nothing lost).
 class AskodoxWebIphoneSetupScreen extends StatefulWidget {
   const AskodoxWebIphoneSetupScreen({super.key});
 
@@ -99,15 +99,15 @@ class _IphoneSetupState extends State<AskodoxWebIphoneSetupScreen> {
                     _step++;
                     _stuck = false;
                   }),
-                  child: Text(te ? 'అయింది' : 'Done'),
+                  child: Text(te ? 'అవును, అయింది' : 'Yes, done'),
                 ),
-                OutlinedButton(onPressed: () => setState(() => _stuck = true), child: Text(te ? 'కాదు' : 'No')),
+                OutlinedButton(onPressed: () => setState(() => _stuck = true), child: Text(te ? 'సరిచెయ్యి' : 'Change')),
                 TextButton(
                   onPressed: () async {
                     await _done();
                     if (context.mounted) context.canPop() ? context.pop() : context.go('/');
                   },
-                  child: Text(te ? 'ఆపు' : 'Stop'),
+                  child: Text(te ? 'కాదు' : 'No'),
                 ),
               ]),
             ],
