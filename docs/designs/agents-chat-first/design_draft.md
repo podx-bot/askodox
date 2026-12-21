@@ -200,7 +200,7 @@ switch on. Each step: PR -> CI green -> merge -> Shorebird patch (Dart-only) -> 
   `pos_closing_time`; first bill = `pos_invoices` invoice issued. Sign-up flow 4.1 is NOT in FLOWS: payment-voice-first
   lives in phone prefs and `AskodoxStartupHint` already re-asks it daily (no double asking).
 - Ask = push `notify_async`, 08-21 IST, event key `flow:<user>:<flow>:<subject>:<step>:<asks>` (push_sent sends a key
-  once), route `/?say=<chat key>`; max 2 a person a day; a step moved on = a fresh day. Push can be muted by the
+  once), route = the chat key's own CATALOG route; max 2 a person a day; a step moved on = a fresh day. Push can be muted by the
   person's notices switch: the chat card still shows the ask.
 - కాదు = `declined`, never asked again about that flow. 3 asks = `create_task_once` kind `support`, role
   `staff_calls._role`, evidence without numbers, state `escalated` (no second task after staff close it).

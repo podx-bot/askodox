@@ -38,7 +38,7 @@ def test_waits_a_day_then_asks_then_staff_task(tmp_path):
     for day in range(ASKS_BEFORE_STAFF):
         clock.t += timedelta(days=1)
         w.run()
-    assert len(pushes) == ASKS_BEFORE_STAFF and pushes[0][1]["route"] == "/?say=auto_shop_setup"
+    assert len(pushes) == ASKS_BEFORE_STAFF and pushes[0][1]["route"] == "/me/auto-setup"
     assert len({p[1]["event_key"] for p in pushes}) == ASKS_BEFORE_STAFF  # a new key per ask (push_sent)
     clock.t += timedelta(days=1)
     w.run()

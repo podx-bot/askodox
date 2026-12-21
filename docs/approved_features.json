@@ -26241,8 +26241,8 @@
         }
       ],
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": ["askodoxFlowAsk", "askodoxFlowAskYes", "askodoxFlowAskEdit", "askodoxFlowAskNo"],
+        "symbols": ["AskodoxFlowAskCard", "askodoxRefreshFlowAsks"]
       },
       "flags": {},
       "dependencies": [],

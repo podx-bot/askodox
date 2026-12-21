@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../features/location/presentation/place_moved_card.dart';
 import '../../features/business_story/about_you_interview.dart';
+import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../features/guide_session/guide_reminders.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
@@ -343,6 +344,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AskodoxPlaceMovedCard(),
+            AskodoxFlowAskCard(),
             AskodoxReadyForYouCard(),
             AskodoxAboutYouChipStrip(),
             AskodoxMorningBriefChipStrip(),
@@ -370,6 +372,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const AskodoxPlaceMovedCard(),
+      const AskodoxFlowAskCard(),
       const AskodoxReadyForYouCard(),
       const AskodoxAboutYouChipStrip(),
       const AskodoxMorningBriefChipStrip(),

@@ -82,6 +82,16 @@ FLOWS: Dict[str, Dict[str, Any]] = {
 }
 
 
+def route_of(key: str) -> str:
+    """The app page a step opens: the chat key's own route (chat_actions.CATALOG), else Home."""
+    try:
+        from app.services.chat_actions import _BY_KEY
+
+        return str(_BY_KEY[key][1])
+    except Exception:
+        return "/"
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -202,7 +212,7 @@ class FlowWatch:
         asked_today[user] = asked_today.get(user, 0) + 1
         if self.notify:
             try:
-                self.notify(user, title="ASKODOX", body=step["te"], route=f"/?say={step['key']}",
+                self.notify(user, title="ASKODOX", body=step["te"], route=route_of(step["key"]),
                             event_key=f"flow:{user}:{flow}:{subject}:{step['id']}:{asks}")
             except Exception:
                 pass  # the chat card still shows it
@@ -236,7 +246,7 @@ class FlowWatch:
                 if not step:
                     continue
                 out.append({"flow": row["flow"], "subject": row["subject"], "step": step["id"], "key": step["key"],
-                            "group": flow["group"], "text": step["te" if lang == "te" else "en"],
+                            "route": route_of(step["key"]), "group": flow["group"], "text": step["te" if lang == "te" else "en"],
                             "answers": list(ANSWERS)})
         return out
 
@@ -258,4 +268,4 @@ class FlowWatch:
                 return {"state": "declined"}
             conn.execute("UPDATE flow_progress SET state='open', updated_at=? WHERE user_id=? AND flow=? AND"
                          " subject=?", (now, user, flow, subject))
-        return {"state": "open", "key": found["key"], "edit": answer == "edit"}
+        return {"state": "open", "key": found["key"], "route": route_of(found["key"]), "edit": answer == "edit"}
