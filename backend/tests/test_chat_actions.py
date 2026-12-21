@@ -185,3 +185,11 @@ def test_the_ask_bar_names_a_shop_page_exactly_as_the_app_does():
         assert (en, te) == names[page], f"ASK bar page {key} is called {(en, te)}, the app calls it {names[page]}"
         checked += 1
     assert checked >= 5
+
+
+def test_every_chat_key_has_one_of_the_agent_groups():
+    from app.services.chat_actions import AGENT_GROUPS, AGENT_OF, _BY_KEY
+
+    assert set(AGENT_OF) == set(_BY_KEY)
+    assert set(AGENT_OF.values()) <= set(AGENT_GROUPS)
+    assert {g for g in AGENT_GROUPS if g != 'manager'} <= set(AGENT_OF.values())
