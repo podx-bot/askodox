@@ -60,6 +60,7 @@ Future<_Api> _pump(WidgetTester tester, Widget screen,
     GoRoute(path: '/posts/:id/talk/:t', builder: (_, s) => Scaffold(appBar: AppBar(), body: Text('TALK ${s.pathParameters['t']}'))),
     GoRoute(path: '/posts/mine', builder: (_, __) => const Scaffold(body: Text('MINE'))),
     GoRoute(path: '/me/prescriptions', builder: (_, __) => const Scaffold(body: Text('MY RX'))),
+    GoRoute(path: '/me/prescriptions/new', builder: (_, __) => const Scaffold(body: Text('NEW RX'))),
     GoRoute(path: '/shops/:id', builder: (_, s) => Scaffold(body: Text('SHOP ${s.pathParameters['id']}'))),
   ]);
   await tester.pumpWidget(ProviderScope(
@@ -74,7 +75,7 @@ Future<_Api> _pump(WidgetTester tester, Widget screen,
 }
 
 void main() {
-  testWidgets('buyer: a pharmacy reply ends on yes / no / stop, yes is sent, H/X means pickup in person', (tester) async {
+  testWidgets('buyer: a pharmacy reply ends on yes / change / no, yes is sent, H/X means pickup in person', (tester) async {
     final api = await _pump(tester, const AskodoxMyRxScreen(), (m, p, b, q) {
       if (m == 'GET' && p == '/api/pos/me/rx') {
         return {
@@ -88,7 +89,7 @@ void main() {
                     {'name': 'Paracetamol 500', 'qty': 2, 'line_paise': 4000}
                   ],
                   'total_paise': 4000, 'total': '₹40', 'schedule_hx': true, 'checked_by_pharmacist': true,
-                  'question': 'Sai Medicals నుండి ₹40 కి తీసుకోనా? అవును / కాదు / ఆపు',
+                  'question': 'Sai Medicals నుండి ₹40 కి తీసుకోనా? అవును / సరిచెయ్యి / కాదు',
                 },
               ],
             },
@@ -106,6 +107,36 @@ void main() {
     expect(body['business_id'], 'b1');
     expect(body['answer'], 'yes');
     expect(body['kind'], 'takeaway');
+  });
+
+  testWidgets('buyer: సరిచెయ్యి on a pharmacy reply switches pick-up / delivery (H/X: asks other shops); కాదు sends no',
+      (tester) async {
+    final api = await _pump(tester, const AskodoxMyRxScreen(), (m, p, b, q) {
+      if (m == 'GET' && p == '/api/pos/me/rx') {
+        return {
+          'requests': [
+            {
+              'id': 'rx1', 'status': 'open', 'photos': <String>[],
+              'replies': [
+                {
+                  'business_id': 'b1', 'shop': 'Sai Medicals', 'status': 'replied', 'items': <Object>[],
+                  'total_paise': 4000, 'schedule_hx': false, 'question': 'తీసుకోనా? అవును / సరిచెయ్యి / కాదు',
+                },
+              ],
+            },
+          ],
+        };
+      }
+      return {'id': 'rx1', 'status': 'open', 'reply': 'సరే'};
+    });
+    expect(find.byKey(const Key('askodoxMyRxAddr-b1')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxMyRx-b1Edit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMyRxAddr-b1')), findsOneWidget, reason: 'సరిచెయ్యి = home delivery with the address box');
+    expect(api.calls.containsKey('POST /api/pos/me/rx/rx1/answer'), isFalse);
+    await tester.tap(find.byKey(const Key('askodoxMyRx-b1No')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/me/rx/rx1/answer'] as Map)['answer'], 'no');
   });
 
   testWidgets('pharmacy: AI names only pre-fill; nothing goes until the pharmacist ticks the check', (tester) async {

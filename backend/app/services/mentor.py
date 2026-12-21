@@ -9,8 +9,9 @@ How it works (one engine, topics are DATA -- add a topic = add one entry to ``TO
 * ADVISE: ONE short model call writes at most four lines + at most five steps in the person's language, and picks ONE
   ready setup from the topic's own list (never a route the model invents). No model = the topic's fixed lines, so the
   page still works.
-* DO: every answer ends with the setup and three answers only -- అవును / కాదు / ఆపు (skill askodox-auto-fill-yes-no).
-  Yes opens the page where it is ready; no shows the other ways; stop closes it. Nothing is sent, paid or changed here.
+* DO: every answer ends with the setup and three answers only -- అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు).
+  అవును (API "yes") opens the page where it is ready; సరిచెయ్యి (API "no") shows the other ways; కాదు (old API value
+  "stop") closes it. Nothing is sent, paid or changed here.
 * MAINTAIN: every answer and the person's choice is kept (``mentor_notes``); a week after a yes, the mentor asks how
   it went, beside the shop's numbers of that week.
 
@@ -209,6 +210,7 @@ Rules:
   shops get"); a starting figure is only an estimate ("అంచనా"). Never promise profit, income or a job.
 - Money / legal / health: general guidance only; say to confirm with an expert for big decisions.
 - No phone numbers, no links.
+- Never write the word "ఆపు"; the answers are అవును / సరిచెయ్యి / కాదు (కాదు already means stop).
 
 TOPIC: %(topic)s
 QUESTION: %(question)s

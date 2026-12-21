@@ -57,7 +57,7 @@ def test_wave2_both_sides_demo():
                              json={"estimate_paise": 60000, "warranty_days": 30, "ready_by": "2026-12-20"}))
     assert quoted["status"] == "quoted" and quoted["measurements"]["values"]["chest"] == 38.0
     mine = _ok(client.get("/api/pos/me/service-orders", headers=h[buyer]))["orders"]
-    assert mine[0]["reply"].endswith("అవును / కాదు / ఆపు")
+    assert mine[0]["reply"].endswith("అవును / సరిచెయ్యి / కాదు")
     assert _ok(client.post(f"/api/pos/me/service-orders/{job['id']}/answer", headers=h[buyer],
                            json={"answer": "yes"}))["status"] == "pickup"
     for step in ("received", "working", "ready", "drop", "delivered"):

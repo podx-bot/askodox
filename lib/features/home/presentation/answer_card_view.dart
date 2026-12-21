@@ -67,7 +67,7 @@ String askodoxCardText(String key, String language) {
     'sender': 'పంపినవారు',
     'link': 'Link – ప్రమాదం',
     'listen': 'వినండి',
-    'stop': 'ఆపండి',
+    'stop': 'ముగించు',
     'speak': 'మాట్లాడండి',
     'have_all': 'అన్నీ ఉన్నాయి',
     'still_need': 'ఇంకా కావాలి',

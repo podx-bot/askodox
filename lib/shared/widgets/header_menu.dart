@@ -547,7 +547,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                         child: Text(te ? 'పెట్టు' : 'Keep')),
                   ]),
                 ),
-              // ASKODOX's one ready suggestion for this side (agents meeting): అవును / కాదు / ఆపు.
+              // ASKODOX's one ready suggestion for this side (agents meeting): అవును / సరిచెయ్యి / కాదు.
               _MeetingAsk(te: te, color: color, pick: pick, seller: seller),
               const SizedBox(height: 10),
               // 3. Recent chats: 3 newest (starred first); ▼ opens day sections.
@@ -1319,9 +1319,10 @@ class _HistoryCardState extends ConsumerState<_HistoryCard> {
   }
 }
 
-/// ASKODOX's one ready suggestion for this side (owner 2026-12-04: every feature ends in అవును / కాదు / ఆపు). It is the
-/// first agents-meeting ask (`/api/me/meeting` or the shop's meeting); అవును opens its page, కాదు hides that one ask for
-/// today, ఆపు hides every ask for today (same "no" list as the meeting page). Nothing is done without the yes.
+/// ASKODOX's one ready suggestion for this side (owner 2026-12-04: every feature ends in అవును / సరిచెయ్యి / కాదు;
+/// owner 2026-12-20: no ఆపు). It is the first agents-meeting ask (`/api/me/meeting` or the shop's meeting); అవును
+/// opens its page, సరిచెయ్యి hides that one ask for today and shows the next one, కాదు hides every ask for today
+/// (same "no" list as the meeting page). Nothing is done without the yes.
 class _MeetingAsk extends ConsumerStatefulWidget {
   const _MeetingAsk({required this.te, required this.color, required this.pick, required this.seller});
   final bool te;
@@ -1428,9 +1429,11 @@ class _MeetingAskState extends ConsumerState<_MeetingAsk> {
         Row(children: [
           button('askodoxMenuMeetingYes', te ? 'అవును' : 'Yes', () => widget.pick(a.yesRoute), main: true),
           const SizedBox(width: 8),
-          button('askodoxMenuMeetingNo', te ? 'కాదు' : 'No', () => _sayNo([a.id])),
+          // సరిచెయ్యి (registry key 'askodoxMenuMeetingNo' kept: its job): this ask goes, the next one shows.
+          button('askodoxMenuMeetingNo', te ? 'సరిచెయ్యి' : 'Change', () => _sayNo([a.id])),
           const SizedBox(width: 8),
-          button('askodoxMenuMeetingStop', te ? 'ఆపు' : 'Stop', () => _sayNo([for (final x in _asks) x.id])),
+          // కాదు (registry key 'askodoxMenuMeetingStop' moved here): no asks today, nothing lost.
+          button('askodoxMenuMeetingStop', te ? 'కాదు' : 'No', () => _sayNo([for (final x in _asks) x.id])),
         ]),
       ]),
     );

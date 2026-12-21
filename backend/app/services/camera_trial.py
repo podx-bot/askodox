@@ -390,8 +390,8 @@ class CameraTrial:
         owner = self._owner(business_id)
         if role != "owner" and push is not None:
             self._push(push, owner, business_id, "consent",
-                       "మేనేజర్ 3 రోజుల కెమెరా ట్రయల్ మొదలుపెట్టారు. వద్దంటే ఆపు నొక్కండి.",
-                       "A manager started the camera trial. Tap stop if you do not want it.")
+                       "మేనేజర్ 3 రోజుల కెమెరా ట్రయల్ మొదలుపెట్టారు. వద్దంటే కాదు నొక్కండి.",
+                       "A manager started the camera trial. Tap No if you do not want it.")
         return self.state(business_id, user)
 
     def not_now(self, business_id: str, user: str) -> Dict[str, Any]:

@@ -164,7 +164,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
         _quote = null;
       });
 
-  /// ఆపు: the unsent files go from ASKODOX at once.
+  /// కాదు · ఫైళ్ళు తీసేయి: the unsent files go from ASKODOX at once (owner 2026-12-20: no ఆపు; the key stays).
   Future<void> _stop() async {
     if (_draft.isNotEmpty && _biz.isNotEmpty) {
       try {
@@ -361,7 +361,7 @@ class _PrintOrderState extends ConsumerState<AskodoxPrintOrderScreen> {
     final title = te ? 'ప్రింట్ చేయించు' : 'Get it printed';
     final more = [
       if (_files.isNotEmpty)
-        AskodoxStepMore('askodoxPrintStop', te ? 'ఆపు · ఫైళ్ళు తీసేయి' : 'Stop · remove my files', Icons.close_rounded,
+        AskodoxStepMore('askodoxPrintStop', te ? 'కాదు · ఫైళ్ళు తీసేయి' : 'No · remove my files', Icons.close_rounded,
             () => unawaited(_stop())),
     ];
     if (_loading) return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));

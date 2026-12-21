@@ -839,7 +839,7 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
 # Owner 2026-12-11 (10 Dec, 14:30: "market holidays reminder pettu, chupinchu" -> the brain answered with its own
 # action names set_reminder / answer_reminder_status and NO app_action, so nothing was made and nothing could be
 # shown). The brain's OWN action name (never the person's words) decides here: a reminder / alert / schedule it chose
-# becomes the skill maker (one draft, yes / no / stop); asking what is set opens My skills. Only when this app can
+# becomes the skill maker (one draft, అవును / సరిచెయ్యి / కాదు); asking what is set opens My skills. Only when this app can
 # open chat actions and the key is allowed for its build, and never over an app_action the brain already chose.
 _REMINDER_ACTION = re.compile(r"remind|alarm|(?:set|create|add|make)_(?:\w+_)?alert|alert_me|notify_me|price_alert|recurring_task")
 _REMINDER_LIST_ACTION = re.compile(r"status|list|show|view|my_|check_(?:my|set)|saved")
@@ -869,7 +869,7 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
                 locale: Any, payload: Any) -> dict:
     """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
     draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
-    అవును / కాదు / ఆపు. Nothing runs before that yes."""
+    అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Nothing runs before that yes."""
     decision = _reminder_by_action(decision, payload, user_words, locale)
     action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
     if not action or action.get("key") not in ("skill_make", "kit_make"):
@@ -913,7 +913,7 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
     head = ("మీ కోసం కొత్త skill తయారు చేశాను" if made.get("kind") != "kit" else "మీ business కోసం kit తయారు చేశాను") \
         if te else ("I made a new skill for you" if made.get("kind") != "kit" else "I made a kit for your business")
     lines = "\n".join(f"• {line}" for line in (made.get("lines") or [])[:6])
-    tail = "చూసి అవును / కాదు / ఆపు చెప్పండి." if te else "Have a look and say yes / no / stop."
+    tail = "చూసి అవును / సరిచెయ్యి / కాదు చెప్పండి." if te else "Have a look and say yes / change / no."
     return {**decision, "reply": f"{head}: {made.get('title', '')}\n{lines}\n{tail}", "mode": "advice",
             "transactional": False, "search_ready": False,
             "app_action": {"key": action["key"], "route": f"/skills/{made['id']}",
@@ -1819,7 +1819,8 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         app_block += _guide_shop_items(request, payload.business_id)
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
-        + task + grounding + " No markdown, no lists symbols.\n"
+        + task + grounding + " No markdown, no lists symbols."
+        + ' Never write the word "ఆపు"; the answers are అవును / సరిచెయ్యి / కాదు (కాదు already means stop).\n'
         + app_block
         + (_guide_pages_block(payload.pages) if payload.pages and not page and not simpler else "")
         + _guide_language(payload.locale)

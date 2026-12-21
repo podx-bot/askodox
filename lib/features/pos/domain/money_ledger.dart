@@ -484,7 +484,8 @@ DateTime? askodoxNextDue(AskodoxDue d, DateTime today) {
 
 /// Due reminders the phone saw ("₹1,941 due on Nov 21") that are not in the list yet: offered with one tap.
 /// Owner 2026-12-13: a bill that came asks "already paid?" on its row -- అవును (paid: no more reminders), కాదు (not
-/// yet: reminded 2 days before and on the day), ఆపు (this company's bills are never reminded again). The answers live
+/// yet: reminded 2 days before and on the day), ఇక గుర్తు చేయొద్దు (this company's bills are never reminded again;
+/// owner 2026-12-20: no ఆపు -- the saved 'stop' / billstop keys stay as they were). The answers live
 /// in the person's own `dismissed` set (kept on the phone), so every place that reads it follows them.
 String askodoxBillPaidKey(Object? amountPaise, Object? dueDate) =>
     'billpaid|${amountPaise is num ? amountPaise.toInt() : amountPaise ?? ''}|${dueDate ?? ''}';

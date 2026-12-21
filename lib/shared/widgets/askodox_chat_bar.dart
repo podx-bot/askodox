@@ -398,7 +398,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
         'recStop',
         IconButton.filled(
           key: _key('RecStop'),
-          tooltip: askodoxBarTip(te, 'ఆపు', 'Stop'),
+          tooltip: askodoxBarTip(te, 'ముగించు', 'Stop'), // ends the recording (owner 2026-12-20: no ఆపు)
           onPressed: widget.onStop,
           style: _roundDark(cs),
           icon: const Icon(Icons.stop_rounded),

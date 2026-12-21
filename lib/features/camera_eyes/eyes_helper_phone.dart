@@ -20,7 +20,8 @@ import 'eyes_widgets.dart';
 const _device = MethodChannel('com.askodox.app/device');
 
 /// {id, token, main}: this old phone's id and its pairing with the main phone. Not account-scoped on purpose: an
-/// old phone keeps being the shop's camera whoever signs in on it; "ఆపు" on its card removes the pairing.
+/// old phone keeps being the shop's camera whoever signs in on it; the card's కాదు (drawn by AskodoxEyesAsk in
+/// eyes_widgets.dart; owner 2026-12-20: no ఆపు) removes the pairing.
 const askodoxEyesHelperPrefs = 'askodox.eyes.helper.v1';
 
 /// True when THIS phone is paired as an old-phone camera (it then opens straight on its camera card).
@@ -257,7 +258,6 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
             : 'The main phone "${_askMain.isEmpty ? '?' : _askMain}" wants this phone as a camera. Is it your shop\'s phone?',
         yes: () => _answer(true),
         no: () => _answer(false),
-        stop: () => _answer(false),
       ));
     }
     cards.add(AskodoxEyesAsk(
@@ -266,7 +266,8 @@ class _AskodoxEyesHelperPhoneState extends ConsumerState<AskodoxEyesHelperPhone>
       title: te ? 'ఈ ఫోన్ = కెమెరా' : 'This phone = a camera',
       line: '${askodoxEyesStandLine(_stand, te).split('.').first}.\n'
           '${askodoxEyesHelperLine(paired: paired, main: _main, te: te, lastSeen: _server?.lastSeen)}',
-      stop: _stopAll,
+      // కాదు = this phone is not a camera any more: the pairing is removed (owner 2026-12-20: no ఆపు)
+      no: _stopAll,
       chips: [
         for (final (k, tTe, tEn) in const [
           ('high', 'ఎత్తుగా: గోడ / stand', 'High: wall or stand'),

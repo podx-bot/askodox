@@ -189,7 +189,7 @@ def file_info(business_id: str, token: str, request: Request, pages: Optional[in
 
 @router.delete("/api/pos/order-desk/{business_id}/print/drafts/{draft}")
 def drop_draft(business_id: str, draft: str, request: Request) -> dict:
-    """ఆపు: the unsent files go at once."""
+    """కాదు (ఫైళ్ళు తీసేయి): the unsent files go at once. Owner 2026-12-20: no ఆపు word."""
     _on(request)
     return _call(_engine(request).drop_draft, business_id, _user(request, "print-file", 60), draft)
 
@@ -266,7 +266,7 @@ def rates(business_id: str, request: Request) -> dict:
 
 @router.post("/api/pos/businesses/{business_id}/print/rates/preview")
 def rates_preview(business_id: str, body: RatesTextIn, request: Request) -> dict:
-    """Said / typed rates -> rows to show with yes / no / stop (nothing saved)."""
+    """Said / typed rates -> rows to show with అవును / సరిచెయ్యి / కాదు (nothing saved)."""
     _on(request)
     return _call(_engine(request).preview_rates, business_id, _user(request, "print-shop", 60), body.text)
 

@@ -28,7 +28,7 @@ class AskodoxBoardJar {
   /// The last day a "yes" or "no" was given for today's amount ("YYYY-MM-DD").
   final String lastDay;
 
-  /// "ఆపు": the jar asks nothing until the owner opens it again.
+  /// The jar asks nothing until the owner opens it again (kept from older builds' third answer).
   final bool stopped;
 
   bool get set => goal.isNotEmpty && goalPaise > 0;
@@ -57,7 +57,7 @@ class AskodoxBoardShop {
   final String targetMonth;
   final int targetPaise;
 
-  /// The month the owner said no / stop to the offered target.
+  /// The month the owner said కాదు to the offered target.
   final String targetNo;
   final AskodoxBoardJar jar;
 

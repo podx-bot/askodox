@@ -1,7 +1,7 @@
 """COUNTER CAMERA (owner 2026-12-18, docs/designs/counter-camera/design_draft.md, P1).
 
 The shop's camera phone sees goods put down at the counter for a customer and the owner's phone asks
-"2 tea, 1 coffee, Rs 30. Bill?" -- the owner only says yes / no / stop. Nothing is billed without a person's yes.
+"2 tea, 1 coffee, Rs 30. Bill?" -- the owner only says అవును / సరిచెయ్యి / కాదు. Nothing is billed without a person's yes.
 What the camera cannot tell (which of two look-alikes, how many, a weighed item) is a question on the card, never a
 guess. Items with an asked price, numbered pieces, batches or pack sizes never go on a card: that ask opens the bill.
 
@@ -592,7 +592,7 @@ class CounterCamera:
     def answer(self, business_id: str, user: str, ask_id: str, said: str, *,
                lines: Optional[Sequence[Dict[str, Any]]] = None, total_paise: Optional[int] = None, pay: str = "cash",
                upi_event_id: str = "") -> Dict[str, Any]:
-        """అవును / కాదు / ఆపు. Yes = one bill (never two, even when two phones say yes); no = nothing billed (the person
+        """అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Yes = one bill (never two, even when two phones say yes); no = nothing billed (the person
         opens the bill); stop = no more asks today (owner / manager)."""
         now = self.clock()
         if said not in ("yes", "no", "stop"):

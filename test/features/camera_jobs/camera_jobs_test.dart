@@ -181,12 +181,19 @@ void main() {
     expect(find.textContaining('Coming (not built yet): Gate'), findsOneWidget);
     expect(find.textContaining('to the manager'), findsOneWidget);
     expect(find.textContaining('never recognises a face'), findsOneWidget);
+    // the chips show the suggestion; సరిచెయ్యి (owner 2026-12-20: అవును / సరిచెయ్యి / కాదు) opens them for change
+    await tester.tap(find.byKey(const ValueKey('askodoxJobsChip-m2-bill')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxJobsEdit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tap the jobs above'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('askodoxJobsChip-m2-bill')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxJobsYes')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['assign yes m1=bill,m2=bill+goods_in']);
     expect(find.byKey(const Key('askodoxJobsStop')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('askodoxJobsStop')), matching: find.text('No')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxJobsStop')));
     await tester.pumpAndSettle();
     expect(repo.calls.last, 'assign stop ');
@@ -273,7 +280,7 @@ void main() {
     expect(find.byKey(const Key('askodoxTeamYes')), findsNothing);
   });
 
-  testWidgets('team question: no asks later, stop turns questions off, ask again turns them on', (tester) async {
+  testWidgets('team question: no asks later, the quiet switch turns questions off, ask again turns them on', (tester) async {
     final q = {'q': 'goods:9', 'route': 'purchase/new', 'te': 'సప్లయర్ బిల్లు', 'en': 'No supplier bill yet. Enter the bill now?'};
     final repo = await _pump(tester, _Repo(withTeam(questions: [q])));
     expect(find.text('No supplier bill yet. Enter the bill now?'), findsOneWidget);
@@ -292,7 +299,7 @@ void main() {
     expect(repo.calls, ['team no goods:9', 'night stop', 'team stop goods:9', 'team on ']);
   });
 
-  testWidgets('slice 4: smoke / night / long line switches; a red alarm says 101 and takes no / stop', (tester) async {
+  testWidgets('slice 4: smoke / night / long line switches; a red alarm says 101 and takes change / no', (tester) async {
     final boss = {
       ..._boss(on: true),
       'checks': {'dvr': 3, 'counters': 2, 'smoke_on': true, 'night_watch': false, 'open': '', 'close': '',
@@ -309,6 +316,8 @@ void main() {
     expect(find.textContaining('call 101'), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxJobsLevel-9-red')), findsOneWidget);
     expect(find.textContaining('No need to tap'), findsNothing, reason: 'a red alarm is looked at by a person');
+    expect(find.byKey(const ValueKey('askodoxJobsRedEdit-9')), findsOneWidget, reason: 'a boss can change the check');
+    expect(find.byKey(const ValueKey('askodoxJobsRedStop-9')), findsNothing, reason: 'no stop answer: the off switch is below');
     await tester.tap(find.byKey(const Key('askodoxChecksQueueMore')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxChecksNightYes')));

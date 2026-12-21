@@ -66,13 +66,13 @@ class AskodoxGuideHelp {
   /// "ASKODOX మీకు కొత్తా?" was answered (yes = ON, no = OFF).
   final bool asked;
 
-  /// ఆపు on that question = ask again after this time (milliseconds since epoch).
+  /// సరిచెయ్యి on that question (help modes opened) = ask again after this time (milliseconds since epoch).
   final int askLaterUntil;
 
   /// Pages (route patterns) where the person turned the guide off.
   final Set<String> offPages;
 
-  /// Pages where the person said ఆపు to "ఈ పేజీలో గైడ్ ఆపనా?": never asked again there.
+  /// Pages never asked "ఈ పేజీలో సహాయం ఆఫ్ చేయనా?" again (older builds' "never" answer; help modes clears it).
   final Set<String> neverAsk;
 
   /// Finished jobs per page (the step kit's ✓).
@@ -94,7 +94,7 @@ class AskodoxGuideHelp {
   /// Is the new-account question due now?
   bool questionDue(DateTime now) => loaded && !asked && now.millisecondsSinceEpoch >= askLaterUntil;
 
-  /// Offer "ఈ పేజీలో గైడ్ ఆపనా?" now? (3 finished jobs; after కాదు again at 10; never after ఆపు.)
+  /// Offer "ఈ పేజీలో సహాయం ఆఫ్ చేయనా?" now? (3 finished jobs; after కాదు again at 10; never on a [neverAsk] page.)
   bool offerStopDue(String pattern, {required bool on}) {
     if (!loaded || !on || pattern.isEmpty || offPages.contains(pattern) || neverAsk.contains(pattern)) return false;
     final n = uses[pattern] ?? 0;
@@ -218,7 +218,7 @@ class AskodoxGuideHelpNotifier extends StateNotifier<AskodoxGuideHelp> {
   /// "ASKODOX మీకు కొత్తా?" answered (the caller sets the eye: అవును = ON, కాదు = OFF).
   Future<void> answered() => _save(state.copyWith(asked: true));
 
-  /// ఆపు on the question: ask again tomorrow.
+  /// సరిచెయ్యి on the question (the person opens help modes to choose): ask again tomorrow if still unanswered.
   Future<void> askLater(DateTime now) =>
       _save(state.copyWith(askLaterUntil: now.add(const Duration(hours: 20)).millisecondsSinceEpoch));
 
@@ -250,7 +250,8 @@ class AskodoxGuideHelpNotifier extends StateNotifier<AskodoxGuideHelp> {
   Future<void> offered(String pattern) =>
       _save(state.copyWith(offeredAt: {...state.offeredAt, pattern: state.uses[pattern] ?? 0}));
 
-  /// ఆపు on the stop offer: never ask on this page again (the guide stays on there).
+  /// Never ask the help-off offer on this page again (the guide stays on there). The three answers are
+  /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు); this stays for pages older builds marked.
   Future<void> neverAskOn(String pattern) => _save(state.copyWith(neverAsk: {...state.neverAsk, pattern}));
 }
 
@@ -275,11 +276,11 @@ String askodoxGuideNewAnswered(bool isNew, bool te) => isNew
         : 'Help is off. I will speak only when asked. Tap the eye below to turn it on again.');
 
 String askodoxGuideOfferStopLine(bool te) => te
-    ? 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో సహాయం ఆపనా?'
-    : 'You know this page well now. Shall I stop the help on this page?';
+    ? 'ఈ పేజీ మీకు బాగా అలవాటైంది. ఈ పేజీలో సహాయం ఆఫ్ చేయనా?'
+    : 'You know this page well now. Shall I turn the help off on this page?';
 
 String askodoxGuideStoppedHereLine(bool te) => te
-    ? 'సరే, ఈ పేజీలో సహాయం ఆపాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.'
+    ? 'సరే, ఈ పేజీలో సహాయం ఆఫ్ చేశాను. కన్నును కొంచెం సేపు నొక్కి పట్టుకుంటే మళ్లీ ఆన్ చేయొచ్చు.'
     : 'Done, the help is off on this page. Press and hold the eye to turn it back on.';
 
 String askodoxGuideStuckLine(String why, bool te) {

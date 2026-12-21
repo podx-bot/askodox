@@ -2,7 +2,8 @@
 
 When a person asks for something no ASKODOX page does ("tell me in the morning when tomatoes go under ₹30 a kg", "I
 run a drone spraying service"), ASKODOX makes the tool itself and shows ONE preview; the person only says
-అవును / కాదు / ఆపు (yes / no / stop).
+అవును / సరిచెయ్యి / కాదు (yes / change / no; owner 2026-12-20: no ఆపు). API: ``yes`` = on; ``no`` = సరిచెయ్యి (the
+next best guess, with the change the person says); ``stop`` = కాదు (paused, nothing lost).
 
 Three ways, cheapest first:
 1. SKILL RECIPE -- ready blocks joined in a new order (when / read the web / find a value / if / tell me / draft a
@@ -316,7 +317,7 @@ def describe(recipe: Dict[str, Any], te: bool) -> List[str]:
 
 
 def _notes(recipe: Dict[str, Any], te: bool) -> List[str]:
-    out = ["మీ data మీకే", "ఎప్పుడైనా ఆపొచ్చు", "ఏమీ కొనదు, పంపదు"] if te else [
+    out = ["మీ data మీకే", "ఎప్పుడైనా కాదు అనొచ్చు", "ఏమీ కొనదు, పంపదు"] if te else [
         "Your data stays yours", "Stop it any time", "Never buys or sends anything"]
     if (recipe.get("code") or {}):
         out.insert(0, "ASKODOX server లో నడుస్తుంది, phone లో కాదు" if te else "Runs on the ASKODOX server, not on your phone")
@@ -361,7 +362,8 @@ def _draft_prompt(words: str, context: str, language: str, templates: List[dict]
         redo = (f"\nThe person said NO to this earlier version: {json.dumps(previous, ensure_ascii=False)[:1500]}\n"
                 f"What they said about it: {feedback or '(nothing; make your next best different guess)'}\n")
     return f"""You are the ASKODOX Skill Engine. A person asked ASKODOX (an Indian everyday + business app) for
-something no ASKODOX page does. Make the tool, so the person only has to say yes / no / stop. Answer ONLY JSON.
+something no ASKODOX page does. Make the tool, so the person only has to say yes / change / no. Answer ONLY JSON.
+Never write the word "ఆపు"; the answers are అవును / సరిచెయ్యి / కాదు (కాదు already means stop).
 
 The person's words: {words[:600]}
 Recent chat: {context[:800] or '(none)'}
@@ -669,7 +671,7 @@ class SkillEngine:
             return self.view(self._row(conn, skill_id, owner), te)
 
     def stop(self, owner: str, skill_id: str, te: bool = True) -> Dict[str, Any]:
-        """ఆపు: paused at once, nothing lost; one tap brings it back."""
+        """కాదు (API "stop"): paused at once, nothing lost; one tap brings it back."""
         with closing(self._connect()) as conn:
             row = self._row(conn, skill_id, owner)
             status = "paused_draft" if row["status"] == "draft" else "paused"

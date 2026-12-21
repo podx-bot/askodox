@@ -81,7 +81,7 @@ class ScheduledTaskIntentService {
         text.contains('delete reminder') ||
         text.contains('stop reminder') ||
         text.contains('రిమైండర్ రద్దు') ||
-        text.contains('రిమైండర్ ఆపు') ||
+        text.contains('రిమైండర్ ఆపు') || // heard-word: people may still say it; it cancels like రద్దు
         text.contains('रिमाइंडर रद्द') ||
         text.contains('रिमाइंडर बंद');
   }
@@ -170,7 +170,7 @@ class ScheduledTaskIntentService {
   String? _cancelQuery(String text) {
     final cleaned = text
         .replaceFirst(RegExp(r'^(cancel|delete|stop)\s+(my\s+)?reminder\s*', caseSensitive: false), '')
-        .replaceFirst(RegExp(r'^రిమైండర్\s*(రద్దు|ఆపు)\s*'), '')
+        .replaceFirst(RegExp(r'^రిమైండర్\s*(రద్దు|ఆపు)\s*'), '') // heard-word
         .replaceFirst(RegExp(r'^रिमाइंडर\s*(रद्द|बंद)\s*'), '')
         .trim();
     return cleaned.isEmpty ? null : cleaned;

@@ -24,7 +24,7 @@ job: (a) what breaks / what was missed, (b) does it fit the existing code and ru
 this alone. Never let the drafting session grade its own draft.
 
 ## Extra Goldfish questions for ASKODOX (always ask the reviewers these too)
-- Does it finish with the user's yes / no / stop only (skill `askodox-auto-fill-yes-no`)?
+- Does it finish with the user's yes / change / no (అవును / సరిచెయ్యి / కాదు) only (skill `askodox-auto-fill-yes-no`)?
 - Is it ready for ALL businesses of that kind, not just the one named (rule `every-business-ready.md`)?
 - Buy / sell features: read it as a NEW customer who knows nothing -- is it clear, would I trust it, what doubt comes
   first, is the right thing said at the right time in the right way (sales psychology is central to ASKODOX)? No fake

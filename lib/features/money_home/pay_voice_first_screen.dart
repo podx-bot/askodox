@@ -17,13 +17,14 @@ import '../pos/domain/voice_language.dart';
 import 'pay_voice_first_logic.dart';
 
 /// PAYMENT VOICE FIRST (owner 2026-12-13): the guided payment voice setup that opens right after sign-in, before the
-/// introduction. ONE step on the screen, spoken; the taps numbered with the exact button words; three answers only:
-/// అవును (do it), కాదు (this step later), ఆపు (stop -- nothing lost, asked again tomorrow). Steps the phone can check
-/// move on BY THEMSELVES when the person comes back from Android's settings page.
+/// introduction. ONE step on the screen, spoken; the taps numbered with the exact button words; three answers only
+/// (owner 2026-12-20: no ఆపు): అవును (do it), సరిచెయ్యి (the step's other way: pick the apps by hand, the grey-switch
+/// way, App info, the volume first, or "this one later"), కాదు (stop -- nothing lost, asked again tomorrow). Steps the
+/// phone can check move on BY THEMSELVES when the person comes back from Android's settings page.
 class AskodoxPayVoiceFirstScreen extends ConsumerStatefulWidget {
   const AskodoxPayVoiceFirstScreen({super.key, this.next = '/', this.reason = 'first'});
 
-  /// Where to go when the setup ends or the person says ఆపు (the introduction for a new person, else Home).
+  /// Where to go when the setup ends or the person says కాదు (the introduction for a new person, else Home).
   final String next;
 
   /// `first` | `broken` (Home found a finished setup whose voice stopped).
@@ -223,13 +224,45 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     }
   }
 
-  /// కాదు on a step: this step later; the next one now. It is asked again next time (and stays on the My phone list).
-  Future<void> _no(AskodoxPayVoiceStep step) async {
+  /// "This step later; the next one now" (సరిచెయ్యి on a step the phone cannot check). It is asked again next time
+  /// (and stays on the My phone list).
+  Future<void> _later(AskodoxPayVoiceStep step) async {
     setState(() {
       _putOff.add(step.id);
       _grey = false;
     });
     await _afterChange();
+  }
+
+  /// సరిచెయ్యి on a step: the step's other way (see [askodoxPayVoiceEditLabel]).
+  Future<void> _edit(AskodoxPayVoiceStep step) async {
+    if (_busy) return;
+    switch (step.id) {
+      case 'on':
+        // Pick the money apps by hand on the My phone page; coming back re-reads the phone.
+        final router = GoRouter.maybeOf(context);
+        if (router == null) return _later(step);
+        _openedFor = 'on';
+        await router.push('/me/payments/phone');
+        await _recheck();
+      case 'access':
+        // The grey switch (Android 13+ restricted settings) way, or back to the usual page.
+        setState(() => _grey = !_grey);
+        await _afterChange();
+      case 'battery':
+        _openedFor = 'battery';
+        await _bridge.openAppDetails();
+      case 'sound':
+        // Raise the volume first: the volume panel + what to check, then అవును plays the test again.
+        setState(() {
+          _askHeard = false;
+          _notHeard = true;
+        });
+        unawaited(_bridge.showVolume());
+        _speak(askodoxPayVoiceNotHeardTaps(te: _te).join('. '));
+      default:
+        await _later(step);
+    }
   }
 
   /// The test voice: heard -> done; not heard -> the volume panel + what to check, then అవును again.
@@ -249,7 +282,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     _speak(askodoxPayVoiceNotHeardTaps(te: _te).join('. '));
   }
 
-  /// ఆపు: stop now, nothing lost. Home asks again tomorrow (once a week after three ఆపు in a row).
+  /// కాదు: stop now, nothing lost. Home asks again tomorrow (once a week after three కాదు in a row).
   Future<void> _stop() async {
     askodoxHushGuide();
     final mem = await _memory();
@@ -290,7 +323,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_stop()); // the phone's Back = ఆపు (nothing lost)
+        if (!didPop) unawaited(_stop()); // the phone's Back = కాదు (nothing lost)
       },
       child: Scaffold(
         key: const Key('askodoxPayVoiceFirst'),
@@ -385,17 +418,24 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       if (_askHeard) ...[
         _big(te ? 'అవును, వినిపించింది' : 'Yes, I heard it', const Key('askodoxPayVoiceFirstHeardYes'), () => _heard(true)),
         const SizedBox(height: 10),
-        _plain(te ? 'కాదు, వినిపించలేదు' : 'No, I did not', const Key('askodoxPayVoiceFirstHeardNo'), () => _heard(false)),
+        // not heard = fix the volume (the old "No, I did not")
+        _plain(te ? 'సరిచెయ్యి: వినిపించలేదు' : 'Change: I did not hear it', const Key('askodoxPayVoiceFirstHeardNo'),
+            () => _heard(false)),
       ] else ...[
         _big(te ? 'అవును' : 'Yes', const Key('askodoxPayVoiceFirstYes'), _busy ? null : () => _yes(next)),
         const SizedBox(height: 10),
-        _plain(te ? 'కాదు (తర్వాత)' : 'No (later)', const Key('askodoxPayVoiceFirstNo'), () => _no(next)),
+        // the step's other way; 'askodoxPayVoiceFirstNo' kept on it (it carries the old "this step later" job too)
+        KeyedSubtree(
+          key: const Key('askodoxPayVoiceFirstEdit'),
+          child: _plain(askodoxPayVoiceEditLabel(next.id, te: te, grey: grey), const Key('askodoxPayVoiceFirstNo'),
+              () => unawaited(_edit(next))),
+        ),
       ],
       const SizedBox(height: 6),
       TextButton(
         key: const Key('askodoxPayVoiceFirstStop'),
         onPressed: _stop,
-        child: Text(te ? 'ఆపు' : 'Stop', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        child: Text(te ? 'కాదు' : 'No', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       ),
     ]);
   }

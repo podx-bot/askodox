@@ -11,6 +11,11 @@ New features / big changes: plan with EGM (Elephant drafts, fresh Goldfish revie
 `.claude/rules/design-first-egm.md`. Plugin `egm@egm` is enabled in `.claude/settings.json`.
 EGM artifact directory: docs/designs
 
+## Three answers, NO "ఆపు" (owner 2026-12-20)
+Every choice is అవును / సరిచెయ్యి / కాదు; the word ఆపు is never shown or spoken (కాదు already means stop; సరిచెయ్యి is a real
+edit). Older lines below and the account skill `askodox-auto-fill-yes-no` that say "yes / no / stop" are superseded --
+see `.claude/rules/three-answers.md`; guard `backend/tests/test_three_answers_guard.py`.
+
 ## Reading testers' advice ("సలహాలు చూడు", owner 2026-12-09)
 - `GET https://admin.askodox.com/admin/cc/page-feedback?since=<ISO time>` with header `x-askodox-staff-token` = the
   value of env `ASKODOX_FEEDBACK_READER_TOKEN` (a staff account with ONLY `analytics:view`, made by the owner in the

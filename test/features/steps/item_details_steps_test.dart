@@ -219,10 +219,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('askodoxItemDetailsStepsPriceWhat')), matching: find.textContaining('₹529.00'), matchRoot: true),
         findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceNo')));
+    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceEdit')));
     await tester.pumpAndSettle();
     expect(api.calls.containsKey('PUT /api/pos/businesses/b1/products/p1/online-price'), isFalse);
-    expect(find.text('529'), findsOneWidget, reason: '"no" opens the price again with what was typed');
+    expect(find.text('529'), findsOneWidget, reason: 'సరిచెయ్యి opens the price again with what was typed');
     await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsOnlinePriceOk')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceYes')));
@@ -230,7 +230,7 @@ void main() {
     expect(api.calls['PUT /api/pos/businesses/b1/products/p1/online-price'], {'online_price_paise': 52900});
   });
 
-  testWidgets('item details: an offer is saved on a yes; stop keeps the old one', (tester) async {
+  testWidgets('item details: an offer is saved on a yes; కాదు keeps the old one', (tester) async {
     final api = _Api((m, path, b) {
       if (path == '/api/pos/businesses/b1') return {'id': 'b1', 'permissions': _owner};
       if (path == '/api/pos/businesses/b1/products/p1') return _product();
@@ -252,7 +252,8 @@ void main() {
     }
 
     await twoPlusOne();
-    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceStop')));
+    expect(find.byKey(const Key('askodoxItemDetailsStepsPriceStop')), findsOneWidget, reason: 'the old Stop key lives on కాదు');
+    await tester.tap(find.byKey(const Key('askodoxItemDetailsStepsPriceNo')));
     await tester.pumpAndSettle();
     expect(api.calls.containsKey('PATCH /api/pos/businesses/b1/products/p1'), isFalse);
     await twoPlusOne();

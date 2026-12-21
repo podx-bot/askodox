@@ -11,7 +11,8 @@ import 'guide_watch.dart' show AskodoxFieldGuideInfo;
 /// Owner 2026-12-14 (design canvas RJMwMCayFXpPgzVdhMn31W, board "బాక్స్ గైడ్"): the guide lights up ONE box of the
 /// page at a time -- the rest of the page goes dim, the box gets a gold ring -- and says "ఇక్కడ ఇది రాయండి, ఇలా
 /// రాయొచ్చు" with 2-3 examples. A tap on an example fills the box and goes on to the next box. At the end ASKODOX reads
-/// back what was written: అవును / కాదు / ఆపు. Nothing is saved by the guide: Save stays the person's own tap.
+/// back what was written: అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు; సరిచెయ్యి = back to the first box to
+/// change it). The walk itself ends with ముగించు. Nothing is saved by the guide: Save stays the person's own tap.
 
 /// Gold of the ring (the app's gold, option E).
 const askodoxWalkGold = AskodoxLook.guideGold;
@@ -290,7 +291,7 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
         if (_i > 0)
           _button('askodoxBoxWalkBack', _te ? 'వెనక్కి' : 'Back', () => unawaited(_show(_i - 1))),
         _button('askodoxBoxWalkNext', _te ? 'తర్వాత' : 'Next', _next, main: true),
-        _button('askodoxBoxWalkStop', _te ? 'ఆపు' : 'Stop', () => widget.onEnd(false), icon: Icons.stop_rounded),
+        _button('askodoxBoxWalkStop', _te ? 'ముగించు' : 'Finish', () => widget.onEnd(false), icon: Icons.stop_rounded),
       ]),
     ]));
   }
@@ -303,8 +304,8 @@ class _AskodoxBoxWalkLayerState extends State<AskodoxBoxWalkLayer> with SingleTi
             widget.speak?.call(_te ? 'సరే. ఇప్పుడు పేజీలో సేవ్ / పంపు బటన్ నొక్కండి.' : 'Good. Now tap the page\'s Save / Send button.');
             widget.onEnd(true);
           }, icon: Icons.check_rounded, main: true),
-          _button('askodoxBoxWalkNo', _te ? 'కాదు' : 'No', () => unawaited(_show(0)), icon: Icons.edit_rounded),
-          _button('askodoxBoxWalkEnd', _te ? 'ఆపు' : 'Stop', () => widget.onEnd(false), icon: Icons.stop_rounded),
+          _button('askodoxBoxWalkEdit', _te ? 'సరిచెయ్యి' : 'Change', () => unawaited(_show(0)), icon: Icons.edit_rounded),
+          _button('askodoxBoxWalkEnd', _te ? 'కాదు' : 'No', () => widget.onEnd(false), icon: Icons.close_rounded),
         ]),
       ]));
 

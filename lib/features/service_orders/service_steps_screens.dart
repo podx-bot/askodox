@@ -16,7 +16,8 @@ import 'domain/service_view.dart';
 /// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
 /// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
 /// `/shops/:id/service`   the customer asks with a photo (or the file to print) -> pickup or bring it.
-/// `/me/service-orders`   the customer's asks: the shop's price -> అవును / కాదు / ఆపు; where the work is.
+/// `/me/service-orders`   the customer's asks: the shop's price -> అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు);
+///                        where the work is.
 /// `/biz/:id/jobs/:job`   the shop: give the price, before / after photos, laundry count, move it on.
 /// `/me/measurements`     the customer's own measurements (tailoring, size charts); delete any time.
 
@@ -390,6 +391,15 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
     await _load();
   }
 
+  /// సరిచెయ్యి on a price: the shop's ask page opens to say what to change (what, how many, measurements).
+  Future<void> _change(AskodoxJson o) async {
+    final biz = '${o['business_id'] ?? ''}';
+    if (biz.isEmpty) return;
+    final kind = '${o['kind'] ?? ''}';
+    await context.push('/shops/$biz/service${kind.isEmpty ? '' : '?kind=$kind'}');
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -441,15 +451,17 @@ class _MineState extends ConsumerState<AskodoxMyServiceOrdersScreen> {
                                 keyPrefix: 'askodoxMyService-${o['id']}',
                                 busy: _busy == '${o['id']}',
                                 onYes: () => unawaited(_answer(o, 'yes')),
+                                // సరిచెయ్యి: send the work to this shop again with the change (the price stays
+                                // open to answer); కాదు: not at this price (the server's 'no', the shop is told).
+                                onEdit: () => unawaited(_change(o)),
                                 onNo: () => unawaited(_answer(o, 'no')),
-                                onStop: () => unawaited(_answer(o, 'stop')),
                               ),
                             ] else if (askodoxServiceCanCancel('${o['status']}'))
                               TextButton.icon(
                                 key: Key('askodoxMyServiceCancel-${o['id']}'),
                                 onPressed: _busy.isNotEmpty ? null : () => unawaited(_answer(o, 'cancel')),
                                 icon: const Icon(Icons.cancel),
-                                label: Text(te ? 'ఆపేయి' : 'Stop it'),
+                                label: Text(te ? 'రద్దు చేయి' : 'Cancel it'),
                               ),
                           ]),
                         ),
@@ -706,8 +718,9 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
                   });
                   unawaited(_run(() => _repo.jobCount(widget.businessId, widget.jobId, n)));
                 },
-                onNo: () => unawaited(_typeCount()),
-                onStop: () => setState(() {
+                // సరిచెయ్యి: type the right count; కాదు: drop the guess, nothing saved.
+                onEdit: () => unawaited(_typeCount()),
+                onNo: () => setState(() {
                   _guess = null;
                   _guessLine = '';
                 }),

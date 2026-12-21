@@ -9,10 +9,10 @@ Inbound (no sign-in; the provider proves itself):
 Signed in:
   GET    /api/me/paymail ............... my address, Gmail forwarding state, money / fake / unchecked mails, blocks
   POST   /api/me/paymail ............... {regenerate} -> make (or keep) my random address
-  DELETE /api/me/paymail ............... ఆపు: address stops, my mail events removed
+  DELETE /api/me/paymail ............... పూర్తిగా ముగించు: address stops, my mail events removed
   GET    /api/me/paymail/banks ......... every bank ASKODOX knows (name + SMS codes: the app finds MY banks)
   POST   /api/me/paymail/filter ........ {banks} -> the Gmail filter words (bank senders only)
-  POST   /api/me/paymail/forwarding .... {choice: yes | no | stop} on "<gmail> wants to send bank mails here"
+  POST   /api/me/paymail/forwarding .... {choice: yes | no | stop} (అవును / సరిచెయ్యి / కాదు; old "stop" kept) on "<gmail> wants to send bank mails here"
   POST   /api/me/paymail/forwarding/done  I typed the code in Gmail myself
   POST   /api/me/paymail/events/{id}/take  the phone fetches one money mail (details cleared after this read)
   GET    /api/me/paymail/waiting ....... money mails the phone has not fetched yet

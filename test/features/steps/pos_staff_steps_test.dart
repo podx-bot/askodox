@@ -116,8 +116,8 @@ void main() {
     expect(what, contains('Ravi K'));
     expect(what, contains('Can no longer open: Tables & KOT'));
     expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);
-    // No = back to the sheet with the picks kept.
-    await tester.tap(find.byKey(const Key('askodoxStaffEditNo')));
+    // సరిచెయ్యి = back to the sheet with the picks kept.
+    await tester.tap(find.byKey(const Key('askodoxStaffEditEdit')));
     await tester.pumpAndSettle();
     expect(find.text('Ravi K'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxPosSaveMember')));
@@ -178,6 +178,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxPosSaveMember')));
     await tester.pumpAndSettle();
     expect(tester.widget<Text>(find.byKey(const Key('askodoxStaffEditWhat'))).data, contains('Can now open: Items (menu)'));
+    // కాదు (the old Stop key lives on it) = nothing changes.
     await tester.tap(find.byKey(const Key('askodoxStaffEditStop')));
     await tester.pumpAndSettle();
     expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);

@@ -121,7 +121,7 @@ def test_pharmacist_must_check_then_buyer_yes_makes_a_desk_order(env):
     view = rx.view(BUYER, rid)
     first = view["replies"][0]
     assert first["status"] == "replied" and first["choices"] == ["yes", "no", "stop"]
-    assert first["checked_by_pharmacist"] is True and "అవును / కాదు / ఆపు" in first["question"]
+    assert first["checked_by_pharmacist"] is True and "అవును / సరిచెయ్యి / కాదు" in first["question"]
     assert view["replies"][1]["status"] == "not_available"
     assert rx.answer(BUYER, rid, shops[0], "stop")["status"] == "open"  # stop changes nothing
     picked = rx.answer(BUYER, rid, shops[0], "yes")

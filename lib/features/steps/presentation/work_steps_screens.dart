@@ -72,7 +72,8 @@ String _dayWords(DateTime d, bool te) {
 }
 
 /// One sheet: a title, a line and big buttons (value, label, widget key, main); returns the chosen value or null.
-Future<String?> _askSheet(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons) =>
+Future<String?> _askSheet(BuildContext context, String title, String line, List<(String, String, String, bool)> buttons,
+        {String stopKey = ''}) =>
     showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -84,6 +85,18 @@ Future<String?> _askSheet(BuildContext context, String title, String line, List<
             if (line.isNotEmpty) Text(line, style: TextStyle(fontSize: 15, color: askodoxStepMuted)),
             const SizedBox(height: 12),
             for (final (value, label, key, main) in buttons) ...[
+              // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): the కాదు button ('no') also carries [stopKey], the
+              // old ...Stop key, whose job (change nothing) it does now.
+              if (value == 'no' && stopKey.isNotEmpty)
+                KeyedSubtree(
+                  key: Key(stopKey),
+                  child: OutlinedButton(
+                      key: Key(key),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                      onPressed: () => Navigator.pop(ctx, value),
+                      child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
+                )
+              else
               main
                   ? FilledButton(
                       key: Key(key),
@@ -694,8 +707,8 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
     final left = askodoxPosInt(m['left_paise']);
     final name = '${m['name']}';
     final now = switch (status) {
-      'paused' => te ? 'ఆపారు' : 'Paused',
-      'stopped' => te ? 'ఆగిపోయింది' : 'Stopped',
+      'paused' => te ? 'విరామంలో' : 'Paused',
+      'stopped' => te ? 'ముగిసింది' : 'Stopped',
       _ => left > 0
           ? '${te ? 'ఈ నెల రావాలి' : 'Due this month'} ${askodoxStepRupees(left)}'
           : (te ? 'ఈ నెల కట్టారు ✓' : 'Paid this month ✓'),
@@ -703,9 +716,9 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
     while (mounted) {
       final pick = await _askSheet(context, '$name · ${m['plan']}', now, [
         if (status == 'active' && left > 0) ('waive', te ? 'ఈ నెల వదిలేయి' : 'Let this month go', 'askodoxMemberWaive', false),
-        if (status == 'active') ('paused', te ? 'కొన్నాళ్లు ఆపు' : 'Pause for a while', 'askodoxMemberPause', false),
+        if (status == 'active') ('paused', te ? 'కొన్నాళ్లు విరామం' : 'Pause for a while', 'askodoxMemberPause', false),
         if (status != 'active') ('active', te ? 'మళ్ళీ మొదలు' : 'Start again', 'askodoxMemberStart', false),
-        if (status != 'stopped') ('stopped', te ? 'పూర్తిగా ఆపు' : 'Stop for good', 'askodoxMemberStop', false),
+        if (status != 'stopped') ('stopped', te ? 'పూర్తిగా ముగించు' : 'Stop for good', 'askodoxMemberStop', false),
       ]);
       if (pick == null || !mounted) return;
       final (question, line, yes) = switch (pick) {
@@ -715,14 +728,14 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
             te ? 'అవును, వదిలేయి' : 'Yes, let it go',
           ),
         'paused' => (
-            te ? '$name ని కొన్నాళ్లు ఆపాలా?' : 'Pause $name?',
-            te ? 'ఆపినంత కాలం కొత్త నెల బాకీ రాదు. ఎప్పుడైనా మళ్ళీ మొదలు పెట్టొచ్చు.' : 'No new month is asked while paused. Start again any time.',
-            te ? 'అవును, ఆపు' : 'Yes, pause',
+            te ? '$name కి కొన్నాళ్లు విరామం ఇవ్వాలా?' : 'Pause $name?',
+            te ? 'విరామంలో ఉన్నంత కాలం కొత్త నెల బాకీ రాదు. ఎప్పుడైనా మళ్ళీ మొదలు పెట్టొచ్చు.' : 'No new month is asked while paused. Start again any time.',
+            te ? 'అవును, విరామం' : 'Yes, pause',
           ),
         'stopped' => (
-            te ? '$name ని పూర్తిగా ఆపాలా?' : 'Stop $name for good?',
+            te ? '$name ని పూర్తిగా ముగించాలా?' : 'Stop $name for good?',
             te ? 'ఇక ఏ నెలా అడగము. కావాలంటే మళ్ళీ మొదలు పెట్టొచ్చు.' : 'No more months are asked. You can start again later.',
-            te ? 'అవును, ఆపు' : 'Yes, stop',
+            te ? 'అవును, ముగించు' : 'Yes, stop',
           ),
         _ => (
             te ? '$name ని మళ్ళీ మొదలు పెట్టాలా?' : 'Start $name again?',
@@ -732,11 +745,11 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
       };
       final said = await _askSheet(context, question, line, [
         ('yes', yes, 'askodoxMonthlyAskYes', true),
-        ('no', te ? 'కాదు, వేరేది' : 'No, something else', 'askodoxMonthlyAskNo', false),
-        ('stop', te ? 'ఆపు, ఏమీ మార్చకు' : 'Stop, change nothing', 'askodoxMonthlyAskStop', false),
-      ]);
+        ('edit', te ? 'సరిచెయ్యి, వేరేది' : 'Change, something else', 'askodoxMonthlyAskEdit', false),
+        ('no', te ? 'కాదు, ఏమీ మార్చకు' : 'No, change nothing', 'askodoxMonthlyAskNo', false),
+      ], stopKey: 'askodoxMonthlyAskStop');
       if (!mounted) return;
-      if (said == 'no') continue;
+      if (said == 'edit') continue;
       if (said != 'yes') return;
       try {
         final out = pick == 'waive'
@@ -1003,7 +1016,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
             TextButton(
               key: const Key('askodoxMonthlyStepsMember'),
               onPressed: () => unawaited(_memberSheet(m)),
-              child: Text(te ? 'ఈ నెల వదిలేయి / ఆపు' : 'Let this month go / pause'),
+              child: Text(te ? 'ఈ నెల వదిలేయి / విరామం' : 'Let this month go / pause'),
             ),
           ]),
           const SizedBox(height: 8),
@@ -1099,7 +1112,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
                         AskodoxStepPersonRow(
                           key: Key('askodoxMonthlyStepsRow-${x['id']}'),
                           name: '${x['name']}',
-                          sub: '${x['plan']} · ${x['status'] == 'paused' ? (te ? 'ఆపారు' : 'Paused') : (te ? 'ఆగిపోయింది' : 'Stopped')}',
+                          sub: '${x['plan']} · ${x['status'] == 'paused' ? (te ? 'విరామంలో' : 'Paused') : (te ? 'ముగిసింది' : 'Stopped')}',
                           amount: '—',
                           amountColor: askodoxStepMuted,
                           onTap: () => unawaited(_memberSheet(x)),

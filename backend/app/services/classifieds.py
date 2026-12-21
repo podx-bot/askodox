@@ -3,7 +3,9 @@ kind a person sells or lets out themselves -- a used item, a property for rent, 
 
 1. The poster sends photos. ONE AI look fills the title and the details of that kind (rooms / BHK, rent, deposit,
    area for property; year, km for a vehicle; condition for an item) -- the poster checks / edits them and says
-   అవును (post it) / కాదు (drop it) / ఆపు (keep the draft). Nothing is posted without that yes.
+   అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). API values (all still accepted): ``yes`` = post it; ``stop`` =
+   keep the draft, nothing lost; ``no`` = drop it. సరిచెయ్యి opens the draft's boxes in the app (``edit``).
+   Nothing is posted without that yes.
 2. Buyers browse by kind + area (distance from their pin) + price.
 3. Buyer and poster talk ONLY through the in-app ask: phone numbers, e-mails and links typed in a message are hidden,
    and neither side sees the other's phone or account.
@@ -180,7 +182,7 @@ class Classifieds:
             out["threads"] = conn.execute("SELECT COUNT(*) AS n FROM cl_threads WHERE post_id = ?",
                                           (row["id"],)).fetchone()["n"]
             if row["status"] == "draft":
-                out["question"] = "ఇలా పోస్ట్ చేయనా? అవును / కాదు / ఆపు"
+                out["question"] = "ఇలా పోస్ట్ చేయనా? అవును / సరిచెయ్యి / కాదు"
                 out["choices"] = ["yes", "no", "stop"]
         return out
 
@@ -236,8 +238,8 @@ class Classifieds:
                              (_id("clp"), pid, mime, blob, now))
             out = self._view(conn, self._own(conn, user, pid), user)
         out["ai_filled"] = bool(guess)
-        out["reply"] = ("ఫోటో చూసి వివరాలు నింపాను. సరిచూసి ధర పెట్టండి. ఇలా పోస్ట్ చేయనా? అవును / కాదు / ఆపు"
-                        if guess else "వివరాలు, ధర నింపండి. ఇలా పోస్ట్ చేయనా? అవును / కాదు / ఆపు")
+        out["reply"] = ("ఫోటో చూసి వివరాలు నింపాను. సరిచూసి ధర పెట్టండి. ఇలా పోస్ట్ చేయనా? అవును / సరిచెయ్యి / కాదు"
+                        if guess else "వివరాలు, ధర నింపండి. ఇలా పోస్ట్ చేయనా? అవును / సరిచెయ్యి / కాదు")
         return out
 
     def edit(self, user: str, pid: str, data: Dict[str, Any]) -> Dict[str, Any]:

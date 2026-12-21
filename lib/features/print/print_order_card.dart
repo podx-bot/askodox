@@ -95,6 +95,11 @@ class _PrintOrderCardState extends ConsumerState<AskodoxPrintOrderCard> {
       final sure = await askodoxAskYesNoStop(context,
           keyPrefix: 'askodoxPrintRisk',
           text: te ? 'డబ్బు ఇంకా రాలేదు. అయినా ప్రింట్ చేయాలా?' : 'The money is not in yet. Print anyway?');
+      // అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి = the money did come -> mark how it came.
+      if (sure == 'edit' && mounted) {
+        await _money();
+        return;
+      }
       if (sure != 'yes' || !mounted) return;
     }
     await _downloadsOnce();

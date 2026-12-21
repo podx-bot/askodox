@@ -63,11 +63,16 @@ const _card = <String, Object?>{
 };
 
 void main() {
-  test('only a bare yes / no / stop answers the row; longer words go to the AI', () {
+  test('only a bare yes / change / no answers the row; longer words go to the AI', () {
     expect(askodoxBareConfirmAnswer('అవును'), AskodoxConfirmAnswer.yes);
     expect(askodoxBareConfirmAnswer('yes'), AskodoxConfirmAnswer.yes);
     expect(askodoxBareConfirmAnswer('కాదు'), AskodoxConfirmAnswer.no);
-    expect(askodoxBareConfirmAnswer('ఆపు'), AskodoxConfirmAnswer.stop);
+    expect(askodoxBareConfirmAnswer('సరిచెయ్యి'), AskodoxConfirmAnswer.edit);
+    expect(askodoxBareConfirmAnswer('change'), AskodoxConfirmAnswer.edit);
+    expect(askodoxBareConfirmAnswer('बदलें'), AskodoxConfirmAnswer.edit);
+    // A heard "stop" is a కాదు (owner 2026-12-20: no ఆపు in the app; people may still say it).
+    expect(askodoxBareConfirmAnswer('ఆపు'), AskodoxConfirmAnswer.no); // heard-word
+    expect(askodoxBareConfirmAnswer('stop'), AskodoxConfirmAnswer.no);
     expect(askodoxBareConfirmAnswer('yes but which shop is cheaper for idli today?'), isNull);
   });
 
@@ -99,6 +104,10 @@ void main() {
     expect(api.calls.where((c) => c.endsWith('/order-desk/orders')), isEmpty);
     expect(container.read(askodoxChatShopCartProvider)!.confirmOpen, isTrue);
     expect(find.byKey(const Key('askodoxChatConfirm-cart-yes')), findsOneWidget);
+    // The three answers: అవును / సరిచెయ్యి / కాదు (no ఆపు button).
+    expect(find.text('సరిచెయ్యి'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatConfirm-cart-edit')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatConfirm-cart-stop')), findsNothing);
 
     await tester.tap(find.byKey(const Key('askodoxChatConfirm-cart-yes')));
     await tester.pump();

@@ -1,9 +1,9 @@
 """Document due-date reminders (owner 2026-12-11): /api/me/due.
 
-* POST /api/me/due/read  -- a photo of a policy / bill / RC -> the yes / no / stop card (nothing saved; one AI Credits
+* POST /api/me/due/read  -- a photo of a policy / bill / RC -> the అవును / సరిచెయ్యి / కాదు card (nothing saved; one AI Credits
   ``image`` use, given back when nothing could be read).
 * POST /api/me/due       -- the person's yes: what the card listed is kept.
-* GET  /api/me/due       -- their reminders. POST /{id}/paid ("కట్టాను"), POST /{id}/stop ("ఆపు"), DELETE /{id}.
+* GET  /api/me/due       -- their reminders. POST /{id}/paid ("కట్టాను"), POST /{id}/stop ("ఇక గుర్తు చేయొద్దు"; owner 2026-12-20: no ఆపు), DELETE /{id}.
 """
 from __future__ import annotations
 

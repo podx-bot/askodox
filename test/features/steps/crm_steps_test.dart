@@ -177,8 +177,9 @@ void main() {
     expect(find.byKey(const Key('askodoxCrmSetStage-won')), findsNothing);
     await tester.tap(find.byKey(const Key('askodoxCrmSetStage-contacted')));
     await tester.pumpAndSettle();
-    // Stop = nothing changes.
-    await tester.tap(find.byKey(const Key('askodoxCrmReopenStop')));
+    // కాదు = nothing changes (the old Stop key lives on the same button).
+    expect(find.byKey(const Key('askodoxCrmReopenStop')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxCrmReopenNo')));
     await tester.pumpAndSettle();
     expect(api.calls.keys.where((k) => k.startsWith('PATCH')), isEmpty);
     await tester.tap(find.byKey(const Key('askodoxCrmStepsStagePill')));
@@ -205,8 +206,8 @@ void main() {
     expect(find.byKey(const Key('askodoxCrmQuoteStatus-sent')), findsNothing, reason: 'already sent');
     await tester.tap(find.byKey(const Key('askodoxCrmQuoteStatus-rejected')));
     await tester.pumpAndSettle();
-    // No = choose another.
-    await tester.tap(find.byKey(const Key('askodoxCrmQuoteNo')));
+    // సరిచెయ్యి = choose another.
+    await tester.tap(find.byKey(const Key('askodoxCrmQuoteEdit')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxCrmQuoteStatus-accepted')));
     await tester.pumpAndSettle();

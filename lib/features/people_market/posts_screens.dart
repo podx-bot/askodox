@@ -255,6 +255,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
   final _title = TextEditingController();
   final _about = TextEditingController();
   final _price = TextEditingController();
+  final _titleFocus = FocusNode();
   final _details = <String, TextEditingController>{};
   bool _busy = false;
   AskodoxJson? _draft;
@@ -278,6 +279,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
     for (final c in [_area, _title, _about, _price, ..._details.values]) {
       c.dispose();
     }
+    _titleFocus.dispose();
     super.dispose();
   }
 
@@ -328,10 +330,17 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
     }
   }
 
+  /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). సరిచెయ్యి puts the cursor in the boxes above;
+  /// కాదు keeps it as a draft (what the old stop did -- nothing lost; remove stays on My posts).
   Future<void> _answer(String answer) async {
     final id = '${_draft?['id'] ?? ''}';
     if (id.isEmpty || _busy) return;
-    if (answer == 'stop') {
+    if (answer == 'edit') {
+      _titleFocus.requestFocus();
+      askodoxPosSnack(context, _te ? 'పైన బాక్స్‌లలో మార్చండి, తర్వాత అవును నొక్కండి.' : 'Change the boxes above, then tap Yes.');
+      return;
+    }
+    if (answer == 'no') {
       askodoxPosSnack(context, _te ? 'సరే, డ్రాఫ్ట్‌గా ఉంచాను. "నా పోస్ట్‌లు"లో ఉంది.' : 'Kept as a draft in My posts.');
       context.pop();
       return;
@@ -452,6 +461,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
             TextField(
               key: const Key('askodoxPostNewTitle'),
               controller: _title,
+              focusNode: _titleFocus,
               maxLength: 60,
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
               decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Title'),
@@ -488,8 +498,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
               keyPrefix: 'askodoxPostNew',
               busy: _busy,
               onYes: () => unawaited(_answer('yes')),
+              onEdit: () => unawaited(_answer('edit')),
               onNo: () => unawaited(_answer('no')),
-              onStop: () => unawaited(_answer('stop')),
             ),
           ),
         );
@@ -682,6 +692,58 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
     await _load();
   }
 
+  /// సరిచెయ్యి on a draft: the name, price and words in boxes; saved with the post's own edit call.
+  Future<void> _editDraft(AskodoxJson p) async {
+    final te = _te;
+    final title = TextEditingController(text: '${p['title'] ?? ''}');
+    final price = TextEditingController(
+        text: askodoxPosInt(p['price_paise']) > 0 ? askodoxPaise(askodoxPosInt(p['price_paise']), symbol: false) : '');
+    final about = TextEditingController(text: '${p['about'] ?? ''}');
+    final save = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(sheet).viewInsets.bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: const Key('askodoxPostDraftEditTitle'),
+            controller: title,
+            autofocus: true,
+            maxLength: 60,
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Title'),
+          ),
+          TextField(
+            key: const Key('askodoxPostDraftEditPrice'),
+            controller: price,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ధర' : 'Price'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('askodoxPostDraftEditAbout'),
+            controller: about,
+            maxLines: 3,
+            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'వివరం' : 'About'),
+          ),
+          const SizedBox(height: 10),
+          FilledButton(
+            key: const Key('askodoxPostDraftEditSave'),
+            onPressed: () => Navigator.of(sheet).pop(true),
+            child: Text(te ? 'ఇలా మార్చు' : 'Save the change'),
+          ),
+        ]),
+      ),
+    );
+    final data = {
+      'title': title.text.trim(),
+      'about': about.text.trim(),
+      'price_paise': askodoxParsePaise(price.text) ?? 0,
+    };
+    if (save != true || !mounted) return;
+    await _run(() => _repo.editPost(widget.postId, data), done: te ? 'మార్చాను. ఇప్పుడు పోస్ట్ చేయనా?' : 'Changed. Post it now?');
+  }
+
   Future<void> _pickDay() async {
     final now = DateTime.now();
     final d = await showDatePicker(
@@ -733,8 +795,9 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
           keyPrefix: 'askodoxPostDraft',
           busy: _busy,
           onYes: () => unawaited(_run(() => _repo.answerPost(widget.postId, 'yes'))),
-          onNo: () => unawaited(_run(() => _repo.answerPost(widget.postId, 'no'))),
-          onStop: () => context.pop(),
+          // సరిచెయ్యి: title / price / about in a sheet; కాదు: leave, the draft stays (old stop; remove is above).
+          onEdit: () => unawaited(_editDraft(p)),
+          onNo: () => context.pop(),
         ),
       ],
       const SizedBox(height: 14),

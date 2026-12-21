@@ -1,6 +1,6 @@
 """Camera team slice 4 (docs/designs/camera-team-more, section 7 binding): smoke / flame and a person at night are RED,
 ring everyone, never behind routing / trial / caps, need two sightings (the first asks the phone for a second look);
-"కాదు" sleeps that camera an hour, a boss's "ఆపు" turns the check off; floor spill and long line are ordinary jobs."""
+"కాదు" sleeps that camera an hour, a boss's "పూర్తిగా ముగించు" (API stop) turns the check off; floor spill and long line are ordinary jobs."""
 
 import json
 import sqlite3

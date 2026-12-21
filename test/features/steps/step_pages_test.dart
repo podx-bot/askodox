@@ -294,7 +294,7 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxPaperBill')), 200);
     expect(find.byKey(const Key('askodoxPaperBill')), findsOneWidget);
 
-    // Change this bill: the lines come back; a pay tap asks yes / no / stop with both totals first.
+    // Change this bill: the lines come back; a pay tap asks yes / change / no with both totals first.
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxBillStepsEdit')), -200);
     await tester.tap(find.byKey(const Key('askodoxBillStepsEdit')));
     await tester.pumpAndSettle();
@@ -309,15 +309,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillReviseTotals')), findsOneWidget);
     expect(find.textContaining('B1/26-27/000009'), findsWidgets);
-    await tester.tap(find.byKey(const Key('askodoxBillReviseNo')));
+    await tester.tap(find.byKey(const Key('askodoxBillReviseEdit')));
     await tester.pumpAndSettle();
-    expect(posts, 1, reason: 'no = keep changing, nothing billed');
+    expect(posts, 1, reason: 'సరిచెయ్యి = keep changing, nothing billed');
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxBillReviseStop')));
+    expect(find.byKey(const Key('askodoxBillReviseStop')), findsOneWidget, reason: 'the old Stop key lives on కాదు');
+    await tester.tap(find.byKey(const Key('askodoxBillReviseNo')));
     await tester.pumpAndSettle();
-    expect(posts, 1, reason: 'stop = the old bill stays');
+    expect(posts, 1, reason: 'కాదు = the old bill stays');
     expect(find.byKey(const Key('askodoxBillSteps3')), findsOneWidget);
     expect(find.text('Bill B1/26-27/000009 · online'), findsOneWidget);
 

@@ -12,11 +12,12 @@ import '../guide/eye_bar.dart';
 import '../home/presentation/question_mic.dart';
 
 /// Page feedback (owner 2026-12-09, design `docs/designs/page-feedback/design_draft.md` section 10): after a page's
-/// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / కాదు / ఆపు. After కాదు the
-/// person gives advice by voice (sent as words, the audio is never kept), photo or a short video.
+/// main job (or 90 s of real use) the eye asks ONCE "ఈ పేజీ మీకు అర్థమైందా?" -- అవును / సరిచెయ్యి / కాదు (owner
+/// 2026-12-20: no ఆపు). After సరిచెయ్యి the person says what to change: advice by voice (sent as words, the audio is
+/// never kept), photo or a short video.
 ///
 /// Where it asks: only where the eye bar shows (never Home, sign-in, OTP, payment) and never on live camera / face
-/// screens ([askodoxBrandHiddenOn], the same ONE list as the top-bar logo). Once per page; ఆపు = never on that page;
+/// screens ([askodoxBrandHiddenOn], the same ONE list as the top-bar logo). Once per page; కాదు = never on that page;
 /// at most one card an app session and 10 minutes after another card.
 class AskodoxPageFeedback extends ChangeNotifier {
   AskodoxPageFeedback._();
@@ -239,11 +240,13 @@ class _AskodoxPageAdviceSheetState extends ConsumerState<AskodoxPageAdviceSheet>
   }
 }
 
-/// The question's three buttons on the eye line.
+/// The question's three buttons on the eye line: అవును / సరిచెయ్యి / కాదు. The registry keys stay with their jobs:
+/// 'askodoxPageFeedbackNo' (the advice: what to change) is on సరిచెయ్యి, 'askodoxPageFeedbackStop' (never on this
+/// page) is on కాదు.
 List<AskodoxEyeButton> askodoxPageFeedbackButtons(bool te,
-        {required VoidCallback onYes, required VoidCallback onNo, required VoidCallback onStop}) =>
+        {required VoidCallback onYes, required VoidCallback onEdit, required VoidCallback onNo}) =>
     [
       AskodoxEyeButton('askodoxPageFeedbackYes', te ? 'అవును' : 'Yes', onYes, icon: Icons.check_rounded, main: true),
-      AskodoxEyeButton('askodoxPageFeedbackNo', te ? 'కాదు' : 'No', onNo, icon: Icons.help_outline_rounded),
-      AskodoxEyeButton('askodoxPageFeedbackStop', te ? 'ఆపు' : 'Stop', onStop, icon: Icons.do_not_disturb_on_outlined),
+      AskodoxEyeButton('askodoxPageFeedbackNo', te ? 'సరిచెయ్యి' : 'Change', onEdit, icon: Icons.edit_rounded),
+      AskodoxEyeButton('askodoxPageFeedbackStop', te ? 'కాదు' : 'No', onNo, icon: Icons.close_rounded),
     ];

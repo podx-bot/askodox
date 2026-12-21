@@ -16,8 +16,9 @@ import 'skills_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Skill Engine (owner 2026-12-04; design canvas DwHvLtuB5V6t163ML8yo5G board 1-4): ONE preview of a skill ASKODOX
-/// made. A draft ends with three buttons only: అవును (on now) / కాదు (mic ready: say the change, or the next guess) /
-/// ఆపు (paused, nothing lost). An ON skill can be stopped in one tap; a "when you ask" skill runs here.
+/// made. A draft ends with three buttons only: అవును (on now) / సరిచెయ్యి (mic ready: say the change, or the next
+/// guess) / కాదు (paused, nothing lost) (owner 2026-12-20: no ఆపు). An ON skill gets a విరామం (pause) in one tap; a
+/// "when you ask" skill runs here.
 class AskodoxSkillScreen extends ConsumerStatefulWidget {
   const AskodoxSkillScreen({super.key, required this.skillId});
   final String skillId;
@@ -306,20 +307,20 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
         Expanded(
           flex: 5,
           child: OutlinedButton(
-            key: const Key('askodoxSkillNo'),
+            key: const Key('askodoxSkillNo'), // సరిచెయ్యి: registry key kept (its job: say the change)
             style: outline,
             onPressed: _busy || !s.canRedo ? null : () => unawaited(_no()),
-            child: Text(te ? 'కాదు' : 'No'),
+            child: Text(te ? 'సరిచెయ్యి' : 'Change'),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           flex: 5,
           child: OutlinedButton(
-            key: const Key('askodoxSkillStop'),
+            key: const Key('askodoxSkillStop'), // కాదు: paused, nothing lost (the server keeps 'stop')
             style: outline,
             onPressed: _busy ? null : () => unawaited(_act('stop')),
-            child: Text(te ? 'ఆపు' : 'Stop'),
+            child: Text(te ? 'కాదు' : 'No'),
           ),
         ),
       ];
@@ -354,7 +355,7 @@ class _SkillState extends ConsumerState<AskodoxSkillScreen> {
             key: const Key('askodoxSkillStop'),
             style: outline,
             onPressed: _busy ? null : () => unawaited(_act('stop')),
-            child: Text(te ? 'ఆపు' : 'Stop'),
+            child: Text(te ? 'విరామం' : 'Pause'),
           ),
         ),
       ];

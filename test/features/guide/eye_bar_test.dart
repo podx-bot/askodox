@@ -86,6 +86,7 @@ void main() {
   Future<(ProviderContainer, GoRouter)> pumpApp(WidgetTester tester, {String at = '/pos/b1/items'}) async {
     final router = GoRouter(initialLocation: at, routes: [
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+      GoRoute(path: '/me/guide-help', builder: (_, __) => const Scaffold(body: Text('HELP MODES'))),
       GoRoute(
           path: '/pos/:id/items',
           builder: (_, __) => Scaffold(
@@ -247,8 +248,25 @@ void main() {
     expect(container.read(askodoxGuideHelpProvider).asked, isTrue);
   });
 
+  // Owner 2026-12-20: the three answers are అవును / సరిచెయ్యి / కాదు (no ఆపు); సరిచెయ్యి opens help modes to choose.
+  testWidgets('"are you new?" has అవును / సరిచెయ్యి / కాదు; సరిచెయ్యి opens help modes, asked again later',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    askodoxEyeWatchOn = true;
+    final (container, _) = await pumpApp(tester);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxGuideNewLater')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxGuideNewEdit')));
+    await tester.pumpAndSettle();
+    expect(find.text('HELP MODES'), findsOneWidget);
+    expect(container.read(askodoxGuideHelpProvider).asked, isFalse, reason: 'not answered: asked again tomorrow');
+    expect(container.read(askodoxGuideHelpProvider).askLaterUntil, greaterThan(0));
+  });
+
   // Owner 2026-12-16: "I press X, I press Stop, and the voice still goes on to the end."
-  for (final key in ['askodoxEyeLineClose', 'askodoxGuideNewLater', 'askodoxGuideNewNo']) {
+  // (సరిచెయ్యి opens another page, so its own test above checks it.)
+  for (final key in ['askodoxEyeLineClose', 'askodoxGuideNewNo']) {
     testWidgets('$key silences the voice at once, and audio still on its way never plays', (tester) async {
       SharedPreferences.setMockInitialValues({});
       askodoxEyeWatchOn = true;

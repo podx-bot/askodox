@@ -7,7 +7,7 @@
   shop's own words, no outside data.
 * OLD-PHONE EXCHANGE (any old item a shop takes back -- phone, TV, bike): the buyer sends photos + three answers
   (screen, body, battery, switches on); the app shows a ROUGH range from the shop's own price table; the shop gives
-  the exchange price; the buyer says yes / no / stop. A record only: the exchange happens at the counter, ASKODOX moves
+  the exchange price; the buyer says అవును / సరిచెయ్యి / కాదు (API yes / no / stop; no ఆపు word, 2026-12-20). A record only: the exchange happens at the counter, ASKODOX moves
   no money. One AI look at the photos only adds a note for the shop ("screen looks cracked") -- it never decides.
 * WARRANTY REMINDER after a purchase: a done app order with a product whose "warranty" detail reads like "1 year",
   "6 months", "2 yr" -> a reminder in the buyer's own due reminders before it ends (``warranty_scan``, periodic).
@@ -460,7 +460,7 @@ class ShopExtras:
             shop = self.store._business_row(conn, business_id)["name"]
             out = self._exchange_view(conn, conn.execute("SELECT * FROM pos_exchange_requests WHERE id = ?",
                                                          (rid,)).fetchone(), for_shop=True)
-        words = f"{shop}: మీ {row['model']} కి {_rupees(offer)} ఇస్తాం ({until} వరకు). సరేనా? అవును / కాదు / ఆపు"
+        words = f"{shop}: మీ {row['model']} కి {_rupees(offer)} ఇస్తాం ({until} వరకు). సరేనా? అవును / సరిచెయ్యి / కాదు"
         self.notify(row["user_id"], f"{shop}: మార్పిడి ధర / Exchange price", words, "/me/exchange", f"xr-offer:{rid}")
         out["reply"] = "ధర పంపాను."
         return out
@@ -474,7 +474,7 @@ class ShopExtras:
                 view = self._exchange_view(conn, r, for_shop=False)
                 if r["status"] == "offered":
                     view["reply"] = (f"{view['shop']}: {_rupees(r['offer_paise'])} ఇస్తాం ({r['offer_until']} వరకు)."
-                                     " సరేనా? అవును / కాదు / ఆపు")
+                                     " సరేనా? అవును / సరిచెయ్యి / కాదు")
                 out.append(view)
             return out
 
@@ -488,7 +488,7 @@ class ShopExtras:
                 raise PosError(404, "exchange", "Exchange ask not found.")
             if answer == "stop":
                 out = self._exchange_view(conn, row, for_shop=False)
-                out["reply"] = "సరే, ఆపాను. తర్వాత చెప్పండి."
+                out["reply"] = "సరే, ఇప్పటికి ఏమీ మార్చలేదు. తర్వాత చెప్పండి."
                 return out
             if answer == "cancel":
                 if row["status"] not in ("asked", "offered"):

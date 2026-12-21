@@ -376,7 +376,8 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
     ]);
   }
 
-  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. Yes / no / stop.
+  /// ONE suggestion at a time: the oldest waiting party and the free table that fits them. అవును / సరిచెయ్యి (the next
+  /// waiting party instead) / కాదు (no suggestions until the list changes). Owner 2026-12-20: no ఆపు.
   Widget _nextCard(AskodoxJson n, bool te) => Card(
         key: const Key('askodoxTableNext'),
         color: AskodoxLook.tealTint,
@@ -396,10 +397,14 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton(
+                // registry key 'askodoxTableWaitNo' kept here: its job (the next waiting party) is this button's
+                child: KeyedSubtree(
                   key: const Key('askodoxTableWaitNo'),
-                  onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
-                  child: Text(te ? 'కాదు' : 'No'),
+                  child: OutlinedButton(
+                    key: const Key('askodoxTableWaitEdit'),
+                    onPressed: () => setState(() => _skipped.add('${n['wait_id']}')),
+                    child: Text(te ? 'సరిచెయ్యి' : 'Change'),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -407,7 +412,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
                 child: TextButton(
                   key: const Key('askodoxTableWaitStop'),
                   onPressed: () => setState(() => _stopNext = true),
-                  child: Text(te ? 'ఆపు' : 'Stop'),
+                  child: Text(te ? 'కాదు' : 'No'),
                 ),
               ),
             ]),

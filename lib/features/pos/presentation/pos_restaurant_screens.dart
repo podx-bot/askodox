@@ -30,7 +30,7 @@ class _AskodoxPosDraftsScreenState extends ConsumerState<AskodoxPosDraftsScreen>
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఆపిన బిల్లులు / కొటేషన్లు' : 'Held bills / quotations')),
+      appBar: AskodoxAppBar(title: Text(te ? 'పక్కన పెట్టిన బిల్లులు / కొటేషన్లు' : 'Held bills / quotations')),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _drafts,
         builder: (context, snap) {

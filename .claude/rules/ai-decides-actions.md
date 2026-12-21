@@ -22,8 +22,8 @@ The owner never wants "this word -> this action". Design: `docs/designs/ai-decid
 - A failed make ADDS one sorry line and drops only the sentences that promised it; the rest of the answer stays.
 - Logs: `ASKODOX AI CHOSE: make= length= info_card= unsafe= chat_card= redo= steps= action=`.
 - APP (home chat `_sendTurn`): before `decideStreaming(` only the A-list (shop free core, the answer to a question
-  ASKODOX itself asked, a bare yes / no / stop to its own row). After the AI: its `chat_card` opens the card
-  (`_aiCardTurn`), `act_on_option` orders the MATCHED option after a yes / no / stop row (`AskodoxChatConfirmRow`)
+  ASKODOX itself asked, a bare yes / change / no to its own row). After the AI: its `chat_card` opens the card
+  (`_aiCardTurn`), `act_on_option` orders the MATCHED option after a yes / change / no row (`AskodoxChatConfirmRow`)
   unless `entities.confirmed`, `answer_about_options` never searches, `message_seller` = one chip. The old word
   rules live only in `_wordTurnWhenAiSilent` (the AI gave nothing). A sell listing and a chat menu "అంతే" wait for
   the yes. The shop's own order screens (kiosk / order desk / counter) still place on "అంతే" (design §9).

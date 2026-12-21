@@ -42,20 +42,20 @@ TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 # person's own words build it -- then the interview (Early Access).
 GREETING = {
     "te": "నమస్తే {name} గారు! నేను ASKODOX -- మీ ఫోన్‌లో మీ పని చేసే AI సహాయకుడు. మీరు మాట్లాడితే చాలు: చదవడం, "
-          "నింపడం, లెక్కలు, గుర్తుచేయడం నేనే చేస్తాను; మీరు అవును / కాదు / ఆపు అంటే చాలు. ఈ రోజు సిద్ధంగా ఉన్నది: "
+          "నింపడం, లెక్కలు, గుర్తుచేయడం నేనే చేస్తాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు. ఈ రోజు సిద్ధంగా ఉన్నది: "
           "పేమెంట్ వాయిస్ -- డబ్బు పడగానే ఎవరు, ఎంత అని చెబుతుంది, హిస్టరీ ఉంచుతుంది. బిల్లులు, బాకీ, స్టాక్, "
           "స్టాఫ్, ఆర్డర్లు లాంటి మిగతా పేజీలు ఇప్పుడు తయారవుతున్నాయి (🚧) -- మీరు చెప్పే మాటలతోనే వాటిని మీకు "
           "తగ్గట్టు కడుతున్నాం. చాట్ ఇప్పుడు ఉచితం; పూర్తి రిలీజ్ తర్వాత లోతైన జవాబులకు రీఛార్జ్ ఉంటుంది. "
           "ఇప్పుడు మీ గురించి, మీ రోజువారీ పని గురించి కొన్ని నిమిషాలు మాట్లాడుకుందాం. మాటతో చెప్పొచ్చు, "
           "టైప్ చేయొచ్చు. ఏదైనా చెప్పకూడదనిపిస్తే 'వద్దు' అనండి.",
     "en": "Namaste {name}! I am ASKODOX -- an AI helper on your phone that does your work. Just talk: reading, filling, "
-          "sums and reminders are my job; you only say yes / no / stop. Ready today: payment voice -- the moment money "
+          "sums and reminders are my job; you only say yes / change / no. Ready today: payment voice -- the moment money "
           "lands it says who paid and how much, and keeps the history. The other pages (bills, dues, stock, staff, "
           "orders ...) are being built now (🚧), from what people like you tell us. Chat is free now; after the full "
           "release, deeper answers will need a recharge. Let us talk for a few minutes about you and your daily "
           "work. Speak or type. If you do not want to answer something, just say 'skip'.",
     "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ -- आपके फ़ोन में आपका काम करने वाला AI सहायक। बस बोलिए: पढ़ना, भरना, "
-          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / नहीं / रुको कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताता है "
+          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / बदलें / नहीं कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताता है "
           "किसने कितना दिया, और हिस्ट्री रखता है। बाकी पेज (बिल, उधार, स्टॉक, स्टाफ, ऑर्डर ...) अभी बन रहे हैं (🚧), "
           "आप जैसे लोगों की बातों से। चैट अभी मुफ़्त है; पूरी रिलीज़ के बाद गहरे जवाबों के लिए रिचार्ज होगा। अब कुछ "
           "मिनट आपके और आपके रोज़ के काम के बारे में बात करते हैं। बोलकर या लिखकर बताइए। कुछ न बताना हो तो 'छोड़ो' कहिए।",
@@ -722,6 +722,7 @@ Do this:
    phone number, OTP. Never guess prices.
 6. "stop": true when they want to stop now. "done": true only when STILL TO ASK is empty and the main things about
    them are known (%(left)s answers are left). Then "reply" is a short thank-you only, no question.
+7. Never write the word "ఆపు"; the answers are అవును / సరిచెయ్యి / కాదు (కాదు already means stop).
 
 Return ONLY JSON:
 {"understood": {"businesses": [{"name": "", "subcategory": "<key from the list or empty>", "words": "<what it sells>",

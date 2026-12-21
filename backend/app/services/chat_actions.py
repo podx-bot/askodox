@@ -47,7 +47,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "'remind me on the 5th of every month', 'check this every day and tell me', 'alert me when ...', 'make a tool "
      "that works out ...'; ANY reminder the person asks for, once or again and again, also from dates found on the "
      "web: 'reminder pettu', 'గుర్తు చేయి', 'share market holidays ki reminder pettu', 'festival mundu roju cheppu' "
-     "-- ASKODOX makes a new skill for it and the person only says yes / no / stop. Never say a reminder is set: "
+     "-- ASKODOX makes a new skill for it and the person only says yes / change / no (అవును / సరిచెయ్యి / కాదు, no ఆపు). Never say a reminder is set: "
      "it is set only after their yes"),
     ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ kit",
      "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
@@ -226,17 +226,17 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "చెప్పాలి / మళ్లీ సెటప్ చేయి: a short talk (what I do, my shops, staff, my day, vehicle, family) fills Me + My "
      "Business, shows it, saves only after one yes, then names the features that fit"),
     # Owner 2026-12-07: ASKODOX Mentor -- business / job / money mentor that reads the person's real facts and ends
-    # every answer with ONE ready setup (yes / no / stop).
+    # every answer with ONE ready setup (yes / change / no).
     ("mentor", "/mentor", "Mentor", "మెంటార్",
      "mentor / సలహా ఇవ్వు / guide me / how to grow my shop, more sales, pricing, collect baaki, manage staff, this week's "
      "review, start a new business, licences, first customers, find a job, resume, interview, hire a worker, save money: "
-     "advice from the person's own numbers + one ready setup, yes / no / stop"),
+     "advice from the person's own numbers + one ready setup, yes / change / no"),
     # Owner 2026-12-07: Reel Machine -- reels made on a schedule from the shop's own items (or the person's photos),
     # ready by themselves at the time, out only after the person's yes.
     ("reel_machine", "/reels/auto", "Auto reels", "ఆటో రీల్స్",
      "auto reel / రీల్ చేయి ప్రతి వారం / schedule reels / reel machine / make reels of my items every day or Monday / "
      "offer reel / new items reel / WhatsApp status video of my shop / ప్రతి రోజు రీల్ / వీడియోలు ఆటోమేటిక్‌గా: reels from the "
-     "shop's own items and prices, ready at the set time, the person only says yes / no / stop"),
+     "shop's own items and prices, ready at the set time, the person only says yes / change / no"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "

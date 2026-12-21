@@ -424,7 +424,7 @@ class PayMail:
         raise PayMailError(503, "busy", "Could not make an address now. Try again.")
 
     def stop(self, user: str) -> Dict[str, Any]:
-        """ఆపు: the address stops taking mail and every kept event of the person is removed. (The person still
+        """పూర్తిగా ముగించు (owner 2026-12-20: no ఆపు): the address stops taking mail and every kept event of the person is removed. (The person still
         removes the Gmail filter / forwarding address; the app shows how.)"""
         with closing(self._conn()) as conn:
             conn.execute("UPDATE paymail_addresses SET active=0 WHERE user_id=?", (user,))
@@ -510,7 +510,7 @@ class PayMail:
         return {"unblocked": True}
 
     def confirm_forwarding(self, user: str, choice: str) -> Dict[str, Any]:
-        """The person's yes / no / stop on "<gmail> wants to send bank mails here". yes = ASKODOX presses Gmail's
+        """The person's అవును / సరిచెయ్యి / కాదు (API yes / no / stop) on "<gmail> wants to send bank mails here". yes = ASKODOX presses Gmail's
         Confirm itself (the code is shown only when that failed); no / stop = never confirmed."""
         with closing(self._conn()) as conn:
             row = conn.execute("SELECT * FROM paymail_addresses WHERE user_id=? AND active=1 ORDER BY created_at DESC"
@@ -591,7 +591,7 @@ class PayMail:
                 conn.commit()
             who = confirm["gmail"] or "ఒక Gmail"
             self._notify(user, "Gmail forward: మీ అవును కావాలి",
-                         f"{who} నుంచి bank mails ASKODOX కి రావాలా? అవును / కాదు / ఆపు",
+                         f"{who} నుంచి bank mails ASKODOX కి రావాలా? అవును / సరిచెయ్యి / కాదు",
                          "/me/payments/mail?step=3", f"paymail:fwd:{local}:{now}")
             return {"result": "forwarding_asked"}
         sender_hash = hashlib.sha256(sender.encode()).hexdigest() if sender else ""

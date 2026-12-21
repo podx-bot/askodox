@@ -128,7 +128,7 @@ class _AskodoxShopFollowScreenState extends ConsumerState<AskodoxShopFollowScree
                     FilledButton(
                       onPressed: _busy ? null : _toggle,
                       child: Text(shop['following'] == true
-                          ? (te ? 'ఫాలో ఆపండి' : 'Unfollow')
+                          ? (te ? 'ఫాలో వద్దు' : 'Unfollow')
                           : (te ? 'ఫాలో చేయండి' : 'Follow')),
                     ),
                   ],

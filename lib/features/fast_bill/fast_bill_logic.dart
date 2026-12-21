@@ -96,7 +96,7 @@ const _around = {
 };
 
 /// Said = a person should look before anything is billed.
-const _notSure = {'కాదు', 'వద్దు', 'లేదు', 'ఆగు', 'ఆపు', 'not', 'no', 'wait', 'stop', 'cancel', 'नहीं', 'मत', 'రద్దు'};
+const _notSure = {'కాదు', 'వద్దు', 'లేదు', 'ఆగు', 'ఆపు', 'not', 'no', 'wait', 'stop', 'cancel', 'नहीं', 'मत', 'రద్దు'}; // heard-word: ఆపు / stop still heard (owner 2026-12-20: no ఆపు on screen)
 
 /// A question is answered by the help, never billed ("how much is tea?", "టీ రేటు ఎంత?").
 const _asks = {
