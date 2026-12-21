@@ -169,6 +169,8 @@ def erase_account(db_path: str, user_id: str) -> dict:
             conn.execute("DELETE FROM push_tokens WHERE user_id=?", (user_id,))  # no more notifications
         if "push_prefs" in tables:
             conn.execute("DELETE FROM push_prefs WHERE user_id=?", (user_id,))
+        if "flow_progress" in tables:  # the manager agent's setup asks go with the account
+            conn.execute("DELETE FROM flow_progress WHERE user_id=?", (user_id,))
         for owned_table in ("user_devices", "ptt_members"):
             if owned_table in tables:  # paired devices / push-to-talk memberships go with the account
                 conn.execute(f"DELETE FROM {owned_table} WHERE app_user_id=?", (user_id,))

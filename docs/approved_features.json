@@ -26212,6 +26212,51 @@
       "history": []
     },
     {
+      "id": "manager_flow_watch",
+      "name": "Manager agent watches every new shop's setup (7 groups + manager)",
+      "purpose": "Owner 2026-12-22: everyone who joins gets the setup finished by itself, an agent watches, not an admin every day. Design docs/designs/agents-chat-first/ sections 11-12.",
+      "expected_behavior": "FLOWS = data; each step is a database fact (no model). flow_watch (10 min): a day to do a step alone, then one ask (push 08-21 IST, max 2 a person a day, one a step a day, new event key per ask) with yes / edit / no; no = declined, never asked again; 3 asks with no change = one staff task (dedupe flow:<user>:<flow>:<subject>:<step>) then quiet. Only shops made after the cutoff, never staff / testers. Every chat key has its group (AGENT_OF).",
+      "roles": [
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "shop",
+        "agents"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/flow-asks",
+          "response_keys": [
+            "asks"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/flow-asks/{flow}/{step}",
+          "response_keys": [
+            "state"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_flow_watch.py",
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
       "id": "item_other_names",
       "name": "Other names of an item (ఛాయ్ = Tea, ఉల్లిగడ్డలు = Onion) in every order reader",
       "purpose": "Owner 2026-12-20, test tea shop: '2 ఛాయ్' said 'ఛాయ్ అర్థం కాలేదు'. Every region / language says an item its own way; ASKODOX must place any such name on the shop's own items. Design docs/designs/item-other-names/ section 7.",
