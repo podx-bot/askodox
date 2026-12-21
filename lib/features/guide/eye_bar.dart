@@ -349,6 +349,14 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
 /// The line the eye just said, written above the bar (so a person who could not hear it can read it).
 /// One button on the eye line (owner 2026-12-08: a place box offers "current place" / "pick on the map", the page-open
 /// prefill offers yes / no / stop).
+/// Small buttons for the eye line: the three answers sit in one row on a phone and still give a 40 px tap height.
+final ButtonStyle _compact = ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+  visualDensity: VisualDensity.compact,
+  tapTargetSize: MaterialTapTargetSize.padded,
+);
+
 class AskodoxEyeButton {
   const AskodoxEyeButton(this.key, this.label, this.onTap, {this.icon, this.main = false});
   final String key;
@@ -449,15 +457,18 @@ class AskodoxEyeLine extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    // Compact (demo test 2026-12-22: three full-size buttons stacked took half the screen).
                     for (final b in buttons)
                       b.main
                           ? FilledButton.icon(
                               key: Key(b.key),
+                              style: _compact,
                               onPressed: b.onTap,
                               icon: Icon(b.icon ?? Icons.check_rounded, size: 18),
                               label: Text(b.label))
                           : OutlinedButton.icon(
                               key: Key(b.key),
+                              style: _compact,
                               onPressed: b.onTap,
                               icon: Icon(b.icon ?? Icons.arrow_forward_rounded, size: 18),
                               label: Text(b.label)),
