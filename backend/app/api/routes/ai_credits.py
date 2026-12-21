@@ -13,7 +13,8 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services.ai_credits import AUDIENCE, AiCredits, CreditsError, pack_credits_paise, seed_packs
+from app.services.ai_credits import (AUDIENCE, CREDITS_PER_RUPEE, AiCredits, CreditsError, on_show, pack_credits_paise,
+                                     seed_packs, to_credits)
 
 router = APIRouter(prefix="/api/me/ai-credits", tags=["ai-credits"])
 admin_router = APIRouter(prefix="/admin/cc/ai-credits", tags=["command-center"])
@@ -45,10 +46,11 @@ def my_credits(request: Request) -> Dict[str, Any]:
     settings = service.settings()
     payable = {i["plan_code"]: i for i in billing.options(container, user)["items"] if i.get("kind") == "credits"}
     packs = [{"plan_code": p["code"], "name": p["name"], "price": p["price"], "credits_paise": pack_credits_paise(p),
+              "credits": to_credits(pack_credits_paise(p)),
               "payable": bool(payable.get(p["code"], {}).get("payable")),
               "reason": payable.get(p["code"], {}).get("reason")}
-             for p in growth(container).plans() if p.get("audience") == AUDIENCE]
-    return {"balance_paise": service.balance(user), "charging": settings["charging"],
+             for p in growth(container).plans() if p.get("audience") == AUDIENCE and on_show(p)]
+    return {"balance_paise": service.balance(user), "credits_per_rupee": CREDITS_PER_RUPEE, "charging": settings["charging"],
             "rates_paise": settings["rates_paise"], "free_per_day": settings["free_per_day"],
             "used_today": service.usage_today(user), "packs": packs, "history": service.history(user, limit=50),
             "usage": _my_usage(container, user) if settings.get("show_usage") else None,

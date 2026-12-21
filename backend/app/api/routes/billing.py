@@ -47,6 +47,7 @@ def billing_options(request: Request) -> dict:
 
 class CheckoutBody(BaseModel):
     plan_code: str = Field(min_length=1, max_length=40)
+    business_id: str = Field(default="", max_length=64)  # a shop plan is bought for ONE shop
 
 
 @router.post("/checkout")
@@ -56,7 +57,7 @@ def start_checkout(body: CheckoutBody, request: Request) -> dict:
     user = _authenticated_app_user(request)
     rate_limit.check(request, "billing_checkout", limit=10)
     try:
-        out = billing.checkout(request.app.state.container, user, body.plan_code.strip())
+        out = billing.checkout(request.app.state.container, user, body.plan_code.strip(), body.business_id.strip())
     except billing.BillingError as error:
         raise HTTPException(status_code=error.status, detail=error.code) from None
     if out["checkout"].get("provider") == "razorpay":
@@ -320,7 +321,7 @@ def billing_status(request: Request) -> dict:
         "firebase": readiness_for(pf.push()),
         "plans": [{"code": p["code"], "audience": p["audience"], "price": p["price"], "period_days": p["period_days"],
                    "trial_days": p["trial_days"], "on_sale": p["active"]} for p in plans
-                  if p.get("audience") in ("base", "addon_radio", "ai_credits")],
+                  if p.get("audience") in billing.SOLD],
         "testers": billing.store(container).testers(),
         "purchases": billing.store(container).list(limit=50),
     }

@@ -38,14 +38,15 @@ void main() {
 
   test('every line has Telugu, English and Hindi; Telugu is the default words; other languages fall back to English', () {
     for (final key in ['title', 'why', 'askSetup', 'banksTitle', 'askForward', 'step1', 'step2', 'step3', 'step4',
-        'fakeTitle', 'fakeWhy', 'askBlock', 'yes', 'no', 'stop', 'done', 'card']) {
+        'fakeTitle', 'fakeWhy', 'askBlock', 'yes', 'edit', 'no', 'stop', 'done', 'card']) {
       for (final lang in ['te', 'en', 'hi']) {
         expect(askodoxPayMailWord(key, lang), isNot(key), reason: '$key/$lang');
       }
     }
     expect(askodoxPayMailWord('yes', 'te'), 'అవును');
     expect(askodoxPayMailWord('no', 'te'), 'కాదు');
-    expect(askodoxPayMailWord('stop', 'te'), 'ఆపు');
+    expect(askodoxPayMailWord('edit', 'te'), 'సరిచెయ్యి'); // owner 2026-12-20: అవును / సరిచెయ్యి / కాదు
+    expect(askodoxPayMailWord('stop', 'te'), 'పూర్తిగా ముగించు'); // the off switch, not an answer
     expect(askodoxPayMailWord('yes', 'ta'), 'Yes');
     expect(askodoxPayMailSteps('te'), hasLength(4));
   });

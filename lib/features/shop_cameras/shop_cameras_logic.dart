@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import '../../core/i18n/app_words.dart';
 
 // Shop CCTV + AI, phase 1 (owner 2026-12-01). The shop's spare phone on the shop Wi-Fi asks the DVR / NVR for ONE
 // still picture per camera every few minutes and sends it to ASKODOX; only numbers come back and are kept
@@ -11,14 +12,21 @@ import 'package:crypto/crypto.dart';
 /// Brands whose DVRs answer a still picture over HTTP (most CCTV in Indian shops).
 const askodoxCamBrands = ['hikvision', 'cpplus', 'dahua', 'other'];
 
-const askodoxCamRoles = ['door', 'rack', 'counter', 'other'];
+const askodoxCamRoles = ['door', 'rack', 'counter', 'gate', 'kitchen', 'store_room', 'other'];
 
 String askodoxCamRoleName(String role, bool te) => switch (role) {
-      'door' => te ? 'లోపలికి వచ్చే దారి' : 'Door',
-      'rack' => te ? 'ర్యాక్స్ / సామాను' : 'Racks',
-      'counter' => te ? 'కౌంటర్' : 'Counter',
-      _ => te ? 'ఇతర' : 'Other',
+      'door' => askodoxWords(te, 'లోపలికి వచ్చే దారి', 'Door'),
+      'rack' => askodoxWords(te, 'ర్యాక్స్ / సామాను', 'Racks'),
+      'counter' => askodoxWords(te, 'కౌంటర్', 'Counter'),
+      'gate' => askodoxWords(te, 'గేటు / బయటికి వెళ్ళే దారి', 'Gate / exit'),
+      'kitchen' => askodoxWords(te, 'వంటగది', 'Kitchen'),
+      'store_room' => askodoxWords(te, 'స్టోర్ రూమ్ / గోడౌన్', 'Store room'),
+      _ => askodoxWords(te, 'ఇతర', 'Other'),
     };
+
+/// Camera team slice 4: the server saw smoke / someone at night once and asked for a second look at that camera.
+/// It goes before the motion / timer rule, once, when its time comes.
+bool askodoxRelookDue(DateTime? due, DateTime now) => due != null && !now.isBefore(due);
 
 String askodoxCamBrandName(String brand) => switch (brand) {
       'hikvision' => 'Hikvision',
@@ -87,26 +95,73 @@ String askodoxDigestHeader({
   return 'Digest ${parts.join(', ')}';
 }
 
-/// One camera as the owner set it up.
+/// One camera as the owner set it up. [areas] (owner 2026-12-20): where each rack is on this camera's picture,
+/// `[x1, y1, x2, y2]` as 0..1 fractions -- ASKODOX then judges each rack from its own close-up.
 class AskodoxShopCam {
-  const AskodoxShopCam({required this.no, this.name = '', this.role = 'other', this.racks = const []});
+  const AskodoxShopCam(
+      {required this.no, this.name = '', this.role = 'other', this.racks = const [], this.areas = const {}});
   final int no;
   final String name, role;
   final List<String> racks;
+  final Map<String, List<double>> areas;
 
-  Map<String, Object?> toJson() => {'cam_no': no, 'name': name, 'role': role, 'racks': racks};
+  Map<String, Object?> toJson() => {'cam_no': no, 'name': name, 'role': role, 'racks': racks, 'areas': areas};
+
+  AskodoxShopCam copyWith({List<String>? racks, Map<String, List<double>>? areas}) =>
+      AskodoxShopCam(no: no, name: name, role: role, racks: racks ?? this.racks, areas: areas ?? this.areas);
 
   static AskodoxShopCam? fromJson(Object? raw) {
     if (raw is! Map) return null;
     final no = int.tryParse('${raw['cam_no']}') ?? 0;
     if (no < 1) return null;
+    final racks = [for (final r in (raw['racks'] is List ? raw['racks'] as List : const [])) '$r'];
+    final areas = <String, List<double>>{};
+    final rawAreas = raw['areas'];
+    if (rawAreas is Map) {
+      for (final name in racks) {
+        final box = askodoxCamBox(rawAreas[name]);
+        if (box != null) areas[name] = box;
+      }
+    }
     return AskodoxShopCam(
       no: no,
       name: '${raw['name'] ?? ''}',
       role: askodoxCamRoles.contains('${raw['role']}') ? '${raw['role']}' : 'other',
-      racks: [for (final r in (raw['racks'] is List ? raw['racks'] as List : const [])) '$r'],
+      racks: racks,
+      areas: areas,
     );
   }
+}
+
+/// Smallest side of a rack area (a fraction of the picture), as the server keeps it.
+const askodoxCamMinAreaSide = 0.04;
+
+/// `[x1, y1, x2, y2]` as 0..1 fractions, sorted and clamped; null when not 4 numbers or thinner than the minimum.
+List<double>? askodoxCamBox(Object? raw) {
+  if (raw is! List || raw.length != 4) return null;
+  final v = <double>[];
+  for (final x in raw) {
+    final d = x is num ? x.toDouble() : double.tryParse('$x');
+    if (d == null || d.isNaN) return null;
+    v.add(d.clamp(0.0, 1.0));
+  }
+  final x1 = min(v[0], v[2]), x2 = max(v[0], v[2]), y1 = min(v[1], v[3]), y2 = max(v[1], v[3]);
+  if (x2 - x1 < askodoxCamMinAreaSide || y2 - y1 < askodoxCamMinAreaSide) return null;
+  return [x1, y1, x2, y2];
+}
+
+/// What ASKODOX found at setup (`find-racks`) -> {name: box}, keeping the owner's rack order.
+Map<String, List<double>> askodoxCamFoundAreas(Object? found) {
+  final out = <String, List<double>>{};
+  if (found is! List) return out;
+  for (final item in found) {
+    if (item is! Map) continue;
+    final name = '${item['name'] ?? ''}'.trim();
+    final box = askodoxCamBox(item['box']);
+    if (name.isEmpty || box == null || out.keys.any((k) => k.toLowerCase() == name.toLowerCase())) continue;
+    out[name] = box;
+  }
+  return out;
 }
 
 /// Rack names typed with commas -> clean list (max 8, no repeats, any case).

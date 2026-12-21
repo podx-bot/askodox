@@ -11,6 +11,7 @@ import '../notifications/application/askodox_notifications.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Today's live stock (owner 2026-11-27, design "ఇవాళ లైవ్ స్టాక్"): the owner says what came this morning, then adds each
 /// sale as it happens (typed or spoken); the stock that should be in the shop is worked out at once, and a line says when
@@ -190,14 +191,12 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
     _fill('$item|$today', v);
     return Scaffold(
       key: const Key('askodoxLiveStock'),
-      appBar: AskodoxAppBar(title: Text(te ? 'ఇవాళ లైవ్ స్టాక్' : "Today's live stock")),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఇవాళ లైవ్ స్టాక్', "Today's live stock"))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           if (items.isEmpty)
             Text(
-                te
-                    ? 'యీల్డ్ & రేట్లు పేజీలో సరుకు రాస్తే, ఇక్కడ ఇవాళ స్టాక్ లెక్క కనిపిస్తుంది.'
-                    : 'Once you enter a lot on the Yield & rates page, today\'s stock shows here.',
+                askodoxWords(te, 'యీల్డ్ & రేట్లు పేజీలో సరుకు రాస్తే, ఇక్కడ ఇవాళ స్టాక్ లెక్క కనిపిస్తుంది.', 'Once you enter a lot on the Yield & rates page, today\'s stock shows here.'),
                 key: const Key('askodoxLiveEmpty'))
           else ...[
             Wrap(spacing: 8, children: [
@@ -216,10 +215,10 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${te ? 'ఉదయం వచ్చింది' : 'Came this morning'}: ${askodoxYieldKg(v.morning)} kg   ·   ${te ? 'అమ్మింది' : 'Sold'}: ${askodoxYieldKg(v.sold)} kg',
-                      key: const Key('askodoxLiveSummary'), style: const TextStyle(color: AskodoxLook.muted)),
+                  Text('${askodoxWords(te, 'ఉదయం వచ్చింది', 'Came this morning')}: ${askodoxYieldKg(v.morning)} kg   ·   ${askodoxWords(te, 'అమ్మింది', 'Sold')}: ${askodoxYieldKg(v.sold)} kg',
+                      key: const Key('askodoxLiveSummary'), style: TextStyle(color: AskodoxLook.muted)),
                   const SizedBox(height: 6),
-                  Text(te ? 'ఇప్పుడు షాప్‌లో ఉండాల్సింది' : 'Should be in the shop now'),
+                  Text(askodoxWords(te, 'ఇప్పుడు షాప్‌లో ఉండాల్సింది', 'Should be in the shop now')),
                   Text('${askodoxYieldKg(v.left)} kg',
                       key: const Key('askodoxLiveLeft'),
                       style: TextStyle(
@@ -234,7 +233,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(te ? 'మీరు పెట్టిన ${askodoxYieldKg(v.minGrams)} kg కంటే తక్కువ అయింది, ఆర్డర్ చేయండి.' : 'Under the ${askodoxYieldKg(v.minGrams)} kg you set: time to order.',
-                          key: const Key('askodoxLiveLow'), style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                          key: const Key('askodoxLiveLow'), style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                     ),
                 ]),
               ),
@@ -243,7 +242,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
               key: const Key('askodoxLiveMorning'),
               controller: _morning,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: te ? 'ఉదయం వచ్చిన సరుకు' : 'Came this morning', suffixText: 'kg'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'ఉదయం వచ్చిన సరుకు', 'Came this morning'), suffixText: 'kg'),
               onChanged: (t) => ctl.setMorning(widget.businessId, item, today, askodoxYieldParseGrams(t)),
             ),
             const SizedBox(height: 8),
@@ -253,7 +252,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                   key: const Key('askodoxLiveSale'),
                   controller: _sale,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: te ? 'ఇప్పుడు అమ్మింది' : 'Just sold', suffixText: 'kg'),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'ఇప్పుడు అమ్మింది', 'Just sold'), suffixText: 'kg'),
                 ),
               ),
               AskodoxQuestionMic(
@@ -275,7 +274,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
                 await _sold(item, today, g, te);
                 _sale.clear();
               },
-              child: Text(te ? 'అమ్మకం రాయి' : 'Add the sale'),
+              child: Text(askodoxWords(te, 'అమ్మకం రాయి', 'Add the sale')),
             ),
             if (v.sales.isNotEmpty)
               Align(
@@ -292,7 +291,7 @@ class _AskodoxLiveStockScreenState extends ConsumerState<AskodoxLiveStockScreen>
               key: const Key('askodoxLiveMin'),
               controller: _min,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: te ? 'ఇంతకంటే తక్కువైతే చెప్పు' : 'Tell me when it falls under', suffixText: 'kg'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'ఇంతకంటే తక్కువైతే చెప్పు', 'Tell me when it falls under'), suffixText: 'kg'),
               onChanged: (t) => ctl.setMin(widget.businessId, item, today, askodoxYieldParseGrams(t)),
             ),
           ],

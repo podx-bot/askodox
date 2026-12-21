@@ -59,10 +59,124 @@ Rules:
 - label = 1-3 words in the SAME language and script as the SCENES.
 - color = one of teal, blue, green, yellow, orange, pink, purple, grey.
 - "scenes" has EXACTLY one entry per scene, in order; focus = the part indexes that scene talks about ([] = whole).
+- HOW MANY matters in a scene (counting, sums, sharing, "two spoons", "three tablets a day", "5 of 8 seats"): also give
+  that scene "show": [{"icon": "🌸", "count": 2, "label": "Flowers"}] = exactly the things to SEE, with the same number
+  the sentence says (count 1-20). A sum has its groups in order with the sign before the next one:
+  [{"icon": "🍎", "count": 2}, {"icon": "🍎", "count": 3, "sign": "+"}]. sign = + - x or "". One ✋ always shows FIVE
+  fingers, so ✋ is only for five (count 1) or ten (count 2); any other number of fingers is that many ☝️. Pick an icon
+  that holds ONE of the thing (👁️ not 👀, ✋ not 🤲, 📕 not 📚) and write the label for that many. Also give
+  "number" = the number that sentence says (two hands = 2, five fingers = 5).
+  A story that teaches numbers gives EVERY scene its "show", one group each, only the thing being counted. Scenes where the number does not matter have no "show".
+- A PART OF A WHOLE (a fraction, half, quarter, "cut into 4 equal pieces", "3 of 8 slices"): never "show"; give that scene
+  "fraction": [{"num": 1, "den": 4, "thing": "pizza"}] = the whole cut into den equal pieces with num of them coloured,
+  the same numbers the sentence says (den 2-12). thing = pizza, roti, cake, apple, orange, chocolate, bar or circle.
+  Comparing or adding fractions = up to 3 in order with the sign before the next one: + - = < > or "".
 
 SCENES:
 %(scenes)s
 """
+
+# Owner 2026-12-16 (rainbow lesson): the thing itself is drawn, not cards joined by lines. ONE call for all scenes.
+_REAL_SCENE_PROMPT = """You are the illustrator of a science / how-to book. For EACH scene below place real things on a
+picture so that a person who cannot read understands what happens. Return ONLY one JSON object, no markdown fence:
+{"setting": "room", "scenes": [{"items": [
+ {"k": "table", "x": 45, "y": 64, "s": 60, "h": 16},
+ {"k": "bowl", "x": 46, "y": 50, "s": 36, "fill": 0.75, "label": "Water"},
+ {"k": "mirror", "x": 52, "y": 44, "s": 6, "h": 20, "tilt": 35, "label": "Mirror"},
+ {"k": "sun", "x": 12, "y": 20, "s": 16},
+ {"k": "ray", "points": [[18, 24], [40, 44], [51, 45]], "label": "Sunlight"},
+ {"k": "split", "from": [51, 45], "to": [86, 24], "spread": 16, "label": "Seven colours"}]}]}
+CANVAS: 100 wide, 75 high, (0,0) top-left. x, y = the MIDDLE of a thing, s = its width, h = height (optional), tilt =
+degrees clockwise. The top 10 is the title's: keep things below y 12. Later items are drawn in front.
+THINGS (k): %(things)s. fill 0-1 = how full (bowl, glass, flask, tube); on false = bulb not lit / rocket engine off;
+color = red orange yellow green blue indigo violet pink brown grey black white teal water.
+THE MOON is "moon" (never "planet": planet = a ringed planet like Saturn): lit 0-1 = how much of it we see lit from
+Earth (0 new moon, 0.25 crescent, 0.5 half, 1 full), side "right" / "left" = its lit side; phases = several moons in a row.
+lit is what a person ON EARTH sees, never the side facing the Sun: a full moon (పౌర్ణమి, पूर्णिमा) is lit 1 even when it
+stands behind the Earth, a new moon (అమావాస్య) is lit 0 even though the Sun lights its far side.
+A CLOCK is ONE "clock" with time "H:MM" where its hands point (3:00, 7:30) and hl "hour" / "minute" / "marks" = the
+part the sentence talks about (short hand = hour, long hand = minute, the small marks = minutes); its hands are never
+separate pictures. AN ELECTRIC CIRCUIT is ONE "circuit" (x, y, s 60-80): parts = in order from "battery", "switch",
+"resistor", "bulb", "meter", "motor"; names = a short name / value for each part ("5 V", "10 Ω"); on false = switch
+open, bulb dark; flow true = arrows of the current. A scene where current flows (a sum that gives a current, how the
+current goes round) = on true + flow true; on false only when the sentence is about an open switch / a broken circuit.
+THE HEART (how blood flows, its parts) is ONE "heart" (x 40-50, y 50, s 50-60), never a love-heart picture: names =
+the 4 chambers in order right atrium, left atrium, right ventricle, left ventricle in the reply's own language and
+letters; hl "ra" / "la" / "rv" / "lv" = the chamber the sentence talks about; blood arrows are drawn by itself. Lungs or
+the body go to its right with one "arrow" and a label. The wire is drawn as a full closed loop: never wires by hand.
+Anything else = {"k": "pic",
+"icon": "<one emoji>", "x", "y", "s"} (people, animals, plants, food, vehicles, tools, hands).
+LINES: ray (light, points = where it goes and BENDS), split (one light opening into seven colours), arrow (force, motion,
+flow), wave (sound, radio), wire (points), line, all with "from"/"to" or "points" [[x,y],...], "dash": true for hidden /
+imagined. Also at x, y, s: rainbow, rain, steam, orbit.
+setting = outdoor, room, lab, space, ground (soil cut open), sea, plain; a scene may have its own "setting".
+RULES:
+- Draw what the sentence SAYS happens, the way it truly is in science: light goes straight until it meets something and
+  bends or turns there; things that touch really touch; a thing stands on the table / ground (its y + half its height);
+  bigger is drawn bigger. Keep the same things in the same places from scene to scene and change only what happens.
+- 4-12 items a scene. Make the main thing large (s 25-50), zoom in when the action is inside it (one drop, one cell).
+- An experiment: scene by scene the set-up grows exactly as the hands build it; the last scene shows the RESULT large.
+- label = 1-3 words, same language and script as the scenes, only on what the sentence names (at most 5 a scene).
+- Exactly one entry per scene, in order. A scene about COUNTING things or a FRACTION = {"items": []}.
+
+SCENES:
+%(scenes)s
+"""
+
+
+# Owner phone test 2026-12-18 (rain story): the captions were Telugu but the pictures said "Vapour", "Cloud", "Falls" --
+# the prompt's examples are English and the model copied them. The person reads only the scenes' letters.
+_SCRIPTS = (("\u0c00", "\u0c7f", "Telugu"), ("\u0900", "\u097f", "Devanagari (Hindi)"), ("\u0980", "\u09ff", "Bengali"),
+            ("\u0a00", "\u0a7f", "Gurmukhi (Punjabi)"), ("\u0a80", "\u0aff", "Gujarati"), ("\u0b00", "\u0b7f", "Odia"),
+            ("\u0b80", "\u0bff", "Tamil"), ("\u0c80", "\u0cff", "Kannada"), ("\u0d00", "\u0d7f", "Malayalam"),
+            ("\u0600", "\u06ff", "Urdu (Arabic letters)"))
+# A short formula or symbol reads the same in every language (H2O, CO2, DNA, LED, AC).
+_FORMULA = re.compile(r"[A-Z0-9\u2080-\u2089+\-]{1,6}")
+
+
+def scenes_script(scenes: str) -> str:
+    """The Indian script most of the scenes are written in ('' = English letters / no Indian script)."""
+    counts: dict[str, int] = {}
+    for ch in str(scenes or ""):
+        for low, high, name in _SCRIPTS:
+            if low <= ch <= high:
+                counts[name] = counts.get(name, 0) + 1
+                break
+    latin = len(re.findall(r"[A-Za-z]", str(scenes or "")))
+    best = max(counts, key=counts.get) if counts else ""
+    return best if best and counts[best] >= latin else ""
+
+
+def label_in_script(label: str, script: str) -> str:
+    """A label the person cannot read goes (the caption under the picture still says it): English letters on a picture
+    whose scenes are in an Indian script. A formula / symbol stays."""
+    label = str(label or "").strip()
+    if not script or not label or not re.search(r"[A-Za-z]", label) or _FORMULA.fullmatch(label):
+        return label
+    low, high = next((lo, hi) for lo, hi, name in _SCRIPTS if name == script)
+    return label if any(low <= ch <= high for ch in label) else ""
+
+
+def _script_line(script: str) -> str:
+    return (f"\nLABEL LETTERS: the scenes are written in {script} letters, so every label is written in {script} letters "
+            "too (the examples above are only examples; never English words).\n") if script else ""
+
+
+def real_scenes(writer: Any, scenes: str, count: int) -> list[tuple[str, list[dict[str, Any]]]]:
+    """(setting, items) per scene; [] when the model gave nothing that can be drawn."""
+    from app.services import scene_draw
+
+    try:
+        data = _json(writer(_REAL_SCENE_PROMPT.replace("%(things)s", ", ".join(scene_draw.THINGS)).replace("%(scenes)s", scenes)))
+    except Exception:
+        return []
+    rows = data.get("scenes") if data and isinstance(data.get("scenes"), list) else []
+    out = []
+    for i in range(count):
+        row = rows[i] if i < len(rows) and isinstance(rows[i], dict) else {}
+        out.append((str(row.get("setting") or (data or {}).get("setting") or "plain").lower(), scene_draw.clean_items(row.get("items"))))
+    return out if any(scene_draw.worth_drawing(items) for _, items in out) else []
+
 
 _PHOTO_PROMPT = """The person sent this photo and asked: %(question)s
 Find the product and its parts that matter for using it, and write the steps to use it. Read any printed usage steps
@@ -82,11 +196,16 @@ Rules:
 
 _GLUED = re.compile(r"(?<=\S)[ \t]+@@[ \t]+(?=\S)")
 
+_GLUED_LINE = re.compile(r"(?<=\S)[ \t]+(>>|%%)[ \t]+(?=\S)")
+
 
 def split_glued(reply: str) -> str:
     """Two slides the model glued onto one line ("... sentence. @@ 💨 | title | ...") -> two lines (owner phone
     2026-12-04: a slide showed "@@ 💨" inside its sentence). Same rule as the app's askodoxSplitGluedSlides."""
-    return _GLUED.sub("\n@@ ", str(reply or ""))
+    text = _GLUED.sub("\n@@ ", str(reply or ""))
+    # A flow / amounts line glued onto a slide ("... 1/3. >> whole -> equal parts", phone test 2026-12-16) -> its own line.
+    return "\n".join(_GLUED_LINE.sub(r"\n\1 ", line) if line.lstrip().startswith("@@") else line
+                     for line in text.split("\n"))
 
 
 def slides_of(reply: str) -> list[dict[str, str]]:
@@ -206,7 +325,120 @@ def clean_diagram(data: dict[str, Any] | None, scenes: int) -> dict[str, Any] | 
         item = raw_scenes[i] if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else {}
         idx = [int(_num(v, -1)) for v in (item.get("focus") or []) if 0 <= int(_num(v, -1)) < len(parts)]
         focus.append(idx[:4])
-    return {"parts": parts, "arrows": arrows, "focus": focus}
+    show = [clean_show(raw_scenes[i].get("show"), raw_scenes[i].get("number")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict) else []
+            for i in range(scenes)]
+    fraction = [clean_fraction(raw_scenes[i].get("fraction")) if i < len(raw_scenes) and isinstance(raw_scenes[i], dict)
+                else [] for i in range(scenes)]
+    return {"parts": parts, "arrows": arrows, "focus": focus, "show": show, "fraction": fraction}
+
+
+MAX_SHOWN = 20
+_SIGNS = {"+": "+", "-": "−", "−": "−", "x": "×", "×": "×", "*": "×"}
+
+
+# One of these pictures already holds TWO of the thing (phone test 2026-12-17, nursery "two": two eye pictures + two
+# palm pictures = 4 eyes and 4 hands). Where the number matters a picture must hold exactly one.
+ONE_OF_PAIR = {"👀": "👁️", "🤲": "✋", "👐": "✋", "🙌": "✋", "👏": "✋", "👣": "🦶", "👯": "💃", "👫": "🧍",
+               "👭": "🧍", "👬": "🧍", "🍒": "🍎", "🍃": "🍁", "🍂": "🍁", "💕": "❤️", "📚": "📕", "🧦": "", "🥢": "", "🎎": "🧍"}
+
+
+def counts_things(slides_show: list[list[dict[str, Any]]]) -> bool:
+    """The story is about HOW MANY (most scenes have an exact number of things to see)."""
+    return sum(1 for s in slides_show if s) * 2 >= len(slides_show) > 0
+
+
+def clean_show(raw: Any, number: Any = None) -> list[dict[str, Any]]:
+    """The things a "how many" scene shows: at most 3 groups and 20 pictures. Anything that cannot be drawn exactly is
+    dropped whole ([] = the ordinary labelled picture): a wrong number of pictures teaches a wrong thing.
+    ``number`` = the number the scene's sentence says (the AI's own): one group must show exactly that many."""
+    groups: list[dict[str, Any]] = []
+    pairs: list[bool] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict):
+            return []
+        count = _num(item.get("count"))
+        icon = str(item.get("icon") or "").strip()
+        if count != int(count) or not 1 <= count <= MAX_SHOWN or not 0 < len(icon) <= 8 or re.search(r"[A-Za-z0-9<>]", icon):
+            return []
+        pairs.append(icon in ONE_OF_PAIR)
+        icon = ONE_OF_PAIR.get(icon, icon)
+        if not icon:
+            return []
+        groups.append({"icon": icon, "count": int(count), "label": str(item.get("label") or "").strip()[:30],
+                       "sign": _SIGNS.get(str(item.get("sign") or "").strip(), "") if groups else ""})
+    if len(groups) > 3 or sum(g["count"] for g in groups) > MAX_SHOWN:
+        return []
+    want = _num(number)
+    if len(groups) == 1 and want == int(want) and 1 <= want <= MAX_SHOWN and groups[0]["count"] != want:
+        # Real-model run 2026-12-17: "two hands" came as ONE 🙌 (drawn as one ✋), "seven fingers" as one ✋.
+        group = groups[0]
+        if group["icon"].startswith("✋") and group["count"] * 5 == want:
+            group["shown"] = int(want)  # one hand = five fingers
+            return groups
+        if pairs[0] and group["count"] * 2 == want or not group["icon"].startswith("✋") or want < 5:
+            group["count"] = int(want)  # the picture now holds one; draw the number the sentence says
+            return groups
+        return []  # hands for "seven" are fingers that a hand picture cannot show exactly
+    return groups
+
+
+# what a fraction is cut from -> (round or a bar, the coloured piece, its edge)
+_CUT = {"pizza": ("round", (250, 196, 84), (190, 108, 40)), "roti": ("round", (232, 190, 130), (170, 112, 56)),
+        "cake": ("round", (244, 158, 178), (186, 84, 110)), "apple": ("round", (232, 74, 62), (150, 30, 30)),
+        "orange": ("round", (250, 152, 40), (196, 96, 10)), "circle": ("round", (255, 138, 61), (15, 94, 99)),
+        "chocolate": ("bar", (126, 74, 44), (74, 40, 22)), "bar": ("bar", (255, 138, 61), (15, 94, 99))}
+_FRACTION = re.compile(r"(?<![\d/.])(\d{1,2})\s?/\s?(\d{1,2})(?![\d/])")
+_ONE_SIGN = {"½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4", "⅕": "1/5", "⅙": "1/6", "⅛": "1/8"}
+
+
+def clean_fraction(raw: Any) -> list[dict[str, Any]]:
+    """The fractions a scene shows (at most 3), or [] when one of them cannot be drawn exactly."""
+    out: list[dict[str, Any]] = []
+    for item in raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []:
+        if not isinstance(item, dict):
+            return []
+        num, den = _num(item.get("num"), -1), _num(item.get("den"), -1)
+        if num != int(num) or den != int(den) or not 2 <= den <= 12 or not 0 <= num <= den:
+            return []
+        thing = str(item.get("thing") or "").strip().lower()
+        sign = str(item.get("sign") or "").strip()
+        out.append({"num": int(num), "den": int(den), "thing": thing if thing in _CUT else "circle",
+                    "sign": ({**_SIGNS, "=": "=", "<": "<", ">": ">"}.get(sign, "")) if out else ""})
+    return out if len(out) <= 3 else []
+
+
+def fractions_said(caption: str) -> list[tuple[int, int]]:
+    """Every n/d the sentence says that is a part of a whole (1/2, 3/8 ...)."""
+    text = str(caption or "")
+    for one, plain in _ONE_SIGN.items():
+        text = text.replace(one, f" {plain} ")
+    found = [(int(n), int(d)) for n, d in _FRACTION.findall(text)]
+    return [f for f in found if 2 <= f[1] <= 12 and 1 <= f[0] <= f[1]]
+
+
+_TIMES = re.compile(r"(?<![\d.])(\d{1,2})\s?[×xX*]\s?(\d{1,2})(?![\d.])")
+
+
+def product_said(caption: str) -> tuple[int, int] | None:
+    """The first a × b the sentence says that fits on one picture (a, b 1-12, at most 60 things); None otherwise."""
+    for a, b in _TIMES.findall(str(caption or "")):
+        a, b = int(a), int(b)
+        if 1 <= a <= 12 and 1 <= b <= 12 and 2 <= a * b <= 60:
+            return a, b
+    return None
+
+
+def fraction_for(slide: dict[str, str], given: list[dict[str, Any]], show: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The fractions to draw for one slide. Phone test 2026-12-16 (class 5, fractions): "an apple cut into 3, one piece is
+    1/3" was drawn as "3 apples x 1 apple". The picture always shows the numbers the SENTENCE says: a model fraction the
+    sentence does not say is dropped, and a "how many" picture for a fraction sentence becomes the fraction itself."""
+    said = fractions_said(slide.get("caption", ""))
+    if given and (not said or all((g["num"], g["den"]) in said for g in given)):
+        return given
+    if said and (given or show):
+        thing = given[0]["thing"] if given else "circle"
+        return [{"num": n, "den": d, "thing": thing, "sign": ""} for n, d in list(dict.fromkeys(said))[:3]]
+    return []
 
 
 # ---------- drawing ----------
@@ -219,11 +451,20 @@ _EMOJI_FONTS = ("/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/usr/share
 _emoji_font: Any = None
 
 
+# Owner phone test 2026-12-18 (7 times table): the 📅 picture says "July" in English letters. A picture with English
+# words drawn inside becomes the nearest wordless one ("" = no picture, the card shows its name only).
+WORDY_EMOJI = {"📅": "🗓", "📆": "🗓", "🆗": "👍", "🆕": "✨", "🆓": "", "🔝": "⬆", "🔙": "⬅", "🔜": "➡", "🔚": "",
+               "🔛": "", "🆙": "⬆", "🆒": "😎", "🆘": "🚨", "🏧": "🏦", "🚾": "🚻", "🔤": "", "🔠": "", "🔡": "",
+               "🅰": "", "🅱": "", "🆎": "", "🅾": "", "🆑": "", "🆔": "🪪", "🆚": "", "💯": "", "🔟": "", "™": "",
+               "©": "", "®": "", "🛂": "", "🛃": "", "🛄": "", "🛅": ""}
+
+
 def _emoji_picture(icon: str, size: int):
     """The cartoon picture of a part: the colour emoji drawn big (free Noto Color Emoji font, installed in the
     Dockerfile), as an RGBA image `size` px wide; None when the font or the picture is missing (then the box is
     drawn with the name only, as before)."""
     global _emoji_font
+    icon = WORDY_EMOJI.get(icon.replace("\ufe0f", ""), icon)
     if not icon or size < 24:
         return None
     try:
@@ -336,6 +577,108 @@ def draw_photo_step(photo: bytes, parts: list[dict[str, Any]], focus: int, numbe
 
 # ---------- keeping a story ----------
 
+def count_spots(count: int, w: float, h: float) -> tuple[int, int]:
+    """(columns, rows) that give `count` pictures the biggest size in a w x h space."""
+    best, size = (1, count), 0.0
+    for cols in range(1, count + 1):
+        rows = -(-count // cols)
+        now = min(w / cols, h / rows)
+        if now > size + 1e-6:
+            best, size = (cols, rows), now
+    return best
+
+
+def draw_count_scene(show: list[dict[str, Any]], title: str) -> bytes:
+    """Phone test 2026-12-16 ("teach my nursery child 1 to 5 with pictures"): "count two flowers" showed ONE flower. A
+    scene about how many shows exactly that many big pictures, with the sign between the groups of a sum."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, gap, sign_w = 110, 40, 24, 70
+    signs = sum(1 for g in show if g["sign"])
+    room = W - 2 * side - gap * (len(show) - 1) - sign_w * signs
+    # Every group gets room by how many pictures it holds (at least a fifth), so all pictures stay near one size.
+    shares = [max(g["count"] ** 0.5, 1.0) for g in show]
+    x = float(side)
+    for group, share in zip(show, shares):
+        if group["sign"]:
+            font, tw, th = _fit(draw, group["sign"], sign_w - 8, 90, 84)
+            draw.text((x + (sign_w - tw) / 2, top + (H - top - 30) / 2 - th / 2 - 10), group["sign"], font=font,
+                      fill=(43, 26, 11))
+            x += sign_w
+        width = room * share / sum(shares)
+        bottom = H - 30
+        draw.rounded_rectangle([x, top, x + width, bottom], radius=22, fill=(255, 255, 255), outline=(255, 138, 61),
+                               width=5)
+        label_h = 62 if group["label"] else 0
+        inner_w, inner_h = width - 36, bottom - top - 36 - label_h
+        cols, rows = count_spots(group["count"], inner_w, inner_h)
+        cell_w, cell_h = inner_w / cols, inner_h / rows
+        size = int(min(cell_w, cell_h) * 0.86)
+        art = _emoji_picture(group["icon"], size)
+        for n in range(group["count"]):
+            row, col = divmod(n, cols)
+            in_row = min(cols, group["count"] - row * cols)  # the last row stands in the middle
+            cx = x + 18 + inner_w / 2 + (col - (in_row - 1) / 2) * cell_w
+            cy = top + 18 + (row + 0.5) * cell_h
+            if art is not None:
+                image.paste(art, (int(cx - art.width / 2), int(cy - art.height / 2)), art)
+            else:
+                half = size * 0.42
+                draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=4)
+        if group["label"]:
+            # hands that show fingers carry the fingers' number ("10 fingers" under two hands, never "2 fingers")
+            text = (f"{group['shown']} {group['label']}" if group.get("shown") else group["label"]
+                    if group["icon"].startswith("✋") and group["count"] == 1 else f"{group['count']} {group['label']}")
+            font, tw, th = _fit(draw, text, inner_w, label_h - 10, 40)
+            draw.text((x + width / 2 - tw / 2, bottom - label_h + (label_h - th) / 2 - 12), text, font=font, fill=(43, 26, 11))
+        x += width + gap
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
+def draw_times_scene(a: int, b: int, title: str, icon: str = "") -> bytes:
+    """Phone test 2026-12-18 ("teach the 7 table"): "7 × 3 = 21" was a boy with two hands. a × b = b rows of a things,
+    each row ending with the running total (7, 14, 21), so the picture IS the table."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, total_w = 112, 40, 150
+    rows_h = (H - top - 30) / b
+    cell = min((W - 2 * side - total_w - 30) / a, rows_h * 0.9)
+    size = int(cell * 0.82)
+    art = _emoji_picture(icon or "⭐", size)
+    for r in range(b):
+        y0 = top + r * rows_h
+        draw.rounded_rectangle([side, y0 + 4, W - side - total_w - 10, y0 + rows_h - 4], radius=16,
+                               fill=(255, 255, 255), outline=(255, 138, 61), width=4)
+        for c in range(a):
+            cx = side + 16 + (c + 0.5) * cell
+            cy = y0 + rows_h / 2
+            if art is not None:
+                image.paste(art, (int(cx - art.width / 2), int(cy - art.height / 2)), art)
+            else:
+                half = size * 0.42
+                draw.ellipse([cx - half, cy - half, cx + half, cy + half], fill=(255, 138, 61), outline=(43, 26, 11), width=3)
+        total = str(a * (r + 1))
+        font, tw, th = _fit(draw, total, total_w - 20, rows_h * 0.8, 64)
+        bx = W - side - total_w
+        draw.rounded_rectangle([bx, y0 + 4, W - side, y0 + rows_h - 4], radius=16, fill=(15, 94, 99))
+        draw.text((bx + (total_w - tw) / 2, y0 + rows_h / 2 - th / 2 - 8), total, font=font, fill=(255, 255, 255))
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    return out.getvalue()
+
+
 def _folder(database_path: str) -> str:
     return diagram_file.folder(database_path)
 
@@ -382,7 +725,8 @@ def question_key(question: str, language: str) -> str:
     words = re.sub(r"[^\w\s]", " ", str(question or "").lower())
     words = " ".join(words.split())[:300]
     lang = str(language or "en").split("-")[0].lower()[:5]
-    return hashlib.sha256(f"{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
+    # "8" = moon / clock / circuit drawn as themselves (2026-12-19). "7" = a × b drawn as rows (2026-12-18). "6" = labels in the scenes' own letters (2026-12-18). "5" = numbers drawn with one thing per picture (2026-12-17). "4" = stories drawn as real scenes (2026-12-16 night; 3 = counts and fractions right): an older kept one may teach it wrong.
+    return hashlib.sha256(f"10|{lang}|{words}".encode("utf-8")).hexdigest()[:32] if len(words) >= 6 else ""
 
 
 def remember_question(database_path: str, question: str, language: str, token: str) -> None:
@@ -434,23 +778,133 @@ def video_url(base_url: str, token: str) -> str:
 
 # ---------- the two ways in ----------
 
+def draw_fraction_scene(fractions: list[dict[str, Any]], title: str) -> bytes:
+    """A whole cut into equal pieces with the taken ones coloured, and the fraction written big under it."""
+    import math
+
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (W, H), (255, 252, 245))
+    draw = ImageDraw.Draw(image)
+    top, side, sign_w, number_h = 110, 40, 80, 170
+    signs = sum(1 for f in fractions if f["sign"])
+    gap = 30
+    width = (W - 2 * side - sign_w * signs - gap * (len(fractions) - 1)) / len(fractions)
+    x = float(side)
+    ink, pale, pale_edge = (43, 26, 11), (247, 241, 230), (170, 156, 138)
+    for item in fractions:
+        space = H - top - 24 - number_h
+        if item["sign"]:
+            font, tw, th = _fit(draw, item["sign"], sign_w - 8, 90, 84)
+            draw.text((x + (sign_w - tw) / 2, top + space / 2 - th / 2 - 10), item["sign"], font=font, fill=ink)
+            x += sign_w
+        shape, fill, edge = _CUT[item["thing"]]
+        num, den = item["num"], item["den"]
+        box_w = int(width)
+        big = Image.new("RGB", (box_w * 2, int(space) * 2), (255, 252, 245))
+        bd = ImageDraw.Draw(big)
+        if shape == "round":
+            size = min(box_w, int(space)) * 2 - 24
+            cx, cy, rad = big.width / 2, big.height / 2, size / 2
+            rim = rad * 0.1
+            bd.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=edge)
+            inner = rad - rim
+            for n in range(den):
+                a0, a1 = -90 + 360 * n / den, -90 + 360 * (n + 1) / den
+                bd.pieslice([cx - inner, cy - inner, cx + inner, cy + inner], a0, a1, fill=fill if n < num else pale)
+                if n < num and item["thing"] == "pizza":  # a few round toppings, kept inside the slice
+                    mid = math.radians((a0 + a1) / 2)
+                    dot = min(inner * 0.13, inner * 0.62 * math.sin(math.pi / den) * 0.6)
+                    for reach in (0.62,) if den > 6 else (0.42, 0.74):
+                        px, py = cx + inner * reach * math.cos(mid), cy + inner * reach * math.sin(mid)
+                        bd.ellipse([px - dot, py - dot, px + dot, py + dot], fill=(206, 60, 40))
+            for n in range(den):
+                a = math.radians(-90 + 360 * n / den)
+                bd.line([(cx, cy), (cx + inner * math.cos(a), cy + inner * math.sin(a))], fill=ink, width=8)
+        else:
+            rows = 2 if den % 2 == 0 and den > 4 else 1
+            cols = den // rows
+            bw = big.width - 24
+            bh = min(big.height - 24, bw * (0.62 if rows == 2 else 0.5))
+            x0, y0 = 12, (big.height - bh) / 2
+            for n in range(den):
+                row, col = divmod(n, cols)
+                cell = [x0 + bw * col / cols + 5, y0 + bh * row / rows + 5, x0 + bw * (col + 1) / cols - 5,
+                        y0 + bh * (row + 1) / rows - 5]
+                bd.rounded_rectangle(cell, radius=18, fill=fill if n < num else pale, outline=edge if n < num else pale_edge,
+                                     width=8)
+        image.paste(big.resize((box_w, int(space)), Image.LANCZOS), (int(x), top))
+        mid, y = x + width / 2, top + space + 8
+        font, _, _ = _fit(draw, "12", 130, 66, 62)
+        for text, at in ((str(num), y), (str(den), y + 82)):
+            draw.text((mid, at + 34), text, font=font, fill=(15, 94, 99), anchor="mm")
+        draw.line([(mid - 46, y + 75), (mid + 46, y + 75)], fill=ink, width=7)
+        x += width + gap
+    font, tw, th = _fit(draw, title, W - 120, 52, 40)
+    draw.rounded_rectangle([40, 24, 40 + tw + 36, 24 + th + 26], radius=14, fill=(15, 94, 99))
+    draw.text((58, 30), title, font=font, fill=(255, 255, 255))
+    out = io.BytesIO()
+    image.save(out, format="PNG")
+    return out.getvalue()
+
+
 def pictures_for_story(writer: Any, database_path: str, base_url: str, reply: str,
-                       language: str, question: str = "") -> dict[str, Any] | None:
+                       language: str, question: str = "", scene_writer: Any = None) -> dict[str, Any] | None:
     """{token, pictures: [{caption, url}]} for the reply's picture story, or None (no story / nothing drawn)."""
     slides = slides_of(reply)
-    if len(slides) < 2 or writer is None:
+    if not slides or writer is None:
         return None
     scenes = "\n".join(f"{i + 1}. {s['title']}: {s['caption']}" for i, s in enumerate(slides))
-    try:
-        diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
-    except Exception:
-        diagram = None
-    if diagram is None:
-        return None
-    urls = []
-    for slide, focus in zip(slides, diagram["focus"]):
+    script = scenes_script(scenes)
+    scenes += _script_line(script)
+    from app.services import scene_draw
+
+    # Real scenes first; the cards (and countings / fractions) only for the scenes that have none.
+    real = [] if any(fractions_said(s["caption"]) for s in slides) else real_scenes(scene_writer or writer, scenes, len(slides))
+    for _, items in real:
+        for item in items:
+            item["label"] = label_in_script(item.get("label", ""), script)
+    # A number in the sentence and the same little pictures again and again = maybe a counting scene: ask for the exact
+    # "show" too, and let it win (a wrong number of pictures teaches a wrong thing).
+    many = any(scene_draw.repeats(items) for _, items in real)
+    whole = bool(real) and not many and all(scene_draw.worth_drawing(items) for _, items in real)
+    diagram = None
+    if not whole:
         try:
-            png = draw_scene(diagram, focus, slide["title"])
+            diagram = clean_diagram(_json(writer(_SCENE_PROMPT % {"scenes": scenes})), len(slides))
+        except Exception:
+            diagram = None
+        if diagram is None and not (real and all(scene_draw.worth_drawing(items) for _, items in real)):
+            return None
+        if diagram is not None:
+            for part in diagram["parts"]:
+                part["label"] = label_in_script(part["label"], script)
+            for groups in diagram["show"]:
+                for group in groups:
+                    group["label"] = label_in_script(group.get("label", ""), script)
+    counting = diagram is not None and counts_things(diagram["show"])
+    if counting and sum(1 for s in diagram["show"] if len(s) > 1) * 2 <= len(slides):
+        # Teaching numbers, not sums: one kind of thing a picture ("five" was drawn as a hand + a flower).
+        # A sum of one kind (2 🍎 + 3 🍎 = "all together") stays whole: only mixed kinds are cut (real-model run).
+        diagram["show"] = [s[:1] if len({g["icon"] for g in s}) > 1 else s for s in diagram["show"]]
+    urls = []
+    for i, slide in enumerate(slides):
+        slide = {**slide, "title": diagram_file.glyph_safe(slide["title"])}
+        try:
+            times = None if fractions_said(slide["caption"]) else product_said(slide["caption"])
+            if times:
+                png = draw_times_scene(times[0], times[1], slide["title"])
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                continue
+            exact = counting and bool(diagram["show"][i])
+            if real and not exact and scene_draw.worth_drawing(real[i][1]):
+                png = scene_draw.draw(real[i][1], real[i][0], slide["title"], _emoji_picture)
+                urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))
+                continue
+            focus, show, given = diagram["focus"][i], diagram["show"][i], diagram["fraction"][i]
+            fraction = fraction_for(slide, given, show)
+            png = (draw_fraction_scene(fraction, slide["title"]) if fraction
+                   else draw_count_scene(show, slide["title"]) if show else draw_scene(diagram, focus, slide["title"]))
         except Exception:
             return None
         urls.append(_picture_url(base_url, diagram_file.store(database_path, png, keep=True)))

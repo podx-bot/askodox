@@ -45,11 +45,25 @@ RESULT_ITEM_TYPES = ("product", "offer", "coupon", "service", "link", "app_insta
 # offers): always labelled as partner offers; they compete on relevance like any
 # other result and are never boosted for earning a commission.
 CAMPAIGN_ITEM_TYPES = ("app_install", "referral", "financial_offer")
+
+
+def finance_offers_on() -> bool:
+    """Owner 2026-12-15 (Play Data safety / Financial features): loan, credit-card and insurance offers stay hidden
+    from customers until ASKODOX has the RBI-regulated lending partner papers Google Play asks a loan facilitator for.
+    Staff can still prepare them in Staff Workspace. Turn them back on with ASKODOX_FINANCE_OFFERS=on (and update the
+    Play Console Financial features + Data safety answers the same day)."""
+    import os
+    return (os.environ.get("ASKODOX_FINANCE_OFFERS") or "").strip().lower() in ("on", "1", "true", "yes")
+
+
+def result_item_types() -> tuple[str, ...]:
+    """Item types customers may see in chat results right now."""
+    return RESULT_ITEM_TYPES if finance_offers_on() else tuple(t for t in RESULT_ITEM_TYPES if t != "financial_offer")
 CAMPAIGN_DISCLOSURE = {
-    "app_install": "Partner app offer -- ASKODOX may earn a commission if you install. No reward is promised.",
-    "referral": "Referral programme -- ASKODOX may earn a commission. No reward is promised.",
-    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. ASKODOX may earn a "
-                        "commission and does not give financial advice."),
+    "app_install": "Partner app offer -- whoever added it may earn a commission if you install. No reward is promised.",
+    "referral": "Referral programme -- whoever added it may earn a commission. No reward is promised.",
+    "financial_offer": ("Offered by the partner, who decides eligibility, KYC and terms. Whoever added it "
+                        "may earn a commission. ASKODOX does not give financial advice."),
 }
 REVIEW_STATES = ("DRAFT", "NEEDS_REVIEW", "APPROVED", "LIVE", "PAUSED", "EXPIRED")
 
@@ -62,6 +76,8 @@ PLATFORMS: dict[str, dict[str, Any]] = {
     "flipkart": {"name": "Flipkart", "hosts": ("flipkart.com", "fkrt.it", "fkrt.cc", "fkrt.co"),
                  "search_host": "flipkart.com"},
     "wishlink": {"name": "Wishlink", "hosts": ("wishlink.com", "wishlink.in"), "search_host": None},
+    # Owner's EarnKaro account (2026-12-20): its short links open Flipkart / Myntra / Ajio ... with the commission.
+    "earnkaro": {"name": "EarnKaro", "hosts": ("ekaro.in", "ekaro.co", "earnkaro.com"), "search_host": None},
     "other": {"name": "Other", "hosts": (), "search_host": None},
 }
 
@@ -506,7 +522,7 @@ class AffiliateCatalog:
                 out[key] = int(bool(value) and str(value).lower() not in {"false", "0", "no"})
             elif key == "platform":
                 if value and value not in PLATFORMS:
-                    raise ValueError("platform must be meesho, amazon, flipkart, wishlink or other")
+                    raise ValueError("platform must be meesho, amazon, flipkart, wishlink, earnkaro or other")
                 out[key] = value or ""
             elif key in {"category", "subcategory"}:
                 out[key] = str(value or "").strip().lower()[:80]
@@ -904,7 +920,7 @@ class AffiliateCatalog:
         if not tokens:
             return []
         sql = ("SELECT * FROM affiliate_products WHERE deleted_at IS NULL AND active=1 AND review_status='LIVE'"
-               " AND item_type IN (" + ",".join("'" + t + "'" for t in RESULT_ITEM_TYPES) + ")")
+               " AND item_type IN (" + ",".join("'" + t + "'" for t in result_item_types()) + ")")
         if policy()["hide_out_of_stock"]:
             sql += " AND stock_status!='OUT_OF_STOCK'"
         # Description too (owner 2026-11-21): colour / material / features / sizes written there must find the item.
@@ -946,7 +962,7 @@ class AffiliateCatalog:
             path = re.sub(r"/+$", "", parsed.path or "")
             args: list[Any] = [key]
             sql = ("SELECT * FROM affiliate_products WHERE deleted_at IS NULL AND active=1 AND review_status='LIVE'"
-                   " AND item_type IN (" + ",".join("'" + t + "'" for t in RESULT_ITEM_TYPES) + ")"
+                   " AND item_type IN (" + ",".join("'" + t + "'" for t in result_item_types()) + ")"
                    " AND (canonical_key=?")
             if host and len(path) > 1:
                 sql += " OR LOWER(affiliate_url) LIKE ?"
@@ -1043,8 +1059,8 @@ def result_row(item: dict[str, Any]) -> dict[str, Any]:
         "open_strategy": "web",
         "affiliate": affiliate,
         "routing": ev["routing"],
-        # Owner 2026-11-21: no "Affiliate link" words on a product card -- the disclosure lives in the Terms /
-        # affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
+        # Owner 2026-12-15: the app shows the one word "Affiliate" from the ``affiliate`` flag; the longer text
+        # lives on the affiliate-disclosure page. Partner campaigns (app install / referral / financial offers) keep their notice.
         "disclosure": CAMPAIGN_DISCLOSURE.get(str(item.get("item_type") or ""), ""),
         "sponsored": bool(item.get("sponsored")),
         "partner_offer": str(item.get("item_type") or "") in CAMPAIGN_ITEM_TYPES,

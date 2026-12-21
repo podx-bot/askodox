@@ -82,5 +82,6 @@ double? askodoxBoardMegaHeight(double available) {
 
 /// Owner 2026-12-02 ("result card పైన కాకుండా జవాబులోనే కలిపేయండి"): result cards sit INSIDE the answer they belong
 /// to -- answer words first, then the cards in sections (shops nearby, buy online, videos) -- and the separate board
-/// above the chat is not drawn. On in `main()`; widget tests of the old board leave it off.
+/// above the chat is not drawn (cards on top 2026-12-10, under the words again 2026-12-16).
+/// On in `main()`; widget tests of the old board leave it off.
 bool askodoxResultsInAnswer = false;

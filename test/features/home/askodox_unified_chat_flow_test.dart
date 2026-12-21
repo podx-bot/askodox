@@ -23,6 +23,7 @@ import 'package:podx/features/deal_brain/domain/universal_deal.dart';
 import 'package:podx/features/growth/data/growth_repository.dart';
 import 'package:podx/features/growth/data/partner_tracking.dart';
 import 'package:podx/features/growth/data/benefits.dart';
+import 'package:podx/features/home/domain/conversation_language.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/features/home/presentation/fare_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -106,6 +107,13 @@ class _FakeMatchRepository implements UniversalMatchRepository {
 
   @override
   bool sandboxContactSharingAllowed({required String dealId, required String matchId}) => false;
+
+  @override
+  Future<({List<String> names, String skip})> similarItems(String subject, {String lang = 'en'}) async =>
+      (names: const <String>[], skip: '');
+
+  @override
+  Future<({int shops, int sent})?> askSellers(String dealId) async => null;
 }
 
 class _FakeOrderRepository implements OrderRepository {
@@ -1798,6 +1806,32 @@ void main() {
           reason: 'the cards are drawn inside the conversation');
     });
 
+    testWidgets('owner 2026-12-16: the answer words first, its cards right under them -- also on a small phone',
+        (tester) async {
+      askodoxResultsInAnswer = true;
+      addTearDown(() => askodoxResultsInAnswer = false);
+      final h = harness([
+        d(List.filled(12, 'Instagram Reels are short vertical videos.').join('\n\n')),
+        d('A refurbished phone with a warranty is the safer choice.', ready: true, action: 'search_products',
+            transactional: true, subject: 'refurbished phones'),
+      ], const [UniversalMatchResult(dealId: 'rb10', matches: [a, b, c])]);
+      await h.pump(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pumpAndSettle();
+      await h.send(tester, 'what are instagram reels?');
+      await tester.pumpAndSettle();
+      await h.send(tester, 'show me refurbished phones');
+      await tester.pumpAndSettle();
+      final question = find.text('show me refurbished phones');
+      final words = find.textContaining('safer choice', findRichText: true).last;
+      expect(tester.getTopLeft(words).dy, greaterThan(tester.getTopLeft(question).dy));
+      expect(tester.getTopLeft(cards().last).dy, greaterThan(tester.getBottomLeft(words).dy - 1),
+          reason: 'cards under the words');
+      expect(tester.getTopLeft(question).dy, greaterThanOrEqualTo(0),
+          reason: 'the chat stops at the question: the cards never push the words off the screen');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a genuinely unrelated topic retires the board and its pill automatically', (tester) async {
       final h = harness([
         search('refurbished phones'),
@@ -2574,7 +2608,9 @@ void main() {
     expect(find.text('No local match yet -- online options'), findsNothing);
     expect(find.textContaining('No verified local match yet'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
     expect(find.text('Send request'), findsNothing);
     expect(find.text('Connect'), findsNothing);
@@ -2605,19 +2641,39 @@ void main() {
     expect(find.text('Connect'), findsNothing);
   });
 
-  testWidgets('Telugu conversation keeps Telugu replies and result labels', (tester) async {
+  testWidgets('Telugu chosen for the replies keeps Telugu replies and result labels, whatever language is typed', (tester) async {
     final h = _Harness(
       matches: _FakeMatchRepository([
         const UniversalMatchResult(dealId: '91', matches: [_onlineMatch]),
       ]),
     );
     await h.pump(tester, locale: 'te');
+    ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)))
+        .read(askodoxLanguageLockProvider.notifier)
+        .state = 'te';
     await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
 
     expect(h.assistant.requests.single['locale'], 'te');
-    expect(find.textContaining('ధృవీకరించిన స్థానిక match దొరకలేదు'), findsOneWidget);
-    expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
+    expect(find.textContaining('ధృవీకరించిన దగ్గరి షాపు దొరకలేదు'), findsOneWidget);
+    expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
     expect(find.text('తెరవండి'), findsOneWidget);
+  });
+
+  // Owner rule 2026-10-12 (the UI language never forces the reply) + his phone test 2026-12-15: a Telugu app with an
+  // English question showed an English reply inside Telugu headings and buttons.
+  testWidgets('a Telugu app + an English question: the answer and everything drawn with it are English', (tester) async {
+    final h = _Harness(
+      matches: _FakeMatchRepository([
+        const UniversalMatchResult(dealId: '93', matches: [_onlineMatch]),
+      ]),
+    );
+    await h.pump(tester, locale: 'te');
+    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
+
+    expect(h.assistant.requests.single['locale'], 'en');
+    expect(find.textContaining('No verified local match yet'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('తెరవండి'), findsNothing);
   });
 
   group('conversation language (Section 2)', () {
@@ -2632,7 +2688,7 @@ void main() {
       await h.pump(tester); // no Preferred Language chosen = Automatic
       await h.send(tester, 'నాకు Vijayawada లో mixer grinder కావాలి, చూపించండి');
       expect(h.assistant.requests.last['locale'], 'te');
-      expect(find.text('స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు'), findsWidgets);
+      expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsWidgets);
       expect(find.text('తెరవండి'), findsWidgets);
       expect(find.text('Open'), findsNothing);
 
@@ -3110,7 +3166,9 @@ void main() {
     expect(find.text('What TV screen size do you prefer?'), findsNothing);
     expect(h.matches.deals.single.size, '43 inch');
     _expectKind('local');
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
 
     await h.send(tester, 'Samsung under 30000');
@@ -3205,7 +3263,9 @@ void main() {
     ]) {
       _expectKind(heading);
     }
-    expect(find.text('Shop link · ASKODOX may earn a small commission'), findsOneWidget);
+    // Owner 2026-12-15: only the word "Affiliate" on the card, no commission line under it.
+    expect(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxPaidBadge-')), findsOneWidget);
+    expect(find.textContaining('may earn a small commission'), findsNothing);
     // AI-first: no request buttons on first results.
     expect(find.text('Send request'), findsNothing);
     // No category chips / "View all" tiles in the top workspace: every card
@@ -3410,6 +3470,36 @@ void main() {
       expect(find.text('I need a plumber in Guntur'), findsNothing);
       expect(c.read(askodoxConversationArchiveProvider).map((x) => x.title),
           containsAll([ask, 'I need a plumber in Guntur']));
+    });
+
+    // Tester 2026-12-16 pressed + four times: the new chat was open but nothing on the screen said so.
+    testWidgets('+ always says what it did: a new chat opened, or this one is already new', (tester) async {
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      final c = scope(tester);
+      final cue = find.byKey(const Key('askodoxNewChatCue'));
+      Future<void> plus() async {
+        c.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.newConversation();
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      expect(cue, findsNothing);
+      await plus();
+      expect(cue, findsOneWidget);
+      expect(find.textContaining('already a new chat'), findsOneWidget);
+      await plus();
+      expect(cue, findsOneWidget, reason: 'every tap answers, never two lines');
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pump();
+      expect(cue, findsNothing, reason: 'it goes by itself');
+
+      await h.send(tester, 'I need a plumber in Guntur');
+      await plus();
+      expect(find.textContaining('New chat opened'), findsOneWidget);
+      expect(find.text('I need a plumber in Guntur'), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
     });
 
     testWidgets('repeated launches never duplicate History and owned roles survive', (tester) async {
@@ -4093,6 +4183,8 @@ void main() {
       expect(tester.getTopLeft(localCard).dx, lessThan(tester.getTopLeft(partnerCard).dx), reason: 'local first');
       expect(find.byKey(const ValueKey('askodoxPaidBadge-partner-example-mart')), findsOneWidget,
           reason: 'affiliate rows are disclosed');
+      expect(find.descendant(of: find.byKey(const ValueKey('askodoxPaidBadge-partner-example-mart')),
+          matching: find.text('Affiliate')), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('askodoxDetails-partner-example-mart')));
       await tester.tap(find.byKey(const ValueKey('askodoxDetails-partner-example-mart')));
       await _Harness.settle(tester);
@@ -5045,8 +5137,9 @@ void main() {
       await h.pump(tester);
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 3));
-      // Owner 2026-12-12 (Claude-style bar): the reading box says what Stop and Send do.
-      expect(find.textContaining('Stop = words into the box'), findsOneWidget);
+      // Owner 2026-12-15: the bar's wave says it is listening; no second box above it.
+      expect(_micListening, findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
 
       await _tapVoice(tester);
       await _Harness.settle(tester);
@@ -5067,7 +5160,7 @@ void main() {
       expect(find.byKey(const Key('askodoxComposerTalk')), findsNothing);
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 2));
-      expect(find.byKey(const Key('askodoxComposerReading')), findsOneWidget, reason: 'the reading box above the bar');
+      expect(find.byKey(const Key('askodoxComposerReading')), findsNothing, reason: 'no words heard yet = no box above');
       expect(find.byKey(const Key('askodoxComposerRecCancel')), findsOneWidget);
       expect(find.byKey(const Key('askodoxComposerRecSend')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxComposerRecStop')));
@@ -5078,6 +5171,21 @@ void main() {
       expect(h.assistant.requests, isEmpty, reason: 'Stop never sends');
       expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Vijayawada I need AC repair');
       expect(find.byKey(const Key('askodoxComposerReading')), findsNothing);
+    });
+
+    testWidgets('as in the real app (no companion in the chat): the wave is the one listening cue', (tester) async {
+      final before = askodoxCompanionInChatOn;
+      askodoxCompanionInChatOn = false;
+      addTearDown(() => askodoxCompanionInChatOn = before);
+      mockRecorder(levels: speech(const Duration(seconds: 60)));
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+      await h.pump(tester);
+      await tester.tap(find.byKey(const Key('askodoxComposerMic')));
+      await runFor(tester, const Duration(seconds: 2));
+      expect(_micListening, findsOneWidget);
+      expect(find.textContaining('Listening…'), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxVoiceCancel')));
+      await _Harness.settle(tester);
     });
 
     testWidgets('Claude-style bar: the empty box shows Talk, and Talk opens the hands-free voice talk', (tester) async {
@@ -5204,7 +5312,7 @@ void main() {
         await native(tester, 'wakeError', 13); // language not available on this phone
         await runFor(tester, const Duration(seconds: 1));
         expect(methods(), contains('startVoiceRecording'), reason: 'falls back inside the same mic turn');
-        expect(find.text('Listening…'), findsOneWidget);
+        expect(_micListening, findsOneWidget);
         await _tapVoice(tester);
         await _Harness.settle(tester);
         expect(h.voice.calls, hasLength(1));
@@ -5272,7 +5380,7 @@ void main() {
       await runFor(tester, const Duration(seconds: 30));
       expect(methods(), isNot(contains('cancelVoiceRecording')), reason: 'no no-speech timeout');
       expect(methods(), isNot(contains('stopVoiceRecording')));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxVoiceCancel')));
       await _Harness.settle(tester);
 
@@ -5375,7 +5483,7 @@ void main() {
       expect(methods(), isNot(contains('speakReply')), reason: 'typed turns are not spoken');
     });
 
-    testWidgets('Listening panel shows live level bars driven by real amplitude, elapsed time and a separate Stop',
+    testWidgets('Listening panel shows live level bars driven by real amplitude and a separate Stop',
         (tester) async {
       mockRecorder(levels: [
         ...quiet(const Duration(milliseconds: 600)),
@@ -5387,7 +5495,7 @@ void main() {
       await h.pump(tester);
       await _tapVoice(tester);
       await tester.pump();
-      expect(find.byKey(const Key('askodoxVoicePanel')), findsOneWidget);
+      expect(_micListening, findsOneWidget);
 
       double lastBar() => tester.getSize(find.byKey(const ValueKey('askodoxLevelBar-23'))).height;
       Future<void> samples(int n) async {
@@ -5398,12 +5506,11 @@ void main() {
       }
 
       await samples(11); // 3 calibration + 8 soft (200) samples
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
       final quietHeight = lastBar();
       await samples(4); // now loud (9000) speech
       final loudHeight = lastBar();
       expect(loudHeight, greaterThan(quietHeight + 10), reason: 'bars react to the speaker');
-      expect(find.text('00:03'), findsOneWidget);
       expect(find.byKey(const Key('askodoxVoiceStop')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('askodoxVoiceStop')));
@@ -5441,13 +5548,13 @@ void main() {
 
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 1));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
 
       await runFor(tester, const Duration(seconds: 10));
-      expect(find.text('Listening…'), findsOneWidget, reason: 'silence never ends the turn');
+      expect(_micListening, findsOneWidget, reason: 'silence never ends the turn');
       await tester.tap(find.byKey(const Key('askodoxVoiceStop')));
       await tester.pump();
-      expect(find.text('Understanding…'), findsOneWidget);
+      expect(find.byKey(const Key('askodoxComposerReading-wait')), findsOneWidget, reason: 'the bar waits with a spinner');
 
       h.voice.hold!.complete();
       await _Harness.settle(tester);
@@ -5570,7 +5677,7 @@ void main() {
       await _tapVoice(tester);
       await runFor(tester, const Duration(seconds: 1));
       expect(methods(), contains('stopSpeaking'));
-      expect(find.text('Listening…'), findsOneWidget);
+      expect(_micListening, findsOneWidget);
     });
 
     testWidgets('a newer reply cuts off the older one -- never two voices, no device fallback for the old reply',
@@ -5613,6 +5720,55 @@ void main() {
       expect(methods(), isNot(contains('speakReply')));
       expect(state.lastReplyVoiceEngine, 'sarvam_bulbul_v3');
     });
+
+    // Owner phone 2026-12-15: a screenshot while the reply was read ended the voice after its current part.
+    for (final left in [false, true]) {
+      testWidgets(left ? 'leaving the app stops the reply voice' : 'a screenshot / pop-up never cuts the reply voice short',
+          (tester) async {
+        final plays = <Completer<Object?>>[];
+        mockRecorder(extra: (call) async {
+          if (call.method == 'playReplyAudio') {
+            plays.add(Completer<Object?>());
+            return plays.last.future;
+          }
+          if (call.method == 'stopSpeaking') {
+            for (final p in plays) {
+              if (!p.isCompleted) p.complete(false);
+            }
+          }
+          return null;
+        });
+        final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]));
+        h.replySpeech.audio = Uint8List.fromList(List.filled(400, 1));
+        await h.pump(tester);
+        final state = tester.state(find.byType(AskodoxPrimaryHomeScreen)) as dynamic;
+        final sentences = [for (var i = 1; i <= 8; i++) 'Point $i of the answer explains one more useful detail today.'];
+        final speaking = state.speakReplyForTest(sentences.join(' ')) as Future<void>;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(plays, hasLength(1));
+        for (final s in [
+          AppLifecycleState.inactive,
+          if (left) ...[AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive],
+          AppLifecycleState.resumed,
+        ]) {
+          tester.binding.handleAppLifecycleStateChanged(s);
+          await tester.pump();
+        }
+        for (var i = 0; i < 20; i++) {
+          if (plays.isNotEmpty && !plays.last.isCompleted) plays.last.complete(true);
+          await tester.pump(const Duration(milliseconds: 60));
+        }
+        await speaking;
+        await _Harness.settle(tester);
+        if (left) {
+          expect(plays, hasLength(1), reason: 'nothing is read after the app was left');
+        } else {
+          expect(plays.length, greaterThan(1), reason: 'the rest is read too');
+          expect(h.replySpeech.calls.map((c) => c.$1).join(' '), sentences.join(' '), reason: 'every word is spoken');
+        }
+      });
+    }
 
     testWidgets('pause / resume Sarvam reply audio in place; never a second voice', (tester) async {
       final playing = Completer<Object?>();
@@ -6414,8 +6570,11 @@ Future<void> _stopVoice(WidgetTester tester) async {
   await _Harness.settle(tester);
 }
 
+/// The mic is listening: the bar shows X · wave · Stop · Send.
+final _micListening = find.byKey(const Key('askodoxComposerRecStop'));
+
 Future<void> _tapVoice(WidgetTester tester) async {
-  final listening = find.byKey(const Key('askodoxVoiceElapsed')).evaluate().isNotEmpty;
+  final listening = _micListening.evaluate().isNotEmpty;
   if (listening) {
     // Owner 2026-12-12 (Claude-style bar): while listening the bar shows X · wave · Stop · Send; Send (the old
     // "Stop and send", key askodoxVoiceStop) stops and sends.

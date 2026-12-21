@@ -9,6 +9,7 @@ import '../../config/theme/askodox_look.dart';
 import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Camera Study (owner 2026-11-30): ASKODOX watches the shop's real work once and proposes the setup.
 /// The owner allows it (a request from ASKODOX staff waits here), records with this phone or gives a spare phone the
@@ -108,18 +109,16 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'కెమెరా సెటప్' : 'Camera setup')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కెమెరా సెటప్', 'Camera setup'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(key: const Key('askodoxCameraStudy'), padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
                 Text(
-                    te
-                        ? 'మీ షాప్‌లో పని ఎలా జరుగుతుందో ఒక్కసారి వీడియో చూసి, ASKODOX మీ యాప్‌ని సెటప్ చేసి చూపిస్తుంది. '
-                            'మీరు సరే అంటేనే ఏదైనా మారుతుంది. వీడియో చదివిన వెంటనే తొలగిస్తాం; ఎవరి ముఖమూ గుర్తించం.'
-                        : 'ASKODOX watches how your shop works once and shows you a ready setup. Nothing changes until '
-                            'you say OK. Videos are deleted right after reading; no faces are recognised.',
-                    style: const TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
+                    askodoxWords(te, 'మీ షాప్‌లో పని ఎలా జరుగుతుందో ఒక్కసారి వీడియో చూసి, ASKODOX మీ యాప్‌ని సెటప్ చేసి చూపిస్తుంది. '
+                            'మీరు సరే అంటేనే ఏదైనా మారుతుంది. వీడియో చదివిన వెంటనే తొలగిస్తాం; ఎవరి ముఖమూ గుర్తించం.', 'ASKODOX watches how your shop works once and shows you a ready setup. Nothing changes until '
+                            'you say OK. Videos are deleted right after reading; no faces are recognised.'),
+                    style: TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.muted)),
                 const SizedBox(height: 14),
                 if (_error.isNotEmpty)
                   Padding(
@@ -140,29 +139,29 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
         FilledButton(
             key: const Key('askodoxCameraStudyStart'),
             onPressed: _busy ? null : _start,
-            child: Text(te ? 'సెటప్ కోసం వీడియో మొదలుపెట్టు' : 'Start a camera setup')),
+            child: Text(askodoxWords(te, 'సెటప్ కోసం వీడియో మొదలుపెట్టు', 'Start a camera setup'))),
       ];
     }
     if (status == 'waiting_owner') {
       return [
-        Text(te ? 'ASKODOX టీమ్ మీ షాప్ పని చూసి సెటప్ చేయడానికి అనుమతి అడుగుతోంది.' : 'The ASKODOX team asks to watch your shop\'s work once to set it up.',
+        Text(askodoxWords(te, 'ASKODOX టీమ్ మీ షాప్ పని చూసి సెటప్ చేయడానికి అనుమతి అడుగుతోంది.', 'The ASKODOX team asks to watch your shop\'s work once to set it up.'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         FilledButton(
             key: const Key('askodoxCameraStudyAllow'),
             onPressed: _busy ? null : () => _decide(true),
-            child: Text(te ? 'అనుమతిస్తున్నా' : 'I allow it')),
+            child: Text(askodoxWords(te, 'అనుమతిస్తున్నా', 'I allow it'))),
         TextButton(
             key: const Key('askodoxCameraStudyRefuse'),
             onPressed: _busy ? null : () => _decide(false),
-            child: Text(te ? 'వద్దు' : 'No')),
+            child: Text(askodoxWords(te, 'వద్దు', 'No'))),
       ];
     }
     if (status == 'open') {
       final clips = (_study?['clips'] as num?)?.toInt() ?? 0;
       final code = '${_study?['code'] ?? ''}';
       return [
-        Text(te ? 'పని జరుగుతున్నప్పుడు 1-3 నిమిషాల వీడియోలు తీయండి (వేర్వేరు సమయాల్లో 2-4).' : 'Record 1-3 minute videos while work goes on (2-4, at different times).',
+        Text(askodoxWords(te, 'పని జరుగుతున్నప్పుడు 1-3 నిమిషాల వీడియోలు తీయండి (వేర్వేరు సమయాల్లో 2-4).', 'Record 1-3 minute videos while work goes on (2-4, at different times).'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
         FilledButton.icon(
@@ -176,9 +175,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
             child: ListTile(
               key: const Key('askodoxCameraStudyCode'),
               title: Text(te ? 'వేరే ఫోన్ / CCTV క్లిప్: కోడ్ $code' : 'Another phone / CCTV clip: code $code'),
-              subtitle: Text(te
-                  ? 'ఆ ఫోన్‌లో admin.askodox.com/study తెరిచి ఈ కోడ్ వేసి వీడియో పంపండి. యాప్ అవసరం లేదు.'
-                  : 'On that phone open admin.askodox.com/study, enter this code and send the video. No app needed.'),
+              subtitle: Text(askodoxWords(te, 'ఆ ఫోన్‌లో admin.askodox.com/study తెరిచి ఈ కోడ్ వేసి వీడియో పంపండి. యాప్ అవసరం లేదు.', 'On that phone open admin.askodox.com/study, enter this code and send the video. No app needed.')),
               trailing: const Icon(Icons.copy_rounded),
               onTap: () => Clipboard.setData(ClipboardData(text: code)),
             ),
@@ -189,7 +186,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
           FilledButton(
               key: const Key('askodoxCameraStudyPropose'),
               onPressed: _busy ? null : _propose,
-              child: Text(te ? 'సెటప్ చూపించు' : 'Show me the setup')),
+              child: Text(askodoxWords(te, 'సెటప్ చూపించు', 'Show me the setup'))),
         ],
       ];
     }
@@ -215,7 +212,7 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
         ),
       if (!applied && questions.isNotEmpty) ...[
         const SizedBox(height: 12),
-        Text(te ? 'వీడియోలో కనిపించనివి (చెప్పండి)' : 'What the video could not show', style: const TextStyle(fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'వీడియోలో కనిపించనివి (చెప్పండి)', 'What the video could not show'), style: const TextStyle(fontWeight: FontWeight.w800)),
         for (var i = 0; i < questions.length; i++)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -231,9 +228,9 @@ class _CameraStudyState extends ConsumerState<AskodoxCameraStudyScreen> {
         FilledButton(
             key: const Key('askodoxCameraStudyApply'),
             onPressed: _busy ? null : _apply,
-            child: Text(te ? 'సరే, ఇలా సెటప్ చేయి' : 'OK, set it up like this'))
+            child: Text(askodoxWords(te, 'సరే, ఇలా సెటప్ చేయి', 'OK, set it up like this')))
       else
-        Text(te ? 'సరే అన్నారు ✓ ఒక్కోటి తాకితే దాని సెటప్ పేజీ తెరుచుకుంటుంది.' : 'Approved ✓ Tap each part to finish its setup.',
+        Text(askodoxWords(te, 'సరే అన్నారు ✓ ఒక్కోటి తాకితే దాని సెటప్ పేజీ తెరుచుకుంటుంది.', 'Approved ✓ Tap each part to finish its setup.'),
             key: const Key('askodoxCameraStudyDone'), style: const TextStyle(fontWeight: FontWeight.w700)),
     ];
   }

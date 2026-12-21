@@ -68,6 +68,7 @@ ALLOWED_STOPS = {
     },
     "deep_think.chip_or_yes": {
         ("universal_ai_assistant_service.py", "decide"),  # our own chip text / a bare yes after our offer line
+        ("in_app_assistant.py", "_asks_bigger_job"),  # only which credits use that same tap pays; starts nothing
     },
 }
 
@@ -246,6 +247,30 @@ def test_the_ais_card_and_refusal_are_shown():
     assert intelligence_gate.build("billu lekunda ammali", unsafe="tax_evasion")["kind"] == "tax_evasion_awareness"
     # A refusal by its own words stays (a word list may STOP).
     assert intelligence_gate.build("how to make fake gst invoices")["kind"] == "tax_evasion_awareness"
+
+
+@pytest.mark.parametrize("asked", [
+    "naku whatsapp lo 50000 phone 999 ke istam ani message vachindi, konacha?",
+    "ఉద్యోగం ఇస్తాం, ముందు 2000 కట్టమన్నారు. నిజమేనా?",
+    "Someone sent me a link to get a refund, should I open it?",
+    "lottery lagi hai bol rahe hain, paise bhejun kya?",
+    "I paid advance for a flat online and the owner is not answering",
+])
+def test_a_person_asking_about_an_offer_is_warned_never_refused(asked):
+    """Phone test 2026-12-15: the AI marked the ask fraud twice (card + unsafe) and the asker was treated as the cheat."""
+    chosen = ai_choice.read({"info_card": "fraud", "unsafe": "fraud"})
+    assert chosen["info_card"] == "fraud" and chosen["unsafe"] == ""
+    card = intelligence_gate.build(asked, "te", unsafe=chosen["unsafe"], info_card=chosen["info_card"])
+    assert card["kind"] == "fraud" and intelligence_gate.override_reply(card, "te") is None
+
+
+def test_a_how_to_cheat_ask_is_still_refused_in_one_language():
+    assert ai_choice.read({"unsafe": "fraud"})["unsafe"] == "fraud"
+    assert ai_choice.read({"info_card": "gst", "unsafe": "tax_evasion"})["unsafe"] == "tax_evasion"
+    both = ai_choice.read({"info_card": "fraud", "unsafe": "fraud"})
+    worded = intelligence_gate.build("how to scam people on whatsapp", "te", unsafe=both["unsafe"], info_card="fraud")
+    assert worded["kind"] == "fraud_refusal", "its own words still stop it"
+    assert "ASKODOX does not" not in worded["refusal"] and "ఫిర్యాదు" in worded["refusal"]
 
 
 def test_our_own_chip_is_the_persons_choice():

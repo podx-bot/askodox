@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _directLaunchers = {
   'lib/features/ask_links/ask_links_screen.dart',
   'lib/features/automations/shop_automations_screen.dart',
+  'lib/features/fast_bill/delivery_live.dart', // a call to the delivery person
   'lib/features/followups/followups_screens.dart',
   'lib/features/home/presentation/answer_card_view.dart',
   'lib/features/home/presentation/askodox_primary_home_screen.dart',
@@ -22,6 +23,8 @@ const _directLaunchers = {
   'lib/features/money_study/money_study_screen.dart',
   'lib/features/paymail/paymail_screen.dart',
   'lib/features/plans/data/plans_repository.dart',
+  'lib/features/print/print_order_card.dart',
+  'lib/features/print/print_track_card.dart',
   'lib/features/pos/presentation/courier_sheet.dart',
   'lib/features/pos/presentation/delivery_jobs_screens.dart',
   'lib/features/pos/presentation/pos_bills_screens.dart',
@@ -36,6 +39,7 @@ const _directLaunchers = {
   'lib/features/services/presentation/service_card.dart',
   'lib/features/services/presentation/service_shop_screen.dart',
   'lib/features/shops/presentation/my_business_screens.dart',
+  'lib/features/staff/askodox_staff_access.dart', // tel: call to a shop from the Staff Workspace page
   'lib/features/steps/presentation/bill_steps_screen.dart',
   'lib/features/steps/presentation/collect_steps_screens.dart',
   'lib/features/steps/presentation/day_steps_screen.dart',

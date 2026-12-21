@@ -122,6 +122,13 @@ void main() {
     expect(api.calls.keys.any((k) => k.contains('/desk/menu/import')), isTrue);
   });
 
+  testWidgets('an Add item button opens the typing step at once (one tap, not two)', (tester) async {
+    final api = _Api((m, path, b) => path.endsWith('/desk/menu') ? {'items': <Object?>[]} : {'ok': true});
+    await _pump(tester, api, const AskodoxDeskMenuStepsScreen(businessId: 'b1', startAdd: true));
+    expect(find.byKey(const Key('askodoxDeskMenuStepsText')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDeskMenuStepsAdd')), findsNothing);
+  });
+
   testWidgets('menu: the shop video sent in the chat -> every item with photo, price, condition; shop details by one yes',
       (tester) async {
     final api = _Api((m, path, b) {
@@ -295,8 +302,6 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsPhoto')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMenuStepsSort')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDeskMenuStepsFull')), findsNothing);
     await tester.tapAt(const Offset(10, 10));

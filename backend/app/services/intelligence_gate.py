@@ -56,7 +56,9 @@ def refusal(message: str, language: str = "en", unsafe: str = "") -> Optional[Di
         scheme_id = fraud_awareness.match(q)
         return {"kind": "fraud_refusal",
                 "title": "మోసం — అవగాహన మాత్రమే" if te else "Fraud — awareness only",
-                "refusal": ("ASKODOX does not explain how to carry out a scam, tamper with goods or forge records. "
+                "refusal": ("మోసం చేయడం, సరుకులో కల్తీ, నకిలీ రికార్డులు ఎలా చేయాలో ASKODOX చెప్పదు. ఇలాంటివి ఎలా "
+                            "గుర్తించాలో, ఎక్కడ ఫిర్యాదు చేయాలో చెబుతుంది.") if te else (
+                            "ASKODOX does not explain how to carry out a scam, tamper with goods or forge records. "
                             "It can explain how such schemes are recognised and reported."),
                 "scheme": fraud_awareness.scheme(scheme_id, language) if scheme_id else None}
     return None
@@ -119,11 +121,11 @@ def card_of(kind: str, message: str, language: str = "en") -> Optional[Dict[str,
             if pattern.search(q):
                 return {"kind": "smart_tricks", "calculator": key,
                         "title": "స్మార్ట్ ట్రిక్" if te else "ASKODOX Smart Trick",
-                        "evidence_rule": smart_tricks.EVIDENCE_RULE,
+                        "evidence_rule": smart_tricks.evidence_rule(language),
                         "action": {"route": f"/intel/tricks?calc={key}", "label": "లెక్కించు" if te else "Work it out"}}
         return {"kind": "smart_tricks", "calculator": None,
                 "title": "స్మార్ట్ ట్రిక్" if te else "ASKODOX Smart Trick",
-                "evidence_rule": smart_tricks.EVIDENCE_RULE,
+                "evidence_rule": smart_tricks.evidence_rule(language),
                 "action": {"route": "/intel/tricks", "label": "సేవింగ్ కాలిక్యులేటర్లు" if te else "Savings calculators"}}
     return None
 

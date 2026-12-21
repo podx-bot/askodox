@@ -7,6 +7,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../application/askodox_notifications.dart';
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// "Updates": the ONE notification centre -- requests the user sent,
 /// requests sent to them, customer leads, demand opportunities (sellers /
@@ -130,7 +131,7 @@ class AskodoxPromotionsSection extends ConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 4),
-          child: Text(te ? 'మీ కోసం ఆఫర్లు' : 'Offers for you',
+          child: Text(askodoxWords(te, 'మీ కోసం ఆఫర్లు', 'Offers for you'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
         for (final promo in promos)
@@ -281,11 +282,11 @@ class _AskodoxNotificationsOffBannerState extends ConsumerState<AskodoxNotificat
       color: const Color(0xFFF7ECDA),
       child: ListTile(
         leading: const Icon(Icons.notifications_off_outlined),
-        title: Text(te ? 'నోటిఫికేషన్స్ ఆఫ్‌లో ఉన్నాయి' : 'Notifications are off'),
+        title: Text(askodoxWords(te, 'నోటిఫికేషన్స్ ఆఫ్‌లో ఉన్నాయి', 'Notifications are off')),
         trailing: FilledButton(
           key: const Key('askodoxEnableNotifications'),
           onPressed: _enable,
-          child: Text(te ? 'ఆన్ చేయండి' : 'Enable'),
+          child: Text(askodoxWords(te, 'ఆన్ చేయండి', 'Enable')),
         ),
       ),
     );

@@ -1,14 +1,16 @@
+import '../../core/i18n/app_words.dart';
 // ASKODOX Mentor (owner 2026-12-07): pure helpers for the mentor page. The server (`mentor.py`) reads the person's
-// real facts, writes the advice and picks ONE ready setup; the app only shows it and asks yes / no / stop.
+// real facts, writes the advice and picks ONE ready setup; the app only shows it and asks అవును / సరిచెయ్యి / కాదు
+// (owner 2026-12-20: no ఆపు).
 
 /// The four sides of the mentor, in the order shown. "business" only when the person has a shop.
 const askodoxMentorSides = ['business', 'start', 'job', 'me'];
 
 String askodoxMentorSideName(String side, {required bool te}) => switch (side) {
-      'business' => te ? 'నా బిజినెస్' : 'My business',
-      'start' => te ? 'కొత్త బిజినెస్' : 'Start a business',
-      'job' => te ? 'పని / ఉద్యోగం' : 'Work / jobs',
-      _ => te ? 'నా డబ్బు' : 'My money',
+      'business' => askodoxWords(te, 'నా బిజినెస్', 'My business'),
+      'start' => askodoxWords(te, 'కొత్త బిజినెస్', 'Start a business'),
+      'job' => askodoxWords(te, 'పని / ఉద్యోగం', 'Work / jobs'),
+      _ => askodoxWords(te, 'నా డబ్బు', 'My money'),
     };
 
 class AskodoxMentorTopic {
@@ -87,13 +89,15 @@ List<AskodoxMentorSetup> askodoxMentorSetups(Object? list, {required bool te}) =
         if (AskodoxMentorSetup.from(raw, te: te) case final s?) s,
     ];
 
-/// What the page says aloud: the advice lines, then the one question, then the yes / no / stop ask.
+/// What the page says aloud: the advice lines, then the one question, then the yes / change / no ask.
 String askodoxMentorSpeech(AskodoxMentorAnswer a, {required bool te}) {
   final parts = <String>[...a.lines];
   if (a.askBack.isNotEmpty) parts.add(a.askBack);
   final setup = a.setup;
   if (setup != null && setup.label.isNotEmpty) {
-    parts.add(te ? '${setup.label} -- రెడీ చేయనా? అవును, కాదు, లేదా ఆపు చెప్పండి.' : '${setup.label} -- shall I get it ready? Say yes, no or stop.');
+    parts.add(te
+        ? '${setup.label} -- రెడీ చేయనా? అవును, సరిచెయ్యి (వేరే దారి), లేదా కాదు చెప్పండి.'
+        : '${setup.label} -- shall I get it ready? Say yes, change (another way) or no.');
   }
   return parts.join(' ');
 }
@@ -105,14 +109,23 @@ String askodoxMentorFollowUp(Map<String, Object?> overview, {required bool te}) 
   return '${f[te ? 'q_te' : 'q_en'] ?? ''}'.trim();
 }
 
-/// The yes / no / stop words said on the bar (any of the main languages) -> the choice, or "" = a new question.
+/// The yes / change / no words said on the bar (any of the main languages) -> 'yes' | 'edit' | 'no', or "" = a new
+/// question. A heard "stop" is a కాదు (people may still say it).
 String askodoxMentorChoiceOf(String said) {
   final w = said.trim().toLowerCase().replaceAll(RegExp(r'[.!।?]+$'), '');
   const yes = {'అవును', 'సరే', 'ok', 'okay', 'yes', 'avunu', 'sare', 'हाँ', 'हां', 'haan', 'ha', 'చేయి'};
+  const edit = {'సరిచెయ్యి', 'సరిచేయి', 'మార్చు', 'edit', 'change', 'बदलो', 'बदलें'};
   const no = {'కాదు', 'వద్దు', 'no', 'kaadu', 'vaddu', 'नहीं', 'nahi'};
-  const stop = {'ఆపు', 'stop', 'aapu', 'रुको', 'बस'};
+  const stop = {'ఆపు', 'stop', 'aapu', 'रुको', 'बस'}; // heard-word: said = కాదు
   if (yes.contains(w)) return 'yes';
-  if (no.contains(w)) return 'no';
-  if (stop.contains(w)) return 'stop';
+  if (edit.contains(w)) return 'edit';
+  if (no.contains(w) || stop.contains(w)) return 'no';
   return '';
 }
+
+/// What the server keeps for each answer (unchanged API: its 'no' = show other ways, 'stop' = close).
+String askodoxMentorServerChoice(String choice) => switch (choice) {
+      'edit' => 'no',
+      'no' => 'stop',
+      _ => choice,
+    };

@@ -3,8 +3,8 @@ import com.askodox.askodox.PaymentVoicePack
 import com.askodox.askodox.PaymentAlertParser.Result
 
 var fails = 0
-fun check(name: String, title: String?, text: String, expect: String) {
-    val r = PaymentAlertParser.parse(title, text)
+fun check(name: String, title: String?, text: String, expect: String, mail: Boolean = false) {
+    val r = if (mail) PaymentAlertParser.parseBankMail(title, text) else PaymentAlertParser.parse(title, text)
     val got = when (r) {
         is Result.Accepted -> "IN ${r.amountPaise} payer=${r.payer} acct=${r.account} ref=${r.reference}"
         is Result.Outgoing -> "OUT ${r.amountPaise} to=${r.party} acct=${r.account}"
@@ -59,7 +59,8 @@ class Sim {
     private fun put(pkg: String, kind: String, title: String?, text: String, atMin: Long, summary: Boolean,
                     taken: MutableSet<Int>): String {
         val at = base + atMin * 60_000L
-        val msg = when (val r = PaymentAlertParser.parse(title, text)) {
+        val mail = kind == "email" || kind == "paymail" // the phone reads a bank's mail by its money sentence
+        val msg = when (val r = if (mail) PaymentAlertParser.parseBankMail(title, text) else PaymentAlertParser.parse(title, text)) {
             is Result.Accepted -> PaymentAlertParser.Msg(pkg, kind, "in", r.amountPaise, at, r.account, r.reference,
                 PaymentAlertParser.upiHandleTail("${title ?: ""} $text"), r.payer, bankSms = kind in PaymentAlertParser.BANK_KINDS,
                 summary = summary, textKey = PaymentAlertParser.messageKey(text))
@@ -299,6 +300,24 @@ fun main() {
     yes("correction in = incoming", taught is Result.Accepted && taught.amountPaise == 4500L)
     val none = PaymentAlertParser.parse(null, "Sent ₹45 to SURESH via PhonePe", learnedKinds = mapOf(sk to "none"))
     yes("correction none = ignored", none is Result.Ignored)
+    // Owner 2026-12-14: a wording one phone learned is shared with every phone -- shapes only, bank SMS only, own wins.
+    val shareMsg = "Your A/c XX1234 is updated with Rs 500.00 by NEFT from KUMAR. Avl Bal Rs 9000"
+    val shareSk = PaymentAlertParser.skeleton(shareMsg)
+    yes("shared shape has no names or numbers", PaymentAlertParser.shareableShape(shareSk) && !shareSk.contains("kumar") && !shareSk.contains("1234"))
+    yes("a name is never shareable", !PaymentAlertParser.shareableShape("received from ramesh ₹#"))
+    yes("sender base", PaymentAlertParser.senderBase("AD-HDFCBK-S") == "HDFCBK" && PaymentAlertParser.senderBase("VM-HDFCBK-P") == null &&
+        PaymentAlertParser.senderBase("com.phonepe.app") == null)
+    val shared = mapOf("HDFCBK" to mapOf(shareSk to "in"))
+    yes("shared in counts for the same bank", PaymentAlertParser.kindsFor(emptyMap(), shared, "JD-HDFCBK-S", shareMsg, false)[shareSk] == "in")
+    yes("shared never for another sender", PaymentAlertParser.kindsFor(emptyMap(), shared, "AD-ICICIB-S", shareMsg, false).isEmpty())
+    yes("shared never for an app notification", PaymentAlertParser.kindsFor(emptyMap(), shared, "PhonePe", shareMsg, false).isEmpty())
+    yes("own answer wins", PaymentAlertParser.kindsFor(mapOf(shareSk to "out"), shared, "JD-HDFCBK-S", shareMsg, false)[shareSk] == "out")
+    val sharedNone = mapOf("HDFCBK" to mapOf(shareSk to "none"))
+    yes("shared none only stops the question", PaymentAlertParser.kindsFor(emptyMap(), sharedNone, "JD-HDFCBK-S", shareMsg, false).isEmpty() &&
+        PaymentAlertParser.kindsFor(emptyMap(), sharedNone, "JD-HDFCBK-S", shareMsg, true)[shareSk] == "none")
+    val shareFake = "Your A/c XX1234 is updated with Rs 500.00 by NEFT. Open bit.ly/abc"
+    yes("shared never for a fake-looking text", PaymentAlertParser.kindsFor(emptyMap(),
+        mapOf("HDFCBK" to mapOf(PaymentAlertParser.skeleton(shareFake) to "in")), "JD-HDFCBK-S", shareFake, false).isEmpty())
     // Owner 2026-11-22 (HDFC "Bill Paid!" SMS was kept only as a "bill generated" note): a bill that WAS paid is money
     // that went out -- every bank, UPI app and biller. (Numbers below are made up.)
     check("hdfc bill paid", "AD-HDFCBK-S", "Bill Paid!\nAPCPDC Ele Bill 1234567890123 of Rs. 962.00 paid on 22-Nov-2026 from HDFC Bank Account XXXXXXXXXX1234.\nBillPay Ref: HGANP0AAAA0012345678", "OUT 96200 to=APCPDC Ele Bill acct=1234")
@@ -677,6 +696,82 @@ fun main() {
     check("hdfc mail Rs 1 with banner ad", "HDFC Bank InstaAlerts", hdfcMail1, "OUT 100 to=RAVI TEJA acct=1234")
     check("hdfc mail Rs 1 without banner", "HDFC Bank InstaAlerts", "Dear Customer, Rs.1.00 is debited from your account ending 1234 towards VPA ******9999@ybl (RAVI TEJA) on 26-11-26. UPI transaction reference no.: 641000000001.", "OUT 100 to=RAVI TEJA acct=1234")
     check("proven debit + failed = still not money", "HDFC Bank InstaAlerts", "Rs.1.00 debit from your account ending 1234 FAILED. UPI transaction reference no.: 641000000002. Amount if debited will be reversed", "IGNORED")
+    // Owner's phone 2026-12-16 (real HDFC CREDIT e-mail for Rs 1, made-up name + numbers): the advert above the sentence
+    // made the whole mail "cashback / reward" -> no row, no voice.
+    val hdfcSubject = "View: Account update for your HDFC Bank A/c"
+    val hdfcCredit = "Dear Customer, Greetings from HDFC Bank! We're writing to inform you that Rs.1.00 has been successfully credited to your HDFC Bank account ending in 4321."
+    val hdfcRest = " Transaction Details: a. Date: 16-12-26 b. Sender: RAVI TEJA (VPA: *********teja@axl) c. UPI Reference No.: 712300450678 Need Help? India (Toll-Free): 1800 000 0000"
+    val banner = "PayZapp Pay safely. Stay in control. Get rewarded. Zapp Account Your safe second account MyCards Up to Rs 1,241 Monthly Cashback Download now"
+    val inFull = "IN 100 payer=RAVI TEJA acct=4321 ref=712300450678"
+    check("hdfc credit mail, whole", "alerts@hdfcbank.bank.in", "$hdfcSubject $hdfcSubject\n$hdfcCredit$hdfcRest", inFull, mail = true)
+    check("hdfc credit mail under a cashback banner", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit$hdfcRest", inFull, mail = true)
+    check("hdfc credit mail cut after the account", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit", "IN 100 payer=null acct=4321", mail = true)
+    check("bank mail: landed-cashback advert never gives its own amount", "alerts@hdfcbank.bank.in",
+        "Rs 1,241 cashback credited to your account every month! $hdfcCredit$hdfcRest", inFull, mail = true)
+    check("bank mail with a fraud tip", "HDFC Bank InstaAlerts", "$hdfcCredit Never share your OTP. Do not click unknown links.", "IN 100", mail = true)
+    check("debit mail read the same way as before", "HDFC Bank InstaAlerts", hdfcMail1, "OUT 100 to=RAVI TEJA acct=1234", mail = true)
+    check("subject alone = nothing", "alerts@hdfcbank.bank.in", "$hdfcSubject $hdfcSubject", "IGNORED", mail = true)
+    check("banner alone = nothing", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner", "IGNORED", mail = true)
+    check("failed mail stays not money", "HDFC Bank InstaAlerts", "Your UPI transaction of Rs.500.00 from account **1234 has FAILED. Amount if debited will be reversed", "IGNORED", mail = true)
+    check("offer mail stays not money", "HDFC Bank", "Exclusive offer! Get cashback up to Rs.500 on your HDFC Bank Credit Card. Apply now", "IGNORED", mail = true)
+    check("statement mail stays not money", "HDFC Bank", "Your HDFC Bank Credit Card statement for Nov 2026: Total amount due Rs.12,000.00, payment due date 05-Dec-2026", "IGNORED", mail = true)
+    check("will be credited stays not money", "ICICI Bank", "Dear Customer, Rs 300.00 will be credited to your ICICI Bank Account XX123 in 5-7 days.", "IGNORED", mail = true)
+    yes("a fake link in a mail is never money", PaymentAlertParser.parseBankMail("HDFC Bank", "$hdfcCredit Open bit.ly/x") !is Result.Accepted)
+    yes("the person's own 'not a payment' wins on a mail",
+        PaymentAlertParser.parseBankMail("HDFC Bank", hdfcCredit, learnedKinds = mapOf(PaymentAlertParser.skeleton(hdfcCredit) to "none")) is Result.Ignored)
+    yes("an account mail is noted even with only its subject", PaymentAlertParser.mailAboutBankAccount("alerts", hdfcSubject))
+    yes("a card advert is not noted", !PaymentAlertParser.mailAboutBankAccount("HDFC Bank", "Get a new credit card today"))
+    yes("own bank account named in the words", PaymentAlertParser.namesOwnBankAccount(hdfcCredit) && !PaymentAlertParser.namesOwnBankAccount(banner))
+    // Owner 2026-12-16 ("mail, SMS and notification of one payment: join them, one sound"): the real HDFC mail with the
+    // bank's SMS and the app's notification, in EVERY order, in the same minute or minutes / hours apart.
+    val three = listOf(
+        listOf(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit$hdfcRest"),
+        listOf(SMS, "sms", "AX-HDFCBK-S", "Credit Alert! Rs.1.00 credited to HDFC Bank A/c XX4321 on 16-12-26 from VPA *teja@axl (UPI 712300450678)"),
+        listOf(PHONEPE, "upi", "Received Rs 1", "RAVI TEJA sent Rs 1 to you."),
+    )
+    for (order in listOf(listOf(0, 1, 2), listOf(0, 2, 1), listOf(1, 0, 2), listOf(1, 2, 0), listOf(2, 0, 1), listOf(2, 1, 0))) {
+        for (gap in listOf(0L, 1L, 20L, 55L)) Sim().run {
+            for ((n, i) in order.withIndex()) three[i].let { (p, k, t, m) -> any(p, k, t, m, n * gap) }
+            yes("3 sources, order $order, $gap min apart = one voice, one row", spoken == 1 && rows.size == 1)
+            yes("3 sources, order $order, $gap min: name + reference kept",
+                rows[0].reference == "712300450678" && PaymentAlertParser.samePayer(rows[0].payer, "RAVI TEJA"))
+        }
+    }
+    Sim().run { // the cut mail (no reference, no name) still joins the SMS and the app
+        three[1].let { (p, k, t, m) -> any(p, k, t, m, 0) }
+        any(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcSubject $banner $hdfcCredit", 3)
+        three[2].let { (p, k, t, m) -> any(p, k, t, m, 4) }
+        yes("a cut mail joins too", spoken == 1 && rows.size == 1)
+    }
+    Sim().run { // two customers pay Rs 1 each: both are said, whatever source tells them
+        three.forEach { (p, k, t, m) -> any(p, k, t, m, 0) }
+        any(GMAIL, "email", "alerts@hdfcbank.bank.in", "$hdfcCredit$hdfcRest".replace("712300450678", "712300459999").replace("RAVI TEJA", "SITA"), 2)
+        any(SMS, "sms", "AX-HDFCBK-S", "Credit Alert! Rs.1.00 credited to HDFC Bank A/c XX4321 on 16-12-26 from VPA *sita@axl (UPI 712300459999)", 2)
+        yes("two payments of the same amount stay two", spoken == 2 && rows.size == 2)
+    }
+    Sim().run { // money that went out
+        any(PHONEPE, "upi", null, "Paid Rs 1 to RAVI TEJA", 0)
+        any(SMS, "sms", "AX-HDFCBK-S", "Sent Rs.1.00 From HDFC Bank A/C *1234 To RAVI TEJA On 26/11/26 Ref 641000000001", 1)
+        any(GMAIL, "email", "HDFC Bank InstaAlerts", hdfcMail1, 2)
+        yes("a paid amount from 3 sources = one voice", spoken == 1 && rows.size == 1)
+    }
+    yes("a clear debit is said at once", PaymentAlertParser.debitWaitMs(bankSms = false, unsure = false) == 0L)
+    yes("the bank's word is said at once", PaymentAlertParser.debitWaitMs(bankSms = true, unsure = true) == 0L)
+    yes("an unsure debit waits for the bank", PaymentAlertParser.debitWaitMs(bankSms = false, unsure = true) == 60_000L)
+    yes("a voice the phone keeps never waits long", PaymentVoicePack.partsBudgetMs(true) < 2_000L)
+    // Every mail shape tested above must read the same through the mail reader (all banks, not only HDFC).
+    for ((t, m, want) in listOf(
+        Triple("ICICI Bank", "Dear Customer, Your ICICI Bank Account XX123 has been debited with INR 6,500.00 on 25-Nov-26. Info: UPI-532912345678-RAVI TEJA. The Available Balance is INR 1,000.00.", "OUT 650000"),
+        Triple("SBI", "Dear Customer, your a/c no. XXXXXXXX1234 is credited by Rs.700.00 on 25Nov26 transfer from RAVI Ref No 532912345613", "IN 70000"),
+        Triple("Axis Bank Alerts", "Dear Customer, INR 750.00 was debited from your A/c no. XX1234 on 25-11-2026 at 14:03:11 IST. Transaction Info: UPI/P2A/532912345333/RAVI TEJA", "OUT 75000"),
+        Triple("Kotak Bank", "Rs.200.00 credited to your account xx1234 on 25-11-26 by UPI from ravi@okhdfc. UPI Ref 532912345444", "IN 20000"),
+        Triple("Bank of Baroda", "Rs.500.00 Dr. from A/C XXXXXX1234 and Cr. to ravi@ybl. Ref:532912345602. AvlBal:Rs1200.00", "OUT 50000"),
+        Triple("Canara Bank", "An amount of INR 500.00 has been DEBITED to your account XXX1234 on 25/11/2026 towards UPI/532912345603/RAVI. Total Avail.bal INR 1,200.00", "OUT 50000"),
+        Triple("ICICI Bank", "Dear Customer, Rs 300.00 has been refunded to your ICICI Bank Account XX123 on 25-Nov-26. Info: REFUND/UPI/532912345614", "IN 30000"),
+    )) {
+        check("mail reader: $t", t, m, want, mail = true)
+        check("mail reader under an advert: $t", t, "Get rewarded. Up to Rs 999 cashback on loans. Apply now! $m", want, mail = true)
+    }
     check("offer ad with no account / no ref = not money", "HDFC Bank", "Get offers! Rs 500 cashback when Rs 5000 is debited on your card. Apply now", "IGNORED")
     // ---------------------------------------------------------------- ASKODOX payment mail (owner 2026-12-08)
     // The server sends the bank's own sentence with account numbers cut to XX + last 4 (paymail.mask_accounts) and the
@@ -833,6 +928,24 @@ fun main() {
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", "INR 1,250.00 moved through NEFT today.") == null)
     yes("ask-net: a fake-looking message is never asked about (it is a warning)",
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", "INR 1,250.00 moved in your A/c 123456789012. Open bit.ly/x") == null)
+    // Owner 2026-12-17: a bank's balance SMS is clear -- said as the balance, never "did it come or go?". Made-up numbers.
+    for ((from, body, paise) in listOf(
+        Triple("AX-AXISBK-S", "Balance in your Axis Bank A/c no. XX1234 as on 17-12-26 is Rs 19706.00.", 1970600L),
+        Triple("VM-HDFCBK-S", "Available Bal in HDFC Bank A/c XX4321 as on yesterday:16-DEC-26 is INR 1,234.50. Cheques are subject to clearing.", 123450L),
+        Triple("JD-SBIINB-T", "Dear Customer, your A/C XXXXX123456 has available balance of INR 500.00 as on 17-12-26 -SBI", 50000L),
+        Triple("AD-ICICIT-S", "ICICI Bank Account XX123 Avl Bal: Rs. 8,551.00 on 17-Dec-26.", 855100L),
+    )) yes("owner 2026-12-17: balance SMS of $from", PaymentAlertParser.balanceOnly(from, body) == PaymentAlertParser.Notice("balance", paise))
+    yes("balance: a payment / limit / low-balance / fake / person's message is never 'only a balance'", listOf(
+        "AX-AXISBK-S" to "INR 500.00 credited to A/c XX1234 on 17-12-26. Avl Bal INR 20,206.00",
+        "AX-AXISBK-S" to "A/c XX1234 Dr Rs1.00 on 17-12-26. Bal: Rs 500.00",
+        "AX-AXISBK-S" to "Balance in your A/c XX1234 is below the minimum of Rs 10,000. Maintain it to avoid charges.",
+        "AX-AXISBK-S" to "Available limit on card XX1234, balance Rs 10,000",
+        "AX-AXISBK-S" to "Balance in your A/c XX1234 is Rs 5,000. See bit.ly/abc",
+        "AX-AXISBK-P" to "Balance in your Axis Bank A/c no. XX1234 is Rs 19706.00.",
+        "+91 98765 43210" to "Balance in your Axis Bank A/c no. XX1234 is Rs 19706.00.",
+    ).all { PaymentAlertParser.balanceOnly(it.first, it.second) == null })
+    yes("balance: the bank is named, the account number never", PaymentAlertParser.bankNameIn("Balance in your Axis Bank A/c no. XX1234") == "Axis Bank" &&
+        PaymentAlertParser.noticeParts("balance", 1970600, "te", "Axis Bank").joinToString(" ").let { it.contains("Axis Bank") && it.contains("19706") && it.contains("బ్యాలెన్స్ ఉంది") })
     val oddKey = PaymentAlertParser.skeleton(odd)
     yes("ask-net: once answered, the same kind of message is not asked again",
         PaymentAlertParser.unreadBankMoney("JD-NEWBNK-S", odd, mapOf(oddKey to "none")) == null)

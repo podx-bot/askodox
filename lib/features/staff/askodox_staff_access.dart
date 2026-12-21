@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -14,6 +15,7 @@ import '../../core/api/api_models.dart';
 import '../../core/flags/askodox_remote_flags.dart';
 import '../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Staff Workspace + Early Access + feedback, all from the SAME backend.
 ///
@@ -178,6 +180,11 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
     ..setNavigationDelegate(NavigationDelegate(onNavigationRequest: (request) {
       // Stay on the ASKODOX workspace; other links are not opened inside it.
       final target = Uri.tryParse(request.url);
+      // Staff seller calls (owner 2026-12-20): a 📞 link opens the phone's own dialer; staff dial themselves.
+      if (target != null && target.scheme == 'tel' && target.path.isNotEmpty) {
+        unawaited(launchUrl(target, mode: LaunchMode.externalApplication));
+        return NavigationDecision.prevent;
+      }
       return target != null && target.host == widget.uri.host
           ? NavigationDecision.navigate
           : NavigationDecision.prevent;
@@ -222,7 +229,7 @@ class _StaffWorkspaceScreenState extends State<StaffWorkspaceScreen> {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్టాఫ్ వర్క్‌స్పేస్', 'Staff Workspace'))),
       body: SafeArea(
         child: Stack(children: [
           // Under the workspace and never touchable: it only reads a store page.

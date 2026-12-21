@@ -12,6 +12,7 @@ import '../home/application/conversation_archive.dart';
 import 'native_video.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Registered-video commerce on top of the backend's `/api/videos/...`
 /// (video_commerce.py): owner details + review status, metadata suggested
@@ -113,13 +114,13 @@ final askodoxShareTextProvider = Provider<AskodoxShareText>((ref) => (text, {sub
 /// Status words the seller sees. `processing` = ASKODOX is analysing the
 /// video right now (client-side, while suggestions are being made).
 String askodoxVideoLifecycleLabel(String status, bool te, {bool processing = false}) {
-  if (processing) return te ? 'ప్రాసెస్ అవుతోంది' : 'Processing';
+  if (processing) return askodoxWords(te, 'ప్రాసెస్ అవుతోంది', 'Processing');
   return switch (status) {
-    'DRAFT' => te ? 'డ్రాఫ్ట్' : 'Draft',
-    'PENDING_REVIEW' => te ? 'రివ్యూ కోసం వేచి ఉంది' : 'Waiting for review',
-    'ACTIVE' => te ? 'ఆమోదించారు · పబ్లిష్ అయింది' : 'Approved · Published',
-    'PAUSED' => te ? 'ఆపబడింది' : 'Paused',
-    'REJECTED' => te ? 'తిరస్కరించారు' : 'Rejected',
+    'DRAFT' => askodoxWords(te, 'డ్రాఫ్ట్', 'Draft'),
+    'PENDING_REVIEW' => askodoxWords(te, 'రివ్యూ కోసం వేచి ఉంది', 'Waiting for review'),
+    'ACTIVE' => askodoxWords(te, 'ఆమోదించారు · పబ్లిష్ అయింది', 'Approved · Published'),
+    'PAUSED' => askodoxWords(te, 'ఆపబడింది', 'Paused'),
+    'REJECTED' => askodoxWords(te, 'తిరస్కరించారు', 'Rejected'),
     _ => status,
   };
 }
@@ -389,15 +390,14 @@ class _SuggestionNote extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'వీడియోలో కనిపించిన దాని నుంచి మాత్రమే సూచించాం -- సేవ్ చేసే ముందు తనిఖీ చేయండి.'
-              : 'Suggested only from what the video shows -- check before saving.',
+          Text(askodoxWords(te, 'వీడియోలో కనిపించిన దాని నుంచి మాత్రమే సూచించాం -- సేవ్ చేసే ముందు తనిఖీ చేయండి.', 'Suggested only from what the video shows -- check before saving.'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           if (suggested['category_path'] is List)
-            Text('${te ? 'కేటగిరీ' : 'Category'}: ${(suggested['category_path'] as List).join(' › ')}'),
-          if (suggested['brand'] != null) Text('${te ? 'బ్రాండ్' : 'Brand'}: ${suggested['brand']}'),
-          for (final f in features) Text('• $f (${te ? 'వీడియోలో కనిపించింది' : 'seen in video'})'),
+            Text('${askodoxWords(te, 'కేటగిరీ', 'Category')}: ${(suggested['category_path'] as List).join(' › ')}'),
+          if (suggested['brand'] != null) Text('${askodoxWords(te, 'బ్రాండ్', 'Brand')}: ${suggested['brand']}'),
+          for (final f in features) Text('• $f (${askodoxWords(te, 'వీడియోలో కనిపించింది', 'seen in video')})'),
           if (missing.isNotEmpty)
-            Text('${te ? 'వీడియోలో నిర్ధారించలేదు' : 'Not established in the video'}: ${missing.join(', ')}',
+            Text('${askodoxWords(te, 'వీడియోలో నిర్ధారించలేదు', 'Not established in the video')}: ${missing.join(', ')}',
                 style: const TextStyle(color: Color(0xFFA2681A))),
         ]),
       ),
@@ -406,17 +406,17 @@ class _SuggestionNote extends StatelessWidget {
 }
 
 String _basisLabel(String? basis, bool te) => switch (basis) {
-      'seen_in_video' => te ? 'వీడియోలో కనిపించింది' : 'Seen in video',
-      'said_by_seller' => te ? 'సెల్లర్ చెప్పారు' : 'Said by seller',
-      'listing' => te ? 'లిస్టింగ్ నుంచి' : 'From the listing',
-      'askodox' => te ? 'ASKODOX గమనిక' : 'ASKODOX note',
-      _ => te ? 'నిర్ధారించలేదు' : 'Not confirmed',
+      'seen_in_video' => askodoxWords(te, 'వీడియోలో కనిపించింది', 'Seen in video'),
+      'said_by_seller' => askodoxWords(te, 'సెల్లర్ చెప్పారు', 'Said by seller'),
+      'listing' => askodoxWords(te, 'లిస్టింగ్ నుంచి', 'From the listing'),
+      'askodox' => askodoxWords(te, 'ASKODOX గమనిక', 'ASKODOX note'),
+      _ => askodoxWords(te, 'నిర్ధారించలేదు', 'Not confirmed'),
     };
 
 String _replyBy(String? by, bool te) => switch (by) {
-      'askodox_ai' => te ? 'ASKODOX AI జవాబు' : 'ASKODOX AI answer',
-      'askodox_ai_draft' => te ? 'AI డ్రాఫ్ట్ (మీ ఆమోదం కోసం)' : 'AI draft (needs your approval)',
-      'seller' => te ? 'సెల్లర్ జవాబు' : 'Seller reply',
+      'askodox_ai' => askodoxWords(te, 'ASKODOX AI జవాబు', 'ASKODOX AI answer'),
+      'askodox_ai_draft' => askodoxWords(te, 'AI డ్రాఫ్ట్ (మీ ఆమోదం కోసం)', 'AI draft (needs your approval)'),
+      'seller' => askodoxWords(te, 'సెల్లర్ జవాబు', 'Seller reply'),
       _ => '',
     };
 
@@ -439,14 +439,14 @@ class _CommentTile extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${comment['text']}', style: const TextStyle(fontWeight: FontWeight.w600)),
           if (comment['status'] == 'FLAGGED')
-            Text(te ? 'స్టాఫ్ రివ్యూలో ఉంది' : 'Held for staff review', style: const TextStyle(color: Color(0xFFCA4A16))),
+            Text(askodoxWords(te, 'స్టాఫ్ రివ్యూలో ఉంది', 'Held for staff review'), style: const TextStyle(color: Color(0xFFCA4A16))),
           if (reply != null && '$reply'.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text('$by: $reply'),
             if (comment['basis'] != null) Text(_basisLabel(comment['basis'] as String?, te),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
           ] else if (status == 'waiting_seller' || status == 'draft_pending')
-            Text(te ? 'సెల్లర్ జవాబు కోసం వేచి ఉంది' : 'Waiting for the seller',
+            Text(askodoxWords(te, 'సెల్లర్ జవాబు కోసం వేచి ఉంది', 'Waiting for the seller'),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
           if (owner && (status == 'waiting_seller' || status == 'draft_pending'))
             Wrap(spacing: 8, children: [
@@ -457,17 +457,17 @@ class _CommentTile extends ConsumerWidget {
                       await ref.read(videoCommerceRepositoryProvider).approve('${comment['id']}');
                       onChanged?.call();
                     },
-                    child: Text(te ? 'AI జవాబు ఆమోదించండి' : 'Approve AI answer')),
+                    child: Text(askodoxWords(te, 'AI జవాబు ఆమోదించండి', 'Approve AI answer'))),
               TextButton(
                   key: ValueKey('video-reply-${comment['id']}'),
                   onPressed: () async {
-                    final text = await askodoxPromptText(context, te ? 'మీ జవాబు' : 'Your reply',
+                    final text = await askodoxPromptText(context, askodoxWords(te, 'మీ జవాబు', 'Your reply'),
                         initial: status == 'draft_pending' ? '${reply ?? ''}' : '');
                     if (text == null) return;
                     await ref.read(videoCommerceRepositoryProvider).reply('${comment['id']}', text);
                     onChanged?.call();
                   },
-                  child: Text(status == 'draft_pending' ? (te ? 'మార్చి పంపండి' : 'Edit & send') : (te ? 'జవాబు' : 'Reply'))),
+                  child: Text(status == 'draft_pending' ? (askodoxWords(te, 'మార్చి పంపండి', 'Edit & send')) : (askodoxWords(te, 'జవాబు', 'Reply')))),
             ]),
         ]),
       ),
@@ -709,7 +709,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
                     contentPadding: EdgeInsets.zero,
                     value: paused,
                     onChanged: (v) => _settings(mode, v),
-                    title: Text(t('Pause AI (I take over)', 'AI ఆపండి (నేనే చూసుకుంటాను)'))),
+                    title: Text(t('Pause AI (I take over)', 'AI కి విరామం (నేనే చూసుకుంటాను)'))),
                 const Divider(),
                 _section(t('Needs your reply', 'మీ జవాబు కావాలి'), _list('needs_me'), te),
                 _section(t('AI drafts to approve', 'ఆమోదించాల్సిన AI డ్రాఫ్ట్‌లు'), _list('drafts'), te),
@@ -756,7 +756,7 @@ class _VideoSellerInboxScreenState extends ConsumerState<VideoSellerInboxScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleSmall),
-          if (rows.isEmpty) Text(te ? 'ఏమీ లేవు.' : 'Nothing here.'),
+          if (rows.isEmpty) Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing here.')),
           for (final c in rows) _CommentTile(comment: c, te: te, owner: true, onChanged: _load),
           const SizedBox(height: 8),
         ],

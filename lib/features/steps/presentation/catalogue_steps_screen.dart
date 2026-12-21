@@ -8,6 +8,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 27): the shop's ready list `/pos/:id/catalogue`.
 /// 1 which group (tiles with counts) -> 2 tick the items you sell (one list; ticks stay when you go back for another
@@ -86,8 +87,8 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       isScrollControlled: true,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          Text(te ? 'మీ వ్యాపార రకం' : 'Your kind of business', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          Text(te ? 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది' : 'The ready list follows it', style: const TextStyle(color: askodoxStepMuted)),
+          Text(askodoxWords(te, 'మీ వ్యాపార రకం', 'Your kind of business'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'దాని ప్రకారం రెడీ లిస్ట్ మారుతుంది', 'The ready list follows it'), style: TextStyle(color: askodoxStepMuted)),
           for (final c in askodoxPosList(d['choices']))
             ListTile(
               key: ValueKey('askodoxCatalogueStepsKind-${c['key']}'),
@@ -137,11 +138,11 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
     for (final p in _picked.values) {
       final paise = askodoxParsePaise(p.price.text);
       if (paise == null || paise <= 0) {
-        askodoxPosSnack(context, te ? 'ప్రతి సరుకుకీ మీ ధర రాయండి.' : 'Type your price for every ticked item.');
+        askodoxPosSnack(context, askodoxWords(te, 'ప్రతి సరుకుకీ మీ ధర రాయండి.', 'Type your price for every ticked item.'));
         return;
       }
       if (_registered && p.rate == null) {
-        askodoxPosSnack(context, te ? 'ప్రతి సరుకుకీ GST % ఎంచుకోండి.' : 'Choose the GST % for every ticked item.');
+        askodoxPosSnack(context, askodoxWords(te, 'ప్రతి సరుకుకీ GST % ఎంచుకోండి.', 'Choose the GST % for every ticked item.'));
         return;
       }
       lines.add({
@@ -174,14 +175,14 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'రెడీ లిస్ట్ నుండి చేర్చు' : 'Add from the ready list';
+    final title = askodoxWords(te, 'రెడీ లిస్ట్ నుండి చేర్చు', 'Add from the ready list');
     final business = ref.watch(askodoxPosBusinessProvider(widget.businessId)).valueOrNull;
     final canSettings = business != null && askodoxPosCan(business, 'settings');
     final more = [
       AskodoxStepMore('askodoxCatalogueStepsListingFill', 'ఫోటోల నుంచి ఐటమ్ (Item from photos)', Icons.add_a_photo_outlined,
           () => context.push('/pos/${widget.businessId}/listing-fill')),
       if (canSettings)
-        AskodoxStepMore('askodoxCatalogueStepsKind', te ? 'వ్యాపార రకం మార్చు' : 'Change kind of business', Icons.storefront_rounded, _kindSheet),
+        AskodoxStepMore('askodoxCatalogueStepsKind', askodoxWords(te, 'వ్యాపార రకం మార్చు', 'Change kind of business'), Icons.storefront_rounded, _kindSheet),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     final d = _data;
@@ -200,15 +201,14 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       key: const Key('askodoxCatalogueSteps'),
       title: title,
       step: 1,
-      question: te ? 'ఏ రకం సరుకులు?' : 'Which kind of items?',
-      hint: te ? 'బ్రాండ్‌లు, ధరలు మేము పెట్టము' : 'We never add brands or prices',
+      question: askodoxWords(te, 'ఏ రకం సరుకులు?', 'Which kind of items?'),
+      hint: askodoxWords(te, 'బ్రాండ్‌లు, ధరలు మేము పెట్టము', 'We never add brands or prices'),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         if (cats.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(te ? 'ఈ రకానికి రెడీ లిస్ట్ లేదు — ⋮ లో వ్యాపార రకం మార్చండి, లేదా సరుకులను మీరే చేర్చండి.'
-                : 'No ready list for this kind — change the kind in ⋮, or add items yourself.'),
+            child: Text(askodoxWords(te, 'ఈ రకానికి రెడీ లిస్ట్ లేదు — ⋮ లో వ్యాపార రకం మార్చండి, లేదా సరుకులను మీరే చేర్చండి.', 'No ready list for this kind — change the kind in ⋮, or add items yourself.')),
           ),
         for (final c in cats)
           Padding(
@@ -249,8 +249,8 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       title: title,
       sub: _n(cat['name'], te),
       step: 2,
-      question: te ? 'మీరు ఏవి అమ్ముతారు?' : 'Which do you sell?',
-      hint: te ? 'నొక్కితే టిక్' : 'Tap to tick',
+      question: askodoxWords(te, 'మీరు ఏవి అమ్ముతారు?', 'Which do you sell?'),
+      hint: askodoxWords(te, 'నొక్కితే టిక్', 'Tap to tick'),
       onBack: () => setState(() => _step = 1),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -258,7 +258,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
           AskodoxStepPersonRow(
             key: ValueKey('askodoxCatalogueStepsItem-${item['key']}'),
             name: _n(item['name'], te),
-            sub: item['in_shop'] == true ? (te ? 'మీ షాప్‌లో ఇప్పటికే ఉంది' : 'Already in your shop') : '${item['pos_unit'] ?? ''}',
+            sub: item['in_shop'] == true ? (askodoxWords(te, 'మీ షాప్‌లో ఇప్పటికే ఉంది', 'Already in your shop')) : '${item['pos_unit'] ?? ''}',
             amount: item['in_shop'] == true ? '—' : (_picked.containsKey('${item['key']}') ? '✓' : '+'),
             amountColor: _picked.containsKey('${item['key']}') ? askodoxStepDone : askodoxStepMuted,
             onTap: () => _toggle(item),
@@ -266,7 +266,7 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCatalogueStepsNext'),
-        label: _picked.isEmpty ? (te ? 'సరుకులు టిక్ చేయండి' : 'Tick items') : (te ? '${_picked.length} సరుకులకు ధర రాయి' : 'Price ${_picked.length} item(s)'),
+        label: _picked.isEmpty ? (askodoxWords(te, 'సరుకులు టిక్ చేయండి', 'Tick items')) : (te ? '${_picked.length} సరుకులకు ధర రాయి' : 'Price ${_picked.length} item(s)'),
         icon: Icons.arrow_forward_rounded,
         onPressed: _picked.isEmpty ? null : () => setState(() => _step = 3),
       ),
@@ -279,8 +279,8 @@ class _CatalogueStepsState extends ConsumerState<AskodoxCatalogueStepsScreen> {
       key: const Key('askodoxCatalogueSteps'),
       title: title,
       step: 3,
-      question: te ? 'మీ ధర ఎంత?' : 'Your price?',
-      hint: _registered ? (te ? 'ప్రతి సరుకుకీ ధర + GST %' : 'Price + GST % for each') : (te ? 'ప్రతి సరుకుకీ ఒక ధర' : 'One price for each'),
+      question: askodoxWords(te, 'మీ ధర ఎంత?', 'Your price?'),
+      hint: _registered ? (askodoxWords(te, 'ప్రతి సరుకుకీ ధర + GST %', 'Price + GST % for each')) : (askodoxWords(te, 'ప్రతి సరుకుకీ ఒక ధర', 'One price for each')),
       onBack: () => setState(() => _step = _cat == null ? 1 : 2),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

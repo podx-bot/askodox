@@ -17,6 +17,7 @@ import 'inspection_screen.dart' show AskodoxInspectionReportView;
 import 'smart_tool_widgets.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Picks one photo and its pixel size (null when cancelled / unreadable).
 Future<(ChatAttachment, Size)?> _pickPhoto(WidgetRef ref, String source) async {
@@ -38,7 +39,7 @@ Widget _photoButtons(BuildContext context, String keyPrefix, void Function(Strin
         key: Key('${keyPrefix}Camera'),
         onPressed: () => pick('camera'),
         icon: const Icon(Icons.photo_camera_outlined),
-        label: Text(te ? 'కెమెరా' : 'Camera'),
+        label: Text(askodoxWords(te, 'కెమెరా', 'Camera')),
       ),
     ),
     const SizedBox(width: 8),
@@ -47,7 +48,7 @@ Widget _photoButtons(BuildContext context, String keyPrefix, void Function(Strin
         key: Key('${keyPrefix}Gallery'),
         onPressed: () => pick('photos'),
         icon: const Icon(Icons.photo_library_outlined),
-        label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+        label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
       ),
     ),
   ]);
@@ -85,7 +86,7 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = te ? 'ఫోటో తెరవలేకపోయాను.' : 'Could not open the photo.');
+      if (mounted) setState(() => _error = askodoxWords(te, 'ఫోటో తెరవలేకపోయాను.', 'Could not open the photo.'));
     }
   }
 
@@ -109,17 +110,15 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
       if (angle != null) error = askodoxAngleError(_points[1], _points[0], _points[2], tapErrorPx: 6 * image.width / shown);
     }
     final prompt = switch (_points.length) {
-      0 => te ? '1. కోణం మూల (శీర్షం) నొక్కండి' : '1. Tap the corner (vertex)',
-      1 => te ? '2. మొదటి భుజం మీద ఒక చోట నొక్కండి' : '2. Tap a point on the first arm',
-      2 => te ? '3. రెండో భుజం మీద ఒక చోట నొక్కండి' : '3. Tap a point on the second arm',
-      _ => te ? 'ఫలితం క్రింద ఉంది' : 'Result below',
+      0 => askodoxWords(te, '1. కోణం మూల (శీర్షం) నొక్కండి', '1. Tap the corner (vertex)'),
+      1 => askodoxWords(te, '2. మొదటి భుజం మీద ఒక చోట నొక్కండి', '2. Tap a point on the first arm'),
+      2 => askodoxWords(te, '3. రెండో భుజం మీద ఒక చోట నొక్కండి', '3. Tap a point on the second arm'),
+      _ => askodoxWords(te, 'ఫలితం క్రింద ఉంది', 'Result below'),
     };
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ప్రొట్రాక్టర్' : 'Protractor')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ప్రొట్రాక్టర్', 'Protractor'))),
       body: ListView(key: const Key('askodoxProtractor'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(te
-            ? 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.'
-            : 'Shoot the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.'),
+        _note(askodoxWords(te, 'కోణాన్ని నేరుగా ఎదురుగా నిలబడి ఫోటో తీయండి (వాలుగా తీస్తే కోణం మారుతుంది). అంచనా మాత్రమే — సర్టిఫైడ్ కొలత కాదు.', 'Shoot the angle straight on (a slanted photo changes the angle). Approximate — not a certified measurement.')),
         _photoButtons(context, 'askodoxProtractor', _pick),
         if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (photo != null && image != null) ...[
@@ -143,13 +142,13 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
             TextButton(
               key: const Key('askodoxProtractorUndo'),
               onPressed: _points.isEmpty ? null : () => setState(() => _points.removeLast()),
-              child: Text(te ? 'వెనక్కి' : 'Undo'),
+              child: Text(askodoxWords(te, 'వెనక్కి', 'Undo')),
             ),
-            TextButton(onPressed: _points.isEmpty ? null : () => setState(_points.clear), child: Text(te ? 'మళ్ళీ' : 'Start over')),
+            TextButton(onPressed: _points.isEmpty ? null : () => setState(_points.clear), child: Text(askodoxWords(te, 'మళ్ళీ', 'Start over'))),
           ]),
         ],
         if (_points.length == 3 && angle == null)
-          Text(te ? 'రెండు చోట్ల ఒకే చోట నొక్కారు — మళ్ళీ ప్రయత్నించండి.' : 'Two taps landed on the same spot — try again.'),
+          Text(askodoxWords(te, 'రెండు చోట్ల ఒకే చోట నొక్కారు — మళ్ళీ ప్రయత్నించండి.', 'Two taps landed on the same spot — try again.')),
         if (angle != null)
           Card(
             key: const Key('askodoxProtractorResult'),
@@ -157,9 +156,9 @@ class _AskodoxProtractorScreenState extends ConsumerState<AskodoxProtractorScree
               padding: const EdgeInsets.all(12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${angle.toStringAsFixed(1)}°', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                Text('${te ? 'ఇతర వైపు' : 'Other side'}: ${(360 - angle).toStringAsFixed(1)}° · '
-                    '${te ? 'పూరక కోణం' : 'Supplement'}: ${(180 - angle).toStringAsFixed(1)}°'),
-                Text('± ${error!.toStringAsFixed(1)}° ${te ? '(నొక్కే తేడా వల్ల)' : '(from tap accuracy)'}', style: const TextStyle(fontSize: 12)),
+                Text('${askodoxWords(te, 'ఇతర వైపు', 'Other side')}: ${(360 - angle).toStringAsFixed(1)}° · '
+                    '${askodoxWords(te, 'పూరక కోణం', 'Supplement')}: ${(180 - angle).toStringAsFixed(1)}°'),
+                Text('± ${error!.toStringAsFixed(1)}° ${askodoxWords(te, '(నొక్కే తేడా వల్ల)', '(from tap accuracy)')}', style: const TextStyle(fontSize: 12)),
               ]),
             ),
           ),
@@ -223,7 +222,7 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = te ? 'ఫోటో తెరవలేకపోయాను.' : 'Could not open the photo.');
+      if (mounted) setState(() => _error = askodoxWords(te, 'ఫోటో తెరవలేకపోయాను.', 'Could not open the photo.'));
     }
   }
 
@@ -248,14 +247,12 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
       );
     }
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'మాగ్నిఫైయర్' : 'Magnifier')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మాగ్నిఫైయర్', 'Magnifier'))),
       body: Padding(
         key: const Key('askodoxMagnifier'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _note(te
-              ? 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.'
-              : 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.'),
+          _note(askodoxWords(te, 'చిన్న అక్షరాలు / లేబుల్‌కి దగ్గరగా ఫోటో తీసి, వేళ్లతో పెద్దది చేయండి (10x వరకు). లైవ్ కెమెరా జూమ్ ఇంకా లేదు.', 'Take a close photo of the small print / label, then pinch to zoom (up to 10x). Live camera zoom is not available yet.')),
           _photoButtons(context, 'askodoxMagnifier', _pick),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (photo != null) ...[
@@ -265,7 +262,7 @@ class _AskodoxMagnifierScreenState extends ConsumerState<AskodoxMagnifierScreen>
                 ActionChip(key: Key('askodoxMagnifierZoom-${s.toInt()}'), label: Text('${s.toInt()}x'), onPressed: () => _zoomTo(s)),
               FilterChip(
                 key: const Key('askodoxMagnifierContrast'),
-                label: Text(te ? 'కాంట్రాస్ట్' : 'Contrast'),
+                label: Text(askodoxWords(te, 'కాంట్రాస్ట్', 'Contrast')),
                 selected: _contrast,
                 onSelected: (v) => setState(() => _contrast = v),
               ),
@@ -348,17 +345,15 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
     final lux = _lux;
     final band = lux == null ? null : askodoxLuxBand(lux);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'వెలుతురు కొలత' : 'Light meter')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వెలుతురు కొలత', 'Light meter'))),
       body: ListView(key: const Key('askodoxLightMeter'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(te
-            ? 'ఫోన్ ముందు భాగం పైన ఉండే సెన్సార్ (సాధారణంగా ముందు కెమెరా దగ్గర) వెలుతురు వైపు ఉంచండి. ఫోన్ సెన్సార్లు కాలిబ్రేట్ కావు — అంచనా మాత్రమే.'
-            : 'Point the sensor on the front of the phone (usually near the front camera) at the light. Phone sensors are not calibrated — approximate only.'),
+        _note(askodoxWords(te, 'ఫోన్ ముందు భాగం పైన ఉండే సెన్సార్ (సాధారణంగా ముందు కెమెరా దగ్గర) వెలుతురు వైపు ఉంచండి. ఫోన్ సెన్సార్లు కాలిబ్రేట్ కావు — అంచనా మాత్రమే.', 'Point the sensor on the front of the phone (usually near the front camera) at the light. Phone sensors are not calibrated — approximate only.')),
         Row(children: [
           Expanded(
             child: FilledButton(
               key: const Key('askodoxLightRead'),
               onPressed: _read,
-              child: Text(te ? 'కొలువు' : 'Measure'),
+              child: Text(askodoxWords(te, 'కొలువు', 'Measure')),
             ),
           ),
           const SizedBox(width: 8),
@@ -366,7 +361,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
             child: OutlinedButton(
               key: const Key('askodoxLightLive'),
               onPressed: _toggleLive,
-              child: Text(_live == null ? (te ? 'లైవ్' : 'Live') : (te ? 'ఆపు' : 'Stop')),
+              child: Text(_live == null ? (askodoxWords(te, 'లైవ్', 'Live')) : (askodoxWords(te, 'ముగించు', 'Stop'))), // owner 2026-12-20: no ఆపు
             ),
           ),
         ]),
@@ -384,7 +379,7 @@ class _AskodoxLightMeterScreenState extends ConsumerState<AskodoxLightMeterScree
                 Text('${lux.round()} lux', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                 Text(te ? band.te : band.en, key: const Key('askodoxLightBand')),
                 const SizedBox(height: 4),
-                Text(te ? '≈ 300–500 lux: చదువు / ఆఫీస్; 500+ : సన్నని పని.' : '≈ 300–500 lux: reading / office; 500+: fine detailed work.',
+                Text(askodoxWords(te, '≈ 300–500 lux: చదువు / ఆఫీస్; 500+ : సన్నని పని.', '≈ 300–500 lux: reading / office; 500+: fine detailed work.'),
                     style: const TextStyle(fontSize: 12)),
               ]),
             ),
@@ -485,17 +480,15 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
     final r = _reading;
     final db = r?.calibrated(_offset);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'శబ్ద స్థాయి' : 'Sound level')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'శబ్ద స్థాయి', 'Sound level'))),
       body: ListView(key: const Key('askodoxSoundMeter'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(te
-            ? 'ఫోన్ మైక్ స్థాయి (dBFS) మాత్రమే — ఫోన్‌కి ఫోన్ తేడా ఉంటుంది. నిజమైన సౌండ్ మీటర్‌తో ఒకసారి సరిచేస్తే అంచనా dB చూపిస్తాం. చట్టపరమైన / వృత్తిపరమైన శబ్ద కొలతకు ఉపయోగించవద్దు. ఆడియో రికార్డ్ చేయదు, ఎక్కడికీ పంపదు.'
-            : 'Phone microphone level (dBFS) only — it differs from phone to phone. Calibrate once against a real sound-level meter to see an approximate dB. Not for legal or occupational noise measurement. Nothing is recorded or sent.'),
+        _note(askodoxWords(te, 'ఫోన్ మైక్ స్థాయి (dBFS) మాత్రమే — ఫోన్‌కి ఫోన్ తేడా ఉంటుంది. నిజమైన సౌండ్ మీటర్‌తో ఒకసారి సరిచేస్తే అంచనా dB చూపిస్తాం. చట్టపరమైన / వృత్తిపరమైన శబ్ద కొలతకు ఉపయోగించవద్దు. ఆడియో రికార్డ్ చేయదు, ఎక్కడికీ పంపదు.', 'Phone microphone level (dBFS) only — it differs from phone to phone. Calibrate once against a real sound-level meter to see an approximate dB. Not for legal or occupational noise measurement. Nothing is recorded or sent.')),
         Row(children: [
           Expanded(
             child: FilledButton(
               key: const Key('askodoxSoundRead'),
               onPressed: _busy || _live ? null : _read,
-              child: Text(te ? 'కొలువు' : 'Measure'),
+              child: Text(askodoxWords(te, 'కొలువు', 'Measure')),
             ),
           ),
           const SizedBox(width: 8),
@@ -503,7 +496,7 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
             child: OutlinedButton(
               key: const Key('askodoxSoundLive'),
               onPressed: _runLive,
-              child: Text(_live ? (te ? 'ఆపు' : 'Stop') : (te ? 'లైవ్' : 'Live')),
+              child: Text(_live ? (askodoxWords(te, 'ముగించు', 'Stop')) : (askodoxWords(te, 'లైవ్', 'Live'))),
             ),
           ),
         ]),
@@ -527,8 +520,8 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
                 LinearProgressIndicator(value: r.relative / 90),
                 const SizedBox(height: 4),
                 Text(db == null
-                    ? (te ? 'సరిచేయని రీడింగ్ (0 = మైక్ గరిష్టం). ' : 'Uncalibrated (0 = the mic\'s maximum). ')
-                    : (te ? 'మీ సౌండ్ మీటర్‌తో సరిచేసిన అంచనా. ' : 'Approximate, from your calibration. ')),
+                    ? (askodoxWords(te, 'సరిచేయని రీడింగ్ (0 = మైక్ గరిష్టం). ', 'Uncalibrated (0 = the mic\'s maximum). '))
+                    : (askodoxWords(te, 'మీ సౌండ్ మీటర్‌తో సరిచేసిన అంచనా. ', 'Approximate, from your calibration. '))),
                 Text('Peak ${r.peakDbfs.toStringAsFixed(1)} dBFS', style: const TextStyle(fontSize: 12)),
               ]),
             ),
@@ -536,21 +529,19 @@ class _AskodoxSoundMeterScreenState extends ConsumerState<AskodoxSoundMeterScree
         const SizedBox(height: 12),
         ExpansionTile(
           key: const Key('askodoxSoundCalibration'),
-          title: Text(te ? 'సౌండ్ మీటర్‌తో సరిచేయి' : 'Calibrate with a sound-level meter'),
+          title: Text(askodoxWords(te, 'సౌండ్ మీటర్‌తో సరిచేయి', 'Calibrate with a sound-level meter')),
           childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
           children: [
-            _note(te
-                ? 'ఒక స్థిర శబ్దం దగ్గర నిజమైన మీటర్ పక్కన ఫోన్ పెట్టి "కొలువు" నొక్కండి, మీటర్ చూపిన dB ఇక్కడ రాయండి.'
-                : 'Hold the phone next to a real meter on a steady sound, tap Measure, then type the dB the meter shows.'),
-            AskodoxNumberField(controller: _meter, label: te ? 'మీటర్ రీడింగ్' : 'Meter reading', suffix: 'dB'),
+            _note(askodoxWords(te, 'ఒక స్థిర శబ్దం దగ్గర నిజమైన మీటర్ పక్కన ఫోన్ పెట్టి "కొలువు" నొక్కండి, మీటర్ చూపిన dB ఇక్కడ రాయండి.', 'Hold the phone next to a real meter on a steady sound, tap Measure, then type the dB the meter shows.')),
+            AskodoxNumberField(controller: _meter, label: askodoxWords(te, 'మీటర్ రీడింగ్', 'Meter reading'), suffix: 'dB'),
             Row(children: [
               FilledButton(
                 key: const Key('askodoxSoundCalibrate'),
                 onPressed: r == null ? null : _calibrate,
-                child: Text(te ? 'సేవ్' : 'Save'),
+                child: Text(askodoxWords(te, 'సేవ్', 'Save')),
               ),
               const SizedBox(width: 8),
-              if (_offset != null) TextButton(onPressed: _clearCalibration, child: Text(te ? 'తొలగించు' : 'Remove')),
+              if (_offset != null) TextButton(onPressed: _clearCalibration, child: Text(askodoxWords(te, 'తొలగించు', 'Remove'))),
             ]),
           ],
         ),
@@ -597,7 +588,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = te ? 'ఫోటో తీసుకోలేకపోయాను.' : 'Could not get the photo.');
+      if (mounted) setState(() => _error = askodoxWords(te, 'ఫోటో తీసుకోలేకపోయాను.', 'Could not get the photo.'));
     }
   }
 
@@ -642,7 +633,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
     );
     final ok = await askodoxSharePdf(bytes, name: 'vehicle-report-$date');
     if (mounted && !ok) {
-      setState(() => _shareNote = te ? 'ఈ యాప్ వెర్షన్ ఫైల్ షేర్ చేయలేదు — యాప్ అప్‌డేట్ చేయండి.' : 'This app version cannot share files — please update the app.');
+      setState(() => _shareNote = askodoxWords(te, 'ఈ యాప్ వెర్షన్ ఫైల్ షేర్ చేయలేదు — యాప్ అప్‌డేట్ చేయండి.', 'This app version cannot share files — please update the app.'));
     }
   }
 
@@ -652,22 +643,20 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
     final ready = askodoxVehicleSides.every((s) => _photos.containsKey(s.id));
     final report = _report;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'వాహన పరిశీలన రిపోర్ట్' : 'Vehicle walk-around report')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వాహన పరిశీలన రిపోర్ట్', 'Vehicle walk-around report'))),
       body: ListView(key: const Key('askodoxVehicleReport'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-        _note(te
-            ? 'నాలుగు వైపుల ఫోటోలు తీయండి. AI కనిపించినది, అవకాశం ఉన్నది, ఫోటో నుండి చెప్పలేనిది వేరుగా చెబుతుంది. ఇది రోడ్ యోగ్యత / ఫిట్‌నెస్ సర్టిఫికెట్ కాదు. ఇంజన్, బ్రేకులు, OBD పరీక్షించదు.'
-            : 'Take one photo of each side. The AI separates what it saw, what is likely and what a photo cannot tell. Not a roadworthiness / fitness certificate. Engine, brakes and OBD are not checked.'),
+        _note(askodoxWords(te, 'నాలుగు వైపుల ఫోటోలు తీయండి. AI కనిపించినది, అవకాశం ఉన్నది, ఫోటో నుండి చెప్పలేనిది వేరుగా చెబుతుంది. ఇది రోడ్ యోగ్యత / ఫిట్‌నెస్ సర్టిఫికెట్ కాదు. ఇంజన్, బ్రేకులు, OBD పరీక్షించదు.', 'Take one photo of each side. The AI separates what it saw, what is likely and what a photo cannot tell. Not a roadworthiness / fitness certificate. Engine, brakes and OBD are not checked.')),
         TextField(
           key: const Key('askodoxVehicleName'),
           controller: _vehicle,
           decoration: InputDecoration(
-            labelText: te ? 'వాహనం (ఉదా: Maruti Swift 2019) — ఐచ్ఛికం' : 'Vehicle (e.g. Maruti Swift 2019) — optional',
+            labelText: askodoxWords(te, 'వాహనం (ఉదా: Maruti Swift 2019) — కావాలంటే', 'Vehicle (e.g. Maruti Swift 2019) — optional'),
             border: const OutlineInputBorder(),
             isDense: true,
           ),
         ),
         const SizedBox(height: 10),
-        AskodoxNumberField(controller: _odometer, label: te ? 'ఓడోమీటర్ — ఐచ్ఛికం' : 'Odometer — optional', suffix: 'km'),
+        AskodoxNumberField(controller: _odometer, label: askodoxWords(te, 'ఓడోమీటర్ — కావాలంటే', 'Odometer — optional'), suffix: 'km'),
         for (final side in askodoxVehicleSides)
           Card(
             key: ValueKey('askodoxVehicleSide-${side.id}'),
@@ -699,7 +688,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.fact_check_outlined),
           label: Text(ready
-              ? (te ? 'పరిశీలించు (Expert)' : 'Inspect (Expert)')
+              ? (askodoxWords(te, 'పరిశీలించు (Expert)', 'Inspect (Expert)'))
               : (te ? '${_photos.length}/4 ఫోటోలు' : '${_photos.length}/4 photos')),
         ),
         if (_error != null)
@@ -715,7 +704,7 @@ class _AskodoxVehicleReportScreenState extends ConsumerState<AskodoxVehicleRepor
             key: const Key('askodoxVehiclePdf'),
             onPressed: _sharePdf,
             icon: const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(te ? 'PDF రిపోర్ట్ షేర్ చేయి' : 'Share PDF report'),
+            label: Text(askodoxWords(te, 'PDF రిపోర్ట్ షేర్ చేయి', 'Share PDF report')),
           ),
           if (_shareNote != null) Text(_shareNote!),
         ],

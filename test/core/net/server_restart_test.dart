@@ -182,6 +182,12 @@ void main() {
     expect(AskodoxServerRestart.instance.waiting.value, isTrue);
   });
 
+  test('the streamed chat also waits when the edge needed 15 s to refuse (tester 2026-12-16)', () {
+    // Railway tries the stopped server three times, 5 s each, before its 502.
+    expect(InAppAssistantService.streamResendWithin, greaterThan(const Duration(seconds: 16)));
+    expect(InAppAssistantService.streamResendWithin, lessThan(const Duration(seconds: 30)));
+  });
+
   testWidgets('the strip shows on any screen while waiting and keeps the screen as it is', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: AskodoxRestartStrip(child: Scaffold(body: Text('page'))),

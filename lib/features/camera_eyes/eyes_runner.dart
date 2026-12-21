@@ -3,10 +3,12 @@ import 'dart:convert';
 
 import '../shop_cameras/shop_cameras_logic.dart';
 import 'eyes_budget.dart';
+import 'eyes_counter.dart';
 import 'eyes_crypto.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
 import 'eyes_store.dart';
+import '../../core/i18n/app_words.dart';
 
 // Camera eyes: the loop on the CAMERA PHONE (the screen stays on while it runs, the phone on its charger).
 // By day it counts trips across each camera's line, people in a zone, and reads the scale while goods are unloaded.
@@ -32,13 +34,27 @@ class AskodoxEyesRunnerIo {
     this.motionAt,
     this.ptzHome,
     this.people,
+    this.crowd,
+    this.counterSee,
   });
+
+  /// Counter camera (design counter-camera, binding 14): ONE picture of camera [cam] -> PIN pad [mask] pixelated, faces
+  /// blurred, cut to [box] -> the server asks the shop "బిల్లు వేయనా?". [seq] stays the same when the same picture is
+  /// tried again. Returns 'seen', 'none' (nothing to bill), 'stopped' (off / stopped today: no more pictures today)
+  /// or 'fail' (no net / not safe to send).
+  /// [crossed] = board 11: things counted crossing the counter's line since the last picture (0 = not counted).
+  final Future<String> Function(int cam, AskodoxEyesBox box, AskodoxEyesBox? mask, int seq, int crossed)? counterSee;
 
   /// Phase 3 E: turn a moving (PTZ) camera back to its saved ASKODOX place; true when the camera said done.
   final Future<bool> Function(int cam)? ptzHome;
 
   /// Phase 3 G: how many people the on-phone AI sees inside [box] of camera [cam] now; null = no AI here.
   final Future<int?> Function(int cam, AskodoxEyesBox box)? people;
+
+  /// Crowd counting (owner 2026-12-20, his choice per phone): the people the on-phone AI sees on camera [cam]'s whole
+  /// view now, looked at piece by piece (boxes 0..1). Null function = off on this phone; a null answer = not now
+  /// (no AI file, warm phone, low battery, no picture): the line counts from movement as before.
+  final Future<List<AskodoxEyesBox>?> Function(int cam)? crowd;
 
   /// Phase 3: when a recorder / IP camera itself last reported movement (ONVIF events); null = not known. Used only
   /// to look at that camera sooner (and at night on the next tick).
@@ -84,14 +100,25 @@ class _SpotState {
       : watch = spot.dwell ? AskodoxEyesSpotWatch(spot) : null,
         unload = spot.scale && !spot.sales ? AskodoxEyesScale(decimals: spot.decimals) : null,
         sale = spot.sales ? AskodoxEyesSaleScale(decimals: spot.decimals, maxKg: maxKg) : null,
-        table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null;
+        table = spot.place == 'table' && spot.tableId.isNotEmpty ? AskodoxEyesTableRule() : null,
+        handover = spot.place == 'counter_bill' ? AskodoxCounterHandover() : null,
+        moving = spot.place == 'counter_bill' ? AskodoxCounterMoving() : null;
   final AskodoxEyesCam cam;
   final AskodoxEyesSpot spot;
   final AskodoxEyesSpotWatch? watch;
   final AskodoxEyesScale? unload;
   final AskodoxEyesSaleScale? sale;
   final AskodoxEyesTableRule? table;
+  final AskodoxCounterHandover? handover;
+  final AskodoxCounterMoving? moving;
+
+  /// Board 11: the count that went with the picture being sent now (kept for a retry with the same seq).
+  int counterCrossed = 0;
   final day = AskodoxEyesSpotDay();
+
+  /// Counter camera: the picture being sent now, and the seq of one that could not be sent (tried again).
+  bool counterBusy = false;
+  int? counterSeq;
   DateTime? lastMove, lastOcr, peopleAt;
   bool paused = false;
   int saleIx = -1;
@@ -109,12 +136,17 @@ class _CamState {
   final AskodoxEyesCam cam;
   final AskodoxEyesTracker? tracker;
   final List<_SpotState> spots;
-  final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold);
+  final guard = AskodoxEyesNightGuard(threshold: askodoxMotionThreshold, w: askodoxMotionW);
   List<double>? background;
   int gen = 0;
   int zoneMax = 0;
   DateTime? lastCross;
   DateTime? nextNight;
+
+  /// Crowd counting: whether the line is fed from the AI's people (true) or from movement (false), and when the AI
+  /// last saw anyone. A change of feed starts the line's tracks afresh (one person is never two tracks).
+  bool lineFromAi = false;
+  DateTime? crowdSeen;
 
   /// Phase 3: the last look that saw anything move (blobs), for the camera priority boost.
   DateTime? lastMove;
@@ -217,6 +249,8 @@ class AskodoxEyesRunner {
   final _dayWatch = AskodoxEyesDayWatch();
   String _statsDay = '', _reportSent = '';
   int _doorIn = 0, _salesN = 0, _salesG = 0, _trips = 0;
+  /// Camera trial (owner 2026-12-18): the day's numbers per hour (0-23, phone time) for the report's graph.
+  final _hDoor = List<int>.filled(24, 0), _hVisits = List<int>.filled(24, 0), _hPeak = List<int>.filled(24, 0);
   DateTime? _lastSales, _lastNudge;
   Duration _offset = Duration.zero;
   int _helperTurn = 0, _unread = 0;
@@ -363,6 +397,9 @@ class AskodoxEyesRunner {
     if (day == _statsDay) return;
     _statsDay = day;
     _doorIn = _salesN = _salesG = 0;
+    for (final h in [_hDoor, _hVisits, _hPeak]) {
+      h.fillRange(0, 24, 0);
+    }
     for (final sp in _spots) {
       sp.day
         ..visits = 0
@@ -436,13 +473,16 @@ class AskodoxEyesRunner {
     }
     final row = today.putIfAbsent(c.cam.label(false), () => {'place': c.cam.place, 'in': 0, 'out': 0});
     if (c.tracker != null) {
-      final (ins, outs) = c.tracker!.feed(blobs);
+      final (ins, outs) = c.tracker!.feed(await _lineThings(c, blobs, now));
       if (ins + outs > 0) {
         c.lastCross = now;
         row['in'] = (row['in'] as int) + ins;
         row['out'] = (row['out'] as int) + outs;
         _countsChanged = true;
-        if (c.cam.place == 'door') _doorIn += ins;
+        if (c.cam.place == 'door') {
+          _doorIn += ins;
+          _hDoor[now.hour] += ins;
+        }
         if (c.cam.place == 'unload' && ins > 0) {
           _trips += ins;
           for (final sp in c.spots) {
@@ -466,6 +506,32 @@ class AskodoxEyesRunner {
     return true;
   }
 
+  /// What the counting line follows on this look: movement blobs, or (crowd counting on) the people the AI sees, one
+  /// point each. The AI looks only while something moves or someone was there in the last 3 s (a still shop costs no
+  /// AI). When the AI can't look now the line goes back to movement.
+  Future<List<AskodoxEyesBlob>> _lineThings(_CamState c, List<AskodoxEyesBlob> blobs, DateTime now) async {
+    final crowd = io.crowd;
+    List<AskodoxEyesBlob>? ai;
+    final someone = c.crowdSeen != null && now.difference(c.crowdSeen!) < const Duration(seconds: 3);
+    if (crowd != null && (blobs.isNotEmpty || someone)) {
+      try {
+        final seen = await crowd(c.cam.no);
+        if (seen != null) {
+          ai = [
+            for (final b in seen) AskodoxEyesBlob((b.l + b.r) / 2, (b.t + b.b) / 2, 1, (b.r - b.l) * (b.b - b.t)),
+          ];
+          if (ai.isNotEmpty) c.crowdSeen = now;
+        }
+      } catch (_) {}
+    }
+    final fromAi = ai != null || (crowd != null && blobs.isEmpty && c.lineFromAi);
+    if (fromAi != c.lineFromAi) {
+      c.lineFromAi = fromAi;
+      c.tracker?.reset();
+    }
+    return fromAi ? (ai ?? const []) : blobs;
+  }
+
   Future<void> _spotLook(_CamState c, _SpotState sp, List<int> grey, List<AskodoxEyesBlob> blobs, DateTime now) async {
     if (askodoxEyesZoneCount(blobs, sp.spot.box) > 0) {
       sp.lastMove = now;
@@ -477,6 +543,10 @@ class AskodoxEyesRunner {
       final v = change.ended;
       if (v != null) {
         sp.day.add(v);
+        if (sp.spot.place != 'table' && sp.spot.place != 'drawer') {
+          _hVisits[now.hour]++;
+          if (v.peak > _hPeak[now.hour]) _hPeak[now.hour] = v.peak;
+        }
         final row = today.putIfAbsent(sp.key, () => {'place': sp.spot.place, 'busy_s': 0, 'visits': 0});
         row['visits'] = ((row['visits'] as int?) ?? 0) + 1;
         row['busy_s'] = ((row['busy_s'] as int?) ?? 0) + v.seconds;
@@ -484,6 +554,7 @@ class AskodoxEyesRunner {
         _countsChanged = true;
       }
       await _people(c, sp, w, now);
+      _counter(c, sp, w, grey, now);
       final rule = sp.table, call = io.table;
       if (rule != null && call != null && phone.tablesOn) {
         final biz = _business(now);
@@ -500,6 +571,55 @@ class AskodoxEyesRunner {
     }
     if (sp.unload != null && _unloadingRecently(now)) await _readScale(c, sp, now);
     if (sp.sale != null) await _readSale(c, sp, now);
+  }
+
+  /// Counter camera: the day the server said "no more pictures today" (off, stopped, day closed, night, cap).
+  String? _counterStopped;
+
+  /// Pictures sent to ask "బిల్లు వేయనా?" this run.
+  int counterAsks = 0;
+
+  /// True when a counter's empty picture could not follow the light for 3 h (the run card asks for a new one).
+  bool get counterStale {
+    final now = ist;
+    return _spots.any((sp) => sp.handover != null && sp.watch != null && askodoxCounterStale(sp.watch!, now));
+  }
+
+  /// True when the server said the counter camera is off / stopped for today.
+  bool get counterStopped => _counterStopped == _day(ist);
+
+  void _counter(_CamState c, _SpotState sp, AskodoxEyesSpotWatch w, List<int> grey, DateTime now) {
+    final hand = sp.handover, see = io.counterSee, ref = w.reference;
+    if (hand == null || see == null || ref == null || sp.counterBusy || _counterStopped == _day(now)) return;
+    final cells = askodoxEyesCellsIn(sp.spot.box, grey, askodoxEyesGridW, askodoxEyesGridH);
+    final moving = sp.moving;
+    moving?.feed(ref, cells, askodoxCounterCols(sp.spot.box, askodoxEyesGridW), now);
+    // the goods lie still (P1), or board 11: things crossed the line and then nothing crossed for a while
+    final still = hand.feed(ref, cells, now);
+    if (!still && !(moving?.due(now) ?? false)) return;
+    if (!still) hand.heldBy(now);
+    if (sp.counterSeq == null) sp.counterCrossed = moving?.take() ?? 0;
+    final seq = sp.counterSeq ?? now.millisecondsSinceEpoch;
+    final crossed = sp.counterCrossed;
+    sp.counterSeq = seq;
+    sp.counterBusy = true;
+    unawaited(() async {
+      var out = 'fail';
+      try {
+        out = await see(c.cam.no, sp.spot.box, sp.spot.mask, seq, crossed);
+      } catch (_) {}
+      sp.counterBusy = false;
+      if (out == 'fail') {
+        hand.forget(); // the same goods get another try on the next still look, with the same seq
+        return;
+      }
+      sp.counterSeq = null;
+      if (out == 'stopped') _counterStopped = _day(ist);
+      if (out == 'seen') {
+        counterAsks++;
+        onNote?.call('కౌంటర్: బిల్లు వేయనా అని అడిగాను', 'Counter: asked to bill');
+      }
+    }());
   }
 
   /// Phase 3 G: while a people spot is taken and moving, the on-phone AI counts the people in it once every 10 s
@@ -520,7 +640,7 @@ class AskodoxEyesRunner {
   }
 
   String _spotName(_SpotState sp, bool te) =>
-      sp.spot.tableName.isNotEmpty ? sp.spot.tableName : (te ? 'టేబుల్' : 'Table');
+      sp.spot.tableName.isNotEmpty ? sp.spot.tableName : (askodoxWords(te, 'టేబుల్', 'Table'));
 
   /// The sales scale: read only while its spot moved in the last 20 s, at most once a second, and not again after
   /// three identical reads until the spot moves (a 2 GB phone stays cool).
@@ -644,6 +764,7 @@ class AskodoxEyesRunner {
           if (sp.spot.place == 'drawer') sp.day.visits
       ].fold<int>(0, (a, b) => a + b),
       'door_in': _doorIn,
+      'hours': {'door_in': List<int>.of(_hDoor), 'visits': List<int>.of(_hVisits), 'peak': List<int>.of(_hPeak)},
       'sales_n': _salesN,
       'sales_g': _salesG,
     }, news: true, hint: 'day_report');
@@ -659,7 +780,7 @@ class AskodoxEyesRunner {
     ];
     if (!askodoxEyesCounterWait([
       for (final s in watches)
-        if (s.spot.place == 'counter') s.watch!
+        if (const {'counter', 'counter_scale', 'counter_bill'}.contains(s.spot.place)) s.watch!
     ], [
       for (final s in watches)
         if (s.spot.place == 'staff') s.watch!
@@ -734,7 +855,7 @@ class AskodoxEyesRunner {
     _arrival = null;
     // one person stepping over the line is not a delivery
     if (!a.worthAsking) return;
-    await _seal({...a.toJson(), 't': 'arrival', 'item': phone.item, 'per_trip': phone.perTrip}, news: true);
+    await _seal({...a.toJson(), 't': 'arrival', 'item': phone.item, 'per_trip': phone.perTrip}, news: true, hint: 'arrival');
   }
 
   Future<void> _sendCounts({bool force = false}) async {
@@ -787,7 +908,7 @@ class AskodoxEyesRunner {
     if (c.returns.length >= 6) {
       c.ptzOff = true;
       c.turnedSince = null;
-      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆపాను',
+      onNote?.call('${c.cam.label(true)} ని ఎవరో తిప్పుతున్నారు, auto-return ఆఫ్ చేశాను',
           'Someone keeps turning ${c.cam.label(false)}; auto-return stopped');
       return false;
     }
@@ -811,18 +932,20 @@ class AskodoxEyesRunner {
       final ev = askodoxEyesIsOnvif(c.cam.no) ? io.motionAt?.call(c.cam.no) : null;
       final told = ev != null && (c.nightLooked == null || ev.isAfter(c.nightLooked!));
       if (!told && c.nextNight != null && now.isBefore(c.nextNight!)) continue;
-      c.nextNight = now.add(const Duration(seconds: 5));
+      c.nextNight = now.add(c.guard.nextLook); // 3 s, or 1 s right after a look that saw movement
       c.nightLooked = _clock();
       final grey = await _look(c.cam.no, askodoxMotionW, askodoxMotionH);
       if (grey == null) continue;
       _fresh(c);
-      if (!c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now))) continue;
+      final rang = c.guard.feed(grey, now, unloadingRecently: _unloadingRecently(now));
+      c.nextNight = now.add(c.guard.nextLook); // the guard asks for quicker looks while something moves
+      if (!rang) continue;
       var animal = false;
       try {
         animal = await io.holdBack?.call(c.cam.no) ?? false;
       } catch (_) {}
       if (animal) {
-        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm ఆపాను',
+        onNote?.call('${c.cam.label(true)} లో జంతువు మాత్రమే (పిల్లి / కుక్క / పక్షి), alarm మోగించలేదు',
             'Only an animal at ${c.cam.label(false)} (cat / dog / bird), alarm held back');
         continue;
       }

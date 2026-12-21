@@ -25,8 +25,10 @@ KEEP_TABLES = {
     "account_deletions",            # the reset writes here (old phones are signed out)
     "admin_staff", "admin_audit_log", "admin_notifications", "cc_roles", "feature_flags", "integration_checks",
     "growth_api_usage", "flow_traces",
+    "own_bills", "own_bill_files", "own_bill_senders", "own_bill_settings", "ops_alerts",  # our own tax papers + alerts
     "ai_usage_user_daily",          # Command Center cost numbers
     "ai_credit_ledger", "ai_credit_first_day", "billing_purchases", "growth_subscriptions",  # money records
+    "shop_plan_terms", "shop_plan_shops", "shop_plan_carts", "shop_plan_uses", "shop_plan_settings",  # paid shop plans
     "kyc_consents",                 # consent records
     "benefit_campaigns", "rag_knowledge", "greeting_log", "priority_credits",
     "hybrid_support_tickets", "support_escalations",                    # support history
@@ -119,6 +121,12 @@ def run(db_path: str, erase_account: Callable[[str, str], Any]) -> Dict[str, Any
     users = accounts(db_path)
     with closing(sqlite3.connect(db_path)) as conn:
         shops = _shops(conn, _tables(conn), users)
+    try:  # QR print files of those shops leave the disk (the rows go with the shop's business_id rows below)
+        from app.services.pos_print import erase_shop_files
+
+        erase_shop_files(db_path, shops)
+    except Exception:
+        pass
     for user_id in users:  # the same steps a person's own "Delete account" takes (cloned voices, calls ...)
         try:
             erase_account(db_path, user_id)

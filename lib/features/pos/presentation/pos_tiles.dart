@@ -14,6 +14,7 @@ import '../domain/pos_item_icons.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// An item's photo, keyed "business|product|photo_at" so a new photo is fetched
 /// once and an item without one never calls the server.
@@ -40,6 +41,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
     required this.product,
     required this.priceText,
     required this.onTap,
+    this.onLongPress,
     this.inCartMilli = 0,
   });
 
@@ -47,11 +49,12 @@ class AskodoxPosProductTile extends ConsumerWidget {
   final AskodoxJson product;
   final String priceText;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final int inCartMilli;
 
-  static const _colors = [
-    Color(0xFFEBD9BF), Color(0xFFDCF6E8), Color(0xFFF9F3DB), Color(0xFFEFDFE9),
-    Color(0xFFEBD9BF), Color(0xFFDBF9F5), Color(0xFFF8EDDA), Color(0xFFEBD9BF),
+  static List<Color> get _colors => [
+    AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFFDCF6E8)), AskodoxLook.adapt(const Color(0xFFF9F3DB)), AskodoxLook.adapt(const Color(0xFFEFDFE9)),
+    AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFFDBF9F5)), AskodoxLook.adapt(const Color(0xFFF8EDDA)), AskodoxLook.adapt(const Color(0xFFEBD9BF)),
   ];
 
   @override
@@ -69,6 +72,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
@@ -93,7 +97,7 @@ class AskodoxPosProductTile extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: const Color(0xE62B1A0B), borderRadius: BorderRadius.circular(8)),
                     child: Text('${askodoxPosInt(product['item_no'])}',
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 11.5, fontWeight: FontWeight.w800)),
                   ),
                 ),
               if (inCartMilli > 0)
@@ -102,9 +106,9 @@ class AskodoxPosProductTile extends ConsumerWidget {
                   right: 4,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: const Color(0xFF2B823E), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF2B823E)), borderRadius: BorderRadius.circular(10)),
                     child: Text(askodoxQty(inCartMilli, ''),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 ),
             ]),
@@ -115,10 +119,10 @@ class AskodoxPosProductTile extends ConsumerWidget {
               Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               Text(priceText, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
               if (stock != null)
-                Text('${te ? 'స్టాక్' : 'Stock'} ${askodoxQty(askodoxPosInt(stock), '${product['unit']}')}',
+                Text('${askodoxWords(te, 'స్టాక్', 'Stock')} ${askodoxQty(askodoxPosInt(stock), '${product['unit']}')}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: low ? const Color(0xFFCF2C17) : const Color(0xFF5A4530))),
+                    style: TextStyle(fontSize: 10.5, color: low ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : AskodoxLook.adapt(const Color(0xFF5A4530)))),
             ]),
           ),
         ]),
@@ -228,7 +232,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         final qty = askodoxParseMilli(r.qty.text);
         final total = askodoxParsePaise(r.total.text);
         if (qty == null || qty <= 0 || total == null || total <= 0) {
-          askodoxPosSnack(context, te ? 'ప్రతి వరుసలో పరిమాణం, ఆ పరిమాణానికి మొత్తం ధర రాయండి.' : 'Each row needs a quantity and the price for that quantity.');
+          askodoxPosSnack(context, askodoxWords(te, 'ప్రతి వరుసలో పరిమాణం, ఆ పరిమాణానికి మొత్తం ధర రాయండి.', 'Each row needs a quantity and the price for that quantity.'));
           return;
         }
         tiers.add({'min_qty_milli': qty, 'price_paise': askodoxRoundDiv(total * 1000, qty)});
@@ -237,7 +241,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     final minText = _minimum.text.trim();
     final minimum = minText.isEmpty ? null : askodoxParseMilli(minText);
     if (minText.isNotEmpty && (minimum == null || minimum <= 0)) {
-      askodoxPosSnack(context, te ? 'కనీస పరిమాణం సరిగ్గా రాయండి.' : 'Type the least quantity as a number.');
+      askodoxPosSnack(context, askodoxWords(te, 'కనీస పరిమాణం సరిగ్గా రాయండి.', 'Type the least quantity as a number.'));
       return;
     }
     final confirm = widget.confirmSave;
@@ -247,7 +251,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     try {
       await ref.read(askodoxPosRepositoryProvider).setPricing(widget.businessId, '${widget.product['id']}', tiers, minimum);
       if (!mounted) return;
-      askodoxPosSnack(context, te ? 'ధరలు సేవ్ అయ్యాయి.' : 'Rates saved.');
+      askodoxPosSnack(context, askodoxWords(te, 'ధరలు సేవ్ అయ్యాయి.', 'Rates saved.'));
       widget.onSaved();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -264,7 +268,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     try {
       await ref.read(askodoxPosRepositoryProvider).setPhoto(widget.businessId, '${widget.product['id']}', data);
       if (!mounted) return;
-      askodoxPosSnack(context, te ? 'ఫోటో సేవ్ అయింది.' : 'Photo saved.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఫోటో సేవ్ అయింది.', 'Photo saved.'));
       widget.onSaved();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -283,16 +287,16 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     final go = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(te ? 'AI స్టూడియో ఫోటో' : 'AI studio photo'),
+        title: Text(askodoxWords(te, 'AI స్టూడియో ఫోటో', 'AI studio photo')),
         content: Text(te
             ? '${wear ? 'మీ బట్ట ఫోటో నుంచి మోడల్ వేసుకున్నట్టు ఫోటో' : 'మీ ఐటమ్ ఫోటో నుంచి షాప్-స్టైల్ శుభ్రమైన ఫోటో'} తయారవుతుంది.\n\n'
                 '💰 ఖర్చు: ఒక్కో ఫోటోకి 1 AI క్రెడిట్ (ఛార్జింగ్ ఆఫ్ ఉన్నప్పుడు రోజుకి కొన్ని ఉచితం). నచ్చితేనే సేవ్ చేయండి.'
             : 'Makes ${wear ? 'a photo of a model wearing it' : 'a clean shop-style photo'} from your own photo of the item.\n\n'
                 '💰 Cost: 1 AI Credit per picture (a few free each day while charging is off). Save it only if you like it.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(te ? 'వద్దు' : 'Cancel')),
-          OutlinedButton(onPressed: () => Navigator.pop(dialog, 'camera'), child: Text(te ? 'ఫోటో తీయి' : 'Take photo')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, 'gallery'), child: Text(te ? 'గ్యాలరీ' : 'Gallery')),
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          OutlinedButton(onPressed: () => Navigator.pop(dialog, 'camera'), child: Text(askodoxWords(te, 'ఫోటో తీయి', 'Take photo'))),
+          FilledButton(onPressed: () => Navigator.pop(dialog, 'gallery'), child: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery'))),
         ],
       ),
     );
@@ -317,10 +321,10 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         askodoxPosSnack(
             context,
             switch (out.code) {
-              'daily_limit' => te ? 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి.' : "Today's free pictures are used up. Try tomorrow.",
-              'credits_low' => te ? 'AI క్రెడిట్స్ సరిపోవు — కొంచెం రీఛార్జ్ చేయండి.' : 'Not enough AI Credits — please recharge a little.',
-              'sign_in' => te ? 'ముందు సైన్ ఇన్ చేయండి.' : 'Please sign in first.',
-              _ => te ? 'ఈసారి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'The picture could not be made this time. Please try again.',
+              'daily_limit' => askodoxWords(te, 'ఈరోజు ఉచిత ఫోటోలు అయిపోయాయి. రేపు మళ్ళీ ప్రయత్నించండి.', "Today's free pictures are used up. Try tomorrow."),
+              'credits_low' => askodoxWords(te, 'AI క్రెడిట్స్ సరిపోవు — కొంచెం రీఛార్జ్ చేయండి.', 'Not enough AI Credits — please recharge a little.'),
+              'sign_in' => askodoxWords(te, 'ముందు సైన్ ఇన్ చేయండి.', 'Please sign in first.'),
+              _ => askodoxWords(te, 'ఈసారి ఫోటో రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'The picture could not be made this time. Please try again.'),
             });
         return;
       }
@@ -329,11 +333,11 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         builder: (dialog) => AlertDialog(
           content: Image.memory(bytes, fit: BoxFit.contain),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(te ? 'వద్దు' : 'No')),
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
             FilledButton(
                 key: const Key('askodoxPosStudioUse'),
                 onPressed: () => Navigator.pop(dialog, true),
-                child: Text(te ? 'ఈ ఫోటో వాడు' : 'Use this photo')),
+                child: Text(askodoxWords(te, 'ఈ ఫోటో వాడు', 'Use this photo'))),
           ],
         ),
       );
@@ -342,7 +346,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
       if (data == null || !mounted) return;
       await ref.read(askodoxPosRepositoryProvider).setPhoto(widget.businessId, '${widget.product['id']}', data);
       if (!mounted) return;
-      askodoxPosSnack(context, te ? 'ఫోటో సేవ్ అయింది.' : 'Photo saved.');
+      askodoxPosSnack(context, askodoxWords(te, 'ఫోటో సేవ్ అయింది.', 'Photo saved.'));
       widget.onSaved();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -370,7 +374,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 height: 64,
                 child: photo != null
                     ? Image.memory(photo, fit: BoxFit.cover)
-                    : Container(color: const Color(0xFFFFF6E8), child: const Icon(Icons.image_outlined)),
+                    : Container(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), child: const Icon(Icons.image_outlined)),
               ),
             ),
             const SizedBox(width: 10),
@@ -380,26 +384,26 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                   key: const Key('askodoxPosPhotoCamera'),
                   onPressed: _busy ? null : () => _photo('camera'),
                   icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                  label: Text(te ? 'ఫోటో తీయండి' : 'Take photo'),
+                  label: Text(askodoxWords(te, 'ఫోటో తీయండి', 'Take photo')),
                 ),
                 OutlinedButton.icon(
                   key: const Key('askodoxPosPhotoGallery'),
                   onPressed: _busy ? null : () => _photo('gallery'),
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: Text(te ? 'గ్యాలరీ' : 'Gallery'),
+                  label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
                 ),
                 // Owner 2026-11-19: AI studio photo (clothes -> worn by a model; anything else -> a clean shop photo).
                 OutlinedButton.icon(
                   key: const Key('askodoxPosPhotoStudio'),
                   onPressed: _busy ? null : _studio,
                   icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                  label: Text(te ? 'AI స్టూడియో ఫోటో' : 'AI studio photo'),
+                  label: Text(askodoxWords(te, 'AI స్టూడియో ఫోటో', 'AI studio photo')),
                 ),
               ]),
             ),
           ]),
           const Divider(height: 22),
-          Text(te ? 'పరిమాణం బట్టి ధర' : 'Rate by quantity', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'పరిమాణం బట్టి ధర', 'Rate by quantity'), style: const TextStyle(fontWeight: FontWeight.w800)),
           RadioGroup<bool>(
             groupValue: _sameRate,
             onChanged: (v) => setState(() {
@@ -417,15 +421,13 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 key: const Key('askodoxPosTieredRate'),
                 contentPadding: EdgeInsets.zero,
                 value: false,
-                title: Text(te ? 'పరిమాణం బట్టి వేరే ధరలు (పావు కిలో, కిలో, 10 కిలోలు…)' : 'Different rates by quantity (¼ kg, 1 kg, 10 kg…)'),
+                title: Text(askodoxWords(te, 'పరిమాణం బట్టి వేరే ధరలు (పావు కిలో, కిలో, 10 కిలోలు…)', 'Different rates by quantity (¼ kg, 1 kg, 10 kg…)')),
               ),
             ]),
           ),
           if (!_sameRate) ...[
             Text(
-                te
-                    ? 'ఎంత పరిమాణానికి ఎంత ధరో రాయండి. ఎక్కువ కొంటే ఆ వరుసలోని రేటు వాడుతుంది.'
-                    : 'Write the price for each quantity. Larger amounts use the rate of the biggest row they reach.',
+                askodoxWords(te, 'ఎంత పరిమాణానికి ఎంత ధరో రాయండి. ఎక్కువ కొంటే ఆ వరుసలోని రేటు వాడుతుంది.', 'Write the price for each quantity. Larger amounts use the rate of the biggest row they reach.'),
                 style: const TextStyle(fontSize: 12)),
             for (var i = 0; i < _rows.length; i++)
               Row(key: ValueKey('askodoxPosTier-$i'), children: [
@@ -446,7 +448,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                     key: ValueKey('askodoxPosTierTotal-$i'),
                     controller: _rows[i].total,
                     number: true,
-                    label: te ? 'ఆ పరిమాణానికి ధర (₹)' : 'Price for that (₹)',
+                    label: askodoxWords(te, 'ఆ పరిమాణానికి ధర (₹)', 'Price for that (₹)'),
                     guideEn: 'The total price for that quantity, not per unit. Example: ¼ kg for ₹45.',
                     guideTe: 'ఆ పరిమాణానికి మొత్తం ధర (ఒక్క యూనిట్ ధర కాదు). ఉదా: పావు కిలో ₹45.',
                     exampleEn: '45',
@@ -463,7 +465,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                 key: const Key('askodoxPosTierAdd'),
                 onPressed: () => setState(_addRow),
                 icon: const Icon(Icons.add),
-                label: Text(te ? 'ఇంకో పరిమాణం' : 'Add a quantity'),
+                label: Text(askodoxWords(te, 'ఇంకో పరిమాణం', 'Add a quantity')),
               ),
           ],
           AskodoxPosField(
@@ -480,7 +482,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
             child: FilledButton.tonal(
               key: const Key('askodoxPosRatesSave'),
               onPressed: _busy ? null : _save,
-              child: Text(te ? 'ధరలు సేవ్' : 'Save rates'),
+              child: Text(askodoxWords(te, 'ధరలు సేవ్', 'Save rates')),
             ),
           ),
         ]),

@@ -8,6 +8,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Price talk with the shop (owner 2026-12-05, problem 10 of the e-commerce list). The buyer offers a price; the
 /// owner's own rule (said once in words) answers by itself -- accept, or the best price it allows -- otherwise the
@@ -15,13 +16,13 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
 /// Status in a few words, both sides.
 String askodoxBargainWord(String status, bool te) => switch (status) {
-      'asked' => te ? 'షాపు యజమాని చెబుతారు' : 'The shop owner will answer',
-      'countered' => te ? 'షాపు తన ధర చెప్పింది' : 'The shop gave its price',
-      'accepted' => te ? 'ఒప్పుకున్నారు ✓' : 'Agreed ✓',
-      'declined' => te ? 'ఈ ధరకు ఇవ్వలేరు' : 'Not at this price',
-      'used' => te ? 'ఆర్డర్‌లో వాడారు' : 'Used in an order',
-      'expired' => te ? 'సమయం అయిపోయింది' : 'Ended',
-      'cancelled' => te ? 'వద్దన్నారు' : 'Cancelled',
+      'asked' => askodoxWords(te, 'షాపు యజమాని చెబుతారు', 'The shop owner will answer'),
+      'countered' => askodoxWords(te, 'షాపు తన ధర చెప్పింది', 'The shop gave its price'),
+      'accepted' => askodoxWords(te, 'ఒప్పుకున్నారు ✓', 'Agreed ✓'),
+      'declined' => askodoxWords(te, 'ఈ ధరకు ఇవ్వలేరు', 'Not at this price'),
+      'used' => askodoxWords(te, 'ఆర్డర్‌లో వాడారు', 'Used in an order'),
+      'expired' => askodoxWords(te, 'సమయం అయిపోయింది', 'Ended'),
+      'cancelled' => askodoxWords(te, 'వద్దన్నారు', 'Cancelled'),
       _ => status,
     };
 
@@ -109,8 +110,8 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('🤝 ${widget.item['name'] ?? ''}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          Text('${te ? 'షాపు ధర' : 'Shop price'} ${askodoxPaise(askodoxPosInt(widget.item['price_paise']))} · ×${widget.qty.round()}',
-              style: const TextStyle(color: AskodoxLook.muted)),
+          Text('${askodoxWords(te, 'షాపు ధర', 'Shop price')} ${askodoxPaise(askodoxPosInt(widget.item['price_paise']))} · ×${widget.qty.round()}',
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           if (ask == null) ...[
             TextField(
@@ -121,22 +122,22 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
               decoration: InputDecoration(
                   border: const OutlineInputBorder(),
                   prefixText: '₹ ',
-                  labelText: te ? 'ఒక్కోదానికి మీ ధర' : 'Your price for one'),
+                  labelText: askodoxWords(te, 'ఒక్కోదానికి మీ ధర', 'Your price for one')),
             ),
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('askodoxBargainSend'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: _busy ? null : _send,
-              child: Text(te ? 'షాపుని అడుగు' : 'Ask the shop'),
+              child: Text(askodoxWords(te, 'షాపుని అడుగు', 'Ask the shop')),
             ),
           ] else ...[
             Text(askodoxBargainWord(status, te),
                 key: const Key('askodoxBargainStatus'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             if (status == 'countered') ...[
               const SizedBox(height: 6),
-              Text('${te ? 'షాపు ధర' : 'Shop\'s price'}: ${askodoxPaise(askodoxPosInt(ask['deal_paise']))}',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+              Text('${askodoxWords(te, 'షాపు ధర', 'Shop\'s price')}: ${askodoxPaise(askodoxPosInt(ask['deal_paise']))}',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
@@ -144,20 +145,20 @@ class _AskPriceSheetState extends ConsumerState<_AskPriceSheet> {
                         key: const Key('askodoxBargainYes'),
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         onPressed: _busy ? null : () => _answer(true),
-                        child: Text(te ? 'అవును' : 'Yes'))),
+                        child: Text(askodoxWords(te, 'అవును', 'Yes')))),
                 const SizedBox(width: 10),
                 Expanded(
                     child: OutlinedButton(
                         key: const Key('askodoxBargainNo'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                         onPressed: _busy ? null : () => _answer(false),
-                        child: Text(te ? 'కాదు' : 'No'))),
+                        child: Text(askodoxWords(te, 'కాదు', 'No')))),
               ]),
             ] else if (status == 'asked')
-              Text(te ? 'జవాబు రాగానే నోటిఫికేషన్ వస్తుంది. ఒప్పుకుంటే ఆ ధర ఈ షాపు ఆర్డర్‌లో వస్తుంది.' : 'You get a notification. If they agree, that price comes in your order here.',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+              Text(askodoxWords(te, 'జవాబు రాగానే నోటిఫికేషన్ వస్తుంది. ఒప్పుకుంటే ఆ ధర ఈ షాపు ఆర్డర్‌లో వస్తుంది.', 'You get a notification. If they agree, that price comes in your order here.'),
+                  style: TextStyle(color: AskodoxLook.muted)),
           ],
-          if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: const TextStyle(color: AskodoxLook.warnText))),
+          if (_note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_note, style: TextStyle(color: AskodoxLook.warnText))),
         ]),
       ),
     );
@@ -228,7 +229,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
     final price = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'మీ ధర (ఒక్కోదానికి)' : 'Your price (for one)'),
+        title: Text(askodoxWords(te, 'మీ ధర (ఒక్కోదానికి)', 'Your price (for one)')),
         content: TextField(
           key: const Key('askodoxShopBargainCounterBox'),
           controller: box,
@@ -237,11 +238,11 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
           decoration: const InputDecoration(prefixText: '₹ '),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxShopBargainCounterSend'),
               onPressed: () => Navigator.pop(ctx, ((double.tryParse(box.text.trim()) ?? 0) * 100).round()),
-              child: Text(te ? 'పంపు' : 'Send')),
+              child: Text(askodoxWords(te, 'పంపు', 'Send'))),
         ],
       ),
     );
@@ -251,8 +252,8 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
 
   String _rulesLine(bool te) {
     final r = _rules;
-    if (r == null) return te ? 'నియమం లేదు: ప్రతి బేరానికి మీరే అవును / కాదు చెబుతారు.' : 'No rule: you answer each price ask.';
-    if (r['enabled'] == false) return te ? 'బేరం లేదు.' : 'No bargaining.';
+    if (r == null) return askodoxWords(te, 'నియమం లేదు: ప్రతి బేరానికి మీరే అవును / కాదు చెబుతారు.', 'No rule: you answer each price ask.');
+    if (r['enabled'] == false) return askodoxWords(te, 'బేరం లేదు.', 'No bargaining.');
     final parts = <String>[
       if (askodoxPosInt(r['max_off_bp']) > 0) te ? '${askodoxPosInt(r['max_off_bp']) / 100}% వరకు' : 'Up to ${askodoxPosInt(r['max_off_bp']) / 100}%',
       if (askodoxPosInt(r['bulk_qty_milli']) > 0)
@@ -268,7 +269,7 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
     final te = askodoxPosTe(context);
     return Scaffold(
       key: const Key('askodoxShopBargains'),
-      appBar: AskodoxAppBar(title: Text(te ? 'బేరాలు' : 'Price asks')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బేరాలు', 'Price asks'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -276,14 +277,14 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'మీ బేరం నియమం' : 'Your price rule', style: const TextStyle(fontWeight: FontWeight.w800)),
-                Text(_rulesLine(te), key: const Key('askodoxShopBargainRules'), style: const TextStyle(color: AskodoxLook.muted)),
+                Text(askodoxWords(te, 'మీ బేరం నియమం', 'Your price rule'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(_rulesLine(te), key: const Key('askodoxShopBargainRules'), style: TextStyle(color: AskodoxLook.muted)),
                 const SizedBox(height: 8),
                 TextField(
                   key: const Key('askodoxShopBargainSay'),
                   controller: _say,
                   decoration: InputDecoration(
-                    hintText: te ? 'ఉదా: 5% వరకు తగ్గించు / 10 kg పైన 8% / బేరం లేదు' : 'e.g. up to 5% off / 8% above 10 kg / no bargaining',
+                    hintText: askodoxWords(te, 'ఉదా: 5% వరకు తగ్గించు / 10 kg పైన 8% / బేరం లేదు', 'e.g. up to 5% off / 8% above 10 kg / no bargaining'),
                     suffixIcon: IconButton(
                       key: const Key('askodoxShopBargainSaySend'),
                       tooltip: askodoxIconTip(Icons.send_rounded),
@@ -301,9 +302,9 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (_note.isNotEmpty) Text(_note, style: const TextStyle(color: AskodoxLook.warnText)),
+          if (_note.isNotEmpty) Text(_note, style: TextStyle(color: AskodoxLook.warnText)),
           if (_loading) const Center(child: CircularProgressIndicator()),
-          if (!_loading && _rows.isEmpty) Text(te ? 'బేరాలు ఏవీ లేవు.' : 'No price asks.', style: const TextStyle(color: AskodoxLook.muted)),
+          if (!_loading && _rows.isEmpty) Text(askodoxWords(te, 'బేరాలు ఏవీ లేవు.', 'No price asks.'), style: TextStyle(color: AskodoxLook.muted)),
           for (final r in _rows)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
@@ -312,26 +313,26 @@ class _ShopBargainsState extends ConsumerState<AskodoxShopBargainsScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('${r['name']} × ${(r['qty'] as num? ?? 0).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w800))),
-                    Text(askodoxBargainWord('${r['status']}', te), style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                    Text(askodoxBargainWord('${r['status']}', te), style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                   ]),
-                  Text('${te ? 'మెనూ' : 'Menu'} ${askodoxPaise(askodoxPosInt(r['list_paise']))} · ${te ? 'అడిగింది' : 'Asked'} ${askodoxPaise(askodoxPosInt(r['offer_paise']))}'
-                      '${askodoxPosInt(r['deal_paise']) > 0 ? ' · ${te ? 'ఒప్పందం' : 'Deal'} ${askodoxPaise(askodoxPosInt(r['deal_paise']))}' : ''}'),
-                  if ('${r['decided_by']}' == 'rules') Text(te ? 'మీ నియమం ప్రకారం ASKODOX జవాబు ఇచ్చింది' : 'Answered by your rule', style: const TextStyle(color: AskodoxLook.muted)),
+                  Text('${askodoxWords(te, 'మెనూ', 'Menu')} ${askodoxPaise(askodoxPosInt(r['list_paise']))} · ${askodoxWords(te, 'అడిగింది', 'Asked')} ${askodoxPaise(askodoxPosInt(r['offer_paise']))}'
+                      '${askodoxPosInt(r['deal_paise']) > 0 ? ' · ${askodoxWords(te, 'ఒప్పందం', 'Deal')} ${askodoxPaise(askodoxPosInt(r['deal_paise']))}' : ''}'),
+                  if ('${r['decided_by']}' == 'rules') Text(askodoxWords(te, 'మీ నియమం ప్రకారం ASKODOX జవాబు ఇచ్చింది', 'Answered by your rule'), style: TextStyle(color: AskodoxLook.muted)),
                   if ('${r['status']}' == 'asked') ...[
                     const SizedBox(height: 8),
                     Wrap(spacing: 8, runSpacing: 8, children: [
                       FilledButton(
                           key: Key('askodoxShopBargainYes-${r['id']}'),
                           onPressed: () => _act(() => _repo.shopBargainDecide(widget.businessId, '${r['id']}', 'yes')),
-                          child: Text(te ? 'అవును' : 'Yes')),
+                          child: Text(askodoxWords(te, 'అవును', 'Yes'))),
                       OutlinedButton(
                           key: Key('askodoxShopBargainNo-${r['id']}'),
                           onPressed: () => _act(() => _repo.shopBargainDecide(widget.businessId, '${r['id']}', 'no')),
-                          child: Text(te ? 'కాదు' : 'No')),
+                          child: Text(askodoxWords(te, 'కాదు', 'No'))),
                       OutlinedButton(
                           key: Key('askodoxShopBargainCounter-${r['id']}'),
                           onPressed: () => _counter(r),
-                          child: Text(te ? 'నా ధర' : 'My price')),
+                          child: Text(askodoxWords(te, 'నా ధర', 'My price'))),
                     ]),
                   ],
                 ]),

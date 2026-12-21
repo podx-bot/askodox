@@ -141,7 +141,7 @@ def test_delivered_at_and_return_button(env):
 def test_camera_count_becomes_online_stock(env):
     desk, store, biz, oil, rice, now, pushes = env
     card = desk.count_to_stock(biz, OWNER, rice, 12)
-    assert card["saved"] is False and card["stock_new"] == 12 and "అవును / కాదు / ఆపు" in card["reply"]
+    assert card["saved"] is False and card["stock_new"] == 12 and "అవును / సరిచెయ్యి / కాదు" in card["reply"]
     saved = desk.count_to_stock(biz, OWNER, rice, 12, save=True)
     assert saved["saved"] is True
     menu = {m["id"]: m for m in desk.resolve(f"{QR_PREFIX}{biz}", BUYER)["menu"]}

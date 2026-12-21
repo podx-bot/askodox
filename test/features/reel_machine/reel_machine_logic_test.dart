@@ -2,11 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/features/reel_machine/reel_machine_logic.dart';
 
 void main() {
-  test('yes / no / stop come from the first word in Telugu, English and Hindi', () {
+  // owner 2026-12-20: no ఆపు -- the three answers are అవును / సరిచెయ్యి / కాదు
+  test('yes / edit / no come from the first word in Telugu, English and Hindi', () {
     expect(askodoxReelChoiceOf('అవును పంపు'), 'yes');
     expect(askodoxReelChoiceOf('OK'), 'yes');
     expect(askodoxReelChoiceOf('కాదు'), 'no');
-    expect(askodoxReelChoiceOf('ఆపు'), 'stop');
+    expect(askodoxReelChoiceOf('ఆపు'), 'no'); // heard-word: still heard, it means కాదు
+    expect(askodoxReelChoiceOf('stop'), 'no');
+    expect(askodoxReelChoiceOf('సరిచెయ్యి'), 'edit');
+    expect(askodoxReelChoiceOf('మార్చు రైతా ముందు పెట్టు'), 'edit');
+    expect(askodoxReelChoiceOf('Change it'), 'edit');
+    expect(askodoxReelChoiceOf('बदलें'), 'edit');
     expect(askodoxReelChoiceOf('नहीं'), 'no');
     expect(askodoxReelChoiceOf('ప్రతి సోమవారం రీల్ చేయి'), '');
     expect(askodoxReelChoiceOf(''), '');

@@ -20,7 +20,7 @@ def test_model_reply_used_and_numbers_links_removed():
 
 
 def test_stop_word_ends_and_broken_model_falls_back():
-    assert page_wish.turn(title="", what="", lang="te", talk=[], said="ఆపు")["done"] is True
+    assert page_wish.turn(title="", what="", lang="te", talk=[], said="ఆపు")["done"] is True  # heard-word
     out = page_wish.turn(title="", what="", lang="hi", talk=[], said="x", write_text=lambda p: "not json")
     assert out["reply"] == page_wish.FALLBACK[0]["hi"]
 

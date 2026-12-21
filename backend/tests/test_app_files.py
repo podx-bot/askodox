@@ -73,13 +73,28 @@ def test_app_pins_the_same_model_hashes():
 
 
 def test_buddy_pictures_are_transparent_webp():
-    from app.api.routes.app_files import BUDDY_FILES
+    from app.api.routes.app_files import BROWNIE_STILLS, BUDDY_FILES
 
     c = _client()
     assert len(BUDDY_FILES) == 24
-    for name in BUDDY_FILES:
+    for name in BUDDY_FILES + BROWNIE_STILLS:
         r = c.get(f"/api/app-files/{name}")
         assert r.status_code == 200, name
         assert r.headers["content-type"] == "image/webp"
         assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP"
         assert len(r.content) < 60_000, name
+
+
+def test_brownie_videos_are_small_mp4_and_match_the_app():
+    from app.api.routes.app_files import BROWNIE_ACT_FILES, PET_VIDEO_FILES, PET_VIDEOS
+
+    c = _client()
+    for name in PET_VIDEO_FILES + BROWNIE_ACT_FILES:
+        r = c.get(f"/api/app-files/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "video/mp4"
+        assert r.content[4:8] == b"ftyp"
+        assert len(r.content) < 600_000, name
+    from app.services import buddy_acts
+
+    assert set(PET_VIDEOS) <= set(buddy_acts.BROWNIE)  # every clip can be asked for

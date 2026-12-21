@@ -135,6 +135,9 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
     user_id = _authenticated_app_user(request)
     if confirm.strip().upper() != "DELETE":
         raise HTTPException(status_code=422, detail="Type DELETE to confirm account deletion")
+    report = getattr(request.app.state.container, "usage_report", None)
+    if report is not None:
+        report.forget(user_id)
     return erase_account(_db(request), user_id)
 
 
@@ -142,6 +145,12 @@ def erase_account(db_path: str, user_id: str) -> dict:
     """Everything "Delete account" removes for one person (also used by the owner's test reset, test_reset.py)."""
     now = int(time.time())
     done: dict[str, int] = {}
+    try:  # QR print: the person's files leave the disk at once (own connection, before the rest)
+        from app.services.pos_print import erase_user_files
+
+        done["print_files_removed"] = erase_user_files(db_path, user_id)
+    except Exception:
+        pass
     with closing(sqlite3.connect(db_path)) as conn:
         _ensure(conn)
         tables = {t for t, _ in _user_tables(conn)}
@@ -160,6 +169,8 @@ def erase_account(db_path: str, user_id: str) -> dict:
             conn.execute("DELETE FROM push_tokens WHERE user_id=?", (user_id,))  # no more notifications
         if "push_prefs" in tables:
             conn.execute("DELETE FROM push_prefs WHERE user_id=?", (user_id,))
+        if "flow_progress" in tables:  # the manager agent's setup asks go with the account
+            conn.execute("DELETE FROM flow_progress WHERE user_id=?", (user_id,))
         for owned_table in ("user_devices", "ptt_members"):
             if owned_table in tables:  # paired devices / push-to-talk memberships go with the account
                 conn.execute(f"DELETE FROM {owned_table} WHERE app_user_id=?", (user_id,))
@@ -168,11 +179,14 @@ def erase_account(db_path: str, user_id: str) -> dict:
                 "UPDATE pos_members SET active=0, app_user_id=NULL WHERE app_user_id=?", (user_id,)).rowcount
         from app.services.page_feedback import erase_in as erase_page_feedback
 
+        from app.services.usage_report import erase_in as erase_usage
+
+        erase_usage(conn, user_id)  # how much / which kind of work they used (counts)
         erase_page_feedback(conn, user_id)  # page advice, photos / videos, tester group
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))
         for own_table in ("phone_health_reports", "automation_dismissals", "guide_facts", "guide_sessions", "guide_reminder_dismissals",
-                          "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets", "buddy_uses"):
+                          "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets", "buddy_uses", "ondc_orders", "ondc_txns"):
             if own_table in tables:  # phone reports the person sent + the cards they put away go with the account
                 conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))
         if "pos_service_photos" in tables:  # wave 2: the person's ask photos / print files and old-phone photos go
@@ -238,6 +252,11 @@ def erase_account(db_path: str, user_id: str) -> dict:
             dub = AutoDub(db_path)
             dub.delete_voice(user_id)
             dub.delete_user_jobs(user_id)
+        if "own_pets" in tables:  # the pet's photo and its videos
+            from app.services.pet_videos import PetVideos
+
+            conn.commit()
+            PetVideos(db_path).erase_user(user_id)
         if "app_calls" in tables:  # in-app call records + call settings go with the account
             for sql in ("DELETE FROM app_call_ice WHERE call_id IN (SELECT id FROM app_calls WHERE caller=? OR callee=?)",
                         "DELETE FROM app_calls WHERE caller=? OR callee=?"):
@@ -246,6 +265,10 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "paymail_addresses" in tables:  # ASKODOX payment mail: address, mail events and blocks go with the account
             for table in ("paymail_addresses", "paymail_events", "paymail_blocked"):
                 conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
+        if "payalert_shape_votes" in tables:  # shared bank-SMS wording: this person's answers go with the account
+            from app.services.payment_shapes import person_key
+
+            conn.execute("DELETE FROM payalert_shape_votes WHERE person=?", (person_key(user_id),))
         if "mentor_notes" in tables:  # ASKODOX Mentor answers + choices go with the account
             conn.execute("DELETE FROM mentor_notes WHERE user_id=?", (user_id,))
             conn.execute("DELETE FROM mentor_weekly_pushes WHERE user_id=?", (user_id,))
@@ -256,7 +279,7 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",
-                             "profile_memory_facts"):
+                             "profile_memory_facts", "read_script", "read_letters"):
             if memory_table in tables:  # conversation memory goes with the account
                 conn.execute(f"DELETE FROM {memory_table} WHERE user_id=?", (user_id,))
         for team_table in ("work_team_members", "work_team_steps"):

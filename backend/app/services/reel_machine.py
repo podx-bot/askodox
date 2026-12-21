@@ -823,8 +823,13 @@ class ReelMachine:
         except sqlite3.OperationalError:
             return []
         today = now.astimezone(IST).date().isoformat()
+        from app.services.pos_print import rate_product_ids
+
+        print_rates = rate_product_ids(conn, biz)  # QR print rates are a service price, never a reel item
         items = []
         for r in rows:
+            if r["id"] in print_rates:
+                continue
             if (r["sold_out_on"] or "") == today:  # out of stock today: never in a reel
                 continue
             try:
@@ -1121,6 +1126,9 @@ _WAY_OUT = {
     "no_credits": ("/ai-credits", {"te": "AI Credits అయిపోయాయి. కొంచెం recharge చేస్తే రీల్స్ మళ్ళీ వస్తాయి.",
                                    "en": "AI Credits ran out. A small recharge brings the reels back.",
                                    "hi": "AI Credits खत्म। थोड़ा रिचार्ज करें, रीलें फिर आएंगी।"}),
+    "no_plan": ("/my-shop/plans", {"te": "మీ ప్లాన్‌లో ఆటో రీల్స్ లేవు లేదా అయిపోయాయి. ప్లాన్‌లు చూడండి.",
+                                    "en": "Auto reels are not in your plan, or they are used up. See the plans.",
+                                    "hi": "आपके प्लान में ऑटो रील नहीं है या खत्म हो गई। प्लान देखें।"}),
     "not_owner": ("/reels/auto", {"te": "ఈ షాప్ రీల్స్ ఓనర్ మాత్రమే చేయగలరు.", "en": "Only the shop owner can make this shop's reels.",
                                   "hi": "इस दुकान की रील सिर्फ मालिक बना सकते हैं।"}),
     "paused_quiet": ("/reels/auto", {"te": "చివరి రీల్స్ కి జవాబు రాలేదు, అందుకే ఆపాను. కావాలంటే రీల్ పేజీలో మళ్ళీ ఆన్ చేయండి.",

@@ -16,6 +16,8 @@ person to person; see payment_methods.py). Rupee values are shown so the user un
   double spend under concurrency) and released if the AI call produced nothing.
 * Refund of a pack (gateway REFUNDED) deducts the pack's credits again (the balance may go negative; spending then
   stops until the next recharge) -- recorded, never hidden.
+* CREDITS ARE SHOWN x10 (owner 2026-12-16): Rs 1 = 10 credits (Rs 100 -> 1,000), always next to the rupee price.
+  New plan the same day: typing free (chat rate 0), no daily rupee part, first recharge +50%, no daily 10%.
 * AI PLAN (owner 2026-11-26, every number a Command Center setting, ``plan``): every signed-in person gets
   ``daily_free_paise`` of AI use each INDIA day (use it or lose it at midnight IST; ``daily_free_days`` 0 = for ever,
   N = the person's first N days); a use takes the day's free part FIRST, then the pack. The account's FIRST recharge
@@ -32,11 +34,17 @@ from contextlib import closing
 from datetime import datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from app.services import shop_free_core
+from app.services import shop_free_core, shop_plans
 
 AUDIENCE = "ai_credits"
 FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video_study", "shop_message",
-            "auto_dub", "skill_run")
+            "auto_dub", "skill_run", "photo_read", "pet_video")
+# pet_video (owner 2026-12-17): one AI video of the person's own pet. The engine bills ASKODOX per second, so it is never sold
+# under the floor below, even when staff left the rate at 0.
+# (shop plans, owner 2026-12-16: a plan's own credits sit in the same ledger under the mode "plan:<term>"; a shop's voice
+# bill / photo after its limit is a ``spend`` with the feature shop_voice / shop_photo, only on the owner's "go on".)
+# photo_read (owner 2026-12-16): the AI only READS a photo (bill, notes, count, shelf, camera still). ``image`` = a
+# picture or reel is MADE. They cost very different money, so they never share one rate.
 # skill_run (owner 2026-12-04, Skill Engine): ONE run of a skill ASKODOX made for the person that reads the web, uses AI
 # or runs a code tool. Making the skill is free (ASKODOX pays); only its runs are charged, free until staff set a rate.
 # auto_dub (owner 2026-12-04): rate = paise PER VIDEO MINUTE of an Auto Dub video, taken when the person taps Dub
@@ -47,33 +55,37 @@ FEATURES = ("chat", "reasoning", "voice", "web_search", "image", "radio", "video
 # the shop OWNER switched "send by itself" on. The owner's own manual sending (his WhatsApp, one tap) stays free for
 # ever. One price per message (staff set it; Meta's charge, when there is one, is part of it). While charging is ON a
 # message never costs less than MIN_RATE_PAISE, even when staff left the rate at 0.
-MIN_RATE_PAISE = {"shop_message": 5}
+MIN_RATE_PAISE = {"shop_message": 5, "pet_video": 4500}
+# Costly to ASKODOX per use: never given by "free uses a day", never for less than the whole price.
+FULL_PRICE = frozenset({"pet_video"})
 # Owner 2026-11-23: the shop's everyday tools (payment voice, quick bill, dues, sales reports) are free for ever --
 # they are never a credits feature, never carry a rate, and a reserve for one always answers free.
 assert not set(FEATURES) & set(shop_free_core.keys()), "a free-forever shop tool can never be an AI Credits feature"
 MODES = ("live", "test")
 FREE_MODE = "free"  # the day's free part: ledger rows only, never added to a balance
 IST = timezone(timedelta(hours=5, minutes=30))
+CREDITS_PER_RUPEE = 10  # owner 2026-12-16: Rs 100 is SHOWN as 1,000 credits; the ledger itself stays in paise
+# Owner 2026-12-16: typing is free everywhere (chat 0), big jobs / made pictures / the ASKODOX voice are paid.
+RATE_DEFAULTS: Dict[str, int] = {"reasoning": 750, "voice": 200, "image": 1000}
+PLAN_VERSION = 2  # settings saved before 2026-12-16 take the new plan + these rates once; ``charging`` is never touched
 PLAN_DEFAULTS: Dict[str, Any] = {  # owner 2026-11-26; staff change them in Command Center -> AI ప్లాన్
-    "daily_free_paise": 1000,  # ₹10 a day for everyone, recharge or not
+    "daily_free_paise": 0,  # typed use is free by itself (rate 0), so no daily rupee part any more
     "daily_free_days": 0,  # 0 = for ever; N = only a person's first N days
-    "first_bonus_pct": 100,  # the account's first recharge: ₹100 -> ₹200
-    "daily_bonus_pct": 10,  # after that, the first recharge of each day
+    "first_bonus_pct": 50,  # the account's first recharge: 1,000 -> 1,500 credits
+    "daily_bonus_pct": 0,  # removed by the owner 2026-12-16
     "friend_refill": True,  # a friend joined -> the day's free part is full again (once a day)
     "play_fee_pct": 15,  # ESTIMATE only: the store's share of a recharge made through Play billing
 }
 PLAN_LIMITS = {"daily_free_paise": 1_000_00, "daily_free_days": 3650, "first_bonus_pct": 500, "daily_bonus_pct": 100,
                "play_fee_pct": 50}
-PACKS = [  # proposed by the owner; price == credits until staff decide a bonus (financial viability first)
-    {"code": "ai_credits_100", "name": "AI Credits ₹100", "price": 100.0},
-    {"code": "ai_credits_200", "name": "AI Credits ₹200", "price": 200.0},
-    {"code": "ai_credits_300", "name": "AI Credits ₹300", "price": 300.0},
-    {"code": "ai_credits_500", "name": "AI Credits ₹500", "price": 500.0},
-    {"code": "ai_credits_1000", "name": "AI Credits ₹1000", "price": 1000.0},
+PACKS = [  # owner 2026-12-16: 100 -> 1,000, 250 -> 2,500, 500 -> 5,000 credits (``credits`` is stored in rupees)
+    {"code": "ai_credits_100", "name": "1,000 AI Credits", "price": 100.0},
+    {"code": "ai_credits_250", "name": "2,500 AI Credits", "price": 250.0},
+    {"code": "ai_credits_500", "name": "5,000 AI Credits", "price": 500.0},
 ]
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "charging": False,  # nothing is ever deducted until staff turn this on
-    "rates_paise": {f: 0 for f in FEATURES},
+    "rates_paise": {f: RATE_DEFAULTS.get(f, 0) for f in FEATURES},
     "free_per_day": {f: 0 for f in FEATURES},
     # Trial meter (owner 2026-11-24): each signed-in user sees what their AI use WOULD cost (ai_usage_meter.user_usage)
     # while nothing is deducted. Independent of ``charging``. ON by default.
@@ -119,6 +131,17 @@ def seed_packs(growth: Any) -> None:
                                credits=pack["price"], entitlements={"ai_credits": True}, active=False)
 
 
+def to_credits(paise: int) -> float:
+    """Ledger paise -> the credits people see (5 paise = 0.5 credit)."""
+    credits = paise * CREDITS_PER_RUPEE / 100
+    return int(credits) if credits == int(credits) else round(credits, 1)
+
+
+def on_show(plan: Dict[str, Any]) -> bool:
+    """Today's packs, plus any pack staff really put on sale (the old 200 / 300 / 1000 rows stay hidden)."""
+    return plan["code"] in {p["code"] for p in PACKS} or bool(plan.get("active"))
+
+
 def pack_credits_paise(plan: Dict[str, Any]) -> int:
     credits = float(plan.get("credits") or 0) or float(plan.get("price") or 0)
     return int(round(credits * 100))
@@ -143,6 +166,8 @@ class AiCredits:
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT data, updated_by, updated_at FROM ai_credit_settings WHERE id = 1").fetchone()
         data = json.loads(row["data"]) if row else {}
+        if int(data.get("plan_version", 1)) < PLAN_VERSION:
+            data = {**data, "plan": {}, "rates_paise": dict(RATE_DEFAULTS)}
         out = {"charging": bool(data.get("charging", False)),
                "rates_paise": {f: int((data.get("rates_paise") or {}).get(f, 0)) for f in FEATURES},
                "free_per_day": {f: int((data.get("free_per_day") or {}).get(f, 0)) for f in FEATURES},
@@ -157,7 +182,7 @@ class AiCredits:
         new = {"charging": bool(data.get("charging", current["charging"])),
                "rates_paise": dict(current["rates_paise"]), "free_per_day": dict(current["free_per_day"]),
                "show_usage": bool(data.get("show_usage", current["show_usage"])),
-               "plan": dict(current["plan"])}
+               "plan": dict(current["plan"]), "plan_version": PLAN_VERSION}
         for key, value in (data.get("plan") or {}).items():
             if key not in PLAN_DEFAULTS:
                 raise CreditsError("unknown_plan_field", 400, {"field": key})
@@ -231,6 +256,8 @@ class AiCredits:
                                 " 'topup'", (user_id, mode)).fetchone()[0])
         if ever == 0:
             return int(plan["first_bonus_pct"]), "first_recharge"
+        if int(plan["daily_bonus_pct"]) <= 0:
+            return 0, "none"
         today = int(conn.execute("SELECT COUNT(*) FROM ai_credit_ledger WHERE user_id = ? AND mode = ? AND kind ="
                                  " 'topup' AND created_at >= ?", (user_id, mode, self._day_start())).fetchone()[0])
         return (int(plan["daily_bonus_pct"]), "daily_first") if today == 0 else (0, "used_today")
@@ -306,9 +333,41 @@ class AiCredits:
             return 0
         return max(int(settings["rates_paise"][feature]), MIN_RATE_PAISE.get(feature, 0))
 
-    def reserve(self, user_id: str, feature: str, ref: str) -> Dict[str, Any]:
+    def _pots(self, conn: sqlite3.Connection, user_id: str, need: int, business_id: str) -> Optional[List[tuple]]:
+        """Who pays ``need`` paise: [(user, mode, paise)...], or None. A running shop plan's credits first (they end with
+        the month), then the recharge; TEST money only by itself. Shop work is paid by the plan of the shop's OWNER."""
+        payer = (shop_plans.shop_owner(conn, business_id) or user_id) if business_id else user_id
+        parts, rest = [], need
+        for mode in shop_plans.running_plan_modes(conn, payer, self.clock(), business_id):
+            take = min(rest, max(0, self._balance(conn, payer, mode)))
+            if take:
+                parts.append((payer, mode, take))
+                rest -= take
+        if rest == 0:
+            return parts
+        who = payer if parts else user_id  # no plan runs: the person who does it pays, as before
+        if self._balance(conn, who, "live") >= rest:
+            return parts + [(who, "live", rest)]
+        return [(user_id, "test", need)] if self._balance(conn, user_id, "test") >= need else None
+
+    def _pay(self, conn: sqlite3.Connection, parts: List[tuple], ref: str, *, feature: str, note: str = "") -> str:
+        """The charge as ledger rows: the last pot is the ``use:`` row, any before it are ``usepart<i>:`` rows."""
+        for i, (who, mode, paise) in enumerate(parts[:-1]):
+            self._insert(conn, who, mode, -paise, "usage", f"usepart{i}:{ref}", feature=feature, note=note)
+        who, mode, paise = parts[-1]
+        self._insert(conn, who, mode, -paise, "usage", f"use:{ref}", feature=feature, note=note)
+        return mode
+
+    def can_spend(self, user_id: str, paise: int) -> bool:
+        """Charging is ON and this person's credits cover it."""
+        if not self.settings()["charging"]:
+            return False
+        with closing(self._connect()) as conn:
+            return self._pots(conn, user_id, paise, "") is not None
+
+    def reserve(self, user_id: str, feature: str, ref: str, *, business_id: str = "") -> Dict[str, Any]:
         """Before one AI use. Returns {charged, paise, mode, free}; raises CreditsError('insufficient', 402).
-        Atomic (BEGIN IMMEDIATE): two parallel requests can never both spend the last credits."""
+        ``business_id`` = work for that shop: its owner's plan or trial pays first. Atomic (BEGIN IMMEDIATE): two parallel requests can never both spend the last credits."""
         if shop_free_core.is_free(feature):  # payment voice / quick bill / dues / sales reports: free for ever
             return {"charged": False, "reason": "free_forever", "paise": 0}
         if feature not in FEATURES:
@@ -326,25 +385,31 @@ class AiCredits:
                 conn.execute("COMMIT")
                 return {"charged": existing["kind"] == "usage", "paise": -int(existing["delta_paise"]),
                         "mode": existing["mode"], "repeat": True}
-            if rate <= 0 or self._used_today(conn, user_id, feature) < settings["free_per_day"][feature]:
+            if rate <= 0 or (feature not in FULL_PRICE
+                             and self._used_today(conn, user_id, feature) < settings["free_per_day"][feature]):
                 self._insert(conn, user_id, "live", 0, "free", f"use:{ref}", feature=feature)
                 conn.execute("COMMIT")
                 return {"charged": False, "free": True, "paise": 0}
+            owner = (shop_plans.shop_owner(conn, business_id) or user_id) if business_id else user_id
+            if shop_plans.take_credit_try(conn, owner, feature, ref, 1, self.clock(), business_id):
+                self._insert(conn, user_id, "live", 0, "free", f"use:{ref}", feature=feature)
+                conn.execute("COMMIT")
+                return {"charged": False, "free": True, "paise": 0, "trial": True}
             from_free = min(rate, self._free(conn, user_id, settings["plan"])["left"])  # the day's free FIRST
             rest = rate - from_free
             if rest == 0:
                 self._insert(conn, user_id, FREE_MODE, -rate, "usage", f"use:{ref}", feature=feature)
                 conn.execute("COMMIT")
                 return {"charged": True, "paise": rate, "mode": FREE_MODE, "pack_paise": 0}
-            for mode in MODES:  # real credits first, then TEST credits (billing testers rehearsing)
-                if self._balance(conn, user_id, mode) >= rest:
-                    self._insert(conn, user_id, mode, -rest, "usage", f"use:{ref}", feature=feature)
-                    if from_free:
-                        self._insert(conn, user_id, FREE_MODE, -from_free, "usage", f"usefree:{ref}", feature=feature)
-                    conn.execute("COMMIT")
-                    out = {"charged": True, "paise": rate, "mode": mode}
-                    return {**out, "pack_paise": rest} if from_free else out
-            if from_free:  # the last of today's free part still gives one whole use
+            parts = self._pots(conn, user_id, rest, business_id)  # plan, then recharge; TEST credits by themselves
+            if parts:
+                mode = self._pay(conn, parts, ref, feature=feature)
+                if from_free:
+                    self._insert(conn, user_id, FREE_MODE, -from_free, "usage", f"usefree:{ref}", feature=feature)
+                conn.execute("COMMIT")
+                out = {"charged": True, "paise": rate, "mode": mode}
+                return {**out, "pack_paise": rest} if from_free else out
+            if from_free and feature not in FULL_PRICE:  # the last of today's free part still gives one whole use
                 self._insert(conn, user_id, FREE_MODE, -from_free, "usage", f"use:{ref}", feature=feature)
                 conn.execute("COMMIT")
                 return {"charged": True, "paise": from_free, "mode": FREE_MODE, "pack_paise": 0}
@@ -353,7 +418,7 @@ class AiCredits:
             conn.close()
         raise CreditsError("insufficient", 402, {"needed_paise": rate, "balance": self.balance(user_id)})
 
-    def spend(self, user_id: str, paise: int, ref: str, *, feature: str, note: str = "") -> Dict[str, Any]:
+    def spend(self, user_id: str, paise: int, ref: str, *, feature: str, note: str = "", people: int = 0) -> Dict[str, Any]:
         """One charge of any size (e.g. a notification to N people at a few paise each). Free while charging is OFF;
         atomic like ``reserve``; a repeated ``ref`` is never charged twice. Raises CreditsError('insufficient', 402)."""
         if not self.settings()["charging"] or paise <= 0:
@@ -364,11 +429,15 @@ class AiCredits:
             if conn.execute("SELECT 1 FROM ai_credit_ledger WHERE ref = ?", (f"use:{ref}",)).fetchone():
                 conn.execute("COMMIT")
                 return {"charged": True, "paise": paise, "repeat": True}
-            for mode in MODES:
-                if self._balance(conn, user_id, mode) >= paise:
-                    self._insert(conn, user_id, mode, -paise, "usage", f"use:{ref}", feature=feature, note=note)
-                    conn.execute("COMMIT")
-                    return {"charged": True, "paise": paise, "mode": mode}
+            if people and shop_plans.take_credit_try(conn, user_id, feature, ref, people, self.clock()):
+                self._insert(conn, user_id, "live", 0, "free", f"use:{ref}", feature=feature, note=note)
+                conn.execute("COMMIT")
+                return {"charged": False, "free": True, "paise": 0, "trial": True}
+            parts = self._pots(conn, user_id, paise, "")
+            if parts:
+                mode = self._pay(conn, parts, ref, feature=feature, note=note)
+                conn.execute("COMMIT")
+                return {"charged": True, "paise": paise, "mode": mode}
             conn.execute("ROLLBACK")
         finally:
             conn.close()
@@ -389,15 +458,24 @@ class AiCredits:
     def release(self, user_id: str, ref: str) -> bool:
         """The AI call produced nothing: give the reserved charge back (once)."""
         with closing(self._connect()) as conn:
-            row = conn.execute("SELECT mode, delta_paise, feature, kind FROM ai_credit_ledger WHERE ref = ?",
+            row = conn.execute("SELECT user_id, mode, delta_paise, feature, kind FROM ai_credit_ledger WHERE ref = ?",
                                (f"use:{ref}",)).fetchone()
+            if row and row["kind"] == "free":
+                return shop_plans.give_back_credit_try(conn, ref)  # a trial's try goes back (False = it was simply free)
             if not row or row["kind"] != "usage":
                 return False
+            for i in range(20):  # the other pots of a use paid from more than one
+                part = conn.execute("SELECT user_id, mode, delta_paise FROM ai_credit_ledger WHERE ref = ?",
+                                    (f"usepart{i}:{ref}",)).fetchone()
+                if not part:
+                    break
+                self._insert(conn, part["user_id"], part["mode"], -int(part["delta_paise"]), "release",
+                             f"releasepart{i}:{ref}", feature=row["feature"], note="AI gave no answer")
             part = conn.execute("SELECT delta_paise FROM ai_credit_ledger WHERE ref = ?", (f"usefree:{ref}",)).fetchone()
             if part:  # the free part of a use paid from both
                 self._insert(conn, user_id, FREE_MODE, -int(part["delta_paise"]), "release", f"releasefree:{ref}",
                              feature=row["feature"], note="AI gave no answer")
-            return self._insert(conn, user_id, row["mode"], -int(row["delta_paise"]), "release",
+            return self._insert(conn, row["user_id"], row["mode"], -int(row["delta_paise"]), "release",
                                 f"release:{ref}", feature=row["feature"], note="AI gave no answer")
 
     def history(self, user_id: str, *, limit: int = 100) -> List[Dict[str, Any]]:

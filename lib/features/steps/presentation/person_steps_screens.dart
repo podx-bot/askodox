@@ -10,6 +10,7 @@ import '../../pos/domain/pos_money.dart' show askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 7): one person's month `/biz/:id/staff/person/:ref` and the night report
 /// `/biz/:id/reports/settings`. Money is only recorded. Tester advice 25 (owner 2026-12-11): the old pages are gone;
@@ -98,14 +99,14 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
               if (!overtime)
                 Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final (s, label, color) in [
-                    ('P', te ? 'వచ్చారు' : 'Present', askodoxStepDone),
-                    ('A', te ? 'రాలేదు' : 'Absent', askodoxStepBad),
-                    ('OT', te ? 'ఎక్కువ గంటలు' : 'Overtime', askodoxStepWarn),
-                    ('leave', te ? 'సెలవు' : 'Leave', askodoxStepInfo),
+                    ('P', askodoxWords(te, 'వచ్చారు', 'Present'), askodoxStepDone),
+                    ('A', askodoxWords(te, 'రాలేదు', 'Absent'), askodoxStepBad),
+                    ('OT', askodoxWords(te, 'ఎక్కువ గంటలు', 'Overtime'), askodoxStepWarn),
+                    ('leave', askodoxWords(te, 'సెలవు', 'Leave'), askodoxStepInfo),
                   ])
                     FilledButton(
                       key: Key('askodoxPersonStepsMark-$date-$s'),
-                      style: FilledButton.styleFrom(backgroundColor: color, minimumSize: const Size(150, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), minimumSize: const Size(150, 54)),
                       onPressed: () {
                         if (s == 'OT') {
                           setS(() => overtime = true);
@@ -118,13 +119,13 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                     ),
                 ])
               else ...[
-                Text(te ? 'ఎన్ని గంటలు ఎక్కువ?' : 'How many extra hours?', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(askodoxWords(te, 'ఎన్ని గంటలు ఎక్కువ?', 'How many extra hours?'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 10, runSpacing: 10, children: [
                   for (final h in const [1, 2, 3, 4])
                     FilledButton(
                       key: Key('askodoxPersonStepsOt-$date-$h'),
-                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size(80, 54)),
+                      style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size(80, 54)),
                       onPressed: () {
                         Navigator.pop(ctx);
                         unawaited(_mark(date, 'OT', otMin: h * 60));
@@ -136,7 +137,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                     key: Key('askodoxPersonStepsOtOther-$date'),
                     style: OutlinedButton.styleFrom(foregroundColor: askodoxStepWarn, minimumSize: const Size(80, 54)),
                     onPressed: () => setS(() => otherHours = true),
-                    child: Text(te ? 'వేరే' : 'Other', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    child: Text(askodoxWords(te, 'వేరే', 'Other'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   ),
                 ]),
                 if (otherHours) ...[
@@ -147,19 +148,19 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                     autofocus: true,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (v) => typedHours = v,
-                    decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఎన్ని గంటలు (ఉదా: 1.5)' : 'Hours (e.g. 1.5)'),
+                    decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఎన్ని గంటలు (ఉదా: 1.5)', 'Hours (e.g. 1.5)')),
                   ),
                   const SizedBox(height: 8),
                   FilledButton(
                     key: Key('askodoxPersonStepsOtOk-$date'),
-                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, minimumSize: const Size.fromHeight(54)),
+                    style: FilledButton.styleFrom(backgroundColor: askodoxStepWarn, foregroundColor: AskodoxLook.inkOn(askodoxStepWarn), minimumSize: const Size.fromHeight(54)),
                     onPressed: () {
                       final hours = double.tryParse(typedHours.trim());
                       if (hours == null || hours <= 0 || hours > 24) return;
                       Navigator.pop(ctx);
                       unawaited(_mark(date, 'OT', otMin: (hours * 60).round()));
                     },
-                    child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                    child: Text(askodoxWords(te, 'సరే', 'OK'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   ),
                 ],
               ],
@@ -181,18 +182,18 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             FilledButton.icon(
               key: const Key('askodoxPersonStepsAdvance'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepInfo, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepInfo, foregroundColor: AskodoxLook.inkOn(askodoxStepInfo), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'advance'),
               icon: const Icon(Icons.currency_rupee),
-              label: Text(te ? 'అడ్వాన్స్ ఇచ్చాను' : 'Gave an advance', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              label: Text(askodoxWords(te, 'అడ్వాన్స్ ఇచ్చాను', 'Gave an advance'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(height: 10),
             FilledButton.icon(
               key: const Key('askodoxPersonStepsBonus'),
-              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(58)),
+              style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(58)),
               onPressed: () => Navigator.pop(ctx, 'bonus'),
               icon: const Icon(Icons.card_giftcard),
-              label: Text(te ? 'బోనస్ ఇస్తున్నా' : 'Give a bonus', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              label: Text(askodoxWords(te, 'బోనస్ ఇస్తున్నా', 'Give a bonus'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             ),
           ]),
         ),
@@ -226,8 +227,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   }
 
   String _payWords(String kind, int paise, int otPaise, bool te) {
-    if (paise <= 0) return te ? 'జీతం లేదు' : 'No salary';
-    final per = kind == 'day' ? (te ? '/ రోజు' : '/ day') : (te ? '/ నెల' : '/ month');
+    if (paise <= 0) return askodoxWords(te, 'జీతం లేదు', 'No salary');
+    final per = kind == 'day' ? (askodoxWords(te, '/ రోజు', '/ day')) : (askodoxWords(te, '/ నెల', '/ month'));
     final ot = otPaise > 0 ? (te ? ' · OT ${askodoxStepRupees(otPaise)} / గం.' : ' · OT ${askodoxStepRupees(otPaise)} / hour') : '';
     return '${askodoxStepRupees(paise)} $per$ot';
   }
@@ -254,11 +255,11 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
             padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(te ? 'జీతం ఎలా?' : 'How is the salary?',
-                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                Text(askodoxWords(te, 'జీతం ఎలా?', 'How is the salary?'),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                 const SizedBox(height: 10),
                 AskodoxStepToggle(
-                  options: [('month', te ? 'నెలకు' : 'Per month'), ('day', te ? 'రోజుకు' : 'Per day')],
+                  options: [('month', askodoxWords(te, 'నెలకు', 'Per month')), ('day', askodoxWords(te, 'రోజుకు', 'Per day'))],
                   value: kind,
                   onChanged: (v) => setInner(() => kind = v),
                 ),
@@ -272,7 +273,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   decoration: InputDecoration(
                       border: const OutlineInputBorder(),
                       prefixText: '₹ ',
-                      labelText: kind == 'day' ? (te ? 'రోజుకు జీతం' : 'Salary a day') : (te ? 'నెల జీతం' : 'Salary a month')),
+                      labelText: kind == 'day' ? (askodoxWords(te, 'రోజుకు జీతం', 'Salary a day')) : (askodoxWords(te, 'నెల జీతం', 'Salary a month'))),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -282,20 +283,18 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   style: const TextStyle(fontSize: 20),
                   onChanged: (v) => ot = v,
                   decoration: InputDecoration(
-                      border: const OutlineInputBorder(), prefixText: '₹ ', labelText: te ? 'ఎక్కువ గంటకు (OT)' : 'Per extra hour (OT)'),
+                      border: const OutlineInputBorder(), prefixText: '₹ ', labelText: askodoxWords(te, 'ఎక్కువ గంటకు (OT)', 'Per extra hour (OT)')),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                    te
-                        ? 'నెల జీతం: నెలలో రోజులతో భాగించి, వచ్చిన రోజులకు + షాప్ సెలవులకు. రోజు జీతం: వచ్చిన రోజులకు మాత్రమే.'
-                        : 'A month salary is split by the days of the month and paid for days present + shop holidays. A day salary pays days present only.',
-                    style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                    askodoxWords(te, 'నెల జీతం: నెలలో రోజులతో భాగించి, వచ్చిన రోజులకు + షాప్ సెలవులకు. రోజు జీతం: వచ్చిన రోజులకు మాత్రమే.', 'A month salary is split by the days of the month and paid for days present + shop holidays. A day salary pays days present only.'),
+                    style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxPersonStepsPayOk'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, minimumSize: const Size.fromHeight(54)),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(54)),
                   onPressed: () => Navigator.of(sheet).pop(true),
-                  child: Text(te ? 'సరే' : 'OK', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'సరే', 'OK'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ]),
             ),
@@ -307,17 +306,17 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
       final otPaise = askodoxParsePaise(ot.trim()) ?? 0;
       if (kind == oldKind && paise == oldPaise && otPaise == oldOt) return;
       final answer = await _askPay(
-          te ? 'జీతం మార్చాలా?' : 'Change the salary?',
+          askodoxWords(te, 'జీతం మార్చాలా?', 'Change the salary?'),
           te
               ? 'ఇప్పుడు: ${_payWords(oldKind, oldPaise, oldOt, te)}\nకొత్తది: ${_payWords(kind, paise, otPaise, te)}'
               : 'Now: ${_payWords(oldKind, oldPaise, oldOt, te)}\nNew: ${_payWords(kind, paise, otPaise, te)}');
       if (!mounted) return;
-      if (answer == 'no') continue;
+      if (answer == 'edit') continue;
       if (answer != 'yes') return;
       try {
         await _repo.staffPay(widget.businessId, widget.staffRef, {'salary_kind': kind, 'salary_paise': paise, 'ot_rate_paise': otPaise});
         await _load();
-        if (mounted) askodoxPosSnack(context, te ? '✓ జీతం సేవ్ అయింది' : '✓ Salary saved');
+        if (mounted) askodoxPosSnack(context, askodoxWords(te, '✓ జీతం సేవ్ అయింది', '✓ Salary saved'));
       } on AskodoxPosException catch (e) {
         if (mounted) askodoxPosSnack(context, e.message(te));
       }
@@ -325,6 +324,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
     }
   }
 
+  /// అవును / సరిచెయ్యి ('edit' = keep changing) / కాదు ('no' = the old pay stays; the old Stop key is on it too)
+  /// (owner 2026-12-20: no ఆపు).
   Future<String?> _askPay(String title, String what) {
     final te = _te;
     return showModalBottomSheet<String>(
@@ -336,36 +337,39 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+              Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
               const SizedBox(height: 8),
               Text(what,
                   key: const Key('askodoxPersonStepsPayWhat'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 14),
               SizedBox(
                 height: 54,
                 child: FilledButton(
                   key: const Key('askodoxPersonStepsPayYes'),
-                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                  style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                   onPressed: () => Navigator.of(sheet).pop('yes'),
-                  child: Text(te ? 'అవును, మార్చు' : 'Yes, change it', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  child: Text(askodoxWords(te, 'అవును, మార్చు', 'Yes, change it'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                 ),
               ),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                   child: OutlinedButton(
-                    key: const Key('askodoxPersonStepsPayNo'),
-                    onPressed: () => Navigator.of(sheet).pop('no'),
-                    child: Text(te ? 'కాదు, ఇంకా మారుస్తా' : 'No, keep changing'),
+                    key: const Key('askodoxPersonStepsPayEdit'),
+                    onPressed: () => Navigator.of(sheet).pop('edit'),
+                    child: Text(askodoxWords(te, 'సరిచెయ్యి, ఇంకా మారుస్తా', 'Change, keep changing')),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: OutlinedButton(
+                  child: KeyedSubtree(
                     key: const Key('askodoxPersonStepsPayStop'),
-                    onPressed: () => Navigator.of(sheet).pop('stop'),
-                    child: Text(te ? 'ఆపు, పాతదే ఉంచు' : 'Stop, keep the old one'),
+                    child: OutlinedButton(
+                      key: const Key('askodoxPersonStepsPayNo'),
+                      onPressed: () => Navigator.of(sheet).pop('no'),
+                      child: Text(askodoxWords(te, 'కాదు, పాతదే ఉంచు', 'No, keep the old one')),
+                    ),
                   ),
                 ),
               ]),
@@ -379,12 +383,12 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   /// The month's salary line by line, as the old page showed it: days x a day's pay, OT, paid shop holidays, bonus,
   /// advance, and what is left to give.
   Widget _salaryLines(AskodoxJson salary, bool te) {
-    Widget line(String a, String b, {Color color = askodoxStepInk, bool bold = false}) => Padding(
+    Widget line(String a, String b, {Color? color, bool bold = false}) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Row(children: [
             Expanded(
                 child: Text(a, style: TextStyle(color: askodoxStepMuted, fontWeight: bold ? FontWeight.w900 : FontWeight.w600))),
-            Text(b, style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: bold ? 17 : 14)),
+            Text(b, style: TextStyle(color: color ?? askodoxStepInk, fontWeight: FontWeight.w900, fontSize: bold ? 17 : 14)),
           ]),
         );
     final perDay = askodoxStepRupees(askodoxPosInt(salary['per_day_paise']));
@@ -399,12 +403,12 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
             askodoxStepRupees(askodoxPosInt(salary['base_paise']))),
         line('OT ${salary['ot_hours'] ?? 0} ${te ? 'గం.' : 'h'}', '+ ${askodoxStepRupees(askodoxPosInt(salary['ot_paise']))}'),
         if (askodoxPosInt(salary['holiday_days']) > 0)
-          line(te ? 'షాప్ సెలవు రోజులు (జీతంతో)' : 'Shop holidays (paid)', '${salary['holiday_days']}'),
+          line(askodoxWords(te, 'షాప్ సెలవు రోజులు (జీతంతో)', 'Shop holidays (paid)'), '${salary['holiday_days']}'),
         if (askodoxPosInt(salary['bonus_paise']) > 0)
-          line(te ? 'బోనస్' : 'Bonus', '+ ${askodoxStepRupees(askodoxPosInt(salary['bonus_paise']))}', color: askodoxStepDone),
-        line(te ? 'అడ్వాన్స్' : 'Advance', '− ${askodoxStepRupees(askodoxPosInt(salary['advance_paise']))}', color: askodoxStepBad),
+          line(askodoxWords(te, 'బోనస్', 'Bonus'), '+ ${askodoxStepRupees(askodoxPosInt(salary['bonus_paise']))}', color: askodoxStepDone),
+        line(askodoxWords(te, 'అడ్వాన్స్', 'Advance'), '− ${askodoxStepRupees(askodoxPosInt(salary['advance_paise']))}', color: askodoxStepBad),
         const Divider(),
-        line(te ? 'ఇవ్వాల్సింది' : 'To give', askodoxStepRupees(askodoxPosInt(salary['net_paise'])), bold: true, color: askodoxStepDone),
+        line(askodoxWords(te, 'ఇవ్వాల్సింది', 'To give'), askodoxStepRupees(askodoxPosInt(salary['net_paise'])), bold: true, color: askodoxStepDone),
       ]),
     );
   }
@@ -412,8 +416,8 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   List<AskodoxStepMore> _more() {
     final te = _te;
     return [
-      AskodoxStepMore('askodoxPersonStepsPrev', te ? 'ముందు నెల' : 'Previous month', Icons.chevron_left, () => _shift(-1)),
-      AskodoxStepMore('askodoxPersonStepsNext', te ? 'తర్వాత నెల' : 'Next month', Icons.chevron_right, () => _shift(1)),
+      AskodoxStepMore('askodoxPersonStepsPrev', askodoxWords(te, 'ముందు నెల', 'Previous month'), Icons.chevron_left, () => _shift(-1)),
+      AskodoxStepMore('askodoxPersonStepsNext', askodoxWords(te, 'తర్వాత నెల', 'Next month'), Icons.chevron_right, () => _shift(1)),
     ];
   }
 
@@ -422,7 +426,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
     final te = _te;
     final d = _data;
     final name = _mine
-        ? (te ? 'నా హాజరు & జీతం' : 'My attendance & salary')
+        ? (askodoxWords(te, 'నా హాజరు & జీతం', 'My attendance & salary'))
         : '${d?['name'] ?? ''}'.isEmpty
             ? '••${widget.staffRef}'
             : '${d?['name']}';
@@ -433,7 +437,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
         title: name,
         step: 1,
         total: 2,
-        question: adv ? (te ? 'అడ్వాన్స్ ఎంత?' : 'How much advance?') : (te ? 'బోనస్ ఎంత?' : 'How much bonus?'),
+        question: adv ? (askodoxWords(te, 'అడ్వాన్స్ ఎంత?', 'How much advance?')) : (askodoxWords(te, 'బోనస్ ఎంత?', 'How much bonus?')),
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -441,7 +445,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPersonStepsSave'),
-          label: te ? 'సేవ్ ✓' : 'Save ✓',
+          label: askodoxWords(te, 'సేవ్ ✓', 'Save ✓'),
           icon: Icons.check_rounded,
           busy: _busy,
           onPressed: _busy || askodoxKeypadPaise(_typed) <= 0 ? null : _save,
@@ -472,7 +476,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPersonStepsBack'),
-          label: te ? 'నెలకి' : 'Back to the month',
+          label: askodoxWords(te, 'నెలకి', 'Back to the month'),
           icon: Icons.arrow_back_rounded,
           onPressed: () => setState(() {
             _step = 0;
@@ -497,9 +501,9 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     if (salary['set'] == true)
-                      AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(salary['net_paise'])), label: te ? 'ఇవ్వాల్సిన జీతం' : 'Salary to give', size: 40)
+                      AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(salary['net_paise'])), label: askodoxWords(te, 'ఇవ్వాల్సిన జీతం', 'Salary to give'), size: 40)
                     else
-                      AskodoxStepBigNumber('${askodoxPosInt(counts['present'])}', label: te ? 'వచ్చిన రోజులు' : 'Days present', size: 40),
+                      AskodoxStepBigNumber('${askodoxPosInt(counts['present'])}', label: askodoxWords(te, 'వచ్చిన రోజులు', 'Days present'), size: 40),
                     Padding(
                       padding: const EdgeInsets.only(top: 4, bottom: 8),
                       child: Text(
@@ -508,15 +512,15 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                               : 'Present ${askodoxPosInt(counts['present'])} · Absent ${askodoxPosInt(counts['absent'])} · OT ${_otHours(counts)} h · Advance ${askodoxStepRupees(askodoxPosInt(d['advance_paise']))}',
                           key: const Key('askodoxPersonStepsSplit'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
+                          style: TextStyle(color: askodoxStepMuted, fontWeight: FontWeight.w700)),
                     ),
                     if (salary['set'] != true)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                             _mine
-                                ? (te ? 'ఓనర్ ఇంకా జీతం పెట్టలేదు.' : 'The owner has not set a salary yet.')
-                                : (te ? 'జీతం ఇంకా పెట్టలేదు — కింద "జీతం పెట్టు" నొక్కండి.' : 'Salary not set yet — tap "Set the salary" below.'),
+                                ? (askodoxWords(te, 'ఓనర్ ఇంకా జీతం పెట్టలేదు.', 'The owner has not set a salary yet.'))
+                                : (askodoxWords(te, 'జీతం ఇంకా పెట్టలేదు — కింద "జీతం పెట్టు" నొక్కండి.', 'Salary not set yet — tap "Set the salary" below.')),
                             key: const Key('askodoxPersonStepsNoSalary'),
                             textAlign: TextAlign.center),
                       )
@@ -534,7 +538,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                                   ? (te
                                       ? 'జీతం సెట్టింగ్: ${_payWords('${askodoxPosMap(d['pay'])['salary_kind']}', askodoxPosInt(askodoxPosMap(d['pay'])['salary_paise']), askodoxPosInt(askodoxPosMap(d['pay'])['ot_rate_paise']), te)}'
                                       : 'Salary settings: ${_payWords('${askodoxPosMap(d['pay'])['salary_kind']}', askodoxPosInt(askodoxPosMap(d['pay'])['salary_paise']), askodoxPosInt(askodoxPosMap(d['pay'])['ot_rate_paise']), te)}')
-                                  : (te ? 'జీతం పెట్టు' : 'Set the salary'),
+                                  : (askodoxWords(te, 'జీతం పెట్టు', 'Set the salary')),
                               textAlign: TextAlign.center),
                         ),
                       )
@@ -542,12 +546,10 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
-                            te
-                                ? 'షాప్ వేసిన హాజరు: వచ్చారు, రాలేదు, OT, సెలవు. తప్పు ఉంటే ఓనర్‌కి చెప్పండి.'
-                                : 'As the shop marked it: present, absent, overtime, leave. Wrong? Tell the owner.',
+                            askodoxWords(te, 'షాప్ వేసిన హాజరు: వచ్చారు, రాలేదు, OT, సెలవు. తప్పు ఉంటే ఓనర్‌కి చెప్పండి.', 'As the shop marked it: present, absent, overtime, leave. Wrong? Tell the owner.'),
                             key: const Key('askodoxPersonStepsMineHint'),
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+                            style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
                       ),
                     for (final day in days)
                       AskodoxStepPersonRow(
@@ -564,7 +566,7 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
           ? null
           : AskodoxStepBottom(
               buttonKey: const Key('askodoxPersonStepsGive'),
-              label: te ? 'అడ్వాన్స్ / బోనస్' : 'Advance / bonus',
+              label: askodoxWords(te, 'అడ్వాన్స్ / బోనస్', 'Advance / bonus'),
               icon: Icons.currency_rupee,
               onPressed: d == null ? null : _giveMoney,
             ),
@@ -587,11 +589,11 @@ class _PersonState extends ConsumerState<AskodoxStaffPersonStepsScreen> {
   }
 
   String _status(Object? s, bool te) => switch ('$s') {
-        'P' => te ? 'వచ్చారు' : 'Present',
-        'A' => te ? 'రాలేదు' : 'Absent',
+        'P' => askodoxWords(te, 'వచ్చారు', 'Present'),
+        'A' => askodoxWords(te, 'రాలేదు', 'Absent'),
         'OT' => 'OT',
-        'leave' => te ? 'సెలవు' : 'Leave',
-        'half' => te ? 'సగం' : 'Half',
+        'leave' => askodoxWords(te, 'సెలవు', 'Leave'),
+        'half' => askodoxWords(te, 'సగం', 'Half'),
         _ => '—',
       };
 
@@ -667,7 +669,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     final s = _s;
-    final title = te ? 'రాత్రి రిపోర్ట్' : 'Night report';
+    final title = askodoxWords(te, 'రాత్రి రిపోర్ట్', 'Night report');
     const more = <AskodoxStepMore>[];
     if (_error != null && s == null) {
       return AskodoxStepScaffold(
@@ -685,7 +687,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           title: title,
           step: 2,
           total: 2,
-          question: te ? 'ఎప్పుడు పంపాలి?' : 'When should it come?',
+          question: askodoxWords(te, 'ఎప్పుడు పంపాలి?', 'When should it come?'),
           hint: te ? 'ప్రస్తుతం $time' : 'Now $time',
           onBack: () => setState(() => _step = 1),
           more: more,
@@ -715,7 +717,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxNightStepsOther'),
-            label: te ? 'వేరే సమయం' : 'Other time',
+            label: askodoxWords(te, 'వేరే సమయం', 'Other time'),
             icon: Icons.schedule,
             outline: true,
             onPressed: _busy ? null : _otherTime,
@@ -731,13 +733,13 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
             const Center(child: AskodoxStepDoneMark()),
             const SizedBox(height: 26),
-            AskodoxStepBigNumber(on ? time : (te ? 'ఆఫ్' : 'Off'),
-                label: on ? (te ? 'ప్రతి రాత్రి రిపోర్ట్ వస్తుంది' : 'The report comes every night') : (te ? 'రాత్రి రిపోర్ట్ రాదు' : 'No night report'),
+            AskodoxStepBigNumber(on ? time : (askodoxWords(te, 'ఆఫ్', 'Off')),
+                label: on ? (askodoxWords(te, 'ప్రతి రాత్రి రిపోర్ట్ వస్తుంది', 'The report comes every night')) : (askodoxWords(te, 'రాత్రి రిపోర్ట్ రాదు', 'No night report')),
                 size: 40),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxNightStepsDone'),
-            label: te ? 'రిపోర్ట్స్‌కి' : 'Back to reports',
+            label: askodoxWords(te, 'రిపోర్ట్స్‌కి', 'Back to reports'),
             icon: Icons.arrow_back_rounded,
             onPressed: () => context.pop(),
           ),
@@ -748,15 +750,15 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
           title: title,
           step: 1,
           total: 2,
-          question: te ? 'ప్రతి రాత్రి రిపోర్ట్ పంపాలా?' : 'Send the report every night?',
-          hint: te ? 'మీకు, రిపోర్ట్స్ చూడగలిగే మేనేజర్ / అకౌంటెంట్‌కి ఒక నోటిఫికేషన్' : 'One notification to you and the manager / accountant who can see reports',
+          question: askodoxWords(te, 'ప్రతి రాత్రి రిపోర్ట్ పంపాలా?', 'Send the report every night?'),
+          hint: askodoxWords(te, 'మీకు, రిపోర్ట్స్ చూడగలిగే మేనేజర్ / అకౌంటెంట్‌కి ఒక నోటిఫికేషన్', 'One notification to you and the manager / accountant who can see reports'),
           more: more,
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
             AskodoxStepChoice(
               key: const Key('askodoxNightStepsOn'),
               icon: Icons.nightlight_round,
               color: askodoxStepGreen,
-              title: te ? 'అవును, పంపండి' : 'Yes, send it',
+              title: askodoxWords(te, 'అవును, పంపండి', 'Yes, send it'),
               sub: on ? time : '',
               selected: on,
               onTap: _busy
@@ -770,7 +772,7 @@ class _NightState extends ConsumerState<AskodoxReportSettingsStepsScreen> {
               key: const Key('askodoxNightStepsOff'),
               icon: Icons.notifications_off_outlined,
               color: askodoxStepMuted,
-              title: te ? 'వద్దు' : 'No',
+              title: askodoxWords(te, 'వద్దు', 'No'),
               sub: '',
               selected: !on,
               onTap: _busy

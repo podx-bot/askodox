@@ -16,19 +16,27 @@ import '../companion/companion_hub.dart' show AskodoxHubAction;
 import '../home/application/conversation_archive.dart';
 import '../test_guide/test_guide_logic.dart' show askodoxTestGuideProvider;
 import 'eye_bar.dart';
+import 'box_walk.dart';
+import 'guide_help.dart';
+import 'box_check.dart';
 import 'box_kinds.dart';
+import 'page_help_sheet.dart';
+import 'page_questions.dart';
 import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../location/application/location_controller.dart' show deviceLocationGatewayProvider, locationControllerProvider;
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
 import 'guide_watch.dart';
+import 'guide_pages.dart';
 import 'guide_sheet.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../money_home/pay_voice_first_logic.dart';
 import '../../shared/widgets/page_boxes.dart';
 import '../../shared/widgets/askodox_fill_bar.dart' show AskodoxFillField;
+import '../../shared/widgets/askodox_guided_field.dart' show AskodoxGuidedField;
 import 'in_app_guide.dart';
+import '../../shared/widgets/chat_pins.dart' show askodoxShellTabRoutes;
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../page_feedback/page_feedback.dart';
@@ -60,6 +68,7 @@ class AskodoxAskLayer extends ConsumerStatefulWidget {
 
 class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   bool _queued = false;
+  String? _voicePath;
   bool _open = false;
 
   // Owner 2026-12-04 (app audit): the tab covered list arrows while reading. While a page scrolls it shrinks to a thin
@@ -90,10 +99,29 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   VoidCallback? _lineDone;
   final _boxHelped = <FocusNode>{};
 
+  // ---- Mistake while typing (owner 2026-12-16, box_check.dart): ONE watched box, the one that holds the cursor ----
+  TextEditingController? _typing;
+  Element? _typingBox;
+  AskodoxCheckKind? _typingKind;
+  String _typed = '';
+  Timer? _typeTimer;
+  Timer? _leftTimer;
+  final _mutedBoxes = <TextEditingController>{};
+  final _mistakesTold = <String>{};
+  ({AskodoxBoxMistake what, Element box, TextEditingController controller, String text})? _mistake;
+
+  /// The box guide running on the page in front (owner 2026-12-14): one box lit at a time.
+  List<AskodoxWalkBox>? _walk;
+  String _walkIntro = '';
+  VoidCallback? _walkDone;
+
+  /// Guide OFF: refusals per page (2 = one "సహాయం కావాలా?" line).
+  final _refusals = <String, int>{};
+
   /// Box hints cost a model call: asked once per (page, box, language) while the app runs.
   final _hintCache = <String, ({String hint, List<String> chips})>{};
 
-  /// Boxes put in from the person's own records when the page opened: (box, text before, value). యస్ / కాదు / ఆపు.
+  /// Boxes put in from the person's own records when the page opened: (box, text before, value). అవును / సరిచెయ్యి / కాదు.
   List<(AskodoxFillField, String, String)> _prefilled = const [];
   bool _prefillOff = false;
 
@@ -152,17 +180,189 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       AskodoxPageFeedback.instance.removeListener(_jobDone);
     }
     _feedbackTimer?.cancel();
+    _typingStops();
+    _leftTimer?.cancel();
     _barFocus.removeListener(_redraw);
     _barFocus.dispose();
     super.dispose();
   }
 
   void _redraw() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (_barFocus.hasFocus) _offerQuestions();
+  }
+
+  /// The person tapped the empty bar: this page's ready questions, written (never spoken) above it. A tap answers at
+  /// once; typing goes on as before. Never over another line.
+  void _offerQuestions() {
+    if (_eyeLine != null || _open || _walk != null || !_watching()) return;
+    final pattern = _where().$1;
+    final lang = _lang();
+    if (lang != 'te' && lang != 'en') return; // other languages: the eye's long press opens them (translated there)
+    final te = lang == 'te';
+    final all = askodoxQuestionsFor(pattern);
+    if (all.isEmpty) return;
+    final few = all.take(3).toList();
+    _say(te ? 'ఏం కావాలి? ఒకటి నొక్కండి, లేదా రాయండి.' : 'What do you need? Tap one, or type.',
+        speak: false,
+        chips: [for (final q in few) q.ask(te)],
+        onChip: (word) {
+          _clearLine();
+          _barFocus.unfocus();
+          unawaited(_pageHelp(few.firstWhere((q) => q.ask(te) == word, orElse: () => few.first)));
+        });
+  }
+
+  /// "ఈ పేజీ గురించి అడగండి": the page's ready questions (page_help_sheet.dart). Opens only when the person asks.
+  Future<void> _pageHelp([AskodoxPageQuestion? first]) async {
+    final nav = _navContext;
+    final (pattern, path) = _where();
+    if (nav == null || _open) return;
+    askodoxHushGuide();
+    final flows = askodoxFlowsOwnedBy(path).where(askodoxGuideAvailable).toList();
+    final boxes = askodoxWalkBoxes().any((b) => (b.controller?.text.trim() ?? '').isEmpty);
+    setState(() => _open = true);
+    final next = await askodoxOpenPageHelp(nav,
+        pattern: pattern, lang: _lang(), canShow: boxes || flows.isNotEmpty, first: first);
+    if (!mounted) return;
+    setState(() => _open = false);
+    switch (next) {
+      case AskodoxPageHelpNext.show:
+        if (!_startWalk() && flows.isNotEmpty) ref.read(askodoxGuideProvider.notifier).start(flows.first);
+      case AskodoxPageHelpNext.type:
+        _barFocus.requestFocus();
+      case null:
+    }
+  }
+
+  /// Is the help's voice on (help modes, owner 2026-12-16)? OFF = lines are shown, not spoken.
+  bool get _voiceOn => ref.read(askodoxGuideHelpProvider).voice;
+
+  void _typingStops() {
+    _typeTimer?.cancel();
+    try {
+      _typing?.removeListener(_typedMore);
+    } catch (_) {} // its page is gone
+    _typing = null;
+    _typingBox = null;
+    _typingKind = null;
+    _typed = '';
+  }
+
+  /// The cursor moved: check the box it left, then watch the new one when its shape can be checked. Only what
+  /// `box_check.dart` names; never a hidden / read-only box, the bar itself, or a box that shows its own error.
+  void _watchTyping(FocusNode? node) {
+    final ctx = node?.context;
+    final editable = ctx?.findAncestorWidgetOfExactType<EditableText>();
+    if (editable != null && identical(editable.controller, _typing)) return;
+    if (_typing != null) {
+      final left = (kind: _typingKind!, box: _typingBox!, controller: _typing!, value: _typed);
+      _typingStops();
+      // A moment later: a page that closed (Save, Cancel, back) took its box with it, and says nothing.
+      _leftTimer?.cancel();
+      _leftTimer = Timer(const Duration(milliseconds: 200), () => _checkBox(left.kind, left.box, left.controller, left.value));
+    }
+    if (ctx == null || editable == null || node == _barFocus || editable.obscureText || editable.readOnly) return;
+    if (_open || _walk != null || !_watching() || !_guideAllows(AskodoxGuideKind.mistakes)) return;
+    if (_mutedBoxes.contains(editable.controller)) return;
+    if (ctx.findAncestorWidgetOfExactType<AskodoxGuidedField>() != null) return; // it corrects by itself
+    Element? box;
+    InputDecoration? deco;
+    ctx.visitAncestorElements((above) {
+      final w = above.widget;
+      if (w is InputDecorator) {
+        box = above;
+        deco = w.decoration;
+        return false;
+      }
+      return true;
+    });
+    final info = ctx.findAncestorWidgetOfExactType<AskodoxFieldGuideInfo>();
+    final kind = askodoxCheckKind(deco?.labelText ?? info?.titleEn ?? deco?.hintText ?? '', editable.keyboardType);
+    if (kind == null || box == null || editable.textInputAction == TextInputAction.search) return;
+    _typing = editable.controller;
+    _typingBox = box;
+    _typingKind = kind;
+    _typed = editable.controller.text;
+    _typing!.addListener(_typedMore);
+  }
+
+  void _typedMore() {
+    final c = _typing;
+    final kind = _typingKind;
+    if (c == null || kind == null || c.text == _typed) return; // only the cursor moved
+    _typed = c.text;
+    _typeTimer?.cancel();
+    final now = _mistake;
+    if (now != null && identical(now.controller, c)) {
+      if (askodoxBoxMistake(kind, c.text) == null) askodoxHushGuide(); // right now: the card goes by itself
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _mistake = null);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+    final box = _typingBox!;
+    _typeTimer = Timer(askodoxMistakeAfter, () => _checkBox(kind, box, c, c.text));
+  }
+
+  /// "ఇలా కాదు": the ring + the card, said once per box and value. The value stays on the phone.
+  Future<void> _checkBox(AskodoxCheckKind kind, Element box, TextEditingController controller, String value) async {
+    if (!mounted || _open || _walk != null || !_watching() || !_guideAllows(AskodoxGuideKind.mistakes)) return;
+    if (_mutedBoxes.contains(controller) || !box.mounted || !askodoxBoxOnScreen(box)) return;
+    if (_eyeButtons.isNotEmpty) return; // a question is waiting for its answer (filled boxes: yes / change / no)
+    final what = askodoxBoxMistake(kind, value);
+    if (what == null || (box.widget as InputDecorator).decoration.errorText != null) return;
+    if (!_mistakesTold.add('${identityHashCode(controller)}|$value')) return;
+    final lang = _lang();
+    var text = what.line(lang == 'te');
+    var said = what.say(lang == 'te');
+    if (lang != 'te' && lang != 'en') {
+      final other = await ref.read(askodoxGuideSayProvider)(what.sayEn, lang);
+      if (!mounted || !box.mounted) return;
+      if (other.isNotEmpty) text = said = other;
+      var now = value;
+      try {
+        now = controller.text;
+      } catch (_) {}
+      if (now != value) return; // written on meanwhile
+    }
+    _clearLine();
+    setState(() => _mistake = (what: what, box: box, controller: controller, text: text));
+    if (_voiceOn) unawaited(ref.read(askodoxGuideSpeakerProvider)(said, lang).catchError((_) {}));
+  }
+
+  /// Puts the cursor back into [box] (an [InputDecorator]'s element).
+  void _focusBox(Element box) {
+    if (!box.mounted) return;
+    void visit(Element e) {
+      final w = e.widget;
+      if (w is EditableText) {
+        w.focusNode.requestFocus();
+        return;
+      }
+      e.visitChildren(visit);
+    }
+
+    box.visitChildren(visit);
+  }
+
+  void _mistakeCloses() {
+    askodoxHushGuide();
+    if (mounted) setState(() => _mistake = null);
   }
 
   // The router notifies while the app is still building a frame: redraw after it.
   void _changed() {
+    // Another page: what was being said about the one before stops (a walkthrough / test run speaks its own steps).
+    if (askodoxEyeBarOn && mounted) {
+      final path = _where().$2;
+      final moved = _voicePath != null && path != _voicePath;
+      _voicePath = path;
+      final ownVoice = ref.read(askodoxGuideProvider) != null ||
+          (ref.exists(askodoxTestGuideProvider) && ref.read(askodoxTestGuideProvider) != null);
+      if (moved && !ownVoice && askodoxGuideSpeechTurn != askodoxGuideHushedTurn) askodoxHushGuide();
+    }
     if (_queued) return;
     _queued = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -175,15 +375,194 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// The page really in front, pushed pages included (`askodoxTopRoute`).
   (String pattern, String path) _where() => askodoxTopRoute(widget.router);
 
-  String _lang() {
-    final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
-    return Localizations.maybeLocaleOf(navContext ?? context)?.languageCode ?? 'en';
+  String _lang() =>
+      _langOf(widget.router?.routerDelegate.navigatorKey.currentContext) ?? (mounted ? _langOf(context) : null) ?? 'en';
+
+  /// The navigator's context can be half-way out while the router is rebuilt (sign-in state loads, staff mode);
+  /// asking it for the language then throws "deactivated widget's ancestor" (demo world test 2026-12-19, ~20 pages).
+  static String? _langOf(BuildContext? c) {
+    if (c == null || !c.mounted) return null;
+    try {
+      return Localizations.maybeLocaleOf(c)?.languageCode;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// May the guide give this kind of help on the page in front by itself (the one switch + its kind + this page)?
+  bool _guideAllows(AskodoxGuideKind kind) =>
+      ref.read(askodoxGuideHelpProvider).allows(kind, _where().$1, on: ref.read(askodoxEyeOnProvider));
+
+  /// Says a walk line aloud (real app only), in the screen's language.
+  void _speakOnly(String line, {bool asked = false}) {
+    if (!askodoxEyeWatchOn || line.trim().isEmpty || (!asked && !_voiceOn)) return;
+    unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
+  }
+
+  /// Owner 2026-12-14: light up the page's boxes one at a time. False = the page has no box to show.
+  bool _startWalk({String intro = '', VoidCallback? done}) {
+    if (!mounted || _walk != null) return false;
+    final boxes = askodoxWalkBoxes();
+    final empty = boxes.where((b) => (b.controller?.text.trim() ?? '').isEmpty).toList();
+    if (empty.isEmpty) return false;
+    _lineTimer?.cancel();
+    setState(() {
+      _eyeLine = null;
+      _walk = boxes;
+      _walkIntro = intro;
+      _walkDone = done;
+    });
+    return true;
+  }
+
+  void _endWalk(bool confirmed) {
+    askodoxHushGuide();
+    final done = _walkDone;
+    if (!mounted) return;
+    setState(() {
+      _walk = null;
+      _walkDone = null;
+    });
+    done?.call();
+  }
+
+  /// The words of one box from the server's hint (cached per page + box + language), for the walk.
+  Future<AskodoxWalkWords?> _walkWords(AskodoxWalkBox box) async {
+    final lang = _lang();
+    final key = '${_where().$1}|${box.label}|$lang';
+    final keyboard = switch (box.field.kind) {
+      'phone' => TextInputType.phone,
+      'number' => TextInputType.number,
+      _ => TextInputType.text,
+    };
+    final help = _hintCache[key] ?? await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), box.label, keyboard, lang);
+    if (help.hint.isNotEmpty || help.chips.isNotEmpty) _hintCache[key] = help;
+    return AskodoxWalkWords(help.hint, help.chips.take(3).toList());
+  }
+
+  /// "ఈ పేజీ ఒక్కసారి చూపించు": what the page is for, then its boxes one by one -- whatever the switch says.
+  Future<void> _showPageOnce() async {
+    final help = askodoxEyeHelpFor(_where().$1);
+    final lang = _lang();
+    var line = '';
+    if (help != null) {
+      line = lang == 'te' || lang == 'en'
+          ? askodoxEyePageLine(help, lang == 'te')
+          : await ref.read(askodoxGuidePageLineProvider)(help.titleEn, help.stepsEn, lang);
+    }
+    if (!mounted) return;
+    if (line.isNotEmpty) _speakOnly(line);
+    if (!_startWalk(intro: line) && line.isNotEmpty) _say(line, always: true, speak: false, stays: const Duration(seconds: 40));
+  }
+
+  /// Press and hold the eye: this page once / the guide on this page / on all pages / all settings.
+  Future<void> _quickSheet() async {
+    final nav = _navContext;
+    if (nav == null) return;
+    final pattern = _where().$1;
+    final te = _lang() == 'te';
+    final what = await showModalBottomSheet<String>(
+      context: nav,
+      backgroundColor: AskodoxLook.sheet,
+      showDragHandle: true,
+      builder: (sheet) => Consumer(builder: (sheet, ref, _) {
+        final on = ref.watch(askodoxEyeOnProvider);
+        final help = ref.watch(askodoxGuideHelpProvider);
+        return SafeArea(
+          child: Column(key: const Key('askodoxGuideQuick'), mainAxisSize: MainAxisSize.min, children: [
+            ListTile(
+              key: const Key('askodoxGuideQuickOnce'),
+              leading: Icon(Icons.play_circle_outline_rounded, color: AskodoxLook.accentText),
+              title: Text(te ? 'ఈ పేజీ ఒక్కసారి చూపించు' : 'Show this page once'),
+              subtitle: Text(te ? 'పేజీ ఏంటో చెప్పి, ఒక్కో బాక్స్ చూపిస్తా' : 'What it is for, then each box'),
+              onTap: () => Navigator.of(sheet).pop('once'),
+            ),
+            if (askodoxQuestionsFor(pattern).isNotEmpty)
+              ListTile(
+                key: const Key('askodoxGuideQuickAsk'),
+                leading: Icon(Icons.help_outline_rounded, color: AskodoxLook.accentText),
+                title: Text(te ? 'ఈ పేజీ గురించి అడగండి' : 'Ask about this page'),
+                subtitle: Text(te ? 'తయారుగా ఉన్న ప్రశ్నలు, వెంటనే జవాబు' : 'Ready questions, answered at once'),
+                onTap: () => Navigator.of(sheet).pop('ask'),
+              ),
+            SwitchListTile(
+              key: const Key('askodoxGuideQuickAll'),
+              value: on,
+              title: Text(te ? 'అన్ని పేజీల్లో సహాయం' : 'Help on every page'),
+              subtitle: Text(on
+                  ? (te ? 'ఆన్ · ప్రతి పేజీలో చెప్తా, చూపిస్తా' : 'On · I tell and show on every page')
+                  : (te ? 'ఆఫ్ · మీరు అడిగితేనే చెప్తా' : 'Off · only when you ask')),
+              onChanged: (v) => Navigator.of(sheet).pop(v ? 'all_on' : 'all_off'),
+            ),
+            if (pattern.isNotEmpty)
+              SwitchListTile(
+                key: const Key('askodoxGuideQuickPage'),
+                value: on && !help.offPages.contains(pattern),
+                title: Text(te ? 'ఈ పేజీలో మాత్రమే సహాయం' : 'Help on this page'),
+                onChanged: (v) => Navigator.of(sheet).pop(v ? 'page_on' : 'page_off'),
+              ),
+            ListTile(
+              key: const Key('askodoxGuideQuickSettings'),
+              leading: const Icon(Icons.tune_rounded),
+              title: Text(te ? 'సహాయ మోడ్స్' : 'Help modes'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(sheet).pop('settings'),
+            ),
+          ]),
+        );
+      }),
+    );
+    if (!mounted || what == null) return;
+    final notifier = ref.read(askodoxGuideHelpProvider.notifier);
+    switch (what) {
+      case 'ask':
+        await _pageHelp();
+      case 'once':
+        await _showPageOnce();
+      case 'all_on' || 'all_off':
+        _eyeSwitched(what == 'all_on');
+      case 'page_on':
+        if (!ref.read(askodoxEyeOnProvider)) _eyeSwitched(true);
+        await notifier.setPageOff(pattern, false);
+      case 'page_off':
+        await notifier.setPageOff(pattern, true);
+        if (mounted) unawaited(_sayIn(askodoxGuideStoppedHereLine(false), askodoxGuideStoppedHereLine(true), always: true));
+      case 'settings':
+        widget.router?.push(Uri(path: '/me/guide-help', queryParameters: {if (pattern.isNotEmpty) 'from': pattern}).toString());
+    }
+  }
+
+  /// First time (owner 2026-12-14): "ASKODOX మీకు కొత్తా?" -- అవును = guide ON, కాదు = OFF, సరిచెయ్యి = help modes
+  /// open to choose each kind of help (asked again tomorrow if still unanswered). (owner 2026-12-20: no ఆపు)
+  void _askNew(VoidCallback thenOn) {
+    final te = _lang() == 'te';
+    final notifier = ref.read(askodoxGuideHelpProvider.notifier);
+    void answer(bool isNew) {
+      unawaited(notifier.answered());
+      unawaited(ref.read(askodoxEyeOnProvider.notifier).set(isNew));
+      _clearLine();
+      if (isNew) {
+        thenOn();
+      } else {
+        _say(askodoxGuideNewAnswered(false, te), always: true);
+      }
+    }
+
+    _say('${askodoxGuideNewQuestion(te)} ${askodoxGuideNewWhy(te)}', stays: const Duration(seconds: 40), buttons: [
+      AskodoxEyeButton('askodoxGuideNewYes', te ? 'అవును' : 'Yes', () => answer(true), main: true),
+      AskodoxEyeButton('askodoxGuideNewEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+        unawaited(notifier.askLater(DateTime.now()));
+        _clearLine();
+        widget.router?.push('/me/guide-help');
+      }, icon: Icons.edit_rounded),
+      AskodoxEyeButton('askodoxGuideNewNo', te ? 'కాదు' : 'No', () => answer(false), icon: Icons.close_rounded),
+    ]);
   }
 
   Future<void> _ask(String pattern, String path) async {
     final navContext = widget.router?.routerDelegate.navigatorKey.currentContext;
     if (navContext == null || _open) return;
-    final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
+    final lang = _langOf(navContext) ?? _lang();
     _lineTimer?.cancel();
     setState(() {
       _open = true;
@@ -243,6 +622,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   void _eyeSwitched(bool on) {
     unawaited(ref.read(askodoxEyeOnProvider.notifier).set(on));
+    unawaited(ref.read(askodoxGuideHelpProvider.notifier).answered()); // the person chose: no new-account question
     unawaited(_sayIn(askodoxEyeSwitchLine(on, false), askodoxEyeSwitchLine(on, true), always: true));
   }
 
@@ -269,10 +649,41 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.
   void _jobDone() {
+    if (mounted) unawaited(_countUse(_where().$1));
     if (!askodoxPageFeedbackOn || !askodoxEyeWatchOn || !mounted) return;
     final pattern = _where().$1;
     _feedbackTimer?.cancel();
     _feedbackTimer = Timer(const Duration(milliseconds: 1500), () => unawaited(_askFeedback(pattern)));
+  }
+
+  /// One finished job on [pattern] (owner 2026-12-14): after 3, "ఈ పేజీలో సహాయం ఆఫ్ చేయనా?" -- అవును = off on this
+  /// page, సరిచెయ్యి = help modes for this page (choose which help stays), కాదు = asked again after 10. Never over
+  /// another line.
+  Future<void> _countUse(String pattern) async {
+    if (pattern.isEmpty) return;
+    final notifier = ref.read(askodoxGuideHelpProvider.notifier);
+    await notifier.countUse(pattern);
+    if (!mounted || !askodoxEyeWatchOn) return;
+    if (!ref.read(askodoxGuideHelpProvider).offerStopDue(pattern, on: ref.read(askodoxEyeOnProvider))) return;
+    await Future<void>.delayed(const Duration(seconds: 4));
+    if (!mounted || _where().$1 != pattern || _eyeLine != null || _open || _walk != null) return;
+    await notifier.offered(pattern);
+    if (!mounted) return;
+    final te = _lang() == 'te';
+    unawaited(_sayIn(askodoxGuideOfferStopLine(false), askodoxGuideOfferStopLine(true),
+        stays: const Duration(seconds: 25),
+        buttons: [
+          AskodoxEyeButton('askodoxGuideStopPageYes', te ? 'అవును' : 'Yes', () {
+            unawaited(notifier.setPageOff(pattern, true));
+            _clearLine();
+            unawaited(_sayIn(askodoxGuideStoppedHereLine(false), askodoxGuideStoppedHereLine(true), always: true));
+          }, main: true),
+          AskodoxEyeButton('askodoxGuideStopPageEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+            _clearLine();
+            widget.router?.push(Uri(path: '/me/guide-help', queryParameters: {'from': pattern}).toString());
+          }, icon: Icons.edit_rounded),
+          AskodoxEyeButton('askodoxGuideStopPageNo', te ? 'కాదు' : 'No', _clearLine, icon: Icons.close_rounded),
+        ]));
   }
 
   /// "ఈ పేజీ మీకు అర్థమైందా?" -- once per page, never on Home / private / camera pages, never over another line.
@@ -312,10 +723,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           _clearLine();
           unawaited(api.send(pattern, understood: true, lang: lang).catchError((_) => null));
           unawaited(_sayIn(askodoxPageFeedbackThanks(false), askodoxPageFeedbackThanks(true), always: true));
-        }, onNo: () {
+        }, onEdit: () {
           _clearLine();
           unawaited(_adviceAfterNo(pattern, lang));
-        }, onStop: () {
+        }, onNo: () {
           _clearLine();
           unawaited(api.markAsked(pattern, never: true).catchError((_) => null));
         }));
@@ -356,6 +767,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       VoidCallback? onDone,
       bool speak = true,
       bool asked = false,
+      bool hear = false,
       Duration stays = askodoxEyeLineStays}) {
     if (line.trim().isEmpty || !mounted) return;
     if (!always && !ref.read(askodoxEyeOnProvider)) return;
@@ -363,7 +775,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     // [asked] = the answer to the person's own question: always spoken (the eye only decides what it says by itself),
     // with the fast answer voice, and the words show when that voice starts (tester 2026-12-11: the voice came long
     // after the words) -- at most [askodoxAnswerTextWait] later.
-    if (asked && speak) {
+    if (asked && speak && _voiceOn) {
       void show() {
         if (mounted && turn == _sayTurn) {
           _showLine(line, action: action, chips: chips, onChip: onChip, buttons: buttons, onDone: onDone, stays: stays);
@@ -378,7 +790,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       return;
     }
     _showLine(line, action: action, chips: chips, onChip: onChip, buttons: buttons, onDone: onDone, stays: stays);
-    if (askodoxEyeWatchOn && speak) {
+    if (askodoxEyeWatchOn && speak && (hear || _voiceOn)) {
       unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _lang()).catchError((_) {}));
     }
   }
@@ -434,7 +846,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// Something the person did was refused (a POS / server "no"): say why, at once.
   void _nudged() {
     final nudge = AskodoxGuideNudges.instance.current;
-    if (nudge == null || nudge.kind != 'error' || !_watching()) return;
+    if (nudge == null || nudge.kind != 'error') return;
+    if (!_watching() || !_guideAllows(AskodoxGuideKind.mistakes)) {
+      _stuck(nudge.messageEn, nudge.messageTe);
+      return;
+    }
     final en = askodoxEyeErrorLine(nudge.messageEn, false);
     final te = askodoxEyeErrorLine(nudge.messageTe, true);
     final page = _where().$1;
@@ -447,10 +863,41 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     WidgetsBinding.instance.ensureVisualUpdate(); // a post-frame callback alone waits for some other frame
   }
 
+  /// Guide OFF (owner 2026-12-14): the person was refused twice on one page -- one line "సహాయం కావాలా?" with the
+  /// reason; అవును = this page once (what it is for + its boxes), కాదు = nothing more on this page.
+  void _stuck(String whyEn, String whyTe) {
+    if (!askodoxEyeWatchOn || !mounted || _walk != null) return;
+    final (pattern, path) = _where();
+    if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return;
+    if (ref.read(askodoxGuideProvider) != null) return;
+    final n = (_refusals[pattern] ?? 0) + 1;
+    _refusals[pattern] = n;
+    if (n != askodoxGuideStuckAfter) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AskodoxGuideNudges.instance.clear();
+      if (!mounted || _where().$1 != pattern) return;
+      final te = _lang() == 'te';
+      final en = askodoxEyeTechnical(whyEn) ? '' : whyEn;
+      final tw = askodoxEyeTechnical(whyTe) ? '' : whyTe;
+      unawaited(_sayIn(askodoxGuideStuckLine(en, false), askodoxGuideStuckLine(tw, true),
+          always: true,
+          stays: const Duration(seconds: 30),
+          buttons: [
+            AskodoxEyeButton('askodoxGuideStuckYes', te ? 'అవును' : 'Yes', () {
+              _clearLine();
+              unawaited(_showPageOnce());
+            }, main: true),
+            AskodoxEyeButton('askodoxGuideStuckNo', te ? 'కాదు' : 'No', _clearLine, icon: Icons.close_rounded),
+          ]));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   /// The person stopped on an empty box of the page: after a while, say what to write in it (once per box).
   void _focusMoved() {
     _boxTimer?.cancel();
-    if (_open) return; // the chat room's own box never gets box help
+    _watchTyping(FocusManager.instance.primaryFocus);
+    if (_open || _walk != null) return; // the chat room's own box never gets box help; the walk speaks for itself
     final node = FocusManager.instance.primaryFocus;
     final ctx = node?.context;
     if (node == null || ctx == null || node == _barFocus || _boxHelped.contains(node)) return;
@@ -463,7 +910,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         '${(ctx.findAncestorWidgetOfExactType<TextField>()?.decoration?.hintText) ?? ''}',
         editable.keyboardType));
     _boxTimer = Timer(quick ? const Duration(milliseconds: 250) : askodoxEyeIdleBox, () async {
-      if (!_watching() || _open || FocusManager.instance.primaryFocus != node) return;
+      if (!_watching() || _open || _walk != null || _mistake != null || FocusManager.instance.primaryFocus != node) return;
+      if (!_guideAllows(AskodoxGuideKind.boxes)) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
       // Owner phone 2026-12-10: a shop-name box of a page NOT in front was spoken on the pages screen. Only a box the
@@ -634,15 +1082,21 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         _prefilled = const [];
         _clearLine();
       }, main: true),
-      AskodoxEyeButton('askodoxPrefillNo', te ? 'కాదు' : 'No', () {
+      // సరిచెయ్యి (registry key 'askodoxPrefillNo' kept: its old job, the old values back, is part of this one): the
+      // boxes go back and the bar opens for the right words ("పేరు Sri Chicken" fills that box).
+      AskodoxEyeButton('askodoxPrefillNo', te ? 'సరిచెయ్యి' : 'Change', () {
         _undoPrefill();
         _clearLine();
-      }, icon: Icons.undo_rounded),
-      AskodoxEyeButton('askodoxPrefillStop', te ? 'ఆపు' : 'Stop', () {
+        _barFocus.requestFocus();
+        _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
+            speak: false);
+      }, icon: Icons.edit_rounded),
+      // కాదు (registry key 'askodoxPrefillStop' moved here): the old values back, no more filling while the app runs.
+      AskodoxEyeButton('askodoxPrefillStop', te ? 'కాదు' : 'No', () {
         _undoPrefill();
         _prefillOff = true; // not again while the app runs
         _clearLine();
-      }, icon: Icons.stop_rounded),
+      }, icon: Icons.close_rounded),
     ]);
   }
 
@@ -650,13 +1104,25 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   void _offerExplain(String line) {
     final lang = _lang();
     final te = lang == 'te';
+    // Owner 2026-12-14: a page with empty boxes gets them shown one at a time after the yes.
+    final boxes = _guideAllows(AskodoxGuideKind.boxes) &&
+        askodoxWalkBoxes().any((b) => (b.controller?.text.trim() ?? '').isEmpty);
     void said() {
+      if (boxes) {
+        _clearLine();
+        _speakOnly(line);
+        if (_startWalk(intro: line, done: _sayPrefilled)) return;
+      }
       _say(line, always: true, stays: const Duration(seconds: 40));
       _sayPrefilled(later: true);
     }
 
     Future<void> ask() async {
-      var q = te ? 'ఈ పేజీ గురించి చెప్పనా?' : 'Shall I explain this page?';
+      var q = te
+          ? (boxes ? 'ఈ పేజీ గురించి చెప్పనా? ఒక్కో బాక్స్ చూపించి ఏం రాయాలో చెప్తా.' : 'ఈ పేజీ గురించి చెప్పనా?')
+          : (boxes && lang == 'en'
+              ? 'Shall I explain this page? I will show each box and what to write.'
+              : 'Shall I explain this page?');
       var yes = te ? 'అవును' : 'Yes';
       var no = te ? 'వద్దు' : 'No';
       if (!te && lang != 'en') {
@@ -677,7 +1143,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     unawaited(ask());
   }
 
-  /// The round AI button of the small box: on a page with empty boxes ASKODOX fills them (yes / no / stop); on any
+  /// The round AI button of the small box: on a page with empty boxes ASKODOX fills them (yes / change / no); on any
   /// other page it says what the page is for.
   Future<void> _lineAi() async {
     AskodoxPageBoxes.snapshotScreen();
@@ -698,7 +1164,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// Owner 2026-12-09: "I will fill it" happens in the small box -- no second chat room. Filled boxes come with
-  /// yes / no / stop; boxes nothing could fill are named, with likely answers as chips.
+  /// yes / change / no; boxes nothing could fill are named, with likely answers as chips.
   Future<void> _lineFill([String words = '']) async {
     final te = _lang() == 'te';
     _say(te ? 'నింపుతున్నా…' : 'Filling…', always: true, speak: false);
@@ -726,7 +1192,24 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       _showFilled(got);
       return;
     }
+    final doer = AskodoxEyeBarWords.askerFor(pattern);
+    if (doer != null) {
+      final did = await doer(question);
+      if (!mounted) return;
+      if (did != null) {
+        if (did.isEmpty) {
+          _clearLine();
+        } else {
+          _say(did, always: true, asked: true, stays: const Duration(seconds: 60));
+        }
+        return;
+      }
+    }
     final help = askodoxEyeHelpFor(pattern);
+    final pick = ref.read(askodoxGuidePagePickProvider);
+    final pages = await ref.read(askodoxGuidePagesProvider)(path);
+    if (!mounted) return;
+    pick.start(pages, shop: askodoxShopOfPath(path));
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
         help?.title(te) ?? path,
@@ -734,6 +1217,26 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         [for (final f in askodoxGuideFlows.where(askodoxGuideAvailable)) te ? f.titleTe : f.titleEn],
         lang);
     if (!mounted) return;
+    final page = pick.picked;
+    if (page != null && !askodoxAlreadyOn(_where().$2, page.route)) {
+      final name = te ? page.te : page.en;
+      if (pick.open) {
+        _openPage(page.route);
+        // The page comes first; the words come on it (a page change hushes the voice of the page before).
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        if (!mounted) return;
+        _say(answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".'),
+            always: true, asked: true, stays: const Duration(seconds: 60));
+        return;
+      }
+      _say(answer.isNotEmpty ? answer : name, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
+        AskodoxEyeButton('askodoxEyeOpenPage', te ? '$name తెరువు' : 'Open $name', () {
+          _clearLine();
+          _openPage(page.route);
+        }, icon: Icons.arrow_forward_rounded, main: true),
+      ]);
+      return;
+    }
     final flow = askodoxFlowForQuestion(question);
     if (answer.isNotEmpty) {
       _say(answer, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
@@ -755,6 +1258,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             widget.router?.go('/');
           }, icon: Icons.chat_bubble_outline_rounded, main: true),
         ]);
+  }
+
+  /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
+  void _openPage(String route) {
+    final router = widget.router;
+    if (router == null) return;
+    if (askodoxShellTabRoutes.contains(route.split('?').first)) {
+      router.go(route);
+    } else {
+      unawaited(router.push<Object?>(route));
+    }
   }
 
   /// Puts the person's words / records into this page's boxes. Null = the page has no boxes.
@@ -847,14 +1361,18 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             ? const []
             : [
                 AskodoxEyeButton('askodoxEyeFillYes', te ? 'అవును' : 'Yes', _clearLine, main: true),
+                // సరిచెయ్యి: the old values back and the bar opens for the right words (they fill the boxes again).
+                AskodoxEyeButton('askodoxEyeFillEdit', te ? 'సరిచెయ్యి' : 'Change', () {
+                  undo();
+                  _clearLine();
+                  _barFocus.requestFocus();
+                  _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
+                      speak: false);
+                }, icon: Icons.edit_rounded),
                 AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : 'No', () {
                   undo();
                   _clearLine();
-                }, icon: Icons.undo_rounded),
-                AskodoxEyeButton('askodoxEyeFillStop', te ? 'ఆపు' : 'Stop', () {
-                  undo();
-                  _clearLine();
-                }, icon: Icons.stop_rounded),
+                }, icon: Icons.close_rounded),
               ]);
   }
 
@@ -862,17 +1380,23 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   void _pageOpened(String pattern) {
     _pageTimer?.cancel();
     _feedbackTimer?.cancel();
-    if (askodoxPageFeedbackOn && askodoxEyeWatchOn) {
+    if (askodoxPageFeedbackOn && askodoxEyeWatchOn && !askodoxEyeQuietOn.contains(pattern)) {
       _feedbackTimer = Timer(askodoxPageFeedbackAfter, () => unawaited(_askFeedback(pattern)));
     }
     _boxHelped.clear();
+    _typingStops();
+    _mutedBoxes.clear();
+    _mistakesTold.clear();
+    _mistake = null;
+    _walk = null;
+    _walkDone = null;
     if (_eyeLine != null) _eyeLine = null;
     _eyeAction = null;
     _eyeChips = const [];
     _eyeButtons = const [];
     _lineDone = null;
     _prefilled = const [];
-    if (!askodoxEyeWatchOn) return;
+    if (!askodoxEyeWatchOn || askodoxEyeQuietOn.contains(pattern)) return;
     _pageTimer = Timer(askodoxEyePageSettle, () async {
       // Owner 2026-12-13: the payment voice setup comes FIRST, then the introduction (it returns to '/' after).
       if (pattern == '/' && AskodoxStartupHint.checkPayVoice && await _payVoiceFirst()) return;
@@ -881,10 +1405,25 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       final path = _where().$2;
       await _prefill(pattern, path);
       if (!mounted || _where().$1 != pattern) return;
+      // The guide help settings come from the phone; the first page may open before they are read.
+      if (!ref.read(askodoxGuideHelpProvider).loaded) await ref.read(askodoxGuideHelpProvider.notifier).load();
+      if (!mounted || _where().$1 != pattern) return;
+      // Owner 2026-12-14: the first time, ask whether ASKODOX is new to them (yes = guide ON, no = OFF).
+      if (ref.read(askodoxGuideHelpProvider).questionDue(DateTime.now())) {
+        _askNew(() {
+          unawaited(askodoxEyeMarkSeen(pattern));
+          unawaited(_showPageOnce());
+        });
+        return;
+      }
+      if (!_guideAllows(AskodoxGuideKind.page)) {
+        _sayPrefilled();
+        return;
+      }
       final help = askodoxEyeHelpFor(pattern);
       final seen = await askodoxEyeSeenPages();
       if (help == null || seen.contains(pattern) || !mounted || _where().$1 != pattern) {
-        _sayPrefilled(); // not the first visit: only the yes / no / stop about what was filled
+        _sayPrefilled(); // not the first visit: only the yes / change / no about what was filled
         return;
       }
       final lang = _lang();
@@ -904,7 +1443,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// At start / after sign-in: when this PHONE's payment voice is not set up (or its voice stopped), open the guided
-  /// setup -- at most once a day, never in the 12 hours after the person said ఆపు, weekly after three ఆపు in a row.
+  /// setup -- at most once a day, never in the 12 hours after the person said no, weekly after three no's in a row.
   Future<bool> _payVoiceFirst() async {
     AskodoxStartupHint.checkPayVoice = false;
     if (!askodoxPayVoiceFirstOn) return false;
@@ -964,19 +1503,40 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           : mq,
       child: widget.child,
     );
+    bool pageFirst(String words) {
+      if (!(AskodoxEyeBarWords.quickFor(pattern)?.call(words) ?? false)) return false;
+      _clearLine();
+      return true;
+    }
+
     return _EyeScope(
       show: show,
+      onFirst: pageFirst,
       lift: lift,
       bottomSafe: mq.padding.bottom,
       lineBottom: (show ? reserved : keyboard) + 8,
       line: _eyeLine,
       action: _eyeAction,
       chips: _eyeChips,
-      onChip: _eyeChip,
-      buttons: _eyeButtons,
+      onChip: _eyeChip == null
+          ? null
+          : (word) {
+              askodoxHushGuide();
+              _eyeChip?.call(word);
+            },
+      // Whatever the answer is, the question stops being read out the moment a button is pressed.
+      buttons: [
+        for (final b in _eyeButtons)
+          AskodoxEyeButton(b.key, b.label, () {
+            askodoxHushGuide();
+            b.onTap();
+          }, icon: b.icon, main: b.main),
+      ],
       te: _lang() == 'te',
       focusNode: _barFocus,
       onSend: (text) {
+        askodoxHushGuide();
+        if (pageFirst(text)) return;
         final page = AskodoxEyeBarWords.forPattern(pattern);
         if (page != null) {
           page(text);
@@ -986,11 +1546,14 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       },
       onPlus: _plus,
       onEye: _eyeSwitched,
+      onEyeLong: () => unawaited(_quickSheet()),
       onHear: () {
         final line = _eyeLine;
-        if (line != null) _say(line, always: true);
+        if (line != null) _say(line, always: true, hear: true);
       },
       onClose: () {
+        askodoxHushGuide(); // X = be quiet, the same as కాదు
+        _sayTurn++; // an answer still waiting for its voice is not shown either
         _lineTimer?.cancel();
         _lineDone = null; // closed by the person: nothing follows by itself
         _clearLine();
@@ -1002,6 +1565,37 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           SizedBox(height: reserved),
         ]),
         Positioned.fill(child: Overlay(clipBehavior: Clip.none, initialEntries: _barEntries)),
+        if (_mistake != null && !_open && _walk == null)
+          Positioned.fill(
+            child: AskodoxMistakeLayer(
+              element: _mistake!.box,
+              text: _mistake!.text,
+              te: _lang() == 'te',
+              onFix: () {
+                final box = _mistake!.box;
+                _mistakeCloses();
+                _focusBox(box);
+              },
+              onMute: () {
+                _mutedBoxes.add(_mistake!.controller);
+                _mistakeCloses();
+              },
+              onClose: _mistakeCloses,
+            ),
+          ),
+        if (_walk != null)
+          Positioned.fill(
+            child: AskodoxBoxWalkLayer(
+              key: ValueKey('walk-$pattern'),
+              boxes: _walk!,
+              intro: _walkIntro,
+              te: _lang() == 'te',
+              onEnd: _endWalk,
+              words: _walkWords,
+              speak: _speakOnly,
+              hear: (line) => _speakOnly(line, asked: true),
+            ),
+          ),
       ]),
     );
   }
@@ -1029,7 +1623,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               button: true,
               label: te ? 'అడగండి' : 'Ask',
               child: Material(
-                color: const Color(0xFF2B8257),
+                color: AskodoxLook.adapt(const Color(0xFF2B8257)),
                 elevation: 3,
                 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(left: Radius.circular(22))),
                 child: InkWell(
@@ -1041,9 +1635,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                       : Padding(
                     padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
+                      Icon(Icons.mic_rounded, color: AskodoxLook.sheet, size: 22),
                       Text(te ? 'అడుగు' : 'Ask',
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AskodoxLook.sheet)),
                     ]),
                   ),
                 ),
@@ -1072,6 +1666,8 @@ class _EyeScope extends InheritedWidget {
     required this.onSend,
     required this.onPlus,
     required this.onEye,
+    this.onEyeLong,
+    this.onFirst,
     required this.onHear,
     required this.onClose,
     this.onAi,
@@ -1092,6 +1688,8 @@ class _EyeScope extends InheritedWidget {
   final ValueChanged<String> onSend;
   final VoidCallback onPlus;
   final ValueChanged<bool> onEye;
+  final VoidCallback? onEyeLong;
+  final bool Function(String words)? onFirst;
   final VoidCallback onHear;
   final VoidCallback onClose;
 
@@ -1127,6 +1725,7 @@ class _EyeOverlayContent extends StatelessWidget {
     return Stack(children: [
       if (line != null)
         Positioned(
+          key: const ValueKey('askodoxEyeLineSlot'),
           left: 12,
           right: 12,
           bottom: scope.lineBottom,
@@ -1143,13 +1742,20 @@ class _EyeOverlayContent extends StatelessWidget {
         ),
       if (scope.show)
         Positioned(
+          // Keyed: a line coming or going above it must never rebuild the bar (the words typed in it were lost).
+          key: const ValueKey('askodoxEyeBarSlot'),
           left: 0,
           right: 0,
           bottom: scope.lift,
           child: Padding(
             padding: EdgeInsets.only(bottom: scope.bottomSafe),
             child: AskodoxEyeBar(
-                focusNode: scope.focusNode, onSend: scope.onSend, onPlus: scope.onPlus, onEye: scope.onEye),
+                focusNode: scope.focusNode,
+                onSend: scope.onSend,
+                onPlus: scope.onPlus,
+                onEye: scope.onEye,
+                onEyeLong: scope.onEyeLong,
+                onFirst: scope.onFirst),
           ),
         ),
     ]);
@@ -1188,7 +1794,7 @@ class AskodoxAskSheet extends ConsumerStatefulWidget {
   /// First visit of a page: ASKODOX's opening turn (what the page is + an example + "say anything here").
   final String welcome;
 
-  /// Boxes put in from the person's own records when the page opened: (box, before, value) -> yes / no / stop here.
+  /// Boxes put in from the person's own records when the page opened: (box, before, value) -> yes / change / no here.
   final List<(AskodoxFillField, String, String)> prefilled;
 
   @override
@@ -1204,7 +1810,8 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   bool _none = false;
   AskodoxGuideFlow? _flow;
 
-  /// Boxes the person's words filled on the page below: (label, new value), and the values before (for కాదు / ఆపు).
+  /// Boxes the person's words filled on the page below: (label, new value), and the values before (for సరిచెయ్యి /
+  /// కాదు).
   List<(String, String)> _filled = const [];
   List<(AskodoxFillField, String)> _before = const [];
 
@@ -1217,7 +1824,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
   bool get _hasEmptyBoxes =>
       AskodoxPageBoxes.current().any((f) => (f.controller?.text.trim() ?? '').isEmpty);
 
-  /// Owner 2026-12-04 ("users only say yes / no / stop"): words said on a page with boxes fill those boxes first; the
+  /// Owner 2026-12-04 ("users only say yes / change / no"): words said on a page with boxes fill those boxes first; the
   /// person checks and says అవును. Returns true when something was filled. Nothing is saved here.
   Future<bool> _fillPage(String words, {bool forMe = false}) async {
     final boxes = AskodoxPageBoxes.current();
@@ -1296,7 +1903,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
     });
   }
 
-  /// A tapped choice fills its box (and can be undone with కాదు / ఆపు like the rest).
+  /// A tapped choice fills its box (and can be undone with సరిచెయ్యి / కాదు like the rest).
   void _pickGuess(AskodoxFillField f, String value) {
     final c = f.controller;
     if (c == null) return;
@@ -1344,7 +1951,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
         .catchError((_) {}));
   }
 
-  void _undoFill({bool close = false}) {
+  void _undoFill({bool close = false, bool edit = false}) {
     // Owner 2026-12-07: the person said the filled boxes were wrong -- the cloud learns WHICH boxes (labels only,
     // never the values) on which page.
     unawaited(askodoxEyeReport(ref.read(apiClientProvider),
@@ -1359,6 +1966,10 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
       _unknown = const [];
       _forMe = false;
     });
+    if (edit && _asked.trim().isNotEmpty && _box.text.trim().isEmpty) {
+      _box.text = _asked;
+      _box.selection = TextSelection.collapsed(offset: _asked.length);
+    }
     if (close) Navigator.pop(context);
   }
 
@@ -1470,7 +2081,7 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
           constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.78),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const Icon(Icons.visibility_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.visibility_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 8),
             Expanded(
               child: Text(te ? 'ఈ పేజీ గురించి మాట్లాడదాం' : 'Let us talk about this page',
@@ -1557,19 +2168,22 @@ class _AskodoxAskSheetState extends ConsumerState<AskodoxAskSheet> {
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // సరిచెయ్యి (registry key 'askodoxAskFilledNo' kept: its old job is this one): the old values go
+                  // back and the person's words come back into the box below to change and send again.
                   Expanded(
                     child: OutlinedButton(
                       key: const Key('askodoxAskFilledNo'),
-                      onPressed: () => _undoFill(),
-                      child: Text(te ? 'కాదు' : 'No'),
+                      onPressed: () => _undoFill(edit: true),
+                      child: Text(te ? 'సరిచెయ్యి' : 'Change'),
                     ),
                   ),
                   const SizedBox(width: 8),
+                  // కాదు (registry key 'askodoxAskFilledStop' moved here): the old values back, the sheet closes.
                   Expanded(
                     child: OutlinedButton(
                       key: const Key('askodoxAskFilledStop'),
                       onPressed: () => _undoFill(close: true),
-                      child: Text(te ? 'ఆపు' : 'Stop'),
+                      child: Text(te ? 'కాదు' : 'No'),
                     ),
                   ),
                 ]),

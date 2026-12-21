@@ -15,6 +15,13 @@ package com.askodox.askodox
  * Money never "came through ASKODOX": the lines name ASKODOX as the voice, never as where the money went.
  */
 object PaymentVoicePack {
+    /**
+     * Owner 2026-12-16 ("the sound must come at once"): how long a payment's voice may wait for parts this phone does not
+     * keep yet. The ASKODOX tune plays meanwhile. When the sentence can already be put together here ([kept]: the voice
+     * pack, or the sentence without a new name) only a short while; else the earlier 6.5 s.
+     */
+    fun partsBudgetMs(kept: Boolean): Long = if (kept) 1_800L else 6_500L
+
     /** One piece of a spoken part: a number (said with the pack's number words) or plain words. */
     data class Seg(val number: Long?, val text: String)
 
@@ -187,7 +194,8 @@ object PaymentVoicePack {
 
     private const val NAME_MARK = "QXZ"
     private val NOTICE_KINDS = listOf("refund_started", "pending", "failed", "cancelled", "bill", "autopay", "autopay_off",
-        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect", "ask", "due_remind")
+        "request", "unsure", "late_in", "late_out", "sorry_out", "sorry_in", "suspect", "ask", "due_remind",
+        "balance")
 
     /** Days-left values whose words differ (past / today / tomorrow / any number of days). */
     val DAYS_LEFT_SAMPLES = listOf(-3, 0, 1, 2, 9)

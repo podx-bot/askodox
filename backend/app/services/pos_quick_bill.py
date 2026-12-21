@@ -14,11 +14,21 @@ counter):
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List
 
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills, mode_of, pay_choice
 from app.services.pos_store import PERMISSIONS, PosError, PosStore, _clean
+
+
+# An amount with no item ("55, cash"): one quiet item per GST rate carries all of them (price typed each time), so the
+# shop's menu never fills with "Item 1", "Item 2" (owner 2026-12-16, number pad). Never on a menu or a tile.
+AMOUNT_ONLY = re.compile(r"^Amount( \d+(\.\d+)?%)?$")
+
+
+def amount_name(rate_bp: int) -> str:
+    return f"Amount {rate_bp / 100:g}%" if rate_bp else "Amount"
 
 
 class PosQuickBill:
@@ -39,6 +49,21 @@ class PosQuickBill:
         if not name and len(key) < 10:
             raise PosError(400, "customer", "Pending balance needs the customer's name or phone number.")
         return self.store.add_customer(business_id, user, {"name": name or f"Customer {key[-4:]}", "phone": phone})["id"]
+
+    def _amount_item(self, business_id: str, user: str, rate_bp: int) -> Any:
+        """The quiet item for an amount with no name; the first bill makes it, whoever is billing."""
+        name = amount_name(rate_bp)
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 AND name = ?",
+                               (business_id, name)).fetchone()
+            owner = str(self.store._business_row(conn, business_id)["owner_user_id"])
+        if row is not None:
+            return row
+        made = self.store.add_product(business_id, owner, {"name": name, "unit": "pcs", "ask_price": True, "price_paise": 0,
+                                                           "rate_bp": rate_bp, "price_includes_tax": True})
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_products SET channel = 'pos' WHERE id = ?", (made["id"],))  # never listed online
+            return conn.execute("SELECT * FROM pos_products WHERE id = ?", (made["id"],)).fetchone()
 
     def make(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         txn = _clean(data.get("client_txn_id"), 64)
@@ -71,6 +96,9 @@ class PosQuickBill:
                 elif name:
                     found = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND"
                                          " active = 1 AND lower(name) = lower(?)", (business_id, name)).fetchone()
+            if not name and amount > 0:
+                found = self._amount_item(business_id, user, rate_bp)
+                name = found["name"]
             name = name or f"Item {index}"
             if found is not None and count > 0 and amount <= 0:
                 amount = found["price_paise"] * count  # "3 two" -> two at the menu price
@@ -136,6 +164,8 @@ class PosQuickBill:
         if old_number:
             notes = _clean(f"సవరించిన బిల్ ({old_number} బదులు) {notes}", 200)
         invoice_data: Dict[str, Any] = {"lines": lines, "payments": payments, "client_txn_id": txn, "notes": notes}
+        if data.get("way") and data.get("took_ms"):
+            invoice_data.update(way=data["way"], took_ms=data["took_ms"])  # counter camera P0 timing, never checked
         has_customer = any(data.get(k) for k in ("customer_id", "name", "phone"))
         if has_customer:
             customer_id = self._customer(business_id, user, data)

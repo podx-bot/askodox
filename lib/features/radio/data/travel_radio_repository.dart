@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One Travel Radio add-on plan. `available` is false until the Owner
 /// activates billing -- the app never sells an inactive plan.
@@ -55,16 +56,14 @@ class AskodoxRadioSegment {
 }
 
 String askodoxRadioProblemText(String code, bool te) => switch (code) {
-      'RADIO_DISABLED' => te ? 'ట్రావెల్ రేడియో ఇంకా ప్రారంభం కాలేదు.' : 'Travel Radio is not switched on yet.',
-      'AI_CREDITS_LOW' => te
-          ? 'రేడియోకి మీ AI Credits సరిపోవు. Profile → AI Credits లో కొంచెం recharge చేయండి.'
-          : 'Your AI Credits are not enough for Radio. Recharge a little in Profile → AI Credits.',
-      'RADIO_ADDON_REQUIRED' => te ? 'దీనికి ట్రావెల్ రేడియో పాస్ కావాలి.' : 'This needs a Travel Radio pass.',
-      'RADIO_DAILY_LIMIT' => te ? 'ఈరోజు పరిమితి పూర్తయింది.' : "Today's listening limit is reached.",
-      'nothing_new' => te ? 'ఇక్కడ కొత్త సమాచారం ఇంకా లేదు.' : 'Nothing new here yet.',
-      'nothing_found' => te ? 'ఈ ఊరి తాజా వార్తలు దొరకలేదు. పేరు మార్చి చూడండి.' : 'No fresh news found for this town. Try another spelling.',
-      'no_location' => te ? 'ముందు మీ లొకేషన్ ఎంచుకోండి.' : 'Choose your location first.',
-      _ => te ? 'ఇప్పుడు అందుబాటులో లేదు.' : 'Not available right now.',
+      'RADIO_DISABLED' => askodoxWords(te, 'ట్రావెల్ రేడియో ఇంకా ప్రారంభం కాలేదు.', 'Travel Radio is not switched on yet.'),
+      'AI_CREDITS_LOW' => askodoxWords(te, 'రేడియోకి మీ AI Credits సరిపోవు. Profile → AI Credits లో కొంచెం recharge చేయండి.', 'Your AI Credits are not enough for Radio. Recharge a little in Profile → AI Credits.'),
+      'RADIO_ADDON_REQUIRED' => askodoxWords(te, 'దీనికి ట్రావెల్ రేడియో పాస్ కావాలి.', 'This needs a Travel Radio pass.'),
+      'RADIO_DAILY_LIMIT' => askodoxWords(te, 'ఈరోజు పరిమితి పూర్తయింది.', "Today's listening limit is reached."),
+      'nothing_new' => askodoxWords(te, 'ఇక్కడ కొత్త సమాచారం ఇంకా లేదు.', 'Nothing new here yet.'),
+      'nothing_found' => askodoxWords(te, 'ఈ ఊరి తాజా వార్తలు దొరకలేదు. పేరు మార్చి చూడండి.', 'No fresh news found for this town. Try another spelling.'),
+      'no_location' => askodoxWords(te, 'ముందు మీ లొకేషన్ ఎంచుకోండి.', 'Choose your location first.'),
+      _ => askodoxWords(te, 'ఇప్పుడు అందుబాటులో లేదు.', 'Not available right now.'),
     };
 
 /// One town's news bulletin from `/api/radio/town`: real headlines only (web

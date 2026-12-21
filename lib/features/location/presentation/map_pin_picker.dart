@@ -9,6 +9,7 @@ import '../../../services/place_name_service.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Names a map point; injectable so tests never touch the network.
 typedef AskodoxPointNamer = Future<String?> Function(double latitude, double longitude);
@@ -25,6 +26,7 @@ class AskodoxMapPinPicker extends ConsumerStatefulWidget {
     super.key,
     required this.title,
     this.initial,
+    this.center,
     this.namer,
     this.showTiles = true,
     this.deviceSearch,
@@ -39,14 +41,17 @@ class AskodoxMapPinPicker extends ConsumerStatefulWidget {
 
   final String title;
   final AskodoxPlace? initial;
+
+  /// Where the map opens when nothing is marked yet (the shop, the phone): only a view, never an answer.
+  final (double, double)? center;
   final AskodoxPointNamer? namer;
 
   /// Tests disable network map tiles; the pin/search/confirm logic is the same.
   final bool showTiles;
 
-  static Future<AskodoxPlace?> open(BuildContext context, {required String title, AskodoxPlace? initial}) =>
+  static Future<AskodoxPlace?> open(BuildContext context, {required String title, AskodoxPlace? initial, (double, double)? center}) =>
       Navigator.of(context).push<AskodoxPlace>(MaterialPageRoute(
-        builder: (_) => AskodoxMapPinPicker(title: title, initial: initial),
+        builder: (_) => AskodoxMapPinPicker(title: title, initial: initial, center: center),
       ));
 
   @override
@@ -60,7 +65,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   final _map = MapController();
   final _search = TextEditingController();
   late LatLng _pin = widget.initial == null
-      ? _fallback
+      ? (widget.center == null ? _fallback : LatLng(widget.center!.$1, widget.center!.$2))
       : LatLng(widget.initial!.latitude, widget.initial!.longitude);
   String? _label;
   bool _pinned = false;
@@ -143,8 +148,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     });
     var results = await ref.read(growthRepositoryProvider).searchPlaces(
           query,
-          latitude: _pinned ? _pin.latitude : null,
-          longitude: _pinned ? _pin.longitude : null,
+          latitude: _pinned || widget.center != null ? _pin.latitude : null,
+          longitude: _pinned || widget.center != null ? _pin.longitude : null,
         );
     if (results.isEmpty) {
       final onDevice = await (widget.deviceSearch ?? const PlaceNameService().searchOnDevice)(query);
@@ -157,7 +162,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     setState(() {
       _searching = false;
       _results = results.length > 1 ? results.skip(1).toList() : const [];
-      _searchMessage = results.isEmpty ? 'No place found for "$query". Check the spelling or tap the map.' : null;
+      _searchMessage = results.isEmpty ? _te ? '"$query" దొరకలేదు. వేరేగా రాయండి లేదా మ్యాప్ మీద నొక్కండి.' : 'No place found for "$query". Check the spelling or tap the map.' : null;
     });
     if (results.isNotEmpty) _choose(results.first, keepAlternatives: true);
   }
@@ -170,6 +175,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     }));
     if (widget.showTiles) _map.move(point, place.kind == 'area' ? 13 : 16);
   }
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   String get _pinText => _label?.trim().isNotEmpty == true
       ? _label!
@@ -188,7 +195,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _runSearch(),
             decoration: InputDecoration(
-              hintText: 'Search address, area or landmark',
+              hintText: askodoxWords(_te, 'ఊరు, వీధి, గుర్తు వెతకండి', 'Search address, area or landmark'),
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searching
                   ? const Padding(
@@ -230,7 +237,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                   mapController: _map,
                   options: MapOptions(
                     initialCenter: _pin,
-                    initialZoom: widget.initial == null ? 4.5 : 16,
+                    initialZoom: widget.initial != null ? 16 : (widget.center != null ? 14 : 4.5),
                     onTap: (_, point) => _dropPin(point),
                   ),
                   children: [
@@ -267,7 +274,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Near ${_junction!.name}${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}',
+                  _te ? '${_junction!.name} దగ్గర${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}' : 'Near ${_junction!.name}${_junction!.distanceM == null ? '' : ' · ${_junction!.distanceM} m'}',
                   key: const Key('askodoxNearestJunction'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -277,7 +284,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                 TextButton(
                   key: const Key('askodoxUseJunction'),
                   onPressed: _useJunction,
-                  child: const Text('Pin here'),
+                  child: Text(askodoxWords(_te, 'ఇక్కడ పెట్టు', 'Pin here')),
                 ),
             ]),
           ),
@@ -288,7 +295,9 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  !_pinned ? 'Tap the map to drop a pin' : (_naming ? 'Finding the place name…' : _pinText),
+                  !_pinned
+                      ? (askodoxWords(_te, 'ఇంటి చోటు మీద నొక్కండి', 'Tap the map to drop a pin'))
+                      : (_naming ? (askodoxWords(_te, 'చోటు పేరు చూస్తున్నాను…', 'Finding the place name…')) : _pinText),
                   key: const Key('askodoxPinLabel'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -304,7 +313,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                           longitude: _pin.longitude,
                           label: askodoxLabelNearJunction(_pinText, _junction),
                         )),
-                child: const Text('Use this location'),
+                child: Text(askodoxWords(_te, 'ఇదే చోటు', 'Use this location')),
               ),
             ]),
           ),

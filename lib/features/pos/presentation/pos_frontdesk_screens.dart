@@ -9,6 +9,7 @@ import '../data/pos_repository.dart';
 import '../domain/order_steps.dart';
 import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Front desk, customer side (owner 2026-11-15): the table requests panel and the menu marks. The customer's menu and
 /// order page is the 3-step `/order-desk` (its old page here was removed 2026-12-11, stage 2 of tester advice 25).
@@ -86,8 +87,8 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
       askodoxPosSnack(
           context,
           asked.isEmpty
-              ? (te ? 'ఇప్పటికే చెప్పారు, వెయిటర్ వస్తున్నారు.' : 'Already asked, the waiter is coming.')
-              : (te ? 'వెయిటర్‌కి చెప్పాం ✓' : 'Told the waiter ✓'));
+              ? (askodoxWords(te, 'ఇప్పటికే చెప్పారు, వెయిటర్ వస్తున్నారు.', 'Already asked, the waiter is coming.'))
+              : (askodoxWords(te, 'వెయిటర్‌కి చెప్పాం ✓', 'Told the waiter ✓')));
       await _load();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -107,7 +108,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'ఏమైనా కావాలా?' : 'Need something?', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          Text(askodoxWords(te, 'ఏమైనా కావాలా?', 'Need something?'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
           const SizedBox(height: 8),
           // Owner 2026-11-17: big coloured buttons (3 in a row), one tap = the waiter's phone rings and says it.
           LayoutBuilder(builder: (context, box) {
@@ -151,7 +152,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
             decoration: InputDecoration(
               isDense: true,
               border: const OutlineInputBorder(),
-              labelText: te ? 'చెప్పండి: "ఆనియన్స్, నీళ్లు"' : 'Say it: "onions and water"',
+              labelText: askodoxWords(te, 'చెప్పండి: "ఆనియన్స్, నీళ్లు"', 'Say it: "onions and water"'),
               suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
                 askodoxBoxMic(context, _say, changed: () => unawaited(_ask(text: _say.text))),
                 IconButton(tooltip: askodoxIconTip(Icons.send), icon: const Icon(Icons.send), onPressed: () => _ask(text: _say.text)),
@@ -160,7 +161,7 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
           ),
           if (askodoxPosList(d['requests']).isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(te ? 'మీరు అడిగినవి' : 'What you asked for', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+            Text(askodoxWords(te, 'మీరు అడిగినవి', 'What you asked for'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
             Column(key: waiting.isEmpty ? null : const Key('askodoxTableWaiting'), children: [
               for (final r in askodoxPosList(d['requests']).take(6))
                 Padding(
@@ -171,9 +172,9 @@ class _AskodoxTableRequestsPanelState extends ConsumerState<AskodoxTableRequests
                     Expanded(child: Text('${r['text']}'.isNotEmpty ? '${r['text']}' : '${r['label']}')),
                     Text(
                         switch ('${r['status']}') {
-                          'done' => '${'${r['done_by_name'] ?? ''}'.isNotEmpty ? '${r['done_by_name']} ' : ''}${te ? 'తెచ్చారు ✓' : 'brought it ✓'}',
-                          'cancelled' => te ? 'రద్దు' : 'Cancelled',
-                          _ => '${te ? 'పంపాం' : 'Sent'} · ${askodoxClockWords(r['created_at'], te)}',
+                          'done' => '${'${r['done_by_name'] ?? ''}'.isNotEmpty ? '${r['done_by_name']} ' : ''}${askodoxWords(te, 'తెచ్చారు ✓', 'brought it ✓')}',
+                          'cancelled' => askodoxWords(te, 'రద్దు', 'Cancelled'),
+                          _ => '${askodoxWords(te, 'పంపాం', 'Sent')} · ${askodoxClockWords(r['created_at'], te)}',
                         },
                         style: TextStyle(
                             fontSize: 12,

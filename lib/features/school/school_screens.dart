@@ -7,6 +7,7 @@ import '../../shared/widgets/estimate_note.dart';
 import '../pos/data/pos_repository.dart';
 import 'school_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// School / tuition / college register (owner 2026-11-28, design canvas "ఈరోజు చూడాల్సినవి"): ONE page that shows only
 /// the problems of today (class not marked, absent in a row, someone not on the parent's list took a child, a sick
@@ -25,13 +26,13 @@ void _say(BuildContext context, String text) {
 }
 
 String _problem(Object error, bool te) =>
-    error is AskodoxPosException ? error.message(te) : (te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి' : 'Check the internet and tap again');
+    error is AskodoxPosException ? error.message(te) : (askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి', 'Check the internet and tap again'));
 
 Future<void> _open(BuildContext context, Object? url) async {
   final te = _te(context);
   final link = Uri.tryParse('${url ?? ''}');
   final opened = link != null && link.hasScheme && await launchUrl(link, mode: LaunchMode.externalApplication);
-  if (!opened && context.mounted) _say(context, te ? 'తెరవలేకపోయాం' : 'Could not open it');
+  if (!opened && context.mounted) _say(context, askodoxWords(te, 'తెరవలేకపోయాం', 'Could not open it'));
 }
 
 class AskodoxSchoolScreen extends ConsumerWidget {
@@ -49,7 +50,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
     final today = ref.watch(askodoxSchoolTodayProvider(businessId));
     final classes = ref.watch(askodoxSchoolClassesProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'క్లాసులు & హాజరు' : 'Classes & attendance')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'క్లాసులు & హాజరు', 'Classes & attendance'))),
       body: SafeArea(
         child: today.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -59,7 +60,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(_problem(error, te), textAlign: TextAlign.center),
               const SizedBox(height: 12),
-              FilledButton(onPressed: () => _reload(ref), child: Text(te ? 'మళ్ళీ' : 'Try again')),
+              FilledButton(onPressed: () => _reload(ref), child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
             ]),
           )),
           data: (data) {
@@ -67,7 +68,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
             final list = classes.valueOrNull;
             final classRows = askodoxPosList(list?['classes']);
             return ListView(key: const Key('askodoxSchool'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-              Text(te ? 'ఈరోజు చూడాల్సినవి' : 'To look at today', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'ఈరోజు చూడాల్సినవి', 'To look at today'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               if (problems.isEmpty)
                 Card(
@@ -76,16 +77,16 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(16),
                     child: Text(
                         classRows.isEmpty
-                            ? (te ? 'మొదట క్లాస్ చేర్చండి, తర్వాత పిల్లలను.' : 'Add a class first, then the students.')
-                            : (te ? 'ఈరోజు చూడాల్సిన సమస్య ఏదీ లేదు.' : 'Nothing needs you today.'),
-                        style: const TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+                            ? (askodoxWords(te, 'మొదట క్లాస్ చేర్చండి, తర్వాత పిల్లలను.', 'Add a class first, then the students.'))
+                            : (askodoxWords(te, 'ఈరోజు చూడాల్సిన సమస్య ఏదీ లేదు.', 'Nothing needs you today.')),
+                        style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
                   ),
                 ),
               for (final p in problems) _problemCard(context, p, te, ref),
               const SizedBox(height: 16),
               Row(children: [
                 Expanded(
-                    child: Text(te ? 'క్లాసులు' : 'Classes', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                    child: Text(askodoxWords(te, 'క్లాసులు', 'Classes'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
                 TextButton.icon(
                   key: const Key('askodoxSchoolAddClass'),
                   onPressed: () async {
@@ -94,7 +95,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                     if (ok == true) _reload(ref);
                   },
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(te ? 'క్లాస్' : 'Class'),
+                  label: Text(askodoxWords(te, 'క్లాస్', 'Class')),
                 ),
               ]),
               for (final c in classRows) _classTile(context, ref, c, te),
@@ -118,16 +119,16 @@ class AskodoxSchoolScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${askodoxSchoolProblemTitle(key, te)} · ${askodoxSchoolInt(p['count'])}',
-              style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+              style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           for (final item in items)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Row(children: [
                 Expanded(child: Text(askodoxSchoolItemText(key, item, te))),
                 if (item['whatsapp_url'] != null && '${item['whatsapp_url']}'.isNotEmpty)
-                  TextButton(onPressed: () => _open(context, item['whatsapp_url']), child: Text(te ? 'పంపు' : 'Send')),
+                  TextButton(onPressed: () => _open(context, item['whatsapp_url']), child: Text(askodoxWords(te, 'పంపు', 'Send'))),
                 if (item['call_parent'] != null && '${item['call_parent']}'.isNotEmpty)
-                  TextButton(onPressed: () => _open(context, item['call_parent']), child: Text(te ? 'ఫోన్' : 'Call')),
+                  TextButton(onPressed: () => _open(context, item['call_parent']), child: Text(askodoxWords(te, 'ఫోన్', 'Call'))),
                 if (key == 'health_follow_up' && item['health_id'] != null)
                   TextButton(
                     key: ValueKey('askodoxSchoolRecovered-${item['health_id']}'),
@@ -139,7 +140,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                         if (context.mounted) _say(context, _problem(error, te));
                       }
                     },
-                    child: Text(te ? 'బాగుంది' : 'Fine now'),
+                    child: Text(askodoxWords(te, 'బాగుంది', 'Fine now')),
                   ),
               ]),
             ),
@@ -156,7 +157,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
       child: ExpansionTile(
         title: Text('${c['name'] ?? ''}'),
         subtitle: Text(
-            '${students.length} ${te ? 'మంది' : 'students'} · ${c['marked_today'] == true ? (te ? 'ఈరోజు హాజరు వేశారు' : 'marked today') : (te ? 'హాజరు వేయలేదు' : 'not marked')}'),
+            '${students.length} ${te ? 'మంది' : 'students'} · ${c['marked_today'] == true ? (askodoxWords(te, 'ఈరోజు హాజరు వేశారు', 'marked today')) : (askodoxWords(te, 'హాజరు వేయలేదు', 'not marked'))}'),
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -174,7 +175,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                           if (ok == true) _reload(ref);
                         },
                   icon: const Icon(Icons.how_to_reg_rounded),
-                  label: Text(te ? 'హాజరు వేయి' : 'Mark today'),
+                  label: Text(askodoxWords(te, 'హాజరు వేయి', 'Mark today')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -186,7 +187,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
                   if (ok == true) _reload(ref);
                 },
                 icon: const Icon(Icons.person_add_alt_1_rounded),
-                label: Text(te ? 'విద్యార్థి' : 'Student'),
+                label: Text(askodoxWords(te, 'విద్యార్థి', 'Student')),
               ),
             ]),
           ),
@@ -194,7 +195,7 @@ class AskodoxSchoolScreen extends ConsumerWidget {
             ListTile(
               key: ValueKey('askodoxSchoolStudent-${s['id']}'),
               title: Text('${s['name'] ?? ''}'),
-              subtitle: Text('${s['parent_name'] ?? ''}${s['hostel'] == true ? (te ? ' · హాస్టల్' : ' · hostel') : ''}'),
+              subtitle: Text('${s['parent_name'] ?? ''}${s['hostel'] == true ? (askodoxWords(te, ' · హాస్టల్', ' · hostel')) : ''}'),
               trailing: const Icon(Icons.more_horiz_rounded),
               onTap: () async {
                 final ok = await showModalBottomSheet<bool>(
@@ -214,8 +215,8 @@ class _DraftNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = _te(context);
-    return Text(te ? 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు పంపితేనే వెళ్తుంది' : 'ASKODOX drafts · it goes only when you send it',
-        textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted));
+    return Text(askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు పంపితేనే వెళ్తుంది', 'ASKODOX drafts · it goes only when you send it'),
+        textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted));
   }
 }
 
@@ -241,7 +242,7 @@ class _ClassSheetState extends ConsumerState<_ClassSheet> {
 
   Future<void> _save(bool te) async {
     if (_name.text.trim().isEmpty) {
-      _say(context, te ? 'క్లాస్ పేరు చెప్పండి' : 'Give the class name');
+      _say(context, askodoxWords(te, 'క్లాస్ పేరు చెప్పండి', 'Give the class name'));
       return;
     }
     setState(() => _busy = true);
@@ -263,13 +264,13 @@ class _ClassSheetState extends ConsumerState<_ClassSheet> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'కొత్త క్లాస్' : 'New class', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'కొత్త క్లాస్', 'New class'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          TextField(key: const Key('askodoxSchoolClassName'), controller: _name, decoration: InputDecoration(labelText: te ? 'క్లాస్ (ఉదా: 5-A)' : 'Class (e.g. 5-A)')),
+          TextField(key: const Key('askodoxSchoolClassName'), controller: _name, decoration: InputDecoration(labelText: askodoxWords(te, 'క్లాస్ (ఉదా: 5-A)', 'Class (e.g. 5-A)'))),
           const SizedBox(height: 8),
-          TextField(key: const Key('askodoxSchoolTeacher'), controller: _teacher, decoration: InputDecoration(labelText: te ? 'టీచర్' : 'Teacher')),
+          TextField(key: const Key('askodoxSchoolTeacher'), controller: _teacher, decoration: InputDecoration(labelText: askodoxWords(te, 'టీచర్', 'Teacher'))),
           const SizedBox(height: 12),
-          FilledButton(key: const Key('askodoxSchoolClassSave'), onPressed: _busy ? null : () => _save(te), child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+          FilledButton(key: const Key('askodoxSchoolClassSave'), onPressed: _busy ? null : () => _save(te), child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         ]),
       ),
     );
@@ -305,7 +306,7 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
 
   Future<void> _save(bool te) async {
     if (_name.text.trim().isEmpty) {
-      _say(context, te ? 'పేరు చెప్పండి' : 'Give the name');
+      _say(context, askodoxWords(te, 'పేరు చెప్పండి', 'Give the name'));
       return;
     }
     setState(() => _busy = true);
@@ -337,21 +338,21 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'కొత్త విద్యార్థి' : 'New student', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'కొత్త విద్యార్థి', 'New student'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          TextField(key: const Key('askodoxSchoolStudentName'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: te ? 'పేరు' : 'Name')),
+          TextField(key: const Key('askodoxSchoolStudentName'), controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు', 'Name'))),
           const SizedBox(height: 8),
-          TextField(key: const Key('askodoxSchoolParentName'), controller: _parent, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: te ? 'తల్లి / తండ్రి పేరు' : 'Parent name')),
+          TextField(key: const Key('askodoxSchoolParentName'), controller: _parent, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: askodoxWords(te, 'తల్లి / తండ్రి పేరు', 'Parent name'))),
           const SizedBox(height: 8),
-          TextField(key: const Key('askodoxSchoolParentPhone'), controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: te ? 'తల్లిదండ్రుల ఫోన్' : 'Parent phone')),
+          TextField(key: const Key('askodoxSchoolParentPhone'), controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: askodoxWords(te, 'తల్లిదండ్రుల ఫోన్', 'Parent phone'))),
           const SizedBox(height: 8),
           TextField(
               key: const Key('askodoxSchoolPickups'),
               controller: _pickup,
               decoration: InputDecoration(
-                  labelText: te ? 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)' : 'Who may take the child (commas)',
-                  helperText: te ? 'తల్లిదండ్రులు ఇచ్చిన పేర్లు మాత్రమే' : 'Only names the parent gave')),
-          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(te ? 'హాస్టల్ లో ఉంటాడు/ఉంటుంది' : 'Stays in the hostel'), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
+                  labelText: askodoxWords(te, 'తీసుకెళ్ళేవారి పేర్లు (కామాతో)', 'Who may take the child (commas)'),
+                  helperText: askodoxWords(te, 'తల్లిదండ్రులు ఇచ్చిన పేర్లు మాత్రమే', 'Only names the parent gave'))),
+          SwitchListTile(key: const Key('askodoxSchoolHostel'), contentPadding: EdgeInsets.zero, title: Text(askodoxWords(te, 'హాస్టల్ లో ఉంటాడు/ఉంటుంది', 'Stays in the hostel')), value: _hostel, onChanged: (v) => setState(() => _hostel = v)),
           // DPDP rule 10: a child's details only with the parent's / guardian's OK.
           CheckboxListTile(
             key: const Key('askodoxSchoolGuardianConsent'),
@@ -359,10 +360,10 @@ class _StudentSheetState extends ConsumerState<_StudentSheet> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _consent,
             onChanged: (v) => setState(() => _consent = v ?? false),
-            title: Text(te ? 'ఈ వివరాలు ఉంచడానికి తల్లి / తండ్రి ఒప్పుకున్నారు' : 'The parent / guardian agreed to keep these details',
+            title: Text(askodoxWords(te, 'ఈ వివరాలు ఉంచడానికి తల్లి / తండ్రి ఒప్పుకున్నారు', 'The parent / guardian agreed to keep these details'),
                 style: const TextStyle(fontSize: 13)),
           ),
-          FilledButton(key: const Key('askodoxSchoolStudentSave'), onPressed: _busy || !_consent ? null : () => _save(te), child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+          FilledButton(key: const Key('askodoxSchoolStudentSave'), onPressed: _busy || !_consent ? null : () => _save(te), child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         ]),
       ),
     );
@@ -407,8 +408,8 @@ class _RegisterSheetState extends ConsumerState<_RegisterSheet> {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('${widget.classRow['name']} · ${te ? 'ఈరోజు హాజరు' : 'Today'}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          Text(te ? 'రానివారిని మాత్రమే నొక్కండి' : 'Tap only those who did not come', style: const TextStyle(color: AskodoxLook.muted)),
+          Text('${widget.classRow['name']} · ${askodoxWords(te, 'ఈరోజు హాజరు', 'Today')}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'రానివారిని మాత్రమే నొక్కండి', 'Tap only those who did not come'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Flexible(
             child: ListView(shrinkWrap: true, children: [
@@ -416,14 +417,14 @@ class _RegisterSheetState extends ConsumerState<_RegisterSheet> {
                 CheckboxListTile(
                   key: ValueKey('askodoxSchoolAbsent-${s['id']}'),
                   title: Text('${s['name']}'),
-                  subtitle: Text(_absent.contains('${s['id']}') ? (te ? 'రాలేదు' : 'Absent') : (te ? 'వచ్చారు' : 'Present')),
+                  subtitle: Text(_absent.contains('${s['id']}') ? (askodoxWords(te, 'రాలేదు', 'Absent')) : (askodoxWords(te, 'వచ్చారు', 'Present'))),
                   value: _absent.contains('${s['id']}'),
                   onChanged: (v) => setState(() => v == true ? _absent.add('${s['id']}') : _absent.remove('${s['id']}')),
                 ),
             ]),
           ),
           const SizedBox(height: 8),
-          FilledButton(key: const Key('askodoxSchoolRegisterSave'), onPressed: _busy ? null : () => _save(te), child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+          FilledButton(key: const Key('askodoxSchoolRegisterSave'), onPressed: _busy ? null : () => _save(te), child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         ]),
       ),
     );
@@ -456,7 +457,7 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
 
   Future<void> _gate(bool te) async {
     if (_who.text.trim().isEmpty) {
-      _say(context, te ? 'ఎవరు తీసుకెళ్తున్నారో చెప్పండి' : 'Say who is taking the child');
+      _say(context, askodoxWords(te, 'ఎవరు తీసుకెళ్తున్నారో చెప్పండి', 'Say who is taking the child'));
       return;
     }
     setState(() => _busy = true);
@@ -466,7 +467,7 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
       if (result['listed'] == false) {
         await _warn(result, te);
       } else {
-        _say(context, te ? 'నమోదైంది' : 'Noted');
+        _say(context, askodoxWords(te, 'నమోదైంది', 'Noted'));
       }
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
@@ -481,26 +482,26 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
         context: context,
         builder: (dialog) => AlertDialog(
           key: const Key('askodoxSchoolUnlisted'),
-          title: Text(te ? 'జాబితాలో లేరు' : 'Not on the list'),
-          content: Text(te ? 'ఈ పేరు తల్లిదండ్రులు ఇచ్చిన జాబితాలో లేదు. పిల్లను పంపే ముందు తల్లిదండ్రులకు ఫోన్ చేయండి.' : 'This name is not on the parent\'s list. Call the parent before the child leaves.'),
+          title: Text(askodoxWords(te, 'జాబితాలో లేరు', 'Not on the list')),
+          content: Text(askodoxWords(te, 'ఈ పేరు తల్లిదండ్రులు ఇచ్చిన జాబితాలో లేదు. పిల్లను పంపే ముందు తల్లిదండ్రులకు ఫోన్ చేయండి.', 'This name is not on the parent\'s list. Call the parent before the child leaves.')),
           actions: [
             if (result['call_parent'] != null)
-              TextButton(onPressed: () => _open(dialog, result['call_parent']), child: Text(te ? 'ఫోన్ చేయి' : 'Call parent')),
-            TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(te ? 'సరే' : 'OK')),
+              TextButton(onPressed: () => _open(dialog, result['call_parent']), child: Text(askodoxWords(te, 'ఫోన్ చేయి', 'Call parent'))),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(askodoxWords(te, 'సరే', 'OK'))),
           ],
         ),
       );
 
   Future<void> _sick(bool te) async {
     if (_complaint.text.trim().isEmpty) {
-      _say(context, te ? 'ఏమైందో చెప్పండి' : 'Say what is wrong');
+      _say(context, askodoxWords(te, 'ఏమైందో చెప్పండి', 'Say what is wrong'));
       return;
     }
     setState(() => _busy = true);
     try {
       await ref.read(askodoxPosRepositoryProvider).schoolSick(widget.businessId, '${widget.student['id']}', {'complaint': _complaint.text.trim(), 'outcome': _outcome});
       if (mounted) {
-        _say(context, te ? 'నమోదైంది' : 'Noted');
+        _say(context, askodoxWords(te, 'నమోదైంది', 'Noted'));
         Navigator.of(context).pop(true);
       }
     } catch (error) {
@@ -520,7 +521,7 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('${widget.student['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
-          Text(te ? 'గేట్: బయటకు' : 'Gate: going out', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'గేట్: బయటకు', 'Gate: going out'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
             for (final k in const ['pickup', 'early'])
               ChoiceChip(
@@ -530,12 +531,12 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
                 onSelected: (_) => setState(() => _kind = k),
               ),
           ]),
-          TextField(key: const Key('askodoxSchoolGateWho'), controller: _who, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: te ? 'ఎవరు తీసుకెళ్తున్నారు' : 'Who is taking the child')),
+          TextField(key: const Key('askodoxSchoolGateWho'), controller: _who, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: askodoxWords(te, 'ఎవరు తీసుకెళ్తున్నారు', 'Who is taking the child'))),
           const SizedBox(height: 8),
-          FilledButton(key: const Key('askodoxSchoolGateSave'), onPressed: _busy ? null : () => _gate(te), child: Text(te ? 'బయటకు పంపు' : 'Let out')),
+          FilledButton(key: const Key('askodoxSchoolGateSave'), onPressed: _busy ? null : () => _gate(te), child: Text(askodoxWords(te, 'బయటకు పంపు', 'Let out'))),
           const Divider(height: 28),
-          Text(te ? 'హెల్త్ రూమ్' : 'Health room', style: const TextStyle(fontWeight: FontWeight.w700)),
-          TextField(key: const Key('askodoxSchoolSickWhat'), controller: _complaint, decoration: InputDecoration(labelText: te ? 'ఏమైంది (ఉదా: జ్వరం)' : 'What is wrong (e.g. fever)')),
+          Text(askodoxWords(te, 'హెల్త్ రూమ్', 'Health room'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          TextField(key: const Key('askodoxSchoolSickWhat'), controller: _complaint, decoration: InputDecoration(labelText: askodoxWords(te, 'ఏమైంది (ఉదా: జ్వరం)', 'What is wrong (e.g. fever)'))),
           const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
             for (final o in const ['room', 'home', 'hospital'])
@@ -547,7 +548,7 @@ class _StudentActionSheetState extends ConsumerState<_StudentActionSheet> {
               ),
           ]),
           const SizedBox(height: 8),
-          OutlinedButton(key: const Key('askodoxSchoolSickSave'), onPressed: _busy ? null : () => _sick(te), child: Text(te ? 'నమోదు చేయి' : 'Save')),
+          OutlinedButton(key: const Key('askodoxSchoolSickSave'), onPressed: _busy ? null : () => _sick(te), child: Text(askodoxWords(te, 'నమోదు చేయి', 'Save'))),
         ]),
       ),
     );

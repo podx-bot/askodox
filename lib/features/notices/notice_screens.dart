@@ -15,6 +15,7 @@ import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'notice_repository.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
@@ -93,7 +94,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   Future<void> _design() async {
     final subject = _subject.text.trim();
     if (subject.length < 3 || _designing) {
-      _say(_te ? 'ముందు దేని గురించో రాయండి (ఉదా: దీపావళి ఆఫర్ బిర్యానీ 20% తగ్గింపు).' : 'First write the subject (e.g. Diwali offer, 20% off biryani).');
+      _say(askodoxWords(_te, 'ముందు దేని గురించో రాయండి (ఉదా: దీపావళి ఆఫర్ బిర్యానీ 20% తగ్గింపు).', 'First write the subject (e.g. Diwali offer, 20% off biryani).'));
       return;
     }
     if (_heading.text.trim().isEmpty) _heading.text = askodoxNoticeHeading(subject);
@@ -115,9 +116,9 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     if (!result.ok) {
       _say(switch (result.code) {
         'credits_low' => askodoxNoticeReason('AI_CREDITS_LOW', _te),
-        'daily_limit' => _te ? 'ఈరోజు AI బొమ్మలు అయిపోయాయి. మీ ఫోటో పెట్టండి.' : "Today's AI pictures are used up. Add your own photo.",
+        'daily_limit' => askodoxWords(_te, 'ఈరోజు AI బొమ్మలు అయిపోయాయి. మీ ఫోటో పెట్టండి.', "Today's AI pictures are used up. Add your own photo."),
         'sign_in' => askodoxNoticeReason('sign_in', _te),
-        _ => _te ? 'బొమ్మ ఇప్పుడు రాలేదు. మళ్ళీ నొక్కండి లేదా మీ ఫోటో పెట్టండి.' : 'No picture this time. Try again or add your photo.',
+        _ => askodoxWords(_te, 'బొమ్మ ఇప్పుడు రాలేదు. మళ్ళీ నొక్కండి లేదా మీ ఫోటో పెట్టండి.', 'No picture this time. Try again or add your photo.'),
       });
     }
   }
@@ -136,7 +137,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     if (_sending) return;
     if (_heading.text.trim().isEmpty) _heading.text = askodoxNoticeHeading(_subject.text);
     if (_heading.text.trim().isEmpty) {
-      _say(_te ? 'హెడ్డింగ్ రాయండి.' : 'Write a heading.');
+      _say(askodoxWords(_te, 'హెడ్డింగ్ రాయండి.', 'Write a heading.'));
       return;
     }
     setState(() => _sending = true);
@@ -192,7 +193,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           onSelected: (_) => tap(),
         );
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'నోటిఫికేషన్ పంపండి' : 'Send a notification')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటిఫికేషన్ పంపండి', 'Send a notification'))),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
@@ -203,8 +204,8 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
             maxLines: 2,
             maxLength: 200,
             decoration: InputDecoration(
-              labelText: te ? 'దేని గురించి? (సబ్జెక్ట్)' : 'What is it about? (subject)',
-              hintText: te ? 'ఉదా: సంక్రాంతి ఆఫర్ — చికెన్ కిలో ₹20 తగ్గింపు' : 'e.g. Sankranti offer — ₹20 off per kg chicken',
+              labelText: askodoxWords(te, 'దేని గురించి? (సబ్జెక్ట్)', 'What is it about? (subject)'),
+              hintText: askodoxWords(te, 'ఉదా: సంక్రాంతి ఆఫర్ — చికెన్ కిలో ₹20 తగ్గింపు', 'e.g. Sankranti offer — ₹20 off per kg chicken'),
             ),
           ),
           Row(children: [
@@ -215,7 +216,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
                 icon: _designing
                     ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.auto_awesome_rounded),
-                label: Text(te ? 'AI డిజైన్' : 'AI design'),
+                label: Text(askodoxWords(te, 'AI డిజైన్', 'AI design')),
               ),
             ),
             const SizedBox(width: 8),
@@ -224,7 +225,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
                 key: const Key('askodoxNoticePhoto'),
                 onPressed: _photo,
                 icon: const Icon(Icons.photo_outlined),
-                label: Text(te ? 'నా ఫోటో' : 'My photo'),
+                label: Text(askodoxWords(te, 'నా ఫోటో', 'My photo')),
               ),
             ),
           ]),
@@ -250,7 +251,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
             key: const Key('askodoxNoticeHeading'),
             controller: _heading,
             maxLength: 60,
-            decoration: InputDecoration(labelText: te ? 'హెడ్డింగ్' : 'Heading'),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'హెడ్డింగ్', 'Heading')),
           ),
           TextField(
             key: const Key('askodoxNoticeOffer'),
@@ -259,20 +260,20 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
             minLines: 1,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: te ? 'ఆఫర్ / వివరాలు (లింక్‌లు, నంబర్లు వద్దు)' : 'Offer / details (no links or numbers)',
+              labelText: askodoxWords(te, 'ఆఫర్ / వివరాలు (లింక్‌లు, నంబర్లు వద్దు)', 'Offer / details (no links or numbers)'),
             ),
           ),
-          Text(te ? 'ఎవరికి?' : 'Who gets it?', style: Theme.of(context).textTheme.titleSmall),
+          Text(askodoxWords(te, 'ఎవరికి?', 'Who gets it?'), style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 4),
           Wrap(spacing: 6, runSpacing: 4, children: [
             if (shop != null)
-              chip('followers', te ? 'నా షాప్ ఫాలోవర్స్' : 'My shop followers', _audience == 'followers',
+              chip('followers', askodoxWords(te, 'నా షాప్ ఫాలోవర్స్', 'My shop followers'), _audience == 'followers',
                   () => _choose('followers')),
             for (final km in const [1.0, 3.0, 5.0, 10.0])
               chip('nearby-${km.toInt()}', te ? '${km.toInt()} కి.మీ లోపు' : 'Within ${km.toInt()} km',
                   _audience == 'nearby' && _km == km, () => _choose('nearby', km)),
             if (shop != null)
-              chip('both', te ? 'రెండూ' : 'Both', _audience == 'both', () => _choose('both')),
+              chip('both', askodoxWords(te, 'రెండూ', 'Both'), _audience == 'both', () => _choose('both')),
           ]),
           const SizedBox(height: 8),
           Card(
@@ -281,7 +282,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
             child: ListTile(
               leading: const Icon(Icons.groups_rounded),
               title: Text(count == null
-                  ? (te ? 'లెక్కపెడుతున్నాం…' : 'Counting…')
+                  ? (askodoxWords(te, 'లెక్కపెడుతున్నాం…', 'Counting…'))
                   : !count.ok
                       ? askodoxNoticeReason(count.code, te)
                       : te
@@ -293,7 +294,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
                       ? (te
                           ? '${askodoxNoticeRupees((count.data['rate_paise'] as num?)?.toInt() ?? 0)} ఒక్కొక్కరికి = ${askodoxNoticeRupees(cost)} (AI Credits నుంచి). చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది.'
                           : '${askodoxNoticeRupees((count.data['rate_paise'] as num?)?.toInt() ?? 0)} each = ${askodoxNoticeRupees(cost)} from AI Credits. Not delivered = money back.')
-                      : (te ? 'ఇప్పుడు ఉచితం (టెస్టింగ్).' : 'Free for now (testing).')),
+                      : (askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్).', 'Free for now (testing).'))),
             ),
           ),
           const SizedBox(height: 8),
@@ -301,17 +302,15 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
             key: const Key('askodoxNoticeSend'),
             onPressed: _sending || count == null || !count.ok || people == 0 ? null : _send,
             icon: const Icon(Icons.send_rounded),
-            label: Text(te ? 'పంపండి' : 'Send'),
+            label: Text(askodoxWords(te, 'పంపండి', 'Send')),
           ),
           const SizedBox(height: 6),
           Text(
-            te
-                ? 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆపేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.'
-                : 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.',
+            askodoxWords(te, 'అందుకునేవాళ్ళు సెట్టింగ్స్ → నోటిఫికేషన్స్‌లో "ఆఫర్లు" ఆపేయొచ్చు. ఒక్కరికి రోజుకి 3 కంటే ఎక్కువ, మీ నుంచి 1 కంటే ఎక్కువ రావు.', 'People can turn "Offers" off in Settings → Notifications. Nobody gets more than 3 a day, or more than 1 from you.'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const Divider(height: 28),
-          Text(te ? 'నేను పంపినవి' : 'Sent by me', style: Theme.of(context).textTheme.titleSmall),
+          Text(askodoxWords(te, 'నేను పంపినవి', 'Sent by me'), style: Theme.of(context).textTheme.titleSmall),
           const _AskodoxMyNotices(),
         ],
       ),
@@ -332,7 +331,7 @@ class _AskodoxMyNotices extends ConsumerWidget {
     if (rows.isEmpty) {
       return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(te ? 'ఇంకా ఏమీ పంపలేదు.' : 'Nothing sent yet.'));
+          child: Text(askodoxWords(te, 'ఇంకా ఏమీ పంపలేదు.', 'Nothing sent yet.')));
     }
     return Column(children: [
       for (final r in rows)
@@ -360,7 +359,7 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
     final te = askodoxPosTe(context);
     final answer = ref.watch(_askodoxNoticeProvider(id));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఆఫర్' : 'Offer')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
       body: answer.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(askodoxNoticeReason('failed', te))),
@@ -392,12 +391,12 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
                 key: const Key('askodoxNoticeOpenShop'),
                 onPressed: () => context.push('/shops/$shopId'),
                 icon: const Icon(Icons.storefront_rounded),
-                label: Text(te ? 'షాప్ చూడండి' : 'See the shop'),
+                label: Text(askodoxWords(te, 'షాప్ చూడండి', 'See the shop')),
               ),
             TextButton(
               key: const Key('askodoxNoticeTurnOff'),
               onPressed: () => context.push('/settings/notifications'),
-              child: Text(te ? 'ఇలాంటివి వద్దా? ఆపేయండి' : "Don't want these? Turn them off"),
+              child: Text(askodoxWords(te, 'ఇలాంటివి వద్దా? ఆఫ్ చేయండి', "Don't want these? Turn them off")),
             ),
           ]);
         },

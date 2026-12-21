@@ -9,6 +9,7 @@ import '../../services/media_picker.dart';
 import '../pos/data/pos_repository.dart';
 import 'note_check_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Note check (owner 2026-12-01): ONE note in 3 photos (flat, tilted, against light) + an optional UV torch photo ->
 /// which RBI security marks were seen. The answer is "looks right" / "doubt" / "not clear" -- never genuine / fake.
@@ -36,7 +37,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
     if (picked.isEmpty || !mounted) return;
     final photo = picked.first;
     if (photo.bytes.length > 4400000) {
-      setState(() => _note = te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.');
+      setState(() => _note = askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'));
       return;
     }
     setState(() {
@@ -61,10 +62,10 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
       ]);
     } on AskodoxPosException catch (e) {
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
-          ? (te ? 'AI Credits అయిపోయాయి.' : 'AI Credits are used up.')
-          : (te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.');
+          ? (askodoxWords(te, 'AI Credits అయిపోయాయి.', 'AI Credits are used up.'))
+          : (askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.'));
     } catch (_) {
-      note = te ? 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.' : 'Network problem. Try again.';
+      note = askodoxWords(te, 'నెట్ సమస్య. మళ్ళీ ప్రయత్నించండి.', 'Network problem. Try again.');
     }
     if (!mounted) return;
     setState(() {
@@ -89,7 +90,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
             width: 56,
             height: 56,
             child: photo == null
-                ? const ColoredBox(color: AskodoxLook.raised, child: Icon(Icons.photo_camera_outlined, color: AskodoxLook.muted))
+                ? ColoredBox(color: AskodoxLook.raised, child: Icon(Icons.photo_camera_outlined, color: AskodoxLook.muted))
                 : Image.memory(photo.bytes, fit: BoxFit.cover),
           ),
         ),
@@ -98,12 +99,12 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(askodoxNoteStepTitle(kind, te), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text(askodoxNoteStepText(kind, te), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            Text(askodoxNoteStepText(kind, te), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
           ]),
         ),
         IconButton(
           key: Key('askodoxNoteTake-$kind'),
-          tooltip: te ? 'ఫోటో తీయండి' : 'Take photo',
+          tooltip: askodoxWords(te, 'ఫోటో తీయండి', 'Take photo'),
           onPressed: _checking ? null : () => _take(kind),
           icon: Icon(photo == null ? Icons.add_a_photo_outlined : Icons.refresh),
         ),
@@ -148,30 +149,26 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
     final result = _result;
     return Scaffold(
       key: const Key('askodoxNoteCheck'),
-      appBar: AskodoxAppBar(title: Text(te ? 'నోటు చెక్' : 'Note check')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటు చెక్', 'Note check'))),
       body: SafeArea(
         child: Column(children: [
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), children: [
               Text(
-                  te
-                      ? 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.'
-                      : 'One note, 3 photos. I look for the marks the RBI lists.',
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  askodoxWords(te, 'ఒక్క నోటు, 3 ఫోటోలు. RBI చెప్పిన గుర్తులు కనిపిస్తున్నాయో చూస్తాను.', 'One note, 3 photos. I look for the marks the RBI lists.'),
+                  style: TextStyle(color: AskodoxLook.muted)),
               const SizedBox(height: 12),
               for (final kind in askodoxNoteCheckKinds) _step(kind, te),
               if (_note.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(_note, key: const Key('askodoxNoteNote'), style: const TextStyle(color: AskodoxLook.accentText)),
+                  child: Text(_note, key: const Key('askodoxNoteNote'), style: TextStyle(color: AskodoxLook.accentText)),
                 ),
               if (result != null) _resultCard(result, te),
               const SizedBox(height: 10),
               Text(
-                  te
-                      ? 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ magnetic / infra-red గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.'
-                      : 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.',
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  askodoxWords(te, 'ఫోటోలు ఎక్కడా సేవ్ అవ్వవు. ఫోన్ magnetic / infra-red గుర్తులు చదవలేదు — అనుమానం ఉంటే బ్యాంక్ మెషిన్ లెక్కే ఫైనల్.', 'Photos are never kept. A phone cannot read magnetic / infra-red marks; when in doubt, the bank machine decides.'),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ]),
           ),
           Padding(
@@ -183,7 +180,7 @@ class _AskodoxNoteCheckScreenState extends ConsumerState<AskodoxNoteCheckScreen>
               icon: _checking
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5))
                   : const Icon(Icons.verified_outlined),
-              label: Text(_checking ? (te ? 'చూస్తోంది…' : 'Checking…') : (te ? 'చెక్ చేయి' : 'Check')),
+              label: Text(_checking ? (askodoxWords(te, 'చూస్తోంది…', 'Checking…')) : (askodoxWords(te, 'చెక్ చేయి', 'Check'))),
             ),
           ),
         ]),

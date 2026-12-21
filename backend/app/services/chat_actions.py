@@ -18,6 +18,8 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from app.services.paymail import bank_mail_on
+
 CAPABILITY = "app_actions"
 
 # key, app route, English label, Telugu-English label, what it is for (for the brain)
@@ -45,7 +47,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "'remind me on the 5th of every month', 'check this every day and tell me', 'alert me when ...', 'make a tool "
      "that works out ...'; ANY reminder the person asks for, once or again and again, also from dates found on the "
      "web: 'reminder pettu', 'గుర్తు చేయి', 'share market holidays ki reminder pettu', 'festival mundu roju cheppu' "
-     "-- ASKODOX makes a new skill for it and the person only says yes / no / stop. Never say a reminder is set: "
+     "-- ASKODOX makes a new skill for it and the person only says yes / change / no (అవును / సరిచెయ్యి / కాదు, no ఆపు). Never say a reminder is set: "
      "it is set only after their yes"),
     ("kit_make", "/me/auto-setup", "Business kit", "బిజినెస్ kit",
      "the person runs or starts an UNUSUAL kind of business or service (not an ordinary shop) and wants ASKODOX set "
@@ -70,10 +72,24 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
     ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
+    # Owner phone test 2026-12-18 (tailoring shop, milk booth): the answer named Job cards / Monthly members but the
+    # button opened Bills -- there was no button for the kit's ways 3-5.
+    ("shop_jobs", "/my-shop/jobs", "Job cards", "జాబ్ కార్డ్స్",
+     "job cards: clothes / items taken in for stitching, repair or service, token number, ready date, tell the "
+     "customer when it is ready (tailor, repair shop, laundry, service centre)"),
+    ("shop_bookings", "/my-shop/bookings", "Bookings", "బుకింగ్స్",
+     "appointments and bookings: who comes when, chairs / rooms / slots, beauty parlour, salon, clinic, lodge rooms"),
+    ("shop_monthly", "/my-shop/monthly", "Monthly members", "నెలవారీ సభ్యులు",
+     "monthly customers and their dues: milk booth (daily litres, monthly bill), tiffin / mess, newspaper, water can, "
+     "tuition fees, who paid this month"),
     # Owner canvas 2026-11-29 (Order): a spoken order split among the staff (each part -> a task to its usual person).
     ("shop_order_split", "/my-shop/split", "Split an order", "ఆర్డర్ పంచు",
      "split a spoken order among my staff: which worker makes / packs which item, send each part as a task to them"),
     ("shop_printer", "/my-shop/printer", "Printer", "ప్రింటర్", "connect or test the bill printer"),
+    # QR print (owner 2026-12-13): customers send files by the shop's print QR; the shop prints and gets paid to its own UPI.
+    ("shop_print", "/my-shop/print", "Print orders", "ప్రింట్ ఆర్డర్లు",
+     "my xerox / print shop takes print orders from customers' phones: set page rates, print QR stand, connect the "
+     "shop computer, see and print the files customers sent"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders customers placed at my shop (table, parcel, delivery): accept, kitchen, ready"),
     ("shop_tables", "/my-shop/tables", "Tables", "టేబుల్స్", "restaurant tables, KOT, table bills"),
@@ -105,10 +121,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "the shop counter home (list of my shops, set up a shop): open the shop counter, stock, GST bills, KOT for a restaurant"),
     ("pos_payment_alerts", "/me/payments/phone", "Payment voice alerts", "Payment voice alerts",
      "UPI payment sound alerts for the shop (soundbox on the phone): turn payment-app / bank SMS alerts on, set up notification access"),
-    # Owner 2026-12-08: the bank's alert e-mail straight to ASKODOX (third source next to notifications and SMS).
-    ("payment_mail", "/me/payments/mail", "ASKODOX payment mail", "ASKODOX payment mail",
-     "bank alert e-mails straight to ASKODOX: my own random ASKODOX mail address, Gmail forward of bank mails only, "
-     "bank mail when no SMS / notification comes (small payments), fake bank mail check and block"),
+    # Owner 2026-12-16: one switch, no Gmail connect, no forwarding (the phone reads its own mail app's notification).
+    ("payment_mail", "/me/payments/phone", "Bank mails in payment voice", "బ్యాంక్ మెయిల్స్ వినిపించు",
+     "say bank alert e-mails (Gmail, Outlook ...) as payments: one ON / OFF switch on My phone payments, no Gmail "
+     "connect, no forwarding, no password; only bank mails are read, from the phone's own mail notification"),
     # Owner 2026-12-08: ASKODOX as the phone's digital assistant + optional ASKODOX home screen (one-time setup).
     ("phone_os_setup", "/phone-os", "ASKODOX phone setup", "ASKODOX phone setup",
      "make ASKODOX the phone's default / digital assistant (open it from any app with the assistant gesture or power "
@@ -210,17 +226,17 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "చెప్పాలి / మళ్లీ సెటప్ చేయి: a short talk (what I do, my shops, staff, my day, vehicle, family) fills Me + My "
      "Business, shows it, saves only after one yes, then names the features that fit"),
     # Owner 2026-12-07: ASKODOX Mentor -- business / job / money mentor that reads the person's real facts and ends
-    # every answer with ONE ready setup (yes / no / stop).
+    # every answer with ONE ready setup (yes / change / no).
     ("mentor", "/mentor", "Mentor", "మెంటార్",
      "mentor / సలహా ఇవ్వు / guide me / how to grow my shop, more sales, pricing, collect baaki, manage staff, this week's "
      "review, start a new business, licences, first customers, find a job, resume, interview, hire a worker, save money: "
-     "advice from the person's own numbers + one ready setup, yes / no / stop"),
+     "advice from the person's own numbers + one ready setup, yes / change / no"),
     # Owner 2026-12-07: Reel Machine -- reels made on a schedule from the shop's own items (or the person's photos),
     # ready by themselves at the time, out only after the person's yes.
     ("reel_machine", "/reels/auto", "Auto reels", "ఆటో రీల్స్",
      "auto reel / రీల్ చేయి ప్రతి వారం / schedule reels / reel machine / make reels of my items every day or Monday / "
      "offer reel / new items reel / WhatsApp status video of my shop / ప్రతి రోజు రీల్ / వీడియోలు ఆటోమేటిక్‌గా: reels from the "
-     "shop's own items and prices, ready at the set time, the person only says yes / no / stop"),
+     "shop's own items and prices, ready at the set time, the person only says yes / change / no"),
     # Owner 2026-12-04: the person's agents report what happened and ask one yes / no each (like a team meeting).
     ("agents_meeting", "/meeting", "Today's meeting", "ఈ రోజు Meeting",
      "meeting / మీటింగ్ పెట్టు / what did my agents do / today's update / team update / report of my work, orders, "
@@ -278,6 +294,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "price offers, yes / no / my price, the shop's own discount rule"),
     ("my_payments", "/me/payments", "Payments", "Payments",
      "payments hub: phone payments, own payment methods, bills"),
+    # QR print (owner 2026-12-13): a customer wants a file / photo / document printed at a shop.
+    ("print_files", "/order-desk/print", "Send a file to print", "ప్రింట్‌కి ఫైల్ పంపు",
+     "get a file, PDF, photo or document printed / xerox at a nearby shop: send it from the phone, see the price, "
+     "pay the shop, collect it"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",
      "order at a table or counter by entering a shop's order code or scanning its QR"),
     ("following_shops", "/me/following", "Shops I follow", "నేను Follow చేసే Shops",
@@ -290,9 +310,150 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "anonymous topic rooms to chat with other people (18+)"),
     ("profile", "/profile", "Profile", "Profile",
      "the user's profile, addresses, phone numbers, staff workspace, settings"),
+    # Owner 2026-12-19: light / dark / same as phone. The app SETS the asked one when the page opens (it can be
+    # changed back there, nothing else changes), so the reply may say it is set.
+    # Owner 2026-12-19: the today board (shop time, today's numbers, month target mountain, savings jar, attendance garden).
+    ("shop_today_board", "/my-shop/today", "Today board", "ఈ రోజు బోర్డు",
+     "the shop's today board: 'ee roju board', 'today board', 'how is today going', 'naa target entha ayindi', "
+     "'savings jar', 'who came on time this week', 'live work' -- shop time, today's sales / cash / UPI / low stock, "
+     "the month's target, the savings jar and the attendance garden on one page"),
+    ("theme_dark", "/me/theme/dark", "Dark theme", "డార్క్ థీమ్",
+     "the person wants the app DARK: 'dark theme pettu', 'night mode', 'black screen kavali', 'eyes are hurting at "
+     "night, make it dark' -- sets the dark look"),
+    ("theme_light", "/me/theme/light", "Light theme", "వైట్ థీమ్",
+     "the person wants the app LIGHT / white again: 'white theme', 'light mode', 'dark theesey' -- sets the light look"),
+    ("theme_phone", "/me/theme/phone", "Theme like the phone", "ఫోన్ లాగా థీమ్",
+     "the person wants the app to follow the phone's own dark mode setting: 'phone lage', 'same as phone', "
+     "'automatic theme' -- dark when the phone is dark, light when it is not"),
+    ("theme", "/me/theme", "Theme", "థీమ్",
+     "the person asks about the app's colours / theme without saying which one: 'theme marchali', 'colours change "
+     "cheyyali' -- opens the three choices"),
 )
 
+# Owner 2026-12-20: bank mails in the payment voice are hidden for now (env ASKODOX_BANK_MAIL=on brings them back): the
+# chat never offers or explains them while off.
+if not bank_mail_on():
+    CATALOG = tuple(row for row in CATALOG if row[0] != "payment_mail")
+
 _BY_KEY = {row[0]: row for row in CATALOG}
+
+# Which of the 7 groups (+ the manager) looks after each chat key (owner 2026-12-22, design
+# docs/designs/agents-chat-first/ section 11). GROUPS, not agents: permissions still come only from
+# pos_agents.AGENTS and the POS roles. A new CATALOG key needs a group here (test_chat_actions fails otherwise).
+AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 'marketing', 'me', 'manager')
+AGENT_OF: dict[str, str] = {
+    # shop
+    'shop_new_bill': 'shop',
+    'shop_items': 'shop',
+    'shop_catalog_video': 'shop',
+    'shop_catalog_site': 'shop',
+    'kit_make': 'shop',
+    'shop_suppliers': 'shop',
+    'shop_expiry': 'shop',
+    'shop_bills': 'shop',
+    'shop_day': 'shop',
+    'shop_gst': 'shop',
+    'shop_printer': 'shop',
+    'shop_print': 'shop',
+    'shop_selfshop': 'shop',
+    'shop_desk_phone': 'shop',
+    'pos_bill': 'shop',
+    'business_hub': 'shop',
+    'auto_shop_setup': 'shop',
+    'shop_today_board': 'shop',
+    'shop_returns': 'shop',
+    'my_listings': 'shop',
+    # money
+    'shop_dues': 'money',
+    'shop_collect': 'money',
+    'shop_advance': 'money',
+    'shop_payment_alerts': 'money',
+    'pos_payment_alerts': 'money',
+    'ai_credits': 'money',
+    'payment_methods': 'money',
+    'finance': 'money',
+    'my_money': 'money',
+    'my_bills': 'money',
+    'my_payments': 'money',
+    'money_study': 'money',
+    'bills_vault': 'money',
+    # people
+    'shop_agents': 'people',
+    'shop_staff': 'people',
+    'shop_attendance': 'people',
+    'shop_jobs': 'people',
+    'opportunities': 'people',
+    'roles': 'people',
+    'verification': 'people',
+    'agent_study': 'people',
+    # orders
+    'shop_order_split': 'orders',
+    'shop_orders': 'orders',
+    'shop_tables': 'orders',
+    'shop_kitchen': 'orders',
+    'shop_bookings': 'orders',
+    'shop_monthly': 'orders',
+    'orders_mine': 'orders',
+    'orders_incoming': 'orders',
+    'rides_parcels': 'orders',
+    'my_returns': 'orders',
+    'group_buy': 'orders',
+    'shop_bargains': 'orders',
+    'print_files': 'orders',
+    'order_with_code': 'orders',
+    # camera
+    'shop_camera_eyes': 'camera',
+    'shop_camera_work': 'camera',
+    'shop_camera_ai': 'camera',
+    'camera_ai': 'camera',
+    'creator_camera': 'camera',
+    'photo_count': 'camera',
+    'smart_level': 'camera',
+    'smart_protractor': 'camera',
+    'smart_area': 'camera',
+    'smart_inspect': 'camera',
+    'vehicle_report': 'camera',
+    'smart_devices': 'camera',
+    'product_check': 'camera',
+    'glasses_mode': 'camera',
+    # marketing
+    'crm': 'marketing',
+    'shop_customers': 'marketing',
+    'upload_video': 'marketing',
+    'business_creations': 'marketing',
+    'business_promotions': 'marketing',
+    'reel_machine': 'marketing',
+    'following_shops': 'marketing',
+    'talk_rooms': 'marketing',
+    # me
+    'skill_make': 'me',
+    'my_skills': 'me',
+    'phone_os_setup': 'me',
+    'profile_memory': 'me',
+    'notification_settings': 'me',
+    'rights_help': 'me',
+    'follow_ups': 'me',
+    'face_talk': 'me',
+    'ask_links': 'me',
+    'privacy': 'me',
+    'watchlist': 'me',
+    'updates': 'me',
+    'buddy': 'me',
+    'about_me_interview': 'me',
+    'mentor': 'me',
+    'agents_meeting': 'me',
+    'family_list': 'me',
+    'kitchen_stock': 'me',
+    'my_home': 'me',
+    'buyer_agent': 'me',
+    'report_problem': 'me',
+    'profile': 'me',
+    'theme_dark': 'me',
+    'theme_light': 'me',
+    'theme_phone': 'me',
+    'theme': 'me',
+}
+
 _KEY = re.compile(r"^[a-z_]{2,40}$")
 
 # Release phase (owner decision 2026-11-04). A Phase 1 app sends the capability
@@ -308,8 +469,9 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine", "payment_mail",  # phone_os_setup out: owner 2026-12-08 23:41
-})
+    "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
+    "theme", "theme_dark", "theme_light", "theme_phone",  # owner 2026-12-19
+}) & frozenset(_BY_KEY)  # a key hidden from CATALOG (bank mails, owner 2026-12-20) is never offered
 
 
 # ASKODOX Shopping switch ON in a Phase 1 build (owner 2026-11-19): a registered business person can ALSO open the

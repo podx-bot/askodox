@@ -12,6 +12,7 @@ import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "Tell us about your business" (owner 2026-11-27, design "మీ బిజినెస్ గురించి చెప్పండి"): three questions answered by
 /// voice or typing; the words are mapped onto five boxes (business, branches, supplier, bills, biggest headache) and
@@ -174,15 +175,15 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
     final story = ref.read(askodoxStoryProvider);
     setState(() {
       _working = true;
-      _status = te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…';
+      _status = askodoxWords(te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding…');
     });
     try {
       final labels = {
-        'type': te ? 'బిజినెస్ రకం' : 'kind of business',
-        'branches': te ? 'బ్రాంచ్‌ల సంఖ్య' : 'number of branches',
-        'supplier': te ? 'సరుకు ఎక్కడి నుంచి' : 'where the stock comes from',
-        'bills': te ? 'GST బిల్ ఇస్తారా' : 'whether GST bills are given',
-        'problem': te ? 'పెద్ద సమస్య' : 'biggest problem',
+        'type': askodoxWords(te, 'బిజినెస్ రకం', 'kind of business'),
+        'branches': askodoxWords(te, 'బ్రాంచ్‌ల సంఖ్య', 'number of branches'),
+        'supplier': askodoxWords(te, 'సరుకు ఎక్కడి నుంచి', 'where the stock comes from'),
+        'bills': askodoxWords(te, 'GST బిల్ ఇస్తారా', 'whether GST bills are given'),
+        'problem': askodoxWords(te, 'పెద్ద సమస్య', 'biggest problem'),
       };
       final out = await ref.read(askodoxPosRepositoryProvider).formFill([
         for (final k in askodoxStoryKeys) {'key': k, 'label': labels[k], 'kind': 'text', 'options': <String>[]}
@@ -209,12 +210,12 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
     return Scaffold(
       key: const Key('askodoxBusinessStory'),
       appBar: AskodoxAppBar(
-        title: Text(te ? 'మీ బిజినెస్ గురించి చెప్పండి' : 'Tell us about your business'),
+        title: Text(askodoxWords(te, 'మీ బిజినెస్ గురించి చెప్పండి', 'Tell us about your business')),
         actions: [
           if (story.answers.isNotEmpty)
             IconButton(
               key: const Key('askodoxStoryRestart'),
-              tooltip: te ? 'మళ్ళీ మొదలు' : 'Start over',
+              tooltip: askodoxWords(te, 'మళ్ళీ మొదలు', 'Start over'),
               icon: const Icon(Icons.restart_alt),
               onPressed: () => ref.read(askodoxStoryProvider.notifier).startOver(),
             ),
@@ -222,7 +223,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
       ),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-          Text(te ? 'మీరు ఎవరు? ఏం చేస్తారు? (ఒకటి కంటే ఎక్కువ ఎంచుకోవచ్చు)' : 'Who are you? What do you do? (pick more than one)',
+          Text(askodoxWords(te, 'మీరు ఎవరు? ఏం చేస్తారు? (ఒకటి కంటే ఎక్కువ ఎంచుకోవచ్చు)', 'Who are you? What do you do? (pick more than one)'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -235,10 +236,10 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               ),
           ]),
           const SizedBox(height: 6),
-          Text(te ? 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే సంప్రదిస్తాం.' : 'If your kind is not here, tell us below. We note your request and will contact you soon.',
-              key: const Key('askodoxStoryKindsNote'), style: const TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'మీ రకం ఇక్కడ కనిపించకపోతే కింద చెప్పండి. మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే సంప్రదిస్తాం.', 'If your kind is not here, tell us below. We note your request and will contact you soon.'),
+              key: const Key('askodoxStoryKindsNote'), style: TextStyle(color: AskodoxLook.muted)),
           const Divider(height: 24),
-          Text(te ? 'మాట్లాడితే చాలు · తెలుగులో' : 'Just speak · in your language', style: const TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'మాట్లాడితే చాలు · తెలుగులో', 'Just speak · in your language'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 10),
           for (var i = 0; i < askodoxStoryQuestions.length; i++) ...[
             if (i <= story.answers.length) _bubble(te ? askodoxStoryQuestions[i].te : askodoxStoryQuestions[i].en, false, 'q$i'),
@@ -250,11 +251,11 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? 'మేం అర్థం చేసుకున్నవి' : 'What we understood', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  Text(askodoxWords(te, 'మేం అర్థం చేసుకున్నవి', 'What we understood'), style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 8),
                   if (story.chips.isEmpty)
-                    Text(te ? 'మీ మాటల నుంచి ఇంకా ఏదీ తీసుకోలేదు.' : 'Nothing taken from your words yet.',
-                        key: const Key('askodoxStoryNoChips'), style: const TextStyle(color: AskodoxLook.muted)),
+                    Text(askodoxWords(te, 'మీ మాటల నుంచి ఇంకా ఏదీ తీసుకోలేదు.', 'Nothing taken from your words yet.'),
+                        key: const Key('askodoxStoryNoChips'), style: TextStyle(color: AskodoxLook.muted)),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final k in askodoxStoryKeys)
                       if (story.chips[k] != null)
@@ -278,7 +279,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
                       key: const Key('askodoxStoryMic'), lang: te ? 'te' : 'en', followCentre: false, always: true, onText: (w) => _heard(w, te)),
             ),
             const SizedBox(height: 8),
-            Center(child: Text(te ? 'లేదా టైప్ చేయండి' : 'Or type', style: const TextStyle(color: AskodoxLook.muted))),
+            Center(child: Text(askodoxWords(te, 'లేదా టైప్ చేయండి', 'Or type'), style: TextStyle(color: AskodoxLook.muted))),
             TextField(
               key: const Key('askodoxStoryField'),
               controller: _typed,
@@ -287,7 +288,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               textInputAction: TextInputAction.send,
               onSubmitted: (w) => _heard(w, te),
               decoration: InputDecoration(
-                hintText: te ? 'మీ సమాధానం' : 'Your answer',
+                hintText: askodoxWords(te, 'మీ సమాధానం', 'Your answer'),
                 suffixIcon: IconButton(tooltip: askodoxIconTip(Icons.send), icon: const Icon(Icons.send), onPressed: _working ? null : () => _heard(_typed.text, te)),
               ),
             ),
@@ -296,7 +297,7 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
               key: const Key('askodoxStorySolutions'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
               onPressed: () => context.push('/me/solutions'),
-              child: Text(te ? 'సరిపోయే పరిష్కారాలు చూడండి' : 'See solutions that fit'),
+              child: Text(askodoxWords(te, 'సరిపోయే పరిష్కారాలు చూడండి', 'See solutions that fit')),
             ),
             const SizedBox(height: 8),
             FilledButton(
@@ -308,12 +309,12 @@ class _AskodoxBusinessStoryScreenState extends ConsumerState<AskodoxBusinessStor
                     te ? 'నా బిజినెస్‌లో సమస్య: $problem. ఎలా పరిష్కరించాలి?' : 'My business problem: $problem. How do I solve it?');
                 context.go('/');
               },
-              child: Text(te ? 'ఈ సమస్యకు పరిష్కారం అడగండి' : 'Ask how to solve this'),
+              child: Text(askodoxWords(te, 'ఈ సమస్యకు పరిష్కారం అడగండి', 'Ask how to solve this')),
             ),
           ],
           const SizedBox(height: 12),
-          Text(te ? 'ఈ సమాధానాలు ఈ ఫోన్‌లోనే ఉంటాయి. చిప్ తప్పయితే ✕ నొక్కి తీసేయండి.' : 'These answers stay on this phone. Tap ✕ on a wrong chip to remove it.',
-              key: const Key('askodoxStoryPrivacy'), style: const TextStyle(color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'ఈ సమాధానాలు ఈ ఫోన్‌లోనే ఉంటాయి. చిప్ తప్పయితే ✕ నొక్కి తీసేయండి.', 'These answers stay on this phone. Tap ✕ on a wrong chip to remove it.'),
+              key: const Key('askodoxStoryPrivacy'), style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
         ]),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 
 import '../../catalog/application/conversation_turn_store.dart';
 import 'askodox_primary_home_screen.dart';
@@ -37,8 +38,8 @@ class _ChatFirstHomeHostState extends State<ChatFirstHomeHost> {
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
-      return const ColoredBox(
-        color: Color(0xFFFFF6E8),
+      return ColoredBox(
+        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         child: Center(child: CircularProgressIndicator()),
       );
     }

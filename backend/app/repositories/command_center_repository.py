@@ -12,6 +12,7 @@ import json
 import re
 import secrets
 import sqlite3
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
 
@@ -208,7 +209,10 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.nearby_external": "Nearby/wider external shops (Google Places)",
     "results.online": "Online product results (web discovery)",
     "results.affiliate": "Affiliate partner results",
+    "results.ondc": "ONDC network shops in chat results (only while ASKODOX_ONDC_MODE is on)",
     "results.sponsored": "Sponsored campaign results (labelled, after organic results)",
+    "results.nothing_found": "Nothing-to-buy card: closest item idea + ask nearby ASKODOX shops (buyer's yes)",
+    "staff.seller_calls": "Staff call tasks: nearby Google shops for items no ASKODOX seller has (staff dial themselves)",
     "results.used": "Used / second-hand results",
     "results.surplus": "Surplus / clearance / open-box results",
     "results.deals": "Deals & offers results",
@@ -216,6 +220,7 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.sources": "Command Center Sources (approved JSON search endpoints / site search) in results",
     "demand.alerts": "Demand opportunity alerts to registered sellers (rules still need to be ACTIVE)",
     "autoresponse.enabled": "Business auto-responses in deal chats (owner-approved FAQ only)",
+    "print.enabled": "QR print: customers send files to a shop's print rates, pay the owner's own UPI (off = 404 everywhere)",
     "pos.payment_alerts": "POS payment voice alerts (phone reads the shop's own UPI app notifications; emergency off switch)",
     "results.videos": "Related videos / reviews",
     "videos.watermark": "ASKODOX logo on videos posted inside ASKODOX (outside videos are never touched)",
@@ -267,7 +272,8 @@ FLAG_DEFAULTS: Dict[str, bool] = {"companion.screen_guide": False, "selfheal.gre
                                   "location.background_optin": False, "delivery.matching": False,
                                   "radio.enabled": False, "billing.live_pricing": False,
                                   "billing.radio_checkout": False, "services.assisted": False,
-                                  "payments.escrow": False, "tickets.partner_inventory": False}
+                                  "payments.escrow": False, "tickets.partner_inventory": False,
+                                  "print.enabled": False}
 
 ESCALATION_STATUSES = ("OPEN", "IN_PROGRESS", "WAITING_FOR_USER", "RESOLVED", "CLOSED")
 NO_MATCH_STATUSES = ("OPEN", "INVESTIGATING", "SOURCE_ADDED", "CATEGORY_ADDED", "RESOLVED", "DISMISSED")
@@ -289,6 +295,10 @@ def mask_user_id(user_id: Any) -> str:
 
 TRACE_KEEP = 5000  # newest flow traces kept
 
+
+
+FLAG_CACHE_SECONDS = 5.0
+_FLAG_CACHE: Dict[Any, Any] = {}
 
 class CommandCenterRepository:
     def __init__(self, db_path: str = "podx.db") -> None:
@@ -526,19 +536,31 @@ class CommandCenterRepository:
         return {key: item["enabled"] for key, item in self.flags().items()}
 
     def is_enabled(self, key: str) -> bool:
+        """Read at most every few seconds per flag (load test 2026-12-19: every shop page opened a new database
+        connection just for one switch). A flag changed here takes effect at once; one changed by another server
+        process within FLAG_CACHE_SECONDS."""
+        cache_key = (self.db_path, key)
+        hit = _FLAG_CACHE.get(cache_key)
+        now = time.monotonic()
+        if hit is not None and now - hit[0] < FLAG_CACHE_SECONDS:
+            return hit[1]
         with self._connect() as conn:
             row = conn.execute("SELECT enabled FROM feature_flags WHERE key=?", (key,)).fetchone()
-        return FLAG_DEFAULTS.get(key, True) if row is None else bool(row["enabled"])
+        value = FLAG_DEFAULTS.get(key, True) if row is None else bool(row["enabled"])
+        _FLAG_CACHE[cache_key] = (now, value)
+        return value
 
     def set_flag(self, key: str, enabled: bool, actor: str) -> Dict[str, Any]:
         if key not in FEATURE_FLAGS:
             raise KeyError(key)
+        _FLAG_CACHE.pop((self.db_path, key), None)
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO feature_flags(key,enabled,updated_by,updated_at) VALUES(?,?,?,?) "
                 "ON CONFLICT(key) DO UPDATE SET enabled=excluded.enabled, updated_by=excluded.updated_by, updated_at=excluded.updated_at",
                 (key, int(bool(enabled)), actor, _now()),
             )
+        _FLAG_CACHE.pop((self.db_path, key), None)
         return self.flags()[key]
 
     # ---------------------------------------------------------------- audit --

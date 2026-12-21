@@ -31,6 +31,8 @@ REASONS = ("wrong", "outdated", "not_helpful", "other")
 SOURCES = ("button", "typed", "agent")
 MAX_GENERAL = 4
 MAX_LESSONS = 3
+MAX_KNOW_HOW = 4
+KNOW_HOW_PREFIX = "KNOW-HOW:"  # a lessons line that is business know-how, not a correction
 _CACHE_SECONDS = 60
 
 # Words that carry no subject (English + common Telugu glue words); everything else is content.
@@ -131,12 +133,25 @@ def lessons_for(pf: Any, question: str, *, limit: int = MAX_LESSONS) -> list[str
 
 
 def prompt_block(lessons: list[str] | None) -> str:
+    """Corrections and business know-how ride in the same ``lessons`` list; each gets its OWN block (owner 2026-12-17:
+    know-how is not "an earlier answer was wrong", and it is said as ASKODOX's own advice / estimate)."""
     if not lessons:
         return ""
-    lines = "\n".join(f"- {line}" for line in lessons[:MAX_LESSONS + MAX_GENERAL])
-    return ("STAFF-CHECKED CORRECTIONS (an earlier ASKODOX answer was wrong; staff wrote the right one). When the user "
-            "asks about the same thing, follow these over your own memory and do not repeat the old mistake:\n"
-            f"{lines}\n")
+    know = [str(x)[len(KNOW_HOW_PREFIX):].strip() for x in lessons if str(x).startswith(KNOW_HOW_PREFIX)]
+    fixes = [x for x in lessons if not str(x).startswith(KNOW_HOW_PREFIX)]
+    out = ""
+    if fixes:
+        lines = "\n".join(f"- {line}" for line in fixes[:MAX_LESSONS + MAX_GENERAL])
+        out += ("STAFF-CHECKED CORRECTIONS (an earlier ASKODOX answer was wrong; staff wrote the right one). When the "
+                "user asks about the same thing, follow these over your own memory and do not repeat the old mistake:\n"
+                f"{lines}\n")
+    if know:
+        lines = "\n".join(f"- {line}" for line in know[:MAX_KNOW_HOW])
+        out += ("ASKODOX BUSINESS KNOW-HOW for this person's kind of business (use only when it helps their question; "
+                "say it as ASKODOX's own advice with its setup, any figure only as an estimate; never mention other "
+                "shops, their numbers or 'a shop's experience'):\n"
+                f"{lines}\n")
+    return out
 
 
 def regression_cases(pf: Any) -> list[dict[str, str]]:

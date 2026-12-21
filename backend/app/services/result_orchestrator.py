@@ -21,27 +21,29 @@ drops a relevant row because another section exists:
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.services.provider_failure import FAILURE_STATES
 
 CONTRACT_VERSION = 2
-SECTION_KINDS = ("local", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
+SECTION_KINDS = ("local", "ondc", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
                  "sponsored")
 # Owner 2026-11-10: nearby first, then shop links that earn ASKODOX a commission (affiliate, partner), then
 # paid placements (always labelled), then deals, other web pages, reviews / news, videos. Staff can still
 # fix another order in the Command Center (``result_orchestration.section_order``).
-DEFAULT_ORDER = ("local", "affiliate", "partner", "sponsored", "deals", "online", "content", "videos", "shorts",
-                 "jobs")
+# Owner 2026-12-19: ONDC network shops come right after our own sellers (design docs/designs/ondc-buyer 8.11).
+DEFAULT_ORDER = ("local", "ondc", "affiliate", "partner", "sponsored", "deals", "online", "content", "videos",
+                 "shorts", "jobs")
 LOCAL_SEGMENTS = {"registered", "individual", "nearby_external", "wider_local", "askodox", "local"}
 DEALS_SEGMENTS = {"deals", "used", "surplus", "offers"}
 # Which source_status keys feed each section (for "why is it empty").
 SECTION_SOURCES = {
-    "local": ("askodox", "nearby"), "deals": ("used_deals",), "online": ("online", "marketplaces"),
+    "local": ("askodox", "nearby"), "ondc": ("ondc",), "deals": ("used_deals",), "online": ("online", "marketplaces"),
     "affiliate": ("online",), "partner": ("partner",), "videos": ("videos",), "shorts": ("videos",),
     "jobs": ("jobs",), "sponsored": ("sponsored",), "content": ("content",),
 }
-GROUP_TO_SECTIONS = {"local": ("local",), "deals": ("deals",), "online": ("online", "affiliate"),
+GROUP_TO_SECTIONS = {"local": ("local", "ondc"), "deals": ("deals",), "online": ("online", "affiliate"),
                      "videos": ("videos", "shorts"), "jobs": ("jobs",)}
 
 
@@ -57,6 +59,8 @@ def section_of(row: Dict[str, Any]) -> str:
         return "content"
     if segment == "jobs" or source == "jobs":
         return "jobs"
+    if segment == "ondc" or source == "ondc":
+        return "ondc"
     if segment == "partner":
         return "partner"
     if segment in DEALS_SEGMENTS:
@@ -99,6 +103,40 @@ def _video_rank(row: Dict[str, Any], subject_tokens: set, index: int) -> tuple:
     overlap = len(subject_tokens & title) / len(subject_tokens) if subject_tokens else 0.0
     reviewed = 1 if row.get("origin") in ("reviewed", "command_center") or row.get("reviewed") else 0
     return (-round(overlap, 2), -reviewed, index)
+
+
+# Words that ask for a used thing. They only STOP the "new first" order below, never start a search.
+_USED_ASK = ("used", "second hand", "second-hand", "secondhand", "pre owned", "pre-owned", "preowned", "refurbished",
+             "open box", "open-box", "సెకండ్", "వాడిన", "పాతది", "పాత ", "पुराना", "पुरानी", "सेकंड")
+
+
+def wants_used(demand: Dict[str, Any]) -> bool:
+    """The customer asked for a used / refurbished one (the brain's condition, else their own words)."""
+    condition = (demand.get("constraints") or {}).get("condition") or (demand.get("dynamic_fields") or {}).get("condition")
+    if str(condition or "").strip():
+        return str(condition).strip().lower() not in ("new", "brand new", "brand_new", "any", "no_preference")
+    words = f" {demand.get('said') or ''} {demand.get('raw_text') or ''} {demand.get('subject') or ''} ".lower()
+    return any(re.search(rf"\b{re.escape(w)}\b", words) if w.isascii() else w in words for w in _USED_ASK)
+
+
+def _usefulness(row: Dict[str, Any], used_asked: bool) -> int:
+    """Owner test 2026-12-15 ("pressure cooker under 1500"): a used-goods page and a store's search page, both without
+    a price, stood before new cookers with prices. Lower = earlier: the thing's own page with a price, then a price or
+    an own page, then a search / category page or no price; a used thing nobody asked for comes after all of them."""
+    from app.services.universal_external_result_service import is_listing_page
+
+    try:
+        priced = float(row.get("price") or 0) > 0
+    except (TypeError, ValueError):
+        priced = False
+    own_page = not is_listing_page(str(row.get("destination_url") or ""))
+    rank = 0 if priced and own_page else 1 if priced else 2
+    if not used_asked and str(row.get("segment") or "").lower() in ("used", "surplus"):
+        rank += 3
+    # Owner test 2026-12-17 ("under 1500"): a Rs 2,499 one led the cards because it had a price and its own page.
+    if str(row.get("budget_fit") or "") == "over":
+        rank += 6
+    return rank
 
 
 def _distance(row: Dict[str, Any]) -> float:
@@ -195,9 +233,19 @@ def build(matches: Iterable[Dict[str, Any]], *, demand: Dict[str, Any], source_s
     # Owner 2026-11-21: nearby / ASKODOX shops first, "For your reference" links second, and what the customer
     # ASKED for (videos, deals ...) third -- ahead of the other sections (unless staff fixed an order).
     if requested and not settings.get("section_order"):
-        head = [k for k in order if k in ("local", "affiliate")]
+        head = [k for k in order if k in ("local", "ondc", "affiliate")]
         asked = [k for k in order if k in requested and k not in head]
         order = head + asked + [k for k in order if k not in head and k not in asked]
+
+    # New things with a price first inside deals / online; deals wait behind online when online has the better card.
+    used_asked = wants_used(demand)
+    for kind in ("deals", "online"):
+        by_section[kind].sort(key=lambda row: _usefulness(row, used_asked))
+    if (by_section["deals"] and by_section["online"] and "deals" not in requested and not settings.get("section_order")
+            and order.index("deals") < order.index("online")
+            and _usefulness(by_section["online"][0], used_asked) < _usefulness(by_section["deals"][0], used_asked)):
+        order.remove("deals")
+        order.insert(order.index("online") + 1, "deals")
 
     sections, suppressed = [], {}
     for kind in order:

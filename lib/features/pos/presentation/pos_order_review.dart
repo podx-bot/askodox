@@ -5,6 +5,7 @@ import '../domain/pos_commands.dart';
 import '../domain/pos_money.dart';
 import '../domain/pos_pricing.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One line the cashier approved from a spoken / typed order.
 class AskodoxPosOrderLine {
@@ -32,6 +33,8 @@ class AskodoxPosOrderReviewSheet extends StatefulWidget {
     required this.products,
     required this.customerPrices,
     this.speak,
+    this.meaning,
+    this.learn,
   });
 
   final List<({String phrase, AskodoxPosCommand command})> order;
@@ -40,6 +43,12 @@ class AskodoxPosOrderReviewSheet extends StatefulWidget {
 
   /// Says the read-back (the guide's voice: Sarvam, else device TTS); null = no voice.
   final Future<void> Function(String text, String language)? speak;
+
+  /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): said words -> item ids of this shop (its AI, own menu only); null = none.
+  final Future<Map<String, List<String>>> Function(List<String> said)? meaning;
+
+  /// The person picked an item for words the shop did not know: the shop learns its own way of saying it.
+  final void Function(String said, AskodoxPosItemRef item)? learn;
 
   @override
   State<AskodoxPosOrderReviewSheet> createState() => _AskodoxPosOrderReviewSheetState();
@@ -55,10 +64,39 @@ class _Row {
 class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet> {
   late final List<_Row> _rows = [for (final o in widget.order) _Row(o.phrase, o.command)];
 
+  @override
+  void initState() {
+    super.initState();
+    _askMeaning();
+  }
+
+  /// Rows nothing on the phone fits ("2 ఛాయ్"): the shop's AI says which item it is, offered as "ఇదేనా?".
+  Future<void> _askMeaning() async {
+    final rows = [
+      for (final r in _rows)
+        if (r.command.item == null && r.command.candidates.isEmpty && r.command.query.trim().isNotEmpty) r,
+    ];
+    if (rows.isEmpty || widget.meaning == null) return;
+    Map<String, List<String>> found = const {};
+    try {
+      found = await widget.meaning!([for (final r in rows) r.command.query.trim()]);
+    } catch (_) {}
+    if (!mounted) return;
+    final byId = {for (final r in _refs) r.id: r};
+    setState(() {
+      for (final r in rows) {
+        final ids = found[r.command.query.trim()] ?? const <String>[];
+        final cands = [for (final id in ids) if (byId.containsKey(id)) byId[id]!];
+        if (cands.isNotEmpty) {
+          r.command = AskodoxPosCommand(AskodoxPosCommandKind.add, query: r.command.query, candidates: cands);
+        }
+      }
+    });
+  }
+
   List<AskodoxPosItemRef> get _refs => [
         for (final p in widget.products)
-          AskodoxPosItemRef(
-            id: '${p['id']}', name: '${p['name']}', nameTe: '${p['name_te'] ?? ''}', unit: '${p['unit']}', itemNo: askodoxPosInt(p['item_no'])),
+          AskodoxPosItemRef.fromJson(p, itemNo: askodoxPosInt(p['item_no'])),
       ];
 
   AskodoxJson? _product(String id) => widget.products.where((p) => '${p['id']}' == id).firstOrNull;
@@ -74,9 +112,9 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
   String? _problem(_Row r, bool te) {
     final c = r.command;
     if (c.needsChoice) {
-      return c.candidates.length == 1 ? (te ? 'ఇదేనా? నొక్కండి' : 'This one? Tap it') : (te ? 'ఏది? ఎంచుకోండి' : 'Which one? Pick');
+      return c.candidates.length == 1 ? (askodoxWords(te, 'ఇదేనా? నొక్కండి', 'This one? Tap it')) : (askodoxWords(te, 'ఏది? ఎంచుకోండి', 'Which one? Pick'));
     }
-    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return te ? 'సరుకు దొరకలేదు' : 'Item not found';
+    if (c.kind != AskodoxPosCommandKind.add || c.item == null) return askodoxWords(te, 'ఏ సరుకో పక్కన జాబితాలో ఎంచుకోండి', 'Pick the item from the list');
     final p = _product(c.item!.id);
     final min = p == null ? null : askodoxMinQty(p);
     if (min != null && (c.qtyMilli ?? 0) < min) {
@@ -99,6 +137,8 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
   /// The cashier's own choice wins: the phrase gives only the quantity (a Telugu phrase for an English-named item
   /// used to stay "Item not found" even after picking it from the list).
   void _pick(_Row r, AskodoxPosItemRef item) {
+    final said = r.command.query.trim();
+    if (r.command.item == null && askodoxIsNewName(said, _refs)) widget.learn?.call(said, item);
     final again = askodoxParsePosCommand(r.phrase, [item], pick: item);
     setState(() => r.command = again.item != null ? again : AskodoxPosCommand(AskodoxPosCommandKind.unknown, query: r.phrase));
   }
@@ -145,12 +185,12 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
             padding: const EdgeInsets.fromLTRB(16, 14, 8, 4),
             child: Row(children: [
               Expanded(
-                child: Text(te ? 'ఈ సరుకులు బిల్లులో వేయాలా?' : 'Add these to the bill?',
+                child: Text(askodoxWords(te, 'ఈ సరుకులు బిల్లులో వేయాలా?', 'Add these to the bill?'),
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
               IconButton(
                 key: const Key('askodoxPosMultiRead'),
-                tooltip: te ? 'చదివి వినిపించు' : 'Read aloud',
+                tooltip: askodoxWords(te, 'చదివి వినిపించు', 'Read aloud'),
                 onPressed: () => _readAloud(te),
                 icon: const Icon(Icons.volume_up_outlined),
               ),
@@ -166,19 +206,19 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: Row(children: [
               Expanded(
-                child: Text('${te ? 'మొత్తం (పన్ను ముందు)' : 'Total (before tax)'} ${askodoxPaise(_total)}',
+                child: Text('${askodoxWords(te, 'మొత్తం (పన్ను ముందు)', 'Total (before tax)')} ${askodoxPaise(_total)}',
                     key: const Key('askodoxPosMultiTotal'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               OutlinedButton(
                 key: const Key('askodoxPosMultiAdd'),
                 onPressed: good == 0 ? null : () => _finish(false),
-                child: Text(te ? 'జోడించు' : 'Add'),
+                child: Text(askodoxWords(te, 'జోడించు', 'Add')),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 key: const Key('askodoxPosMultiPay'),
                 onPressed: good == 0 ? null : () => _finish(true),
-                child: Text(te ? 'జోడించి బిల్లు' : 'Add & pay'),
+                child: Text(askodoxWords(te, 'జోడించి బిల్లు', 'Add & pay')),
               ),
             ]),
           ),
@@ -199,7 +239,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
         title: Text('"${r.phrase}" — $problem'),
         trailing: PopupMenuButton<AskodoxPosItemRef>(
           key: ValueKey('askodoxPosMultiChoose-$i'),
-          tooltip: te ? 'సరుకు ఎంచుకోండి' : 'Choose the item',
+          tooltip: askodoxWords(te, 'సరుకు ఎంచుకోండి', 'Choose the item'),
           onSelected: (item) => _pick(r, item),
           itemBuilder: (_) => [
             for (final ref in _refs) PopupMenuItem(value: ref, child: Text(te && ref.nameTe.isNotEmpty ? ref.nameTe : ref.name)),
@@ -226,7 +266,7 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
         trailing: c.item == null
             ? PopupMenuButton<AskodoxPosItemRef>(
                 key: ValueKey('askodoxPosMultiChoose-$i'),
-                tooltip: te ? 'సరుకు ఎంచుకోండి' : 'Choose the item',
+                tooltip: askodoxWords(te, 'సరుకు ఎంచుకోండి', 'Choose the item'),
                 onSelected: (item) => _pick(r, item),
                 itemBuilder: (_) => [
                   for (final ref in _refs) PopupMenuItem(value: ref, child: Text(te && ref.nameTe.isNotEmpty ? ref.nameTe : ref.name)),
@@ -248,8 +288,8 @@ class _AskodoxPosOrderReviewSheetState extends State<AskodoxPosOrderReviewSheet>
       title: Text('${askodoxQty(c.qtyMilli!, c.item!.unit)} ${te && c.item!.nameTe.isNotEmpty ? c.item!.nameTe : c.item!.name}'),
       subtitle: Text([
         '${askodoxPaise(rate)}/${c.item!.unit}',
-        if (tier) (te ? '· పరిమాణం ధర' : '· quantity rate'),
-        if (c.pricePaise != null) (te ? '· ధర మార్పు (మేనేజర్)' : '· price change (manager)'),
+        if (tier) (askodoxWords(te, '· పరిమాణం ధర', '· quantity rate')),
+        if (c.pricePaise != null) (askodoxWords(te, '· ధర మార్పు (మేనేజర్)', '· price change (manager)')),
       ].join(' ')),
       secondary: Text(askodoxPaise(amount), style: const TextStyle(fontWeight: FontWeight.w700)),
     );

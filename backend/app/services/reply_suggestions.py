@@ -28,7 +28,7 @@ PROMPT_BLOCK = (
     "using only facts the user gave, the conversation, or LIVE WEB EVIDENCE -- never invented specs or prices. "
     "Add at most ONE extra tip the user did not ask for, and only when LIVE WEB EVIDENCE below supports it; "
     "otherwise no tip. Also return key suggestions = a JSON array of 2-5 short next things the user could tap "
-    "to say (2-4 words each, in the user's language or language mix, each complete on its own): the likely "
+    "to say (2-4 words each, ALL in the SAME language and the SAME letters as this reply -- a Telugu-script reply gets only Telugu-script chips, never some in English letters; each complete on its own): the likely "
     "answers to your ONE question when you asked one (e.g. budget bands, sizes, yes / no), otherwise the most "
     "useful next steps for THIS conversation (compare, nearby, cheaper option, details). Never a link, phone "
     "number or price you were not given; never claim something was booked, ordered or sent; return [] when no "
@@ -66,6 +66,32 @@ def _chip(value: Any) -> str:
     return text
 
 
+_NATIVE = re.compile(r"[\u0600-\u06ff\u0900-\u0dff]")
+
+
+def native_script(text: Any) -> bool:
+    """Written mostly in an Indian script (a brand or a unit in English letters does not change that)."""
+    words = re.findall(r"\S*[^\W\d_]\S*", str(text or ""))
+    return bool(words) and 2 * sum(bool(_NATIVE.search(w)) for w in words) >= len(words)
+
+
+def one_script(chips: list[str], reply: str) -> list[str]:
+    """Owner phone test 2026-12-16: half the chips were Telugu, half English letters. A chip that is a sentence in the
+    other letters goes, when enough are left; a brand, a size or a two-word tag ("Camera best", "₹500") stays."""
+    native = native_script(reply)
+
+    def other(chip: str) -> bool:
+        if _NATIVE.search(chip):
+            return not native
+        words = re.findall(r"[A-Za-z]{2,}", chip)
+        # Phone test 2026-12-19 (Telugu TV answer): "Compare top 2", "Cheapest option", "Show more" stayed. Two
+        # English words with an everyday lowercase word are a sentence too; a name ("Samsung Galaxy") stays.
+        return native and (len(words) >= 3 or (len(words) == 2 and any(w.islower() for w in words)))
+
+    same = [c for c in chips if not other(c)]
+    return same if len(same) >= MIN_CHIPS else chips
+
+
 def clean(raw: Any, *, reply: str = "") -> list[str]:
     """2-5 short, distinct, safe chips -- or [] when fewer than two survive."""
     if not isinstance(raw, list):
@@ -82,4 +108,5 @@ def clean(raw: Any, *, reply: str = "") -> list[str]:
         chips.append(chip)
         if len(chips) == MAX_CHIPS:
             break
+    chips = one_script(chips, reply)
     return chips if len(chips) >= MIN_CHIPS else []

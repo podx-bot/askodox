@@ -46,13 +46,13 @@ List<String>? askodoxParseShowTimes(String text) {
   return out.toList()..sort();
 }
 
-/// The one line the owner says yes to before repeat shows are made.
+/// The one line the owner says yes to before repeat shows are made (owner 2026-12-20: no ఆపు).
 String askodoxRepeatSummary({required String title, required List<String> times, required int days, required int rupees,
     required bool te}) {
   final total = times.length * days;
   return te
-      ? '$title: రోజూ ${times.join(', ')} · $days రోజులు · ₹$rupees. మొత్తం $total షోలు పెట్టనా? అవును / కాదు / ఆపు'
-      : '$title: daily at ${times.join(', ')} · $days days · ₹$rupees. Make $total shows? Yes / No / Stop';
+      ? '$title: రోజూ ${times.join(', ')} · $days రోజులు · ₹$rupees. మొత్తం $total షోలు పెట్టనా? అవును / సరిచెయ్యి / కాదు'
+      : '$title: daily at ${times.join(', ')} · $days days · ₹$rupees. Make $total shows? Yes / Change / No';
 }
 
 /// One line under a show in the near-me list.

@@ -13,6 +13,7 @@ import '../../location/application/location_controller.dart' show deviceLocation
 import '../../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../../location/presentation/map_pin_picker.dart';
 import '../../../shared/widgets/icon_tips.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 26): a customer hires a worker `/hire`.
 /// Home = ONE list of my bookings + ONE big button "I need a worker". The job in 3 steps: 1 what work (tiles) ->
@@ -114,11 +115,11 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         title: Text(te ? '${o['name']} ద్వారా బుక్ చేయాలా?' : 'Book through ${o['name']}?'),
         content: Text([_placeText, _when.text.trim()].where((x) => x.isNotEmpty).join(' · ')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
           FilledButton(
               key: const Key('askodoxHireStepsBookYes'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(te ? 'బుక్' : 'Book')),
+              child: Text(askodoxWords(te, 'బుక్', 'Book'))),
         ],
       ),
     );
@@ -133,7 +134,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         'at': _when.text.trim(),
       });
       if (!mounted) return;
-      askodoxPosSnack(context, te ? '✓ బుక్ అయింది – పేరు, నంబర్ వస్తాయి' : '✓ Booked – name and number will come');
+      askodoxPosSnack(context, askodoxWords(te, '✓ బుక్ అయింది – పేరు, నంబర్ వస్తాయి', '✓ Booked – name and number will come'));
       setState(() {
         _step = 0;
         _type = null;
@@ -163,14 +164,14 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${o['label'] ?? ''} ${te ? o['work_te'] ?? '' : o['work_en'] ?? ''}'.trim(),
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${o['authority'] ?? ''} · ${o['status'] ?? ''}', style: const TextStyle(color: askodoxStepMuted)),
+            Text('${o['authority'] ?? ''} · ${o['status'] ?? ''}', style: TextStyle(color: askodoxStepMuted)),
             if ('${o['worker_name'] ?? ''}'.isNotEmpty)
-              Text('${te ? 'వచ్చేది' : 'Coming'}: ${o['worker_name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              Text('${askodoxWords(te, 'వచ్చేది', 'Coming')}: ${o['worker_name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             if ('${o['worker_phone'] ?? ''}'.isNotEmpty) SelectableText('${o['worker_phone']}', style: const TextStyle(fontSize: 17)),
             if ('${o['pay_upi'] ?? ''}'.isNotEmpty) SelectableText('UPI ${o['pay_upi']}'),
             if (canRate) ...[
               const SizedBox(height: 12),
-              Text(te ? 'ఎలా చేశారు?' : 'How was the work?', style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(askodoxWords(te, 'ఎలా చేశారు?', 'How was the work?'), style: const TextStyle(fontWeight: FontWeight.w800)),
               Wrap(spacing: 4, children: [
                 for (var s = 1; s <= 5; s++)
                   IconButton(tooltip: askodoxIconTip(Icons.star_rounded), 
@@ -186,7 +187,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
               key: ValueKey('askodoxHireStepsComplain-$id'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               onPressed: () => Navigator.pop(ctx, 'complain'),
-              child: Text(te ? 'ఫిర్యాదు' : 'Complaint'),
+              child: Text(askodoxWords(te, 'ఫిర్యాదు', 'Complaint')),
             ),
           ]),
         ),
@@ -194,34 +195,34 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     );
     if (v == null || !mounted) return;
     if (v.startsWith('rate')) {
-      await _do(() => _repo.hireRate(id, int.parse(v.substring(4))), done: te ? 'ధన్యవాదాలు ✓' : 'Thank you ✓');
+      await _do(() => _repo.hireRate(id, int.parse(v.substring(4))), done: askodoxWords(te, 'ధన్యవాదాలు ✓', 'Thank you ✓'));
       return;
     }
     _complaint.clear();
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'ఏం జరిగింది?' : 'What went wrong?'),
+        title: Text(askodoxWords(te, 'ఏం జరిగింది?', 'What went wrong?')),
         content: TextField(key: const Key('askodoxHireStepsComplaintText'), controller: _complaint, maxLines: 3),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxHireStepsComplaintSend'),
               onPressed: () => Navigator.pop(d, true),
-              child: Text(te ? 'పంపు' : 'Send')),
+              child: Text(askodoxWords(te, 'పంపు', 'Send'))),
         ],
       ),
     );
     final text = _complaint.text.trim();
     if (ok == true && text.isNotEmpty && mounted) {
-      await _do(() => _repo.hireComplain(id, text), done: te ? 'ఫిర్యాదు పంపాం ✓' : 'Complaint sent ✓');
+      await _do(() => _repo.hireComplain(id, text), done: askodoxWords(te, 'ఫిర్యాదు పంపాం ✓', 'Complaint sent ✓'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'పని వాళ్ళు కావాలి' : 'Hire a worker';
+    final title = askodoxWords(te, 'పని వాళ్ళు కావాలి', 'Hire a worker');
     const more = <AskodoxStepMore>[];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
     if (!_loaded) return AskodoxStepScaffold(title: title, more: more, body: const Center(child: CircularProgressIndicator()));
@@ -243,7 +244,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-          AskodoxStepBigNumber('${open.length}', label: te ? 'నడుస్తున్న బుకింగ్స్' : 'Bookings running', color: askodoxStepGreen),
+          AskodoxStepBigNumber('${open.length}', label: askodoxWords(te, 'నడుస్తున్న బుకింగ్స్', 'Bookings running'), color: askodoxStepGreen),
           const SizedBox(height: 8),
           for (final o in _orders)
             AskodoxStepPersonRow(
@@ -258,7 +259,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxHireStepsNew'),
-        label: te ? 'పని వాళ్ళు కావాలి' : 'I need a worker',
+        label: askodoxWords(te, 'పని వాళ్ళు కావాలి', 'I need a worker'),
         icon: Icons.person_search_rounded,
         onPressed: () => setState(() => _step = 1),
       ),
@@ -271,11 +272,11 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       key: const Key('askodoxHireSteps'),
       title: title,
       step: 1,
-      question: te ? 'ఏ పని కావాలి?' : 'What work do you need?',
+      question: askodoxWords(te, 'ఏ పని కావాలి?', 'What work do you need?'),
       onBack: _orders.isEmpty ? null : () => setState(() => _step = 0),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
-        if (_types.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(te ? 'ఇంకా ఏ పనులూ లేవు' : 'No work types yet')),
+        if (_types.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఇంకా ఏ పనులూ లేవు', 'No work types yet'))),
         for (final t in _types)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -344,7 +345,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           border: const OutlineInputBorder(),
           suffixIcon: IconButton(
             key: Key('askodoxHireSteps${keyName}Map'),
-            tooltip: te ? 'మ్యాప్‌లో వెతికి పిన్ పెట్టు' : 'Search the map and drop a pin',
+            tooltip: askodoxWords(te, 'మ్యాప్‌లో వెతికి పిన్ పెట్టు', 'Search the map and drop a pin'),
             icon: const Icon(Icons.map_outlined),
             onPressed: () => pin(),
           ),
@@ -356,7 +357,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           key: Key('askodoxHireSteps${keyName}Here'),
           onPressed: () => pin(here: true),
           icon: const Icon(Icons.my_location_rounded, size: 18),
-          label: Text(te ? 'నేను ఇప్పుడు ఉన్న చోటు' : 'Where I am now'),
+          label: Text(askodoxWords(te, 'నేను ఇప్పుడు ఉన్న చోటు', 'Where I am now')),
         ),
       ),
     ]);
@@ -372,23 +373,23 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       title: title,
       step: 2,
       question: moves
-          ? (te ? 'ఎక్కడ నుంచి, ఎక్కడికి, ఎప్పుడు?' : 'From where, to where, when?')
-          : (te ? 'ఎక్కడ, ఎప్పుడు?' : 'Where and when?'),
-      hint: te ? 'మ్యాప్ బటన్ నొక్కి వెతకండి, లేదా "ఇప్పుడు ఉన్న చోటు"' : 'Tap the map button to search, or "Where I am now"',
+          ? (askodoxWords(te, 'ఎక్కడ నుంచి, ఎక్కడికి, ఎప్పుడు?', 'From where, to where, when?'))
+          : (askodoxWords(te, 'ఎక్కడ, ఎప్పుడు?', 'Where and when?')),
+      hint: askodoxWords(te, 'మ్యాప్ బటన్ నొక్కి వెతకండి, లేదా "ఇప్పుడు ఉన్న చోటు"', 'Tap the map button to search, or "Where I am now"'),
       onBack: () => setState(() => _step = 1),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         if (moves) ...[
-          _placeBox(_place, 'Place', te ? 'ఎక్కడ నుంచి (pickup)' : 'From (pickup)',
-              te ? 'ఉదా: మా షాప్, బస్ స్టాండ్ దగ్గర' : 'e.g. my shop, near the bus stand'),
+          _placeBox(_place, 'Place', askodoxWords(te, 'ఎక్కడ నుంచి (pickup)', 'From (pickup)'),
+              askodoxWords(te, 'ఉదా: మా షాప్, బస్ స్టాండ్ దగ్గర', 'e.g. my shop, near the bus stand')),
           const SizedBox(height: 4),
-          _placeBox(_drop, 'Drop', te ? 'ఎక్కడికి (drop)' : 'To (drop)',
-              te ? 'ఉదా: కస్టమర్ ఇల్లు, మార్కెట్' : "e.g. the customer's house, the market"),
+          _placeBox(_drop, 'Drop', askodoxWords(te, 'ఎక్కడికి (drop)', 'To (drop)'),
+              askodoxWords(te, 'ఉదా: కస్టమర్ ఇల్లు, మార్కెట్', "e.g. the customer's house, the market")),
         ] else
-          _placeBox(_place, 'Place', te ? 'పని ఎక్కడ' : 'Where is the work',
-              te ? 'ఉదా: మా ఇల్లు, మా షాప్' : 'e.g. my house, my shop'),
+          _placeBox(_place, 'Place', askodoxWords(te, 'పని ఎక్కడ', 'Where is the work'),
+              askodoxWords(te, 'ఉదా: మా ఇల్లు, మా షాప్', 'e.g. my house, my shop')),
         const SizedBox(height: 12),
-        Text(te ? 'ఎప్పుడు' : 'When', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(askodoxWords(te, 'ఎప్పుడు', 'When'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (var i = 0; i < whenChoices.length; i++)
@@ -406,13 +407,13 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
             style: const TextStyle(fontSize: 20),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-                labelText: te ? 'వేరే సమయం' : 'Another time',
-                hintText: te ? 'ఉదా: ఆదివారం ఉదయం 10' : 'e.g. Sunday 10 am',
+                labelText: askodoxWords(te, 'వేరే సమయం', 'Another time'),
+                hintText: askodoxWords(te, 'ఉదా: ఆదివారం ఉదయం 10', 'e.g. Sunday 10 am'),
                 border: const OutlineInputBorder())),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxHireStepsNext'),
-        label: te ? 'ఎవరి ద్వారా? చూపించు' : 'Show who can come',
+        label: askodoxWords(te, 'ఎవరి ద్వారా? చూపించు', 'Show who can come'),
         icon: Icons.arrow_forward_rounded,
         onPressed: ready ? _toWho : null,
       ),
@@ -426,15 +427,15 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       key: const Key('askodoxHireSteps'),
       title: title,
       step: 3,
-      question: te ? 'ఎవరి ద్వారా?' : 'Through whom?',
-      hint: te ? 'నొక్కితే బుక్ అవుతుంది' : 'Tap to book',
+      question: askodoxWords(te, 'ఎవరి ద్వారా?', 'Through whom?'),
+      hint: askodoxWords(te, 'నొక్కితే బుక్ అవుతుంది', 'Tap to book'),
       onBack: () => setState(() => _step = 2),
       more: more,
       body: options == null || _booking
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
               if (options.isEmpty)
-                Padding(padding: const EdgeInsets.all(24), child: Text(te ? 'మీ దగ్గర ఇంకా ఎవరూ లేరు' : 'No one near you yet')),
+                Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'మీ దగ్గర ఇంకా ఎవరూ లేరు', 'No one near you yet'))),
               for (final o in options)
                 AskodoxStepPersonRow(
                   key: ValueKey('askodoxHireStepsOption-${_optionId(o)}'),
@@ -444,7 +445,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                       : ['${o['address'] ?? ''}', if (o['team'] != null) '${o['team']} ${te ? 'మంది' : 'people'}']
                           .where((x) => x.isNotEmpty)
                           .join(' · '),
-                  amount: o['price_paise'] != null ? askodoxRupee(o['price_paise']) : (te ? 'బుక్' : 'Book'),
+                  amount: o['price_paise'] != null ? askodoxRupee(o['price_paise']) : (askodoxWords(te, 'బుక్', 'Book')),
                   amountColor: askodoxStepGreen,
                   onTap: () => _book(o),
                 ),

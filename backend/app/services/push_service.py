@@ -115,6 +115,8 @@ class PushService:
             return "requests"  # my own request's progress
         if key.startswith("demand:"):
             return "opportunities"
+        if key.startswith("counter_ask:"):
+            return "counter"  # counter camera (owner 2026-12-18): turned off with the camera itself, not with notices
         if key.startswith("camera_alarm:"):
             return "alarms"  # camera eyes night guard (owner 2026-12-10): the "notices" switch never mutes it
         if key.startswith("notice:"):

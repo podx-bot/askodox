@@ -27,6 +27,7 @@ import '../../guide/guide_switch.dart';
 import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
+import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsSignedIn;
 import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
@@ -979,6 +980,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await prefs.setString(_tokenKey, token);
     }
     await prefs.setBool(_completeKey, true);
+    // Owner 2026-12-16: this number's payment history, apps and voice come back as they were before the sign-out.
+    try {
+      await askodoxPayAlertsSignedIn(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}',
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token ?? '');
+    } catch (_) {}
+    if (!mounted) return;
     AskodoxStartupHint.onboardingComplete = true;
     AskodoxStartupHint.justOnboarded = true;
     // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).
@@ -1113,9 +1120,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             inputDecorationTheme: InputDecorationTheme(
                 filled: true,
                 fillColor: AskodoxLook.sheet,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.line, width: 1.5)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: AskodoxLook.accentText, width: 2)))),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.line, width: 1.5)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.line, width: 1.5)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.accentText, width: 2)))),
           child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -1131,22 +1138,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     const Align(alignment: Alignment.centerLeft, child: AskodoxBrand(size: 40)),
                     const SizedBox(height: 8),
                     // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
-                    // two, so that run keeps "of 5".
+                    // two, so that run counts its own 4 (owner phone 2026-12-15: its first page said "step 2 of 5").
                     Row(children: [
                       Expanded(
                         child: Text(
                             _preSkipped
-                                ? '${_t('step')} ${_step + 1} ${_t('of')} 5'
+                                ? '${_t('step')} ${_step < 1 ? 1 : _step} ${_t('of')} 4'
                                 : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
                             key: const Key('askodoxOnboardingStepCount'),
-                            style: const TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+                            style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
                       ),
                       // Owner 2026-12-07: hear this step's line again (it is said once by itself).
                       IconButton(
                         key: const Key('askodoxSignupHear'),
                         tooltip: _languageCode == 'te' ? 'మళ్ళీ వినిపించు' : 'Hear it again',
                         onPressed: () => unawaited(_speakStage(askodoxSignupStageOf(pre: _pre, step: _step), again: true)),
-                        icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+                        icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
                       ),
                     ]),
                     const SizedBox(height: 28),
@@ -1213,7 +1220,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
       ),
       const SizedBox(height: 8),
-      Text(_t('locKept'), style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      Text(_t('locKept'), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       AskodoxDataNote('location', telugu: _languageCode == 'te'),
       const SizedBox(height: 14),
       // Canvas "Perm": what the app will ask the phone for, and why, one row each.
@@ -1239,7 +1246,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 final parts = (_languageCode == 'te' ? te : en).split('|');
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(parts[0], style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(parts[1], style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  Text(parts[1], style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
                 ]);
               }),
             ),
@@ -1421,15 +1428,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               Text(native,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                               if (native != language.name)
                                 Text(language.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+                                    style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
                             ]),
                           ),
-                          if (chosen) const Icon(Icons.check_circle_rounded, color: AskodoxLook.accentText, size: 20),
+                          if (chosen) Icon(Icons.check_circle_rounded, color: AskodoxLook.accentText, size: 20),
                         ]),
                       ),
                     ),

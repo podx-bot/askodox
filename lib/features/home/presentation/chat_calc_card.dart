@@ -8,6 +8,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../domain/make_intent.dart';
 import '../../pos/data/pos_repository.dart'
     show AskodoxJson, AskodoxPosException, askodoxPosInt, askodoxPosList, askodoxPosRepositoryProvider;
+import '../../../core/i18n/app_words.dart';
 
 /// True when the words may be a spoken sum or bill ("310, 410, 513 ఎంత?", "రాము కి: చికెన్ 2 కేజీ ..."), or the
 /// one number that answers the open "rate ఎంత?" question. Only a pre-check: the server (`/api/pos/calc-bill`) decides
@@ -85,7 +86,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
           _saveNote = '${out['reply'] ?? ''}';
         } else {
           _dropped = true;
-          _saveNote = '${out['reply'] ?? (te ? 'save చేయలేదు.' : 'Not saved.')}';
+          _saveNote = '${out['reply'] ?? (askodoxWords(te, 'save చేయలేదు.', 'Not saved.'))}';
         }
       });
     } on AskodoxPosException catch (e) {
@@ -93,14 +94,14 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       setState(() {
         _saving = false;
         _saveNote = e.kind == 'conflict'
-            ? (te ? 'ఈ బిల్లు సమయం అయిపోయింది — మళ్ళీ చెప్పండి.' : 'This bill expired — please say it again.')
+            ? (askodoxWords(te, 'ఈ బిల్లు సమయం అయిపోయింది — మళ్ళీ చెప్పండి.', 'This bill expired — please say it again.'))
             : e.message(te);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _saveNote = te ? 'ఇప్పుడు save కాలేదు, మళ్ళీ నొక్కండి.' : 'Could not save now, tap again.';
+        _saveNote = askodoxWords(te, 'ఇప్పుడు save కాలేదు, మళ్ళీ నొక్కండి.', 'Could not save now, tap again.');
       });
     }
   }
@@ -129,7 +130,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       final missing = {for (final s in shops) ...askodoxPosList(s['unmatched']).map((e) => '$e')}
         ..addAll(askodoxPosList(out['shops']).map((s) => '${s['missing_dish'] ?? ''}').where((e) => e.isNotEmpty));
       if (shops.isEmpty) {
-        text = te ? 'మీకు ఇంకా షాప్ లేదు.' : 'You have no shop yet.';
+        text = askodoxWords(te, 'మీకు ఇంకా షాప్ లేదు.', 'You have no shop yet.');
       } else if (done.isEmpty) {
         text = te
             ? 'మీ షాప్ ఐటమ్స్‌లో ఈ పేర్లు దొరకలేదు: ${missing.join(', ')}. ఆ పేర్లతో ఐటమ్స్ కలిపి మళ్ళీ నొక్కండి.'
@@ -144,7 +145,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
     } on AskodoxPosException catch (e) {
       text = e.message(te);
     } catch (_) {
-      text = te ? 'ఇప్పుడు కలపలేకపోయాను, మళ్ళీ ప్రయత్నించండి.' : 'Could not link now, please try again.';
+      text = askodoxWords(te, 'ఇప్పుడు కలపలేకపోయాను, మళ్ళీ ప్రయత్నించండి.', 'Could not link now, please try again.');
     }
     if (mounted) {
       setState(() {
@@ -203,19 +204,19 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       return _box([
         Text('${_c['name']} · ${qty(_c['batch'])} ${_c['batch_unit'] ?? ''} · v${_c['version'] ?? 1}',
             key: const Key('askodoxSopTitle'),
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
         const SizedBox(height: 6),
         for (final l in lines) _row('${l['name']}', '${qty(l['qty'])} ${l['unit'] ?? ''}'.trim()),
         if (steps.isNotEmpty) ...[
-          const Divider(color: AskodoxLook.line),
-          Text(steps, style: const TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
+          Divider(color: AskodoxLook.line),
+          Text(steps, style: TextStyle(fontSize: 13.5, height: 1.5, color: AskodoxLook.muted)),
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
           key: const Key('askodoxSopToStock'),
           onPressed: _linking ? null : () => _linkRecipe(te),
           icon: const Icon(Icons.inventory_2_outlined),
-          label: Text(te ? 'బిల్ వేసినప్పుడు స్టాక్ తగ్గేలా కలుపు' : 'Take stock out with every bill'),
+          label: Text(askodoxWords(te, 'బిల్ వేసినప్పుడు స్టాక్ తగ్గేలా కలుపు', 'Take stock out with every bill')),
         ),
         if (_linked.isNotEmpty)
           Padding(
@@ -229,8 +230,8 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
       return _box([
         for (final b in bills)
           _row('${b['at']}${'${b['customer']}'.isEmpty ? '' : ' · ${b['customer']}'}', _rupees(askodoxPosInt(b['total_paise']))),
-        if (bills.isNotEmpty) const Divider(color: AskodoxLook.line),
-        _row(te ? 'మొత్తం' : 'Total', _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
+        if (bills.isNotEmpty) Divider(color: AskodoxLook.line),
+        _row(askodoxWords(te, 'మొత్తం', 'Total'), _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
       ]);
     }
     final lines = askodoxPosList(_c['lines']);
@@ -238,15 +239,15 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
     return _box([
       if ('${_c['customer'] ?? ''}'.isNotEmpty)
         Text('${_c['customer']}',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
       for (final l in lines) _row('${l['name']}${_qty(l)}', _rupees(askodoxPosInt(l['amount_paise']))),
-      const Divider(color: AskodoxLook.line),
-      _row(te ? 'మొత్తం' : 'Total', _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
+      Divider(color: AskodoxLook.line),
+      _row(askodoxWords(te, 'మొత్తం', 'Total'), _rupees(askodoxPosInt(_c['total_paise'])), bold: true),
       const SizedBox(height: 10),
       if (_saveNote.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_saveNote, key: const Key('askodoxCalcSaveNote'), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          child: Text(_saveNote, key: const Key('askodoxCalcSaveNote'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         ),
       if (!_saved && !_dropped)
         Row(children: [
@@ -259,7 +260,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: _saving ? null : () => _confirm(true),
-              child: Text(te ? 'సేవ్ చేయి' : 'Save bill', style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save bill'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
           const SizedBox(width: 8),
@@ -268,10 +269,10 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
               key: const Key('askodoxCalcDontSave'),
               style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                  side: BorderSide(color: AskodoxLook.line, width: 1.5),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: _saving ? null : () => _confirm(false),
-              child: Text(te ? 'వద్దు' : "Don't save", style: const TextStyle(color: AskodoxLook.text)),
+              child: Text(askodoxWords(te, 'వద్దు', "Don't save"), style: TextStyle(color: AskodoxLook.text)),
             ),
           ),
         ]),
@@ -295,10 +296,10 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
             key: const Key('askodoxCalcQr'),
             style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                side: const BorderSide(color: AskodoxLook.line, width: 1.5),
+                side: BorderSide(color: AskodoxLook.line, width: 1.5),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
             onPressed: () => setState(() => _qr = !_qr),
-            child: Text(te ? 'QR చూపించు' : 'Show QR', style: const TextStyle(color: AskodoxLook.text)),
+            child: Text(askodoxWords(te, 'QR చూపించు', 'Show QR'), style: TextStyle(color: AskodoxLook.text)),
           ),
         ),
       ]),
@@ -309,7 +310,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
               ? TextButton(
                   key: const Key('askodoxCalcAddUpi'),
                   onPressed: () => context.push('/me/payment-methods'),
-                  child: Text(te ? 'మీ UPI ఇంకా add చేయలేదు — ఇప్పుడు add చేయండి' : 'Add your UPI first'),
+                  child: Text(askodoxWords(te, 'మీ UPI ఇంకా add చేయలేదు — ఇప్పుడు add చేయండి', 'Add your UPI first')),
                 )
               : Center(
                   child: Container(

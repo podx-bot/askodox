@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/features/guide/eye_bar.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/services/voice_transcription_service.dart';
 import 'package:podx/shared/widgets/askodox_chat_bar.dart';
@@ -110,7 +111,7 @@ void main() {
         expect(find.byKey(const Key('barField')), findsNothing);
         expect(find.byKey(const Key('barTalk')), findsNothing);
         expect(find.byTooltip('వద్దు · Cancel'), findsOneWidget);
-        expect(find.byTooltip('ఆపు · Stop'), findsOneWidget);
+        expect(find.byTooltip('ముగించు · Stop'), findsOneWidget); // owner 2026-12-20: no ఆపు
         expect(find.byTooltip('పంపు · Send'), findsOneWidget);
         await tester.tap(find.byKey(const Key('barRecCancel')));
         await tester.tap(find.byKey(const Key('barRecStop')));
@@ -166,13 +167,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
       expect(device, contains('startVoiceRecording'));
-      expect(find.byKey(const Key('pageReading')), findsOneWidget, reason: 'the reading box shows above the bar');
       expect(find.byKey(const Key('pageRecStop')), findsOneWidget);
-      expect(
-          tester.getCenter(find.byKey(const Key('pageReading'))).dy <
-              tester.getCenter(find.byKey(const Key('pageRecStop'))).dy,
-          isTrue,
-          reason: 'reading box above the bar');
+      expect(find.byKey(const Key('pageWave')), findsOneWidget);
+      expect(find.byType(AskodoxChatBarReading).hitTestable(), findsNothing, reason: 'no words heard yet = no box above the bar');
     }
 
     testWidgets('Talk calls the talk mode', (tester) async {
@@ -205,6 +202,35 @@ void main() {
       await tester.pump();
       expect(sent, ['two kilos of onions']);
       expect(box.text, isEmpty);
+    });
+
+    testWidgets('the eye bar mic puts the words where the cursor is (owner 2026-12-16); Stop and Send alike',
+        (tester) async {
+      for (final button in ['askodoxEyeBarRecStop', 'askodoxEyeBarRecSend']) {
+        final page = TextEditingController(text: 'Tea 10');
+        final sent = <String>[];
+        final barFocus = FocusNode();
+        await tester.pumpWidget(ProviderScope(
+          key: UniqueKey(),
+          overrides: [askodoxVoiceTranscriptionServiceProvider.overrideWithValue(const _Stt())],
+          child: _app(Column(children: [
+            TextField(key: const Key('pageBox'), controller: page),
+            AskodoxEyeBar(focusNode: barFocus, onSend: sent.add, onPlus: () {}, onEye: (_) {}),
+          ])),
+        ));
+        await tester.tap(find.byKey(const Key('pageBox')));
+        await tester.pump();
+        page.selection = const TextSelection.collapsed(offset: 6);
+        await tester.tap(find.byKey(const Key('askodoxEyeBarMic')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 450));
+        await tester.tap(find.byKey(Key(button)));
+        await tester.pump();
+        await tester.pump();
+        expect(page.text, 'Tea 10 two kilos of onions');
+        expect(sent, isEmpty, reason: 'words for a box are never asked as a question');
+        barFocus.dispose();
+      }
     });
 
     testWidgets('mic -> X throws the words away', (tester) async {

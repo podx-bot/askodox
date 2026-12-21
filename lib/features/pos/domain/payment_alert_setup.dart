@@ -7,6 +7,8 @@
 /// count as done once the person confirmed them.
 library;
 
+import '../../../core/i18n/app_words.dart';
+
 typedef AskodoxSetupJson = Map<String, Object?>;
 
 class AskodoxPayAlertSetupStep {
@@ -81,23 +83,19 @@ AskodoxPayAlertSetupStep? askodoxPayAlertNextStep(List<AskodoxPayAlertSetupStep>
   final app = step.appLabel;
   return switch (step.kind) {
     'shop_on' => step.ownerOnly
-        ? (te ? 'ఈ షాపుకు పేమెంట్ సౌండ్ ఆఫ్ లో ఉంది' : 'Payment sound is off for this shop',
-            te ? 'షాప్ యజమాని ఆన్ చేయాలి.' : 'The shop owner has to switch it on.')
-        : (te ? 'పేమెంట్ వచ్చినప్పుడు ఫోన్ మాట్లాడాలా?' : 'Should the phone speak when a payment comes?',
-            te ? 'ఓకే నొక్కితే ఈ షాపుకు పేమెంట్ సౌండ్ ఆన్ అవుతుంది.' : 'OK switches payment sound on for this shop.'),
+        ? (askodoxWords(te, 'ఈ షాపుకు పేమెంట్ సౌండ్ ఆఫ్ లో ఉంది', 'Payment sound is off for this shop'),
+            askodoxWords(te, 'షాప్ యజమాని ఆన్ చేయాలి.', 'The shop owner has to switch it on.'))
+        : (askodoxWords(te, 'పేమెంట్ వచ్చినప్పుడు ఫోన్ మాట్లాడాలా?', 'Should the phone speak when a payment comes?'),
+            askodoxWords(te, 'ఓకే నొక్కితే ఈ షాపుకు పేమెంట్ సౌండ్ ఆన్ అవుతుంది.', 'OK switches payment sound on for this shop.')),
     'access' => (
-        te ? 'పేమెంట్ మెసేజ్ చదవడానికి అనుమతి ఇవ్వండి' : 'Allow ASKODOX to read payment messages',
-        te
-            ? 'తెరుచుకునే స్క్రీన్ లో ASKODOX ను ఆన్ చేసి వెనక్కి రండి. పేమెంట్ యాప్‌ల మెసేజ్ లో మొత్తం మాత్రమే చదువుతుంది.'
-            : 'Switch ASKODOX on in the next screen, then come back. Only the amount in payment app messages is read.'
+        askodoxWords(te, 'పేమెంట్ మెసేజ్ చదవడానికి అనుమతి ఇవ్వండి', 'Allow ASKODOX to read payment messages'),
+        askodoxWords(te, 'తెరుచుకునే స్క్రీన్ లో ASKODOX ను ఆన్ చేసి వెనక్కి రండి. పేమెంట్ యాప్‌ల మెసేజ్ లో మొత్తం మాత్రమే చదువుతుంది.', 'Switch ASKODOX on in the next screen, then come back. Only the amount in payment app messages is read.')
       ),
     'battery' => (
-        te ? 'ఫోన్ ASKODOX ను ఆపకుండా చూడండి' : 'Stop the phone from putting ASKODOX to sleep',
+        askodoxWords(te, 'ఫోన్ ASKODOX ను ఆపకుండా చూడండి', 'Stop the phone from putting ASKODOX to sleep'),
         samsung
-            ? (te
-                ? 'తెరుచుకునే పేజీ లో Battery → Unrestricted ఎంచుకోండి. "Manage app if unused" ఆఫ్ చేయండి.'
-                : 'In the next page choose Battery → Unrestricted and switch off "Manage app if unused".')
-            : (te ? 'తెరుచుకునే లిస్ట్ లో ASKODOX → Allow / Unrestricted ఎంచుకోండి.' : 'In the next list choose ASKODOX → Allow / Unrestricted.')
+            ? (askodoxWords(te, 'తెరుచుకునే పేజీ లో Battery → Unrestricted ఎంచుకోండి. "Manage app if unused" ఆఫ్ చేయండి.', 'In the next page choose Battery → Unrestricted and switch off "Manage app if unused".'))
+            : (askodoxWords(te, 'తెరుచుకునే లిస్ట్ లో ASKODOX → Allow / Unrestricted ఎంచుకోండి.', 'In the next list choose ASKODOX → Allow / Unrestricted.'))
       ),
     'app_notifications' => (
         te ? '$app నోటిఫికేషన్లు ఆన్ లో ఉంచండి' : 'Keep $app notifications on',
@@ -116,8 +114,8 @@ AskodoxPayAlertSetupStep? askodoxPayAlertNextStep(List<AskodoxPayAlertSetupStep>
                 : 'In the $app page choose Battery → Unrestricted / Don\'t optimise, or its messages come late.')
       ),
     _ => (
-        te ? 'సౌండ్ టెస్ట్' : 'Sound test',
-        te ? 'ఓకే నొక్కితే ఫోన్ ఒక టెస్ట్ పేమెంట్ చెబుతుంది.' : 'OK plays a test payment announcement.'
+        askodoxWords(te, 'సౌండ్ టెస్ట్', 'Sound test'),
+        askodoxWords(te, 'ఓకే నొక్కితే ఫోన్ ఒక టెస్ట్ పేమెంట్ చెబుతుంది.', 'OK plays a test payment announcement.')
       ),
   };
 }

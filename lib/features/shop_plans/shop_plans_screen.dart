@@ -1,0 +1,451 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/flags/askodox_release_phase.dart' show askodoxPlayStoreBuild;
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../plans/data/plans_repository.dart';
+import '../plans/presentation/ai_credits_screen.dart' show askodoxCredits;
+import '../plans/presentation/plans_screen.dart' show AskodoxPaymentStatusDialog;
+import '../pos/data/pos_repository.dart';
+import '../pos/presentation/pos_common.dart' show askodoxPosTe;
+import 'shop_plan_data.dart';
+import '../../core/i18n/app_words.dart';
+
+/// The order on the page (owner's approved picture, 2026-12-16): our advice first.
+const askodoxPlanOrder = ['shop_gold', 'shop_silver', 'shop_platinum', 'shop_diamond'];
+
+const _metal = {
+  'shop_silver': AskodoxLook.planSilver,
+  'shop_gold': AskodoxLook.planGold,
+  'shop_platinum': AskodoxLook.planPlatinum,
+  'shop_diamond': AskodoxLook.planDiamond,
+};
+
+/// What a plan holds, in a shop owner's words.
+List<String> askodoxPlanLines(AskodoxJson plan, bool te) {
+  final limits = askodoxPosMap(plan['limits']);
+  final voice = askodoxPosInt(limits['voice']), photo = askodoxPosInt(limits['photo']);
+  return [
+    te ? 'గొంతుతో బిల్లు, బాకీ: నెలకి $voice' : 'Bills and dues by voice: $voice a month',
+    te ? 'ఫోటో తీస్తే నింపడం: నెలకి $photo' : 'Filled from a photo: $photo a month',
+    if (limits.containsKey('video_catalogue'))
+      askodoxWords(te, 'షాప్ వీడియో నుంచి కేటలాగ్, ఆటో రీల్స్', 'Item list from a shop video, auto reels'),
+    if (limits.containsKey('camera'))
+      askodoxWords(te, 'కెమెరా కళ్ళు, రాత్రి కాపలా, ASKODOX డెస్క్, సెల్ఫ్ షాపింగ్', 'Camera eyes, night watch, ASKODOX Desk, self-shopping'),
+    if (askodoxPosInt(plan['shops']) > 1) te ? '${plan['shops']} షాపుల వరకు' : 'Up to ${plan['shops']} shops',
+  ];
+}
+
+String askodoxPlanWho(String code, bool te) => switch (code) {
+      'shop_silver' => askodoxWords(te, 'చిన్న షాపుకి', 'For a small shop'),
+      'shop_gold' => askodoxWords(te, 'రోజూ బిజీగా ఉండే షాపుకి', 'For a shop that is busy every day'),
+      'shop_platinum' => askodoxWords(te, 'కెమెరాతో షాపు నడపడానికి', 'To run the shop with cameras'),
+      _ => askodoxWords(te, 'ఒకటి కంటే ఎక్కువ షాపులు ఉన్నవారికి', 'For more than one shop'),
+    };
+
+/// Why it cannot be bought now, in plain words ('' = nothing to say).
+String askodoxPlanWhyNot(String? why, bool te) => switch (why) {
+      null || '' => '',
+      'TRIAL_TAKEN' => askodoxWords(te, 'ఈ ట్రయల్ వాడేశారు', 'This trial is used'),
+      'PLAN_SOON' => askodoxWords(te, 'త్వరలో', 'Soon'),
+      _ => askodoxWords(te, 'ఇంకా అమ్మకానికి రాలేదు', 'Not on sale yet'),
+    };
+
+String _rs(Object? paise) => '₹${askodoxRupeeText(askodoxPosInt(paise))}';
+
+String askodoxRupeeText(int paise) {
+  final text = askodoxCredits(paise * 10 ~/ 100); // the same Indian commas
+  return text;
+}
+
+String _day(Object? iso) {
+  final at = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+  return at == null ? '' : '${at.day}/${at.month}';
+}
+
+class AskodoxShopPlansScreen extends ConsumerStatefulWidget {
+  const AskodoxShopPlansScreen({super.key, required this.businessId});
+  final String businessId;
+
+  @override
+  ConsumerState<AskodoxShopPlansScreen> createState() => _AskodoxShopPlansScreenState();
+}
+
+class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen> {
+  AskodoxShopPlanView? _view;
+  Object? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final view = AskodoxShopPlanView(await ref.read(askodoxPosRepositoryProvider).shopPlan(widget.businessId));
+      if (mounted) {
+        setState(() {
+          _view = view;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  Future<void> _buy(AskodoxJson item, bool te) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    String t(String en, String tel) => te ? tel : en;
+    try {
+      final repo = ref.read(plansRepositoryProvider);
+      final started = await repo.startCheckout('${item['code']}', businessId: widget.businessId);
+      if (!mounted) return;
+      final url = started.payUrl == null ? null : Uri.tryParse(started.payUrl!);
+      if (started.purchaseId == null || url == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(t('Payment could not start. Nothing was paid.', 'చెల్లింపు మొదలవలేదు. డబ్బు కట్ అవ్వలేదు.'))));
+        return;
+      }
+      await ref.read(askodoxPayLauncherProvider)(url);
+      if (!mounted) return;
+      await showDialog<void>(
+          context: context,
+          builder: (_) => AskodoxPaymentStatusDialog(purchaseId: started.purchaseId!, repo: repo, t: t, shopPlan: true));
+      await _load();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _goOn(bool on, bool te) async {
+    try {
+      await ref.read(askodoxPosRepositoryProvider).shopPlanGoOn(widget.businessId, on);
+    } on AskodoxPosException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+    }
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = askodoxPosTe(context);
+    final view = _view;
+    return Scaffold(
+      backgroundColor: AskodoxLook.bg,
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు', 'Shop plans'))),
+      body: view == null
+          ? Center(
+              child: _error == null
+                  ? const CircularProgressIndicator()
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(askodoxWords(te, 'ప్లాన్‌లు తెరవలేదు. నెట్ చూసి మళ్ళీ నొక్కండి.', 'The plans did not open. Check the net and try again.'),
+                            textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
+                      ])))
+          : RefreshIndicator(onRefresh: _load, child: _list(view, te)),
+    );
+  }
+
+  Widget _list(AskodoxShopPlanView view, bool te) {
+    final codes = {for (final p in view.plans) '${p['code']}': p};
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
+      if (!view.show)
+        _card(Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు త్వరలో వస్తున్నాయి. ఇప్పుడు అన్నీ ఫ్రీ.', 'Shop plans are coming soon. Everything is free now.'),
+            key: const Key('askodoxPlansSoon'), style: const TextStyle(fontSize: 18)))
+      else ...[
+        if (!view.on)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(askodoxWords(te, 'ఇప్పుడు అన్నీ ఫ్రీ. ఏ లిమిట్ నడవడం లేదు.', 'Everything is free now. No limit runs.'),
+                key: const Key('askodoxPlansOff'), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+          ),
+        for (final term in view.terms) _Term(term: term, te: te),
+        if (view.on && view.terms.isEmpty) _Taste(view: view, te: te),
+        if (view.on && view.owner)
+          _card(Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+            key: const Key('askodoxPlanGoOn'),
+            contentPadding: EdgeInsets.zero,
+            value: view.goOn,
+            onChanged: (v) => _goOn(v, te),
+            title: Text(askodoxWords(te, 'అయిపోతే credits తో కొనసాగించు', 'When it runs out, go on with credits'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            subtitle: Text(askodoxWords(te, 'గొంతు బిల్లుకి 5, ఫోటోకి 2 credits. ఆపితే టైప్ ఫ్రీ.', '5 credits a voice bill, 2 a photo. Off = type, free.')),
+          ))),
+        if (askodoxPlayStoreBuild && view.owner)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(askodoxWords(te, 'ఈ వెర్షన్‌లో కొనడం ఇంకా రాలేదు.', 'Buying is not in this version yet.'),
+                key: const Key('askodoxPlansNoPlay'), style: TextStyle(fontSize: 16, color: AskodoxLook.warnText)),
+          ),
+        for (final code in askodoxPlanOrder)
+          if (codes[code] != null)
+            _Plan(
+              plan: codes[code]!,
+              trial: view.trialOf(code),
+              te: te,
+              owner: view.owner,
+              running: '${view.running?['code']}' == code,
+              onBuy: _busy || askodoxPlayStoreBuild ? null : (item) => _buy(item, te),
+            ),
+        _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(askodoxWords(te, 'ప్లాన్ లేకపోయినా ఫ్రీ', 'Free without any plan'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text(
+              askodoxWords(te, 'Payment voice, టైప్ చేసే బిల్లు, బాకీ, రిపోర్టులు, స్టాక్, ఆర్డర్లు, టైప్ చాట్. ఎప్పటికీ.', 'Payment voice, typed bills, dues, reports, stock, orders and typed chat. For ever.'),
+              style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+          const SizedBox(height: 8),
+          Text(
+              askodoxWords(te, 'ప్లాన్ 30 రోజులకి. దాని credits ఆ నెలతో ముగుస్తాయి. రీఛార్జ్ credits మిగిలితే అలాగే ఉంటాయి. దానంతట అదే డబ్బు కట్ అవ్వదు.', 'A plan is for 30 days. Its credits end with it. Recharge credits stay. Nothing is taken by itself.'),
+              key: const Key('askodoxPlansTerms'),
+              style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+        ])),
+        TextButton(
+          key: const Key('askodoxPlansRecharge'),
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => context.push('/me/ai-credits'),
+          child: Text(askodoxWords(te, 'credits మాత్రమే కావాలా?', 'Only credits?')),
+        ),
+      ],
+    ]);
+  }
+
+  Widget _card(Widget child) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+            color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.line)),
+        child: child,
+      );
+}
+
+class _Line extends StatelessWidget {
+  const _Line(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('✓  ', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 17, height: 1.35, color: AskodoxLook.text))),
+        ]),
+      );
+}
+
+class _Plan extends StatelessWidget {
+  const _Plan({required this.plan, required this.trial, required this.te, required this.owner, required this.running, required this.onBuy});
+  final AskodoxJson plan;
+  final AskodoxJson? trial;
+  final bool te, owner, running;
+  final void Function(AskodoxJson item)? onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = '${plan['code']}';
+    final advice = code == 'shop_gold';
+    final soon = plan['soon'] == true;
+    final off = askodoxPosInt(plan['full_price_paise']) - askodoxPosInt(plan['price_paise']);
+    final why = askodoxPlanWhyNot(plan['can_buy'] == true ? null : plan['why_not'] as String?, te);
+    final trialWhy = trial == null ? '' : askodoxPlanWhyNot(trial!['can_buy'] == true ? null : trial!['why_not'] as String?, te);
+    final tag = soon ? (askodoxWords(te, 'త్వరలో', 'Soon')) : (advice ? (askodoxWords(te, 'మా సలహా', 'Our advice')) : '');
+    return Container(
+      key: ValueKey('askodoxPlan-$code'),
+      margin: const EdgeInsets.only(bottom: 14),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: advice ? AskodoxLook.planGold : AskodoxLook.line, width: advice ? 3 : 1)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Container(
+          color: _metal[code],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            Expanded(
+                child: Text('${plan['name']}',
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AskodoxLook.inkOnLight))),
+            if (tag.isNotEmpty)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(99)),
+                child: Text(tag, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w700)),
+              ),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxCredits(askodoxPosInt(plan['credits_paise'])),
+                style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+            Text(askodoxWords(te, 'credits, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
+            const SizedBox(height: 10),
+            Text('${_rs(plan['full_price_paise'])} / ${te ? 'నెల' : 'month'}',
+                style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+            Text(askodoxPlanWho(code, te), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+            const SizedBox(height: 8),
+            for (final line in askodoxPlanLines(plan, te)) _Line(line),
+            if (running)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(askodoxWords(te, 'ఇప్పుడు ఇదే నడుస్తోంది', 'This one runs now'),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+              ),
+            const SizedBox(height: 12),
+            if (!owner)
+              Text(askodoxWords(te, 'షాపు ఓనర్ మాత్రమే తీసుకోగలరు.', 'Only the shop\'s owner can take it.'), style: TextStyle(color: AskodoxLook.muted))
+            else ...[
+              if (off > 0 && plan['can_buy'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                      te ? 'ముందు కట్టినది తగ్గించాక: ${_rs(plan['price_paise'])}' : 'After what you paid before: ${_rs(plan['price_paise'])}',
+                      key: ValueKey('askodoxPlanOff-$code'),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                ),
+              if ('${plan['starts_after'] ?? ''}'.isNotEmpty && plan['can_buy'] == true)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(te ? 'ఇప్పటి ప్లాన్ అయ్యాక, ${_day(plan['starts_after'])} న మొదలవుతుంది.' : 'Begins on ${_day(plan['starts_after'])}, after the present plan.'),
+                ),
+              FilledButton(
+                key: ValueKey('askodoxPlanBuy-$code'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                onPressed: plan['can_buy'] == true && onBuy != null ? () => onBuy!(plan) : null,
+                child: Text(why.isNotEmpty ? why : (running ? (askodoxWords(te, 'ఇంకో నెల తీసుకోండి', 'Take one more month')) : (askodoxWords(te, 'తీసుకోండి', 'Take it')))),
+              ),
+              if (trial != null && !soon && trial!['taken'] != true && trialWhy != (askodoxWords(te, 'త్వరలో', 'Soon'))) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  key: ValueKey('askodoxTrialBuy-$code'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: trial!['can_buy'] == true && onBuy != null ? () => onBuy!(trial!) : null,
+                  child: Text(
+                      te
+                          ? '${_rs(trial!['full_price_paise'])} తో అన్నీ ఒకసారి వాడి చూడండి'
+                          : 'Try everything in it once for ${_rs(trial!['full_price_paise'])}',
+                      textAlign: TextAlign.center),
+                ),
+              ],
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// A plan or trial the shop has: what is left, feature by feature.
+class _Term extends StatelessWidget {
+  const _Term({required this.term, required this.te});
+  final AskodoxJson term;
+  final bool te;
+
+  @override
+  Widget build(BuildContext context) {
+    final trial = term['kind'] == 'trial';
+    final running = term['running'] == true;
+    final kinds = askodoxPosList(term['kinds']).where((k) => askodoxPosInt(k['limit']) != askodoxPlanAny).toList();
+    final left = askodoxPosInt(term['credits_left_paise']), given = askodoxPosInt(term['credits_paise']);
+    return Container(
+      key: ValueKey('askodoxPlanTerm-${term['code']}'),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.accentText, width: 2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${askodoxWords(te, 'మీ', 'Your')} ${term['name']}${trial ? (te ? ' ట్రయల్' : ' trial') : ''}${term['mode'] == 'test' ? ' · TEST' : ''}',
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+        if (!trial)
+          Text(
+              running
+                  ? (te ? '${_day(term['ends_at'])} వరకు' : 'Until ${_day(term['ends_at'])}')
+                  : (te ? '${_day(term['starts_at'])} న మొదలవుతుంది' : 'Begins on ${_day(term['starts_at'])}'),
+              style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+        if (running) ...[
+          if (given > 0)
+            _Bar(
+                label: 'credits',
+                text: te
+                    ? '${askodoxCredits(given)} లో ${askodoxCredits(left)} మిగిలాయి'
+                    : '${askodoxCredits(left)} of ${askodoxCredits(given)} left',
+                share: left / given),
+          for (final k in kinds)
+            _Bar(
+              key: ValueKey('askodoxPlanBar-${k['kind']}'),
+              label: '${te ? k['label_te'] : k['label']}',
+              text: [
+                k['kind'] == 'camera'
+                    ? (te ? '${askodoxPosInt(k['left']) ~/ 60} గంటలు మిగిలాయి' : '${askodoxPosInt(k['left']) ~/ 60} hours left')
+                    : (te ? '${k['limit']} లో ${k['left']} మిగిలాయి' : '${k['left']} of ${k['limit']} left'),
+                if ('${k['ends_on'] ?? ''}'.isNotEmpty)
+                  te ? 'ఇలా వాడితే ${_day(k['ends_on'])} కి అయిపోతాయి' : 'at this pace they end on ${_day(k['ends_on'])}',
+              ].join(' · '),
+              share: askodoxPosInt(k['limit']) == 0 ? 0 : askodoxPosInt(k['left']) / askodoxPosInt(k['limit']),
+              near: k['near'] == true,
+            ),
+        ],
+      ]),
+    );
+  }
+}
+
+class _Taste extends StatelessWidget {
+  const _Taste({required this.view, required this.te});
+  final AskodoxShopPlanView view;
+  final bool te;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const Key('askodoxPlanTaste'),
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration:
+            BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.line)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(askodoxWords(te, 'ఫ్రీగా వాడి చూడండి', 'Try it free'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+          for (final k in view.taste)
+            _Bar(
+              label: '${te ? k['label_te'] : k['label']}',
+              text: te ? '${k['limit']} లో ${k['left']} మిగిలాయి' : '${k['left']} of ${k['limit']} left',
+              share: askodoxPosInt(k['limit']) == 0 ? 0 : askodoxPosInt(k['left']) / askodoxPosInt(k['limit']),
+            ),
+        ]),
+      );
+}
+
+class _Bar extends StatelessWidget {
+  const _Bar({super.key, required this.label, required this.text, required this.share, this.near = false});
+  final String label, text;
+  final double share;
+  final bool near;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+                value: share.clamp(0.0, 1.0).toDouble(),
+                minHeight: 10,
+                backgroundColor: AskodoxLook.raised,
+                color: near ? AskodoxLook.warnStrong : AskodoxLook.accentText),
+          ),
+          const SizedBox(height: 2),
+          Text(text, style: TextStyle(fontSize: 15, color: near ? AskodoxLook.warnStrong : AskodoxLook.muted)),
+        ]),
+      );
+}

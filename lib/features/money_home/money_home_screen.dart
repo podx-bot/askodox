@@ -15,6 +15,7 @@ import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider, askod
 import '../home/domain/shopping_mode.dart';
 import '../pos/data/pos_payment_alerts.dart';
 import '../pos/data/pos_repository.dart';
+import '../pos/presentation/pos_queue_card.dart';
 import '../pos/domain/money_ledger.dart';
 import '../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../shared/widgets/chat_pins.dart' show AskodoxChatPin, askodoxChatPinsProvider, askodoxOfferChatPin;
@@ -27,10 +28,11 @@ import 'payment_voice_sheet.dart';
 import 'shop_setup_card.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/i18n/app_words.dart';
 
-const _buyerColor = Color(0xFF0F5E63);
-const _sellerColor = Color(0xFF2A8450);
-const _ink = Color(0xFF2B1A0B);
+Color get _buyerColor => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _sellerColor => AskodoxLook.adapt(const Color(0xFF2A8450));
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 
 /// "Money" on the bottom bar, in BOTH sides (owner 2026-11-22):
 /// - Buyer side = the person's own money: one card (this month in / out + the latest two) and their pages;
@@ -44,7 +46,12 @@ const _ink = Color(0xFF2B1A0B);
 /// open folder = back on the screen, inside a folder = its new place. Pages are hidden (never deleted) and brought
 /// back; "Reset" brings the shipped screen back.
 class AskodoxMoneyHomeScreen extends ConsumerStatefulWidget {
-  const AskodoxMoneyHomeScreen({super.key, this.section = 'money'});
+  const AskodoxMoneyHomeScreen({super.key, this.section = 'money', this.openShop, this.openSeller = false});
+
+  /// Owner 2026-12-18 (old pages out): the old shop pages (`/biz/<id>`, `/pos/<id>`, `/pos`, `/me/business`) now land
+  /// here: `/mode?shop=<id>` = the shop's side with that shop in view, `/mode?seller=1` = the shop side.
+  final String? openShop;
+  final bool openSeller;
 
   /// Owner 2026-11-23: `money` = the Money tab (money only); `side` = the కొను / అమ్ము page (everything else of the
   /// side: orders, shops, items, staff, customers, settings).
@@ -84,6 +91,27 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   void initState() {
     super.initState();
     unawaited(_load());
+    _openAsked();
+  }
+
+  @override
+  void didUpdateWidget(covariant AskodoxMoneyHomeScreen old) {
+    super.didUpdateWidget(old);
+    if (old.openShop != widget.openShop || old.openSeller != widget.openSeller) _openAsked();
+  }
+
+  /// A link that names the shop side (or one shop) switches to it once.
+  void _openAsked() {
+    final shop = widget.openShop?.trim() ?? '';
+    if (shop.isEmpty && !widget.openSeller) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (!ref.read(askodoxSellerModeProvider)) await askodoxSetSellerMode(ref, true);
+      if (!mounted || shop.isEmpty) return;
+      setState(() => _page = 0);
+      if (_pager.hasClients) _pager.jumpToPage(0);
+      await ref.read(askodoxMoneyShopProvider.notifier).choose(shop);
+    });
   }
 
   @override
@@ -141,14 +169,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         Row(children: [
           const SizedBox(width: 6),
           Expanded(
-            child: Text(te ? 'ఇప్పుడు ముందు' : 'Now first',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
+            child: Text(askodoxWords(te, 'ఇప్పుడు ముందు', 'Now first'),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ink)),
           ),
           TextButton(
             key: const Key('askodoxSideNowOff'),
             style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () => unawaited(_setNowOff(seller, true)),
-            child: Text(te ? 'నా ఆర్డర్ ఉంచు' : 'Keep my order', style: TextStyle(color: color, fontSize: 12)),
+            child: Text(askodoxWords(te, 'నా ఆర్డర్ ఉంచు', 'Keep my order'), style: TextStyle(color: color, fontSize: 12)),
           ),
         ]),
         Row(children: [
@@ -199,8 +227,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
 
   AskodoxLaunchLayout _layoutFor(String? shop, List<String> available) {
     final saved = shop == null ? _buyer : _shops[shop];
-    final shipped = shop == null ? askodoxBuyerShippedLayout() : askodoxSellerShippedLayout();
-    return (saved ?? shipped).withoutFolders(askodoxRetiredFolderIds).fitTo(available);
+    final shipped = askodoxShippedLayout(seller: shop != null, side: _side);
+    final base = (saved ?? shipped).withoutFolders(askodoxRetiredFolderIds);
+    if (!_side) return base.fitTo(available);
+    // Owner 2026-12-18: a side screen saved before the step groups takes them once; new pages join their step group.
+    return base.adoptSteps(shipped).fitTo(available, shipped: shipped);
   }
 
   void _change(String? shop, AskodoxLaunchLayout? next) {
@@ -265,6 +296,13 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                   key: ValueKey('askodoxSellerOneTouch-$id'),
                   shop: {...business, 'role': shop['role'], 'status': business['status'] ?? shop['status']})
               : null,
+          // Owner 2026-12-18: the offline-bills card moved here from the old shop dashboard (removed).
+          // Owner 2026-12-18: the shops were inside a switch menu -- now every shop and "+ new shop" sit in view.
+          banner: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _shopChips(te, list, id),
+            AskodoxPosQueueCard(
+                key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
+          ]),
         );
       },
     );
@@ -274,16 +312,16 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.storefront_rounded, size: 48, color: _sellerColor),
+            Icon(Icons.storefront_rounded, size: 48, color: _sellerColor),
             const SizedBox(height: 10),
-            Text(te ? 'షాప్ డబ్బు చూడటానికి సైన్ ఇన్ చేయండి' : 'Sign in to see your shop money',
+            Text(askodoxWords(te, 'షాప్ డబ్బు చూడటానికి సైన్ ఇన్ చేయండి', 'Sign in to see your shop money'),
                 textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxMoneyHomeSignIn'),
-              style: FilledButton.styleFrom(backgroundColor: _sellerColor),
+              style: FilledButton.styleFrom(backgroundColor: _sellerColor, foregroundColor: AskodoxLook.inkOn(_sellerColor)),
               onPressed: () => context.push('/onboarding?signin=1'),
-              child: Text(te ? 'సైన్ ఇన్' : 'Sign in'),
+              child: Text(askodoxWords(te, 'సైన్ ఇన్', 'Sign in')),
             ),
           ]),
         ),
@@ -291,10 +329,10 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
 
   Widget _retry(bool te, VoidCallback onRetry) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(te ? 'షాప్ వివరాలు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.' : 'Could not load your shops. Check the internet and try again.',
+          Text(askodoxWords(te, 'షాప్ వివరాలు రాలేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.', 'Could not load your shops. Check the internet and try again.'),
               textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          OutlinedButton(onPressed: onRetry, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          OutlinedButton(onPressed: onRetry, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       );
 
@@ -313,19 +351,19 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       key: const Key('askodoxMoneyHomeCard'),
       color: _buyerColor,
       onTap: () => context.push('/money?owner=me&lock=1'),
-      title: te ? 'నా డబ్బు · ఈ నెల' : 'My money · this month',
+      title: askodoxWords(te, 'నా డబ్బు · ఈ నెల', 'My money · this month'),
       numbers: [
-        (te ? 'వచ్చింది' : 'In', askodoxPaise(totals.inPaise), const Color(0xFF2B8244)),
-        (te ? 'పోయింది' : 'Out', askodoxPaise(totals.outPaise), const Color(0xFFCF2F17)),
+        (askodoxWords(te, 'వచ్చింది', 'In'), askodoxPaise(totals.inPaise), AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (askodoxWords(te, 'పోయింది', 'Out'), askodoxPaise(totals.outPaise), AskodoxLook.adapt(const Color(0xFFCF2F17))),
       ],
       lines: [
         for (final i in latest)
-          (i.title.isEmpty ? (te ? 'పేమెంట్' : 'Payment') : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
-              i.direction == 'in' ? const Color(0xFF2B8244) : const Color(0xFFCF2F17)),
+          (i.title.isEmpty ? (askodoxWords(te, 'పేమెంట్', 'Payment')) : i.title, '${i.direction == 'in' ? '+' : '−'}${askodoxPaise(i.amountPaise)}',
+              i.direction == 'in' ? AskodoxLook.adapt(const Color(0xFF2B8244)) : AskodoxLook.adapt(const Color(0xFFCF2F17))),
         if (latest.isEmpty)
           (m?.enabled == true
-              ? (te ? 'ఇంకా పేమెంట్లు రాలేదు' : 'No payments yet')
-              : (te ? 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి' : 'Turn on Payment voice to see them here'), '', const Color(0xFF54402D)),
+              ? (askodoxWords(te, 'ఇంకా పేమెంట్లు రాలేదు', 'No payments yet'))
+              : (askodoxWords(te, 'పేమెంట్ వాయిస్ ఆన్ చేస్తే ఇక్కడ కనిపిస్తాయి', 'Turn on Payment voice to see them here')), '', AskodoxLook.adapt(const Color(0xFF54402D))),
       ],
     );
   }
@@ -335,12 +373,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         key: const Key('askodoxBuyPageCard'),
         color: _buyerColor,
         onTap: () => context.push('/updates'),
-        title: te ? 'కొను — నా ఆర్డర్లు, షాప్‌లు' : 'Buy — my orders and shops',
+        title: askodoxWords(te, 'కొను — నా ఆర్డర్లు, షాప్‌లు', 'Buy — my orders and shops'),
         numbers: const [],
         lines: [
-          (te ? 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.' : 'Order status, shops you follow and their updates — all here.',
-              '', const Color(0xFF54402D)),
-          (te ? 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.' : 'Money, bills and accounts are under "Money".', '', const Color(0xFF54402D)),
+          (askodoxWords(te, 'ఆర్డర్ల స్థితి, ఫాలో చేసే షాప్‌లు, వాటి అప్‌డేట్స్ — అన్నీ ఇక్కడ.', 'Order status, shops you follow and their updates — all here.'),
+              '', AskodoxLook.adapt(const Color(0xFF54402D))),
+          (askodoxWords(te, 'డబ్బు, బిల్లులు, ఖాతాలు కింద "మనీ" లో.', 'Money, bills and accounts are under "Money".'), '', AskodoxLook.adapt(const Color(0xFF54402D))),
         ],
       );
 
@@ -348,62 +386,45 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   Widget _sellerCard(bool te, List<AskodoxJson> shops, AskodoxJson shop, AskodoxJson? hub) {
     final id = '${shop['id']}';
     final staff = '${shop['role']}' != 'owner';
-    final owned = [for (final s in shops) if ('${s['role']}' == 'owner') s];
-    final working = [for (final s in shops) if ('${s['role']}' != 'owner') s];
-    PopupMenuItem<String> shopItem(AskodoxJson s) => PopupMenuItem(
-        value: '${s['id']}',
-        key: ValueKey('askodoxMoneyShop-${s['id']}'),
-        child: Text('${s['name'] ?? ''}', style: TextStyle(fontWeight: '${s['id']}' == id ? FontWeight.w900 : FontWeight.w500)));
-    PopupMenuItem<String> heading(String text) => PopupMenuItem(
-        enabled: false,
-        height: 30,
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF54402D))));
     return _card(
       key: Key(_side ? 'askodoxShopPageCard' : 'askodoxMoneyHomeCard'),
       color: _sellerColor,
       onTap: () => context.push(_side ? askodoxBizRoute(id, 'orders.incoming') : '/money?owner=$id&lock=1'),
       // Owner 2026-11-22: one person can own a shop AND work in another -- each shows that person's side of it.
-      title: '${shop['name'] ?? ''}${staff ? (te ? ' · నేను ఇక్కడ సిబ్బంది' : ' · I work here') : ''}',
-      trailing: PopupMenuButton<String>(
-        key: const Key('askodoxMoneyShopChooser'),
-        tooltip: te ? 'షాప్ మార్చు' : 'Change shop',
-        icon: Icon(Icons.swap_horiz_rounded, color: AskodoxLook.inkOn(_sellerColor)),
-        onSelected: (v) {
-          if (v == '__add__') {
-            context.push('/me/business');
-          } else {
-            setState(() => _page = 0);
-            if (_pager.hasClients) _pager.jumpToPage(0);
-            unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose(v));
-          }
-        },
-        itemBuilder: (_) => [
-          if (owned.isNotEmpty) heading(te ? 'నా బిజినెస్‌లు' : 'My businesses'),
-          for (final s in owned) shopItem(s),
-          if (working.isNotEmpty) heading(te ? 'నేను పనిచేసే చోట్లు' : 'Where I work'),
-          for (final s in working) shopItem(s),
-          PopupMenuItem(value: '__add__', child: Text(te ? '+ కొత్త షాప్' : '+ Add a shop')),
-        ],
-      ),
+      title: '${shop['name'] ?? ''}${staff ? (askodoxWords(te, ' · నేను ఇక్కడ సిబ్బంది', ' · I work here')) : ''}',
       numbers: _side
           ? [
-              (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-                  const Color(0xFF0F5E63)),
+              (askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
+                  AskodoxLook.adapt(const Color(0xFF0F5E63))),
             ]
           : [
-        (te ? 'ఈ రోజు అమ్మకం' : 'Today', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
-            const Color(0xFF2B8244)),
-        (te ? 'బాకీ' : 'Dues', hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
-            const Color(0xFFC15315)),
-        (te ? 'కొత్త ఆర్డర్లు' : 'New orders', hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
-            const Color(0xFF0F5E63)),
+        (askodoxWords(te, 'ఈ రోజు అమ్మకం', 'Today'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise'])),
+            AskodoxLook.adapt(const Color(0xFF2B8244))),
+        (askodoxWords(te, 'బాకీ', 'Dues'), hub == null ? '…' : askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])),
+            AskodoxLook.adapt(const Color(0xFFC15315))),
+        (askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders'), hub == null ? '…' : '${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
+            AskodoxLook.adapt(const Color(0xFF0F5E63))),
       ],
       lines: _side
-          ? [(te ? 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్' : 'Orders, items, staff, customers, settings', '',
-              const Color(0xFF54402D))]
+          ? [(askodoxWords(te, 'ఆర్డర్లు, ఐటమ్స్, సిబ్బంది, కస్టమర్లు, సెట్టింగ్స్', 'Orders, items, staff, customers, settings'), '',
+              AskodoxLook.adapt(const Color(0xFF54402D)))]
           : const [],
     );
   }
+
+  Widget _shopChips(bool te, List<AskodoxJson> shops, String id) => AskodoxShopChips(
+        shops: shops,
+        current: id,
+        te: te,
+        onChoose: _editing
+            ? null
+            : (sid) {
+                setState(() => _page = 0);
+                if (_pager.hasClients) _pager.jumpToPage(0);
+                unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose(sid));
+              },
+        onAdd: () => context.push('/me/business?new=1'),
+      );
 
   static const _cardHeight = 150.0;
 
@@ -452,7 +473,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         for (final (label, value, c) in numbers)
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(label, style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+                              Text(label, style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -466,7 +487,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         Row(children: [
                           Expanded(
                             child: Text(text,
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, color: _ink)),
+                                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: _ink)),
                           ),
                           if (amount.isNotEmpty)
                             Text(amount, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c)),
@@ -496,6 +517,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     required bool canEdit,
     List<AskodoxLaunchPage> allPages = const [],
     Widget? oneTouch,
+    Widget? banner,
   }) {
     if (_side && _query.trim().isNotEmpty) return _searchResults(te, shop, allPages, color);
     // The person's "keep my order" choice for this side is read once (the now row waits for it).
@@ -515,6 +537,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         _searchBox(te, onAiOrder: _nowOff == true ? () => unawaited(_setNowOff(shop != null, false)) : null),
       // ONE TOUCH (owner 2026-11-25): the side's everyday jobs on one strip, above the pages.
       if (_side && !_editing && askodoxSideTopRowsOn && oneTouch != null) oneTouch,
+      if (!_editing && banner != null) banner,
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           var h = box.maxHeight.isFinite ? box.maxHeight : 600.0;
@@ -524,7 +547,12 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               math.max(1, ((height - _dotsHeight) / _tileHeight).floor()) * _cols);
           // ఇప్పుడు ముందు (owner 2026-12-04): ASKODOX's guess of the pages needed now, only when the side's pages do not
           // fit one screen (a short side shows everything at once anyway). The layout below stays the person's own.
-          final wantNow = _side && !_editing && _query.trim().isEmpty && _nowOff == false && fit(h).length > 1;
+          // Owner 2026-12-18: with step groups the pages inside a group are out of sight, so the row shows then too.
+          final wantNow = _side &&
+              !_editing &&
+              _query.trim().isEmpty &&
+              _nowOff == false &&
+              (fit(h).length > 1 || layout.entries.any((e) => e.isFolder));
           if (wantNow) h = math.max(_tileHeight * 2, h - _nowHeight);
           final firstRows = math.max(1, ((h - _cardHeight - _dotsHeight) / _tileHeight).floor());
           final otherRows = math.max(1, ((h - _dotsHeight) / _tileHeight).floor());
@@ -561,7 +589,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                       width: i == page ? 18 : 7,
                       height: 7,
                       decoration: BoxDecoration(
-                          color: i == page ? color : const Color(0xFF7A5E42), borderRadius: BorderRadius.circular(4)),
+                          color: i == page ? color : AskodoxLook.adapt(const Color(0xFF7A5E42)), borderRadius: BorderRadius.circular(4)),
                     ),
                 ]),
               ),
@@ -573,9 +601,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 bottom: _dotsHeight + 6,
                 child: FilledButton(
                   key: const Key('askodoxMoneyHomeDoneFloat'),
-                  style: FilledButton.styleFrom(backgroundColor: color),
+                  style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color)),
                   onPressed: () => setState(() => _editing = false),
-                  child: Text(te ? 'పూర్తి' : 'Done'),
+                  child: Text(askodoxWords(te, 'పూర్తి', 'Done')),
                 ),
               ),
             // An open folder sits over the screen (like a phone): its pages can be opened, moved inside it, or dragged
@@ -606,11 +634,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 ? null
                 : IconButton(
                     key: const Key('askodoxSideNowOn'),
-                    tooltip: te ? 'AI ఆర్డర్ వాడు' : 'Use AI order',
+                    tooltip: askodoxWords(te, 'AI ఆర్డర్ వాడు', 'Use AI order'),
                     onPressed: onAiOrder,
                     icon: const Icon(Icons.auto_awesome_rounded),
                   ),
-            hintText: te ? 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి' : 'Which page? Search here',
+            hintText: askodoxWords(te, 'ఏ పేజీ కావాలి? ఇక్కడ వెతకండి', 'Which page? Search here'),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),
         ),
@@ -626,14 +654,14 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       _searchBox(te),
       Expanded(
         child: hits.isEmpty
-            ? Center(child: Text(te ? 'ఆ పేరుతో పేజీ లేదు' : 'No page by that name'))
+            ? Center(child: Text(askodoxWords(te, 'ఆ పేరుతో పేజీ లేదు', 'No page by that name')))
             : ListView(children: [
                 for (final p in hits)
                   ListTile(
                     key: ValueKey('askodoxSidePageHit-${p.id}'),
                     leading: CircleAvatar(backgroundColor: p.color, child: Icon(p.icon, color: AskodoxLook.inkOn(p.color), size: 20)),
                     title: Text(te ? p.te : p.en),
-                    subtitle: Text(askodoxMoneySectionIds.contains(p.id) ? (te ? 'మనీ లో' : 'in Money') : (te ? 'ఈ పేజీలో' : 'on this page')),
+                    subtitle: Text(askodoxMoneySectionIds.contains(p.id) && !askodoxBothSectionIds.contains(p.id) ? (askodoxWords(te, 'మనీ లో', 'in Money')) : (askodoxWords(te, 'ఈ పేజీలో', 'on this page'))),
                     onTap: () => _open(p, shop),
                   ),
               ]),
@@ -759,7 +787,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 color: AskodoxLook.warnBg,
                 shape: BoxShape.circle,
                 border: Border.all(color: AskodoxLook.accent, width: 1.5)),
-            child: const Icon(Icons.construction_rounded, size: 15, color: AskodoxLook.warnStrong),
+            child: Icon(Icons.construction_rounded, size: 15, color: AskodoxLook.warnStrong),
           ),
         ),
       );
@@ -773,8 +801,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           child: Container(
             width: 22,
             height: 22,
-            decoration: const BoxDecoration(color: Color(0xFF54402D), shape: BoxShape.circle),
-            child: const Icon(Icons.remove_rounded, size: 16, color: AskodoxLook.sheet),
+            decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF54402D)), shape: BoxShape.circle),
+            child: Icon(Icons.remove_rounded, size: 16, color: AskodoxLook.sheet),
           ),
         ),
       );
@@ -884,7 +912,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 maxLines: 2,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
+                style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
           ),
         ]),
       );
@@ -899,7 +927,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           width: 56,
           height: 56,
           padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(16)),
           child: GridView.count(
             crossAxisCount: 2,
             mainAxisSpacing: 3,
@@ -923,7 +951,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
+              style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w700, color: _ink)),
         ),
       ]),
     );
@@ -973,31 +1001,35 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                               textAlign: TextAlign.center,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
+                              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: _ink)),
                         ),
                         IconButton(
                           key: const Key('askodoxMoneyFolderRename'),
-                          tooltip: te ? 'పేరు మార్చు' : 'Rename',
+                          tooltip: askodoxWords(te, 'పేరు మార్చు', 'Rename'),
                           icon: const Icon(Icons.edit_rounded, size: 20),
                           onPressed: () => _rename(te, shop, f),
                         ),
                       ]),
                       Text(
-                          te
-                              ? 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.'
-                              : 'Hold and drag a page out to put it on the screen; inside the folder to change its place.',
+                          askodoxWords(te, 'పట్టుకుని బయటకు లాగితే పేజీ స్క్రీన్ మీదకు వస్తుంది; లోపలే లాగితే వరుస మారుతుంది.', 'Hold and drag a page out to put it on the screen; inside the folder to change its place.'),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                       const SizedBox(height: 6),
-                      GridView(
+                      // A step group can hold up to ten pages: on a small screen the folder scrolls instead of overflowing.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.6),
+                        child: GridView(
+                        key: const Key('askodoxMoneyFolderGrid'),
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: _cols, mainAxisExtent: _tileHeight),
                         shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
                         children: [
                           for (final (i, c) in f.children.indexed)
-                            if (byId[c] != null) _folderTile(te, shop, layout, byId[c]!, f, i, canEdit),
+                            if (byId[c] != null)
+                              _folderTile(te, shop, layout, byId[c]!, f, i, canEdit,
+                                  step: f.children.take(i).where((x) => byId[x] != null).length + 1),
                         ],
+                        ),
                       ),
                     ]),
                   ),
@@ -1011,7 +1043,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
   }
 
   Widget _folderTile(bool te, String? shop, AskodoxLaunchLayout layout, AskodoxLaunchPage p, AskodoxLaunchEntry f, int index,
-      bool canEdit) {
+      bool canEdit, {int step = 0}) {
     final face = _pageFace(te, p);
     final tile = InkWell(
       key: ValueKey('askodoxMoneyFolderPage-${p.id}'),
@@ -1021,7 +1053,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         setState(() => _folderOpen = null);
         _open(p, shop);
       },
-      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey(p.keyName), child: face),
+      child: p.keyName == null ? face : KeyedSubtree(key: ValueKey<String>(p.keyName!), child: face),
     );
     final target = DragTarget<String>(
       // Another page of this folder = a new place inside it; a page from the screen = into this folder here.
@@ -1035,6 +1067,21 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           duration: const Duration(milliseconds: 120),
           child: Stack(clipBehavior: Clip.none, children: [
             Positioned.fill(child: tile),
+            // Owner 2026-12-18: inside a step group the pages carry their step (1, 2, 3 ...) in the order the job is done.
+            if (!_editing && step > 0 && askodoxNumberedStepFolders.contains(f.folder))
+              Positioned(
+                left: 4,
+                top: 2,
+                child: Container(
+                  key: ValueKey('askodoxMoneyStep-${p.id}'),
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AskodoxLook.accentText, shape: BoxShape.circle),
+                  child: Text('$step',
+                      style: const TextStyle(color: AskodoxLook.paperWhite, fontSize: 11, fontWeight: FontWeight.w900)),
+                ),
+              ),
             if (_editing) _hideBadge(shop, layout, p.id),
           ]),
         ),
@@ -1072,11 +1119,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     final inFolder = _current.folderOf(page.id) != null;
     final choice = await _menu(_tileBoxes[page.id], [
       ('pin', Icons.push_pin_rounded,
-          pinned ? (te ? 'హోమ్ చాట్ షార్ట్‌కట్ (మార్చు / తీసేయి)' : 'Home chat shortcut (move / remove)') : (te ? 'హోమ్ చాట్ పైన పెట్టు' : 'Put above the Home chat')),
-      ('arrange', Icons.open_with_rounded, te ? 'జరుపు' : 'Move'),
-      if (!inFolder) ('folder', Icons.create_new_folder_rounded, te ? 'ఫోల్డర్‌లో పెట్టు' : 'Put in a folder'),
-      if (inFolder) ('out', Icons.north_east_rounded, te ? 'ఫోల్డర్ నుంచి బయటకు' : 'Take out of the folder'),
-      ('hide', Icons.visibility_off_outlined, te ? 'దాచు' : 'Hide'),
+          pinned ? (askodoxWords(te, 'హోమ్ చాట్ షార్ట్‌కట్ (మార్చు / తీసేయి)', 'Home chat shortcut (move / remove)')) : (askodoxWords(te, 'హోమ్ చాట్ పైన పెట్టు', 'Put above the Home chat'))),
+      ('arrange', Icons.open_with_rounded, askodoxWords(te, 'జరుపు', 'Move')),
+      if (!inFolder) ('folder', Icons.create_new_folder_rounded, askodoxWords(te, 'ఫోల్డర్‌లో పెట్టు', 'Put in a folder')),
+      if (inFolder) ('out', Icons.north_east_rounded, askodoxWords(te, 'ఫోల్డర్ నుంచి బయటకు', 'Take out of the folder')),
+      ('hide', Icons.visibility_off_outlined, askodoxWords(te, 'దాచు', 'Hide')),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
@@ -1139,17 +1186,17 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       _change(
         shop,
         now.combine(page.id, pick,
-            newFolderId: 'u${DateTime.now().microsecondsSinceEpoch}', name: te ? 'కొత్త ఫోల్డర్' : 'New folder'),
+            newFolderId: 'u${DateTime.now().microsecondsSinceEpoch}', name: askodoxWords(te, 'కొత్త ఫోల్డర్', 'New folder')),
       );
     }
   }
 
   Future<void> _folderMenu(bool te, String? shop, AskodoxLaunchEntry f) async {
     final choice = await _menu(_tileBoxes[f.id], [
-      ('open', Icons.folder_open_rounded, te ? 'తెరువు' : 'Open'),
-      ('rename', Icons.edit_rounded, te ? 'పేరు మార్చు' : 'Rename'),
-      ('ungroup', Icons.unfold_more_rounded, te ? 'ఫోల్డర్ విడదీయి (పేజీలు బయటకు)' : 'Ungroup (pages back out)'),
-      ('arrange', Icons.open_with_rounded, te ? 'జరుపు' : 'Move'),
+      ('open', Icons.folder_open_rounded, askodoxWords(te, 'తెరువు', 'Open')),
+      ('rename', Icons.edit_rounded, askodoxWords(te, 'పేరు మార్చు', 'Rename')),
+      ('ungroup', Icons.unfold_more_rounded, askodoxWords(te, 'ఫోల్డర్ విడదీయి (పేజీలు బయటకు)', 'Ungroup (pages back out)')),
+      ('arrange', Icons.open_with_rounded, askodoxWords(te, 'జరుపు', 'Move')),
     ]);
     if (!mounted || choice == null) return;
     switch (choice) {
@@ -1169,7 +1216,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
     final name = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'ఫోల్డర్ పేరు' : 'Folder name'),
+        title: Text(askodoxWords(te, 'ఫోల్డర్ పేరు', 'Folder name')),
         content: TextField(
           key: const Key('askodoxMoneyFolderName'),
           controller: box,
@@ -1178,11 +1225,11 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           onSubmitted: (v) => Navigator.pop(d, v),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
             key: const Key('askodoxMoneyFolderNameSave'),
             onPressed: () => Navigator.pop(d, box.text),
-            child: Text(te ? 'సేవ్' : 'Save'),
+            child: Text(askodoxWords(te, 'సేవ్', 'Save')),
           ),
         ],
       ),
@@ -1226,16 +1273,16 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
         child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(
-              child: Text(te ? 'సర్దుతున్నారు' : 'Arranging',
+              child: Text(askodoxWords(te, 'సర్దుతున్నారు', 'Arranging'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.w900, color: color, fontSize: 15)),
             ),
             FilledButton(
               key: const Key('askodoxMoneyHomeDone'),
-              style: FilledButton.styleFrom(backgroundColor: color, visualDensity: VisualDensity.compact),
+              style: FilledButton.styleFrom(backgroundColor: color, foregroundColor: AskodoxLook.inkOn(color), visualDensity: VisualDensity.compact),
               onPressed: () => setState(() => _editing = false),
-              child: Text(te ? 'పూర్తి' : 'Done'),
+              child: Text(askodoxWords(te, 'పూర్తి', 'Done')),
             ),
           ]),
           // A narrow phone wraps these instead of squeezing the title.
@@ -1253,23 +1300,21 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (d) => AlertDialog(
-                    content: Text(te ? 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.' : 'Put the screen back as it came? Your folders and order go.'),
+                    content: Text(askodoxWords(te, 'మొదట ఉన్నట్టు పెట్టాలా? మీ ఫోల్డర్లు, వరుస పోతాయి.', 'Put the screen back as it came? Your folders and order go.')),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'No')),
-                      FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(te ? 'అవును' : 'Yes')),
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'No'))),
+                      FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
                     ],
                   ),
                 );
                 if (ok == true) _change(shop, null);
               },
-              child: Text(te ? 'మొదటిలా' : 'Reset'),
+              child: Text(askodoxWords(te, 'మొదటిలా', 'Reset')),
             ),
           ]),
           Text(
-              te
-                  ? 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.'
-                  : 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.',
-              style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
+              askodoxWords(te, 'పట్టుకుని లాగండి: ఎక్కడ వదిలితే అక్కడే ఉంటుంది, మిగతావి జరుగుతాయి. అంచుకి = తర్వాతి స్క్రీన్. ఫోల్డర్: నొక్కి పట్టి వదిలి "ఫోల్డర్‌లో పెట్టు". "−" = దాచు.', 'Hold and drag: it stays where you drop it, the others shift. Edge = next screen. Folder: press, hold, let go → "Put in a folder". "−" = hide.'),
+              style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
         ])),
           ),
         ),
@@ -1282,9 +1327,9 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
           final layout = _layoutFor(shop, byId.keys.toList());
           return SafeArea(
             child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-              Text(te ? 'దాచిన పేజీలు' : 'Hidden pages', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(askodoxWords(te, 'దాచిన పేజీలు', 'Hidden pages'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
               const SizedBox(height: 6),
-              if (layout.hidden.isEmpty) Text(te ? 'ఏమీ లేవు' : 'None'),
+              if (layout.hidden.isEmpty) Text(askodoxWords(te, 'ఏమీ లేవు', 'None')),
               for (final id in layout.hidden)
                 if (byId[id] != null)
                   ListTile(
@@ -1302,7 +1347,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
                         _change(shop, layout.restore(id));
                         setSheet(() {});
                       },
-                      child: Text(te ? 'తిరిగి పెట్టు' : 'Bring back'),
+                      child: Text(askodoxWords(te, 'తిరిగి పెట్టు', 'Bring back')),
                     ),
                   ),
             ]),
@@ -1333,5 +1378,65 @@ class _MeasuredState extends State<_Measured> {
       }
     });
     return widget.child;
+  }
+}
+
+/// Owner 2026-12-18: the shops sat inside a switch menu ("నా బిజినెస్‌లు"). Now every shop -- owned first, then where the
+/// person works -- and "+ new shop" sit in view on one row: one tap changes the shop.
+class AskodoxShopChips extends StatelessWidget {
+  const AskodoxShopChips({
+    super.key,
+    required this.shops,
+    required this.current,
+    required this.te,
+    required this.onChoose,
+    required this.onAdd,
+  });
+
+  final List<AskodoxJson> shops;
+  final String current;
+  final bool te;
+  final ValueChanged<String>? onChoose;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final owned = [for (final s in shops) if ('${s['role']}' == 'owner') s];
+    final working = [for (final s in shops) if ('${s['role']}' != 'owner') s];
+    Widget heading(String text) => Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF54402D)))));
+    Widget chip(AskodoxJson s) {
+      final sid = '${s['id']}';
+      return Padding(
+        padding: const EdgeInsets.only(right: 6),
+        child: ChoiceChip(
+          key: ValueKey('askodoxMoneyShop-$sid'),
+          label: Text('${s['name'] ?? ''}', style: TextStyle(fontWeight: sid == current ? FontWeight.w900 : FontWeight.w600)),
+          selected: sid == current,
+          visualDensity: VisualDensity.compact,
+          onSelected: onChoose == null || sid == current ? null : (_) => onChoose!(sid),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      key: const Key('askodoxMoneyShopChooser'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Row(children: [
+        if (owned.isNotEmpty) heading(askodoxWords(te, 'నా బిజినెస్‌లు', 'My businesses')),
+        for (final s in owned) chip(s),
+        if (working.isNotEmpty) heading(askodoxWords(te, 'నేను పనిచేసే చోట్లు', 'Where I work')),
+        for (final s in working) chip(s),
+        ActionChip(
+          key: const Key('askodoxMoneyShopAdd'),
+          avatar: const Icon(Icons.add_rounded, size: 18),
+          label: Text(askodoxWords(te, 'కొత్త షాప్', 'Add a shop')),
+          visualDensity: VisualDensity.compact,
+          onPressed: onAdd,
+        ),
+      ]),
+    );
   }
 }

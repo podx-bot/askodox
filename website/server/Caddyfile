@@ -87,7 +87,12 @@
 	# Shop links (owner 2026-11-22): askodox.com/s/<slug> = one free page per shop (menu, WhatsApp order, call, map,
 	# the shop's own UPI). No script; the menu is a plain form; call / UPI taps are counted with `ping`. Same backend.
 	@askodox_shop_links path /s/*
+	# QR print (owner 2026-12-13): a customer's file to print goes up through /s/<slug>/print (one file, 25 MB max)
+	@askodox_print_upload path_regexp print_upload ^/s/[^/]+/print(/.*)?$
 	handle @askodox_shop_links {
+		request_body @askodox_print_upload {
+			max_size 26MB
+		}
 		header Content-Security-Policy "default-src 'self'; img-src 'self' https: data:; style-src 'unsafe-inline'; script-src 'none'; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
@@ -98,10 +103,29 @@
 		}
 	}
 
-	# Delivery tracking (owner list 2026-11-30): askodox.com/t/<token> = where the customer's parcel is. No script.
+	# QR print desk (owner 2026-12-13): askodox.com/print = the shop computer's page (pairs by a 6-digit code, prints
+	# paid jobs). One same-origin script; the PDF goes into an off-screen blob frame. Same backend.
+	@askodox_print_desk path /print /print/*
+	handle @askodox_print_desk {
+		request_body {
+			max_size 26MB
+		}
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; frame-src 'self' blob:; object-src 'self' blob:"
+		header -Cache-Control
+		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
+			header_up Host {upstream_hostport}
+			# the visitor's address for the backend's rate limits (trusted only with the shared key)
+			header_up X-ASKODOX-Client-IP {client_ip}
+			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
+		}
+	}
+
+	# Delivery tracking (owner list 2026-11-30): askodox.com/t/<token> = where the customer's parcel is. One same-origin
+	# script: "I am here" reads the phone's location after the customer's own tap (owner 2026-12-16).
 	@askodox_track path /t/*
 	handle @askodox_track {
-		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		header Permissions-Policy "geolocation=(self)"
 		header -Cache-Control
 		reverse_proxy {$ASKODOX_BACKEND_URL:https://podx-ai-connect-production-3279.up.railway.app} {
 			header_up Host {upstream_hostport}
@@ -124,6 +148,31 @@
 			header_up X-ASKODOX-Client-IP {client_ip}
 			header_up X-ASKODOX-Proxy-Key {$ASKODOX_PROXY_KEY:}
 		}
+	}
+
+	# iPhone web app (owner 2026-12-14): no App Store version yet, so iPhones open ASKODOX from Safari at
+	# askodox.com/app/ and add it to the Home Screen. The files come from CI's public `web-app` release
+	# (fetch_app.py). The app talks to the backend directly (CORS on the backend allows askodox.com). It needs the
+	# mic, camera and location on its own pages, and Google's scripts for the phone sign-in code.
+	redir /app /app/ 308
+	@askodox_web_app path /app/*
+	handle @askodox_web_app {
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://www.google.com https://apis.google.com https://www.recaptcha.net; connect-src 'self' https: wss:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline'; frame-src https://www.google.com https://www.gstatic.com https://www.recaptcha.net https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), screen-wake-lock=(self), payment=(), usb=()"
+			# every file is checked again on open (Flutter's main.dart.js keeps its name between versions)
+			Cache-Control "no-cache"
+		}
+		file_server
+	}
+
+	# Web push for the iPhone app: Firebase looks for its worker at the site root.
+	@askodox_push_worker path /firebase-messaging-sw.js
+	handle @askodox_push_worker {
+		header Cache-Control "no-cache"
+		header Content-Security-Policy "default-src 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https:; img-src 'self' data:"
+		rewrite * /app/firebase-messaging-sw.js
+		file_server
 	}
 
 	@hashed path /static/css/* /static/js/*

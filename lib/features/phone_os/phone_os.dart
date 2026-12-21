@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX phone-as-OS (owner 2026-12-08, canvas screens 1-4). The phone side is `AskodoxPhoneOs.kt`:
 ///  - ASKODOX as the phone's DIGITAL ASSISTANT: the phone's assistant gesture opens ASKODOX in listen mode from any app;
@@ -115,9 +116,14 @@ bool askodoxLiveMicErrorIsFinal(int code) => const {-1, 3, 9, 12, 13}.contains(c
 /// Android's recogniser reports loudness roughly from -2 dB (quiet) to 10 dB (loud speech): 0..1 for the mic bars.
 double askodoxLiveLevel(double rmsDb) => ((rmsDb + 2) / 12).clamp(0.0, 1.0).toDouble();
 
+/// Counts every mic button pressed. The phone has ONE recorder: who holds it for long (Brownie dancing to the person's
+/// music) sees here that another mic took it, and then never cancels that one's recording.
+int askodoxMicAsks = 0;
+
 /// Owner 2026-12-10 "mic nokki matladithe record avvatledu": the "Hey Asko" ear holds the phone's mic, so a
 /// recording started while it listens catches only silence. Every mic button calls this first.
 Future<void> askodoxFreeMicForRecording() async {
+  askodoxMicAsks++;
   if (_askodoxWakeOn) {
     _askodoxWakeOn = false;
     _askodoxWakeStoppedAt = DateTime.now();
@@ -464,17 +470,11 @@ String askodoxPhoneOsSay(String id, String family, {required bool te}) {
     'assistant' => te
         ? 'Settings లో Digital assistant లో ASKODOX ఎంచుకోండి. తర్వాత: ${gesture.$2}'
         : 'In Settings pick ASKODOX as the Digital assistant. Then: ${gesture.$1}',
-    'notifications' => te
-        ? 'List లో ASKODOX వెతికి ఆన్ చేయండి. Payment వచ్చినప్పుడు voice తో చెప్తాను.'
-        : 'Find ASKODOX in the list and turn it on, so payments are said aloud.',
-    'battery' => te ? 'Battery లో ASKODOX కి పరిమితి తీసేయండి.' : 'Remove the battery limit for ASKODOX.',
-    'mic' => te ? 'Phone అడిగినప్పుడు Allow నొక్కండి.' : 'Tap Allow when the phone asks.',
-    'bubble' => te
-        ? 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.'
-        : 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.',
-    'launcher' => te
-        ? 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.'
-        : 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.',
+    'notifications' => askodoxWords(te, 'List లో ASKODOX వెతికి ఆన్ చేయండి. Payment వచ్చినప్పుడు voice తో చెప్తాను.', 'Find ASKODOX in the list and turn it on, so payments are said aloud.'),
+    'battery' => askodoxWords(te, 'Battery లో ASKODOX కి పరిమితి తీసేయండి.', 'Remove the battery limit for ASKODOX.'),
+    'mic' => askodoxWords(te, 'Phone అడిగినప్పుడు Allow నొక్కండి.', 'Tap Allow when the phone asks.'),
+    'bubble' => askodoxWords(te, 'Display over other apps లో ASKODOX ఆన్ చేయండి. తర్వాత WhatsApp లాంటి app లో పక్కన ASKODOX బుడగ కనిపిస్తుంది. నొక్కి చెప్పండి, నేను రాసి ఇస్తాను. నొక్కినప్పుడు మాత్రమే వింటాను.', 'Turn ASKODOX on in "Display over other apps". The ASKODOX bubble then sits beside apps like WhatsApp. Tap it and speak; I write it for you. I listen only when you tap.'),
+    'launcher' => askodoxWords(te, 'మీకు కావాలంటే మాత్రమే. ఆన్ చేస్తే Home నొక్కినప్పుడు ASKODOX వస్తుంది. ఎప్పుడైనా ఆపేయవచ్చు.', 'Only if you want. When on, the Home key opens ASKODOX. You can turn it off any time.'),
     _ => '',
   };
 }

@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 21): the customer's own bills `/me/bills`. Top = how much is left to pay, middle =
 /// ONE list of the bills (tap = pay by UPI / show the QR / "I have paid" / "I will pay on ..."), bottom = ONE big button
@@ -65,7 +66,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     final te = _te;
     final ok = await launchUrl(Uri.parse(_upi(bill)), mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok && mounted) {
-      askodoxPosSnack(context, te ? 'UPI యాప్ తెరుచుకోలేదు — QR చూపించి వేరే ఫోన్‌తో కట్టండి.' : 'No UPI app opened — show the QR and pay from another phone.');
+      askodoxPosSnack(context, askodoxWords(te, 'UPI యాప్ తెరుచుకోలేదు — QR చూపించి వేరే ఫోన్‌తో కట్టండి.', 'No UPI app opened — show the QR and pay from another phone.'));
     }
   }
 
@@ -88,7 +89,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
                     footnoteEn: "Shop's own UPI · ASKODOX never holds your money",
                     footnoteTe: 'షాప్ సొంత UPI · ASKODOX మీ డబ్బు ఉంచుకోదు',
                   )),
-              actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(te ? 'సరే' : 'OK'))],
+              actions: [TextButton(onPressed: () => Navigator.of(dialog).pop(), child: Text(askodoxWords(te, 'సరే', 'OK')))],
             ));
   }
 
@@ -96,7 +97,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     final te = _te;
     try {
       await _repo.myBillPaid('${bill['token']}', '');
-      if (mounted) askodoxPosSnack(context, te ? 'షాప్‌కి చెప్పాం. వాళ్ళు చూసి "కట్టారు" అని మారుస్తారు.' : 'The shop has been told. They confirm and close the bill.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'షాప్‌కి చెప్పాం. వాళ్ళు చూసి "కట్టారు" అని మారుస్తారు.', 'The shop has been told. They confirm and close the bill.'));
       await _load();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -111,12 +112,12 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
         initialDate: today.add(const Duration(days: 1)),
         firstDate: today,
         lastDate: today.add(const Duration(days: 60)),
-        helpText: te ? 'ఎప్పుడు కడతారు?' : 'When will you pay?');
+        helpText: askodoxWords(te, 'ఎప్పుడు కడతారు?', 'When will you pay?'));
     if (day == null || !mounted) return;
     final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
     try {
       await _repo.myBillPromise('${bill['token']}', date);
-      if (mounted) askodoxPosSnack(context, te ? 'షాప్‌కి తేదీ చెప్పాం ✓ అప్పటి వరకు గుర్తు చేయం.' : 'The shop has the date ✓ No reminders until then.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'షాప్‌కి తేదీ చెప్పాం ✓ అప్పటి వరకు గుర్తు చేయం.', 'The shop has the date ✓ No reminders until then.'));
       await _load();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -137,7 +138,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${b['shop']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${b['number']} · ${_day(b['issued_at'])}', style: const TextStyle(color: askodoxStepMuted)),
+            Text('${b['number']} · ${_day(b['issued_at'])}', style: TextStyle(color: askodoxStepMuted)),
             const SizedBox(height: 8),
             for (final l in askodoxPosList(b['lines']))
               Row(children: [
@@ -146,15 +147,15 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
               ]),
             const Divider(),
             Row(children: [
-              Expanded(child: Text(due > 0 ? (te ? 'కట్టాల్సింది' : 'To pay') : (te ? 'మొత్తం' : 'Total'), style: const TextStyle(fontWeight: FontWeight.w800))),
+              Expanded(child: Text(due > 0 ? (askodoxWords(te, 'కట్టాల్సింది', 'To pay')) : (askodoxWords(te, 'మొత్తం', 'Total')), style: const TextStyle(fontWeight: FontWeight.w800))),
               Text(askodoxBillRupees(due > 0 ? due : askodoxPosInt(b['total_paise'])), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
             ]),
             const SizedBox(height: 10),
             if ('${b['status']}' == 'cancelled')
-              Text(te ? 'ఈ బిల్లు రద్దు అయింది.' : 'This bill was cancelled.')
+              Text(askodoxWords(te, 'ఈ బిల్లు రద్దు అయింది.', 'This bill was cancelled.'))
             else if (due <= 0)
-              Text('${te ? 'కట్టారు' : 'Paid'} ✓ ${(b['paid_with'] as List? ?? const []).join(', ')}',
-                  style: const TextStyle(color: askodoxStepDone, fontWeight: FontWeight.w800))
+              Text('${askodoxWords(te, 'కట్టారు', 'Paid')} ✓ ${(b['paid_with'] as List? ?? const []).join(', ')}',
+                  style: TextStyle(color: askodoxStepDone, fontWeight: FontWeight.w800))
             else ...[
               if (upi.isNotEmpty) ...[
                 FilledButton.icon(
@@ -168,25 +169,25 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
                     key: Key('askodoxMyBillStepsQrBtn-$token'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                     onPressed: () => Navigator.pop(ctx, 'qr'),
-                    child: Text(te ? 'QR చూపించు' : 'Show QR')),
+                    child: Text(askodoxWords(te, 'QR చూపించు', 'Show QR'))),
                 const SizedBox(height: 8),
                 OutlinedButton(
                     key: Key('askodoxMyBillStepsPaid-$token'),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                     onPressed: b['customer_says_paid'] == true ? null : () => Navigator.pop(ctx, 'paid'),
-                    child: Text(b['customer_says_paid'] == true ? (te ? 'షాప్‌కి చెప్పాం' : 'Shop told') : (te ? 'కట్టేశాను' : 'I have paid'))),
+                    child: Text(b['customer_says_paid'] == true ? (askodoxWords(te, 'షాప్‌కి చెప్పాం', 'Shop told')) : (askodoxWords(te, 'కట్టేశాను', 'I have paid')))),
                 const SizedBox(height: 8),
-                Text(te ? 'డబ్బు నేరుగా షాప్ UPI కి వెళ్తుంది. ASKODOX డబ్బు పట్టుకోదు.' : "Money goes straight to the shop's UPI. ASKODOX never holds it.",
-                    style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+                Text(askodoxWords(te, 'డబ్బు నేరుగా షాప్ UPI కి వెళ్తుంది. ASKODOX డబ్బు పట్టుకోదు.', "Money goes straight to the shop's UPI. ASKODOX never holds it."),
+                    style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
               ] else
-                Text(te ? 'షాప్‌లో కట్టండి (షాప్ UPI ఇంకా జోడించలేదు).' : 'Pay at the shop (the shop has not added its UPI yet).'),
+                Text(askodoxWords(te, 'షాప్‌లో కట్టండి (షాప్ UPI ఇంకా జోడించలేదు).', 'Pay at the shop (the shop has not added its UPI yet).')),
               TextButton.icon(
                 key: Key('askodoxMyBillStepsPromise-$token'),
                 onPressed: () => Navigator.pop(ctx, 'promise'),
                 icon: const Icon(Icons.event_outlined, size: 18),
                 label: Text('${b['promised_date'] ?? ''}'.isNotEmpty
                     ? (te ? '${b['promised_date']} న కడతానన్నారు · మార్చు' : 'You said ${b['promised_date']} · change')
-                    : (te ? 'ఇప్పుడు కాదా? ఎప్పుడు కడతారో చెప్పండి' : 'Not now? Tell the shop when you will pay')),
+                    : (askodoxWords(te, 'ఇప్పుడు కాదా? ఎప్పుడు కడతారో చెప్పండి', 'Not now? Tell the shop when you will pay'))),
               ),
             ],
           ]),
@@ -203,9 +204,9 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'నా బిల్లులు' : 'My bills';
+    final title = askodoxWords(te, 'నా బిల్లులు', 'My bills');
     final more = [
-      AskodoxStepMore('askodoxMyBillsStepsView', _paidView ? (te ? 'కట్టాల్సినవి చూపు' : 'Show bills to pay') : (te ? 'కట్టినవి చూపు' : 'Show paid bills'),
+      AskodoxStepMore('askodoxMyBillsStepsView', _paidView ? (askodoxWords(te, 'కట్టాల్సినవి చూపు', 'Show bills to pay')) : (askodoxWords(te, 'కట్టినవి చూపు', 'Show paid bills')),
           Icons.swap_horiz_rounded, () => setState(() => _paidView = !_paidView)),
     ];
     if (_error != null) return AskodoxStepScaffold(title: title, more: more, body: AskodoxPosError(error: _error!, onRetry: _load));
@@ -218,13 +219,13 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
     return AskodoxStepScaffold(
       key: const Key('askodoxMyBillsSteps'),
       title: title,
-      sub: _paidView ? (te ? 'కట్టినవి' : 'Paid') : '',
+      sub: _paidView ? (askodoxWords(te, 'కట్టినవి', 'Paid')) : '',
       more: more,
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
           AskodoxStepBigNumber(askodoxBillRupees(total),
-              label: due.isEmpty ? (te ? 'ఏ బిల్లూ కట్టాల్సినది లేదు ✓' : 'Nothing to pay ✓') : (te ? 'కట్టాల్సింది · ${due.length} బిల్లులు' : 'To pay · ${due.length} bills'),
+              label: due.isEmpty ? (askodoxWords(te, 'ఏ బిల్లూ కట్టాల్సినది లేదు ✓', 'Nothing to pay ✓')) : (te ? 'కట్టాల్సింది · ${due.length} బిల్లులు' : 'To pay · ${due.length} bills'),
               color: due.isEmpty ? askodoxStepDone : askodoxStepInk,
               size: 44),
           const SizedBox(height: 10),
@@ -232,7 +233,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
             Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                    te ? 'ఇక్కడ బిల్లులు లేవు. షాప్ మీ నంబర్‌కి బిల్లు పంపితే ఇక్కడ కనిపిస్తుంది.' : 'No bills here. A bill a shop sends to your number shows up here.',
+                    askodoxWords(te, 'ఇక్కడ బిల్లులు లేవు. షాప్ మీ నంబర్‌కి బిల్లు పంపితే ఇక్కడ కనిపిస్తుంది.', 'No bills here. A bill a shop sends to your number shows up here.'),
                     textAlign: TextAlign.center)),
           for (final b in shown)
             AskodoxStepPersonRow(

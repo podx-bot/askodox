@@ -79,4 +79,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+
+  testWidgets('a phone with a language starts at the number as step 1 of 4 (owner phone 2026-12-15)', (tester) async {
+    SharedPreferences.setMockInitialValues({'askodox.locale': 'en'});
+    final router = GoRouter(initialLocation: '/onboarding', routes: [
+      GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
+      GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
+    ]);
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        apiClientProvider.overrideWithValue(FakeAuthApi()),
+        localStoreProvider.overrideWithValue(MemoryLocalStore()),
+        askodoxPhoneAuthProvider.overrideWithValue(FakePhoneAuth(available: false)),
+        askodoxSmsCodeSourceProvider.overrideWithValue(FakeSmsSource()),
+        deviceLocationGatewayProvider.overrideWithValue(FakeDeviceLocationGateway()),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('mobile-input')), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
 }

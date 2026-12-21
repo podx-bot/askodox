@@ -60,6 +60,49 @@ List<AskodoxFillField> askodoxFindScreenBoxes(Element? root) {
   return out;
 }
 
+/// The same boxes as [askodoxFindScreenBoxes], each with the element of its whole box (the [InputDecorator] around
+/// it, else the typing line itself), in the order they are seen on the screen (top to bottom, then left to right).
+/// Owner 2026-12-14: the box guide lights up one box at a time and needs where each box is.
+List<(AskodoxFillField, Element)> askodoxFindScreenBoxElements(Element? root) {
+  if (root == null) return const [];
+  final out = <(AskodoxFillField, Element)>[];
+  void visit(Element element) {
+    final widget = element.widget;
+    if (widget is EditableText) {
+      final field = _boxOf(element, widget);
+      if (field != null) {
+        Element whole = element;
+        var depth = 0;
+        element.visitAncestorElements((above) {
+          if (above.widget is InputDecorator) {
+            whole = above;
+            return false;
+          }
+          return ++depth < 16 && above.widget is! Scrollable;
+        });
+        out.add((field, whole));
+      }
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  Offset at(Element e) {
+    final box = e.renderObject;
+    if (box is RenderBox && box.attached && box.hasSize) return box.localToGlobal(Offset.zero);
+    return const Offset(1e9, 1e9);
+  }
+
+  out.sort((a, b) {
+    final pa = at(a.$2), pb = at(b.$2);
+    final dy = pa.dy - pb.dy;
+    if (dy.abs() > 12) return dy < 0 ? -1 : 1;
+    return pa.dx.compareTo(pb.dx);
+  });
+  return out;
+}
+
 AskodoxFillField? _boxOf(Element element, EditableText box) {
   if (box.obscureText || box.readOnly) return null;
   var hidden = false; // another tab of the app, or a page kept behind: never filled

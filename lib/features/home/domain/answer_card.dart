@@ -147,10 +147,12 @@ class AskodoxAnswerCard {
   /// out (owner phone 2026-11-25: "Is it right for me?" showed twice on one card).
   List<int> get shownReplyIndexes {
     String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
-    final main = primary == null ? '' : norm(primary!.label);
+    // "Check price" beside "Check the price" is one button said twice (phone test 2026-12-16): a / an / the never count.
+    String plain(String s) => norm(s.toLowerCase().replaceAll(RegExp(r'\b(a|an|the)\b'), ' '));
+    final seen = <String>{if (primary != null) plain(primary!.label)}..remove('');
     return [
       for (final (i, r) in replies.indexed)
-        if (main.isEmpty || norm(r.label) != main) i,
+        if (plain(r.label).isEmpty || seen.add(plain(r.label))) i,
     ];
   }
 

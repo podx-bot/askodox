@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../core/i18n/app_words.dart';
 
 // CAMERA EYES, phase 1 (owner 2026-12-10, docs/designs/camera-eyes/design_draft.md). Pure logic, no Flutter:
 // the shop's camera phone turns DVR still pictures into numbers itself. Nothing here leaves the phone.
@@ -392,20 +393,86 @@ bool askodoxEyesInNight(String from, String to, DateTime ist) {
 
 /// Night guard for one camera. Movement = enough cells changed in 3 of the last 4 looks. A whole-picture brightness
 /// jump (the camera's IR day / night switch, a light) is skipped; after an alert the camera is quiet 10 minutes.
+/// A night look also counts as movement when ONE patch of at least this many touching cells changed (camera demo,
+/// 2026-12-19: a lone person walking in a closed shop seen by a wide CCTV view changes only 3-5% of the picture, under
+/// the 6% share, so no alarm rang). Sensor noise and rain are scattered single cells, never one patch of 6; the
+/// 3-of-4-looks rule still has to hold.
+const askodoxNightPatchCells = 6;
+
+/// The biggest patch of touching (8 neighbours) [changed] cells on a [w]-wide grid.
+int askodoxEyesBiggestPatch(List<bool> changed, int w) {
+  if (w <= 0) return 0;
+  final h = changed.length ~/ w;
+  final seen = List<bool>.filled(changed.length, false);
+  var best = 0;
+  for (var start = 0; start < w * h; start++) {
+    if (!changed[start] || seen[start]) continue;
+    final stack = [start];
+    seen[start] = true;
+    var n = 0;
+    while (stack.isNotEmpty) {
+      final i = stack.removeLast();
+      n++;
+      final x = i % w, y = i ~/ w;
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          final nx = x + dx, ny = y + dy;
+          if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          final j = ny * w + nx;
+          if (changed[j] && !seen[j]) {
+            seen[j] = true;
+            stack.add(j);
+          }
+        }
+      }
+    }
+    if (n > best) best = n;
+  }
+  return best;
+}
+
+/// Seconds between two night looks of one camera while all is still, and while something is moving.
+const askodoxNightLookSeconds = 3, askodoxNightBurstSeconds = 1;
+
+/// Night looks in a row that keep showing the same change with nothing moving: the change is part of the scene now.
+const askodoxNightSettleLooks = 10;
+
 class AskodoxEyesNightGuard {
-  AskodoxEyesNightGuard({this.threshold = 0.06});
+  AskodoxEyesNightGuard({this.threshold = 0.06, this.w = 24});
   final double threshold;
+
+  /// The width of the motion grid the looks come in (24 x 16 on the camera phone).
+  final int w;
   List<int>? _last;
+
+  /// Camera rush test (owner 2026-12-20): the shop as it looked when all was still. Each look is compared with THIS,
+  /// not only with the look before: a man who walks in and then stands still stays "moved" (comparing two looks of
+  /// a still man shows nothing, so before this a man standing in the shop at night never rang).
+  List<int>? _quiet;
   final _looks = <bool>[];
   DateTime? _quietUntil;
-  int _skip = 0;
+  int _skip = 0, _burst = 0, _sameChange = 0;
 
   static double _mean(List<int> g) => g.isEmpty ? 0 : g.reduce((a, b) => a + b) / g.length;
+
+  /// When the next look of this camera should come: every [askodoxNightLookSeconds], and every
+  /// [askodoxNightBurstSeconds] for a few looks after one that saw movement (a man walking through in 6 seconds
+  /// used to be seen once or twice in 5-second looks: never the 3 looks the alarm needs).
+  Duration get nextLook => Duration(seconds: _burst > 0 ? askodoxNightBurstSeconds : askodoxNightLookSeconds);
 
   /// The camera was reopened: the next look starts a fresh comparison (the jump is not movement).
   void reset() {
     _last = null;
+    _quiet = null;
     _looks.clear();
+    _burst = 0;
+    _sameChange = 0;
+  }
+
+  bool _moved(List<int> a, List<int> b) {
+    final moved = [for (var i = 0; i < a.length; i++) (a[i] - b[i]).abs() >= 28];
+    final changed = moved.where((m) => m).length;
+    return changed / a.length >= threshold || askodoxEyesBiggestPatch(moved, w) >= askodoxNightPatchCells;
   }
 
   /// True = raise ONE alert now. [unloadingRecently] = an unload line crossed in the last 10 minutes (a supplier
@@ -413,21 +480,36 @@ class AskodoxEyesNightGuard {
   bool feed(List<int> grey, DateTime at, {bool unloadingRecently = false}) {
     final before = _last;
     _last = grey;
-    if (before == null || before.length != grey.length) return false;
+    if (_burst > 0) _burst--;
+    if (before == null || before.length != grey.length) {
+      _quiet = grey;
+      return false;
+    }
     if ((_mean(grey) - _mean(before)).abs() > 40) {
       _skip = 2; // IR switch: the whole picture changed brightness
       _looks.clear();
+      _quiet = null;
       return false;
     }
     if (_skip > 0) {
       _skip--;
+      _quiet = grey;
       return false;
     }
-    var changed = 0;
-    for (var i = 0; i < grey.length; i++) {
-      if ((grey[i] - before[i]).abs() >= 28) changed++;
+    final quiet = _quiet ?? before;
+    final moving = _moved(grey, before);
+    final changed = moving || _moved(grey, quiet);
+    if (moving) _burst = 3;
+    if (!changed) {
+      _quiet = grey; // the still shop follows the night light
+      _sameChange = 0;
+    } else if (!moving && ++_sameChange >= askodoxNightSettleLooks) {
+      _quiet = grey; // a box moved / a door left open: part of the scene now, not a man
+      _sameChange = 0;
+    } else if (moving) {
+      _sameChange = 0;
     }
-    _looks.add(changed / grey.length >= threshold);
+    _looks.add(changed);
     if (_looks.length > 4) _looks.removeAt(0);
     if (unloadingRecently) return false;
     if (_quietUntil != null && at.isBefore(_quietUntil!)) return false;
@@ -495,7 +577,7 @@ String askodoxEyesArrivalLine({
   required bool te,
 }) {
   final kgText = kg.toStringAsFixed(kg == kg.roundToDouble() ? 0 : 1);
-  final ai = aiRead ? (te ? ' (కాటా అంకె AI చదివింది)' : ' (scale read by AI)') : '';
+  final ai = aiRead ? (askodoxWords(te, ' (కాటా అంకె AI చదివింది)', ' (scale read by AI)')) : '';
   final head = te
       ? 'కాటా $kgText kg$ai, సుమారు $birds ${item.te} (కెమెరా అంచనా, $trips trips).'
       : 'Scale $kgText kg$ai, about $birds ${item.en} (camera estimate, $trips trips).';
@@ -574,6 +656,49 @@ String askodoxEyesPurchaseNote(
     _eyesSpan(at, last),
   ];
   return '${lang == 'te' ? 'కెమెరా' : (lang == 'hi' ? 'कैमरा' : 'Camera')}: ${parts.join(', ')}';
+}
+
+/// Board 13: the units in which a bill line can be counted against the camera (pieces, bags, boxes). A weight or a
+/// volume line has no count the camera could have seen.
+const askodoxEyesUncountable = {'kg', 'g', 'gm', 'gram', 'grams', 'l', 'ltr', 'litre', 'liter', 'ml', 'm', 'metre', 'meter', 'cm', 'ft', 'sqft'};
+
+/// Board 13: the pieces on a supplier bill the camera could count. Each line is (quantity in thousandths, unit, pack):
+/// a pack line (bag, box) counts its packs; a weight / volume line without a pack makes the bill uncountable (null);
+/// a fraction makes it uncountable too.
+int? askodoxEyesBillPieces(List<({int? qtyMilli, String unit, String? pack})> lines) {
+  if (lines.isEmpty) return null;
+  var milli = 0;
+  for (final l in lines) {
+    final q = l.qtyMilli;
+    if (q == null || q <= 0) return null;
+    if (l.pack == null && askodoxEyesUncountable.contains(l.unit.trim().toLowerCase())) return null;
+    milli += q;
+  }
+  return milli % 1000 == 0 ? milli ~/ 1000 : null;
+}
+
+/// Board 13: the camera's count of what came in, put next to the supplier bill. "Camera count and bill count match."
+/// or, gently and blaming nobody, "Bill says 10, the camera saw 9. Will you look once?". [perTrip] above one means the
+/// camera counted trips, so a gap smaller than one trip still matches. Null when there is nothing to put side by side.
+({bool same, String text})? askodoxEyesBillMatch(
+    {required int trips, required int perTrip, required int? billPieces, String lang = 'te'}) {
+  if (billPieces == null || billPieces <= 0 || trips <= 0) return null;
+  final per = perTrip < 1 ? 1 : perTrip;
+  final cam = trips * per;
+  final same = per == 1 ? cam == billPieces : (cam - billPieces).abs() < per;
+  final camText = per == 1 ? '$cam' : (lang == 'te' ? 'సుమారు $cam' : (lang == 'hi' ? 'लगभग $cam' : 'about $cam'));
+  final text = same
+      ? switch (lang) {
+          'te' => 'కెమెరా లెక్క ($camText), బిల్లు లెక్క ($billPieces) సరిపోయాయి.',
+          'hi' => 'कैमरा गिनती ($camText) और बिल ($billPieces) मिल गए।',
+          _ => 'Camera count ($camText) and bill count ($billPieces) match.',
+        }
+      : switch (lang) {
+          'te' => 'బిల్లులో $billPieces, కెమెరా $camText చూసింది. ఒకసారి చూస్తారా?',
+          'hi' => 'बिल में $billPieces, कैमरे ने $camText देखे। एक बार देख लेंगे?',
+          _ => 'Bill says $billPieces, the camera saw $camText. Will you look once?',
+        };
+  return (same: same, text: text);
 }
 
 // ------------------------------------------------------------------------------------------------ phase 3 E: PTZ

@@ -124,8 +124,8 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('askodoxTeamStepsFind2')), findsOneWidget);
     expect(find.text('This person works on your behalf.'), findsOneWidget);
-    // No = choose someone else: nothing is sent.
-    await tester.tap(find.byKey(const Key('askodoxTeamStepsInviteNo')));
+    // సరిచెయ్యి = choose someone else: nothing is sent.
+    await tester.tap(find.byKey(const Key('askodoxTeamStepsInviteEdit')));
     await tester.pump();
     expect(find.byKey(const Key('askodoxTeamStepsFind1')), findsOneWidget);
     expect(api.calls.containsKey('POST /api/pos/businesses/s1/workforce/invite'), isFalse);
@@ -170,11 +170,11 @@ void main() {
     expect(find.text('40'), findsOneWidget); // the saved delivery price
     await tester.enterText(find.byKey(const Key('askodoxAuthorityPrice-cook')), '500');
 
-    // Save asks first; no = keep changing (nothing saved).
+    // Save asks first; సరిచెయ్యి = keep changing (nothing saved).
     await tester.tap(find.byKey(const Key('askodoxAuthoritySave')));
     await _settle(tester);
     expect(find.textContaining('Cook: ₹500'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxAuthoritySaveNo')));
+    await tester.tap(find.byKey(const Key('askodoxAuthoritySaveEdit')));
     await _settle(tester);
     expect(api.calls.containsKey('PUT /api/pos/businesses/s1/workforce'), isFalse);
     expect(find.byKey(const Key('askodoxTeamStepsReg3')), findsOneWidget);
@@ -252,7 +252,7 @@ void main() {
     expect(api.calls['POST /api/pos/businesses/s1/workforce/postings'],
         {'worker': 'u1', 'site': 'Sri Ram Apartments', 'shift': 'night'});
 
-    // Remove: stop = nothing changes; yes = removed.
+    // Remove: కాదు (the old Stop key lives on it) = nothing changes; yes = removed.
     await tester.tap(find.byKey(const Key('askodoxTeamStepsRow-u1')));
     await _settle(tester);
     await tester.ensureVisible(find.byKey(const Key('askodoxTeamRemove-u1')));

@@ -11,6 +11,7 @@ import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../pos/data/pos_repository.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ONE TOUCH (owner 2026-11-25, design "ASKODOX ఒక్క టచ్ — కొను · అమ్ము"): the everyday jobs of each side on one strip
 /// at the top of the కొను / అమ్ము page. A tap does the job or opens the ONE screen that finishes it; money always ends
@@ -93,8 +94,8 @@ Widget _strip(List<_Touch> touches) => SizedBox(
         itemBuilder: (context, i) {
           final t = touches[i];
           final switchOn = t.on;
-          final bg = switchOn == null ? AskodoxLook.sheet : (switchOn ? const Color(0xFF2B8262) : const Color(0xFFEBD9BF));
-          final fg = switchOn == true ? AskodoxLook.sheet : const Color(0xFF2B1A0B);
+          final bg = switchOn == null ? AskodoxLook.sheet : (switchOn ? AskodoxLook.adapt(const Color(0xFF2B8262)) : AskodoxLook.adapt(const Color(0xFFEBD9BF)));
+          final fg = switchOn == true ? AskodoxLook.sheet : AskodoxLook.adapt(const Color(0xFF2B1A0B));
           return Material(
             color: bg,
             elevation: switchOn == null ? 1 : 0,
@@ -164,17 +165,17 @@ Future<void> _habitSheet(BuildContext context, WidgetRef ref, ({String route, St
               ListTile(
                   key: const Key('askodoxHabitYes'),
                   leading: const Icon(Icons.replay_rounded),
-                  title: Text(te ? 'మళ్ళీ అదే' : 'Same again'),
+                  title: Text(askodoxWords(te, 'మళ్ళీ అదే', 'Same again')),
                   onTap: () => Navigator.of(sheet).pop('yes')),
               ListTile(
                   key: const Key('askodoxHabitNotNow'),
                   leading: const Icon(Icons.close_rounded),
-                  title: Text(te ? 'వద్దు' : 'Not today'),
+                  title: Text(askodoxWords(te, 'వద్దు', 'Not today')),
                   onTap: () => Navigator.of(sheet).pop('no')),
               ListTile(
                   key: const Key('askodoxHabitNever'),
                   leading: const Icon(Icons.visibility_off_outlined),
-                  title: Text(te ? 'ఇక చూపించకు' : 'Do not show again'),
+                  title: Text(askodoxWords(te, 'ఇక చూపించకు', 'Do not show again')),
                   onTap: () => Navigator.of(sheet).pop('never')),
             ]),
           ));
@@ -210,19 +211,19 @@ class AskodoxBuyerOneTouch extends ConsumerWidget {
     return _strip([
       if (habit != null)
         _Touch('askodoxOneTouch-habit', te ? 'ఈ రోజు మళ్ళీ ${habit.shop}?' : '${habit.shop} again today?',
-            Icons.event_repeat_rounded, const Color(0xFF2B8262), () => unawaited(_habitSheet(context, ref, habit, te))),
+            Icons.event_repeat_rounded, AskodoxLook.adapt(const Color(0xFF2B8262)), () => unawaited(_habitSheet(context, ref, habit, te))),
       if (again != null)
         _Touch('askodoxOneTouch-again', te ? 'మళ్ళీ అదే · ${again.shop}' : 'Same again · ${again.shop}', Icons.replay_rounded,
-            const Color(0xFF2B8262), () => context.push(again.route)),
+            AskodoxLook.adapt(const Color(0xFF2B8262)), () => context.push(again.route)),
       if (signedIn)
-        _Touch('askodoxOneTouch-family', te ? 'ఇంటి లిస్ట్' : 'Family list', Icons.checklist_rounded, const Color(0xFF0F5E63),
+        _Touch('askodoxOneTouch-family', askodoxWords(te, 'ఇంటి లిస్ట్', 'Family list'), Icons.checklist_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
             () => context.push('/me/family-list')),
-      _Touch('askodoxOneTouch-now', te ? 'ఇప్పుడే కావాలి' : 'Need it now', Icons.bolt_rounded, const Color(0xFFCF4417),
-          () => _ask(ref, context, te ? 'దగ్గర్లో ఇప్పుడు తెరిచి ఉన్న షాప్‌లు చూపించు' : 'Show shops near me that are open now')),
-      _Touch('askodoxOneTouch-compare', te ? 'ధర పోల్చు' : 'Compare price', Icons.bar_chart_rounded, const Color(0xFF0F5E63),
-          () => _ask(ref, context, te ? 'ఈ ఐటమ్ దగ్గర్లో ఎక్కడ తక్కువ ధరకు దొరుకుతుంది?' : 'Where nearby is this item cheapest?')),
-      _Touch('askodoxOneTouch-problem', te ? 'సమస్య చెప్పు' : 'Report a problem', Icons.report_gmailerrorred_rounded,
-          const Color(0xFFCF3117), () => _ask(ref, context, askodoxCareOpening(te))),
+      _Touch('askodoxOneTouch-now', askodoxWords(te, 'ఇప్పుడే కావాలి', 'Need it now'), Icons.bolt_rounded, AskodoxLook.adapt(const Color(0xFFCF4417)),
+          () => _ask(ref, context, askodoxWords(te, 'దగ్గర్లో ఇప్పుడు తెరిచి ఉన్న షాప్‌లు చూపించు', 'Show shops near me that are open now'))),
+      _Touch('askodoxOneTouch-compare', askodoxWords(te, 'ధర పోల్చు', 'Compare price'), Icons.bar_chart_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
+          () => _ask(ref, context, askodoxWords(te, 'ఈ ఐటమ్ దగ్గర్లో ఎక్కడ తక్కువ ధరకు దొరుకుతుంది?', 'Where nearby is this item cheapest?'))),
+      _Touch('askodoxOneTouch-problem', askodoxWords(te, 'సమస్య చెప్పు', 'Report a problem'), Icons.report_gmailerrorred_rounded,
+          AskodoxLook.adapt(const Color(0xFFCF3117)), () => _ask(ref, context, askodoxCareOpening(te))),
     ]);
   }
 }
@@ -255,14 +256,14 @@ class _AskodoxSellerOneTouchState extends ConsumerState<AskodoxSellerOneTouch> {
       messenger.showSnackBar(SnackBar(
         duration: const Duration(seconds: 4),
         content: Text(next == 'open'
-            ? (te ? 'షాప్ ఓపెన్ — ఆర్డర్లు వస్తాయి' : 'Shop open — orders come in')
-            : (te ? 'షాప్ బ్రేక్ — కొత్త ఆర్డర్లు రావు' : 'Shop on a break — no new orders')),
-        action: SnackBarAction(label: te ? 'వెనక్కి' : 'Undo', onPressed: () => unawaited(_set(before))),
+            ? (askodoxWords(te, 'షాప్ ఓపెన్ — ఆర్డర్లు వస్తాయి', 'Shop open — orders come in'))
+            : (askodoxWords(te, 'షాప్ బ్రేక్ — కొత్త ఆర్డర్లు రావు', 'Shop on a break — no new orders'))),
+        action: SnackBarAction(label: askodoxWords(te, 'వెనక్కి', 'Undo'), onPressed: () => unawaited(_set(before))),
       ));
     } on AskodoxPosException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
     } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి' : 'Check the internet and tap again')));
+      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి', 'Check the internet and tap again'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -286,30 +287,30 @@ class _AskodoxSellerOneTouchState extends ConsumerState<AskodoxSellerOneTouch> {
     void go(String route) => context.push(route);
     final touches = <_Touch>[
       if (owner)
-        _Touch('askodoxOneTouch-open', status == 'open' ? (te ? 'షాప్ ఓపెన్' : 'Shop open') : (te ? 'షాప్ బ్రేక్' : 'On a break'),
-            status == 'open' ? Icons.storefront_rounded : Icons.pause_circle_rounded, const Color(0xFF2B8262),
+        _Touch('askodoxOneTouch-open', status == 'open' ? (askodoxWords(te, 'షాప్ ఓపెన్', 'Shop open')) : (askodoxWords(te, 'షాప్ బ్రేక్', 'On a break')),
+            status == 'open' ? Icons.storefront_rounded : Icons.pause_circle_rounded, AskodoxLook.adapt(const Color(0xFF2B8262)),
             () => unawaited(_toggle(te)),
             on: status == 'open'),
       if (hub != null && may('reports'))
-        _Touch('askodoxOneTouch-today', te ? 'ఈ రోజు లెక్క వినండి' : 'Hear today', Icons.volume_up_rounded, const Color(0xFF297F74),
+        _Touch('askodoxOneTouch-today', askodoxWords(te, 'ఈ రోజు లెక్క వినండి', 'Hear today'), Icons.volume_up_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
             () => unawaited(ref.read(askodoxGuideSpeakerProvider)(askodoxTodaySpoken(hub, te), te ? 'te' : 'en'))),
       if (may('products') || may('stock'))
-        _Touch('askodoxOneTouch-stock', te ? 'స్టాక్ లేదు' : 'Out of stock', Icons.remove_shopping_cart_rounded, const Color(0xFFCF3117),
+        _Touch('askodoxOneTouch-stock', askodoxWords(te, 'స్టాక్ లేదు', 'Out of stock'), Icons.remove_shopping_cart_rounded, AskodoxLook.adapt(const Color(0xFFCF3117)),
             () => go('/desk/$_id/menu')),
       if (may('products'))
-        _Touch('askodoxOneTouch-prices', te ? 'ధరలు మార్చు' : 'Change prices', Icons.price_change_rounded, const Color(0xFF0F5E63),
+        _Touch('askodoxOneTouch-prices', askodoxWords(te, 'ధరలు మార్చు', 'Change prices'), Icons.price_change_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
             () => go('/pos/$_id/prices')),
       if (may('collect') || may('customers'))
-        _Touch('askodoxOneTouch-dues', te ? 'బాకీ గుర్తు' : 'Baaki reminders', Icons.notifications_active_rounded, const Color(0xFFC15315),
+        _Touch('askodoxOneTouch-dues', askodoxWords(te, 'బాకీ గుర్తు', 'Baaki reminders'), Icons.notifications_active_rounded, AskodoxLook.adapt(const Color(0xFFC15315)),
             () => go('/pos/$_id/dues')),
       if (may('purchases') || may('customers'))
-        _Touch('askodoxOneTouch-noticed', te ? 'ASKODOX గమనించింది' : 'ASKODOX noticed', Icons.auto_awesome_rounded,
-            const Color(0xFF297F74), () => go('/pos/$_id/automations')),
+        _Touch('askodoxOneTouch-noticed', askodoxWords(te, 'ASKODOX గమనించింది', 'ASKODOX noticed'), Icons.auto_awesome_rounded,
+            AskodoxLook.adapt(const Color(0xFF297F74)), () => go('/pos/$_id/automations')),
       if (owner)
-        _Touch('askodoxOneTouch-offer', te ? 'ఫ్లాష్ ఆఫర్' : 'Flash offer', Icons.local_offer_rounded, const Color(0xFFCF4417),
+        _Touch('askodoxOneTouch-offer', askodoxWords(te, 'ఫ్లాష్ ఆఫర్', 'Flash offer'), Icons.local_offer_rounded, AskodoxLook.adapt(const Color(0xFFCF4417)),
             () => go('/notices/new')),
       if (owner)
-        _Touch('askodoxOneTouch-share', te ? 'షాప్ షేర్' : 'Share shop', Icons.share_rounded, const Color(0xFF0F5E63), () => go('/pos/$_id/link')),
+        _Touch('askodoxOneTouch-share', askodoxWords(te, 'షాప్ షేర్', 'Share shop'), Icons.share_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)), () => go('/pos/$_id/link')),
     ];
     final shown = [
       for (final t in touches)

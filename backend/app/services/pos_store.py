@@ -21,12 +21,14 @@ Invariants (POS master command):
 from __future__ import annotations
 
 import hashlib
+import os
 import json
 import re
 import sqlite3
+import threading
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from app.services import name_change_policy, pos_tax
 from app.services.account_identity import phone_key
@@ -78,6 +80,7 @@ TOOL_PERMISSIONS: Dict[str, frozenset] = {
     "selfshop": frozenset({"sell"}),
     "camerawork": frozenset({"sell"}),  # show it to the camera (owner 2026-12-11); saving still needs each page's role
     "cameraai": frozenset({"sell"}),  # camera + on-phone AI jobs (owner 2026-12-11): counting, ripe / raw, alerts
+    "camerajobs": frozenset(),  # camera jobs (owner 2026-12-18): the work the cameras send to this person
     "price_change": frozenset({"price_override"}),
 }
 TOOLS = tuple(TOOL_PERMISSIONS)
@@ -294,7 +297,16 @@ EXTRA_SCHEMA = [
     " status TEXT NOT NULL, purchase_id TEXT, invoice_id TEXT, updated_at TEXT NOT NULL,"
     " PRIMARY KEY (business_id, product_id, serial))",
     "CREATE INDEX IF NOT EXISTS idx_pos_serials_lookup ON pos_serials(business_id, serial)",
+    # Counter camera P0 (owner 2026-12-18, "10x faster, measured"): how long a person spent making one bill and how
+    # (tap | pad | voice | photo | camera). Written once with the new invoice; never slows or blocks a bill.
+    "CREATE TABLE IF NOT EXISTS pos_bill_timing (invoice_id TEXT PRIMARY KEY, business_id TEXT NOT NULL,"
+    " way TEXT NOT NULL, took_ms INTEGER NOT NULL, local_date TEXT NOT NULL, at TEXT NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_bill_timing_day ON pos_bill_timing(business_id, local_date)",
 ]
+
+# Counter camera P0: the ways a bill can be made; anything else is not timed.
+BILL_WAYS = ("tap", "pad", "voice", "photo", "camera")
+MAX_BILL_MS = 15 * 60 * 1000
 
 
 def imei_valid(value: str) -> bool:
@@ -310,6 +322,124 @@ def imei_valid(value: str) -> bool:
                 d -= 9
         total += d
     return (10 - total % 10) % 10 == int(value[14])
+
+
+class _PooledConnection(sqlite3.Connection):
+    """``close()`` gives the connection back to its pool (an open transaction is rolled back first, as a real close
+    would). Code never uses a connection after closing it (that raises today), so this is safe; a connection that is
+    never closed (``with store._connect() as conn:``) is simply dropped by Python as before."""
+
+    _pool: "Optional[_ConnectionPool]" = None
+
+    def close(self) -> None:
+        pool = self._pool
+        self._pool = None
+        if pool is not None:
+            try:
+                if self.in_transaction:
+                    self.execute("ROLLBACK")
+                if pool.put(self):
+                    return
+            except sqlite3.Error:
+                pass
+        super().close()
+
+
+class _ConnectionPool:
+    """Idle connections of ONE database file (load test 2026-12-19: every new connection reads the whole schema --
+    hundreds of tables -- before its first query, about 2.5 ms, 6-10 times a request). A connection is used by one
+    thread at a time (taken out, given back on close). The file's identity is checked so a removed / replaced file
+    never gets old connections."""
+
+    SIZE = 48
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.idle: List[Tuple[Any, sqlite3.Connection]] = []
+        self.lock = threading.Lock()
+
+    def _ident(self) -> Any:
+        try:
+            st = os.stat(self.path)
+            return (st.st_dev, st.st_ino)
+        except OSError:
+            return None
+
+    def get(self) -> sqlite3.Connection:
+        ident = self._ident()
+        conn = None
+        stale: List[sqlite3.Connection] = []
+        with self.lock:
+            while self.idle:
+                have, c = self.idle.pop()
+                if ident is not None and have == ident:
+                    conn = c
+                    break
+                stale.append(c)
+        for c in stale:
+            try:
+                sqlite3.Connection.close(c)
+            except sqlite3.Error:
+                pass
+        if conn is None:
+            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False,
+                                   factory=_PooledConnection)
+            conn.row_factory = sqlite3.Row
+        conn._pool = self
+        return conn
+
+    def put(self, conn: sqlite3.Connection) -> bool:
+        ident = self._ident()
+        if ident is None:
+            return False
+        with self.lock:
+            if len(self.idle) >= self.SIZE:
+                return False
+            self.idle.append((ident, conn))
+            return True
+
+
+_POOLS: Dict[str, _ConnectionPool] = {}
+_POOLS_LOCK = threading.Lock()
+
+
+def _pool_for(path: str) -> _ConnectionPool:
+    with _POOLS_LOCK:
+        pool = _POOLS.get(path)
+        if pool is None:
+            pool = _POOLS[path] = _ConnectionPool(path)
+        return pool
+
+
+_SCHEMA_DONE: set = set()
+_SCHEMA_DONE_LOCK = threading.Lock()
+
+
+def schema_once(store: Any, name: str, build: Callable[[sqlite3.Connection], None]) -> None:
+    """Build a service's tables ONCE per database file instead of on every request (load test 2026-12-19: ratings
+    built its tables inside a write lock each time a page made it, 75 ms of everyone's wait). The file is known by
+    path AND identity, so a file replaced at the same path is built again."""
+    path = str(getattr(store, "db_path", "") or "")
+
+    def key() -> Any:
+        try:
+            st = os.stat(path)
+        except (OSError, ValueError):
+            return None
+        return (name, path, st.st_dev, st.st_ino)
+
+    k = key()
+    if k is not None and k in _SCHEMA_DONE:
+        return
+    with _SCHEMA_DONE_LOCK:
+        k = key()
+        if k is not None and k in _SCHEMA_DONE:
+            return
+        with store._tx() as conn:
+            build(conn)
+        k = key()
+        if k is not None:
+            _SCHEMA_DONE.add(k)
 
 
 class PosStore:
@@ -335,9 +465,10 @@ class PosStore:
 
     # ------------------------------------------------------------------ basics
     def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=15, isolation_level=None)
-        conn.row_factory = sqlite3.Row
-        return conn
+        """A connection from the pool of this database file (load test 2026-12-19: every new connection reads the
+        whole schema -- hundreds of tables -- before its first query, about 2.5 ms each, 6-10 times a request; that
+        was most of the server's time). ``close()`` gives it back (see ``_PooledConnection``)."""
+        return _pool_for(self.db_path).get()
 
     class _Tx:
         def __init__(self, store: "PosStore") -> None:
@@ -527,7 +658,8 @@ class PosStore:
         key = phone_key(user)
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT b.id, b.name, b.template, b.registration_type, b.status, b.status_note, m.role FROM pos_members m"
+                "SELECT b.id, b.name, b.template, b.registration_type, b.status, b.status_note, b.state_code, m.role"
+                " FROM pos_members m"
                 " JOIN pos_businesses b ON b.id = m.business_id WHERE m.active = 1 AND (m.app_user_id = ?"
                 " OR (length(?) >= 10 AND m.phone_key = ?)) ORDER BY b.created_at",
                 (user, key, key)).fetchall()
@@ -1352,27 +1484,98 @@ class PosStore:
         txn = _clean(data.get("client_txn_id"), 64)
         if len(txn) < 8:
             raise PosError(400, "client_txn_id", "client_txn_id (8-64 characters) is required.")
-        digest = _digest({k: data.get(k) for k in ("lines", "customer_id", "payments", "place_of_supply",
-                                                   "invoice_number", "device_id")})
-        if data.get("pay_full_method"):
+        def key_of(number: Any, device: Any) -> str:
+            base = _digest({**{k: data.get(k) for k in ("lines", "customer_id", "payments", "place_of_supply")},
+                            "invoice_number": number, "device_id": device})
             # Camera eyes phase 2: "fully paid by <method>" -- the total is worked out here, so the key carries the
             # method (a different method for the same weighing is a different sale -> 409, never a silent replay).
-            digest = _digest({"d": digest, "pay_full_method": data.get("pay_full_method")})
+            return _digest({"d": base, "pay_full_method": data.get("pay_full_method")}) if data.get("pay_full_method") else base
+
+        digest = key_of(data.get("invoice_number"), data.get("device_id"))
+        # The first send reached us but its answer was lost: the phone kept the sale with its own offline number. The
+        # same sale with only that number added is the same sale (owner 2026-12-16), never a refusal or a second bill.
+        same_online = key_of(None, None) if data.get("offline") else digest
         with self._tx() as conn:
             role = self._require(conn, business_id, user, "sell")
             seen = conn.execute("SELECT id, payload_digest FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?",
                                 (business_id, txn)).fetchone()
             if seen:
-                if seen["payload_digest"] != digest:
+                if seen["payload_digest"] not in (digest, same_online):
                     raise PosError(409, "client_txn_id", "This transaction id was already used for a different sale.")
                 invoice_id = seen["id"]
                 replay = True
             else:
                 invoice_id = self._issue(conn, business_id, user, role, data, txn, digest)
+                self.time_bill(conn, business_id, invoice_id, data.get("way"), data.get("took_ms"))
                 replay = False
         out = self.invoice(business_id, user, invoice_id)
         out["replayed"] = replay
         return out
+
+    def time_bill(self, conn: sqlite3.Connection, business_id: str, invoice_id: str, way: Any, took_ms: Any) -> None:
+        """Counter camera P0: one timing row for a NEW bill (a replay writes nothing). Bad values are dropped."""
+        if way not in BILL_WAYS or isinstance(took_ms, bool) or not isinstance(took_ms, (int, float)):
+            return
+        ms = int(took_ms)
+        if not 0 < ms <= MAX_BILL_MS:
+            return
+        row = conn.execute("SELECT local_date FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
+        if row is None:
+            return
+        conn.execute("INSERT OR IGNORE INTO pos_bill_timing (invoice_id, business_id, way, took_ms, local_date, at)"
+                     " VALUES (?, ?, ?, ?, ?, ?)", (invoice_id, business_id, way, ms, row["local_date"],
+                                                    self.clock().isoformat()))
+
+    def price_preview(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """The bill's exact totals (GST on top, rate by quantity, round-off) without making it: the real issue runs
+        inside a transaction that is always rolled back (counter camera card, design counter-camera 5)."""
+        conn = self._connect()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            role = self._require(conn, business_id, user, "sell")
+            invoice_id = self._issue(conn, business_id, user, role, {"pay_full_method": "cash", **data,
+                                                                                "client_txn_id": "preview"}, "preview",
+                                     "preview")
+            row = conn.execute("SELECT totals FROM pos_invoices WHERE id = ?", (invoice_id,)).fetchone()
+            totals = json.loads(row["totals"])
+            return {"grand_total_paise": int(totals["grand_total_paise"]), "tax_paise": int(totals.get("tax_paise") or 0)}
+        finally:
+            conn.execute("ROLLBACK")
+            conn.close()
+
+    def bill_speed(self, business_id: str, user: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
+        with self._connect() as conn:
+            self._require(conn, business_id, user, "view")
+            return self._bill_speed(conn, business_id, days=days, local_date=local_date)
+
+    def _bill_speed(self, conn: sqlite3.Connection, business_id: str, days: int = 7, local_date: str = "") -> Dict[str, Any]:
+        """Seconds a person spent per bill, by way: {ways: {way: {bills, avg_s, median_s}}, all: {...}}."""
+        if local_date:
+            rows = conn.execute("SELECT way, took_ms FROM pos_bill_timing WHERE business_id = ? AND local_date = ?",
+                                (business_id, local_date)).fetchall()
+        else:
+            since = (self.clock().astimezone(IST).date() - timedelta(days=max(1, min(int(days), 90)) - 1)).isoformat()
+            rows = conn.execute("SELECT way, took_ms FROM pos_bill_timing WHERE business_id = ? AND local_date >= ?",
+                                (business_id, since)).fetchall()
+
+        def sums(values: List[int]) -> Dict[str, Any]:
+            if not values:
+                return {"bills": 0, "avg_s": None, "median_s": None}
+            ordered = sorted(values)
+            mid = len(ordered) // 2
+            median = ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+            return {"bills": len(values), "avg_s": round(sum(values) / len(values) / 1000, 1),
+                    "median_s": round(median / 1000, 1)}
+
+        by_way: Dict[str, List[int]] = {}
+        for r in rows:
+            by_way.setdefault(r["way"], []).append(int(r["took_ms"]))
+        person = [ms for way, values in by_way.items() if way != "camera" for ms in values]
+        from app.services.counter_camera import CounterCamera
+
+        return {"ways": {way: sums(values) for way, values in by_way.items()}, "by_person": sums(person),
+                "camera": sums(by_way.get("camera", [])),
+                "camera_asks": CounterCamera.day_counts(conn, business_id, local_date) if local_date else None}
 
     def _issue(self, conn: sqlite3.Connection, business_id: str, user: str, role: str, data: Dict[str, Any],
                txn: str, digest: str) -> str:
@@ -1498,7 +1701,8 @@ class PosStore:
                                " (Rule 46).", missing=missing)
         payments = list(data.get("payments") or [])
         if data.get("pay_full_method") and not payments and grand > 0:
-            payments = [{"method": str(data["pay_full_method"]), "amount_paise": grand}]
+            payments = [{"method": str(data["pay_full_method"]), "amount_paise": grand,
+                         "reference": _clean(data.get("pay_reference"), 64) or None}]
         paid = 0
         for p in payments:
             if p.get("method") not in PAY_METHODS:
@@ -2043,6 +2247,7 @@ class PosStore:
             "payments": by_method,
             "note": "UPI / card / bank amounts are what the cashier confirmed; match them with your bank statement.",
             "closed": dict(closed) if closed else None,
+            "bill_speed": self._bill_speed(conn, business_id, local_date=local_date),
         }
 
     def close_day(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:

@@ -83,3 +83,30 @@ def test_script_match_keeps_native_script_when_a_language_was_asked():
     assert not script_match.mismatch("Translate 'Please pay by Friday' into Telugu.", te)
     assert not script_match.mismatch("'Please pay by Friday' ni Telugu loki anuvadinchandi.", te)
     assert script_match.mismatch("sign in lo OTP raavatledu enduku", te)
+
+
+def test_a_number_of_things_is_never_cut_as_lines():
+    """Owner phone 2026-12-15: "నా షాప్ కి మంచి పేరు 3 చెప్పు" showed one name of three."""
+    from app.services import ai_choice, answer_card as ac
+
+    names = "మూడు పేర్లు ఇవి.\n1. శ్రీ చికెన్ హౌస్\n2. ఫ్రెష్ మటన్\n3. ఊరి చికెన్\nనా పిక్: మొదటిది."
+    assert ac.trim_to_length(names, "3") == names
+    behind = "నా పిక్: మొదటిది.\n[[more]]\n- ఒకటి\n- రెండు\n- మూడు"
+    assert ac.trim_to_length(behind, "3") == behind
+    assert ac.trim_to_length("One.\nTwo.\nThree.\nFour.", "2") == "One.\nTwo."
+    assert "3 names" in ai_choice.prompt_block([])
+
+
+def test_the_question_is_not_repeated_as_the_first_line():
+    from app.services import answer_card as ac
+
+    asked = "నా షాప్ కి మంచి పేరు 3 చెప్పు"
+    assert ac.without_echo("నా షాప్\u200cకి మంచి పేరు 3 చెప్పు\n1. శ్రీ చికెన్", asked) == "1. శ్రీ చికెన్"
+    assert ac.without_echo(asked, asked) == asked
+    assert ac.without_echo("పేర్లు ఇవి:\n1. శ్రీ", asked) == "పేర్లు ఇవి:\n1. శ్రీ"
+
+
+def test_the_person_is_always_addressed_with_respect():
+    """Owner phone 2026-12-15: the answer said "నీ షాప్‌కి"."""
+    rules = svc.CARE_AND_FORM_RULES
+    assert "మీ / మీరు (never నీ / నువ్వు)" in rules and "आप" in rules and "one spelling" in rules

@@ -11,6 +11,7 @@ import 'eyes_logic.dart';
 const askodoxEyesDwellPlaces = {
   'counter',
   'counter_scale',
+  'counter_bill',
   'staff',
   'drawer',
   'queue',
@@ -40,6 +41,7 @@ class AskodoxEyesSpot {
     required this.box,
     this.digits,
     this.ref,
+    this.mask,
     this.tableId = '',
     this.tableName = '',
     this.productId = '',
@@ -52,6 +54,10 @@ class AskodoxEyesSpot {
   final AskodoxEyesBox box;
   final AskodoxEyesBox? digits;
   final List<int>? ref;
+
+  /// Counter camera: a box (0..1 of the WHOLE picture) pixelated on this phone before the one hand-over picture
+  /// leaves it, e.g. the card machine's PIN pad.
+  final AskodoxEyesBox? mask;
   final int decimals;
   final bool on;
 
@@ -64,6 +70,8 @@ class AskodoxEyesSpot {
     AskodoxEyesBox? digits,
     List<int>? ref,
     bool clearRef = false,
+    AskodoxEyesBox? mask,
+    bool clearMask = false,
     String? tableId,
     String? tableName,
     String? productId,
@@ -77,6 +85,7 @@ class AskodoxEyesSpot {
         box: box ?? this.box,
         digits: digits ?? this.digits,
         ref: clearRef ? null : (ref ?? this.ref),
+        mask: clearMask ? null : (mask ?? this.mask),
         tableId: tableId ?? this.tableId,
         tableName: tableName ?? this.tableName,
         productId: productId ?? this.productId,
@@ -91,6 +100,7 @@ class AskodoxEyesSpot {
         'box': box.toJson(),
         if (digits != null) 'digits': digits!.toJson(),
         if (ref != null) 'ref': base64Encode([for (final v in ref!) v.clamp(0, 255)]),
+        if (mask != null) 'mask': mask!.toJson(),
         if (tableId.isNotEmpty) 'table_id': tableId,
         if (tableName.isNotEmpty) 'table_name': tableName,
         if (productId.isNotEmpty) 'product_id': productId,
@@ -116,6 +126,7 @@ class AskodoxEyesSpot {
       box: box,
       digits: AskodoxEyesBox.from(raw['digits']),
       ref: ref,
+      mask: AskodoxEyesBox.from(raw['mask']),
       tableId: '${raw['table_id'] ?? ''}',
       tableName: '${raw['table_name'] ?? ''}',
       productId: '${raw['product_id'] ?? ''}',

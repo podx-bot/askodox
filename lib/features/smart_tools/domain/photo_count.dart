@@ -1,3 +1,4 @@
+import '../../../core/i18n/app_words.dart';
 // Photo count (owner 2026-12-01): one photo -> a dot on each thing; the count IS the dots, so the person fixes it
 // by tapping (tap a dot = remove, tap elsewhere = add). Several photos add up. Pure rules, tested.
 
@@ -53,7 +54,7 @@ String askodoxCountSpoken(String what, int total, bool te) {
 
 String askodoxCountShareText(String what, List<int> perPhoto, bool te) {
   final total = perPhoto.fold<int>(0, (a, b) => a + b);
-  final head = te ? 'ఫోటో లెక్క' : 'Photo count';
+  final head = askodoxWords(te, 'ఫోటో లెక్క', 'Photo count');
   final lines = [
     '$head${what.trim().isEmpty ? '' : ': ${what.trim()}'}',
     for (var i = 0; i < perPhoto.length; i++) te ? 'ఫోటో ${i + 1}: ${perPhoto[i]}' : 'Photo ${i + 1}: ${perPhoto[i]}',

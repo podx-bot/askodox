@@ -91,6 +91,13 @@ class AlertIn(BaseModel):
     kind: Literal["motion", "herd_missing", "birth", "sound"] = "motion"
 
 
+class OwnAlertIn(BaseModel):
+    # owner 2026-12-20: the person's own phone while it records (a rush); only ASKODOX app alarms
+    kind: Literal["rush"] = "rush"
+    people: int = Field(default=0, ge=0, le=500)
+    push_token: str = Field(default="", max_length=400)
+
+
 class ListenIn(BaseModel):
     on: bool
 
@@ -112,8 +119,25 @@ def device(business_id: str, body: DeviceIn, request: Request) -> dict:
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/alive")
 def alive(business_id: str, body: AliveIn, request: Request) -> dict:
-    return _run(_service(request).alive, business_id, _user(request), _secret(request), body.guard_from,
-                body.guard_to, body.push_token)
+    out = _run(_service(request).alive, business_id, _user(request), _secret(request), body.guard_from,
+               body.guard_to, body.push_token)
+    _count_hours(request, business_id, body)
+    return out
+
+
+def _count_hours(request: Request, business_id: str, body: "AliveIn") -> None:
+    """Shop plans (owner 2026-12-16): the camera phone's minutes and watched nights are counted, never stopped here."""
+    from datetime import datetime, timezone
+
+    from app.api.routes.shop_plans import shop_plans
+
+    try:
+        service, now = shop_plans(request.app.state.container), datetime.now(timezone.utc)
+        service.allow(business_id, "camera", f"cam:{int(now.timestamp()) // 300}", n=5, done=True)
+        if body.guard_from and body.guard_to and body.guard_from <= now.isoformat() <= body.guard_to:
+            service.allow(business_id, "night", f"night:{body.guard_from[:10]}", done=True)
+    except Exception:
+        pass
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/relay")
@@ -131,6 +155,12 @@ def relay_get(business_id: str, request: Request, after: int = 0, limit: int = 2
 def alert(business_id: str, body: AlertIn, request: Request) -> dict:
     return _run(_service(request).alert, business_id, _user(request), _secret(request), body.cam_name, _push(request),
                 body.kind)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/own-alert")
+def own_alert(business_id: str, body: OwnAlertIn, request: Request) -> dict:
+    return _run(_service(request).own_alert, business_id, _user(request), body.kind, body.people, _push(request),
+                body.push_token)
 
 
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/weighed")
@@ -195,7 +225,7 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
     credits = ai_credits(container)
     ref = f"eyes:{uuid.uuid4().hex}"
     try:
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
@@ -208,6 +238,100 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
     if out.get("kg") is None:
         credits.release(user, ref)
     return out
+
+
+# ---- Counter camera (owner 2026-12-18, docs/designs/counter-camera): the camera asks "bill it?", a person says yes.
+def _counter(request: Request) -> Any:
+    from app.services import counter_camera
+
+    return counter_camera.service(request.app.state.container)
+
+
+class CounterStateIn(BaseModel):
+    on: bool
+
+
+class CounterSeeIn(PictureIn):
+    seq: int = Field(ge=0, le=2**53)
+    barcodes: List[str] = Field(default_factory=list, max_length=8)  # board 12: read on the camera phone itself
+    crossed: int = Field(default=0, ge=0, le=200)  # board 11: things counted crossing the counter's line
+
+
+class CounterLineIn(BaseModel):
+    product_id: str = Field(min_length=1, max_length=40)
+    qty_milli: int = Field(gt=0, le=200_000)
+
+
+class CounterPriceIn(BaseModel):
+    lines: List[CounterLineIn] = Field(min_length=1, max_length=30)
+
+
+class CounterNewItemIn(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    said: Literal["yes", "no"]
+    price_paise: Optional[int] = Field(default=None, gt=0, le=10_00_00_000_00)
+    unit: str = Field(default="", max_length=12)
+
+
+class CounterAnswerIn(BaseModel):
+    said: Literal["yes", "no", "stop"]
+    lines: Optional[List[CounterLineIn]] = Field(default=None, max_length=30)
+    total_paise: Optional[int] = Field(default=None, ge=0)
+    pay: Literal["cash", "upi"] = "cash"
+    upi_event_id: str = Field(default="", max_length=80)
+
+
+@router.get("/api/pos/businesses/{business_id}/counter-camera/state")
+def counter_state(business_id: str, request: Request) -> dict:
+    return _run(_counter(request).state, business_id, _user(request))
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-camera/state")
+def counter_set_state(business_id: str, body: CounterStateIn, request: Request) -> dict:
+    """The camera phone's setup save: ON only when the owner / manager picked the counter-bill place."""
+    return _run(_counter(request).set_state, business_id, _user(request), body.on)
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-camera/see")
+def counter_see(business_id: str, body: CounterSeeIn, request: Request) -> dict:
+    """ONE hand-over picture from the camera phone (PIN pad pixelated, faces blurred). Never kept, never charged as AI
+    Credits; counted in the shop's camera plan."""
+    container: Any = request.app.state.container
+    images = getattr(container, "universal_image_service", None)
+    out = _run(_counter(request).see, business_id, _user(request), _secret(request), _picture(body.data), body.mime,
+               body.seq, images, _push(request), [str(c)[:64] for c in body.barcodes], body.crossed)
+    if out.get("seen"):
+        try:
+            from app.api.routes.shop_plans import shop_plans
+
+            shop_plans(container).allow(business_id, "camera", f"counter:{out['ask_id']}", done=True)
+        except Exception:
+            pass
+    return out
+
+
+@router.get("/api/pos/businesses/{business_id}/counter-asks")
+def counter_asks(business_id: str, request: Request, ask: str = "") -> dict:
+    return _run(_counter(request).asks, business_id, _user(request), ask[:40])
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/price")
+def counter_price(business_id: str, ask_id: str, body: CounterPriceIn, request: Request) -> dict:
+    return _run(_counter(request).price, business_id, _user(request), ask_id[:40], [l.model_dump() for l in body.lines])
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/new-item")
+def counter_new_item(business_id: str, ask_id: str, body: CounterNewItemIn, request: Request) -> dict:
+    """Board 12: "looks like onion, remember it at Rs 40 a kilo?" -- the owner / manager says yes (or the price) / no."""
+    return _run(_counter(request).teach, business_id, _user(request), ask_id[:40], body.name, body.said,
+                price_paise=body.price_paise, unit=body.unit)
+
+
+@router.post("/api/pos/businesses/{business_id}/counter-asks/{ask_id}/answer")
+def counter_answer(business_id: str, ask_id: str, body: CounterAnswerIn, request: Request) -> dict:
+    return _run(_counter(request).answer, business_id, _user(request), ask_id[:40], body.said,
+                lines=None if body.lines is None else [l.model_dump() for l in body.lines],
+                total_paise=body.total_paise, pay=body.pay, upi_event_id=body.upi_event_id)
 
 
 def watch_tick(container: Any) -> Any:

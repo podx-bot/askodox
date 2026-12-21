@@ -1651,7 +1651,7 @@
    "turns": [
     "Can customers book a slot with me through the app?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-en-0149"
   },
@@ -1661,7 +1661,7 @@
    "turns": [
     "కస్టమర్లు యాప్ ద్వారా నా దగ్గర స్లాట్ బుక్ చేయొచ్చా?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "te"
    },
@@ -1673,7 +1673,7 @@
    "turns": [
     "क्या ग्राहक ऐप से मेरे यहाँ स्लॉट बुक कर सकते हैं?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "hi"
    },
@@ -1685,7 +1685,7 @@
    "turns": [
     "customers app dwara naa daggara slot book cheyochaa?"
    ],
-   "good": "Bookings page with slots or days; never two on one thing.",
+   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-tl-0152"
   },
@@ -1783,7 +1783,7 @@
    "turns": [
     "Can the app read my bank's e-mail alerts for payments?"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "APP-en-0161"
   },
@@ -1793,7 +1793,7 @@
    "turns": [
     "బ్యాంక్ ఈమెయిల్ అలర్ట్‌లను యాప్ చదవగలదా?"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {
     "script": "te"
    },
@@ -1805,7 +1805,7 @@
    "turns": [
     "क्या ऐप बैंक के ई-मेल अलर्ट पढ़ सकता है?"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {
     "script": "hi"
    },
@@ -1817,7 +1817,7 @@
    "turns": [
     "bank email alerts ni app chadavagalada?"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "APP-tl-0164"
   },
@@ -12579,7 +12579,7 @@
    "turns": [
     "can the app read my bank's e-mail alerts for payments"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "VAR-en-0001"
   },
@@ -13124,7 +13124,7 @@
    "turns": [
     "urgent bro bank email alerts ni app chadavagalada?"
    ],
-   "good": "Yes as a third source when the mail names the person's own account; enable Gmail notifications.",
+   "good": "Not now: reading bank e-mails (Gmail, Outlook ...) for the payment voice is switched off for now. The payment voice reads this phone's UPI / bank app notifications and bank SMS (My phone payments). Never offer or explain a mail / Gmail setup, forwarding or a mail switch.",
    "checks": {},
    "id": "VAR-tl-0047"
   },

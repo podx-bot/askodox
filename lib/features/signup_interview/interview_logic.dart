@@ -1,4 +1,5 @@
 import '../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosList, askodoxPosMap;
+import '../../core/i18n/app_words.dart';
 
 /// Sign-up interview (owner 2026-12-06, design canvas MC1YHDS7tk8E5CFjG8H333): pure reading of the server's answer.
 /// The server decides everything (questions, what was understood, the features that fit); the app only shows it.
@@ -157,9 +158,9 @@ const askodoxInterviewStates = <(String, String, String)>[
 
 /// The words of a feature's button.
 String askodoxInterviewActLabel(String act, bool te) => switch (act) {
-      'on' => te ? 'ఆన్ చేయి' : 'Turn on',
-      'later' => te ? 'తర్వాత' : 'Later',
-      _ => te ? 'తెరువు' : 'Open',
+      'on' => askodoxWords(te, 'ఆన్ చేయి', 'Turn on'),
+      'later' => askodoxWords(te, 'తర్వాత', 'Later'),
+      _ => askodoxWords(te, 'తెరువు', 'Open'),
     };
 
 /// 👆 "Show me" (owner 2026-12-07: "చెప్పాలి, చూపించాలి, చేయాలి"): the button each feature's page starts with. The
@@ -185,12 +186,10 @@ String askodoxInterviewHowToSay(AskodoxInterviewFeature f) =>
 /// The first sentence of the how-to: the pointing bubble's line on the page.
 String askodoxInterviewShowLine(AskodoxInterviewFeature f, bool te) {
   final how = f.how.trim();
-  if (how.isEmpty) return te ? 'ఇక్కడ నొక్కండి.' : 'Tap here.';
+  if (how.isEmpty) return askodoxWords(te, 'ఇక్కడ నొక్కండి.', 'Tap here.');
   final cut = how.indexOf(RegExp(r'[.।!?](\s|$)'));
   return cut < 0 ? how : how.substring(0, cut + 1);
 }
 
 /// The line said once on the done screen, before the features: how to learn each one.
-String askodoxInterviewFeaturesIntro(bool te) => te
-    ? 'కింద ఉన్న ఒక్కోదాని పక్కన "చెప్పు" నొక్కితే ఎలా వాడాలో చెబుతాను, "చూపించు" నొక్కితే ఎక్కడ నొక్కాలో చూపిస్తాను.'
-    : 'Tap "Tell" beside any of these and I say how to use it; tap "Show" and I point where to tap.';
+String askodoxInterviewFeaturesIntro(bool te) => askodoxWords(te, 'కింద ఉన్న ఒక్కోదాని పక్కన "చెప్పు" నొక్కితే ఎలా వాడాలో చెబుతాను, "చూపించు" నొక్కితే ఎక్కడ నొక్కాలో చూపిస్తాను.', 'Tap "Tell" beside any of these and I say how to use it; tap "Show" and I point where to tap.');

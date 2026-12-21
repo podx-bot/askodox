@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The States most suppliers / business customers are in (GST state codes), for one without a GSTIN. With a GSTIN the
 /// server reads the State from its first two digits (`add_supplier` / `add_customer`), so the row is not shown then.
@@ -35,22 +37,22 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.viewInsetsOf(sheet).bottom),
         child: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(te ? 'కొత్త సప్లయర్' : 'New supplier',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+            Text(askodoxWords(te, 'కొత్త సప్లయర్', 'New supplier'),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: askodoxStepInk)),
             const SizedBox(height: 10),
             TextFormField(
               key: const Key('askodoxSupplierName'),
               initialValue: name,
               maxLength: 80,
               onChanged: (v) => name = v,
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'పేరు' : 'Name'),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'పేరు', 'Name')),
             ),
             TextFormField(
               key: const Key('askodoxSupplierPhone'),
               initialValue: phone,
               keyboardType: TextInputType.phone,
               onChanged: (v) => phone = v,
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'ఫోన్' : 'Phone'),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఫోన్', 'Phone')),
             ),
             const SizedBox(height: 10),
             TextFormField(
@@ -61,11 +63,11 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
               onChanged: (v) => setInner(() => gstin = v),
               decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  labelText: te ? 'GSTIN (ఉంటే — రాష్ట్రం దాని నుండే)' : 'GSTIN (if any — the State comes from it)'),
+                  labelText: askodoxWords(te, 'GSTIN (ఉంటే — రాష్ట్రం దాని నుండే)', 'GSTIN (if any — the State comes from it)')),
             ),
             if (gstin.trim().isEmpty) ...[
-              Text(te ? 'సప్లయర్ రాష్ట్రం (GSTIN లేకపోతే)' : "Supplier's State (when no GSTIN)",
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
+              Text(askodoxWords(te, 'సప్లయర్ రాష్ట్రం (GSTIN లేకపోతే)', "Supplier's State (when no GSTIN)"),
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: askodoxStepInk)),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final (code, tel, en) in askodoxGstStateChoices)
@@ -84,18 +86,18 @@ Future<AskodoxJson?> askodoxAddSupplierSheet(BuildContext context, WidgetRef ref
               initialValue: address,
               maxLength: 240,
               onChanged: (v) => address = v,
-              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: te ? 'చిరునామా (అవసరమైతే)' : 'Address (if you like)'),
+              decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'చిరునామా (అవసరమైతే)', 'Address (if you like)')),
             ),
             SizedBox(
               height: 54,
               child: FilledButton(
                 key: const Key('askodoxSupplierSave'),
-                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen),
+                style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen)),
                 onPressed: () {
                   if (name.trim().isEmpty) return;
                   Navigator.of(sheet).pop(true);
                 },
-                child: Text(te ? 'సప్లయర్‌ని చేర్చు' : 'Add supplier', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                child: Text(askodoxWords(te, 'సప్లయర్‌ని చేర్చు', 'Add supplier'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               ),
             ),
           ]),

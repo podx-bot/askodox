@@ -4,6 +4,7 @@ import '../domain/construction_calculators.dart';
 import '../domain/load_planner.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class _ItemRow {
   final name = TextEditingController();
@@ -99,27 +100,26 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
     final te = askodoxToolsTe(context);
     final (plan, error) = _plan(te);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'లోడ్ & స్థలం ప్లానర్' : 'Load & space planner')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'లోడ్ & స్థలం ప్లానర్', 'Load & space planner'))),
       body: ListView(
         key: const ValueKey('askodoxCalc-load'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const AskodoxToolSafetyNote('load'),
-          Text(te ? 'కార్గో స్థలం (సెం.మీ.) & బరువు పరిమితి (కేజీ, వాహన పత్రాల నుండి)'
-              : 'Cargo space (cm) and payload limit (kg, from the vehicle papers)',
+          Text(askodoxWords(te, 'కార్గో స్థలం (సెం.మీ.) & బరువు పరిమితి (కేజీ, వాహన పత్రాల నుండి)', 'Cargo space (cm) and payload limit (kg, from the vehicle papers)'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Row(children: [
-            _small(_cl, te ? 'పొడవు' : 'Length'),
-            _small(_cw, te ? 'వెడల్పు' : 'Width'),
-            _small(_ch, te ? 'ఎత్తు' : 'Height'),
+            _small(_cl, askodoxWords(te, 'పొడవు', 'Length')),
+            _small(_cw, askodoxWords(te, 'వెడల్పు', 'Width')),
+            _small(_ch, askodoxWords(te, 'ఎత్తు', 'Height')),
           ]),
           AskodoxNumberField(
               key: const Key('askodoxLoadPayload'), controller: _payload,
-              label: te ? 'గరిష్ట బరువు (payload)' : 'Payload limit', suffix: 'kg',
+              label: askodoxWords(te, 'గరిష్ట బరువు (payload)', 'Payload limit'), suffix: 'kg',
               onChanged: (_) => setState(() {})),
           const SizedBox(height: 4),
-          Text(te ? 'వస్తువులు (సెం.మీ., కేజీ)' : 'Items (cm, kg each)',
+          Text(askodoxWords(te, 'వస్తువులు (సెం.మీ., కేజీ)', 'Items (cm, kg each)'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final r in _rows)
@@ -128,8 +128,8 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
                 padding: const EdgeInsets.fromLTRB(10, 10, 4, 0),
                 child: Column(children: [
                   Row(children: [
-                    _small(r.name, te ? 'పేరు' : 'Name', number: false),
-                    _small(r.qty, te ? 'సంఖ్య' : 'Qty'),
+                    _small(r.name, askodoxWords(te, 'పేరు', 'Name'), number: false),
+                    _small(r.qty, askodoxWords(te, 'సంఖ్య', 'Qty')),
                   ]),
                   Row(children: [
                     _small(r.l, 'L'),
@@ -146,7 +146,7 @@ class _AskodoxLoadPlannerScreenState extends State<AskodoxLoadPlannerScreen> {
               key: const Key('askodoxLoadAddItem'),
               onPressed: _rows.length >= 20 ? null : () => setState(() => _rows.add(_ItemRow())),
               icon: const Icon(Icons.add_rounded),
-              label: Text(te ? 'వస్తువు చేర్చు' : 'Add item'),
+              label: Text(askodoxWords(te, 'వస్తువు చేర్చు', 'Add item')),
             ),
           ),
           if (error != null) AskodoxCalcResultCard(result: null, error: error),
@@ -164,13 +164,11 @@ class _PlanCard extends StatelessWidget {
   final bool te;
 
   String _verdict(AskodoxLoadVerdict v) => switch (v) {
-        AskodoxLoadVerdict.fits => te ? 'సరిపోతుంది (ఘనపరిమాణం & బరువు).' : 'Fits by volume and weight.',
-        AskodoxLoadVerdict.tight => te
-            ? 'దాదాపు నిండిపోతుంది — ఆకారాలు/ఖాళీల వల్ల సరిపోకపోవచ్చు.'
-            : 'Very tight — shapes and gaps may stop it fitting in practice.',
-        AskodoxLoadVerdict.overWeight => te ? 'బరువు పరిమితి దాటింది.' : 'Over the payload limit.',
-        AskodoxLoadVerdict.overVolume => te ? 'స్థలం సరిపోదు.' : 'Not enough space.',
-        AskodoxLoadVerdict.itemTooLarge => te ? 'కొన్ని వస్తువులు స్థలం కంటే పెద్దవి.' : 'Some items are larger than the space.',
+        AskodoxLoadVerdict.fits => askodoxWords(te, 'సరిపోతుంది (ఘనపరిమాణం & బరువు).', 'Fits by volume and weight.'),
+        AskodoxLoadVerdict.tight => askodoxWords(te, 'దాదాపు నిండిపోతుంది — ఆకారాలు/ఖాళీల వల్ల సరిపోకపోవచ్చు.', 'Very tight — shapes and gaps may stop it fitting in practice.'),
+        AskodoxLoadVerdict.overWeight => askodoxWords(te, 'బరువు పరిమితి దాటింది.', 'Over the payload limit.'),
+        AskodoxLoadVerdict.overVolume => askodoxWords(te, 'స్థలం సరిపోదు.', 'Not enough space.'),
+        AskodoxLoadVerdict.itemTooLarge => askodoxWords(te, 'కొన్ని వస్తువులు స్థలం కంటే పెద్దవి.', 'Some items are larger than the space.'),
       };
 
   @override
@@ -185,18 +183,18 @@ class _PlanCard extends StatelessWidget {
           for (final v in plan.verdicts)
             Text(_verdict(v), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          Text('${te ? 'ఘనపరిమాణం' : 'Volume'}: ${plan.totalVolumeM3.toStringAsFixed(2)} m³ '
+          Text('${askodoxWords(te, 'ఘనపరిమాణం', 'Volume')}: ${plan.totalVolumeM3.toStringAsFixed(2)} m³ '
               '(${plan.volumeUsedPercent.toStringAsFixed(0)}%)'),
-          Text('${te ? 'బరువు' : 'Weight'}: ${plan.totalWeightKg.toStringAsFixed(0)} kg '
+          Text('${askodoxWords(te, 'బరువు', 'Weight')}: ${plan.totalWeightKg.toStringAsFixed(0)} kg '
               '(${plan.weightUsedPercent.toStringAsFixed(0)}%)'),
           if (plan.oversizedItems.isNotEmpty)
-            Text('${te ? 'పెద్దవి' : 'Too large'}: ${plan.oversizedItems.join(', ')}'),
+            Text('${askodoxWords(te, 'పెద్దవి', 'Too large')}: ${plan.oversizedItems.join(', ')}'),
           const SizedBox(height: 8),
-          Text(te ? 'లోడ్ చేసే క్రమం (బరువైనవి కింద, ముందు వైపు):' : 'Loading order (heaviest at the bottom, toward the front):',
+          Text(askodoxWords(te, 'లోడ్ చేసే క్రమం (బరువైనవి కింద, ముందు వైపు):', 'Loading order (heaviest at the bottom, toward the front):'),
               style: const TextStyle(fontWeight: FontWeight.w700)),
           Text(plan.loadingOrder.join(' → ')),
           const SizedBox(height: 8),
-          Text(te ? 'లోడ్‌ను తాళ్ళు/బెల్టులతో బిగించండి.' : 'Secure the load with straps before driving.',
+          Text(askodoxWords(te, 'లోడ్‌ను తాళ్ళు/బెల్టులతో బిగించండి.', 'Secure the load with straps before driving.'),
               style: const TextStyle(fontSize: 12.5)),
         ]),
       ),

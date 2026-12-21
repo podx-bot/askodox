@@ -43,6 +43,7 @@ PAGES: Dict[str, tuple] = {
     "orders.op": ("OP & doctors", "OP & డాక్టర్లు"),
     "orders.kiosk": ("Entrance tab", "ఎంట్రన్స్ టాబ్"),
     "orders.pharmacy": ("Pharmacy prescriptions", "మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు"),
+    "orders.print": ("Print orders", "ప్రింట్ ఆర్డర్లు"),
     "money.school": ("Classes & attendance", "క్లాసులు & హాజరు"),
     "money.yield": ("Yield & rates", "యీల్డ్ & రేట్లు"),
     "money": ("Bills & money", "బిల్లులు & డబ్బు"),
@@ -120,6 +121,27 @@ def _paise(totals: str) -> int:
         return int(json.loads(totals or "{}").get("grand_total_paise") or 0)
     except (TypeError, ValueError):
         return 0
+
+
+def month_sales(conn, business_id: str, today: str = "") -> Dict[str, Any]:
+    """This month's sales by day and last month's total (owner 2026-12-19, the today board's target mountain + the
+    year in days). The same count as the hub's today: issued invoices, cancelled ones left out. Reports people only."""
+    today = (today or _today())[:10]
+    first = today[:8] + "01"
+    prev_last = (datetime.strptime(first, "%Y-%m-%d") - timedelta(days=1)).strftime("%Y-%m-%d")
+    prev_first = prev_last[:8] + "01"
+    days: Dict[str, int] = {}
+    last_month = 0
+    for r in conn.execute("SELECT local_date, totals, status FROM pos_invoices WHERE business_id = ? AND doc_kind = 'invoice'"
+                          " AND local_date BETWEEN ? AND ?", (business_id, prev_first, today)):
+        if r["status"] == "cancelled":
+            continue
+        if r["local_date"] >= first:
+            days[r["local_date"]] = days.get(r["local_date"], 0) + _paise(r["totals"])
+        else:
+            last_month += _paise(r["totals"])
+    return {"today": today, "month": today[:7], "paise": sum(days.values()),
+            "days": [{"date": d, "paise": days[d]} for d in sorted(days)], "last_month_paise": last_month}
 
 
 def summary(conn, business_id: str) -> Dict[str, Any]:

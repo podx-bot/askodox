@@ -95,8 +95,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const ValueKey('askodoxItemsStepsItem-p1')), matching: find.textContaining('2 + 1 free')),
         findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxItemsStepsFull')), findsNothing);
     expect(find.byKey(const Key('askodoxItemsStepsStock')), findsNothing, reason: 'no stock permission');
     await tester.tapAt(const Offset(10, 10));
@@ -105,8 +103,6 @@ void main() {
     perms = ['view', 'products', 'stock'];
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, api, const AskodoxItemsStepsScreen(businessId: 'b1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('askodoxItemsStepsStock')), matching: find.text('Expiry & stock value')), findsOneWidget);
   });

@@ -5,9 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxShopPlansOn;
+import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
+import '../../shop_plans/shop_plan_data.dart';
 import '../data/plans_repository.dart';
 import 'plans_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// AI Credits (pay-as-you-go for the AI assistant). The SERVER keeps the balance: credits are added only after the
 /// payment gateway confirms a pack was paid, and each AI use is deducted on the server. This screen only shows them.
@@ -63,9 +68,11 @@ String? askodoxAiBonusLine(Map status, String Function(String, String) t) {
   final percent = (bonus['percent'] as num?)?.toInt() ?? 0;
   return switch ('${bonus['kind']}') {
     'first_recharge' when percent == 100 =>
-      t('First recharge is doubled: pay ₹100, get ₹200. Once.', 'మొదటి రీఛార్జ్ డబుల్: ₹100 కడితే ₹200. ఒక్కసారే.'),
+      t('First recharge is doubled: pay ₹100, get 2,000 credits. Once.',
+          'మొదటి రీఛార్జ్ డబుల్: ₹100 కడితే 2,000 credits. ఒక్కసారే.'),
     'first_recharge' when percent > 0 =>
-      t('First recharge gets $percent% extra. Once.', 'మొదటి రీఛార్జ్ కి $percent% అదనం. ఒక్కసారే.'),
+      t('First recharge gets $percent% extra: pay ₹100, get ${askodoxCredits(100 * (100 + percent))} credits. Once.',
+          'మొదటి రీఛార్జ్ కి $percent% అదనం: ₹100 కడితే ${askodoxCredits(100 * (100 + percent))} credits. ఒక్కసారే.'),
     'daily_first' when percent > 0 =>
       t("Today's $percent% extra is still left.", 'ఈ రోజు $percent% అదనం ఇంకా మిగిలి ఉంది.'),
     'used_today' => t("Today's extra is used. It comes again on tomorrow's first recharge.",
@@ -99,12 +106,31 @@ String askodoxRupees(int paise) {
   return p % 100 == 0 ? '$sign₹${p ~/ 100}' : '$sign₹${(p / 100).toStringAsFixed(2)}';
 }
 
+/// Owner 2026-12-16: credits are shown ten to a rupee (₹100 = 1,000 credits), in Indian commas. The server keeps paise;
+/// the rupee price always stands next to a pack, so nobody is misled about what they pay.
+const askodoxCreditsPerRupee = 10;
+
+String askodoxCredits(int paise) {
+  final tenths = paise.abs() * askodoxCreditsPerRupee ~/ 10; // tenths of a credit
+  final whole = '${tenths ~/ 10}';
+  final part = tenths % 10;
+  var out = whole.length <= 3 ? whole : whole.substring(whole.length - 3);
+  var rest = whole.length <= 3 ? '' : whole.substring(0, whole.length - 3);
+  while (rest.isNotEmpty) {
+    final cut = rest.length <= 2 ? 0 : rest.length - 2;
+    out = '${rest.substring(cut)},$out';
+    rest = rest.substring(0, cut);
+  }
+  return '${paise < 0 ? '-' : ''}$out${part == 0 ? '' : '.$part'}';
+}
+
 const _features = {
   'chat': ('AI chat', 'AI చాట్'),
-  'reasoning': ('Deep reasoning', 'లోతైన విశ్లేషణ'),
+  'reasoning': ('Bigger job, in full', 'పెద్ద పని, పూర్తి వివరంగా'),
   'voice': ('Voice', 'వాయిస్'),
   'web_search': ('Web search', 'వెబ్ సెర్చ్'),
-  'image': ('Photo understanding', 'ఫోటో విశ్లేషణ'),
+  'image': ('Making a picture', 'ఫోటో తయారీ'),
+  'photo_read': ('Reading a photo', 'ఫోటో చదవడం'),
   'radio': ('Travel Radio', 'ట్రావెల్ రేడియో'),
 };
 
@@ -140,11 +166,11 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(t('Balance', 'బ్యాలెన్స్'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(askodoxRupees(s.balance('live')),
+                  Text('${askodoxCredits(s.balance('live'))} credits',
                       key: const Key('askodoxAiCreditsBalance'),
                       style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                   if (s.balance('test') != 0)
-                    Text('${t('TEST credits (sandbox money)', 'TEST credits (sandbox డబ్బు)')}: ${askodoxRupees(s.balance('test'))}',
+                    Text('${t('TEST credits (sandbox money)', 'TEST credits (sandbox డబ్బు)')}: ${askodoxCredits(s.balance('test'))}',
                         key: const Key('askodoxAiCreditsTest'), style: const TextStyle(color: Color(0xFFC15315))),
                   const SizedBox(height: 6),
                   Text(
@@ -164,8 +190,8 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
               // Rupees live only from here down (owner 2026-11-26): the recharge part.
               const SizedBox(height: 12),
               Text(t('Recharge', 'రీఛార్జ్'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              Text('${t('In your pack', 'మీ ప్యాక్ లో')}: ${askodoxRupees(s.balance('live'))}'
-                  '${s.balance('test') != 0 ? ' · TEST ${askodoxRupees(s.balance('test'))}' : ''}',
+              Text('${t('In your pack', 'మీ ప్యాక్ లో')}: ${askodoxCredits(s.balance('live'))} credits'
+                  '${s.balance('test') != 0 ? ' · TEST ${askodoxCredits(s.balance('test'))}' : ''}',
                   key: const Key('askodoxAiCreditsBalance')),
               if (askodoxAiBonusLine(s.status()!, t) != null)
                 Padding(
@@ -187,7 +213,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                         ? Text(t('${s.free()[e.key]} free a day · used today ${s.usedToday()[e.key] ?? 0}',
                             'రోజుకు ${s.free()[e.key]} ఉచితం · ఈరోజు వాడినవి ${s.usedToday()[e.key] ?? 0}'))
                         : null,
-                    trailing: Text('${askodoxRupees((s.rates()[e.key] as num).toInt())} ${t('per use', 'ఒక్కసారికి')}'),
+                    trailing: Text('${askodoxCredits((s.rates()[e.key] as num).toInt())} ${t('credits per use', 'credits, ఒక్కసారికి')}'),
                   ),
             ],
             // Recharge packs show only once at least one is really on sale
@@ -198,9 +224,10 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
             for (final p in s.packs().where((p) => p['payable'] == true))
               ListTile(
                 key: ValueKey('askodoxAiPack-${p['plan_code']}'),
-                title: Text('₹${(p['price'] as num?)?.toInt() ?? 0}'),
+                title: Text('${askodoxCredits((p['credits_paise'] as num?)?.toInt() ?? 0)} credits',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                 subtitle: Text([
-                  '${t('Gives', 'వస్తాయి')} ${askodoxRupees((p['credits_paise'] as num?)?.toInt() ?? 0)}',
+                  t('You pay ₹${(p['price'] as num?)?.toInt() ?? 0}', 'మీరు కట్టేది ₹${(p['price'] as num?)?.toInt() ?? 0}'),
                   if (p['payable'] != true) t('Not on sale yet', 'ఇంకా అమ్మకానికి లేదు'),
                 ].join(' · ')),
                 trailing: p['payable'] == true
@@ -226,6 +253,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                   key: const Key('askodoxAiCreditsNote'),
                   style: Theme.of(context).textTheme.bodySmall),
             ),
+            if (askodoxShopPlansOn) const _ShopPlansButton(),
             Text(t('History', 'చరిత్ర'), style: const TextStyle(fontWeight: FontWeight.w800)),
             if (s.history().isEmpty) Text(t('Nothing yet.', 'ఇంకా ఏమీ లేదు.')),
             for (final h in s.history())
@@ -234,7 +262,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                 title: Text(_kind('${h['kind']}', '${h['feature'] ?? ''}', t)),
                 subtitle: Text('${h['created_at'] ?? ''}'.replaceFirst('T', ' ').split('.').first),
                 trailing: Text(
-                    '${askodoxRupees((h['delta_paise'] as num?)?.toInt() ?? 0)}${h['mode'] == 'test' ? ' TEST' : ''}'),
+                    '${askodoxCredits((h['delta_paise'] as num?)?.toInt() ?? 0)}${h['mode'] == 'test' ? ' TEST' : ''}'),
               ),
           ]),
         ),
@@ -275,6 +303,38 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
 }
 
 
+/// A shop person's way to the shop plans; shown once the server says the page is open for that shop.
+class _ShopPlansButton extends ConsumerWidget {
+  const _ShopPlansButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    final desk = ref.watch(askodoxShopPlanDeskProvider);
+    final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
+    for (final shop in shops) {
+      final id = '${shop['id']}';
+      final view = desk.of(id);
+      if (view == null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(askodoxShopPlanDeskProvider).read(id));
+        return const SizedBox.shrink();
+      }
+      if (view.show) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: OutlinedButton(
+            key: const Key('askodoxAiShopPlans'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => context.push('/pos/$id/plans'),
+            child: Text(askodoxWords(te, 'షాప్ ప్లాన్‌లు', 'Shop plans')),
+          ),
+        );
+      }
+    }
+    return const SizedBox.shrink();
+  }
+}
+
 /// "Your AI use" -- today and this month: uses per group and their approximate value. While testing (charging OFF)
 /// it says plainly that nothing is deducted. Our cost / margin is never shown here.
 class _UsageCard extends StatelessWidget {
@@ -302,7 +362,7 @@ class _UsageCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t('Today', 'ఈరోజు'), style: Theme.of(context).textTheme.bodySmall),
-                Text('~${askodoxRupees(_value(today))}',
+                Text('~${askodoxCredits(_value(today))} credits',
                     key: const Key('askodoxAiCreditsUsageToday'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ]),
@@ -310,7 +370,7 @@ class _UsageCard extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(t('This month', 'ఈ నెల'), style: Theme.of(context).textTheme.bodySmall),
-                Text('~${askodoxRupees(_value(month))}',
+                Text('~${askodoxCredits(_value(month))} credits',
                     key: const Key('askodoxAiCreditsUsageMonth'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               ]),
@@ -327,7 +387,7 @@ class _UsageCard extends StatelessWidget {
                   Text(t('today ${(todayFeats[g] as Map?)?['uses'] ?? 0} · month ${(feats[g] as Map)['uses']}',
                       'ఈరోజు ${(todayFeats[g] as Map?)?['uses'] ?? 0} · నెల ${(feats[g] as Map)['uses']}')),
                   const SizedBox(width: 8),
-                  Text('~${askodoxRupees((((feats[g] as Map)['value_paise'] as num?) ?? 0).toInt())}',
+                  Text('~${askodoxCredits((((feats[g] as Map)['value_paise'] as num?) ?? 0).toInt())}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                 ]),
               ),
@@ -374,9 +434,11 @@ class AskodoxAiBarsCard extends StatelessWidget {
           _bar(context, const Key('askodoxAiBarPack'), t('Your pack', 'మీ ప్యాక్'),
               pack['has'] == true ? (pack['percent_left'] as num?)?.toInt() ?? 0 : 0, const Color(0xFF0F5E63),
               pack['has'] == true
-                  ? t("Used after today's free part. No other limit.", 'ఈ రోజు free అయ్యాక ఇది వాడతాం. ఏ limit లేదు.')
-                  : t('No pack yet. Recharge below to keep going after the free part.',
-                      'ఇంకా ప్యాక్ లేదు. Free అయ్యాక కూడా వాడాలంటే కింద రీఛార్జ్ చేయండి.')),
+                  ? (free['on'] == true
+                      ? t("Used after today's free part. No other limit.", 'ఈ రోజు free అయ్యాక ఇది వాడతాం. ఏ limit లేదు.')
+                      : t('For bigger jobs and made pictures. No other limit.', 'పెద్ద పనులకి, ఫోటో తయారీకి ఇది వాడతాం. ఏ limit లేదు.'))
+                  : t('No pack yet. Typed questions and the ready pages are free without one.',
+                      'ఇంకా ప్యాక్ లేదు. టైప్ చేసి అడిగేవి, రెడీ పేజీలు ప్యాక్ లేకుండానే ఉచితం.')),
           if (warning != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -395,8 +457,8 @@ class AskodoxAiBarsCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 10),
           Text(
-              t('Payment voice, bills, dues and sales reports are always free.',
-                  'Payment voice, బిల్, బాకీ, sales report ఎప్పుడూ ఉచితం.'),
+              t('Payment voice, bills, dues, sales reports and typed questions are free.',
+                  'Payment voice, బిల్, బాకీ, sales report, టైప్ చేసి అడిగే ప్రశ్నలు ఉచితం.'),
               key: const Key('askodoxAiShopFree'), style: Theme.of(context).textTheme.bodySmall),
         ]),
       ),

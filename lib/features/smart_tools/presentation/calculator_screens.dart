@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/construction_calculators.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One generic calculator screen driven by [AskodoxCalcSpec]: fields, an
 /// optional choice (shape / mix / unit), a pure compute function. Results
@@ -118,7 +119,7 @@ final askodoxCalcSpecs = <String, AskodoxCalcSpec>{
       AskodoxCalcField('openings', 'Doors / windows', 'తలుపులు/కిటికీలు', suffix: 'm²', optional: true),
       AskodoxCalcField('sand', 'Mortar 1 : sand parts', 'మోర్టార్ 1 : ఇసుక భాగాలు', initial: '6'),
       AskodoxCalcField('wastage', 'Wastage', 'వేస్టేజ్', suffix: '%', initial: '5'),
-      AskodoxCalcField('rate', 'Your rate per brick / block (optional)', 'ఒక్కో ఇటుక మీ రేటు (ఐచ్ఛికం)',
+      AskodoxCalcField('rate', 'Your rate per brick / block (optional)', 'ఒక్కో ఇటుక మీ రేటు (కావాలంటే)',
           suffix: '₹', optional: true),
     ],
     compute: (v, choice, unit) => askodoxBricks(
@@ -166,10 +167,10 @@ final askodoxCalcSpecs = <String, AskodoxCalcSpec>{
       AskodoxCalcField('tl', 'Tile length', 'టైల్ పొడవు', suffix: 'mm', initial: '600'),
       AskodoxCalcField('tw', 'Tile width', 'టైల్ వెడల్పు', suffix: 'mm', initial: '600'),
       AskodoxCalcField('wastage', 'Wastage', 'వేస్టేజ్', suffix: '%', initial: '8'),
-      AskodoxCalcField('box', 'Tiles per box (optional)', 'బాక్స్‌కు టైల్స్ (ఐచ్ఛికం)', optional: true),
-      AskodoxCalcField('rate', 'Your tile rate per sq ft (optional)', 'చ.అ.కు మీ టైల్ రేటు (ఐచ్ఛికం)',
+      AskodoxCalcField('box', 'Tiles per box (optional)', 'బాక్స్‌కు టైల్స్ (కావాలంటే)', optional: true),
+      AskodoxCalcField('rate', 'Your tile rate per sq ft (optional)', 'చ.అ.కు మీ టైల్ రేటు (కావాలంటే)',
           suffix: '₹', optional: true),
-      AskodoxCalcField('labour', 'Your labour rate per sq ft (optional)', 'చ.అ.కు మీ కూలీ రేటు (ఐచ్ఛికం)',
+      AskodoxCalcField('labour', 'Your labour rate per sq ft (optional)', 'చ.అ.కు మీ కూలీ రేటు (కావాలంటే)',
           suffix: '₹', optional: true),
     ],
     compute: (v, choice, unit) => askodoxTiles(
@@ -192,7 +193,7 @@ final askodoxCalcSpecs = <String, AskodoxCalcSpec>{
       AskodoxCalcField('coverage', 'Coverage per litre per coat (see the can)', 'లీటరుకు కవరేజ్ (డబ్బాపై చూడండి)',
           suffix: 'm²', initial: '10'),
       AskodoxCalcField('wastage', 'Wastage', 'వేస్టేజ్', suffix: '%', initial: '5'),
-      AskodoxCalcField('rate', 'Your paint rate per litre (optional)', 'లీటరుకు మీ రేటు (ఐచ్ఛికం)',
+      AskodoxCalcField('rate', 'Your paint rate per litre (optional)', 'లీటరుకు మీ రేటు (కావాలంటే)',
           suffix: '₹', optional: true),
     ],
     compute: (v, choice, unit) => askodoxPaint(
@@ -276,8 +277,8 @@ class _AskodoxCalculatorScreenState extends State<AskodoxCalculatorScreen> {
               child: SegmentedButton<AskodoxLengthUnit>(
                 key: const Key('askodoxCalcUnit'),
                 segments: [
-                  ButtonSegment(value: AskodoxLengthUnit.metre, label: Text(te ? 'మీటర్లు' : 'Metres')),
-                  ButtonSegment(value: AskodoxLengthUnit.foot, label: Text(te ? 'అడుగులు' : 'Feet')),
+                  ButtonSegment(value: AskodoxLengthUnit.metre, label: Text(askodoxWords(te, 'మీటర్లు', 'Metres'))),
+                  ButtonSegment(value: AskodoxLengthUnit.foot, label: Text(askodoxWords(te, 'అడుగులు', 'Feet'))),
                 ],
                 selected: {_unit},
                 onSelectionChanged: (s) => setState(() => _unit = s.first),
@@ -312,8 +313,8 @@ class _UnknownTool extends StatelessWidget {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
-      body: Center(child: Text(te ? 'ఈ టూల్ అందుబాటులో లేదు.' : 'This tool is not available.')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్మార్ట్ టూల్స్', 'Smart Tools'))),
+      body: Center(child: Text(askodoxWords(te, 'ఈ టూల్ అందుబాటులో లేదు.', 'This tool is not available.'))),
     );
   }
 }

@@ -165,7 +165,11 @@ class AskodoxBuddyPictures {
   Future<Uint8List?> get(String name) {
     final kept = _memory[name];
     if (kept != null) return Future.value(kept);
-    return _running[name] ??= _get(name).whenComplete(() => _running.remove(name));
+    // The block body matters: `=> _running.remove(name)` hands back this very future, whenComplete waits for it, and the
+    // picture never comes.
+    return _running[name] ??= _get(name).whenComplete(() {
+      _running.remove(name);
+    });
   }
 
   Future<Uint8List?> _get(String name) async {

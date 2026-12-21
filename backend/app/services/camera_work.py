@@ -421,6 +421,19 @@ class CameraWork:
                 out["read"] = self._product_item(business_id, out["read"])
         return out
 
+    def goods(self, business_id: str, user: str, images: Sequence[Tuple[bytes, str]], image_service: Any) -> Dict[str, Any]:
+        """One sale's goods in front of the camera -> this shop's items + counts for the bill page (nothing saved)."""
+        from app.services import bill_goods
+
+        images = [(d, m) for d, m in list(images)[:MAX_PHOTOS] if d]
+        if not images:
+            raise PosError(400, "images", "Show something to the camera first.")
+        with self.store._tx() as conn:
+            self.store._require(conn, business_id, user, "sell")  # people who may bill, BEFORE any AI call
+            self._count_read(conn, business_id)
+            products = bill_goods.sellable(conn, business_id)
+        return bill_goods.see(image_service, images, products)
+
     def _card(self, kind: str, business: Dict[str, Any], allowed: List[str]) -> Dict[str, Any]:
         return {"kind": kind, "alternatives": [k for k in allowed if k != kind and k != "video"],
                 "shop": business.get("name", "")}

@@ -157,5 +157,23 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxPosCartLine-0')), findsOneWidget);
     expect(find.text('₹504.00'), findsWidgets);
     expect(drafts, isEmpty, reason: 'a resumed hold is removed from the list');
+    expect(find.byKey(const ValueKey('askodoxPosHeldChip-d1')), findsNothing);
+
+    // Owner 2026-12-17 ("I held the bill and cannot open it again"): it stays on the page, one tap brings it back.
+    await tester.tap(find.byKey(const Key('askodoxPosHold')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxPosCartLine-0')), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxPosHeldChip-d1')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxPosHeldChip-d1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxPosCartLine-0')), findsOneWidget);
+    expect(drafts, isEmpty);
+
+    // ... and so does the pause button itself when nothing is on the bill.
+    await tester.tap(find.byKey(const Key('askodoxPosHold')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxPosHold')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxPosCartLine-0')), findsOneWidget);
   });
 }

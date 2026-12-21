@@ -107,8 +107,34 @@ void main() {
     expect(events.length, 1);
   });
 
+  testWidgets('bank mails switched off (owner 2026-12-20): Gmail on the phone is never read, listed or offered',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    expect(askodoxBankMailOn, isFalse, reason: 'the default is OFF until the owner brings bank mails back');
+    installed = [
+      ...installed,
+      {'package': 'com.google.android.gm', 'label': 'Gmail'},
+      {'package': 'com.microsoft.office.outlook', 'label': 'Outlook'},
+    ];
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isFalse);
+    expect((lastConfig['apps'] as Map).containsKey('com.microsoft.office.outlook'), isFalse);
+    expect((lastConfig['apps'] as Map).containsKey('com.phonepe.app'), isTrue, reason: 'other apps are read as before');
+    expect((lastConfig['kinds'] as Map).values, isNot(contains('email')));
+    expect(find.byKey(const Key('askodoxMineMailCard')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineMailSwitch')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineFound-com.google.android.gm')), findsNothing);
+    expect(find.byKey(const Key('askodoxMineAppGroup-email')), findsNothing);
+  });
+
   testWidgets('Gmail on the phone: added with the rest on first open, as kind email', (tester) async {
     // Owner 2026-12-09: "one ON and everything is on" -- no separate Gmail step (earlier rule 2026-11-26 dropped).
+    // Owner 2026-12-20: hidden for now; this is how it works when bank mails are switched back on.
+    askodoxBankMailOn = true;
+    addTearDown(() => askodoxBankMailOn = false);
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -117,7 +143,25 @@ void main() {
     await tester.pumpAndSettle();
     expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
     expect((lastConfig['kinds'] as Map)['com.google.android.gm'], 'email');
-    expect(find.byKey(const Key('askodoxMineMailAdd')), findsNothing, reason: 'nothing left to add by hand');
+    // Owner 2026-12-16: one switch, no forwarding shown to a new person.
+    expect(find.byKey(const Key('askodoxMineMailSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMineMailAskodox')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxMineMailSwitch')));
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isFalse, reason: 'OFF = not read at all');
+    expect(find.byKey(const Key('askodoxMineMailHow')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxMineMailSwitch')));
+    await tester.pumpAndSettle();
+    expect((lastConfig['apps'] as Map).containsKey('com.google.android.gm'), isTrue);
+  });
+
+  testWidgets('no mail app on the phone: no mail card', (tester) async {
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMineMailCard')), findsNothing);
   });
 
   testWidgets('setup never asks "done" per app: app checks wait under one folded line', (tester) async {
@@ -174,7 +218,8 @@ void main() {
     expect(events.firstWhere((e) => e['local_id'] == 'b2')['direction'], 'in');
   });
 
-  testWidgets('owner 2026-12-13: a bill row asks already paid? and ఆపు stops that company on the phone', (tester) async {
+  // owner 2026-12-20: no ఆపు -- the row's third answer reads 'ఇక గుర్తు చేయొద్దు' (No more reminders)
+  testWidgets('owner 2026-12-13: a bill row asks already paid? and no-more-reminders quiets that company on the phone', (tester) async {
     tester.view.physicalSize = const Size(1080, 4000);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -195,6 +240,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('askodoxBillAsk-k1')), findsNothing);
     expect(find.byKey(const ValueKey('askodoxBillAnswer-k1')), findsOneWidget, reason: 'the answer shows on the row');
+    expect(find.descendant(of: find.byKey(const ValueKey('askodoxBillStop-k2')), matching: find.text('No more reminders')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxBillStop-k2')));
     await tester.tap(find.byKey(const ValueKey('askodoxBillStop-k2')));
     await tester.pumpAndSettle();
@@ -212,10 +258,9 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('askodoxMineMore')));
     await tester.tap(find.byKey(const Key('askodoxMineMore')));
     await tester.pumpAndSettle();
-    // remove an app (owner 2026-12-10: the row is one thin line; remove sits behind its ⋮)
+    // remove an app (owner 2026-12-18: remove sits in view under the app)
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.example.bank')));
-    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
     await tester.tap(find.byKey(const ValueKey('askodoxMineAppDelete-com.example.bank')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxMineConfirmYes')));
@@ -302,15 +347,10 @@ void main() {
     expect(apps.containsKey('com.example.bank'), isTrue);
     // business app -> shop by default; the person can move PhonePe to the shop too (choice inside the row's ⋮)
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app.business')));
-    await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app.business')), matching: find.textContaining('✓')), findsOneWidget);
-    await tester.tapAt(const Offset(5, 5));
-    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
-    await tester.tap(find.byKey(const ValueKey('askodoxMineAppMenu-com.phonepe.app')));
-    await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const ValueKey('askodoxMineDest-mine-com.phonepe.app')), matching: find.textContaining('✓')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
     await tester.tap(find.byKey(const ValueKey('askodoxMineDest-shop-com.phonepe.app')));
     await tester.pumpAndSettle();
     expect((lastConfig['destinations'] as Map)['com.phonepe.app'], 'shop');

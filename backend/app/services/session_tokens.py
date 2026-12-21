@@ -81,6 +81,14 @@ def set_revocation_check(check) -> None:
     _revoked = check
 
 
+def issued_at_of(token: str) -> int:
+    """When an ALREADY VERIFIED token was issued (0 when unreadable). Never proves anything by itself."""
+    try:
+        return int(_b64decode(str(token or "").strip().partition(".")[0]).decode("utf-8").rpartition(":")[2])
+    except Exception:
+        return 0
+
+
 def verify_token(
     token: str,
     secret: str,

@@ -6,6 +6,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/intelligence_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 String _lang(bool te) => te ? 'te' : 'en';
 
@@ -29,7 +30,7 @@ class _Sources extends StatelessWidget {
         padding: const EdgeInsets.only(top: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (sources.isNotEmpty)
-            Text(te ? 'అధికారిక మూలాలు' : 'Official sources', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(askodoxWords(te, 'అధికారిక మూలాలు', 'Official sources'), style: const TextStyle(fontWeight: FontWeight.w800)),
           for (final raw in sources)
             InkWell(
               onTap: () => askodoxOpenOutside(context, Uri.parse(askodoxStr(askodoxMap(raw)['url'])),
@@ -103,7 +104,7 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
     final salary = askodoxParseNumber(_salary.text) ?? 0;
     final other = askodoxParseNumber(_other.text) ?? 0;
     if (salary <= 0 && other <= 0) {
-      setState(() => _error = te ? 'జీతం లేదా ఇతర ఆదాయం నమోదు చేయండి.' : 'Enter salary or other income.');
+      setState(() => _error = askodoxWords(te, 'జీతం లేదా ఇతర ఆదాయం నమోదు చేయండి.', 'Enter salary or other income.'));
       return;
     }
     setState(() {
@@ -138,9 +139,9 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
               Text(askodoxRupees(r['total_tax']), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text('${te ? 'పన్ను విధించదగిన ఆదాయం' : 'Taxable'}: ${askodoxRupees(r['taxable_income'])}',
+              Text('${askodoxWords(te, 'పన్ను విధించదగిన ఆదాయం', 'Taxable')}: ${askodoxRupees(r['taxable_income'])}',
                   style: const TextStyle(fontSize: 12)),
-              if (lower) Text(te ? 'తక్కువ పన్ను' : 'Lower tax', style: const TextStyle(color: Color(0xFF29843E))),
+              if (lower) Text(askodoxWords(te, 'తక్కువ పన్ను', 'Lower tax'), style: const TextStyle(color: Color(0xFF29843E))),
             ]),
           ),
         ),
@@ -154,14 +155,12 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
     final oldR = askodoxMap(result?['old']);
     final lower = askodoxStr(result?['lower_tax']);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఆదాయపు పన్ను అంచనా' : 'Income tax estimate')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆదాయపు పన్ను అంచనా', 'Income tax estimate'))),
       body: ListView(
         key: const Key('askodoxIncomeTax'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text(te
-              ? 'కొత్త మరియు పాత విధానాలను పోల్చుతుంది. సాధారణ రేట్ల ఆదాయం మాత్రమే; క్యాపిటల్ గెయిన్స్ కలపలేదు.'
-              : 'Compares the new and old regimes for income taxed at slab rates (capital gains not included).',
+          Text(askodoxWords(te, 'కొత్త మరియు పాత విధానాలను పోల్చుతుంది. సాధారణ రేట్ల ఆదాయం మాత్రమే; క్యాపిటల్ గెయిన్స్ కలపలేదు.', 'Compares the new and old regimes for income taxed at slab rates (capital gains not included).'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 10),
           SegmentedButton<String>(
@@ -179,14 +178,14 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
           const SizedBox(height: 10),
           AskodoxNumberField(
               key: const Key('askodoxTaxSalary'), controller: _salary,
-              label: te ? 'వార్షిక జీతం (ఐచ్ఛికం)' : 'Annual salary (optional)', suffix: '₹'),
+              label: askodoxWords(te, 'వార్షిక జీతం (కావాలంటే)', 'Annual salary (optional)'), suffix: '₹'),
           AskodoxNumberField(
               key: const Key('askodoxTaxOther'), controller: _other,
-              label: te ? 'ఇతర ఆదాయం — వ్యాపారం, వడ్డీ, అద్దె (ఐచ్ఛికం)' : 'Other income — business, interest, rent (optional)',
+              label: askodoxWords(te, 'ఇతర ఆదాయం — వ్యాపారం, వడ్డీ, అద్దె (కావాలంటే)', 'Other income — business, interest, rent (optional)'),
               suffix: '₹'),
           AskodoxNumberField(
               key: const Key('askodoxTaxDeductions'), controller: _deductions,
-              label: te ? 'పాత విధానంలో డిడక్షన్లు (80C, 80D…)' : 'Old-regime deductions (80C, 80D…)', suffix: '₹'),
+              label: askodoxWords(te, 'పాత విధానంలో డిడక్షన్లు (80C, 80D…)', 'Old-regime deductions (80C, 80D…)'), suffix: '₹'),
           Wrap(spacing: 6, children: [
             for (final (id, en, tel) in const [
               ('below_60', 'Below 60', '60 లోపు'),
@@ -197,7 +196,7 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(te ? 'భారత నివాసి' : 'Resident in India'),
+            title: Text(askodoxWords(te, 'భారత నివాసి', 'Resident in India')),
             value: _resident,
             onChanged: (v) => setState(() => _resident = v),
           ),
@@ -207,29 +206,29 @@ class _AskodoxIncomeTaxScreenState extends ConsumerState<AskodoxIncomeTaxScreen>
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.calculate_outlined),
-            label: Text(te ? 'లెక్కించు' : 'Calculate'),
+            label: Text(askodoxWords(te, 'లెక్కించు', 'Calculate')),
           ),
           if (_error != null) _ErrorText(_error!),
           if (result != null) ...[
             const SizedBox(height: 14),
             Text(askodoxStr(newR['year_label']), style: const TextStyle(fontWeight: FontWeight.w700)),
             Row(children: [
-              _regime(newR, te ? 'కొత్త విధానం' : 'New regime', lower == 'new', te),
-              _regime(oldR, te ? 'పాత విధానం' : 'Old regime', lower == 'old', te),
+              _regime(newR, askodoxWords(te, 'కొత్త విధానం', 'New regime'), lower == 'new', te),
+              _regime(oldR, askodoxWords(te, 'పాత విధానం', 'Old regime'), lower == 'old', te),
             ]),
             for (final r in [newR, oldR]) ...[
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: Text('${askodoxStr(r['regime']) == 'new' ? (te ? 'కొత్త' : 'New') : (te ? 'పాత' : 'Old')} — '
+                title: Text('${askodoxStr(r['regime']) == 'new' ? (askodoxWords(te, 'కొత్త', 'New')) : (askodoxWords(te, 'పాత', 'Old'))} — '
                     '${te ? 'వివరాలు' : 'breakdown'}'),
                 children: [
-                  _row(te ? 'స్టాండర్డ్ డిడక్షన్' : 'Standard deduction', askodoxRupees(r['standard_deduction'])),
-                  _row(te ? 'డిడక్షన్లు' : 'Deductions used', askodoxRupees(r['deductions_used'])),
-                  _row(te ? 'శ్లాబ్ పన్ను' : 'Slab tax', askodoxRupees(r['slab_tax'])),
-                  _row(te ? 'రిబేట్' : 'Rebate', askodoxRupees(r['rebate'])),
-                  _row(te ? 'సర్‌చార్జ్' : 'Surcharge', askodoxRupees(r['surcharge'])),
-                  _row(te ? 'సెస్ (4%)' : 'Cess (4%)', askodoxRupees(r['cess'])),
-                  _row(te ? 'మొత్తం' : 'Total', askodoxRupees(r['total_tax']), bold: true),
+                  _row(askodoxWords(te, 'స్టాండర్డ్ డిడక్షన్', 'Standard deduction'), askodoxRupees(r['standard_deduction'])),
+                  _row(askodoxWords(te, 'డిడక్షన్లు', 'Deductions used'), askodoxRupees(r['deductions_used'])),
+                  _row(askodoxWords(te, 'శ్లాబ్ పన్ను', 'Slab tax'), askodoxRupees(r['slab_tax'])),
+                  _row(askodoxWords(te, 'రిబేట్', 'Rebate'), askodoxRupees(r['rebate'])),
+                  _row(askodoxWords(te, 'సర్‌చార్జ్', 'Surcharge'), askodoxRupees(r['surcharge'])),
+                  _row(askodoxWords(te, 'సెస్ (4%)', 'Cess (4%)'), askodoxRupees(r['cess'])),
+                  _row(askodoxWords(te, 'మొత్తం', 'Total'), askodoxRupees(r['total_tax']), bold: true),
                   for (final n in askodoxList(r['notes']))
                     Padding(padding: const EdgeInsets.only(top: 4), child: Text('• ${askodoxStr(n)}', style: const TextStyle(fontSize: 12))),
                 ],
@@ -301,7 +300,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
     final te = askodoxToolsTe(context);
     final turnover = askodoxParseNumber(_turnover.text);
     if (turnover == null) {
-      setState(() => _error = te ? 'వార్షిక టర్నోవర్ నమోదు చేయండి.' : 'Enter the annual turnover.');
+      setState(() => _error = askodoxWords(te, 'వార్షిక టర్నోవర్ నమోదు చేయండి.', 'Enter the annual turnover.'));
       return;
     }
     _run((repo) async {
@@ -322,7 +321,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
     final amount = askodoxParseNumber(_amount.text);
     final rate = askodoxParseNumber(_rate.text);
     if (amount == null || rate == null) {
-      setState(() => _error = te ? 'మొత్తం మరియు రేటు నమోదు చేయండి.' : 'Enter the amount and the rate.');
+      setState(() => _error = askodoxWords(te, 'మొత్తం మరియు రేటు నమోదు చేయండి.', 'Enter the amount and the rate.'));
       return;
     }
     _run((repo) async {
@@ -338,7 +337,7 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
     final comp = _composition;
     final amount = _amountResult;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'జీఎస్టీ టూల్' : 'GST tool')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'జీఎస్టీ టూల్', 'GST tool'))),
       body: ListView(
         key: const Key('askodoxGstTool'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -346,16 +345,16 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
           DropdownButtonFormField<String>(isExpanded: true, 
             key: const Key('askodoxGstState'),
             initialValue: _state,
-            decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State', border: const OutlineInputBorder(), isDense: true),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State'), border: const OutlineInputBorder(), isDense: true),
             items: [for (final s in askodoxIndianStates) DropdownMenuItem(value: s, child: Text(s))],
             onChanged: (v) => setState(() => _state = v ?? _state),
           ),
           const SizedBox(height: 12),
-          Text(te ? 'రిజిస్ట్రేషన్ & కంపోజిషన్' : 'Registration & composition', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'రిజిస్ట్రేషన్ & కంపోజిషన్', 'Registration & composition'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           AskodoxNumberField(
               key: const Key('askodoxGstTurnover'), controller: _turnover,
-              label: te ? 'వార్షిక టర్నోవర్' : 'Annual turnover', suffix: '₹'),
+              label: askodoxWords(te, 'వార్షిక టర్నోవర్', 'Annual turnover'), suffix: '₹'),
           Wrap(spacing: 6, runSpacing: 4, children: [
             for (final (id, en, tel) in const [('goods', 'Goods', 'వస్తువులు'), ('services', 'Services', 'సేవలు'), ('both', 'Both', 'రెండూ')])
               ChoiceChip(label: Text(te ? tel : en), selected: _supply == id, onSelected: (_) => setState(() => _supply = id)),
@@ -373,21 +372,21 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(te ? 'ఇతర రాష్ట్రాలకు అమ్మకాలు' : 'Sales to other States'),
+            title: Text(askodoxWords(te, 'ఇతర రాష్ట్రాలకు అమ్మకాలు', 'Sales to other States')),
             value: _interstate,
             onChanged: (v) => setState(() => _interstate = v),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(te ? 'TCS వసూలు చేసే ఈ-కామర్స్ ద్వారా అమ్మకాలు' : 'Sales through e-commerce that collects TCS'),
+            title: Text(askodoxWords(te, 'TCS వసూలు చేసే ఈ-కామర్స్ ద్వారా అమ్మకాలు', 'Sales through e-commerce that collects TCS')),
             value: _ecommerce,
             onChanged: (v) => setState(() => _ecommerce = v),
           ),
           FilledButton(
             key: const Key('askodoxGstCheck'),
             onPressed: _busy ? null : _checkTurnover,
-            child: Text(te ? 'చెక్ చేయి' : 'Check'),
+            child: Text(askodoxWords(te, 'చెక్ చేయి', 'Check')),
           ),
           if (reg != null && reg.isNotEmpty)
             Card(
@@ -397,13 +396,13 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     reg['registration_required_by_turnover'] == true
-                        ? (te ? 'టర్నోవర్ ప్రకారం GST రిజిస్ట్రేషన్ అవసరం.' : 'GST registration is required by turnover.')
-                        : (te ? 'టర్నోవర్ ప్రకారం రిజిస్ట్రేషన్ తప్పనిసరి కాదు.' : 'Turnover alone does not require registration.'),
+                        ? (askodoxWords(te, 'టర్నోవర్ ప్రకారం GST రిజిస్ట్రేషన్ అవసరం.', 'GST registration is required by turnover.'))
+                        : (askodoxWords(te, 'టర్నోవర్ ప్రకారం రిజిస్ట్రేషన్ తప్పనిసరి కాదు.', 'Turnover alone does not require registration.')),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  _row(te ? 'పరిమితి' : 'Threshold', askodoxRupees(reg['threshold'])),
+                  _row(askodoxWords(te, 'పరిమితి', 'Threshold'), askodoxRupees(reg['threshold'])),
                   if (reg['approaching_threshold'] == true)
-                    Text(te ? 'పరిమితికి దగ్గరగా ఉన్నారు.' : 'You are close to the threshold.'),
+                    Text(askodoxWords(te, 'పరిమితికి దగ్గరగా ఉన్నారు.', 'You are close to the threshold.')),
                   Text(askodoxStr(reg['always_required_cases']), style: const TextStyle(fontSize: 12)),
                   Text(askodoxStr(reg['no_invoice_note']), style: const TextStyle(fontSize: 12)),
                   Text(askodoxStr(reg['verify']), style: const TextStyle(fontSize: 12)),
@@ -418,12 +417,12 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     comp['eligible'] == true
-                        ? (te ? 'కంపోజిషన్ స్కీమ్‌కు అర్హులు.' : 'Eligible for the composition scheme.')
-                        : (te ? 'కంపోజిషన్ స్కీమ్‌కు అర్హత లేదు.' : 'Not eligible for the composition scheme.'),
+                        ? (askodoxWords(te, 'కంపోజిషన్ స్కీమ్‌కు అర్హులు.', 'Eligible for the composition scheme.'))
+                        : (askodoxWords(te, 'కంపోజిషన్ స్కీమ్‌కు అర్హత లేదు.', 'Not eligible for the composition scheme.')),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   for (final b in askodoxList(comp['blockers'])) Text('• ${askodoxStr(b)}'),
-                  _row(te ? 'టర్నోవర్‌పై రేటు' : 'Rate on turnover', '${askodoxStr(comp['rate_percent_of_turnover'])}%'),
+                  _row(askodoxWords(te, 'టర్నోవర్‌పై రేటు', 'Rate on turnover'), '${askodoxStr(comp['rate_percent_of_turnover'])}%'),
                   for (final c in askodoxList(comp['conditions']))
                     Text('• ${askodoxStr(c)}', style: const TextStyle(fontSize: 12)),
                   Padding(
@@ -436,24 +435,23 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
               ),
             ),
           const Divider(height: 28),
-          Text(te ? 'GST మొత్తం లెక్క' : 'GST on an amount', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'GST మొత్తం లెక్క', 'GST on an amount'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
-          AskodoxNumberField(key: const Key('askodoxGstAmount'), controller: _amount, label: te ? 'మొత్తం' : 'Amount', suffix: '₹'),
-          AskodoxNumberField(key: const Key('askodoxGstRate'), controller: _rate, label: te ? 'GST రేటు' : 'GST rate', suffix: '%'),
-          Text(te ? 'రేటు HSN / SAC కోడ్‌పై ఆధారపడి ఉంటుంది — ఉత్పత్తి పేరు నుండి ఊహించము.'
-              : 'The rate depends on the HSN / SAC code — ASKODOX never guesses it from a product name.',
+          AskodoxNumberField(key: const Key('askodoxGstAmount'), controller: _amount, label: askodoxWords(te, 'మొత్తం', 'Amount'), suffix: '₹'),
+          AskodoxNumberField(key: const Key('askodoxGstRate'), controller: _rate, label: askodoxWords(te, 'GST రేటు', 'GST rate'), suffix: '%'),
+          Text(askodoxWords(te, 'రేటు HSN / SAC కోడ్‌పై ఆధారపడి ఉంటుంది — ఉత్పత్తి పేరు నుండి ఊహించము.', 'The rate depends on the HSN / SAC code — ASKODOX never guesses it from a product name.'),
               style: const TextStyle(fontSize: 12)),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text(te ? 'మొత్తంలో GST కలిసి ఉంది' : 'Amount already includes GST'),
+            title: Text(askodoxWords(te, 'మొత్తంలో GST కలిసి ఉంది', 'Amount already includes GST')),
             value: _inclusive,
             onChanged: (v) => setState(() => _inclusive = v),
           ),
           OutlinedButton(
             key: const Key('askodoxGstAmountRun'),
             onPressed: _busy ? null : _computeAmount,
-            child: Text(te ? 'లెక్కించు' : 'Calculate'),
+            child: Text(askodoxWords(te, 'లెక్కించు', 'Calculate')),
           ),
           if (amount != null && amount.isNotEmpty)
             Card(
@@ -461,9 +459,9 @@ class _AskodoxGstScreenState extends ConsumerState<AskodoxGstScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(children: [
-                  _row(te ? 'పన్ను విధించదగిన విలువ' : 'Taxable value', askodoxRupees(amount['taxable_value'])),
+                  _row(askodoxWords(te, 'పన్ను విధించదగిన విలువ', 'Taxable value'), askodoxRupees(amount['taxable_value'])),
                   for (final e in askodoxMap(amount['split']).entries) _row(e.key.toUpperCase(), '₹${askodoxStr(e.value)}'),
-                  _row(te ? 'మొత్తం' : 'Total', askodoxRupees(amount['total']), bold: true),
+                  _row(askodoxWords(te, 'మొత్తం', 'Total'), askodoxRupees(amount['total']), bold: true),
                 ]),
               ),
             ),
@@ -496,7 +494,7 @@ class _AskodoxFraudListScreenState extends ConsumerState<AskodoxFraudListScreen>
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'మోసాల చెక్‌లిస్టులు' : 'Scam checklists')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మోసాల చెక్‌లిస్టులు', 'Scam checklists'))),
       body: FutureBuilder<Map<String, Object?>>(
         future: _future,
         builder: (context, snap) {
@@ -510,7 +508,7 @@ class _AskodoxFraudListScreenState extends ConsumerState<AskodoxFraudListScreen>
             key: const Key('askodoxFraudList'),
             padding: const EdgeInsets.all(12),
             children: [
-              Text(te ? 'డబ్బు పోయిన వెంటనే 1930 కి కాల్ చేయండి.' : 'Lost money to a scam? Call 1930 immediately.',
+              Text(askodoxWords(te, 'డబ్బు పోయిన వెంటనే 1930 కి కాల్ చేయండి.', 'Lost money to a scam? Call 1930 immediately.'),
                   style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFC15315))),
               for (final raw in schemes)
                 Card(
@@ -565,7 +563,7 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'మోసం చెక్‌లిస్ట్' : 'Scam checklist')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మోసం చెక్‌లిస్ట్', 'Scam checklist'))),
       body: FutureBuilder<Map<String, Object?>>(
         future: _future,
         builder: (context, snap) {
@@ -580,14 +578,14 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               Text(askodoxStr(s['title']), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-              _section(te ? 'ఇది సాధారణంగా ఎలా జరుగుతుంది' : 'How it usually works', [s['how_it_works']]),
-              _section(te ? 'ఏది సాధారణ / చట్టబద్ధం' : 'What is normal / legitimate', [s['normal_practice']]),
-              _section(te ? 'హెచ్చరిక సంకేతాలు' : 'Warning signs', askodoxList(s['warning_signs'])),
-              _section(te ? 'ఎలా నిర్ధారించుకోవాలి' : 'How to verify', askodoxList(s['verify'])),
-              _section(te ? 'ఏ ఆధారాలు దాచుకోవాలి' : 'Evidence to keep', askodoxList(s['evidence'])),
+              _section(askodoxWords(te, 'ఇది సాధారణంగా ఎలా జరుగుతుంది', 'How it usually works'), [s['how_it_works']]),
+              _section(askodoxWords(te, 'ఏది సాధారణ / చట్టబద్ధం', 'What is normal / legitimate'), [s['normal_practice']]),
+              _section(askodoxWords(te, 'హెచ్చరిక సంకేతాలు', 'Warning signs'), askodoxList(s['warning_signs'])),
+              _section(askodoxWords(te, 'ఎలా నిర్ధారించుకోవాలి', 'How to verify'), askodoxList(s['verify'])),
+              _section(askodoxWords(te, 'ఏ ఆధారాలు దాచుకోవాలి', 'Evidence to keep'), askodoxList(s['evidence'])),
               Padding(
                 padding: const EdgeInsets.only(top: 12),
-                child: Text(te ? 'ఫిర్యాదు ఎక్కడ' : 'Where to report', style: const TextStyle(fontWeight: FontWeight.w800)),
+                child: Text(askodoxWords(te, 'ఫిర్యాదు ఎక్కడ', 'Where to report'), style: const TextStyle(fontWeight: FontWeight.w800)),
               ),
               for (final raw in askodoxList(s['report']))
                 Card(
@@ -599,8 +597,8 @@ class _AskodoxFraudDetailScreenState extends ConsumerState<AskodoxFraudDetailScr
                     onTap: () => _open(askodoxMap(raw)),
                   ),
                 ),
-              _section(te ? 'చట్టపరమైన పరిణామాలు' : 'Consequences', [s['consequence']]),
-              _section(te ? 'సురక్షిత మార్గం' : 'Safer alternative', [s['safer_alternative']]),
+              _section(askodoxWords(te, 'చట్టపరమైన పరిణామాలు', 'Consequences'), [s['consequence']]),
+              _section(askodoxWords(te, 'సురక్షిత మార్గం', 'Safer alternative'), [s['safer_alternative']]),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(te ? 'ధృవీకరించిన తేదీ: ${askodoxStr(s['verified_on'])}'
@@ -738,7 +736,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
         values[f.key] = askodoxParseNumber(_field(f.key).text);
       }
       if (values.values.any((v) => v == null)) {
-        setState(() => _error = te ? 'అన్ని విలువలు నమోదు చేయండి.' : 'Fill in every value.');
+        setState(() => _error = askodoxWords(te, 'అన్ని విలువలు నమోదు చేయండి.', 'Fill in every value.'));
         return;
       }
     }
@@ -758,9 +756,9 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
 
   List<Widget> _optionRows(bool te) {
     final labels = _calc == 'unit_price'
-        ? [(te ? 'పేరు' : 'Name'), (te ? 'ధర' : 'Price'), (te ? 'పరిమాణం' : 'Qty')]
-        : [(te ? 'పేరు' : 'Name'), (te ? 'ధర' : 'Price'), (te ? 'సం. ఖర్చు' : 'Yearly running'),
-           (te ? 'సం. సర్వీస్' : 'Yearly service'), (te ? 'రీసేల్' : 'Resale')];
+        ? [(askodoxWords(te, 'పేరు', 'Name')), (askodoxWords(te, 'ధర', 'Price')), (askodoxWords(te, 'పరిమాణం', 'Qty'))]
+        : [(askodoxWords(te, 'పేరు', 'Name')), (askodoxWords(te, 'ధర', 'Price')), (askodoxWords(te, 'సం. ఖర్చు', 'Yearly running')),
+           (askodoxWords(te, 'సం. సర్వీస్', 'Yearly service')), (askodoxWords(te, 'రీసేల్', 'Resale'))];
     return [
       for (var i = 0; i < _options.length; i++)
         Card(
@@ -786,7 +784,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
           child: TextButton.icon(
             onPressed: () => setState(() => _options.add([for (var j = 0; j < 5; j++) TextEditingController()])),
             icon: const Icon(Icons.add_rounded),
-            label: Text(te ? 'మరో ఎంపిక' : 'Add option'),
+            label: Text(askodoxWords(te, 'మరో ఎంపిక', 'Add option')),
           ),
         ),
     ];
@@ -796,33 +794,33 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
     final lines = <Widget>[];
     void add(String label, Object? v) {
       if (v == null) return;
-      lines.add(_row(label, v is bool ? (v ? (te ? 'అవును' : 'Yes') : (te ? 'కాదు' : 'No')) : askodoxStr(v)));
+      lines.add(_row(label, v is bool ? (v ? (askodoxWords(te, 'అవును', 'Yes')) : (askodoxWords(te, 'కాదు', 'No'))) : askodoxStr(v)));
     }
 
     switch (_calc) {
       case 'unit_price':
-        add(te ? 'చౌకైనది' : 'Cheapest', r['cheapest']);
+        add(askodoxWords(te, 'చౌకైనది', 'Cheapest'), r['cheapest']);
         for (final row in askodoxList(r['ranked'])) {
           final m = askodoxMap(row);
           add(askodoxStr(m['name']), '₹${askodoxStr(m['per_unit'])} / ${askodoxStr(r['unit'])}');
         }
-        add(te ? 'ఆదా (%)' : 'Saving vs costliest (%)', r['saving_vs_costliest_percent']);
+        add(askodoxWords(te, 'ఆదా (%)', 'Saving vs costliest (%)'), r['saving_vs_costliest_percent']);
       case 'buy_vs_rent':
-        add(te ? 'ఏది తక్కువ' : 'Cheaper', r['cheaper']);
-        add(te ? 'కొంటే ఖర్చు' : 'Cost if you buy', askodoxRupees(r['own_cost']));
-        add(te ? 'అద్దె ఖర్చు' : 'Cost if you rent', askodoxRupees(r['rent_cost']));
-        add(te ? 'బ్రేక్-ఈవెన్ (నెలలు)' : 'Break-even (months)', r['breakeven_months']);
+        add(askodoxWords(te, 'ఏది తక్కువ', 'Cheaper'), r['cheaper']);
+        add(askodoxWords(te, 'కొంటే ఖర్చు', 'Cost if you buy'), askodoxRupees(r['own_cost']));
+        add(askodoxWords(te, 'అద్దె ఖర్చు', 'Cost if you rent'), askodoxRupees(r['rent_cost']));
+        add(askodoxWords(te, 'బ్రేక్-ఈవెన్ (నెలలు)', 'Break-even (months)'), r['breakeven_months']);
       case 'repair_vs_replace':
-        add(te ? 'సూచన' : 'Suggestion', r['suggestion']);
-        add(te ? 'రిపేర్ — సంవత్సరానికి' : 'Repaired, per remaining year', r['repair_cost_per_remaining_year']);
-        add(te ? 'కొత్తది — సంవత్సరానికి' : 'New, per year', r['new_cost_per_year']);
-        add(te ? 'మిగిలిన జీవితకాలం' : 'Remaining life (years)', r['remaining_life_years']);
+        add(askodoxWords(te, 'సూచన', 'Suggestion'), r['suggestion']);
+        add(askodoxWords(te, 'రిపేర్ — సంవత్సరానికి', 'Repaired, per remaining year'), r['repair_cost_per_remaining_year']);
+        add(askodoxWords(te, 'కొత్తది — సంవత్సరానికి', 'New, per year'), r['new_cost_per_year']);
+        add(askodoxWords(te, 'మిగిలిన జీవితకాలం', 'Remaining life (years)'), r['remaining_life_years']);
       case 'bulk_buy':
-        add(te ? 'లాభమా' : 'Worth it', r['worth_it']);
-        add(te ? 'ఆదా' : 'Saving', askodoxRupees(r['saving']));
-        add(te ? 'వృథా అయ్యే యూనిట్లు' : 'Units likely wasted', r['expected_waste_units']);
+        add(askodoxWords(te, 'లాభమా', 'Worth it'), r['worth_it']);
+        add(askodoxWords(te, 'ఆదా', 'Saving'), askodoxRupees(r['saving']));
+        add(askodoxWords(te, 'వృథా అయ్యే యూనిట్లు', 'Units likely wasted'), r['expected_waste_units']);
       case 'total_cost':
-        add(te ? 'తక్కువ మొత్తం' : 'Lowest total', r['lowest_total']);
+        add(askodoxWords(te, 'తక్కువ మొత్తం', 'Lowest total'), r['lowest_total']);
         for (final row in askodoxList(r['ranked'])) {
           final m = askodoxMap(row);
           add(askodoxStr(m['name']), '${askodoxRupees(m['total'])} (${askodoxRupees(m['per_year'])}/yr)');
@@ -850,7 +848,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
     final te = askodoxToolsTe(context);
     final result = _result;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ ట్రిక్స్' : 'Smart Tricks')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్మార్ట్ ట్రిక్స్', 'Smart Tricks'))),
       body: ListView(
         key: const Key('askodoxSmartTricks'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -877,11 +875,11 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
                 key: const Key('askodoxTrickUnit'),
                 controller: _unit,
                 decoration: InputDecoration(
-                    labelText: te ? 'యూనిట్ (kg / litre)' : 'Unit (kg / litre)', border: const OutlineInputBorder(), isDense: true),
+                    labelText: askodoxWords(te, 'యూనిట్ (kg / litre)', 'Unit (kg / litre)'), border: const OutlineInputBorder(), isDense: true),
               ),
             ),
           if (_calc == 'total_cost')
-            AskodoxNumberField(controller: _years, label: te ? 'ఎన్ని సంవత్సరాలు' : 'Years of use'),
+            AskodoxNumberField(controller: _years, label: askodoxWords(te, 'ఎన్ని సంవత్సరాలు', 'Years of use')),
           if (_calc == 'unit_price' || _calc == 'total_cost') ..._optionRows(te),
           if (_trickFields[_calc] case final fields?)
             for (final f in fields)
@@ -891,7 +889,7 @@ class _AskodoxSmartTricksScreenState extends ConsumerState<AskodoxSmartTricksScr
           FilledButton(
             key: const Key('askodoxTrickRun'),
             onPressed: _busy ? null : _run,
-            child: Text(te ? 'లెక్కించు' : 'Work it out'),
+            child: Text(askodoxWords(te, 'లెక్కించు', 'Work it out')),
           ),
           if (_error != null) _ErrorText(_error!),
           if (result != null) _resultView(result, te),

@@ -258,7 +258,18 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     typed_script = romanized_language.script_language(user_words)
     if typed_script and "lang_lock" in capabilities:
         locale = typed_script
-    if ("lang_lock" not in capabilities and romanized_language.script_language(user_words) is None
+    # Owner 2026-12-16: "I type in English letters, but I can read only Telugu letters" -- the person's own choice.
+    from app.services import read_script
+    db_path, reader = str(container.settings.database_path), _signed_user(request)
+    letters = read_script.choice(db_path, reader, user_words, history)
+    if read_script.tapped(user_words):
+        read_script.save(db_path, reader, letters)
+        # the chip is one fixed sentence: the talk so far says which language it is about
+        locale = read_script.language_of(user_words if letters == read_script.NATIVE else "", locale) or locale
+    if letters:
+        capabilities.append(read_script.CAPS[letters])
+    if (letters != read_script.NATIVE and "lang_lock" not in capabilities
+            and romanized_language.script_language(user_words) is None
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
@@ -280,7 +291,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     except Exception:
         lib_key = None
     if _feature_enabled(container, "ai.assistant"):
-        metered = _reserve_credits(request, payload.locale, capabilities)
+        metered = _reserve_credits(request, payload.locale, capabilities,
+                                   deep=_asks_bigger_job(user_words, payload.history))
         if metered and metered.get("blocked"):
             return AssistantDecision(reply=metered["reply"], domain="UNKNOWN", transactional=False, action="",
                                      confidence=0.0, source="credits", credits=metered["credits"])
@@ -376,12 +388,28 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if override:
         decision = {**decision, "reply": override, "mode": "advice", "transactional": False, "search_ready": False}
     decision = _own_shop_order(request, payload, decision)
-    if "lang_lock" not in capabilities and isinstance(decision.get("reply"), str):
+    from app.services import script_match
+    if decision.get("letters") in read_script.CAPS and read_script.really_asked(user_words):  # said in their own words: kept from now on
+        letters = decision["letters"]
+        read_script.save(db_path, reader, letters)
+    if letters == read_script.NATIVE or (not letters and typed_script and typed_script == str(locale)[:2]):
+        # ... and a question in Telugu script is never answered in English letters (owner test 2026-12-17)
+        if isinstance(decision.get("reply"), str) and not romanized_language.names_a_language(user_words):
+            decision = {**decision, "reply": read_script.to_native(service, user_words, locale, decision["reply"])}
+    elif isinstance(decision.get("reply"), str) and (
+            "lang_lock" not in capabilities or script_match.stray_native(user_words, decision["reply"])):
         # Typed in English letters but answered in a native script (the model ignored the SCRIPT RULE, or a fixed
         # Telugu header was added by _own_shop_order above): one
-        # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched.
-        from app.services import script_match
+        # rewrite in English letters, only then. A language the person chose (lang_lock) is never touched, except an
+        # answer already in English letters with a few native words left in it.
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
+
+    if not letters and "suggestions" in capabilities and not payload.history:
+        # ONE offer, under the first answer of a chat, until the person has chosen.
+        chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""))
+        if chip:
+            others = [c for c in decision.get("suggestions") or [] if c != chip]
+            decision = {**decision, "suggestions": [chip, *others][:5]}
 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
@@ -408,7 +436,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 facts = ""
         if facts.strip():
             card = _answer_card(service, decision, payload.message, user_words)
-        else:
+        if not card or card.get("kind") != "check":
+            # Owner test 2026-12-17 (a biscuit packet: "what is this, what does it cost?"): a risk meter "be careful",
+            # "what is your situation?" -- the big card is only for judging something; any other photo = plain answer.
+            card = None
             decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
         card = _with_presentation_file(request, container, service, card, decision, user_words, locale)
         card = _with_sheet_file(request, container, service, card, decision, user_words, locale)
@@ -606,9 +637,11 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                 lines = explainer.story_from_reply(writer, user_words, reply)
                 if lines:
                     reply, added = (reply + "\n\n" + lines).strip(), True
-            if len(explainer.slides_of(reply)) >= 2:
+            if explainer.slides_of(reply):  # one line too: a lone step showed an icon of nothing (a weighing scale, 2026-12-17)
                 chat_stages.say("draw")
-                made = explainer.pictures_for_story(writer, db, base, reply, lang, question=user_words)
+                made = explainer.pictures_for_story(
+                    writer, db, base, reply, lang, question=user_words,
+                    scene_writer=writer and (lambda prompt: service.write_text(prompt, max_tokens=5000)))
             print(f"ASKODOX EXPLAINER: slides={len(explainer.slides_of(reply))} added={added} "
                   f"pictures={len(made['pictures']) if made else 0}", flush=True)
         if not made or not made["pictures"]:
@@ -617,6 +650,8 @@ def _with_story_pictures(request: Request, container: Any, service: Any, decisio
                 line = "ఇదిగో వీడియో. నొక్కితే ఇక్కడే ప్లే అవుతుంది." if te else "Here is the video. Tap to play it here."
                 print("ASKODOX EXPLAINER: video asked for an earlier story", flush=True)
                 return {**decision, "reply": line + "\n\n" + _story_video_link(explainer, base, token, te)}
+            if len(explainer.slides_of(reply)) == 1:  # no picture came: its words stay, not a card with a stray icon
+                reply = re.sub(r"(?m)^\s*@@\s*(?:[^|\n]*\|\s*)?([^|\n]+)\|\s*(.+)$", r"\1: \2", reply)
             return {**decision, "reply": reply}
         # Owner 2026-12-04: the slides ARE the answer -- no video link under every story (each video costs voice);
         # a video only when the person asked for it.
@@ -838,7 +873,7 @@ def _with_idea_check(request: Request, container: Any, service: Any, decision: d
 # Owner 2026-12-11 (10 Dec, 14:30: "market holidays reminder pettu, chupinchu" -> the brain answered with its own
 # action names set_reminder / answer_reminder_status and NO app_action, so nothing was made and nothing could be
 # shown). The brain's OWN action name (never the person's words) decides here: a reminder / alert / schedule it chose
-# becomes the skill maker (one draft, yes / no / stop); asking what is set opens My skills. Only when this app can
+# becomes the skill maker (one draft, అవును / సరిచెయ్యి / కాదు); asking what is set opens My skills. Only when this app can
 # open chat actions and the key is allowed for its build, and never over an app_action the brain already chose.
 _REMINDER_ACTION = re.compile(r"remind|alarm|(?:set|create|add|make)_(?:\w+_)?alert|alert_me|notify_me|price_alert|recurring_task")
 _REMINDER_LIST_ACTION = re.compile(r"status|list|show|view|my_|check_(?:my|set)|saved")
@@ -868,7 +903,7 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
                 locale: Any, payload: Any) -> dict:
     """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
     draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
-    అవును / కాదు / ఆపు. Nothing runs before that yes."""
+    అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Nothing runs before that yes."""
     decision = _reminder_by_action(decision, payload, user_words, locale)
     action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
     if not action or action.get("key") not in ("skill_make", "kit_make"):
@@ -909,10 +944,10 @@ def _with_skill(request: Request, container: Any, service: Any, decision: dict, 
         logger.exception("in_app_assistant: skill draft failed")
         return decision
     print(f"ASKODOX SKILL ENGINE: draft kind={made.get('kind')}", flush=True)
-    head = ("మీ కోసం కొత్త skill తయారు చేశాను" if made.get("kind") != "kit" else "మీ business కోసం kit తయారు చేశాను") \
+    head = ("మీ కోసం ఆటో పని సిద్ధం చేశాను" if made.get("kind") != "kit" else "మీ వ్యాపారం కోసం కొత్త పేజీలు సిద్ధం చేశాను") \
         if te else ("I made a new skill for you" if made.get("kind") != "kit" else "I made a kit for your business")
     lines = "\n".join(f"• {line}" for line in (made.get("lines") or [])[:6])
-    tail = "చూసి అవును / కాదు / ఆపు చెప్పండి." if te else "Have a look and say yes / no / stop."
+    tail = "చూసి అవును / సరిచెయ్యి / కాదు చెప్పండి." if te else "Have a look and say yes / change / no."
     return {**decision, "reply": f"{head}: {made.get('title', '')}\n{lines}\n{tail}", "mode": "advice",
             "transactional": False, "search_ready": False,
             "app_action": {"key": action["key"], "route": f"/skills/{made['id']}",
@@ -979,7 +1014,22 @@ def _with_files(request: Request, container: Any, service: Any, card: dict | Non
             print(f"ASKODOX POSTER: made={action is not None} action={decision.get('action') or ''}", flush=True)
             if action is not None:
                 size = action.pop("format", "square")
+                # the chips speak the reply's own letters (owner 2026-12-16: half Telugu, half English letters)
+                from app.services import reply_suggestions
+
+                shown = str(decision.get("reply") or "")
+                typed_te = bool(re.search(r"[\u0c00-\u0c7f]", shown)) and reply_suggestions.native_script(shown)
+                decision = {**decision, "suggestions": [
+                    c for c in decision.get("suggestions") or []
+                    if not typed_te or reply_suggestions.native_script(c)]}
+                # The picture is there: the top line never says "I am making it" (phone test 2026-12-17).
+                done = ("మీ పోస్టర్ సిద్ధం" if typed_te else "Mee poster ready" if te_locale and not telugu
+                        else "Your poster is ready")
+                if not te_locale and not typed_te and locale and not str(locale).startswith("en"):
+                    done = ""  # another language: the brain's own line stays
                 card = _add_action(card, decision, action)
+                if card and done:
+                    card = {**card, "headline": done}
                 if size != "story":
                     decision = _chip(decision, ai_choice.chip("poster_story", typed_te, te_locale))
                 if size != "a4":
@@ -1350,8 +1400,9 @@ def _business_lessons(request: Request) -> list[str]:
         if not kinds:
             return []
         rows = ShopCameras(db, None).approved_for(kinds)
-        return [f"Business know-how (say it as ASKODOX advice; never mention other shops or numbers of shops): "
-                f"{r['en']} | {r['te']}" for r in rows]
+        from app.services.answer_corrections import KNOW_HOW_PREFIX
+
+        return [f"{KNOW_HOW_PREFIX} {r['en']} | {r['te']}" for r in rows]
     except Exception:
         return []
 
@@ -1468,8 +1519,18 @@ def chat_is_free_on_side(capabilities: Any) -> bool:
     return "buyer_mode" in caps and "seller_mode" not in caps
 
 
-def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None) -> dict[str, Any] | None:
-    """AI Credits: reserve one 'chat' use for a signed-in caller BEFORE the model runs (atomic, never below zero).
+def _asks_bigger_job(words: str, history: Any) -> bool:
+    """The person said yes to ASKODOX's own "shall I do it fully?" (the one paid chat use, owner 2026-12-16)."""
+    from app.services import deep_think
+
+    turns = [t if isinstance(t, dict) else {"role": getattr(t, "role", ""), "text": getattr(t, "text", "")}
+             for t in (history or [])]
+    return deep_think.chip_or_yes(words, turns)
+
+
+def _reserve_credits(request: Request, locale: str | None, capabilities: Any = None, *,
+                     deep: bool = False) -> dict[str, Any] | None:
+    """AI Credits: reserve one 'chat' use ('reasoning' for a bigger job, on both sides of the app) for a signed-in caller BEFORE the model runs (atomic, never below zero).
     Charging off / not signed in / any credits problem -> None (the assistant behaves exactly as before)."""
     import uuid
 
@@ -1477,7 +1538,11 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     from app.services.ai_credits import CreditsError
 
     container = request.app.state.container
-    if chat_is_free_on_side(capabilities):
+    if "seller_mode" in (capabilities or ()) and "buyer_mode" not in (capabilities or ()):
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("business")  # usage report: this chat turn is shop work
+    if not deep and chat_is_free_on_side(capabilities):
         return None
     try:
         service = ai_credits(container)
@@ -1491,7 +1556,7 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
     ref = (request.headers.get("x-askodox-request-id") or "").strip()[:60] or uuid.uuid4().hex
     ref = f"{user}:{ref}"
     try:
-        result = service.reserve(user, "chat", ref)
+        result = service.reserve(user, "reasoning" if deep else "chat", ref)
     except CreditsError as error:
         if error.code != "insufficient":
             return None
@@ -1500,6 +1565,11 @@ def _reserve_credits(request: Request, locale: str | None, capabilities: Any = N
                  "'నేను' వైపు సాధారణ చాట్, Search, orders, POS, payment voice, బిల్లులు, బాకీ యథావిధిగా పనిచేస్తాయి." if te else
                  "Today's free AI part is used up. It refills tomorrow. Recharge now in Profile → AI Credits. "
                  "Everyday chat on the Me side, search, orders, POS, payment voice, bills and dues keep working.")
+        if deep:
+            reply = ("ఈ పెద్ద పనికి AI Credits కావాలి. Profile → AI Credits లో recharge చేస్తే పూర్తిగా చేసి ఇస్తాను. "
+                     "టైప్ చేసి అడిగే మామూలు ప్రశ్నలు ఎప్పటిలాగే ఉచితం." if te else
+                     "This bigger job needs AI Credits. Recharge in Profile → AI Credits and I will do it fully. "
+                     "Ordinary typed questions stay free.")
         return {"blocked": True, "reply": reply,
                 "credits": {"status": "insufficient", "needed_paise": error.detail.get("needed_paise"),
                             "balance_paise": error.detail.get("balance")}}
@@ -1559,6 +1629,16 @@ def _learn_about_me(request: Request, service: Any, words: str) -> None:
         logger.exception("in_app_assistant: about-you memory not started")
 
 
+def _signed_user(request: Request) -> str:
+    """The signed-in caller's id, "" for a guest. Never raises."""
+    try:
+        header = request.headers.get("authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        return str(verify_token(token, request.app.state.container.settings.session_token_secret) or "") if token else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _user_memory(request: Request) -> list[str]:
     """The signed-in caller's own earlier requests (profile memory, when they allow it, + backed-up chat titles).
     No token / invalid token / memory off -> nothing (the assistant works the same, just less personal)."""
@@ -1589,7 +1669,14 @@ def _user_memory(request: Request) -> list[str]:
         return []
 
 
+class GuidePageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
+    name: str = Field(min_length=1, max_length=120)
+
+
 class GuideAskIn(BaseModel):
+    # The pages this person can open right now (owner 2026-12-16: "open the bill page" on the bar only got talk).
+    pages: list[GuidePageIn] = Field(default_factory=list, max_length=160)
     question: str = Field(min_length=1, max_length=600)
     screen: str = Field(default="", max_length=120)
     steps: list[str] = Field(default_factory=list, max_length=12)
@@ -1598,10 +1685,85 @@ class GuideAskIn(BaseModel):
     # "page" (owner 2026-12-07, the eye on the bottom bar): ONE short line that says what this page is for and the
     # first thing to tap, in the person's language. Fixed per page + language, so it is kept (`_GUIDE_PAGE_LINES`).
     mode: str = Field(default="", pattern="^(|simpler|page|say)$")
+    # The shop whose page is in front (owner 2026-12-18): its own items and prices answer "what does X cost here".
+    business_id: str = Field(default="", max_length=60)
+
+
+def _guide_shop_items(request: Request, business_id: str) -> str:
+    """THIS shop's own items for the page help (owner 2026-12-18, the desk said "tea is usually Rs 20-30" while the
+    shop sells it at Rs 10). Only for the shop's owner / staff (signed token); "" otherwise. Never another shop's."""
+    business_id = (business_id or "").strip()
+    if not business_id:
+        return ""
+    user = _signed_user(request)
+    if not user:
+        return ""
+    try:
+        import sqlite3
+
+        from app.services.pos_menu_voice import rupees
+
+        db = request.app.state.container.settings.database_path
+        with sqlite3.connect(db) as conn:
+            mine = conn.execute(
+                "SELECT 1 FROM pos_businesses WHERE id = ? AND owner_user_id = ? UNION SELECT 1 FROM pos_members"
+                " WHERE business_id = ? AND app_user_id = ? AND active = 1", (business_id, user, business_id, user)).fetchone()
+            if not mine:
+                return ""
+            rows = conn.execute("SELECT name, name_te, price_paise FROM pos_products WHERE business_id = ? AND active = 1"
+                                " ORDER BY name LIMIT 120", (business_id,)).fetchall()
+    except Exception:  # noqa: BLE001 -- the help still answers, just without the list
+        logger.exception("guide shop items failed")
+        return ""
+    lines = [f"{r[0]}{' / ' + r[1] if r[1] else ''} = {rupees(int(r[2] or 0))}" for r in rows]
+    return (
+        "THIS SHOP'S OWN ITEMS AND PRICES (name = price):\n" + ("\n".join(lines) if lines else "(no items yet)") + "\n"
+        "A question about the price or stock of an item is about THIS shop: answer ONLY from this list (match by "
+        "meaning in any language: chai / టీ = Tea). Never give a usual, market or other shops' price for it. An item "
+        "not on the list = say it is not in this shop's items yet and that the owner can add it on the Items page.\n")
 
 
 # One "what is this page" line per page + language, made once and kept in this process (small, a few hundred pages).
 _GUIDE_PAGE_LINES: dict[tuple[str, str], str] = {}
+
+
+_GUIDE_PAGE_TAG = re.compile(r"\[\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*(?::\s*(open|button)\s*)?\]", re.IGNORECASE)
+
+
+def _guide_pages_block(pages: list[GuidePageIn]) -> str:
+    """The AI picks the page by meaning (never a word list); the app opens it."""
+    # Keys: s. / t. = the shop in view, b. = the person's own side (the app's page ids).
+    shop = [f"{p.key} = {p.name}" for p in pages if not p.key.startswith("b.")]
+    own = [f"{p.key} = {p.name}" for p in pages if p.key.startswith("b.")]
+    # Live check 2026-12-16: "open my bill page" from a shop owner opened the bills shops had sent to him.
+    shop_first = (
+        "This person has a shop, so words that fit both lists ('my bill page', 'bill', 'invoice', 'orders', 'my QR') "
+        "mean the SHOP'S page: 'my bill page' / 'open bill' = the page that MAKES a bill; 'old bills' / 'invoices' = "
+        "the shop's bill history. Choose a personal page only when they clearly speak as a customer (bills a shop "
+        "sent to me, things I bought, my home).\n")
+    return (
+        "PAGES THE APP CAN OPEN FOR THEM NOW (key = name):\n"
+        + ("THEIR OWN SHOP'S pages (they run or work in this shop):\n" + "\n".join(shop) + "\n" if shop else "")
+        + ("Their PERSONAL pages (as a customer / at home):\n" + "\n".join(own) + "\n" if own else "")
+        + (shop_first if shop and own else "")
+        + "If they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
+        "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
+        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
+        "only ask a question and one of these pages is where it is done, answer it and end with the last line "
+        "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
+        "of this list in Profile, a menu or the three lines: you open it for them. Say the page's name exactly "
+        "as listed, in their language.\n")
+
+
+def _guide_take_page(text: str, pages: list[GuidePageIn]) -> tuple[str, dict[str, Any] | None]:
+    """The AI's page line off the words; only a page the app offered counts."""
+    found = None
+    known = {p.key: p for p in pages}
+    for match in _GUIDE_PAGE_TAG.finditer(text):
+        key = match.group(1).lower()
+        if key in known:
+            found = {"key": key, "open": (match.group(2) or "button").lower() == "open"}
+    return _GUIDE_PAGE_TAG.sub("", text).strip(), found
 
 
 def _guide_language(locale: str) -> str:
@@ -1713,10 +1875,13 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
             app_block = askodox_self.prompt_block()
         except Exception:
             app_block = ""
+        app_block += _guide_shop_items(request, payload.business_id)
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
-        + task + grounding + " No markdown, no lists symbols.\n"
+        + task + grounding + " No markdown, no lists symbols."
+        + ' Never write the word "ఆపు"; the answers are అవును / సరిచెయ్యి / కాదు (కాదు already means stop).\n'
         + app_block
+        + (_guide_pages_block(payload.pages) if payload.pages and not page and not simpler else "")
         + _guide_language(payload.locale)
         + f"Current screen: {payload.screen[:120]}\n"
         + "What this screen does: " + " ".join(s[:300] for s in payload.steps[:12]) + "\n"
@@ -1728,7 +1893,12 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
     except Exception:
         logger.exception("guide_ask failed")
         text = ""
-    text = text.strip()
+    text, target = _guide_take_page(text.strip(), payload.pages)
+    if target:
+        if text.lower().startswith("[unsure]"):
+            text = text[len("[unsure]"):].strip()
+        logging.getLogger("uvicorn.error").info("ASKODOX GUIDE PAGE key=%s open=%s", target["key"], target["open"])
+        return {"answer": text, "source": "ai", "page": target}
     if text.lower().startswith("[unsure]") or not text:
         # Owner 2026-12-07: the cloud must learn where the eye could not help -- one eye report (page + question,
         # masked, no person), read from the deploy log `ASKODOX EYE REPORT`.

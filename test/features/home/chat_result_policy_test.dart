@@ -146,6 +146,16 @@ void main() {
       ]);
     });
 
+    test('the answer row keeps the order the server ranked (a used thing never jumps ahead of a new one)', () {
+      final groups = askodoxGroupResults(const [
+        UniversalMatch(id: 'online-1', title: 'new', source: 'online', destinationUrl: 'https://a'),
+        UniversalMatch(id: 'online-2', title: 'used', source: 'online', segment: 'used', destinationUrl: 'https://b'),
+        UniversalMatch(id: 'online-3', title: 'new 2', source: 'online', destinationUrl: 'https://c'),
+      ], asRanked: true);
+      expect(groups.map((g) => g.$1), [AskodoxResultSegment.online, AskodoxResultSegment.used]);
+      expect(groups.first.$2.map((m) => m.id), ['online-1', 'online-3']);
+    });
+
     test('nearby external shops are links, never requests', () {
       expect(
         chatResultActionFor(const UniversalMatch(id: 'external-1', title: 's', source: 'external')),

@@ -127,9 +127,17 @@ const Map<String, Map<String, String>> _words = {
   },
   'yes': {'te': 'అవును', 'en': 'Yes', 'hi': 'हाँ'},
   'no': {'te': 'కాదు', 'en': 'No', 'hi': 'नहीं'},
-  'stop': {'te': 'ఆపు', 'en': 'Stop', 'hi': 'रोको'},
+  'edit': {'te': 'సరిచెయ్యి', 'en': 'Change', 'hi': 'बदलें'},
+  // Owner 2026-12-20 (no ఆపు): the old "stop" word is now the payment mail's own off switch, for good.
+  'stop': {'te': 'పూర్తిగా ముగించు', 'en': 'Turn off for good', 'hi': 'पूरी तरह बंद करें'},
   'copy': {'te': 'Copy', 'en': 'Copy', 'hi': 'Copy'},
   'copied': {'te': 'Copy అయింది', 'en': 'Copied', 'hi': 'Copy हो गया'},
+  'changeBanks': {'te': 'బ్యాంకులు మార్చు', 'en': 'Change banks', 'hi': 'Bank बदलें'},
+  'banksAuto': {
+    'te': 'మీ ఫోన్ పేమెంట్ల నుండి ఈ బ్యాంకులు గుర్తించాను, వీటి mails మాత్రమే ASKODOX కి వస్తాయి:',
+    'en': 'From your phone payments ASKODOX found these banks; only their mails come to ASKODOX:',
+    'hi': 'आपके phone payments से ASKODOX ने ये bank पहचाने; सिर्फ इनके mail ASKODOX को आएंगे:'
+  },
   'banksTitle': {'te': 'మీ banks ని నేనే గుర్తించాను', 'en': 'ASKODOX found your banks', 'hi': 'ASKODOX ने आपके bank पहचाने'},
   'banksNote': {
     'te': 'మీ phone కి వచ్చిన payment messages నుంచి ఈ banks కనిపించాయి. వేరే bank ఉంటే నొక్కండి, చేర్చుతాను.',
@@ -238,7 +246,7 @@ const Map<String, Map<String, String>> _words = {
     'hi': 'यह mail पैसे में नहीं गिना। अपने bank app में जाँचें।',
   },
   'stopTitle': {
-    'te': 'ASKODOX payment mail ఆపేశాను. Gmail లో filter, forwarding address కూడా తీసేయండి (Settings → Filters / Forwarding → delete).',
+    'te': 'ASKODOX payment mail పూర్తిగా ముగించాను. Gmail లో filter, forwarding address కూడా తీసేయండి (Settings → Filters / Forwarding → delete).',
     'en': 'ASKODOX payment mail is stopped. Also remove the filter and the forwarding address in Gmail (Settings -> Filters / Forwarding -> delete).',
     'hi': 'ASKODOX payment mail रोक दिया। Gmail में filter और forwarding address भी हटाएँ (Settings -> Filters / Forwarding -> delete)।',
   },
@@ -251,19 +259,5 @@ const Map<String, Map<String, String>> _words = {
     'hi': 'कई bank छोटे payments पर SMS नहीं भेजते, पर हर payment पर mail आता है। Bank mail सीधे ASKODOX को आए; एक payment एक ही बार बोला जाएगा।',
   },
   'cardButton': {'te': 'ASKODOX payment mail', 'en': 'ASKODOX payment mail', 'hi': 'ASKODOX payment mail'},
-  // Owner 2026-12-08 ("users won't do this much process, they will be afraid"): the first way is ONE yes -- read the
-  // bank mail's notification on this phone; the forwarding address is an optional backup for when the phone is off.
-  'cardSimple': {
-    'te': 'చాలా banks చిన్న payments కి SMS పంపవు, mail మాత్రం ప్రతి payment కి వస్తుంది. ఫోన్‌కి వచ్చే Gmail notification నుంచే ASKODOX చదువుతుంది — ఏ setup లేదు.',
-    'en': 'Many banks send no SMS for small payments, but a mail for every one. ASKODOX reads the Gmail notification on this phone -- no setup.',
-    'hi': 'कई bank छोटे payments पर SMS नहीं भेजते, पर हर payment पर mail आता है। ASKODOX इस phone पर आए Gmail notification से ही पढ़ता है -- कोई setup नहीं।',
-  },
-  'readMailAsk': {'te': '{app} notification కూడా వినాలా? అవును', 'en': 'Also listen to {app} notifications? Yes', 'hi': '{app} notification भी सुनें? हाँ'},
-  'readMailOn': {'te': '✓ {app} లో వచ్చే bank mails వింటోంది', 'en': '✓ Listening to bank mails in {app}', 'hi': '✓ {app} के bank mails सुन रहा है'},
-  'cardForward': {
-    'te': 'ఫోన్ ఆఫ్‌లో ఉన్నా mail లెక్కలోకి రావాలంటే (ఐచ్ఛికం)',
-    'en': 'Want mail counted even when the phone is off? (optional)',
-    'hi': 'phone बंद हो तब भी mail गिना जाए? (वैकल्पिक)',
-  },
   'makeAddress': {'te': 'Address తయారు చేయి', 'en': 'Make my address', 'hi': 'Address बनाएँ'},
 };

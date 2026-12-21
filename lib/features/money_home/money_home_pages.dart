@@ -6,6 +6,7 @@ import '../business/presentation/biz_hub.dart' show AskodoxBizKind, askodoxBizKi
 import '../pos/data/pos_repository.dart' show AskodoxJson;
 import '../pos/domain/shop_page_names.dart';
 import 'launcher_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One page on the Money screen (owner 2026-11-22): an icon with its name under it, phone style.
 class AskodoxLaunchPage {
@@ -50,7 +51,8 @@ class AskodoxLaunchPage {
 /// like"): their pages go back on the screen; the person's own folders stay.
 const askodoxRetiredFolderIds = {'shops', 'mine', 'money', 'hotel', 'items', 'shopset', 'staff'};
 
-/// The default folders' names (the person renames them; the ids stay).
+/// The folders' names by id (the person renames them; the ids stay): the retired ones above, and the step groups
+/// (owner 2026-12-18): one folder per job, its pages in the order the job is done.
 const askodoxLaunchFolderNames = <String, (String, String)>{
   'shops': ('Shops', 'షాప్‌లు'),
   'mine': ('My settings', 'నా సెట్టింగ్స్'),
@@ -59,46 +61,90 @@ const askodoxLaunchFolderNames = <String, (String, String)>{
   'items': ('Items', 'ఐటమ్స్'),
   'shopset': ('Shop settings', 'షాప్ సెట్టింగ్స్'),
   'staff': ('Staff', 'సిబ్బంది'),
+  ...askodoxStepFolderNames,
 };
+
+/// The step groups (owner 2026-12-18: "one group per job, step 1 to the last step; the person can still move / regroup
+/// / hide like a phone"). Ids start with `step.` so they are never taken for the retired folders.
+const askodoxStepFolderNames = <String, (String, String)>{
+  'step.sell': ('Selling & bills', 'అమ్మకం & బిల్లులు'),
+  'step.orders': ('Orders & delivery', 'ఆర్డర్లు & డెలివరీ'),
+  'step.kit': ('Bookings & visits', 'బుకింగ్స్ & సేవలు'),
+  'step.items': ('Items', 'ఐటమ్స్'),
+  'step.camera': ('Cameras', 'కెమెరాలు'),
+  'step.me': ('My work', 'నా పని'),
+  'step.staff': ('Staff', 'సిబ్బంది'),
+  'step.customers': ('Customers', 'కస్టమర్లు'),
+  'step.accounts': ('Accounts & reports', 'లెక్కలు & రిపోర్ట్స్'),
+  'step.ai': ('AI help', 'AI సహాయం'),
+  'step.settings': ('Shop settings', 'షాప్ సెట్టింగ్స్'),
+  'step.bmoney': ('My money', 'నా డబ్బు'),
+  'step.bbuy': ('Buying', 'కొనడం'),
+  'step.bbook': ('Bookings & visits', 'బుకింగ్స్ & సేవలు'),
+  'step.bwork': ('Work', 'పని'),
+  'step.bcamera': ('Camera', 'కెమెరా'),
+  'step.bhome': ('My home', 'నా ఇల్లు'),
+  'step.bhelp': ('Advice & help', 'సలహా & సహాయం'),
+};
+
+/// Step groups whose pages are a real order of work (step 1, 2, 3 show inside the open folder). The others are a set
+/// of pages of one kind with no order.
+const askodoxNumberedStepFolders = {
+  'step.sell', 'step.orders', 'step.items', 'step.camera', 'step.staff', 'step.customers', 'step.bbuy', 'step.bwork',
+};
+
+/// The shipped screen for one side. The step groups are for the side page (కొను / అమ్ము, the home grid the owner
+/// asked about on 2026-12-18); the Money tab is a short money-only screen, so there every page stays on its own.
+AskodoxLaunchLayout askodoxShippedLayout({required bool seller, required bool side}) {
+  final l = seller ? askodoxSellerShippedLayout() : askodoxBuyerShippedLayout();
+  if (side) return l;
+  return AskodoxLaunchLayout([for (final e in l.entries) for (final p in e.pages) AskodoxLaunchEntry.page(p)]);
+}
+
+/// Which step group each page belongs to in [shipped] (pages standing on their own have none).
+Map<String, String> askodoxStepHomes(AskodoxLaunchLayout shipped) => {
+      for (final e in shipped.entries)
+        if (e.isFolder && e.folder!.startsWith('step.')) for (final c in e.children) c: e.folder!,
+    };
 
 String askodoxLaunchFolderName(String id, bool te) {
   final n = askodoxLaunchFolderNames[id];
-  return n == null ? (te ? 'ఫోల్డర్' : 'Folder') : (te ? n.$2 : n.$1);
+  return n == null ? (askodoxWords(te, 'ఫోల్డర్', 'Folder')) : (te ? n.$2 : n.$1);
 }
 
 // ------------------------------------------------------------------------------------------------ Buyer (కొను)
 
 /// The Buyer side: the person's own money, bills, orders from shops and shops they follow. History lives in the ☰ menu;
 /// Home, Live Work and Ask are on the bottom bar, the bell on the header -- never repeated here.
-const askodoxBuyerPages = <AskodoxLaunchPage>[
+List<AskodoxLaunchPage> get askodoxBuyerPages => <AskodoxLaunchPage>[
   // Owner 2026-11-23: one accounts page (ON / OFF per account for "My own"; "Account names" merged in; QR one tap in).
-  AskodoxLaunchPage('b.qr', 'My QR / accounts', 'నా QR / ఖాతాలు', Icons.qr_code_2_rounded, Color(0xFF2B1A0B),
+  AskodoxLaunchPage('b.qr', 'My QR / accounts', 'నా QR / ఖాతాలు', Icons.qr_code_2_rounded, AskodoxLook.adapt(const Color(0xFF2B1A0B)),
       route: '/me/payments/phone?open=accounts'),
-  AskodoxLaunchPage('b.voice', 'Payment voice', 'పేమెంట్ వాయిస్', Icons.volume_up_rounded, Color(0xFF297F74),
+  AskodoxLaunchPage('b.voice', 'Payment voice', 'పేమెంట్ వాయిస్', Icons.volume_up_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       action: 'voice'),
-  AskodoxLaunchPage('b.bills', 'My bills', 'నా బిల్లులు', Icons.receipt_long_rounded, Color(0xFFCA4816), route: '/me/bills'),
+  AskodoxLaunchPage('b.bills', 'My bills', 'నా బిల్లులు', Icons.receipt_long_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)), route: '/me/bills'),
   AskodoxLaunchPage('b.returns', 'My returns', 'నా రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.accentText,
       route: '/me/returns'),
-  AskodoxLaunchPage('b.dues', 'Coming up', 'కట్టాల్సినవి', Icons.event_note_rounded, Color(0xFFC15315), route: '/me/dues'),
-  AskodoxLaunchPage('b.ordercode', 'Order by code / QR', 'కోడ్ / QR ఆర్డర్', Icons.qr_code_scanner_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.dues', 'Coming up', 'కట్టాల్సినవి', Icons.event_note_rounded, AskodoxLook.adapt(const Color(0xFFC15315)), route: '/me/dues'),
+  AskodoxLaunchPage('b.ordercode', 'Order by code / QR', 'కోడ్ / QR ఆర్డర్', Icons.qr_code_scanner_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/order-desk/enter', keyName: 'askodoxShoppingOrderCode'),
-  AskodoxLaunchPage('b.updates', 'My orders & updates', 'నా ఆర్డర్లు', Icons.local_shipping_outlined, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.updates', 'My orders & updates', 'నా ఆర్డర్లు', Icons.local_shipping_outlined, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/updates'),
   // Business Kit (owner 2026-11-24): what I booked, gave for repair / stitching, pay monthly; and photo try-on.
-  AskodoxLaunchPage('b.bookings', 'My bookings', 'నా బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
+  AskodoxLaunchPage('b.bookings', 'My bookings', 'నా బుకింగ్స్', Icons.event_available_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       route: '/me/bookings'),
   AskodoxLaunchPage('b.tickets', 'My tickets', 'నా టికెట్లు', Icons.confirmation_number_rounded, AskodoxLook.accentText,
       route: '/me/tickets'),
-  AskodoxLaunchPage('b.jobs', 'My repairs & orders', 'నా రిపేర్లు & ఆర్డర్లు', Icons.build_circle_rounded, Color(0xFFCA4816),
+  AskodoxLaunchPage('b.jobs', 'My repairs & orders', 'నా రిపేర్లు & ఆర్డర్లు', Icons.build_circle_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       route: '/me/jobs'),
   // The person's own delivery work for every shop they work for (colour, offers, the job, money).
-  AskodoxLaunchPage('b.deliveries', 'My delivery work', 'నా డెలివరీ పని', Icons.delivery_dining_rounded, Color(0xFFCA4816),
+  AskodoxLaunchPage('b.deliveries', 'My delivery work', 'నా డెలివరీ పని', Icons.delivery_dining_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       route: '/me/deliveries'),
-  AskodoxLaunchPage('b.work', 'I want work', 'నేను పని చేస్తా', Icons.engineering_rounded, Color(0xFF297F74),
+  AskodoxLaunchPage('b.work', 'I want work', 'నేను పని చేస్తా', Icons.engineering_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       route: '/me/work'),
-  AskodoxLaunchPage('b.hire', 'Hire a worker', 'పని వాళ్ళు కావాలి', Icons.person_search_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.hire', 'Hire a worker', 'పని వాళ్ళు కావాలి', Icons.person_search_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/hire'),
-  AskodoxLaunchPage('b.monthly', 'My monthly plans', 'నా నెలవారీ', Icons.event_repeat_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.monthly', 'My monthly plans', 'నా నెలవారీ', Icons.event_repeat_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/me/monthly'),
   // Owner 2026-12-01: every shop's follow-up steps (medicine, exercise, service) in one today list.
   AskodoxLaunchPage('b.followups', 'My follow-ups', 'నా ఫాలో-అప్', Icons.task_alt_rounded, AskodoxLook.good,
@@ -117,17 +163,17 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
   AskodoxLaunchPage('b.kitchen', 'Kitchen stock', 'వంటగది స్టాక్', Icons.kitchen_outlined, AskodoxLook.accentText,
       route: '/me/kitchen'),
   // Owner 2026-11-26: photo try-on is NOT a page of its own -- it lives on a PRODUCT ("Try it" on an item with a photo).
-  AskodoxLaunchPage('b.following', 'Shops I follow', 'ఫాలో షాప్‌లు', Icons.favorite_rounded, Color(0xFFCF2A17),
+  AskodoxLaunchPage('b.following', 'Shops I follow', 'ఫాలో షాప్‌లు', Icons.favorite_rounded, AskodoxLook.adapt(const Color(0xFFCF2A17)),
       route: '/me/following', keyName: 'askodoxShoppingFollowing'),
-  AskodoxLaunchPage('b.shopfeed', 'Shop updates', 'షాప్ అప్‌డేట్స్', Icons.newspaper_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.shopfeed', 'Shop updates', 'షాప్ అప్‌డేట్స్', Icons.newspaper_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/me/shop-feed'),
   // Owner 2026-12-11: a paper's due date from its photo, and one cart from many shops.
   AskodoxLaunchPage('b.duephoto', 'Due reminders (photo)', 'గడువు గుర్తులు (ఫోటో)', Icons.alarm_add, AskodoxLook.warnStrong,
       route: '/me/due-reminders'),
   AskodoxLaunchPage('b.cart', 'My cart', 'నా కార్ట్', Icons.shopping_basket_outlined, AskodoxLook.accentText, route: '/cart'),
-  AskodoxLaunchPage('b.apps', 'Apps that are read', 'ఏ యాప్స్ చదవాలి', Icons.apps_rounded, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.apps', 'Apps that are read', 'ఏ యాప్స్ చదవాలి', Icons.apps_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/me/payments/phone?open=apps'),
-  AskodoxLaunchPage('b.language', 'Voice & language', 'భాష & వాయిస్', Icons.record_voice_over_outlined, Color(0xFF0F5E63),
+  AskodoxLaunchPage('b.language', 'Voice & language', 'భాష & వాయిస్', Icons.record_voice_over_outlined, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       route: '/me/payments/phone?open=voice'),
   // Owner 2026-12-01 (Hospital Kit): the person's own visits and prescriptions across hospitals.
   AskodoxLaunchPage('b.health', 'My treatment history', 'నా ట్రీట్మెంట్ హిస్టరీ', Icons.medical_information_outlined,
@@ -165,6 +211,13 @@ const askodoxBuyerPages = <AskodoxLaunchPage>[
       route: '/posts'),
   AskodoxLaunchPage('b.moneystudy', 'Money study', 'డబ్బు చదువు', Icons.menu_book_rounded, AskodoxLook.accentText,
       route: '/learn/money'),
+  // Owner 2026-12-18 ("bring everything out of the inside"): pages that only opened from another page's menu.
+  AskodoxLaunchPage('b.measures', 'My measurements', 'నా కొలతలు', Icons.straighten_rounded, AskodoxLook.accentText,
+      route: '/me/measurements'),
+  AskodoxLaunchPage('b.myposts', 'My posts', 'నా పోస్ట్‌లు', Icons.dynamic_feed_outlined, AskodoxLook.accentText,
+      route: '/posts/mine'),
+  AskodoxLaunchPage('b.advances', 'Shop advances', 'షాప్ అడ్వాన్సులు', Icons.account_balance_wallet_outlined,
+      AskodoxLook.good, route: '/me/shop-advances'),
 ];
 
 /// Owner 2026-11-23 (design "Money · కొను · అమ్ము"): "Money" holds ONLY money -- payments, bills, dues, accounts,
@@ -176,13 +229,37 @@ const askodoxMoneySectionIds = {
   's.gst', 's.purchases', 's.salary', 's.reportset',
 };
 
-/// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
-List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) =>
-    [for (final p in pages) if (askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p];
+/// Owner phone 2026-12-16 ("the bill page is not on my business page -- bill, invoice and counter must be here"): the
+/// billing pages are a shop's main work, so they stand on the business page AND in Money.
+/// Owner 2026-12-18 (step groups): the whole selling job, step by step (collect, bills, dues, day close), stands on the
+/// business page in its group too, and stays in Money.
+const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history', 's.collect', 's.bills', 's.dues', 's.day'};
 
-/// Every page on its own (no folders): the person makes their own.
-AskodoxLaunchLayout askodoxBuyerShippedLayout() =>
-    AskodoxLaunchLayout([for (final p in askodoxBuyerPages) AskodoxLaunchEntry.page(p.id)]);
+/// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
+List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) => [
+      for (final p in pages)
+        if (askodoxBothSectionIds.contains(p.id) || askodoxMoneySectionIds.contains(p.id) == (section == 'money')) p
+    ];
+
+/// The Buyer screen as shipped (owner 2026-12-18): QR and Payment voice first on their own, then one step group per
+/// job. A group keeps only the pages this phone has; one page left = that page on its own (`fitTo`).
+AskodoxLaunchLayout askodoxBuyerShippedLayout() => const AskodoxLaunchLayout([
+      AskodoxLaunchEntry.page('b.qr'),
+      AskodoxLaunchEntry.page('b.voice'),
+      AskodoxLaunchEntry.folder('step.bmoney', '',
+          ['b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault', 'b.advances']),
+      AskodoxLaunchEntry.folder('step.bbuy', '', [
+        'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
+        'b.prescription', 'b.myposts', 'b.measures',
+      ]),
+      AskodoxLaunchEntry.folder('step.bbook', '',
+          ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups', 'b.health']),
+      AskodoxLaunchEntry.folder('step.bwork', '', ['b.work', 'b.hire', 'b.deliveries']),
+      AskodoxLaunchEntry.folder('step.bcamera', '', ['b.cameraai', 'b.creatorcam', 'b.buddy', 'b.reels']),
+      AskodoxLaunchEntry.folder('step.bhome', '', ['b.myhome', 'b.kitchen']),
+      AskodoxLaunchEntry.folder('step.bhelp', '',
+          ['b.meeting', 'b.mentor', 'b.skills', 'b.solutions', 'b.story', 'b.rights', 'b.moneystudy']),
+    ]);
 
 // ------------------------------------------------------------------------------------------------ Seller (అమ్ము)
 
@@ -219,21 +296,26 @@ class _SellerSpec {
   final String? need;
 }
 
-const _sellerSpecs = <_SellerSpec>[
-  _SellerSpec('s.bill', 'money.bill', 'Make a bill', 'బిల్లు చేయి', Icons.calculate_rounded, Color(0xFF2B823E),
+List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
+  _SellerSpec('s.bill', 'money.bill', 'Make a bill', 'బిల్లు చేయి', Icons.calculate_rounded, AskodoxLook.adapt(const Color(0xFF2B823E)),
       tool: 'sale', perm: 'sell'),
-  _SellerSpec('s.orders', 'orders.incoming', 'Incoming orders', 'వచ్చిన ఆర్డర్లు', Icons.inbox_rounded, Color(0xFF0F5E63),
+  // Owner 2026-12-16: bill, counter bill and bill history stand together, first.
+  _SellerSpec('s.counter', 'money.counter', 'Counter bill', 'కౌంటర్ బిల్లు', Icons.point_of_sale_rounded,
+      AskodoxLook.adapt(const Color(0xFF463626)), tool: 'sale', perm: 'sell'),
+  _SellerSpec('s.history', 'money.history', 'Bill history', 'బిల్లుల చరిత్ర', Icons.history_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
+      tool: 'bills', perm: 'sell|return|cancel|reports'),
+  _SellerSpec('s.orders', 'orders.incoming', 'Incoming orders', 'వచ్చిన ఆర్డర్లు', Icons.inbox_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'desk', perm: 'tables|kitchen|sell|deliver'),
   // Business Kit ways 3-5 (owner 2026-11-24): only for shops that work that way.
   // Owner plan 2026-11-24 step 1: one line -> job card -> who goes (free first) -> answers -> give.
-  _SellerSpec('s.send', 'orders.send', 'Send delivery', 'డెలివరీ పంపు', Icons.delivery_dining_rounded, Color(0xFFCA4816),
+  _SellerSpec('s.send', 'orders.send', 'Send delivery', 'డెలివరీ పంపు', Icons.delivery_dining_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       tool: 'desk|sale', perm: 'sell'),
   // Owner plan 2026-11-24 steps 3-6: workers under this business (GST / Udyam to find new ones), orders, postings.
-  _SellerSpec('s.team', 'orders.team', 'Workers & team', 'పని వాళ్ళు & టీమ్', Icons.groups_rounded, Color(0xFF297F74),
+  _SellerSpec('s.team', 'orders.team', 'Workers & team', 'పని వాళ్ళు & టీమ్', Icons.groups_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       who: 'owner'),
   // Owner 2026-11-24: owners with more than one branch link them -- shared delivery pool + all-branches today.
   _SellerSpec('s.branches', 'orders.branches', 'All my branches', 'నా అన్ని శాఖలు', Icons.account_tree_rounded,
-      Color(0xFF0F5E63), who: 'owner'),
+      AskodoxLook.adapt(const Color(0xFF0F5E63)), who: 'owner'),
   // Owner 2026-12-04: the shop's agents (accounts, stock, marketing, orders, staff) report and ask one yes / no each.
   _SellerSpec('s.meeting', 'orders.meeting', 'Today\'s meeting', 'ఈ రోజు Meeting', Icons.groups_2_rounded,
       AskodoxLook.accentText),
@@ -252,100 +334,143 @@ const _sellerSpecs = <_SellerSpec>[
       AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.shopcams', 'orders.shopcams', 'Shop cameras · AI', 'షాప్ కెమెరాలు · AI', Icons.camera_outdoor_rounded,
       AskodoxLook.accentText, who: 'owner'),
-  _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, Color(0xFF297F74),
+  _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       tool: 'customers|sale', perm: 'customers', flow: '3'),
   _SellerSpec('s.seats', 'orders.seats', 'Seats & tickets', 'సీట్లు & టికెట్లు', Icons.event_seat_rounded,
       AskodoxLook.accentText, tool: 'customers|sale', perm: 'customers', flow: '8'),
-  _SellerSpec('s.jobs', 'orders.jobs', 'Job cards', 'జాబ్ కార్డ్స్', Icons.build_circle_rounded, Color(0xFFCA4816),
+  _SellerSpec('s.jobs', 'orders.jobs', 'Job cards', 'జాబ్ కార్డ్స్', Icons.build_circle_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       tool: 'customers|sale', perm: 'customers', flow: '4'),
   _SellerSpec('s.monthly', 'money.monthly', 'Monthly members', 'నెలవారీ సభ్యులు', Icons.event_repeat_rounded,
-      Color(0xFF0F5E63), tool: 'customers|sale', perm: 'customers', flow: '5'),
+      AskodoxLook.adapt(const Color(0xFF0F5E63)), tool: 'customers|sale', perm: 'customers', flow: '5'),
   _SellerSpec('s.yield', 'money.yield', 'Yield & rates', 'యీల్డ్ & రేట్లు', Icons.balance_rounded, AskodoxLook.accentText,
       tool: 'suppliers', perm: 'purchases', need: 'yield'),
   _SellerSpec('s.op', 'orders.op', 'OP & doctors', 'OP & డాక్టర్లు', Icons.local_hospital_rounded, AskodoxLook.accentText,
       tool: 'customers|sale', perm: 'customers', flow: '9'),
-  _SellerSpec('s.kiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
+  _SellerSpec('s.opkiosk', 'orders.kiosk', 'Entrance tab', 'ఎంట్రన్స్ టాబ్', Icons.tablet_mac_rounded, AskodoxLook.accentText,
       tool: 'customers|sale', perm: 'customers', flow: '9'),
   _SellerSpec('s.pharmacy', 'orders.pharmacy', 'Pharmacy prescriptions', 'మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు',
       Icons.medication_rounded, AskodoxLook.good, tool: 'customers|sale', perm: 'customers', flow: '9'),
   // Marketplace wave 2B (owner 2026-12-11): medical shops answer prescription photos from buyers nearby.
   _SellerSpec('s.rx', 'orders.rx', 'Prescription photos', 'ప్రిస్క్రిప్షన్ ఫోటోలు', Icons.local_pharmacy_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'sell', need: 'rx'),
+  // QR print (owner 2026-12-13): customers send files by QR, the shop prints; only shops whose kit has the tool.
+  _SellerSpec('s.print', 'orders.print', 'Print orders', 'ప్రింట్ ఆర్డర్లు', Icons.print_rounded, AskodoxLook.accentText,
+      tool: 'desk|sale', perm: 'sell', need: 'print'),
   _SellerSpec('s.followups', 'money.followups', 'Follow-up plans', 'ఫాలో-అప్ ప్లాన్‌లు', Icons.task_alt_rounded,
       AskodoxLook.good, tool: 'customers|sale', perm: 'customers'),
   _SellerSpec('s.members', 'money.members', 'Members & attendance', 'సభ్యులు & హాజరు', Icons.badge_rounded,
       AskodoxLook.accentText, tool: 'customers|sale', perm: 'customers', flow: '5'),
   _SellerSpec('s.school', 'money.school', 'Classes & attendance', 'క్లాసులు & హాజరు', Icons.school_rounded,
       AskodoxLook.accentText, tool: 'customers|sale', perm: 'customers', flow: '7'),
-  _SellerSpec('s.dues', 'money.dues', 'Dues', 'బాకీలు', Icons.menu_book_rounded, Color(0xFFCA4816),
+  _SellerSpec('s.dues', 'money.dues', 'Dues', 'బాకీలు', Icons.menu_book_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       tool: 'dues|customers', perm: 'customers|sell'),
-  _SellerSpec('s.qr', 'money.accounts', 'My QR / accounts', 'నా QR / ఖాతాలు', Icons.qr_code_2_rounded, Color(0xFF2B1A0B),
+  _SellerSpec('s.qr', 'money.accounts', 'My QR / accounts', 'నా QR / ఖాతాలు', Icons.qr_code_2_rounded, AskodoxLook.adapt(const Color(0xFF2B1A0B)),
       who: 'owner'),
-  _SellerSpec('s.history', 'money.history', 'Bill history', 'బిల్లుల చరిత్ర', Icons.history_rounded, Color(0xFF0F5E63),
-      tool: 'bills', perm: 'sell|return|cancel|reports'),
-  _SellerSpec('s.sales', 'money.sales', 'Sales', 'అమ్మకాలు', Icons.trending_up_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.sales', 'money.sales', 'Sales', 'అమ్మకాలు', Icons.trending_up_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'gst', perm: 'reports'),
-  _SellerSpec('s.reports', 'reports', 'Reports', 'రిపోర్ట్స్', Icons.bar_chart_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.reports', 'reports', 'Reports', 'రిపోర్ట్స్', Icons.bar_chart_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'gst', perm: 'reports'),
-  _SellerSpec('s.cashbook', 'money.cashbook', 'Cashbook', 'క్యాష్‌బుక్', Icons.import_contacts_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.cashbook', 'money.cashbook', 'Cashbook', 'క్యాష్‌బుక్', Icons.import_contacts_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'gst', perm: 'reports'),
-  _SellerSpec('s.day', 'money.day', 'Close the day', 'రోజు ముగింపు', Icons.nightlight_round, Color(0xFF2B1A0B),
+  _SellerSpec('s.day', 'money.day', 'Close the day', 'రోజు ముగింపు', Icons.nightlight_round, AskodoxLook.adapt(const Color(0xFF2B1A0B)),
       tool: 'day', perm: 'day_close'),
-  _SellerSpec('s.gst', 'money.gst', 'GST report', 'GST రిపోర్ట్', Icons.description_rounded, Color(0xFFCF4017),
+  _SellerSpec('s.gst', 'money.gst', 'GST report', 'GST రిపోర్ట్', Icons.description_rounded, AskodoxLook.adapt(const Color(0xFFCF4017)),
       tool: 'gst', perm: 'reports'),
-  _SellerSpec('s.purchases', 'money.purchases', 'Purchases', 'కొనుగోళ్లు', Icons.local_shipping_rounded, Color(0xFFC15315),
+  _SellerSpec('s.purchases', 'money.purchases', 'Purchases', 'కొనుగోళ్లు', Icons.local_shipping_rounded, AskodoxLook.adapt(const Color(0xFFC15315)),
       tool: 'suppliers', perm: 'purchases'),
-  _SellerSpec('s.counter', 'money.counter', 'Counter bill', 'కౌంటర్ బిల్లు', Icons.point_of_sale_rounded,
-      Color(0xFF463626), tool: 'sale', perm: 'sell'),
-  _SellerSpec('s.tables', 'orders.tables', 'Tables', 'టేబుల్స్', Icons.table_restaurant_rounded, Color(0xFF297F74),
+  _SellerSpec('s.tables', 'orders.tables', 'Tables', 'టేబుల్స్', Icons.table_restaurant_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       tool: 'tables|desk', perm: 'tables', food: true),
-  _SellerSpec('s.kitchen', 'orders.kitchen', 'Kitchen (KOT)', 'వంటగది KOT', Icons.soup_kitchen_rounded, Color(0xFFCF1750),
+  _SellerSpec('s.kitchen', 'orders.kitchen', 'Kitchen (KOT)', 'వంటగది KOT', Icons.soup_kitchen_rounded, AskodoxLook.adapt(const Color(0xFFCF1750)),
       tool: 'kitchen|desk', perm: 'kitchen', food: true),
-  _SellerSpec('s.menu', 'menu', 'Items list', 'ఐటమ్స్ లిస్ట్', Icons.list_alt_rounded, Color(0xFFCA4816),
+  _SellerSpec('s.menu', 'menu', 'Items list', 'ఐటమ్స్ లిస్ట్', Icons.list_alt_rounded, AskodoxLook.adapt(const Color(0xFFCA4816)),
       tool: 'items', perm: 'products|sell'),
-  _SellerSpec('s.additem', 'menu.add', 'Add an item', 'ఐటమ్ చేర్చు', Icons.add_box_rounded, Color(0xFF2B823E),
+  _SellerSpec('s.additem', 'menu.add', 'Add an item', 'ఐటమ్ చేర్చు', Icons.add_box_rounded, AskodoxLook.adapt(const Color(0xFF2B823E)),
       tool: 'items', perm: 'products'),
-  _SellerSpec('s.sort', 'menu.sort', 'Sort with AI', 'AI తో సర్దు', Icons.auto_fix_high_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.sort', 'menu.sort', 'Sort with AI', 'AI తో సర్దు', Icons.auto_fix_high_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'items', perm: 'products'),
-  _SellerSpec('s.stock', 'menu.stock', 'Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', Icons.qr_code_rounded, Color(0xFF463626),
+  _SellerSpec('s.stock', 'menu.stock', 'Stock & barcodes', 'స్టాక్ & బార్‌కోడ్', Icons.qr_code_rounded, AskodoxLook.adapt(const Color(0xFF463626)),
       tool: 'stock', perm: 'stock'),
-  _SellerSpec('s.checkin', 'staff.checkin', 'Check in / out', 'హాజరు వేయి', Icons.fingerprint_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.checkin', 'staff.checkin', 'Check in / out', 'హాజరు వేయి', Icons.fingerprint_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       who: 'self', staffEn: 'My check in / out', staffTe: 'నా హాజరు వేయి'),
   _SellerSpec('s.attendance', 'staff.attendance', "Today's attendance", 'ఈ రోజు హాజరు', Icons.how_to_reg_rounded,
-      Color(0xFF2B823E), who: 'self', staffEn: 'My attendance today', staffTe: 'నా ఈ రోజు హాజరు'),
+      AskodoxLook.adapt(const Color(0xFF2B823E)), who: 'self', staffEn: 'My attendance today', staffTe: 'నా ఈ రోజు హాజరు'),
   _SellerSpec('s.mymonth', 'staff.me', 'My month & salary', 'నా నెల హాజరు & జీతం', Icons.calendar_month_rounded,
-      Color(0xFF27815C), who: 'staff'),
-  _SellerSpec('s.tasks', 'staff.tasks', 'Tasks', 'పనులు', Icons.checklist_rounded, Color(0xFF0F5E63),
+      AskodoxLook.adapt(const Color(0xFF27815C)), who: 'staff'),
+  _SellerSpec('s.tasks', 'staff.tasks', 'Tasks', 'పనులు', Icons.checklist_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       who: 'self', staffEn: 'My tasks', staffTe: 'నా పనులు'),
-  _SellerSpec('s.salary', 'staff.salary', 'Salary & advance', 'జీతాలు & అడ్వాన్స్', Icons.payments_rounded, Color(0xFF27815C),
+  _SellerSpec('s.salary', 'staff.salary', 'Salary & advance', 'జీతాలు & అడ్వాన్స్', Icons.payments_rounded, AskodoxLook.adapt(const Color(0xFF27815C)),
       tool: 'staff', perm: 'members'),
   _SellerSpec('s.post', 'customers.post', "Today's post", 'ఈ రోజు పోస్ట్', Icons.campaign_rounded, Color(0xFFCA4816),
       who: 'owner'),
-  _SellerSpec('s.page', 'customers.page', 'Shop page & reviews', 'షాప్ పేజీ & రివ్యూలు', Icons.star_rounded, Color(0xFFCF1750),
+  _SellerSpec('s.page', 'customers.page', 'Shop page & reviews', 'షాప్ పేజీ & రివ్యూలు', Icons.star_rounded, AskodoxLook.adapt(const Color(0xFFCF1750)),
       who: 'owner'),
   // Owner 2026-11-22: askodox.com/s/<name> -- menu, WhatsApp order, call, map, own UPI (made in 3 steps).
-  _SellerSpec('s.link', 'customers.link', 'My shop link', 'నా షాప్ లింక్', Icons.link_rounded, Color(0xFF2A8450), who: 'owner'),
-  _SellerSpec('s.customers', 'customers.list', 'Customer list', 'కస్టమర్ల లిస్ట్', Icons.contacts_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.link', 'customers.link', 'My shop link', 'నా షాప్ లింక్', Icons.link_rounded, AskodoxLook.adapt(const Color(0xFF2A8450)), who: 'owner'),
+  _SellerSpec('s.customers', 'customers.list', 'Customer list', 'కస్టమర్ల లిస్ట్', Icons.contacts_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'customers', perm: 'customers'),
-  _SellerSpec('s.crm', 'customers.crm', 'Enquiries', 'ఎంక్వైరీలు', Icons.forum_rounded, Color(0xFF0F5E63),
+  _SellerSpec('s.crm', 'customers.crm', 'Enquiries', 'ఎంక్వైరీలు', Icons.forum_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'crm', perm: 'crm'),
   // Owner 2026-11-24: "Who accepts & alerts" is part of Staff & roles now (one page; its order-alert steps open there).
-  _SellerSpec('s.qrcodes', 'orders.qr', 'QR codes', 'QR కోడ్‌లు', Icons.qr_code_2_rounded, Color(0xFF463626), who: 'owner'),
+  _SellerSpec('s.qrcodes', 'orders.qr', 'QR codes', 'QR కోడ్‌లు', Icons.qr_code_2_rounded, AskodoxLook.adapt(const Color(0xFF463626)), who: 'owner'),
   _SellerSpec('s.kiosk', 'staff.kiosk', 'Shop phone attendance', 'షాప్ ఫోన్ హాజరు', Icons.phone_android_rounded,
-      Color(0xFF297F74), tool: 'staff', perm: 'members'),
-  _SellerSpec('s.people', 'staff.people', 'Staff & roles', 'సిబ్బంది & పాత్రలు', Icons.groups_rounded, Color(0xFF0F5E63),
+      AskodoxLook.adapt(const Color(0xFF297F74)), tool: 'staff', perm: 'members'),
+  _SellerSpec('s.people', 'staff.people', 'Staff & roles', 'సిబ్బంది & పాత్రలు', Icons.groups_rounded, AskodoxLook.adapt(const Color(0xFF0F5E63)),
       tool: 'staff', perm: 'members'),
-  _SellerSpec('s.attsetup', 'staff.setup', 'Attendance setup', 'హాజరు సెటప్', Icons.schedule_rounded, Color(0xFF4E3C2A),
+  _SellerSpec('s.attsetup', 'staff.setup', 'Attendance setup', 'హాజరు సెటప్', Icons.schedule_rounded, AskodoxLook.adapt(const Color(0xFF4E3C2A)),
       tool: 'staff', perm: 'members'),
   _SellerSpec('s.details', 'settings.details', 'Business details', 'బిజినెస్ వివరాలు', Icons.apartment_rounded,
-      Color(0xFF4E3C2A), who: 'owner'),
-  _SellerSpec('s.printer', 'settings.printer', 'Printer', 'ప్రింటర్', Icons.print_rounded, Color(0xFF297F74),
+      AskodoxLook.adapt(const Color(0xFF4E3C2A)), who: 'owner'),
+  _SellerSpec('s.printer', 'settings.printer', 'Printer', 'ప్రింటర్', Icons.print_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       tool: 'printer', perm: 'settings'),
   _SellerSpec('s.selfshop', 'settings.selfshop', 'Self-shopping', 'సెల్ఫ్ షాపింగ్', Icons.shopping_cart_rounded,
-      Color(0xFF2B823E), tool: 'selfshop', perm: 'settings', need: 'selfshop'),
+      AskodoxLook.adapt(const Color(0xFF2B823E)), tool: 'selfshop', perm: 'settings', need: 'selfshop'),
   // Owner 2026-11-24: the "AI agents" page was unclear -- asking / doing things by voice lives in the guide + chat.
+  // Owner 2026-12-18 (audit): pages that only opened from inside other pages (the old dashboard, a chat word, another
+  // page's button) get a tile of their own, in their step group. Each one's gate matches the server's tool ticks.
+  _SellerSpec('s.collect', 'pos.collect', 'Collect by UPI', 'UPI తో కట్టించుకోండి', Icons.qr_code_scanner_rounded,
+      AskodoxLook.tileGreen, tool: 'collect|customers', perm: 'collect'),
+  _SellerSpec('s.bills', 'pos.invoices', 'Bills', 'బిల్లులు', Icons.receipt_long_rounded, AskodoxLook.tileTeal,
+      tool: 'bills', perm: 'return|cancel'),
+  _SellerSpec('s.prices', 'pos.prices', 'Change prices at once', 'ధరలు ఒకేసారి మార్చు', Icons.price_change_rounded,
+      AskodoxLook.tileOrange, tool: 'items', perm: 'products'),
+  _SellerSpec('s.expiry', 'pos.stock-report', 'Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', Icons.timer_outlined,
+      AskodoxLook.tileRust, tool: 'stock', perm: 'stock'),
+  _SellerSpec('s.purchaseorders', 'pos.purchase-orders', 'Purchase orders', 'కొనుగోలు ఆర్డర్లు', Icons.list_alt_rounded,
+      AskodoxLook.tileRust, tool: 'suppliers', perm: 'purchases'),
+  _SellerSpec('s.camtrial', 'pos.camera-trial', 'Camera trial', 'కెమెరా ట్రయల్', Icons.videocam_outlined,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.cameraeyes', 'pos.camera-eyes', 'Camera eyes', 'కెమెరా కళ్ళు', Icons.visibility_rounded,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.camerawork', 'pos.camera-work', 'Do it with the camera', 'కెమెరాతో పని', Icons.photo_camera_rounded,
+      AskodoxLook.accentText, tool: 'camerawork', perm: 'sell'),
+  _SellerSpec('s.cameraai', 'pos.camera-ai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded,
+      AskodoxLook.accentText, tool: 'cameraai', perm: 'sell'),
+  _SellerSpec('s.camerajobs', 'pos.camera-jobs', 'Camera jobs', 'కెమెరా పనులు', Icons.badge_rounded,
+      AskodoxLook.accentText, tool: 'camerajobs', perm: 'sell'),
+  // The staff list: every person's month opens from it (it had no tile of its own).
+  _SellerSpec('s.staffall', 'biz.staff', 'Staff & attendance', 'సిబ్బంది & హాజరు', Icons.people_alt_rounded,
+      AskodoxLook.tilePine, tool: 'staff', perm: 'members'),
+  _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
+      tool: 'staff', perm: 'members'),
+  _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
+      who: 'owner'),
+  _SellerSpec('s.returns', 'pos.returns', 'Returns', 'రిటర్న్స్', Icons.assignment_return_rounded, AskodoxLook.tileOrange,
+      who: 'owner'),
+  // Owner 2026-12-19: the today board (shop time, today's numbers, month target, savings jar, attendance garden).
+  _SellerSpec('s.today', 'pos.today', 'Today board', 'ఈ రోజు బోర్డు', Icons.dashboard_outlined, AskodoxLook.tileTeal),
+  _SellerSpec('s.brief', 'pos.brief', 'Today in the shop', 'షాప్‌లో ఈ రోజు', Icons.wb_sunny_outlined,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.noticed', 'pos.automations', 'ASKODOX noticed', 'ASKODOX గమనించింది', Icons.notifications_active_rounded,
+      AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.advance', 'pos.advance', 'Shop advance', 'షాప్ అడ్వాన్స్', Icons.savings_outlined, AskodoxLook.tilePine,
+      tool: 'advance', perm: 'settings'),
+  // Owner 2026-12-18: who accepts orders and the order alerts opened only from the order desk's menu.
+  _SellerSpec('s.alerts', 'orders.alerts', 'Order alerts & staff', 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది',
+      Icons.notifications_active_rounded, AskodoxLook.accentText, who: 'owner'),
+  _SellerSpec('s.plans', 'pos.plans', 'Shop plans', 'షాప్ ప్లాన్‌లు', Icons.star_rounded,
+      AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.reportset', 'reports.settings', 'Report settings', 'రిపోర్ట్ సెట్టింగ్స్', Icons.edit_calendar_rounded,
-      Color(0xFF4E3C2A), who: 'owner'),
+      AskodoxLook.adapt(const Color(0xFF4E3C2A)), who: 'owner'),
 ];
 
 /// Seller pages that live inside the Items page now (see [askodoxSellerPages]).
@@ -356,6 +481,10 @@ String _sellerRoute(String id, String page) => switch (page) {
       'staff.kiosk' => '/biz/$id/staff/kiosk',
       'staff.setup' => '/biz/$id/staff/setup',
       'staff.me' => '/biz/$id/staff/person/me',
+      'staff.split' => '/biz/$id/staff/split',
+      'biz.staff' => '/biz/$id/staff',
+      // Owner 2026-12-18: the shop's own pages that had no tile ('pos.collect' -> /pos/<id>/collect).
+      _ when page.startsWith('pos.') => '/pos/$id/${page.substring(4)}',
       _ => askodoxBizRoute(id, page),
     };
 
@@ -411,71 +540,40 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
   // The shop's payment sound on this phone: the owner, and staff the owner gave "Payment sound".
   final tools = business['tools'] is List ? business['tools'] as List : const ['payalerts'];
   if (!staff || _anyOf('payalerts', {for (final t in tools) '$t'})) {
-    out.add(const AskodoxLaunchPage('s.voice', 'Payment voice', 'పేమెంట్ వాయిస్', Icons.volume_up_rounded, Color(0xFF297F74),
+    out.add(AskodoxLaunchPage('s.voice', 'Payment voice', 'పేమెంట్ వాయిస్', Icons.volume_up_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
         action: 'voice'));
   }
   return out;
 }
 
-/// Every page on its own (no folders): the person makes their own.
+/// The Seller screen as shipped (owner 2026-12-18): bill, counter bill and bill history first on their own (owner
+/// 2026-12-16), check in for everyone, then one step group per job, its pages in the order the job is done. A group
+/// keeps only the pages this person / this shop has (role, ticks, kind of business); one page left = that page alone.
 AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
       AskodoxLaunchEntry.page('s.bill'),
-      AskodoxLaunchEntry.page('s.orders'),
-      AskodoxLaunchEntry.page('s.send'),
-      AskodoxLaunchEntry.page('s.team'),
-      AskodoxLaunchEntry.page('s.branches'),
-      AskodoxLaunchEntry.page('s.meeting'),
-      AskodoxLaunchEntry.page('s.mentor'),
-      AskodoxLaunchEntry.page('s.reels'),
-      AskodoxLaunchEntry.page('s.agentstudy'),
-      AskodoxLaunchEntry.page('s.deskphone'),
-      AskodoxLaunchEntry.page('s.camstudy'),
-      AskodoxLaunchEntry.page('s.shopcams'),
-      AskodoxLaunchEntry.page('s.bookings'),
-      AskodoxLaunchEntry.page('s.seats'),
-      AskodoxLaunchEntry.page('s.jobs'),
-      AskodoxLaunchEntry.page('s.monthly'),
-      AskodoxLaunchEntry.page('s.op'),
-      AskodoxLaunchEntry.page('s.kiosk'),
-      AskodoxLaunchEntry.page('s.pharmacy'),
-      AskodoxLaunchEntry.page('s.rx'),
-      AskodoxLaunchEntry.page('s.followups'),
-      AskodoxLaunchEntry.page('s.members'),
-      AskodoxLaunchEntry.page('s.school'),
-      AskodoxLaunchEntry.page('s.yield'),
-      AskodoxLaunchEntry.page('s.checkin'),
-      AskodoxLaunchEntry.page('s.attendance'),
-      AskodoxLaunchEntry.page('s.mymonth'),
-      AskodoxLaunchEntry.page('s.dues'),
-      AskodoxLaunchEntry.page('s.qr'),
-      AskodoxLaunchEntry.page('s.link'),
-      AskodoxLaunchEntry.page('s.voice'),
-      AskodoxLaunchEntry.page('s.history'),
-      AskodoxLaunchEntry.page('s.sales'),
-      AskodoxLaunchEntry.page('s.reports'),
-      AskodoxLaunchEntry.page('s.tables'),
-      AskodoxLaunchEntry.page('s.kitchen'),
-      AskodoxLaunchEntry.page('s.menu'),
-      AskodoxLaunchEntry.page('s.tasks'),
-      AskodoxLaunchEntry.page('s.customers'),
-      AskodoxLaunchEntry.page('s.crm'),
-      AskodoxLaunchEntry.page('s.cashbook'),
-      AskodoxLaunchEntry.page('s.day'),
-      AskodoxLaunchEntry.page('s.gst'),
-      AskodoxLaunchEntry.page('s.purchases'),
       AskodoxLaunchEntry.page('s.counter'),
-      AskodoxLaunchEntry.page('s.sort'),
-      AskodoxLaunchEntry.page('s.salary'),
-      AskodoxLaunchEntry.page('s.people'),
-      AskodoxLaunchEntry.page('s.kiosk'),
-      AskodoxLaunchEntry.page('s.attsetup'),
-      AskodoxLaunchEntry.page('s.post'),
-      AskodoxLaunchEntry.page('s.page'),
-      AskodoxLaunchEntry.page('s.orderalerts'),
-      AskodoxLaunchEntry.page('s.qrcodes'),
-      AskodoxLaunchEntry.page('s.details'),
-      AskodoxLaunchEntry.page('s.printer'),
-      AskodoxLaunchEntry.page('s.selfshop'),
-      AskodoxLaunchEntry.page('s.agents'),
-      AskodoxLaunchEntry.page('s.reportset'),
+      AskodoxLaunchEntry.page('s.history'),
+      AskodoxLaunchEntry.page('s.checkin'),
+      AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.bills', 's.dues', 's.day']),
+      AskodoxLaunchEntry.folder('step.orders', '', [
+        's.qrcodes', 's.deskphone', 's.orders', 's.split', 's.tables', 's.kitchen', 's.print', 's.rx', 's.send',
+      ]),
+      AskodoxLaunchEntry.folder('step.kit', '', [
+        's.bookings', 's.seats', 's.jobs', 's.monthly', 's.members', 's.school', 's.opkiosk', 's.op', 's.pharmacy',
+        's.followups',
+      ]),
+      AskodoxLaunchEntry.folder('step.items', '', [
+        's.menu', 's.additem', 's.sort', 's.prices', 's.stock', 's.expiry', 's.purchaseorders', 's.purchases', 's.yield',
+      ]),
+      AskodoxLaunchEntry.folder('step.camera', '', [
+        's.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs',
+      ]),
+      AskodoxLaunchEntry.folder('step.me', '', ['s.attendance', 's.tasks', 's.mymonth']),
+      AskodoxLaunchEntry.folder('step.staff', '', ['s.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary', 's.team']),
+      AskodoxLaunchEntry.folder('step.customers', '',
+          ['s.link', 's.page', 's.customers', 's.crm', 's.bargains', 's.returns', 's.post', 's.reels']),
+      AskodoxLaunchEntry.folder('step.accounts', '',
+          ['s.qr', 's.voice', 's.sales', 's.reports', 's.cashbook', 's.gst', 's.reportset']),
+      AskodoxLaunchEntry.folder('step.ai', '', ['s.today', 's.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
+      AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.alerts', 's.selfshop', 's.advance', 's.plans']),
     ]);

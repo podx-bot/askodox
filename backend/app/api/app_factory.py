@@ -287,11 +287,32 @@ def create_app() -> FastAPI:
     from app.api.ai_usage_user_middleware import AiUsageUserMiddleware
 
     app.add_middleware(AiUsageUserMiddleware, container=container)
+    # Made here, not on the first request: it creates its tables (owner 2026-12-16, usage report).
+    from app.services.usage_report import usage_report
+
+    usage_report(container)
     # Browser-hosted Command Center (Flutter web) calls this API cross-origin.
     # Opt-in only: without ADMIN_WEB_ORIGINS nothing changes. Credentials are
     # headers (owner key / staff token), never cookies, so no CSRF exposure.
     admin_web_origins = [o.strip() for o in os.getenv("ADMIN_WEB_ORIGINS", "").split(",") if o.strip()]
-    if admin_web_origins:
+    # The iPhone web app (owner 2026-12-14: no App Store yet, so iPhones use the app from Safari at askodox.com/app/)
+    # calls this API from askodox.com like the Android app does. Same rule as above: sign-in travels in headers, never
+    # cookies, so allowing our own site's origin opens no CSRF path. "none" turns it off.
+    app_web_origins = [o.strip() for o in os.getenv("ASKODOX_APP_WEB_ORIGINS",
+                                                    "https://askodox.com,https://www.askodox.com").split(",")
+                       if o.strip() and o.strip().lower() != "none"]
+    if app_web_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(dict.fromkeys(admin_web_origins + app_web_origins)),
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["*"],
+            # the app reads its own answer headers (voice engine, retry hints) on the web too
+            expose_headers=["*"],
+            max_age=600,
+        )
+    elif admin_web_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=admin_web_origins,
@@ -474,6 +495,12 @@ def create_app() -> FastAPI:
 
     app.include_router(shop_links_router)
     app.include_router(shop_link_page_router)
+    from app.api.routes.pos_print import router as pos_print_router
+
+    app.include_router(pos_print_router)  # QR print (owner 2026-12-13), flag print.enabled
+    from app.api.routes.pos_print_web import router as pos_print_web_router
+
+    app.include_router(pos_print_web_router)  # QR print web pages (/s/{slug}/print*, /print), piece 2
     from app.api.routes.shop_follows import router as shop_follows_router
 
     app.include_router(shop_follows_router)
@@ -509,8 +536,20 @@ def create_app() -> FastAPI:
     app.include_router(ai_credits_router)
     app.include_router(ai_credits_admin_router)
     from app.api.routes.shop_retention import admin_router as shop_retention_admin_router
+    from app.api.routes.usage_report import router as usage_report_router
 
     app.include_router(shop_retention_admin_router)
+    app.include_router(usage_report_router)
+    from app.api.routes.own_bills import router as own_bills_router
+
+    app.include_router(own_bills_router)
+    # ONDC buyer app (owner 2026-12-19; design docs/designs/ondc-buyer/): off until ASKODOX_ONDC_MODE says otherwise.
+    from app.api.routes.ondc import admin_router as ondc_admin_router, protocol_router as ondc_protocol_router
+    from app.api.routes.ondc import router as ondc_router
+
+    app.include_router(ondc_protocol_router)
+    app.include_router(ondc_router)
+    app.include_router(ondc_admin_router)
     from app.api.routes.automations import admin_router as automations_admin_router, router as automations_router
 
     app.include_router(automations_router)
@@ -558,12 +597,21 @@ def create_app() -> FastAPI:
     from app.api.routes.signup_interview import router as signup_interview_router
 
     app.include_router(signup_interview_router)
+    from app.api.routes.app_words import router as app_words_router
+
+    app.include_router(app_words_router)
+    from app.api.routes.flow_asks import router as flow_asks_router
+
+    app.include_router(flow_asks_router)
     from app.api.routes.early_access_unlocks import router as early_access_unlocks_router
 
     app.include_router(early_access_unlocks_router)
     from app.api.routes.paymail import router as paymail_router
 
     app.include_router(paymail_router)
+    from app.api.routes.payment_shapes import router as payment_shapes_router
+
+    app.include_router(payment_shapes_router)
     from app.api.routes.write_for_app import router as write_for_app_router
 
     app.include_router(write_for_app_router)
@@ -656,6 +704,12 @@ def create_app() -> FastAPI:
     from app.api.routes.test_runs import router as test_runs_router
 
     app.include_router(test_runs_router)
+    # Owner 2026-12-16: Silver / Gold / Platinum / Diamond + trials for a shop (off until he switches them on).
+    from app.api.routes.shop_plans import admin_router as shop_plans_admin_router
+    from app.api.routes.shop_plans import router as shop_plans_router
+
+    app.include_router(shop_plans_router)
+    app.include_router(shop_plans_admin_router)
     from app.api.routes.availability import router as availability_router
 
     app.include_router(availability_router)
@@ -670,6 +724,14 @@ def create_app() -> FastAPI:
     from app.api.routes.shop_cameras import router as shop_cameras_router
 
     app.include_router(shop_cameras_router)
+    # Owner 2026-12-18: camera trial -- a 2-3 day look with the shop's yes, a report, an estimate, a setup plan.
+    from app.api.routes.camera_trial import router as camera_trial_router
+
+    app.include_router(camera_trial_router)
+    # Owner 2026-12-18: camera jobs -- each person's camera work goes to their own phone (yes / no / stop).
+    from app.api.routes.camera_jobs import router as camera_jobs_router
+
+    app.include_router(camera_jobs_router)
     # Owner 2026-12-10: camera eyes -- the shop's spare phone counts / reads the scale / guards at night itself.
     from app.api.routes.camera_eyes import router as camera_eyes_router
 
@@ -682,6 +744,9 @@ def create_app() -> FastAPI:
     from app.api.routes.buddy import router as buddy_router
 
     app.include_router(buddy_router)
+    from app.api.routes.pet_videos import router as pet_videos_router
+
+    app.include_router(pet_videos_router)  # owner 2026-12-17, docs/designs/own-pet-videos
     from app.api.routes.shop_autosetup import router as shop_autosetup_router
 
     app.include_router(shop_autosetup_router)

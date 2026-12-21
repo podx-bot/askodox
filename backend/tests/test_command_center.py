@@ -327,3 +327,27 @@ def test_web_command_center_cors_is_opt_in_and_origin_restricted(monkeypatch, tm
     assert "access-control-allow-origin" not in _preflight(web, "https://evil.example").headers
     # CORS never replaces server-side authorization.
     assert web.get("/admin/cc/me", headers={"Origin": "https://admin.example"}).status_code == 401
+
+
+def test_iphone_web_app_origin_may_call_the_api(monkeypatch, tmp_path):
+    """Owner 2026-12-14: iPhones use ASKODOX from Safari at askodox.com/app/, which calls this API cross-origin."""
+    from app.api.app_factory import create_app
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "cors-app.db"))
+    monkeypatch.delenv("ADMIN_WEB_ORIGINS", raising=False)
+    monkeypatch.delenv("ASKODOX_APP_WEB_ORIGINS", raising=False)
+    web = TestClient(create_app())
+    ok = web.options("/api/pos/businesses", headers={
+        "Origin": "https://askodox.com", "Access-Control-Request-Method": "DELETE",
+        "Access-Control-Request-Headers": "authorization, idempotency-key, content-type"})
+    assert ok.status_code == 200
+    assert ok.headers["access-control-allow-origin"] == "https://askodox.com"
+    assert "idempotency-key" in ok.headers["access-control-allow-headers"].lower()
+    assert "access-control-allow-credentials" not in ok.headers
+    assert "access-control-allow-origin" not in _preflight(web, "https://evil.example").headers
+    # CORS never replaces server-side authorization.
+    assert web.get("/admin/cc/me", headers={"Origin": "https://askodox.com"}).status_code == 401
+
+    monkeypatch.setenv("ASKODOX_APP_WEB_ORIGINS", "none")
+    off = TestClient(create_app())
+    assert "access-control-allow-origin" not in _preflight(off, "https://askodox.com").headers

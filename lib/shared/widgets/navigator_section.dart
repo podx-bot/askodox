@@ -7,6 +7,7 @@ import '../../features/guide/in_app_guide.dart';
 import 'askodox_mascot.dart';
 import 'chat_pins.dart';
 import 'page_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Navigator: ONE compact grouped-section look for Profile, My
 /// Business, Listings and every nested page -- a small heading with an icon,
@@ -27,17 +28,17 @@ class AskodoxNavSection extends ConsumerWidget {
   /// The teammate shown next to the heading (BIZZO for business, ...).
   final AskodoxMascotRole? mascot;
 
-  static const ink = Color(0xFF2B1A0B);
-  static const accent = Color(0xFF0F5E63);
+  static Color get ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+  static Color get accent => AskodoxLook.adapt(const Color(0xFF0F5E63));
 
   /// Soft background + strong colour pairs; each section starts at its own colour (owner 2026-11-17: "add colours").
-  static const palette = [
-    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
-    (Color(0xFFE1F0EA), Color(0xFF2B8251)),
-    (Color(0xFFF7EADA), Color(0xFFC15315)),
-    (Color(0xFFEBD9BF), Color(0xFF0F5E63)),
-    (Color(0xFFDDF3F5), Color(0xFF0F5E63)),
-    (Color(0xFFEEE0E7), Color(0xFFCF1754)),
+  static List<(Color, Color)> get palette => [
+    (AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFF0F5E63))),
+    (AskodoxLook.adapt(const Color(0xFFE1F0EA)), AskodoxLook.adapt(const Color(0xFF2B8251))),
+    (AskodoxLook.adapt(const Color(0xFFF7EADA)), AskodoxLook.adapt(const Color(0xFFC15315))),
+    (AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFF0F5E63))),
+    (AskodoxLook.adapt(const Color(0xFFDDF3F5)), AskodoxLook.adapt(const Color(0xFF0F5E63))),
+    (AskodoxLook.adapt(const Color(0xFFEEE0E7)), AskodoxLook.adapt(const Color(0xFFCF1754))),
   ];
 
   /// The section's fixed id for the person's own layout: its key (`Key('askodoxProfileSection-x')`); none = fixed.
@@ -90,13 +91,13 @@ class AskodoxNavSection extends ConsumerWidget {
             if (mascot != null && askodoxGuidesOn) AskodoxMascot(role: mascot!, size: 26) else Icon(icon, size: 18, color: accent),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(shownTitle, style: const TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
+              child: Text(shownTitle, style: TextStyle(color: ink, fontSize: 15, fontWeight: FontWeight.w900)),
             ),
             if (section != null && arrangeable.length > 1)
               IconButton(
                 key: ValueKey('askodoxArrange-$section'),
                 tooltip: Localizations.localeOf(context).languageCode == 'te' ? 'క్రమం / పేర్లు మార్చు' : 'Arrange / rename',
-                icon: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF5A4530)),
+                icon: Icon(Icons.tune_rounded, size: 18, color: AskodoxLook.adapt(const Color(0xFF5A4530))),
                 onPressed: () => askodoxArrangeSection(context, section, title, [
                   for (final t in arrangeable) AskodoxLayoutItem(id: rowId(t)!, title: t.title, icon: t.icon),
                 ]),
@@ -121,11 +122,11 @@ class AskodoxNavSection extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: Color(0xFFEBD9BF)),
+              side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
             ),
             child: Column(children: [
               for (final (i, row) in others.indexed) ...[
-                if (i > 0) const Divider(height: 1, indent: 60, color: Color(0xFFFFF6E8)),
+                if (i > 0) Divider(height: 1, indent: 60, color: AskodoxLook.adapt(const Color(0xFFFFF6E8))),
                 row,
               ],
             ]),
@@ -170,7 +171,7 @@ class AskodoxNavColorTile extends ConsumerWidget {
                 const Spacer(),
                 if (flow != null)
                   Tooltip(
-                    message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                    message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                     child: InkResponse(
                       key: ValueKey('askodoxTileGuide-${row.guide}'),
                       radius: 20,
@@ -183,12 +184,12 @@ class AskodoxNavColorTile extends ConsumerWidget {
               Text(row.title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.2)),
+                  style: TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w800, fontSize: 14.5, height: 1.2)),
               if (row.subtitle != null && row.subtitle!.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(row.subtitle!,
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: Color(0xFF4F3D2B))),
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF4F3D2B)))),
                 ),
             ]),
           ),
@@ -219,27 +220,27 @@ class AskodoxNavListRow extends ConsumerWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(11)),
-              child: Icon(row.icon, color: const Color(0xFF0F5E63), size: 20),
+              decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(11)),
+              child: Icon(row.icon, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(row.title,
-                    style: const TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w700, fontSize: 15)),
+                    style: TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w700, fontSize: 15)),
                 if (row.subtitle != null && row.subtitle!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(row.subtitle!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF523F2C))),
+                        style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF523F2C)))),
                   ),
               ]),
             ),
             if (flow != null)
               Tooltip(
-                message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                 child: InkResponse(
                   key: ValueKey('askodoxTileGuide-${row.guide}'),
                   radius: 20,
@@ -247,7 +248,7 @@ class AskodoxNavListRow extends ConsumerWidget {
                   child: const Padding(padding: EdgeInsets.all(4), child: AskodoxMascot(size: 24)),
                 ),
               ),
-            const Icon(Icons.chevron_right_rounded, color: Color(0xFF795D41)),
+            Icon(Icons.chevron_right_rounded, color: AskodoxLook.adapt(const Color(0xFF795D41))),
           ]),
         ),
       ),
@@ -275,7 +276,7 @@ class AskodoxNavTile extends ConsumerWidget {
           color: AskodoxLook.sheet,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFEBD9BF)),
+            side: BorderSide(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -290,7 +291,7 @@ class AskodoxNavTile extends ConsumerWidget {
                 Expanded(
                   child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(row.title,
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: AskodoxNavSection.ink, fontWeight: FontWeight.w700, fontSize: 15, height: 1.25)),
                     if (row.subtitle != null && row.subtitle!.isNotEmpty)
                       Padding(
@@ -298,13 +299,13 @@ class AskodoxNavTile extends ConsumerWidget {
                         child: Text(row.subtitle!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF57432F))),
+                            style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
                       ),
                   ]),
                 ),
                 if (flow != null)
                   Tooltip(
-                    message: te ? 'గైడ్: ఇక్కడ ఏం చేయాలి' : 'Guide: what to do here',
+                    message: askodoxWords(te, 'గైడ్: ఇక్కడ ఏం చేయాలి', 'Guide: what to do here'),
                     child: InkResponse(
                       key: ValueKey('askodoxTileGuide-${row.guide}'),
                       radius: 20,
@@ -359,11 +360,11 @@ class AskodoxNavRow extends StatelessWidget {
         visualDensity: const VisualDensity(vertical: -1),
         leading: Icon(icon, color: AskodoxNavSection.accent, size: 22),
         title: Text(title,
-            style: const TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w800, fontSize: 14.5)),
+            style: TextStyle(color: AskodoxNavSection.ink, fontWeight: FontWeight.w800, fontSize: 14.5)),
         subtitle: subtitle == null
             ? null
             : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-        trailing: trailing ?? const Icon(Icons.chevron_right_rounded, color: Color(0xFF795D41)),
+        trailing: trailing ?? Icon(Icons.chevron_right_rounded, color: AskodoxLook.adapt(const Color(0xFF795D41))),
         onTap: onTap,
         onLongPress: longPress(context),
       );

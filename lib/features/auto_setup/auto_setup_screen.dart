@@ -14,6 +14,7 @@ import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import 'auto_setup_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Shop auto-setup (owner 2026-12-04, design canvas Jd4WhnpPWB6PiWtrCrt4nG; skill askodox-auto-fill-yes-no): the person
 /// says only the shop's name (or shows its board) -> ASKODOX fills category, description, hours, place, State ->
@@ -107,7 +108,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
       final name = '${out['name'] ?? ''}';
       if (!mounted) return;
       if (name.isEmpty) {
-        setState(() => _error = _te ? 'బోర్డ్ మీద పేరు కనబడలేదు. పేరు చెప్పండి.' : 'Could not read a name on the board. Say the name.');
+        setState(() => _error = askodoxWords(_te, 'బోర్డ్ మీద పేరు కనబడలేదు. పేరు చెప్పండి.', 'Could not read a name on the board. Say the name.'));
       } else {
         await _fromName(name, words: '${out['words'] ?? ''}');
       }
@@ -123,10 +124,10 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_te ? 'షాప్ పేరు' : 'Shop name'),
+        title: Text(askodoxWords(_te, 'షాప్ పేరు', 'Shop name')),
         content: TextField(key: const Key('askodoxAutoSetupNameBox'), controller: box, autofocus: true, maxLength: 80),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(ctx, box.text), child: Text(_te ? 'సరే' : 'OK')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, box.text), child: Text(askodoxWords(_te, 'సరే', 'OK'))),
         ],
       ),
     );
@@ -138,7 +139,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final d = _draft;
     if (d == null || _busy) return;
     if (d.stateCode.isEmpty) {
-      askodoxPosSnack(context, _te ? 'మీ రాష్ట్రం ఎంచుకోండి.' : 'Choose your State.');
+      askodoxPosSnack(context, askodoxWords(_te, 'మీ రాష్ట్రం ఎంచుకోండి.', 'Choose your State.'));
       return;
     }
     setState(() => _busy = true);
@@ -174,7 +175,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final te = _te;
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ సెటప్' : 'Shop setup')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ సెటప్', 'Shop setup'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -196,9 +197,9 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(te ? 'STEP 1 / 3' : 'STEP 1 / 3',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
           const SizedBox(height: 6),
-          Text(te ? 'మీ షాప్ పేరు చెప్పండి.\nమిగతాది మేమే చేస్తాం.' : 'Say your shop\'s name.\nWe do the rest.',
+          Text(askodoxWords(te, 'మీ షాప్ పేరు చెప్పండి.\nమిగతాది మేమే చేస్తాం.', 'Say your shop\'s name.\nWe do the rest.'),
               key: const Key('askodoxAutoSetupTitle'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, height: 1.3)),
           const SizedBox(height: 22),
           Row(children: [
@@ -220,7 +221,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(te ? 'పేరు చెప్పండి' : 'Say the name',
+                  Text(askodoxWords(te, 'పేరు చెప్పండి', 'Say the name'),
                       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.onAccent)),
                 ]),
               ),
@@ -232,16 +233,16 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                 child: OutlinedButton(
                   key: const Key('askodoxAutoSetupBoard'),
                   style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AskodoxLook.accentText, width: 2),
+                      side: BorderSide(color: AskodoxLook.accentText, width: 2),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
                   onPressed: _busy ? null : _board,
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     _busy
                         ? const SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 3))
-                        : const Icon(Icons.photo_camera_rounded, size: 40, color: AskodoxLook.accentText),
+                        : Icon(Icons.photo_camera_rounded, size: 40, color: AskodoxLook.accentText),
                     const SizedBox(height: 12),
-                    Text(te ? 'బోర్డ్ ఫోటో' : 'Board photo',
-                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
+                    Text(askodoxWords(te, 'బోర్డ్ ఫోటో', 'Board photo'),
+                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AskodoxLook.accentText)),
                   ]),
                 ),
               ),
@@ -249,33 +250,31 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           ]),
           if (_error.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(_error, style: const TextStyle(color: AskodoxLook.warnStrong)),
+            Text(_error, style: TextStyle(color: AskodoxLook.warnStrong)),
           ],
           const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(16)),
             child: Text(
-                te
-                    ? 'Type చేయక్కర్లేదు. Location, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.'
-                    : 'No typing needed. We take the location and phone ourselves. The shop is made only when you say yes.',
-                style: const TextStyle(fontSize: 13, height: 1.45, color: AskodoxLook.text)),
+                askodoxWords(te, 'Type చేయక్కర్లేదు. Location, ఫోన్ నంబర్ మేమే తీసుకుంటాం. చివర్లో మీరు అవును అంటేనే షాప్ తయారవుతుంది.', 'No typing needed. We take the location and phone ourselves. The shop is made only when you say yes.'),
+                style: TextStyle(fontSize: 13, height: 1.45, color: AskodoxLook.text)),
           ),
           const SizedBox(height: 6),
           TextButton(
               key: const Key('askodoxAutoSetupType'),
               onPressed: _typeName,
-              child: Text(te ? 'మాట్లాడలేకపోతే: పేరు type చేయండి' : 'Cannot speak now? Type the name')),
+              child: Text(askodoxWords(te, 'మాట్లాడలేకపోతే: పేరు type చేయండి', 'Cannot speak now? Type the name'))),
         ]),
       );
 
   Widget _fillingStep(bool te) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'STEP 2 / 3 · మీరేమీ చేయక్కర్లేదు' : 'STEP 2 / 3 · nothing to do',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
+          Text(askodoxWords(te, 'STEP 2 / 3 · మీరేమీ చేయక్కర్లేదు', 'STEP 2 / 3 · nothing to do'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
           const SizedBox(height: 6),
-          Text(te ? 'అంతా సెట్ చేస్తున్నాం…' : 'Setting everything up…',
+          Text(askodoxWords(te, 'అంతా సెట్ చేస్తున్నాం…', 'Setting everything up…'),
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 16),
           ClipRRect(
@@ -307,7 +306,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   Widget _line(String field, String label, String value, bool te, {bool micToChange = true}) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 92, child: Text(label, style: const TextStyle(color: AskodoxLook.muted))),
+          SizedBox(width: 92, child: Text(label, style: TextStyle(color: AskodoxLook.muted))),
           Expanded(
             child: Text(value.isEmpty ? '—' : value,
                 key: Key('askodoxAutoSetupLine-$field'), style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4)),
@@ -327,10 +326,10 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('STEP 3 / 3',
+        Text('STEP 3 / 3',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: AskodoxLook.accentText)),
         const SizedBox(height: 6),
-        Text(te ? 'మీ షాప్ ఇలా ఉంటుంది. సరేనా?' : 'Your shop will look like this. OK?',
+        Text(askodoxWords(te, 'మీ షాప్ ఇలా ఉంటుంది. సరేనా?', 'Your shop will look like this. OK?'),
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
         const SizedBox(height: 14),
         Container(
@@ -341,7 +340,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(d.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             const SizedBox(height: 10),
-            Text(te ? 'రకం — సరైనది నొక్కండి' : 'Kind — tap the right one', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            Text(askodoxWords(te, 'రకం — సరైనది నొక్కండి', 'Kind — tap the right one'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final c in d.choices)
@@ -353,13 +352,13 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                 ),
             ]),
             const Divider(height: 24),
-            _line('description', te ? 'వివరణ' : 'About', d.description(te: te), te),
-            _line('hours', te ? 'సమయం' : 'Hours', d.hours, te),
-            _line('place', te ? 'చోటు' : 'Place', d.place, te),
+            _line('description', askodoxWords(te, 'వివరణ', 'About'), d.description(te: te), te),
+            _line('hours', askodoxWords(te, 'సమయం', 'Hours'), d.hours, te),
+            _line('place', askodoxWords(te, 'చోటు', 'Place'), d.place, te),
             if (d.stateCode.isEmpty && _states.isNotEmpty)
               DropdownButtonFormField<String>(isExpanded: true, 
                 key: const Key('askodoxAutoSetupState'),
-                decoration: InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State'),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State')),
                 items: [
                   for (final e in _states.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
                 ],
@@ -368,8 +367,8 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           ]),
         ),
         const SizedBox(height: 10),
-        Text(te ? 'ఏదైనా తప్పయితే ఆ లైన్ పక్కన మైక్ నొక్కి చెప్పండి.' : 'Something wrong? Tap the mic beside that line and say it.',
-            style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+        Text(askodoxWords(te, 'ఏదైనా తప్పయితే ఆ లైన్ పక్కన మైక్ నొక్కి చెప్పండి.', 'Something wrong? Tap the mic beside that line and say it.'),
+            style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         const SizedBox(height: 18),
         Row(children: [
           Expanded(
@@ -377,7 +376,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
               key: const Key('askodoxAutoSetupAgain'),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(58)),
               onPressed: () => setState(() => _stage = AskodoxAutoSetupStage.name),
-              child: Text(te ? 'పేరు మార్చు' : 'Other name'),
+              child: Text(askodoxWords(te, 'పేరు మార్చు', 'Other name')),
             ),
           ),
           const SizedBox(width: 10),
@@ -390,7 +389,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
               onPressed: _busy ? null : _yes,
               child: _busy
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(te ? 'అవును' : 'Yes', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  : Text(askodoxWords(te, 'అవును', 'Yes'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
             ),
           ),
         ]),
@@ -402,16 +401,16 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final d = _draft!;
     final rows = [
       ('category', te ? 'రకం: ${d.kindLabel(te: true)}' : 'Kind: ${d.kindLabel(te: false)}'),
-      ('description', te ? 'వివరణ' : 'About'),
+      ('description', askodoxWords(te, 'వివరణ', 'About')),
       ('hours', te ? 'సమయం ${d.hours}' : 'Hours ${d.hours}'),
-      ('address', te ? 'చోటు' : 'Place'),
+      ('address', askodoxWords(te, 'చోటు', 'Place')),
     ];
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(children: [
-        const Icon(Icons.check_circle_rounded, size: 88, color: AskodoxLook.accentText),
+        Icon(Icons.check_circle_rounded, size: 88, color: AskodoxLook.accentText),
         const SizedBox(height: 8),
-        Text(te ? 'మీ షాప్ రెడీ!' : 'Your shop is ready!',
+        Text(askodoxWords(te, 'మీ షాప్ రెడీ!', 'Your shop is ready!'),
             key: const Key('askodoxAutoSetupDone'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
         const SizedBox(height: 16),
         Container(
@@ -420,8 +419,8 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-              child: Text(te ? 'మేము నింపినవి — ఏదైనా ఒక్క tap తో వెనక్కి' : 'What we filled — undo any with one tap',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
+              child: Text(askodoxWords(te, 'మేము నింపినవి — ఏదైనా ఒక్క tap తో వెనక్కి', 'What we filled — undo any with one tap'),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
             ),
             for (final (field, label) in rows)
               ListTile(
@@ -433,7 +432,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
                     : TextButton(
                         key: Key('askodoxAutoSetupUndo-$field'),
                         onPressed: () => unawaited(_undo(field)),
-                        child: Text(te ? 'వెనక్కి' : 'Undo')),
+                        child: Text(askodoxWords(te, 'వెనక్కి', 'Undo'))),
               ),
           ]),
         ),
@@ -445,7 +444,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             key: const Key('askodoxAutoSetupOpen'),
             style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
             onPressed: _shopId.isEmpty ? null : () => context.go('/pos/$_shopId/meeting'),
-            child: Text(te ? 'మీ షాప్ Meeting చూడండి' : 'See your shop\'s meeting',
+            child: Text(askodoxWords(te, 'మీ షాప్ Meeting చూడండి', 'See your shop\'s meeting'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ),
@@ -453,7 +452,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
         OutlinedButton(
           key: const Key('askodoxAutoSetupDesk'),
           onPressed: _shopId.isEmpty ? null : () => context.go('/pos/$_shopId/desk-phone'),
-          child: Text(te ? 'ASKODOX Desk పెట్టు' : 'Set up ASKODOX Desk'),
+          child: Text(askodoxWords(te, 'ASKODOX Desk పెట్టు', 'Set up ASKODOX Desk')),
         ),
       ]),
     );

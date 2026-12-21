@@ -133,3 +133,45 @@ def sealed_share(db_path: str) -> List[Dict[str, Any]]:
                     f'SELECT SUM("{c}" IS NOT NULL AND "{c}" != \'\'), SUM("{c}" LIKE \'{PREFIX}%\') FROM "{table}"').fetchone()
                 out.append({"table": table, "column": c, "filled": int(filled or 0), "sealed": int(sealed or 0)})
     return out
+
+
+# ------------------------------------------------------------------------------------------------ whole files --
+
+FILE_MAGIC = b"ASKF1"
+
+
+def _file_keys() -> List[bytes]:
+    import hashlib
+
+    primary = os.getenv("ASKODOX_FIELD_KEY") or os.getenv("ASKODOX_SECRETS_KEY") or ""
+    previous = (os.getenv("ASKODOX_FIELD_KEY_PREVIOUS") or "").split(",")
+    return [hashlib.sha256(b"askodox-file:" + k.strip().encode()).digest()
+            for k in [primary, *previous] if usable_secret(k)] if usable_secret(primary) else []
+
+
+def seal_bytes(data: bytes) -> bytes:
+    """A file encrypted as it is (no base64 growth). Refuses without a key: a file is never kept in the open."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    keys = _file_keys()
+    if not keys:
+        raise RuntimeError("no encryption key")
+    nonce = os.urandom(12)
+    return FILE_MAGIC + nonce + AESGCM(keys[0]).encrypt(nonce, data, FILE_MAGIC)
+
+
+def open_bytes(data: bytes) -> bytes:
+    """The file back; b"" when no known key opens it."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    data = bytes(data or b"")
+    if not data.startswith(FILE_MAGIC):
+        return b""
+    start = len(FILE_MAGIC)
+    for key in _file_keys():
+        try:
+            return AESGCM(key).decrypt(data[start:start + 12], data[start + 12:], FILE_MAGIC)
+        except InvalidTag:
+            continue
+    return b""

@@ -53,6 +53,15 @@ NAV: List[Dict[str, Any]] = [
      "what": "లెక్కలు, trends, ఏది ఎందుకు పెరిగింది / తగ్గింది.",
      "cats": [
          _cat("లెక్కలు", [
+             _v("alerts", "overview:view", "హెచ్చరికలు",
+                "Quota అయిపోవడం, key, build fail, affiliate items, errors, మన బిల్లులు: తప్పు జరిగితే ఇక్కడ, phone కి కూడా.",
+                "ఎరుపు వాటిని ముందు చూడండి. సరైపోతే హెచ్చరిక తనంతట తనే పోతుంది."),
+             _v("ownbills", "finance:view", "మన బిల్లులు & GST",
+                "ASKODOX కట్టే బిల్లులు (Claude, Google, Railway…): PDF, మొత్తం, GST నెల వారీగా.",
+                "నారింజ రంగు బిల్లులు సరిచూసి, నెల ఫైల్ download చేసి CA కి పంపండి."),
+             _v("usage", "analytics:view", "వాడకం రిపోర్ట్",
+                "ఎవరెవరు ఎంత వాడుతున్నారు, సొంతానికా వ్యాపారానికా, ఏ వ్యాపారం ఎంత, రోజూ వాడేవాళ్ళు.",
+                "పైన రోజులు ఎంచుకోండి. 'ఎదగడానికి ప్రశ్నలు' card లో ప్రతి జవాబు కింద ఉన్న button నొక్కండి."),
              _v("analytics", "analytics:view", "Analytics",
                 "రోజు, category, ఊరు వారీగా searches, requests, orders మరియు funnel.",
                 "పైన days / category / place ఎంచుకోండి. రెండు funnel steps మధ్య పెద్ద తగ్గుదల = అక్కడ జనం వదిలేస్తున్నారు."),
@@ -79,7 +88,7 @@ NAV: List[Dict[str, Any]] = [
                 "ఎక్కువమందికి ఇబ్బంది ఉన్న పేజీ ముందు సరిచేయండి; 'మార్చాం' నొక్కితే చెప్పినవాళ్ళకు push వెళ్తుంది. నంబర్ చివరి 4 అంకెలే."),
              _v("skills", "analytics:view", "AI తయారు చేసిన Skills",
                 "Users అడిగిన పనికి ASKODOX తానే తయారు చేసిన skills. Judge agent test చేసి, అందరికీ ఉపయోగపడేవి తానే అందరికీ ఇచ్చింది; test fail / సురక్షితం కానివి ఆగాయి.",
-                "ఏదైనా skill సరిగా లేదనిపిస్తే 'ఆపు' నొక్కండి: కొత్తవాళ్ళకు రాదు (ఇప్పటికే వాడుతున్నవాళ్ళ copy వాళ్ళది)."),
+                "ఏదైనా skill సరిగా లేదనిపిస్తే 'వెనక్కి తీసుకో' నొక్కండి: కొత్తవాళ్ళకు రాదు (ఇప్పటికే వాడుతున్నవాళ్ళ copy వాళ్ళది)."),
              _v("guidefeedback", "analytics:view", "గైడ్ అర్థమైందా",
                 "ఏ పేజీ గైడ్ జనానికి అర్థం కాలేదు: 'అర్థం కాలేదు' ఎన్నిసార్లు, సులభంగా చెప్పాక / స్క్రీన్‌పై చూపించాక / చాట్‌కి చెప్పాల్సి వచ్చినవి.",
                 "పైన ఉన్న పేజీల గైడ్ మాటలు (లేదా ఆ పేజీనే) ముందు మార్చండి — sales executive అవసరం తగ్గుతుంది."),
@@ -131,6 +140,9 @@ NAV: List[Dict[str, Any]] = [
              _v("billingadmin", "growth:view", "Billing, Gateways & Push",
                 "Razorpay / Cashfree setup, TEST లేదా LIVE mode, push settings.",
                 "Key మార్చిన ప్రతిసారీ gateway check చేయండి. LIVE కి owner server approval కావాలి."),
+             _v("shopplans", "growth:view", "షాప్ Plans",
+                "Silver / Gold / Platinum / Diamond, trials: switch (OFF / TEST / ON), త్వరలో ఉన్నవి, ఎన్ని షాపులు తీసుకున్నాయి.",
+                "ముందు TEST లో billing testers తో చూడండి. ON కి AI Credits charging, Google Play Billing రెండూ కావాలి. ధర Plans లో (audience shop)."),
              _v("aicredits", "growth:view", "AI Credits",
                 "Pay-as-you-go AI: charging switch, ఒక్కో AI వాడకానికి రేటు (paise), రోజుకు ఉచిత వాడకాలు, ledger totals.",
                 "నిజమైన AI + GST + gateway ఖర్చు చూశాకే రేట్లు పెట్టండి. Packs ని Plans లో (audience ai_credits) sale లో పెట్టండి."),
@@ -327,6 +339,9 @@ NAV: List[Dict[str, Any]] = [
              _v("accounts", "users:view", "Users & Accounts",
                 "Sign up అయిన ప్రతి account, role, status తో (నంబర్లు దాచబడతాయి).",
                 "స్పష్టమైన కారణంతోనే block చేయండి; audit log లో నమోదవుతుంది."),
+             _v("supportdesk", "support:view", "సపోర్ట్ డెస్క్",
+                "సాయం కోసం ఆగినవన్నీ ఒకే చోట: tickets, తప్పు జవాబులు, సలహాలు, రీఛార్జ్ సమస్యలు.",
+                "పైన ఎరుపు వాటితో మొదలుపెట్టండి; కింద ఎక్కువసేపు ఆగిన ticket ముందు ఉంటుంది."),
              _v("support", "support:view", "Support Tickets",
                 "Customers చెప్పిన సమస్యలు.",
                 "పాతవాటికి ముందు జవాబివ్వండి; పరిష్కారం అయ్యాకే close చేయండి."),
@@ -449,42 +464,69 @@ NAV: List[Dict[str, Any]] = [
 ]
 
 
-# Owner 2026-12-01: FIVE simple sections instead of ten. The ten old headings stay as the groups (categories) inside
-# them, so every page keeps its place and its label; only the top level is shorter.
-_FIVE = [
-    ("today", "⭐", "#5b3df5", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", ["today"]),
-    ("business", "💰", "#039855", "డబ్బు & వ్యాపారం", "Payments, ఆదాయం, offers, analytics -- వ్యాపారం ఎలా నడుస్తోంది.",
-     ["money", "growth", "insights"]),
-    ("catalogue", "🛍️", "#f79009", "Items, AI & Videos", "ఐటమ్స్, sources, AI జవాబులు, వీడియోలు.",
-     ["catalogue", "ai", "content"]),
-    ("people", "👥", "#1570ef", "మనుషులు & Messages", "Customers, staff, partners, notifications -- అందరూ ఇక్కడే.",
-     ["people", "messages"]),
-    ("system", "⚙️", "#475467", "System & Settings", "Keys, health, flags, settings -- system ఆరోగ్యం.", ["system"]),
+# Owner 2026-12-16 ("audit it, put every option where it belongs"): SEVEN headings, each one a question the team comes
+# with. Placement is DATA: heading -> [(group, [page ids])]. The ten lists above keep each page's own label and guide.
+# A page nobody placed is never lost: it shows under System -> "ఇంకా చోటు పెట్టనివి" and a test fails until it is placed.
+_UNPLACED = "ఇంకా చోటు పెట్టనివి"
+_HEADINGS = [
+    ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
+        ("ముందు ఇవి", ["alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+    ]),
+    ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
+        ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),
+        ("ఎదగడానికి", ["insights", "automations", "demand", "r:demand_alert_rules", "outcomes", "featurerequests"]),
+    ]),
+    ("support", "🎧", "#B0362A", "కస్టమర్ సపోర్ట్", "సాయం కోసం ఆగినవాళ్ళు, ఫిర్యాదులు, అర్థం కానివి.", [
+        ("సాయం కోసం ఆగినవాళ్ళు", ["supportdesk", "support", "r:feedback_reports", "rechargeshops", "phonereports"]),
+        ("జనానికి అర్థం కానివి", ["pagefeedback", "guidefeedback", "r:answer_corrections", "r:interview_lessons",
+                               "resultdiag"]),
+        ("Testers", ["r:early_access", "eadash"]),
+    ]),
+    ("money", "💰", "#2E6B3E", "డబ్బు & Offers", "ఆదాయం, payments, commissions, plans, ads, offers.", [
+        ("మనం కట్టేవి", ["ownbills"]),
+        ("ఆదాయం & Payments", ["revcmd", "ledger", "transactions", "payments", "billingadmin"]),
+        ("AI Credits & Plans", ["aicredits", "shopplans", "plansadmin", "r:subscription_promos", "radioadmin"]),
+        ("Commissions & Affiliate Links", ["commissions", "rewards", "r:affiliate_programs", "r:affiliate_links",
+                                           "r:smart_links"]),
+        ("Ads, Offers & Referrals", ["sponsored", "r:promotion_campaigns", "benefits", "r:merchant_offers", "referrals",
+                                     "r:referral_credit_rules"]),
+    ]),
+    ("catalogue", "🛍️", "#8C5A07", "Items, AI & Videos", "ఐటమ్స్, sources, AI జవాబులు, వీడియోలు.", [
+        ("Items", ["smartentry", "affhub", "affproducts", "r:entry_templates", "r:listing_reviews", "r:prohibited_terms"]),
+        ("Categories", ["r:business_kit", "r:taxonomy_nodes", "r:work_types", "r:catalog_templates"]),
+        ("రీఛార్జ్ & బిల్ settings", ["r:svc_types", "r:svc_plans", "r:svc_operator_prefixes", "r:svc_commissions"]),
+        ("Results ఎక్కడ నుండి", ["affsources", "r:sources", "sourcehealth", "r:result_orchestration"]),
+        ("AI జవాబులు", ["r:advisor_categories", "r:advisor_questions", "r:advisor_rules", "r:auto_response_rules",
+                       "r:greeting_templates", "skills", "socialdm", "r:social_dm_accounts"]),
+        ("Videos & Reviews", ["r:videos", "videoreports", "discovered", "r:creators", "r:video_sources", "r:reviews"]),
+    ]),
+    ("people", "👥", "#6A2C70", "మనుషులు & Messages", "Customers, staff, partners, notifications: అందరూ ఇక్కడే.", [
+        ("Customers", ["accounts", "kycqueue", "r:role_verifications"]),
+        ("Staff", ["staff", "r:staff_tasks", "workspace"]),
+        ("Delivery & Rides", ["mobility", "r:delivery_partners", "r:mobility_services"]),
+        ("Notifications & E-mail", ["r:notification_templates", "r:notification_rules", "outbox", "r:email_roles"]),
+    ]),
+    ("system", "⚙️", "#475467", "System & Settings", "Keys, quota, flags, settings, tests: system ఆరోగ్యం.", [
+        ("Quota, Keys & Connections", ["apibilling", "integrations", "wizard", "readiness"]),
+        ("Settings", ["setup", "r:platform_settings", "flags", "r:flag_rollouts", "cfgbundle"]),
+        ("Testing & Records", ["selfheal", "r:qa_checks", "testreset", "audit"]),
+    ]),
 ]
 
 
-def _five(old: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    by_id = {s["id"]: s for s in old}
-    out, used = [], set()
-    for sid, icon, color, label, what, parts in _FIVE:
-        cats: List[Dict[str, Any]] = []
-        for part in parts:
-            sec = by_id.get(part)
-            if sec is None:
-                continue
-            used.add(part)
-            if len(parts) == 1:
-                cats.extend(sec["cats"])
-            else:  # the old heading names its groups, so nothing becomes ambiguous
-                cats.extend({**c, "label": f"{sec['label']}: {c['label']}"} for c in sec["cats"])
-        out.append({"id": sid, "icon": icon, "color": color, "label": label, "what": what, "cats": cats})
-    for sec in old:  # a heading added later and not placed above still shows (never lost)
-        if sec["id"] not in used:
-            out.append(sec)
+def _arrange(old: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    pages = {i["id"]: i for s in old for c in s["cats"] for i in c["items"]}
+    placed = {p for h in _HEADINGS for _, ids in h[5] for p in ids}
+    out = [{"id": sid, "icon": icon, "color": color, "label": label, "what": what,
+            "cats": [_cat(group, [pages[p] for p in ids if p in pages]) for group, ids in groups]}
+           for sid, icon, color, label, what, groups in _HEADINGS]
+    left = [i for p, i in pages.items() if p not in placed]
+    if left:
+        out[-1]["cats"].append(_cat(_UNPLACED, left))
     return out
 
 
-NAV = _five(NAV)
+NAV = _arrange(NAV)
 
 
 def views() -> List[str]:
@@ -511,6 +553,8 @@ SEARCH_WORDS: List[List[str]] = [
     ["wrong", "తప్పు", "correction", "corrections", "answer", "జవాబు", "chat", "చాట్", "brain", "quality"],
     ["staff", "స్టాఫ్", "team", "టీమ్", "role", "roles", "permission", "audit"],
     ["order", "orders", "ఆర్డర్", "ఆర్డర్లు", "booking", "బుకింగ్", "request", "requests"],
+    ["gst", "జిఎస్టీ", "invoice", "bills", "బిల్లులు", "pdf", "tax", "ca", "ఖర్చులు"],
+    ["quota", "కోటా", "apk", "build", "fail", "expired", "గడువు", "backup", "హెచ్చరిక", "హెచ్చరికలు", "error", "errors"],
     ["voice", "sound", "సౌండ్", "వాయిస్", "alert", "alerts", "notification", "notifications", "push"],
 ]
 

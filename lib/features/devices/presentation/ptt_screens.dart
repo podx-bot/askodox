@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../smart_tools/presentation/smart_tool_widgets.dart';
 import '../data/ptt_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Native recorder / player on the ONE device bridge (MainActivity):
 /// startVoiceRecording / stopVoiceRecording (MediaRecorder, AAC .m4a) and
@@ -108,22 +109,20 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'వాకీ-టాకీ (ఇంటర్నెట్)' : 'Push-to-talk (internet)')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'వాకీ-టాకీ (ఇంటర్నెట్)', 'Push-to-talk (internet)'))),
       body: ListView(
         key: const Key('askodoxPttHome'),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            te
-                ? 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; సందేశాలు 24 గంటల్లో తొలగిపోతాయి.'
-                : 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.',
+            askodoxWords(te, 'ఇంటర్నెట్ ద్వారా పనిచేస్తుంది — ఫోన్‌లు ఆఫ్‌లైన్ రేడియోల్లా పని చేయవు. కోడ్ ఉన్నవారే చేరగలరు; సందేశాలు 24 గంటల్లో తొలగిపోతాయి.', 'Works over the internet — phones cannot act as offline radios. Only people with the code can join; clips are deleted after 24 hours.'),
             style: const TextStyle(fontSize: 12.5),
           ),
           const SizedBox(height: 12),
           TextField(
             key: const Key('askodoxPttName'),
             controller: _name,
-            decoration: InputDecoration(labelText: te ? 'మీ పేరు (గ్రూప్‌లో)' : 'Your name (shown in the group)',
+            decoration: InputDecoration(labelText: askodoxWords(te, 'మీ పేరు (గ్రూప్‌లో)', 'Your name (shown in the group)'),
                 border: const OutlineInputBorder(), isDense: true),
           ),
           const SizedBox(height: 10),
@@ -133,14 +132,14 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                 key: const Key('askodoxPttCode'),
                 controller: _code,
                 textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(labelText: te ? 'గ్రూప్ కోడ్' : 'Group code', border: const OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'గ్రూప్ కోడ్', 'Group code'), border: const OutlineInputBorder(), isDense: true),
               ),
             ),
             const SizedBox(width: 8),
             FilledButton(
               key: const Key('askodoxPttJoin'),
               onPressed: () => _open((repo) => repo.join(_code.text.trim(), _name.text.trim())),
-              child: Text(te ? 'చేరు' : 'Join'),
+              child: Text(askodoxWords(te, 'చేరు', 'Join')),
             ),
           ]),
           const SizedBox(height: 10),
@@ -148,14 +147,14 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
             Expanded(
               child: TextField(
                 controller: _group,
-                decoration: InputDecoration(labelText: te ? 'కొత్త గ్రూప్ పేరు' : 'New group name', border: const OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'కొత్త గ్రూప్ పేరు', 'New group name'), border: const OutlineInputBorder(), isDense: true),
               ),
             ),
             const SizedBox(width: 8),
             OutlinedButton(
               key: const Key('askodoxPttCreate'),
               onPressed: () => _open((repo) => repo.create(_group.text.trim(), _name.text.trim())),
-              child: Text(te ? 'సృష్టించు' : 'Create'),
+              child: Text(askodoxWords(te, 'సృష్టించు', 'Create')),
             ),
           ]),
           if (_error != null)
@@ -179,7 +178,7 @@ class _AskodoxPttHomeScreenState extends ConsumerState<AskodoxPttHomeScreen> {
                       key: ValueKey('askodoxPttChannel-${c.id}'),
                       leading: const Icon(Icons.record_voice_over_outlined),
                       title: Text(c.name),
-                      subtitle: Text('${te ? 'కోడ్' : 'Code'} ${c.code} · ${c.members} ${te ? 'సభ్యులు' : 'members'}'),
+                      subtitle: Text('${askodoxWords(te, 'కోడ్', 'Code')} ${c.code} · ${c.members} ${te ? 'సభ్యులు' : 'members'}'),
                       onTap: () => _open((repo) async => c),
                     ),
                   ),
@@ -270,7 +269,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
     if (!mounted) return;
     if (!ok) {
       final te = askodoxToolsTe(context);
-      setState(() => _error = te ? 'మైక్ ప్రారంభం కాలేదు — అనుమతి చూడండి.' : 'The microphone did not start — check the permission.');
+      setState(() => _error = askodoxWords(te, 'మైక్ ప్రారంభం కాలేదు — అనుమతి చూడండి.', 'The microphone did not start — check the permission.'));
       return;
     }
     setState(() {
@@ -322,7 +321,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
         actions: [
           IconButton(
             key: const Key('askodoxPttLeave'),
-            tooltip: te ? 'గ్రూప్ వదిలేయి' : 'Leave group',
+            tooltip: askodoxWords(te, 'గ్రూప్ వదిలేయి', 'Leave group'),
             icon: const Icon(Icons.logout_rounded),
             onPressed: _leave,
           ),
@@ -332,17 +331,17 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: Row(children: [
-            Expanded(child: Text('${te ? 'కోడ్' : 'Code'}: ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w800))),
+            Expanded(child: Text('${askodoxWords(te, 'కోడ్', 'Code')}: ${widget.code}', style: const TextStyle(fontWeight: FontWeight.w800))),
             IconButton(
               key: const Key('askodoxPttCopyCode'),
-              tooltip: te ? 'కోడ్ కాపీ' : 'Copy code',
+              tooltip: askodoxWords(te, 'కోడ్ కాపీ', 'Copy code'),
               icon: const Icon(Icons.copy_rounded),
               onPressed: () => Clipboard.setData(ClipboardData(text: widget.code)),
             ),
             // One node = the switch has its name (Screen Auditor 2026-12-05).
             MergeSemantics(
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(te ? 'ఆటో-ప్లే' : 'Auto-play'),
+                Text(askodoxWords(te, 'ఆటో-ప్లే', 'Auto-play')),
                 Switch(key: const Key('askodoxPttAutoplay'), value: _autoPlay, onChanged: (v) => setState(() => _autoPlay = v)),
               ]),
             ),
@@ -366,7 +365,7 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
                       key: ValueKey('askodoxPttClip-${clip.id}'),
                       dense: true,
                       leading: const Icon(Icons.play_arrow_rounded),
-                      title: Text(clip.mine ? (te ? 'మీరు' : 'You') : clip.senderName),
+                      title: Text(clip.mine ? (askodoxWords(te, 'మీరు', 'You')) : clip.senderName),
                       subtitle: Text('${(clip.durationMs / 1000).toStringAsFixed(1)} s'),
                       onTap: () => _play(clip),
                     ),
@@ -390,9 +389,9 @@ class _AskodoxPttChannelScreenState extends ConsumerState<AskodoxPttChannelScree
                 color: _talking ? const Color(0xFFCF2A17) : (_sending ? Colors.grey : const Color(0xFF0F5E63)),
               ),
               child: Text(
-                _talking ? (te ? 'మాట్లాడుతున్నారు' : 'Talking') : (_sending ? (te ? 'పంపుతోంది' : 'Sending') : (te ? 'పట్టుకుని మాట్లాడండి' : 'Hold to talk')),
+                _talking ? (askodoxWords(te, 'మాట్లాడుతున్నారు', 'Talking')) : (_sending ? (askodoxWords(te, 'పంపుతోంది', 'Sending')) : (askodoxWords(te, 'పట్టుకుని మాట్లాడండి', 'Hold to talk'))),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
+                style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
               ),
             ),
           ),

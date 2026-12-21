@@ -13,9 +13,11 @@ import 'conversation_language.dart';
 ///   the existing order request, which the seller must Accept/Decline.
 /// * [openLink] -- an online (normal or affiliate) destination.
 /// * [watchVideo] -- a video / social result.
-enum ChatResultAction { connect, sendRequest, openLink, watchVideo }
+/// * [ondcCart] -- an ONDC network shop's item (owner 2026-12-19): the ONDC order sheet (shop's real price, one yes).
+enum ChatResultAction { connect, sendRequest, openLink, watchVideo, ondcCart }
 
 ChatResultAction chatResultActionFor(UniversalMatch match) {
+  if (match.openStrategy == 'ondc_cart' && match.ondc != null) return ChatResultAction.ondcCart;
   final source = match.source.toLowerCase();
   if (source == 'video') return ChatResultAction.watchVideo;
   // Online pages and nearby shops not registered on ASKODOX are links: there
@@ -47,6 +49,7 @@ class AskodoxChatResults {
     this.searched = false,
     this.broadcastSent,
     this.scopeMessage,
+    this.scopeMessageTe,
     this.advice = const [],
     this.nextActions = const [],
     this.traceKey,
@@ -79,6 +82,9 @@ class AskodoxChatResults {
   /// "No suitable option near X, expanding to the wider city (~25 km)."
   final String? scopeMessage;
 
+  /// The same line in Telugu; a Telugu screen never shows the English one.
+  final String? scopeMessageTe;
+
   /// Backend-reported outcome per source (ok / no_results / unavailable).
   final Map<String, String> sourceStatus;
 
@@ -100,7 +106,8 @@ class AskodoxChatResults {
   List<UniversalMatch> get local => [
         for (final m in matches)
           if (chatResultActionFor(m) == ChatResultAction.connect ||
-              chatResultActionFor(m) == ChatResultAction.sendRequest)
+              chatResultActionFor(m) == ChatResultAction.sendRequest ||
+              chatResultActionFor(m) == ChatResultAction.ondcCart)
             m,
       ];
 
@@ -185,7 +192,7 @@ String askodoxResultsReply(AskodoxChatResults results, {required bool telugu}) {
             ? (telugu ? ' మీ అభ్యర్థన సేవ్ అయింది (అప్‌డేట్స్‌లో చూడండి).' : ' Your request is saved (see Updates).')
             : '';
     return telugu
-        ? 'ప్రస్తుతం ధృవీకరించిన స్థానిక match దొరకలేదు.$next ఈలోగా ఆన్‌లైన్ ఎంపికలు, వీడియోలు ఇవి.'
+        ? 'ప్రస్తుతం ధృవీకరించిన దగ్గరి షాపు దొరకలేదు.$next ఈలోగా ఆన్‌లైన్ ఎంపికలు, వీడియోలు ఇవి.'
         : 'No verified local match yet.$next Meanwhile here are online options and videos.';
   }
   // The full, honest status (what was searched, broadcast count, open
@@ -200,6 +207,8 @@ enum AskodoxResultSegment {
   askodoxMatches,
   registered,
   individual,
+  // ONDC network shops (owner 2026-12-19): right after our own sellers.
+  ondc,
   used,
   surplus,
   deals,
@@ -236,13 +245,28 @@ AskodoxResultSegment askodoxSegmentOf(UniversalMatch match) {
       return AskodoxResultSegment.jobs;
     case 'partner':
       return AskodoxResultSegment.partner;
+    case 'ondc':
+      return AskodoxResultSegment.ondc;
   }
   return switch (chatResultActionFor(match)) {
     ChatResultAction.watchVideo => AskodoxResultSegment.video,
     ChatResultAction.openLink => AskodoxResultSegment.online,
     ChatResultAction.connect => AskodoxResultSegment.askodoxMatches,
     ChatResultAction.sendRequest => AskodoxResultSegment.registered,
+    ChatResultAction.ondcCart => AskodoxResultSegment.ondc,
   };
+}
+
+const _notBuyableSegments = {AskodoxResultSegment.online, AskodoxResultSegment.video, AskodoxResultSegment.jobs};
+
+/// Owner 2026-12-20 (design docs/designs/nothing-found 8.4): the search ran and NOTHING came back that can be
+/// bought -- no ASKODOX seller, ONDC shop, nearby shop, deal, affiliate / partner / sponsored row and no web store
+/// row with a price. Plain web pages (no price) and videos do not count. False when the search failed or a provider outage made it say nothing.
+bool askodoxNothingBuyable(AskodoxChatResults results) {
+  if (!results.searched || results.failed || results.signInRequired) return false;
+  if (results.matches.isEmpty && askodoxProviderProblemText(results, telugu: false) != null) return false;
+  return !results.matches.any(
+      (m) => m.paidPlacementLabel != null || (m.price ?? 0) > 0 || !_notBuyableSegments.contains(askodoxSegmentOf(m)));
 }
 
 /// Plain label for a result's condition/source segment (Details sheet).
@@ -256,6 +280,7 @@ String askodoxSegmentLabel(String segment) => switch (segment) {
       'wider_local' => 'Wider local area',
       'jobs' => 'Job opening (from a job site)',
       'partner' => 'Partner store (affiliate link)',
+      'ondc' => 'Shop on the government ONDC network',
       'sponsored' => 'Sponsored (paid placement)',
       _ => segment,
     };
@@ -287,6 +312,7 @@ String askodoxSegmentTitle(
       AskodoxResultSegment.askodoxMatches => 'ASKODOX మ్యాచ్‌లు',
       AskodoxResultSegment.registered => 'ASKODOX విక్రేతలు',
       AskodoxResultSegment.individual => 'వ్యక్తిగత విక్రేతలు',
+      AskodoxResultSegment.ondc => 'దగ్గర్లో షాప్‌లు (ప్రభుత్వ ONDC నెట్‌వర్క్)',
       AskodoxResultSegment.used => 'వాడిన / సెకండ్ హ్యాండ్',
       AskodoxResultSegment.surplus => 'సర్ప్లస్ / క్లియరెన్స్ / ఓపెన్-బాక్స్',
       AskodoxResultSegment.deals => 'డీల్స్ & ఆఫర్లు',
@@ -295,7 +321,7 @@ String askodoxSegmentTitle(
       AskodoxResultSegment.jobs => 'ఉద్యోగ అవకాశాలు',
       AskodoxResultSegment.online => hasLocal
           ? 'ఆన్‌లైన్ ఎంపికలు'
-          : 'స్థానిక match లేదు -- ఆన్‌లైన్ ఎంపికలు',
+          : 'దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు',
       AskodoxResultSegment.partner => 'భాగస్వామి స్టోర్లు',
       AskodoxResultSegment.sponsored => 'స్పాన్సర్డ్',
       AskodoxResultSegment.video => 'వీడియోలు & రివ్యూలు',
@@ -305,6 +331,7 @@ String askodoxSegmentTitle(
     AskodoxResultSegment.askodoxMatches => 'ASKODOX matches',
     AskodoxResultSegment.registered => 'ASKODOX sellers',
     AskodoxResultSegment.individual => 'Individual sellers',
+    AskodoxResultSegment.ondc => 'Nearby shops (government ONDC network)',
     AskodoxResultSegment.used => 'Used / second-hand',
     AskodoxResultSegment.surplus => 'Surplus / clearance / open-box',
     AskodoxResultSegment.deals => 'Deals & offers',
@@ -322,14 +349,16 @@ String askodoxSegmentTitle(
 /// Groups rows into non-empty sections in display order (no empty sections
 /// are ever shown just to fill the screen).
 List<(AskodoxResultSegment, List<UniversalMatch>)> askodoxGroupResults(
-  List<UniversalMatch> matches,
-) {
+  List<UniversalMatch> matches, {
+  /// Keep the order the rows came in (the server already put the most useful kind first) instead of the fixed one.
+  bool asRanked = false,
+}) {
   final groups = <AskodoxResultSegment, List<UniversalMatch>>{};
   for (final match in matches) {
     groups.putIfAbsent(askodoxSegmentOf(match), () => []).add(match);
   }
   return [
-    for (final segment in AskodoxResultSegment.values)
+    for (final segment in asRanked ? groups.keys.toList() : AskodoxResultSegment.values)
       if (groups[segment] case final rows?) (segment, rows),
   ];
 }
@@ -717,9 +746,11 @@ List<double> askodoxRupeeFigures(String text) {
 /// The reply's own price figures disagree with the prices on the cards
 /// shown with it (owner 2026-11-04: reply "20-23 thousand", cards up to
 /// ₹40,000 -- the reply came from the model's memory, the cards from live
-/// store pages). Sentences carrying a figure far outside the cards' range
-/// are dropped and one line with the cards' real range is added. Figures the
-/// customer said themselves (their budget) are never touched. Null = no change.
+/// store pages). The AI's answer is NEVER cut (owner 2026-12-17: a camera
+/// quality answer vanished because its price was far from cheap cards): the
+/// whole answer stays and one line with the cards' real range is added under
+/// it. Figures the customer said themselves (their budget) are never counted
+/// as disagreeing. Null = no change.
 String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
     {required bool telugu, String userText = ''}) {
   final prices = [
@@ -737,12 +768,6 @@ String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
   bool theirs(double v) => said.any((s) => (s - v).abs() <= s * 0.02);
   bool off(double v) => !theirs(v) && (v < low * 0.7 || v > high * 1.4);
   if (!askodoxRupeeFigures(reply).any(off)) return null;
-  final kept = <String>[];
-  for (final line in reply.split('\n')) {
-    final sentences = line.split(RegExp(r'(?<=[.!?।])\s+'));
-    final clean = sentences.where((s) => !askodoxRupeeFigures(s).any(off)).join(' ').trimRight();
-    if (clean.trim().isNotEmpty || line.trim().isEmpty) kept.add(clean);
-  }
   String rupees(double v) {
     final digits = v.round().toString();
     if (digits.length <= 3) return '₹$digits';
@@ -761,7 +786,7 @@ String? askodoxReconcileReplyPrices(String reply, List<UniversalMatch> cards,
   final line = telugu
       ? 'కింద చూపిన listings లో ఇప్పటి ధర: **$range** (store pages ప్రకారం; మారవచ్చు).'
       : 'Prices on the listings below right now: **$range** (from the store pages; they can change).';
-  final rest = kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  final rest = reply.trim();
   return rest.isEmpty ? line : '$rest\n\n$line';
 }
 
@@ -851,7 +876,8 @@ AskodoxCompareKind _compareKindBySegment(UniversalMatch match) => switch (askodo
       AskodoxResultSegment.registered ||
       AskodoxResultSegment.individual ||
       AskodoxResultSegment.nearbyExternal ||
-      AskodoxResultSegment.widerLocal =>
+      AskodoxResultSegment.widerLocal ||
+      AskodoxResultSegment.ondc =>
         AskodoxCompareKind.local,
       AskodoxResultSegment.jobs => AskodoxCompareKind.jobs,
       AskodoxResultSegment.deals => AskodoxCompareKind.deals,
@@ -893,7 +919,7 @@ String askodoxCompareLabel(AskodoxCompareKind kind, String lang) => switch (lang
           AskodoxCompareKind.deals => 'డీల్స్',
           AskodoxCompareKind.sponsored => 'స్పాన్సర్డ్',
           AskodoxCompareKind.online => 'ఆన్‌లైన్',
-          AskodoxCompareKind.affiliate => 'షాప్ లింక్',
+          AskodoxCompareKind.affiliate => 'Affiliate',
           AskodoxCompareKind.news => 'వార్తలు',
           AskodoxCompareKind.used => 'వాడినవి',
           AskodoxCompareKind.surplus => 'సర్ప్లస్',
@@ -906,7 +932,7 @@ String askodoxCompareLabel(AskodoxCompareKind kind, String lang) => switch (lang
           AskodoxCompareKind.deals => 'डील्स',
           AskodoxCompareKind.sponsored => 'प्रायोजित',
           AskodoxCompareKind.online => 'ऑनलाइन',
-          AskodoxCompareKind.affiliate => 'एफ़िलिएट',
+          AskodoxCompareKind.affiliate => 'Affiliate',
           AskodoxCompareKind.news => 'ख़बरें',
           AskodoxCompareKind.used => 'पुराना',
           AskodoxCompareKind.surplus => 'सरप्लस',
@@ -919,7 +945,7 @@ String askodoxCompareLabel(AskodoxCompareKind kind, String lang) => switch (lang
           AskodoxCompareKind.deals => 'Deals',
           AskodoxCompareKind.sponsored => 'Sponsored',
           AskodoxCompareKind.online => 'Online',
-          AskodoxCompareKind.affiliate => 'Shop link',
+          AskodoxCompareKind.affiliate => 'Affiliate',
           AskodoxCompareKind.news => 'News',
           AskodoxCompareKind.used => 'Used',
           AskodoxCompareKind.surplus => 'Surplus',
@@ -1259,6 +1285,7 @@ AskodoxChatResults askodoxBestOnly(AskodoxChatResults results) {
     searched: results.searched,
     broadcastSent: results.broadcastSent,
     scopeMessage: results.scopeMessage,
+    scopeMessageTe: results.scopeMessageTe,
     advice: results.advice,
     nextActions: results.nextActions,
     traceKey: results.traceKey,

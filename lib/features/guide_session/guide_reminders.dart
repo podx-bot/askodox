@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../pos/data/pos_repository.dart';
 import 'guide_session_logic.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-26: a reminder of what is left in the setup or of ONE feature that fits what the person said. It sits
 /// in the strip above the chat (Home only), never as a pop-up; "వద్దు" / "ఇక చూపించకు" stop it for good.
@@ -77,7 +78,7 @@ class AskodoxGuideReminderChips extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   onPressed: () => context.push(r.route),
                   onDeleted: () => control.dismiss(r),
-                  deleteButtonTooltipMessage: te ? 'ఇప్పుడు వద్దు' : 'Not now',
+                  deleteButtonTooltipMessage: askodoxWords(te, 'ఇప్పుడు వద్దు', 'Not now'),
                 ),
               ),
             ),

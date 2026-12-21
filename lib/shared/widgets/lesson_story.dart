@@ -71,7 +71,7 @@ String askodoxStoryVoiceLanguage(String text) {
 Duration askodoxStorySlideTime(String caption) => Duration(milliseconds: 1400 + caption.length * 75);
 
 // Slide backgrounds: the look's own tints (teal, saffron, green over cream), one per slide in turn.
-final _tints = [
+List<Color> get _tints => [
   AskodoxLook.accentText.withValues(alpha: .12),
   AskodoxLook.accent.withValues(alpha: .16),
   AskodoxLook.good.withValues(alpha: .12),
@@ -143,7 +143,7 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
       Row(children: [
         FilledButton.icon(
           key: const Key('askodoxLessonStoryPlay'),
-          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, minimumSize: const Size(0, 40)),
+          style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, foregroundColor: AskodoxLook.inkOn(AskodoxLook.accentText), minimumSize: const Size(0, 40)),
           onPressed: _play,
           icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
           label: Text('${_at + 1} / ${slides.length}'),
@@ -199,7 +199,7 @@ class _AskodoxLessonStoryState extends ConsumerState<AskodoxLessonStory> {
                                     ),
                                   )),
                         ),
-                        const Positioned(
+                        Positioned(
                           right: 6,
                           bottom: 6,
                           child: CircleAvatar(

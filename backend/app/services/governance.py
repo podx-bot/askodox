@@ -63,6 +63,7 @@ FLAG_RISK: Dict[str, str] = {
     "demand.alerts": ORANGE,
     "autoresponse.enabled": ORANGE,
     "pos.payment_alerts": ORANGE,
+    "print.enabled": ORANGE,
     "advisor.enabled": ORANGE,
     "support.whatsapp": ORANGE,
     "notifications.push": ORANGE,

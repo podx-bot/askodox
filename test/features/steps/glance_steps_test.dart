@@ -84,8 +84,6 @@ void main() {
     });
     await _pump(tester, api, const AskodoxDuesRemindersStepsScreen(businessId: 'b1'));
     expect(find.byKey(const Key('askodoxDuesStepsAutoOn')), findsNothing);
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxDuesStepsAuto')));
     await tester.pumpAndSettle();
     expect(api.calls['PUT /api/pos/businesses/b1/dues/auto'], {'on': true});
@@ -265,8 +263,6 @@ void main() {
     await tester.tapAt(const Offset(180, 40));
     await tester.pumpAndSettle();
     // No old page in the ⋮ menu.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxReportsStepsFull')), findsNothing);
     expect(find.byKey(const Key('askodoxReportsStepsNight')), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));

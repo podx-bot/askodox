@@ -10,7 +10,7 @@
   it. The model picks that page from the WHOLE app (`chat_actions` catalog), never from a short hand-made list.
 - Every feature teaches itself in the person's own language, because people understand only when someone tells or
   shows them. **Tell**: spoken, with one example. **Show**: open the page and point at the button. **Do**: the person
-  only says yes / no / stop.
+  only says yes / change / no (అవును / సరిచెయ్యి / కాదు).
 - Example: the sign-up interview (`signup_interview.py`). `ASK_ITEMS` is the minimum a business page needs. It also
   covers: questions asked in the middle, the problems mentioned → `_solutions`, the customer questions of that kind
   of shop → the owner's answers saved to `shop_qa`, and every feature's how-to.

@@ -7,6 +7,7 @@ import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// My Business -> Conversations & Automation (and Business settings): auto
 /// replies from the seller's APPROVED answers only, handover words, business
@@ -24,12 +25,12 @@ class BusinessAutomationScreen extends ConsumerStatefulWidget {
 }
 
 String askodoxPlatformStatusLabel(String status, bool te) => switch (status) {
-      'LIVE' => te ? 'కనెక్ట్ అయింది (ధృవీకరించబడింది)' : 'Connected (verified)',
-      'MOCK' => te ? 'టెస్ట్ మోడ్ -- ఏదీ పంపబడదు' : 'Test mode -- nothing is sent',
-      'CONFIGURED_NOT_VERIFIED' => te ? 'సెటప్ ఉంది, ధృవీకరించలేదు' : 'Set up, not verified',
-      'EXTERNAL_SETUP_REQUIRED' => te ? 'మీ ప్లాట్‌ఫామ్ కనెక్షన్ అవసరం' : 'Needs your platform connection',
-      'NOT_AVAILABLE' => te ? 'అందుబాటులో లేదు' : 'Not available',
-      _ => te ? 'తెలియదు' : 'Unknown',
+      'LIVE' => askodoxWords(te, 'కనెక్ట్ అయింది (ధృవీకరించబడింది)', 'Connected (verified)'),
+      'MOCK' => askodoxWords(te, 'టెస్ట్ మోడ్ -- ఏదీ పంపబడదు', 'Test mode -- nothing is sent'),
+      'CONFIGURED_NOT_VERIFIED' => askodoxWords(te, 'సెటప్ ఉంది, ధృవీకరించలేదు', 'Set up, not verified'),
+      'EXTERNAL_SETUP_REQUIRED' => askodoxWords(te, 'మీ ప్లాట్‌ఫామ్ కనెక్షన్ అవసరం', 'Needs your platform connection'),
+      'NOT_AVAILABLE' => askodoxWords(te, 'అందుబాటులో లేదు', 'Not available'),
+      _ => askodoxWords(te, 'తెలియదు', 'Unknown'),
     };
 
 class _BusinessAutomationScreenState extends ConsumerState<BusinessAutomationScreen> {

@@ -1,0 +1,131 @@
+name: iPhone web app
+
+# Owner 2026-12-14: there is no App Store version yet, so iPhone users open ASKODOX from Safari at
+# https://askodox.com/app/ and add it to the Home Screen. This builds the Flutter web app and puts ONE zip on the
+# public release `web-app`; the askodox.com website service downloads it at start and every 10 minutes
+# (website/server/fetch_app.py). Android builds, Play bundles and Shorebird patches are untouched by this workflow.
+# Pull requests that touch the web files only BUILD (a check that the web app still compiles); nothing is published.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'l10n.yaml'
+      - '.github/workflows/web-app.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'lib/features/web_app/**'
+      - '.github/workflows/web-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: web-app-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL || 'https://podx-ai-connect-production-3279.up.railway.app' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use pinned Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Sign-in on the web is Firebase phone sign-in: it needs a Firebase WEB app (repo variables
+      # FIREBASE_WEB_APP_ID + FIREBASE_WEB_API_KEY) and askodox.com in Firebase -> Authentication -> Authorized domains.
+      - name: Build web
+        env:
+          # Public Firebase web client identifiers (the browser gets them in every page anyway, they are
+          # not secrets). Repo variables win when set; the defaults are the askodox-81252 "ASKODOX Web" app.
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'askodox-81252' }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID || '185914553377' }}
+          FIREBASE_WEB_APP_ID: ${{ vars.FIREBASE_WEB_APP_ID || '1:185914553377:web:e5beff2150a6f22fc49f60' }}
+          FIREBASE_WEB_API_KEY: ${{ vars.FIREBASE_WEB_API_KEY || 'AIzaSyD-B9HQT-2mVygIcxsy-mvgDX8PriBzmNg' }}
+        run: |
+          # A repo variable holding the wrong value (e.g. the API key pasted as the app id) would break sign-in,
+          # so each value must have its own shape; otherwise the known "ASKODOX Web" value is used.
+          if ! [[ "${FIREBASE_WEB_APP_ID}" =~ ^1:[0-9]+:web:[0-9a-f]+$ ]]; then
+            echo "::warning title=web sign-in::FIREBASE_WEB_APP_ID is not a Firebase web app id; using the ASKODOX Web app id"
+            FIREBASE_WEB_APP_ID='1:185914553377:web:e5beff2150a6f22fc49f60'
+          fi
+          if ! [[ "${FIREBASE_WEB_API_KEY}" =~ ^AIza[0-9A-Za-z_-]{35}$ ]]; then
+            echo "::warning title=web sign-in::FIREBASE_WEB_API_KEY is not a Firebase web API key; using the ASKODOX Web key"
+            FIREBASE_WEB_API_KEY='AIzaSyD-B9HQT-2mVygIcxsy-mvgDX8PriBzmNg'
+          fi
+          if ! [[ "${FIREBASE_SENDER_ID}" =~ ^[0-9]+$ ]]; then FIREBASE_SENDER_ID='185914553377'; fi
+          if ! [[ "${FIREBASE_PROJECT_ID}" =~ ^[a-z0-9-]+$ ]]; then FIREBASE_PROJECT_ID='askodox-81252'; fi
+          FIREBASE_DEFINES=()
+          if [ -n "${FIREBASE_WEB_APP_ID}" ] && [ -n "${FIREBASE_WEB_API_KEY}" ]; then
+            FIREBASE_DEFINES=(--dart-define=FIREBASE_API_KEY="${FIREBASE_WEB_API_KEY}"
+              --dart-define=FIREBASE_APP_ID="${FIREBASE_WEB_APP_ID}"
+              --dart-define=FIREBASE_SENDER_ID="${FIREBASE_SENDER_ID}"
+              --dart-define=FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID}")
+            echo "::notice title=web sign-in::Firebase phone sign-in is in this web build"
+          else
+            echo "::warning title=web sign-in::FIREBASE_WEB_APP_ID or FIREBASE_WEB_API_KEY not set: iPhones cannot get a sign-in code yet"
+          fi
+          # Same backend and switches as the Play bundle (android-live-build.yml), minus the Play-only ones.
+          flutter build web --release --base-href /app/ --no-web-resources-cdn \
+            --dart-define=APP_ENV=production \
+            --dart-define=BACKEND_PROVIDER=rest \
+            --dart-define=API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=ASKODOX_API_BASE_URL="${API_BASE_URL}" \
+            --dart-define=ASKODOX_ENABLE_UPDATES=false \
+            --dart-define=ASKODOX_BUILD_NUMBER="${GITHUB_RUN_NUMBER}" "${FIREBASE_DEFINES[@]}"
+          # The push worker gets the same public Firebase web values (they are in the page anyway).
+          sed -i -e "s|__FIREBASE_WEB_API_KEY__|${FIREBASE_WEB_API_KEY:-__FIREBASE_WEB_API_KEY__}|" \
+            -e "s|__FIREBASE_WEB_APP_ID__|${FIREBASE_WEB_APP_ID:-__FIREBASE_WEB_APP_ID__}|" \
+            -e "s|__FIREBASE_SENDER_ID__|${FIREBASE_SENDER_ID:-__FIREBASE_SENDER_ID__}|" \
+            -e "s|__FIREBASE_PROJECT_ID__|${FIREBASE_PROJECT_ID:-__FIREBASE_PROJECT_ID__}|" \
+            build/web/firebase-messaging-sw.js
+          # Sign-in breaks quietly if the app id is wrong, so the built page must carry the web app id itself.
+          if [ ${#FIREBASE_DEFINES[@]} -gt 0 ]; then
+            grep -qF "${FIREBASE_WEB_APP_ID}" build/web/main.dart.js || { echo "::error::web app id missing from main.dart.js"; exit 1; }
+            grep -qF "${FIREBASE_WEB_APP_ID}" build/web/firebase-messaging-sw.js || { echo "::error::web app id missing from the push worker"; exit 1; }
+          fi
+
+      - name: Check the iPhone pieces are in the build
+        run: |
+          for f in index.html manifest.json main.dart.js flutter_bootstrap.js firebase-messaging-sw.js \
+                   icons/apple-touch-icon.png icons/Icon-192.png icons/Icon-512.png askodox_loading.js; do
+            test -s "build/web/$f" || { echo "::error::missing build/web/$f"; exit 1; }
+          done
+          grep -q 'href="/app/"' build/web/index.html || { echo "::error::base href is not /app/"; exit 1; }
+          grep -q 'apple-mobile-web-app-capable' build/web/index.html
+
+      - name: Zip
+        run: |
+          cd build/web && zip -qr ../../askodox-web-app.zip .
+          # The website asks for this small file every 10 minutes and downloads the zip only when it changed.
+          echo "${GITHUB_RUN_NUMBER}-${GITHUB_SHA}" > ../../askodox-web-app.version
+
+      - name: Publish to the web-app release (main only)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view web-app >/dev/null 2>&1; then
+            gh release create web-app --prerelease --title "iPhone web app (askodox.com/app)" \
+              --notes "The newest ASKODOX web app. askodox.com/app/ serves it; replaced on every change to main."
+          fi
+          gh release upload web-app askodox-web-app.zip askodox-web-app.version --clobber
+          echo "::notice title=web app::published build ${GITHUB_RUN_NUMBER}; askodox.com/app/ picks it up within 10 minutes"

@@ -6,6 +6,7 @@ import '../home/presentation/question_mic.dart';
 import '../native_video/video_commerce.dart' show askodoxShareTextProvider;
 import 'yield_math.dart';
 import 'yield_store.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Under the rate board (owner 2026-11-27, design "rate board" + "measure card"): the further forms the owner sells
 /// (skinless, boneless ...) with the owner's own yield and rate; the measure card (what one plate / piece costs in
@@ -29,7 +30,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
         padding: const EdgeInsets.only(top: 14, bottom: 4),
         child: Text(text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      head(te ? 'ఇతర రూపాలు (మీ యీల్డ్, మీ రేటు)' : 'Other forms (your yield, your rate)'),
+      head(askodoxWords(te, 'ఇతర రూపాలు (మీ యీల్డ్, మీ రేటు)', 'Other forms (your yield, your rate)')),
       for (final f in forms) _formRow(context, ref, f, te),
       Align(
         alignment: Alignment.centerLeft,
@@ -37,10 +38,10 @@ class AskodoxYieldExtras extends ConsumerWidget {
           key: const Key('askodoxYieldFormAdd'),
           onPressed: () => _editForm(context, ref, null, te),
           icon: const Icon(Icons.add_rounded),
-          label: Text(te ? 'రూపం చేర్చు (స్కిన్ లేకుండా, బోన్‌లెస్…)' : 'Add a form (skinless, boneless…)'),
+          label: Text(askodoxWords(te, 'రూపం చేర్చు (స్కిన్ లేకుండా, బోన్‌లెస్…)', 'Add a form (skinless, boneless…)')),
         ),
       ),
-      head(te ? 'కొలత కార్డ్ · ఒక ప్లేట్ / పీస్‌కి' : 'Measure card · for one plate / piece'),
+      head(askodoxWords(te, 'కొలత కార్డ్ · ఒక ప్లేట్ / పీస్‌కి', 'Measure card · for one plate / piece')),
       for (final p in portions) _portionRow(context, ref, p, te),
       Align(
         alignment: Alignment.centerLeft,
@@ -48,7 +49,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
           key: const Key('askodoxYieldPortionAdd'),
           onPressed: () => _editPortion(context, ref, null, te),
           icon: const Icon(Icons.add_rounded),
-          label: Text(te ? 'కొలత చేర్చు' : 'Add a measure'),
+          label: Text(askodoxWords(te, 'కొలత చేర్చు', 'Add a measure')),
         ),
       ),
       if (sell > 0 || forms.any((f) => f.sellPaise > 0))
@@ -56,7 +57,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
           key: const Key('askodoxYieldShare'),
           onPressed: () => ref.read(askodoxShareTextProvider)(askodoxYieldBoardText('', item, sell, forms, te), subject: 'ASKODOX'),
           icon: const Icon(Icons.share_rounded),
-          label: Text(te ? 'అమ్మే రేట్లు కస్టమర్లకు పంపు' : 'Send the selling rates to customers'),
+          label: Text(askodoxWords(te, 'అమ్మే రేట్లు కస్టమర్లకు పంపు', 'Send the selling rates to customers')),
         ),
     ]);
   }
@@ -72,7 +73,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
       title: Text(f.name),
       subtitle: Text(
           formCost == null
-              ? (te ? 'మీ యీల్డ్ రాయండి' : 'Enter your yield')
+              ? (askodoxWords(te, 'మీ యీల్డ్ రాయండి', 'Enter your yield'))
               : '${te ? 'ఖర్చు' : 'cost'} ${askodoxYieldRupees(formCost)}'
                   '${f.sellPaise > 0 ? ' · ${te ? 'అమ్మే' : 'sell'} ${askodoxYieldRupees(f.sellPaise)}' : ''}',
           key: ValueKey('askodoxYieldFormCost-${f.name}')),
@@ -123,27 +124,27 @@ class AskodoxYieldExtras extends ConsumerWidget {
                 controller: name,
                 maxLength: 30,
                 enabled: old == null,
-                decoration: InputDecoration(labelText: te ? 'రూపం పేరు' : 'Name of the form', counterText: '')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'రూపం పేరు', 'Name of the form'), counterText: '')),
             const SizedBox(height: 8),
             TextField(
                 key: const Key('askodoxYieldFormYield'),
                 controller: yieldPct,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setSheet(() {}),
-                decoration: _box(te ? 'అమ్మే 1 కిలో నుంచి ఎంత వస్తుంది (మీ యీల్డ్)' : 'What 1 sellable kg gives (your yield)', '%')),
+                decoration: _box(askodoxWords(te, 'అమ్మే 1 కిలో నుంచి ఎంత వస్తుంది (మీ యీల్డ్)', 'What 1 sellable kg gives (your yield)'), '%')),
             const SizedBox(height: 8),
             TextField(
                 key: const Key('askodoxYieldFormRate'),
                 controller: rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _box(te ? 'మీ అమ్మే రేటు (కిలోకి)' : 'Your selling rate (a kg)', '₹')),
+                decoration: _box(askodoxWords(te, 'మీ అమ్మే రేటు (కిలోకి)', 'Your selling rate (a kg)'), '₹')),
             const SizedBox(height: 8),
             Text(
                 formCost == null
-                    ? (te ? 'యీల్డ్ 1 నుంచి 100 లోపు రాయండి.' : 'Enter a yield from 1 to 100.')
+                    ? (askodoxWords(te, 'యీల్డ్ 1 నుంచి 100 లోపు రాయండి.', 'Enter a yield from 1 to 100.'))
                     : (te ? 'ఈ రూపం కిలో అసలు ఖర్చు: ${askodoxYieldRupees(formCost)}' : 'Real cost of a kg of this form: ${askodoxYieldRupees(formCost)}'),
                 key: const Key('askodoxYieldFormPreview'),
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 12),
             FilledButton(
               key: const Key('askodoxYieldFormSave'),
@@ -154,7 +155,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     businessId, item, AskodoxYieldForm(name: clean, yieldBp: bp, sellPaise: askodoxYieldParsePaise(rate.text)));
                 Navigator.of(sheet).pop();
               },
-              child: Text(te ? 'సేవ్ చేయి' : 'Save'),
+              child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save')),
             ),
             if (old != null)
               TextButton(
@@ -163,7 +164,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                   store.removeForm(businessId, item, old.name);
                   Navigator.of(sheet).pop();
                 },
-                child: Text(te ? 'తీసేయి' : 'Remove'),
+                child: Text(askodoxWords(te, 'తీసేయి', 'Remove')),
               ),
           ]),
         );
@@ -192,7 +193,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                 controller: name,
                 maxLength: 30,
                 enabled: old == null,
-                decoration: InputDecoration(labelText: te ? 'ప్లేట్ / పీస్ పేరు' : 'Name of the plate / piece', counterText: '')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'ప్లేట్ / పీస్ పేరు', 'Name of the plate / piece'), counterText: '')),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
@@ -201,7 +202,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     controller: grams,
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setSheet(() {}),
-                    decoration: _box(te ? 'మీ కొలత (ఒక ప్లేట్‌కి)' : 'Your measure (for one plate)', 'g')),
+                    decoration: _box(askodoxWords(te, 'మీ కొలత (ఒక ప్లేట్‌కి)', 'Your measure (for one plate)'), 'g')),
               ),
               AskodoxQuestionMic(
                   key: const Key('askodoxYieldPortionMic'),
@@ -218,16 +219,16 @@ class AskodoxYieldExtras extends ConsumerWidget {
                 key: const Key('askodoxYieldPortionRate'),
                 controller: rate,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: _box(te ? 'ప్లేట్ అమ్మే ధర (ఐచ్ఛికం)' : 'Selling price of a plate (optional)', '₹')),
+                decoration: _box(askodoxWords(te, 'ప్లేట్ అమ్మే ధర (కావాలంటే)', 'Selling price of a plate (optional)'), '₹')),
             const SizedBox(height: 8),
             Text(
                 te
                     ? 'ప్లేట్‌లో ఈ సరుకు ఖర్చు: ${askodoxYieldRupees(askodoxYieldPortionCost(g, cost))} (మీ కొలత × కిలో అసలు ఖర్చు)'
                     : 'This item in one plate costs: ${askodoxYieldRupees(askodoxYieldPortionCost(g, cost))} (your measure × the cost of a kg)',
                 key: const Key('askodoxYieldPortionPreview'),
-                style: const TextStyle(color: AskodoxLook.muted)),
+                style: TextStyle(color: AskodoxLook.muted)),
             const Divider(height: 24),
-            Text(te ? 'కొలత తెలుసుకోవాలంటే: ఒక బ్యాచ్ తూకం, వచ్చిన ప్లేట్లు రాయండి' : 'To find your measure: one batch’s weight and the plates it gave',
+            Text(askodoxWords(te, 'కొలత తెలుసుకోవాలంటే: ఒక బ్యాచ్ తూకం, వచ్చిన ప్లేట్లు రాయండి', 'To find your measure: one batch’s weight and the plates it gave'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
             Row(children: [
@@ -237,7 +238,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     controller: batch,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => setSheet(() {}),
-                    decoration: _box(te ? 'బ్యాచ్‌లో వేసింది' : 'Went into the batch', 'kg')),
+                    decoration: _box(askodoxWords(te, 'బ్యాచ్‌లో వేసింది', 'Went into the batch'), 'kg')),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -246,7 +247,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     controller: plates,
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setSheet(() {}),
-                    decoration: _box(te ? 'వచ్చిన ప్లేట్లు' : 'Plates it gave', '')),
+                    decoration: _box(askodoxWords(te, 'వచ్చిన ప్లేట్లు', 'Plates it gave'), '')),
               ),
             ]),
             worked == null
@@ -263,10 +264,8 @@ class AskodoxYieldExtras extends ConsumerWidget {
             TextButton(
               key: const Key('askodoxYieldMeasureAsk'),
               onPressed: () => ScaffoldMessenger.of(sheet).showSnackBar(SnackBar(
-                  content: Text(te
-                      ? 'మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.'
-                      : 'We noted your request. We will contact you soon and give it to you with an update.'))),
-              child: Text(te ? 'మీ ఐటమ్ కనిపించకపోతే చెప్పండి' : 'Item not here? Tell us'),
+                  content: Text(askodoxWords(te, 'మీ అభ్యర్థన నోట్ చేసుకున్నాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి మీకు ఇస్తాం.', 'We noted your request. We will contact you soon and give it to you with an update.')))),
+              child: Text(askodoxWords(te, 'మీ ఐటమ్ కనిపించకపోతే చెప్పండి', 'Item not here? Tell us')),
             ),
             FilledButton(
               key: const Key('askodoxYieldPortionSave'),
@@ -277,7 +276,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                     AskodoxYieldPortion(name: clean, grams: g, sellPaise: askodoxYieldParsePaise(rate.text)));
                 Navigator.of(sheet).pop();
               },
-              child: Text(te ? 'సేవ్ చేయి' : 'Save'),
+              child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save')),
             ),
             if (old != null)
               TextButton(
@@ -286,7 +285,7 @@ class AskodoxYieldExtras extends ConsumerWidget {
                   store.removePortion(businessId, item, old.name);
                   Navigator.of(sheet).pop();
                 },
-                child: Text(te ? 'తీసేయి' : 'Remove'),
+                child: Text(askodoxWords(te, 'తీసేయి', 'Remove')),
               ),
           ]),
         );

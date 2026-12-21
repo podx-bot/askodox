@@ -23,7 +23,7 @@ def test_off_by_default_nothing_is_deducted(tmp_path):
     assert svc.reserve(USER, "chat", "r1") == {"charged": False, "reason": "charging_off", "paise": 0}
     assert svc.balance(USER) == {"live": 0, "test": 0}
     with pytest.raises(CreditsError) as err:
-        svc.update_settings({"plan": {"daily_free_paise": 0, "first_bonus_pct": 0, "daily_bonus_pct": 0}, "charging": True}, actor="staff:1")
+        svc.update_settings({"plan": {"daily_free_paise": 0, "first_bonus_pct": 0, "daily_bonus_pct": 0}, "charging": True, "rates_paise": {"reasoning": 0, "voice": 0, "image": 0}}, actor="staff:1")
     assert err.value.code == "no_rates", "charging cannot start without rates"
     with pytest.raises(CreditsError):
         svc.update_settings({"rates_paise": {"chat": -1}}, actor="staff:1")
@@ -141,8 +141,9 @@ def test_http_routes_and_assistant_metering(monkeypatch):
     assert client.get("/api/me/ai-credits").status_code == 401
     mine = client.get("/api/me/ai-credits", headers=auth).json()
     assert mine["charging"] is False and mine["balance_paise"] == {"live": 0, "test": 0}
-    assert [p["plan_code"] for p in mine["packs"]] == ["ai_credits_100", "ai_credits_200", "ai_credits_300",
-                                                        "ai_credits_500", "ai_credits_1000"]
+    assert [p["plan_code"] for p in mine["packs"]] == ["ai_credits_100", "ai_credits_250", "ai_credits_500"]
+    assert [(p["price"], p["credits"]) for p in mine["packs"]] == [(100, 1000), (250, 2500), (500, 5000)]
+    assert mine["credits_per_rupee"] == 10
     assert not any(p["payable"] for p in mine["packs"]), "packs are seeded OFF sale"
     assert client.get("/admin/cc/ai-credits/settings").status_code in (401, 403)
     # Charging on with no balance: a signed-in chat is answered with a recharge notice, not the model.

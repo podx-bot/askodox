@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, chat_stages, law_library, money_library, open_question, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,11 @@ def _observe_ai(provider: str, *, ok: bool = False, error: Exception | None = No
         text = str(error or "")
         try:  # OpenAI puts the machine code (e.g. insufficient_quota) in the body
             body = getattr(error, "response", None).json()
-            text += " " + str(((body or {}).get("error") or {}).get("code") or "")
+            said = (body or {}).get("error") or {}
+            text += " " + str(said.get("code") or "")
+            # Claude says "Your credit balance is too low" with HTTP 400: that is money, not a broken service.
+            if re.search(r"credit balance", str(said.get("message") or ""), re.I):
+                text, code = text + " billing", 402
         except Exception:
             pass
         quota = "QUOTA" if re.search(r"quota|RESOURCE_EXHAUSTED|insufficient_quota|billing|credit", text, re.I) else ""
@@ -111,12 +115,12 @@ def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
     return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
 
 
-def _reply_language_rule(locale: str, words: str = "") -> str:
+def _reply_language_rule(locale: str, words: str | None = None, capabilities: Any = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
     from app.services import romanized_language
-    rule = _reply_language_rule_base(locale, words)
+    rule = _chosen_letters_rule(locale, capabilities) or _reply_language_rule_base(locale, words)
     if romanized_language.names_a_language(words):
         # Chat-quality run 2026-11-29: "translate into Telugu" / "poem in Telugu" came back in English letters.
         rule += ("A translation or a text the person asks for IN A NAMED LANGUAGE is written in that language's own "
@@ -125,13 +129,34 @@ def _reply_language_rule(locale: str, words: str = "") -> str:
     return rule
 
 
-def _reply_language_rule_base(locale: str, words: str = "") -> str:
+def _chosen_letters_rule(locale: str, capabilities: Any) -> str:
+    """The letters this person chose to READ (read_script.py); "" = no choice, the letters they typed decide."""
+    from app.services import read_script
+    caps = capabilities or ()
+    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
+    name = _LANGUAGE_NAMES.get(code)
+    if not name or code == "en":
+        return ""
+    if read_script.CAPS[read_script.NATIVE] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS in {name}'s own native script, also when the person types in "
+                "English letters: they type that way but can READ ONLY the native script (their own choice). Headings, steps "
+                "and every chip too. Keep only brand names, links, numbers and the exact words written on a button in "
+                "English letters. Everyday spoken words.\n")
+    if read_script.CAPS[read_script.LATIN] in caps:
+        return (f"Reply language: {name} ({code}), ALWAYS WRITTEN IN ENGLISH LETTERS (their own choice: they cannot read the "
+                "native script), also when they type or speak in the native script; no native-script character anywhere, "
+                "headings and chips included.\n")
+    return ""
+
+
+def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
+    """``words`` = the person's own words this turn: "" = they typed nothing, None = the caller does not know."""
     from app.services import romanized_language
     code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
-    if code != "en" and _typed_in_latin(words) and not romanized_language.names_a_language(words):
+    if code != "en" and _typed_in_latin(words or "") and not romanized_language.names_a_language(words or ""):
         return (
             f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
             f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
@@ -142,14 +167,27 @@ def _reply_language_rule_base(locale: str, words: str = "") -> str:
         return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
                 "yes / ok / go / ? and messages that contain brand names or numbers. Only a clear request to change "
                 "language changes this. Keep brand names, product names and source titles as they are.\n")
+    if words is not None and not words.strip():
+        # Phone test 2026-12-16: a photo of an oil packet on a Telugu phone came back in English. The only text of such a
+        # turn is the app's own English (its instruction + what the photo reader saw), and the script rule below read
+        # THAT as "typed in English letters".
+        return (f"Reply language: {name} ({code}), written in {name}'s own native script. The person typed NO words this "
+                "turn (a photo, file or tap): the English you see is the app's instruction and the text read from the "
+                "attachment, never the person's language. Only when their own earlier messages were typed in English "
+                f"letters, write {name} in English letters. Keep brand names, product names and source titles as they "
+                "are.\n")
     return (
         f"Reply language: {name} ({code}) for EVERY turn, including short answers like yes / ok / go / ? and messages "
         "that contain English words, brand names or numbers. SCRIPT RULE (look at the letters of the person's latest "
         f"message): typed in ENGLISH LETTERS (e.g. 'shop link ante enti, ela share cheyali?') -> answer in {name} written "
         "in English letters too, with NO native-script character anywhere, headings and bullets included; typed in "
-        f"{name} script -> answer in native script. A bare ok / yes / number keeps the script used so far. Only a "
+        f"{name} script -> answer in native script, even when a photo label, document or web text in this turn is in "
+        "English. A bare ok / yes / number keeps the script used so far. Only a "
         "clear request to change language changes this. Keep brand names, product names and source titles as "
-        "they are.\n"
+        f"they are. WORDS: the {name} people really speak at home -- an English word only when they use it themselves "
+        "(phone, mixie, bill), never a label or idea translated from English ('my pick', 'fermentation' = the batter "
+        "rises); every word must be a real word. Never state a detail they did not give (family size, daily use) as "
+        "if they had, and never end on an empty line like 'the decision is yours'.\n"
     )
 
 # The Conversation Decision Brain's state + search-readiness rules. Generic
@@ -172,10 +210,24 @@ GUIDE_ANSWER_RULES = (
     "in this order:\n"
     "1. One line: what this is / what the screen in the attachment is asking (read its visible text).\n"
     "2. What to do now -- numbered steps, one action each; when a form or screen is shown, say what to choose "
-    "or type in each field that matters, using the user's own situation from the conversation.\n"
-    "3. Watch out -- at most 3 short points (common mistakes, things that must match, what NOT to click). Write every "
-    "heading in the user's language (Telugu: 'జాగ్రత్తలు' for Watch out, 'తర్వాత' for Next).\n"
+    "or type in each field that matters, using the user's own situation from the conversation. When the steps are done "
+    "with HANDS on real things (an experiment, a craft, cooking, fitting or repairing something, an exercise): write them "
+    "as 3-6 picture lines '@@ <one emoji> | <title, max 4 words> | <one sentence: what the hands do and what is seen>' "
+    "(title and sentence in the reply's own language and letters) "
+    "instead of numbered steps (the app draws each one), the last line = the result they will see; first one plain line "
+    "with the things needed.\n"
+    "3. Watch out -- ONLY real risks of THIS task (common mistakes, things that must match, what NOT to click), at most "
+    "3; none = leave the heading out. Never a filler line, and never a line you are not sure is true. Write every "
+    "heading in the user's language AND in the same letters as the rest of the answer (Telugu script: 'జాగ్రత్తలు' for "
+    "Watch out, 'తర్వాత' for Next; Telugu in English letters: 'Jagrattalu', 'Tarvata').\n"
+    "Cutting a cost, saving or fixing at home (power bill, water, fuel, food ...): start with what makes the BIGGEST "
+    "difference in an ordinary home, say roughly how much it matters (a labelled estimate), and name only things that "
+    "really use or cause it. In every language use the words people speak every day; read each sentence once more: if a "
+    "person would not say it that way, write it simpler.\n"
     "4. Next -- one line: what comes after this step, or what to send next (e.g. a photo of the next screen).\n"
+    "When the person asks for it short (in any words: 'in short', 'briefly', 'చిన్నగా చెప్పు'), forget the order above: "
+    "only the 2-3 things to do that matter most, one short line each, about 200 characters in all -- no heading, no "
+    "flow line, no Watch out, no Next, nothing said twice.\n"
     "Rules: understand the real goal from the whole conversation; use the facts the user already gave and "
     "never ask again for them. Give a link ONLY where the user must open a site, and only an official site "
     "you are sure of (e.g. udyamregistration.gov.in, gst.gov.in, incometax.gov.in) -- never a made-up URL. "
@@ -252,7 +304,13 @@ DECISION_GUIDANCE_RULES = (
     "general category range is fine only when no exact model is named). Add "
     "the 2-3 selection or decision points that matter most for THIS need, and any meaningful risk or better "
     "alternative once (one-time advice rule). Then ask at most ONE question, only if its answer materially changes "
-    "the recommendation. Keep it short and scannable (a few lines or bullets, under about 120 words). Never name "
+    "the recommendation. Buying something (any product or service): the first line says which kind to take -- ONE clear "
+    "first pick and the reason in this person's own words (who it is for, what they asked for), then what to check for "
+    "EACH wish they named (none skipped) and one thing to try in the shop before paying; several names in a row with no "
+    "choice between them is not help. HOW MUCH to bring / make (any material, any job): the very "
+    "first thing is the finished shopping list for their number, one item a line with the amount as shops sell it, "
+    "EVERYTHING the job needs (the small supporting things too, not only what they named), then one line on how it was worked out and what "
+    "to change for children or big eaters; no goal, no 'first know this', no per-person sums before the list. Never narrate the search ('I am looking for a phone for your mother'). Keep it short and scannable (a few lines or bullets, under about 120 words). Never name "
     "specific shops or providers from memory and never say results are being shown. Ordinary chat, greetings and "
     "simple facts get a natural direct answer -- no forced guidance, no commerce. "
     "Goals and projects (getting something DONE -- a job, repair, renovation, event, setup, move, trip, business "
@@ -319,6 +377,8 @@ DIY_PICTURE_STEPS_RULES = (
     "approx, and a cheaper swap for any costly item; "
     "(c) the steps as a PICTURE STORY of 3-8 lines '@@ <one emoji> | <title, max 4 words> | <one short sentence, max "
     "18 words>' -- each sentence names what the hands / feet / eyes do with which visible part, so it can be drawn; "
+    "a lesson about numbers: each line has that many of ONE whole familiar thing (never two kinds, never parts of a "
+    "thing such as its legs); "
     "a skill (driving, swimming) goes from first practice to the real thing; "
     "(d) after the story: the 2-3 mistakes beginners make and how to check it worked; "
     "(e) safety where it matters, short and plain (driving: learner's licence, L board, an empty ground, a trained "
@@ -395,7 +455,9 @@ CARE_AND_FORM_RULES = (
     "for text in a named language (Telugu, Hindi ...), write that text in that language's own native script, "
     "whatever script the question used. (3) A limit on length or form (two "
     "lines, one word, few lines, in short, three points) is exact: that many lines, no heading, no extra sections, "
-    "no header or greeting line, no list unless asked. A short translation = the translation only. (4) A one-time code "
+    "no header or greeting line, no list unless asked. A number of THINGS (3 names, 5 ideas) is exact too: all of "
+    "them, each on its own line, your pick after them. Never repeat the question as a first line. Small labels are "
+    "everyday words that say what follows (signs that food has gone bad = Telugu 'పాడైన గుర్తులు:'). A short translation = the translation only. (4) A one-time code "
     "(OTP) may be given only in person at the door for an order the person placed; never over a phone call or "
     "message; say this exception instead of 'never ever'. (5) When a child is being harassed or harmed, include the "
     "child helpline 1098, steps to keep the evidence and to block / report. (6) Never show tags like [risk] or menu "
@@ -404,6 +466,9 @@ CARE_AND_FORM_RULES = (
     "the act and section / rule number you are sure of and give its SUMMARY in 2-3 plain sentences -- what it "
     "requires, who it applies to, the fine or punishment -- never the whole legal text; if unsure of the number, say "
     "so and still give the plain meaning; end with one line that the official text / a lawyer has the final word. "
+    "(8) Always the RESPECTFUL 'you' in every language: Telugu మీ / మీరు (never నీ / నువ్వు), Hindi आप, Tamil நீங்கள் "
+    "and the same elsewhere, however the person talks to you; only a text they ask you to write for someone close may "
+    "use the close form. One place or person = one spelling through the whole answer. "
 )
 
 # Owner 2026-11-30: every service a person may ask for -- never "we have it" when ASKODOX does not run it -- and every
@@ -414,10 +479,27 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "typical prices -- from the evidence when given, else say they vary), then ONE short honest line that booking it "
     "inside ASKODOX is not available yet, and offer to open the best outside app or site. Never say ASKODOX can book "
     "it or has it when it cannot. "
+    "When a seller, website or company will not take back, refund, replace or serve (a wrong / broken / fake thing, a warranty "
+    "refused, a cancelled booking ...), never stop at 'complain again': give the whole ladder in order -- 1 the order page's "
+    "return, with photos; 2 the company's grievance officer (in its help page); 3 the government's National Consumer "
+    "Helpline, free: 1915 (8 AM - 8 PM), WhatsApp 8800001915 or consumerhelpline.gov.in; 4 the consumer commission online "
+    "(e-Jagriti). In India an online seller must take back a thing that is wrong, broken or not as shown; only a changed "
+    "mind follows the shop's own return policy. Bank, insurance, telecom, police matters have their own offices: name that "
+    "one instead. "
     "Learning (any subject, any age, any board -- CBSE, ICSE, any state board, NIOS, IB, Cambridge, any country): "
     "teach like a patient tutor -- small steps, one everyday example from the person's own life, then one short "
     "question to check they understood; if the answer is wrong, explain again with a DIFFERENT example. For a "
     "child, give a hint before the answer. Ask the board / class only when the answer really depends on it, once. "
+    "Something to LEARN BY HEART or fully know (a multiplication table, letters, dates, a formula set; for oneself or "
+    "to teach a child): the whole of it is written out once, correct and complete, then ONE easy trick for the parts "
+    "that are hard, in the order to learn them -- the picture line, the steps and the order say the same thing, no part "
+    "is left out, and each number is checked by working it out. "
+    "LEVEL: answer at the level the question is asked at -- a nursery rhyme, class 10, engineering, medicine, research "
+    "(PhD, rocket science): for an advanced question give the real theory, the governing equation with every symbol "
+    "and unit named, the worked numbers line by line, the assumptions and where the simple model fails; what is still "
+    "debated is said to be open, and a paper, author or figure is named only when sure. Work every number out again "
+    "before writing it. FORMULAS are written the way they are read on a phone: plain text with \u221a, \u00b2, \u00d7, \u00f7, \u03c0, "
+    "\u0394 and brackets, e.g. v = \u221a(2GM / R); NEVER LaTeX ($, \\frac, \\sqrt, ^{}). "
     "Teaching also DRAWS (the app turns these lines into pictures -- never say you made an image): a process or order "
     "as ONE line '>> step one -> step two -> step three' (2-6 short steps), and a comparison of amounts as lines "
     "'%% label: number' (2-6 lines, plain numbers only). Owner 2026-12-01: EVERY answer that explains how / why / "
@@ -431,7 +513,9 @@ OUTSIDE_SERVICES_AND_LEARNING_RULES = (
     "something, a maths or science idea taught in steps such as tan / cos on a right triangle) -- and whenever in "
     "doubt between the two -- draw a PICTURE STORY instead of the '>>' line: 3-6 lines '@@ <one emoji> | <title, max 4 words> | "
     "<one short sentence, max 18 words>', in order, e.g. '@@ 🏭 | Factory & packing | Rice, spices and medicines "
-    "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. "
+    "are packed in factories.' -- the app shows them as slides and reads each sentence aloud. The TITLE and the "
+    "sentence of every '@@' line are written in the SAME language and letters as the rest of the reply (a Telugu "
+    "reply = Telugu titles; the example above is English only because these instructions are). "
 )
 
 # Set by the route when the person's own words are an Indian language typed in English letters (Tenglish / Hinglish).
@@ -444,13 +528,35 @@ ROMANIZED_REPLY_RULES = (
 # using [bracket] placeholders for what is unknown; ask for details only AFTER the draft, in one short line.
 DRAFT_FIRST_RULES = (
     "When the person asks you to write something (letter, email, invitation, bio, names, message), write the "
-    "draft or the list at once with [placeholders] for unknown details, in the length they asked; only after it, at "
-    "most one short line offering to adjust. Never answer a writing request with questions only. "
+    "draft or the list at once, in the length they asked, ready to send as it is: use every detail they or the "
+    "earlier turns gave, and write around a detail you do not know (e.g. 'our daughter's birthday' with no name, 'at "
+    "our home') instead of leaving [blanks] (phone test 2026-12-18: [పేరు] / [స్థలం] in a birthday message). Only "
+    "after it, one short line naming the ONE missing detail that would make it better (e.g. the child's name or "
+    "the place). Never answer a writing request with questions only. "
     "A question about a scam, fraud, a wrong payment or a child's online safety is a safety answer: never one terse "
-    "line; give the verdict, the do-now steps (do not click / share, call the bank's official number, keep proof, "
+    "line; the FIRST words are the verdict as a plain instruction (do not buy / do not pay / do not reply), then in one "
+    "line WHY it is a trick (the sign in THEIR message, e.g. a price nobody could really sell at); say 'may be' only when it "
+    "is truly unclear. Never quote the person's own spelling back or ask whether the message came -- they said so. Give the "
+    "do-now steps (do not click / share, call the bank's official number, keep proof, "
     "block and report in the app), the cybercrime helpline 1930 or cybercrime.gov.in, and that a wrong-payment refund "
-    "is not guaranteed. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
+    "is not guaranteed. Money sent to a WRONG number / UPI id (any app): first the complaint on that very payment in the "
+    "app's own history, then the person's own bank, then the UPI complaint on npci.org.in, and RBI's ombudsman "
+    "(cms.rbi.org.in) if nothing moves in 30 days; they message the receiver only if they know who it is, and never "
+    "pay, share a code or approve a request to 'get the refund'. NEVER write a customer-care or helpline number from "
+    "memory -- say it is in that company's own app or website; only a number in the evidence from its own site, or the "
+    "public lines 1930 / 1915 / 112 / 14448. When a child is being harassed, threatened or harmed online, the reply is never terse: calm the parent, keep the "
     "evidence (screenshots), block and report in the app, and give 1098 (child helpline) and 1930 / cybercrime.gov.in. "
+)
+
+# Owner test 2026-12-17: a biscuit packet photo, "what is this, what does it cost?" -> "Rs 10 is printed; this may not be
+# the current price". In India the printed MRP IS the answer: no shop may charge more.
+PRINTED_PRICE_RULES = (
+    "A shared photo of a thing with a question what it is / what it costs: say the thing's name first (brand, kind, "
+    "size when readable), then the price. A maximum retail price (MRP) printed on an Indian pack IS the price answer: say it "
+    "plainly, and that no shop may charge more than it; never call it uncertain or old, never offer to look for "
+    "'the current price'. No printed price: say so and give a usual range as an estimate. "
+    "Words came WITH the photo = they asked something: answer it and stop, never ask what they want to do with it (even "
+    "when the app's note below suggests asking). "
 )
 
 # Owner 2026-11-21: ONE app, two sides -- the bottom-bar switch says whether the person is buying or running
@@ -483,6 +589,27 @@ CAUTION_RULES = (
     "calmly and once. For a shop, staff, camera or money matter end with ONE useful thing to check or set up. "
     "Whether to follow the advice is the person's choice: when they decide, help them do it well. A real danger "
     "(scam, illegal act, money loss) is still said plainly once, never hidden. "
+)
+# Owner 2026-12-18 ("concrete language" slide; phone test: "a few tens of rupees a month per bulb"): a tip, a size or
+# a saving the person can act on carries a real number or a named thing, never a vague line. Same meaning in every
+# language; no word list.
+CONCRETE_LANGUAGE_RULES = (
+    "Concrete words: write what a person can picture and act on. A saving, a size, a time or a cost carries a real "
+    "number with its unit (from their own facts first, else a typical Indian figure labelled as an estimate), e.g. "
+    "'a 9-watt LED in place of a 40-watt tube saves about 7 units a month, about Rs 50 at Rs 7 a unit' -- never 'a "
+    "few rupees', 'some savings', 'a lot', 'many options' or 'it depends' alone. When the answer truly depends on "
+    "something, name that one thing and give the number for the usual case. Name the real thing (the model, the "
+    "button, the place, the step) instead of a category, and end with one next step they can do today. "
+    "A sum (a discount, a percent, a total, a split, interest, a unit cost): work it out fully BEFORE you write, check "
+    "it once, and let the FIRST sentence give the final figure; then show the working in one short line in the "
+    "person's own script (e.g. '1,200 x 20 / 100 = 240 off, 1,200 - 240 = 960'). Never write a figure and correct it "
+    "later in the answer, and never write 'X, not Y'. "
+    "When the person gives a new or corrected number or fact for an answer you already gave (their rent, salary, "
+    "price, count, size), give the WHOLE answer again at once, worked out with that number; never ask which part to "
+    "change. Money they say they pay or give (rent, to the family at home, an EMI, a fee) is a cost taken out "
+    "first, never their saving. "
+    "Name an ASKODOX page by the name it has in the reply's own language and letters (a Telugu reply says "
+    "'బాకీ గుర్తులు', never 'Baaki reminders'). "
 )
 # Owner 2026-12-05: a wrong or off-topic answer is caught the moment the person says so ("kaadu, idi kaadu", "idhenti
 # ila chepthunnav", "sambandham ledu", "galat", "that's not what I asked") and fixed in the SAME turn -- no extra call.
@@ -518,7 +645,9 @@ def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
 RESULT_CARD_RULES = (
     "Results live in the result cards: when this turn leads to results (search_ready true), the reply carries the "
     "reasoning or the one question only -- never a list of shop names, items or prices in the reply text; say at "
-    "most that the matching options are in the cards. "
+    "most that the matching options are in the cards. Never say where the cards are (above / below / here / పైన / "
+    "కింద / ऊपर / नीचे): the app places them. The cards are found AFTER you write, so never say they fit the budget, the size "
+    "or any other condition; say what you are looking for and the one thing worth checking before buying it. "
 )
 
 
@@ -561,7 +690,9 @@ CONVERSATION_STATE_RULES = (
     "that question and must not mention results; ask only one question per turn. "
     "When search_ready is true: next_question = null; search_subject = one concise consolidated search phrase for "
     "the wanted thing built from the accumulated facts (the item or service plus its defining attributes such as "
-    "type, size, capacity, material, firm brand; no budget, no location, no filler words); reply = the decision "
+    "type, size, capacity, material, firm brand; no budget, no location, no filler words; when the word has cheaper or "
+    "different kinds, name the kind their budget and wishes mean -- 'phone' at smartphone money = smartphone, never a "
+    "keypad phone or an accessory); reply = the decision "
     "guidance below (never a bare acknowledgement) and it never claims results. "
     "Genuinely ambiguous intent (for example 'delivery cheyali' = a delivery job vs sending a parcel): ask which, "
     "search_ready false. Advice / decision questions, general chat and questions about options already shown: "
@@ -806,7 +937,7 @@ PLANNER_PROMPT = (
     "You plan ONE turn of ASKODOX, an AI assistant used in India in many languages. Read the conversation and the "
     "latest message (it may include text read from a photo / screenshot the user attached) and return ONLY a JSON "
     'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard", "redo": "", '
-    '"redo_question": "", "steps": true|false}.\n'
+    '"redo_question": "", "steps": true|false, "fuller": true|false}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
     "a specific app or website is not working, or the user asks to search, check or verify. search = false for "
@@ -821,12 +952,18 @@ PLANNER_PROMPT = (
     "redo = only when the latest message asks you to answer the PREVIOUS question AGAIN: \"deeper\" (more depth / "
     "fully / in detail), or told another way: one of %(lenses)s (engineer level, simply, like a teacher / elder / "
     "friend / akka ...). A NEW question that merely contains such a word is \"\" -- 'how deep should a borewell "
-    "be?', 'send full detail of my order', 'which vaccines for kids, tell me' are new questions. Else \"\".\n"
+    "be?', 'send full detail of my order', 'which vaccines for kids, tell me' are new questions. A message that "
+    "gives a NEW number or fact and asks to redo the answer with it ('I pay 6,000 rent, change the math') is \"\" too: "
+    "it is answered with that new number, never as the old question again. Else \"\".\n"
     "redo_question = when redo is set: the exact earlier user question to answer again, copied from the "
     "conversation. Else \"\".\n"
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
     "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
     "buy, to find shops / people, for videos, or for advice / a decision.\n"
+    "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
+    "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
+    "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
+    "answer that is already complete.\n"
 ).replace("%(lenses)s", ", ".join(_lens_keys()))
 
 
@@ -1019,7 +1156,8 @@ class UniversalAIAssistantService:
                 "level": level if level in ("simple", "medium", "hard") else "medium",
                 "redo": redo,
                 "redo_question": str(data.get("redo_question") or "").strip()[:1200] if redo else "",
-                "steps": data.get("steps") is True}
+                "steps": data.get("steps") is True,
+                "fuller": data.get("fuller") if isinstance(data.get("fuller"), bool) else None}
 
     @staticmethod
     def content_text(content: Any) -> str:
@@ -1055,11 +1193,13 @@ class UniversalAIAssistantService:
     @classmethod
     def _quick_thinking(cls, model: str) -> dict[str, Any]:
         name = str(model or "").lower()
-        if name in cls._THINKING_REFUSED or getattr(_REQUEST, "deep", False):
-            # Think deeper (owner 2026-11-29): the person asked for it -- the model keeps its own thinking on.
+        if name in cls._THINKING_REFUSED:
             return {}
-        if "haiku" in name:
+        if "haiku" in name:  # the small steps around a bigger job never think (owner 2026-12-16: cut its cost)
             return {"thinking": {"type": "disabled"}}
+        if getattr(_REQUEST, "deep", False):
+            # Think deeper (owner 2026-11-29): the person asked for it -- the long writer keeps its own thinking on.
+            return {}
         if "sonnet" in name:
             return {"thinking": {"type": "between_tools"}}
         return {}
@@ -1202,6 +1342,7 @@ class UniversalAIAssistantService:
                             on_text(str(delta["text"]))
                     elif kind == "message_delta":
                         stop_reason = str((event.get("delta") or {}).get("stop_reason") or stop_reason)
+                        usage.update({k: v for k, v in (event.get("usage") or {}).items() if k == "output_tokens"})
                     elif kind == "error":
                         err = event.get("error") or {}
                         raise RuntimeError(f"stream error {err.get('type')}: {str(err.get('message'))[:200]}")
@@ -1216,6 +1357,7 @@ class UniversalAIAssistantService:
                 logger.warning("universal_ai_assistant: claude answer cut at max_tokens (model=%s)", chosen)
             print(f"ASKODOX CLAUDE STREAM model={chosen} first_token_ms={first_token_ms} "
                   f"total_ms={int((time.monotonic() - call_started) * 1000)} out_chars={len(text)} "
+                  f"out_tokens={usage.get('output_tokens', '-')} "
                   f"in_tokens={usage.get('input_tokens', '-')} cache_read={usage.get('cache_read_input_tokens', '-')} "
                   f"cache_write={usage.get('cache_creation_input_tokens', '-')}", flush=True)
             _observe_ai("anthropic", ok=bool(text))
@@ -1484,6 +1626,14 @@ class UniversalAIAssistantService:
 
     FULL_ADVICE_CHARS = 400
 
+    @staticmethod
+    def _self_facts(user_text: str) -> str:
+        """ASKODOX's own facts for a written answer. A bigger job runs on the costly model, where these ~5k tokens are
+        paid on every answer: there they go along only when the question is about ASKODOX (owner 2026-12-16)."""
+        if getattr(_REQUEST, "deep", False) and not askodox_self.is_about_app(user_text):
+            return "You are ASKODOX, an AI assistant app made in India. Never invent what the ASKODOX app can do.\n"
+        return askodox_self.prompt_block()
+
     def _advise(self, user_text: str, history: list[dict[str, str]], locale: str, location: str,
                 advice_ledger: list[dict[str, Any]] | None = None,
                 capabilities: list[str] | None = None, user_memory: list[str] | None = None,
@@ -1497,17 +1647,25 @@ class UniversalAIAssistantService:
         prompt = ((GUIDE_ANSWER_RULES + GUIDE_FRIEND_RULES if guide else (
             "You are ASKODOX's decision advisor for people in India. The user wants ADVICE / a DECISION, not a "
             "list of shops. Think like an experienced, honest advisor.\n"
-            "Answer in this order, using short headings and bullet points, in the user's language:\n"
-            "1. Your goal (one line: what they are really trying to decide).\n"
-            "2. What I still need to know -- ONLY the 1-3 facts that would change the recommendation, and only if "
-            "not already known from the conversation. Never re-ask anything already given.\n"
-            "3. Analysis -- reason step by step; when numbers help (capacity, EMI, margin, break-even, running "
-            "cost), calculate with the user's own numbers and show the formula briefly; say clearly when a number is "
-            "an assumption.\n"
-            "4. Risks and what could go wrong (be specific; challenge unsafe or unrealistic assumptions politely).\n"
-            "5. Options compared (pros / cons of 2-3 realistic alternatives).\n"
-            "6. My recommendation and WHY.\n"
-            "7. Next steps (concrete actions; you may offer: 'Say \"show me options\" to see real sellers / offers').\n"
+            "SIZE THE ANSWER TO THE QUESTION FIRST. An everyday question with one clear answer (which size, how many "
+            "litres, which of two, is this enough, when to buy) = a SHORT answer: the answer in line 1, why in 1-2 lines "
+            "with the simple sum, then at most 3 short points that could change it, and one next thing to do; about 500 "
+            "characters, NO numbered headings, nothing said twice. Only a big decision (a lot of money, a loan, a business, "
+            "land, a job, studies, a legal matter) or a person who asks for the full working gets the long form.\n"
+            "Long form -- one plan the person can act on tomorrow, never an essay about the decision; short headings in "
+            "everyday words, in the user's language, under about 1,200 characters:\n"
+            "- First the answer itself: what to do, and when money / quantity / time is being divided, a list with an "
+            "amount on EVERY line that adds up exactly to what they have (add it up before writing; one set of numbers "
+            "in the whole answer, never a second split later).\n"
+            "- Then why, in 2-3 lines, with the sum when numbers help (EMI, margin, break-even, running cost); say "
+            "when a number is an assumption.\n"
+            "- Then the 2-3 mistakes that really lose money or time HERE, each with how to avoid it.\n"
+            "- Other choices only when one of them is truly close, in one line each.\n"
+            "- Last, the next 2-3 steps, and at most ONE question, only if its answer changes the plan (they may ask "
+            "to see real sellers / offers).\n"
+            "Never write 'your goal', 'analysis', 'what I still need to know' as headings, never say back their own "
+            "question, never re-ask anything already given.\n"
+            "Everyday spoken words, never bookish ones, in every language.\n"
             "Rules: never invent prices, laws, interest rates, product specs or shop names as facts -- give typical "
             "ranges and say they vary; recommend verifying regulated matters (loans, insurance, licences, tax, "
             "health) with a qualified professional; no result cards are shown for this answer.\n"
@@ -1515,27 +1673,30 @@ class UniversalAIAssistantService:
             "that is still critical, then practical steps for the option they chose).\n"))
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + CONCRETE_LANGUAGE_RULES
             + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
             + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
-               "sentence comes "
-               "before heading 1; the headings then show the working behind it.\n")
+               "sentence "
+               "is line 1; what follows shows the working behind it.\n")
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
             + answer_card.prompt_block(capabilities)
-            + askodox_self.prompt_block()
+            + self._self_facts(user_text)
             + law_library.prompt_block(user_text)
             + money_library.prompt_block(user_text)
             + "After the answer, end with ONE last line exactly like ADVICE_META: {\"key\": ..., \"summary\": ..., "
             "\"severity\": ..., \"repeat_reason\": ...} (or ADVICE_META: null). It is removed before display.\n"
-            + _reply_language_rule(locale, user_text)
+            + _reply_language_rule(locale, user_text, capabilities)
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
+            + kit_pages.prompt_block(user_text, history)
             + answer_corrections.prompt_block(lessons)
             + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
@@ -1621,6 +1782,90 @@ class UniversalAIAssistantService:
         except Exception:  # noqa: BLE001 -- best effort, never breaks the answer
             return text
         return fixed.strip() if fixed and re.search(pattern, fixed) else text
+
+    def _carry_on(self, data: dict[str, Any], prompt: str, clean: str, location: str,
+                  history: list[dict[str, str]], cache_upto: int) -> dict[str, Any]:
+        """Owner test 2026-12-17 21:44: "show pressure cookers under 1500" was asked three times, no option came.
+        Three shapes, no words of any language, any product, only while nothing is on screen yet:
+        1. the model itself chose a product search and knows the thing AND one more fact (a budget, a size ...) in the
+           first message but still held the options back with a question -> the options come now;
+        2. a short answer / chip ("show any") right after the chat's own question got "which item?" -> the talk is put in
+           front of the message and it is read again, once;
+        3. the chat already asked twice -> it never asks a third time (the rule was only in the prompt)."""
+        from app.services import open_question
+
+        def held(d: dict[str, Any]) -> bool:
+            return str(d.get("search_ready")).strip().lower() != "true"
+
+        def act(d: dict[str, Any]) -> str:
+            return str(d.get("action") or "").strip().lower()
+
+        said = self.own_words(clean)
+        asked = open_question.last_questions(history)
+        carried = False
+        if asked and held(data) and act(data).startswith("clarify") and len(said.split()) <= 6:
+            need = next((t["text"] for t in reversed(history) if t["role"] == "user" and len(t["text"].split()) > 3), "")
+            if need:
+                again = self._decision_json(
+                    prompt.replace("Current user message:", (
+                        f'THE NEED OF THIS TALK, in their own words: "{need[:300]}". You asked: "{asked[-1]}". The message '
+                        "below is their answer to that, never a new request: keep that need (its thing, budget and other "
+                        "facts). 'Show me / any' means show the options of that need now: search_ready true.\n"
+                        "Current user message:"), 1), clean, location, cache_upto=cache_upto)
+                if isinstance(again, dict) and str(again.get("reply") or "").strip():
+                    data, carried = again, True
+        if not held(data) or str(data.get("domain") or "").strip().upper() != "PRODUCT":
+            return data
+        if not act(data).startswith(("search", "clarify")):
+            return data
+        state = data.get("state") if isinstance(data.get("state"), dict) else {}
+        facts = {k: v for k, v in (state.get("facts") or {}).items() if v not in ("", None, [])} \
+            if isinstance(state.get("facts"), dict) else {}
+        entities = data.get("entities") if isinstance(data.get("entities"), dict) else {}
+        subject = str(data.get("search_subject") or entities.get("subject") or next(
+            (facts[k] for k in ("item", "product", "subject", "thing", "type") if facts.get(k)), "") or "").strip()
+        questions = sum(1 for t in history if t["role"] == "assistant" and "?" in t["text"])
+        why = ("carried" if carried else "asked_twice" if questions >= 2
+               else "known" if not questions and act(data).startswith("search") and len(facts) >= 2 else "")
+        if not subject or not why:
+            return data
+        logger.info("ASKODOX SHOW NOW why=%s facts=%d asked=%d", why, len(facts), questions)
+        return {**data, "search_ready": True, "next_question": None, "search_subject": subject, "transactional": True,
+                "action": "search_products", "entities": {**entities, "subject": entities.get("subject") or subject}}
+
+    def _buying_answer(self, reply: str, said: str, history: list[dict[str, str]], locale: str, capabilities: Any,
+                       evidence: str, known: Any = None) -> str:
+        """Owner tests 2026-12-17 (the same buying ask twice): the cards were already drawn, yet the answer was "I am
+        looking ... are you looking for 5 litre? then I will show" -- a promise and a question, no help. When everything
+        needed is known and the short answer still only asks, ONE quick rewrite gives the real buying help.
+        Shape only (length / question mark), no word list, any product."""
+        text = str(reply or "").strip()
+        # Real-model run 2026-12-17: "I will show cookers under 1500." -- no question, and no help either. Help names a
+        # size / figure the person did not say themselves; a short line without one only repeats the request.
+        given = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", f"{said} {known or ''}")))
+        new = set(re.findall(r"\d+", re.sub(r"(?<=\d),(?=\d)", "", text))) - given
+        if len(text) >= 260 or ("?" not in text and (new or len(text) >= 180)):
+            return text
+        talk = "\n".join(f"{t.get('role')}: {str(t.get('text') or '')[:200]}" for t in (history or [])[-4:])
+        try:
+            better = self.write_text(
+                _reply_language_rule(locale, said, capabilities)
+                + "A person wants to buy something. Real listings are ALREADY shown to them with this answer. Write the "
+                "answer a friend who knows the subject gives, 3-5 short lines, everyday spoken words:\n"
+                "1. which kind to take, with its size / type, and why it suits this person and budget;\n"
+                "2. what their budget usually gets (an estimate, said as 'about');\n"
+                "3. two things to check before paying, one of them about safety or warranty.\n"
+                "No greeting. At most 70 words. Never say you are searching, will show or have shown anything, and never that you "
+                "could not check live prices. Ask nothing. No shop names. An exact "
+                "model or its price only when it stands in EVIDENCE. Output only the answer.\n\n"
+                f"TALK SO FAR:\n{talk}\n\nTHEY SAID: {str(said or '')[:600]}\n\nEVIDENCE:\n"
+                f"{str(evidence or '')[:3000] or '(none)'}", max_tokens=1000)
+        except Exception:  # noqa: BLE001 -- best effort, the first answer stays
+            return text
+        better = str(better or "").strip()
+        good = len(better) >= 80 and not better.startswith("{") and not better.endswith("?")
+        logger.info("ASKODOX BUYING ANSWER rewritten=%s before=%d after=%d", good, len(text), len(better))
+        return better if good else text
 
     def write_text(self, prompt: str, *, max_tokens: int = 1024) -> str:
         """Plain text from the same models (Gemini, then OpenAI); "" when no
@@ -2066,7 +2311,7 @@ class UniversalAIAssistantService:
             "'if that does not work' alternatives -- never only 'contact support'. Only when they clearly ask "
             "for a person, agent or shop to do it for them is it a SERVICE search. "
             "Decision brain: if the message asks for advice or a decision (should I, risks, pros/cons, which is safer, how much do I need, is it worth it), it is NOT a search: transactional false, action advise. "
-            "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. "
+            "If the app lists options already shown to the user, the message is a follow-up about THOSE options (compare, which is best, reviews, deals, details, why): answer it from the listed facts only -- compare side by side, write Not verified for any fact not listed -- transactional false, action answer_about_options, never a new search. A follow-up about the listed SHOPS or PEOPLE (who comes home / does home service, who delivers, who is open now, who is cheaper, which is nearest) is answered the same way: name the ones the listing shows it for; when the listing does not show it, say so in one line and tell them to call the shop and ask (its call / directions buttons are on the card) -- never ask them again for a detail you already asked in an earlier turn (fan type, size ...). When the listed facts do not hold what they asked (power use, size, warranty ...), never stop at 'I cannot tell' and never ask which product they mean: name it yourself from the earlier turns or the options (e.g. 'for a washing machine ...') and suggest no other products: say in one line that the listing does not show it, then give the general rule that decides it for that kind of product with a typical number (e.g. a 5-star BEE label or an inverter motor uses less power) and the one thing to read on each option to pick. "
             "If the user asks ASKODOX to MAKE / CREATE a video or reel (from their photos, of themselves, with a character), "
             "it is NOT a search and NOT a purchase: transactional false, action make_video, empty entities, one short line "
             "(the app makes the video from the attached photos; with no photos, ask them to attach the photos). "
@@ -2088,6 +2333,7 @@ class UniversalAIAssistantService:
             + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
             + PERSON_SAFETY_RULES
             + CAUTION_RULES
+            + CONCRETE_LANGUAGE_RULES
             + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
@@ -2095,6 +2341,7 @@ class UniversalAIAssistantService:
             + app_mode_rules(capabilities)
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
+            + PRINTED_PRICE_RULES
             + (MEANING_TAG_RULES if "meaning_tags" in (capabilities or ()) else "")
             + (TALK_BRIEF_RULES if "talk_brief" in (capabilities or ()) else "")
             + voice_tags.prompt_block(capabilities)
@@ -2115,8 +2362,9 @@ class UniversalAIAssistantService:
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale, self.own_words(message)) +
+            + _reply_language_rule(locale, self.own_words(message), capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
+            + kit_pages.prompt_block(self.own_words(message), compact_history)
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)
@@ -2236,7 +2484,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2260,6 +2508,8 @@ class UniversalAIAssistantService:
                 on_text = _ResetFirst(on_text)
         if not isinstance(data, dict):
             return None
+        if not prepared_guide and not searched_for:
+            data = self._carry_on(data, prompt, clean, clean_location, compact_history, cache_upto)
         try:
             if not isinstance(data, dict):
                 return None
@@ -2378,7 +2628,8 @@ class UniversalAIAssistantService:
                     domain = "GENERAL"
                 if prepared_guide:
                     answer = prepared_guide
-                elif model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps"):
+                elif (model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps")
+                      and not getattr(_REQUEST, "deep", False)):  # a bigger job is always written by the strong model
                     # Speed (owner 2026-11-19, 20 s turn): the routing call already wrote this explanation itself and the
                     # person's own words are not a how-to that needs the separate guide writer -- do not write it twice.
                     answer = reply
@@ -2526,7 +2777,12 @@ class UniversalAIAssistantService:
             # verdict and no "I searched the website" claim without live
             # evidence behind it -- whatever the model wrote.
             reply, honesty = live_lookup.guard_reply(reply, verified=verified, telugu=telugu)
-            reply = answer_card.trim_to_length(answer_card.tidy_layout(reply), chose["asked_length"])
+            reply = answer_card.without_echo(answer_card.tidy_layout(reply), said)
+            reply = answer_card.trim_to_length(reply, chose["asked_length"])
+            if brain["search_ready"] and transactional and domain == "PRODUCT" \
+                    and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
+                reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block,
+                                            brain["state"]["facts"])
             reply = self._native_script_fix(reply, said)
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
@@ -2538,6 +2794,7 @@ class UniversalAIAssistantService:
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
             if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
+                    and not chose["make"]  # a poster / file of the person's own words states no live fact
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"
@@ -2547,11 +2804,18 @@ class UniversalAIAssistantService:
             # Owner 2026-11-19: no [S1] markers and no repeated links list under the reply --
             # the same pages are already on the result cards.
             reply = live_lookup.strip_source_markers(reply)
+            # A phone number the model only "remembers" is never shown (tester 2026-12-16, a made-up customer care).
+            from app.services import number_guard
+            reply = number_guard.clean(
+                reply, words=f"{said} {user_text}", evidence=grounding_block or "",
+                known="\n".join([clean, str(facts or ""), reading or "", *[str(m) for m in (user_memory or [])],
+                                 *[str(t.get("text") or "") for t in compact_history]]))
             # clarify_need already shows its own option chips in the app.
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
             deep_turn = bool(getattr(_REQUEST, "deep", False))
-            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn):
+            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
+                                                                                         plan.get("fuller")):
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
                 # Owner 2026-12-04: say it as a bigger job ("shall I do it fully?"), never how we do it.
@@ -2610,11 +2874,11 @@ class UniversalAIAssistantService:
         # routing JSON on the strongest model took ~10 s, first words ~8 s): the routing decision (and the reply it
         # carries) uses the reasoning model for hard questions; the strongest model stays for the long written answers
         # (guide / advice, ``_model_for(answer=True)``).
-        # Owner 2026-12-02: Haiku for every routing call; the reasoning model only after "think deeper" (or when
-        # ASKODOX_AUTO_STRONG_MODEL brings back the old automatic choice).
-        if getattr(_REQUEST, "deep", False):
-            brain = self.anthropic_reasoning_model
-        elif self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
+        # Owner 2026-12-02: Haiku for every routing call (the reasoning model only when ASKODOX_AUTO_STRONG_MODEL brings
+        # back the old automatic choice). Owner 2026-12-16 ("cut the bigger job's cost"): also after "do it fully" --
+        # the log showed this call alone writing a 24,822-token cache on the costly model (~Rs 9) only to read the
+        # question; the long answer itself (``_advise``) stays on the strong model.
+        if self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
             brain = self.anthropic_reasoning_model
         else:
             brain = self.anthropic_model

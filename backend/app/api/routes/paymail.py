@@ -9,10 +9,10 @@ Inbound (no sign-in; the provider proves itself):
 Signed in:
   GET    /api/me/paymail ............... my address, Gmail forwarding state, money / fake / unchecked mails, blocks
   POST   /api/me/paymail ............... {regenerate} -> make (or keep) my random address
-  DELETE /api/me/paymail ............... ఆపు: address stops, my mail events removed
+  DELETE /api/me/paymail ............... పూర్తిగా ముగించు: address stops, my mail events removed
   GET    /api/me/paymail/banks ......... every bank ASKODOX knows (name + SMS codes: the app finds MY banks)
   POST   /api/me/paymail/filter ........ {banks} -> the Gmail filter words (bank senders only)
-  POST   /api/me/paymail/forwarding .... {choice: yes | no | stop} on "<gmail> wants to send bank mails here"
+  POST   /api/me/paymail/forwarding .... {choice: yes | no | stop} (అవును / సరిచెయ్యి / కాదు; old "stop" kept) on "<gmail> wants to send bank mails here"
   POST   /api/me/paymail/forwarding/done  I typed the code in Gmail myself
   POST   /api/me/paymail/events/{id}/take  the phone fetches one money mail (details cleared after this read)
   GET    /api/me/paymail/waiting ....... money mails the phone has not fetched yet
@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import paymail_banks, rate_limit
-from app.services.paymail import PayMail, PayMailError, mailgun_signature_ok
+from app.services.paymail import PayMail, PayMailError, bank_mail_on, mailgun_signature_ok
 
 router = APIRouter(tags=["paymail"])
 
@@ -81,9 +81,17 @@ def _too_big(request: Request) -> bool:
 async def inbound_mailgun(request: Request) -> dict:
     import time
 
-    if _too_big(request):
-        raise HTTPException(status_code=413, detail="too large")
-    form = await request.form()
+    from app.services.own_bills import MAX_MAIL_BYTES as MAX_BILL_MAIL
+    from app.services.own_bills import own_bills
+
+    # Who it is for is known only after reading, so the body is taken up to the bills limit (12 MB), never more.
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > MAX_BILL_MAIL + 200_000:
+            raise HTTPException(status_code=413, detail="too large")
+    request._body = bytes(body)
+    form = await request.form(max_files=2, max_fields=80, max_part_size=MAX_BILL_MAIL)
     key = os.getenv("MAILGUN_WEBHOOK_SIGNING_KEY", "")
     token = str(form.get("token") or "")
     if not mailgun_signature_ok(key, str(form.get("timestamp") or ""), token, str(form.get("signature") or ""),
@@ -94,9 +102,17 @@ async def inbound_mailgun(request: Request) -> dict:
         raise HTTPException(status_code=403, detail="replay")
     raw = form.get("body-mime")
     data = raw.encode("utf-8", "surrogateescape") if isinstance(raw, str) else (await raw.read() if raw else b"")
+    recipient = str(form.get("recipient") or "")
+    bills = own_bills(request.app.state.container)
+    if bills.takes(recipient):  # our own bills (owner 2026-12-16)
+        result = await run_in_threadpool(bills.receive, data, recipient) if data else {"result": "empty"}
+        print(f"ASKODOX OWN BILLS: result={result.get('result')} how={result.get('how', '')}", flush=True)
+        return {"ok": True}
+    if not bank_mail_on():  # owner 2026-12-20: bank mails switched off -- dropped unread, nothing pushed
+        return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
-    result = await run_in_threadpool(service.receive, data, str(form.get("recipient") or ""))
+    result = await run_in_threadpool(service.receive, data, recipient)
     _log(result)
     return {"ok": True}  # 200 always: the provider never retries / bounces (no information leak)
 
@@ -112,6 +128,8 @@ async def inbound_raw(request: Request) -> dict:
     if _too_big(request):
         raise HTTPException(status_code=413, detail="too large")
     data = await request.body()
+    if not bank_mail_on():  # owner 2026-12-20: bank mails switched off -- dropped unread, nothing pushed
+        return {"ok": True}
     if not data or len(data) > MAX_MAIL_BYTES:
         return {"ok": True, "result": "dropped"}
     service = paymail(request.app.state.container)
@@ -205,6 +223,8 @@ def take(event_id: str, request: Request) -> dict:
 @router.get("/api/me/paymail/waiting")
 def waiting(request: Request) -> dict:
     user = _user(request, "waiting", 240)
+    if not bank_mail_on():
+        return {"ids": []}
     return {"ids": paymail(request.app.state.container).waiting(user)}
 
 

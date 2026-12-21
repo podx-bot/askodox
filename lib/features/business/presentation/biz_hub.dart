@@ -6,11 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxAskEverywhereOn, askodoxEyeBarOn;
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
+import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// The ONE business hub (owner 2026-11-18, design "నా బిజినెస్ — అన్ని పేజీల ప్లాన్"):
 ///   hub -> 6 groups -> inner page -> one thing.
@@ -118,6 +121,7 @@ String askodoxBizRoute(String id, String page) => switch (page) {
       'orders.kiosk' => '/biz/$id/op/kiosk',
       'orders.pharmacy' => '/biz/$id/pharmacy',
       'orders.rx' => '/biz/$id/rx',
+      'orders.print' => '/pos/$id/print',
       'money.school' => '/biz/$id/school',
       'money.yield' => '/pos/$id/yield',
       'money.bill' => '/me/business/$id/bill',
@@ -132,7 +136,8 @@ String askodoxBizRoute(String id, String page) => switch (page) {
       'money.gst' => '/pos/$id/gst',
       'money.day' => '/pos/$id/day',
       'money.purchases' => '/pos/$id/suppliers',
-      'menu.add' || 'menu.today' => '/desk/$id/menu',
+      'menu.add' => '/desk/$id/menu?add=1',
+      'menu.today' => '/desk/$id/menu',
       'menu.photo' => '/desk/$id/menu?photo=1',
       'menu.sort' => '/biz/$id/menu/sort',
       'menu.stock' => '/pos/$id/items',
@@ -380,7 +385,7 @@ List<AskodoxBizGroupSpec> askodoxBizGroups(AskodoxBizKind kind, {Set<String> flo
               'Answers when you are busy', 'మీరు బిజీగా ఉన్నప్పుడు జవాబు', tone: 'gray', setup: true, perm: 'settings'),
         ]),
     AskodoxBizGroupSpec('settings', Icons.settings_outlined, 'Settings', 'సెట్టింగ్స్', perm: 'settings',
-        sub: (h, te) => te ? 'వివరాలు, GST, ప్రింటర్, ఖాతాలు' : 'Details, GST, printer, accounts',
+        sub: (h, te) => askodoxWords(te, 'వివరాలు, GST, ప్రింటర్, ఖాతాలు', 'Details, GST, printer, accounts'),
         strip: (h) => const [],
         tiles: const [
           AskodoxBizTileSpec('settings.details', Icons.badge_outlined, 'Business details', 'బిజినెస్ వివరాలు',
@@ -446,7 +451,7 @@ class AskodoxBizScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
-    final path = [te ? 'నా బిజినెస్' : 'My business', ...trail].join(' › ');
+    final path = [askodoxWords(te, 'నా బిజినెస్', 'My business'), ...trail].join(' › ');
     final list = ListView(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 20),
       children: children,
@@ -588,7 +593,7 @@ class AskodoxBizTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(color: tone.fg, borderRadius: BorderRadius.circular(9)),
-                    child: Text(badge!, style: const TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
+                    child: Text(badge!, style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 ),
             ]),
@@ -666,54 +671,81 @@ class AskodoxAskBar extends ConsumerStatefulWidget {
 class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
   final _text = TextEditingController();
   bool _busy = false;
+  String? _pattern;
+
+  /// Owner phone 2026-12-16: two chat bars on one page. With the page bar (the one with the eye) on every page, the shop
+  /// pages hand their work to THAT bar and draw none of their own.
+  bool get _pageBarHere => askodoxAskEverywhereOn && askodoxEyeBarOn;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_pageBarHere || GoRouter.maybeOf(context) == null) return;
+    final pattern = GoRouterState.of(context).fullPath;
+    if (pattern == null || pattern == _pattern) return;
+    if (_pattern != null) AskodoxEyeBarWords.releaseAsks(_pattern!, _fromPageBar);
+    _pattern = pattern;
+    AskodoxEyeBarWords.takeAsks(pattern, _fromPageBar);
+  }
 
   @override
   void dispose() {
+    if (_pattern != null) AskodoxEyeBarWords.releaseAsks(_pattern!, _fromPageBar);
     _text.dispose();
     super.dispose();
   }
 
-  Future<void> _send(String words) async {
+  /// Words from the page bar: null = not about running this shop, so the page help answers.
+  Future<String?> _fromPageBar(String words) async {
+    if (!mounted) return null;
+    if (_busy) return '';
+    return _send(words, pageBar: true);
+  }
+
+  Future<String?> _send(String words, {bool pageBar = false}) async {
     final text = words.trim();
-    if (text.isEmpty || _busy) return;
+    if (text.isEmpty || _busy) return '';
     final te = askodoxPosTe(context);
     setState(() => _busy = true);
     final repo = ref.read(askodoxPosRepositoryProvider);
     try {
       final out = await repo.ask(widget.businessId, text, page: widget.page, lang: te ? 'te' : 'en');
       _text.clear();
-      if (!mounted) return;
+      if (!mounted) return '';
+      if (pageBar && '${out['intent'] ?? ''}' == 'unknown') return null;
       final confirm = askodoxPosMap(out['confirm']);
       final open = '${out['open'] ?? ''}';
       if (confirm.isNotEmpty) {
         final yes = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text(te ? 'ఇలా మార్చనా?' : 'Make this change?'),
+            title: Text(askodoxWords(te, 'ఇలా మార్చనా?', 'Make this change?')),
             content: Text('${confirm['summary'] ?? out['reply'] ?? ''}', style: const TextStyle(fontSize: 16)),
             actions: [
               TextButton(
                   key: const Key('askodoxAskNo'),
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: Text(te ? '✗ వద్దు' : '✗ No')),
+                  child: Text(askodoxWords(te, '✗ వద్దు', '✗ No'))),
               FilledButton(
                   key: const Key('askodoxAskYes'),
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(te ? '✓ అవును, చేయి' : '✓ Yes, do it')),
+                  child: Text(askodoxWords(te, '✓ అవును, చేయి', '✓ Yes, do it'))),
             ],
           ),
         );
-        if (yes != true || !mounted) return;
+        if (yes != true || !mounted) return '';
         await repo.askConfirm(widget.businessId, {
           for (final e in confirm.entries)
             if (e.key != 'summary' && e.value != null) e.key: e.value,
         });
-        if (mounted) askodoxPosSnack(context, te ? 'చేశాను ✓' : 'Done ✓');
-        return;
+        if (pageBar) return askodoxWords(te, 'చేశాను ✓', 'Done ✓');
+        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'చేశాను ✓', 'Done ✓'));
+        return '';
       }
-      if ('${out['reply'] ?? ''}'.isNotEmpty) {
+      final reply = '${out['reply'] ?? ''}';
+      if (reply.isNotEmpty && !pageBar) {
         if (open.isNotEmpty) {
-          askodoxPosSnack(context, '${out['reply']}');
+          askodoxPosSnack(context, reply);
         } else {
           await showModalBottomSheet<void>(
             context: context,
@@ -721,25 +753,30 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
             builder: (ctx) => SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-                child: Text('${out['reply']}', key: const Key('askodoxAskReply'), style: const TextStyle(fontSize: 16)),
+                child: Text(reply, key: const Key('askodoxAskReply'), style: const TextStyle(fontSize: 16)),
               ),
             ),
           );
         }
       }
       if (open.isNotEmpty && mounted) unawaited(context.push(askodoxBizRoute(widget.businessId, open)));
+      return pageBar && open.isEmpty ? reply : '';
     } on AskodoxPosException catch (e) {
+      if (pageBar && mounted) return e.message(te);
       if (mounted) askodoxPosSnack(context, e.message(te));
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not do that now. Try again.');
+      if (pageBar && mounted) return askodoxWords(te, 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not do that now. Try again.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not do that now. Try again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+    return '';
   }
 
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
+    if (_pageBarHere) return const SizedBox.shrink();
     // Owner 2026-12-12: the same Claude-style bar as every chat box -- ASK · words · mic · Talk / Send; the mic's
     // words show in a reading box above it (X = throw away, Stop = into the box, Send = send now).
     return SafeArea(
@@ -756,13 +793,13 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
           lang: te ? 'te' : 'en',
           enabled: !_busy,
           clearOnSend: false,
-          hint: widget.hint ?? (te ? 'ఏం చేయాలో చెప్పండి — నేనే చేస్తాను' : 'Say what to do — I will do it'),
+          hint: widget.hint ?? (askodoxWords(te, 'ఏం చేయాలో చెప్పండి — నేనే చేస్తాను', 'Say what to do — I will do it')),
           leading: Padding(
             padding: const EdgeInsets.fromLTRB(8, 15, 4, 15),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: _askPurple, borderRadius: BorderRadius.circular(8)),
-              child: const Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
+              child: Text('ASK', style: TextStyle(color: AskodoxLook.sheet, fontSize: 11, fontWeight: FontWeight.w900)),
             ),
           ),
           onSend: (words) => unawaited(_send(words)),
@@ -802,18 +839,18 @@ class AskodoxBizHubBody extends ConsumerWidget {
         final sales = askodoxPosMap(hub['sales']);
         final orders = askodoxPosMap(hub['orders']);
         final quick = <(String, IconData, String, Color, String?)>[
-          if (askodoxBizAllowed('sell', business)) ('money.bill', Icons.calculate_outlined, te ? 'బిల్లు చేయి' : 'Make a bill',
+          if (askodoxBizAllowed('sell', business)) ('money.bill', Icons.calculate_outlined, askodoxWords(te, 'బిల్లు చేయి', 'Make a bill'),
               const Color(0xFF2B8251), 'askodoxBizQuick-bill'),
           ('orders.incoming', Icons.receipt_long_outlined,
-              '${te ? 'ఆర్డర్లు' : 'Orders'}${askodoxPosInt(orders['new']) > 0 ? ' ${askodoxPosInt(orders['new'])}' : ''}',
+              '${askodoxWords(te, 'ఆర్డర్లు', 'Orders')}${askodoxPosInt(orders['new']) > 0 ? ' ${askodoxPosInt(orders['new'])}' : ''}',
               const Color(0xFF0F5E63), 'askodoxBizQuick-orders'),
-          ('orders.qr', Icons.qr_code_2, te ? 'QR చూపు' : 'Show QR', const Color(0xFF473626), 'askodoxBizQuick-qr'),
+          ('orders.qr', Icons.qr_code_2, askodoxWords(te, 'QR చూపు', 'Show QR'), const Color(0xFF473626), 'askodoxBizQuick-qr'),
         ].where((q) => askodoxRouteShownNow(askodoxBizRoute(businessId, q.$1))).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           AskodoxBizStrip(cells: [
-            (te ? 'ఈ రోజు అమ్మకం' : "Today's sales", askodoxPaise(askodoxPosInt(sales['paise'])), const Color(0xFF2B8251)),
-            (te ? 'బాకీ' : 'Dues', askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), const Color(0xFFC15315)),
-            (te ? 'పేమెంట్ సౌండ్' : 'Payment sound', te ? '${askodoxPosInt(hub['sounds'])} సార్లు' : '${askodoxPosInt(hub['sounds'])}×',
+            (askodoxWords(te, 'ఈ రోజు అమ్మకం', "Today's sales"), askodoxPaise(askodoxPosInt(sales['paise'])), const Color(0xFF2B8251)),
+            (askodoxWords(te, 'బాకీ', 'Dues'), askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise'])), const Color(0xFFC15315)),
+            (askodoxWords(te, 'పేమెంట్ సౌండ్', 'Payment sound'), te ? '${askodoxPosInt(hub['sounds'])} సార్లు' : '${askodoxPosInt(hub['sounds'])}×',
                 const Color(0xFF0F5E63)),
           ]),
           const SizedBox(height: 10),
@@ -824,7 +861,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
                 child: FilledButton.icon(
                   key: q.$5 == null ? null : Key(q.$5!),
                   style: FilledButton.styleFrom(
-                      backgroundColor: q.$4,
+                      backgroundColor: q.$4, foregroundColor: AskodoxLook.inkOn(q.$4),
                       minimumSize: const Size.fromHeight(50),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
@@ -851,9 +888,9 @@ class AskodoxBizHubBody extends ConsumerWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te ? 'రిపోర్ట్స్ & అనాలిటిక్స్' : 'Reports & analytics',
+                        Text(askodoxWords(te, 'రిపోర్ట్స్ & అనాలిటిక్స్', 'Reports & analytics'),
                             style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF0F5E63))),
-                        Text(te ? 'ఈ రోజు ఎలా ఉంది, సమస్యలు + కారణాలు, సలహాలు, వినండి' : 'How today went, problems + why, what to do, listen',
+                        Text(askodoxWords(te, 'ఈ రోజు ఎలా ఉంది, సమస్యలు + కారణాలు, సలహాలు, వినండి', 'How today went, problems + why, what to do, listen'),
                             style: const TextStyle(fontSize: 12, color: Color(0xFF4F3D2B))),
                       ]),
                     ),
@@ -887,7 +924,7 @@ class AskodoxBizHubBody extends ConsumerWidget {
             key: const Key('askodoxBizIdea'),
             onPressed: () => context.push('/me/ideas?about=business'),
             icon: const Icon(Icons.lightbulb_outline, color: Color(0xFF986C1F)),
-            label: Text(te ? 'మీ ఐడియా చెప్పండి — ఏది ఇంకా సులువుగా ఉండాలి?' : 'Tell us your idea — what should be easier?',
+            label: Text(askodoxWords(te, 'మీ ఐడియా చెప్పండి — ఏది ఇంకా సులువుగా ఉండాలి?', 'Tell us your idea — what should be easier?'),
                 style: const TextStyle(color: Color(0xFF986C1F), fontWeight: FontWeight.w800)),
           ),
         ]);
@@ -910,11 +947,11 @@ class AskodoxBizHubScreen extends ConsumerWidget {
       businessId: businessId,
       tone: askodoxBizTones['menu']!,
       icon: Icons.storefront_outlined,
-      title: '${name ?? (te ? 'నా బిజినెస్' : 'My business')}',
+      title: '${name ?? (askodoxWords(te, 'నా బిజినెస్', 'My business'))}',
       trail: const [],
       page: 'hub',
       onRefresh: () async => ref.invalidate(askodoxBizHubProvider(businessId)),
-      askHint: te ? '"ఈ రోజు ఎంత అమ్మాం?" "చికెన్ 65 ఆఫ్ చెయ్యి"' : '"How much did we sell today?"',
+      askHint: askodoxWords(te, '"ఈ రోజు ఎంత అమ్మాం?" "చికెన్ 65 ఆఫ్ చెయ్యి"', '"How much did we sell today?"'),
       children: [AskodoxBizHubBody(businessId: businessId)],
     );
   }
@@ -972,12 +1009,12 @@ class AskodoxBizGroupScreen extends ConsumerWidget {
           return [
             AskodoxBizStrip(cells: [for (final c in strip) (te ? c.$2 : c.$1, c.$3, c.$4)]),
             if (daily.isNotEmpty) ...[
-              AskodoxBizSection(te ? 'రోజూ వాడేవి' : 'Every day'),
+              AskodoxBizSection(askodoxWords(te, 'రోజూ వాడేవి', 'Every day')),
               AskodoxBizGrid(children: [for (final t in daily) tile(t)]),
             ],
             ...extra,
             if (setup.isNotEmpty) ...[
-              AskodoxBizSection(te ? 'ఒకసారి సెట్ చేసేవి' : 'Set once'),
+              AskodoxBizSection(askodoxWords(te, 'ఒకసారి సెట్ చేసేవి', 'Set once')),
               AskodoxBizGrid(children: [for (final t in setup) tile(t)]),
             ],
             if (group.history != null)

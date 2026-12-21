@@ -7,7 +7,7 @@ out on that phone. This server only:
 * gives the plan for the shop's kind of business (which camera can do which job) and tonight's guard hours;
 * keeps SEALED boxes of counts (AES-GCM, the key never comes here) for 7 days, so the owner's own phone can take them;
 * turns a night "movement" from the camera phone into ONE loud alarm on the owner's phone (never on the camera phone,
-  never more than 6 a night, never after "ఈ రాత్రికి ఆపు");
+  never more than 6 a night, never after "ఈ రాత్రికి వద్దు"; owner 2026-12-20: no ఆపు word);
 * says once a night when an armed camera phone has gone quiet;
 * looks at ONE setup picture (faces already blurred on the phone) to guess each camera's job, and at ONE small crop of
   a scale display the phone could not read. Both pictures are read and dropped -- never kept, never logged.
@@ -34,6 +34,9 @@ ALERTS_A_NIGHT = 6
 # (minutes). "Quiet tonight" silences only ``motion``; a missing animal, a birth or a breaking-glass sound still rings.
 ALERT_KINDS: Dict[str, Tuple[int, int]] = {"motion": (ALERTS_A_NIGHT, 0), "herd_missing": (2, 60), "birth": (6, 30),
                                            "sound": (10, 3)}
+# Owner 2026-12-20: alerts from the person's OWN phone while it records (a rush at the counter), only as ASKODOX app
+# alarms (never WhatsApp). kind -> (cap a day, gap minutes).
+OWN_ALERT_KINDS: Dict[str, Tuple[int, int]] = {"rush": (6, 30)}
 ALERT_DAYS = 30
 GUESSES_A_SHOP_DAY = 24
 GUESSES_AN_ACCOUNT_DAY = 48
@@ -104,6 +107,13 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "cash drawer", "en": "Cash drawer", "opt_in": True,
                "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
+    # counter camera (owner 2026-12-18): goods put down for a customer -> "bill it?" on the owner's phone. Never on by
+    # itself; not offered where children / patients / private rooms are (design counter-camera 2).
+    "counter_bill": {"key": "counter_bill", "pieces": ["dwell"], "te": "బిల్లు అడిగే కౌంటర్", "en": "Counter that asks to bill",
+                     "opt_in": True,
+                     "what_te": "కౌంటర్ మీద పెట్టిన సరుకు చూసి \"బిల్లు వేయనా?\" అడుగుతుంది",
+                     "what_en": "Sees goods put on the counter and asks \"make the bill?\"",
+                     "fills_te": "మీ ఫోన్‌లో అవును / సరిచెయ్యి / కాదు", "fills_en": "Yes / change / no on your phone"},
     "queue": {"key": "queue", "pieces": ["dwell", "zone"], "te": "వేచి ఉండే చోటు", "en": "Waiting area",
               "what_te": "ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait and for how long",
               "fills_te": "రోజు report: సగటు వేచి ఉన్న సమయం", "fills_en": "Day report: average wait"},
@@ -183,7 +193,9 @@ Reply ONLY with JSON:
 {"place": one key from the list,
  "line": [x1, y1, x2, y2] a line across the path things move through (0..1 of width / height), or null,
  "inside": "a" if the shop's inside is on the left of the line going from (x1,y1) to (x2,y2), "b" if on the right,
- "display": [left, top, right, bottom] of a weighing scale's WEIGHT digits (0..1), or null if no scale display}"""
+ "display": [left, top, right, bottom] of a weighing scale's WEIGHT digits (0..1), or null if no scale display,
+ "handover": [left, top, right, bottom] of the counter top where goods are put down for a customer (0..1), or null,
+ "pin": [left, top, right, bottom] of a card machine / PIN pad / phone keypad on that counter (0..1), or null}"""
 
 ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
 Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
@@ -306,6 +318,8 @@ def plan_for(kind: str, flows: Iterable[str] = (), subs: Iterable[str] = (), has
     no_guess = bool(flows & set(NO_GUESS_FLOWS) or cats & set(NO_GUESS_CATEGORIES))
     private = bool(plan.get("private_rooms") or "9" in flows or sub_keys & set(PRIVATE_SUBS)
                    or ("3" in flows and "beauty" in cats))
+    if not no_guess and not private:
+        add("counter_bill")
     places = [_place(ref, plan) for ref in refs]
     return {"kind": kind if kind in PLANS else "general", "places": places,
             "private_rooms": private, "no_guess": no_guess,
@@ -335,11 +349,13 @@ def clean_guess(payload: Any, place_keys: Sequence[str]) -> Dict[str, Any]:
         if None not in pts and (abs(pts[0] - pts[2]) + abs(pts[1] - pts[3])) >= 0.1:
             out["line"] = pts
             out["inside"] = "b" if str(data.get("inside") or "").lower() == "b" else "a"
-    box = data.get("display")
-    if isinstance(box, list) and len(box) == 4:
-        b = [_unit(v) for v in box]
-        if None not in b and b[2] > b[0] + 0.02 and b[3] > b[1] + 0.02:
-            out["display"] = b
+    for name, least in (("display", 0.02), ("handover", 0.1), ("pin", 0.02)):
+        box = data.get(name)
+        out.setdefault(name, None)
+        if isinstance(box, list) and len(box) == 4:
+            b = [_unit(v) for v in box]
+            if None not in b and b[2] > b[0] + least and b[3] > b[1] + least:
+                out[name] = b
     return out
 
 
@@ -376,6 +392,14 @@ def kind_text(kind: str, cam_name: str, at: datetime) -> Dict[str, str]:
     return {"title": "కెమెరా కళ్ళు · శబ్దం",
             "text": f"{cam} దగ్గర అద్దం పగిలిన లేదా అలారం శబ్దం, {when}. "
                     f"Camera eyes: glass breaking or an alarm sound at {cam}, {when}."}
+
+
+def rush_text(people: int, at: datetime) -> Dict[str, str]:
+    """Fixed words for a rush seen by a phone that records in the shop (the count only, never free text)."""
+    when = at.astimezone(IST).strftime("%I:%M %p").lstrip("0")
+    return {"title": "కెమెరా కళ్ళు · రద్దీ",
+            "text": f"షాప్‌లో రద్దీ: ఒకేసారి {people} మంది ఉన్నారు (ఫోన్ వీడియో), {when}. "
+                    f"Camera eyes: a rush at the shop, {people} people at once (phone video), {when}."}
 
 
 def down_text(at: datetime) -> Dict[str, str]:
@@ -541,7 +565,15 @@ class CameraEyes:
                              " business_id = ? ORDER BY id LIMIT ?)", (business_id, extra))
             conn.execute("UPDATE camera_eye_devices SET last_seen = ? WHERE business_id = ?", (_iso(now), business_id))
         hint = hint if hint in HINTS else None
-        if (news or hint) and push is not None:
+        if hint in ("counter_wait", "arrival") and not self._trial_quiet(business_id):
+            try:  # camera jobs (owner 2026-12-18): routing ON -> the work goes to the job's people instead
+                from app.services.camera_jobs import CameraJobs
+
+                if CameraJobs(self.db_path, self.store).signal(business_id, hint, push):
+                    return {"id": box_id, "server_time": _iso(now)}
+            except Exception:
+                pass
+        if (news or hint) and push is not None and not self._trial_quiet(business_id):
             # A hint picks fixed words and its own once-a-day / once-an-hour key; the box itself stays sealed.
             if hint:
                 te, en = HINTS[hint]
@@ -610,7 +642,7 @@ class CameraEyes:
         return {"listening": bool(on)}
 
     def quiet(self, business_id: str, user: str) -> Dict[str, Any]:
-        """"ఈ రాత్రికి ఆపు": no more alarms this night for the shop."""
+        """"ఈ రాత్రికి వద్దు": no more alarms this night for the shop."""
         self._reader(business_id, user)
         day = night_day(_now())
         with self._connect() as conn:
@@ -654,6 +686,8 @@ class CameraEyes:
         now = _now()
         day = night_day(now)
         name = re.sub(r"\s+", " ", str(cam_name or "")).strip()[:40]
+        if self._trial_quiet(business_id):  # camera trial (owner 2026-12-18): no alerts from a trial's phone
+            return {"sent": 0, "reason": "trial"}
         with self._connect() as conn:
             if kind == "motion" and conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND"
                                                  " night_day = ?", (business_id, day)).fetchone():
@@ -672,6 +706,42 @@ class CameraEyes:
         sent = self._send_alarm(business_id, push, alert_id, kind_text(kind, name, now), device["push_token"])
         return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
 
+    def own_alert(self, business_id: str, user: str, kind: str, people: int, push: Any = None,
+                  skip_token: str = "") -> Dict[str, Any]:
+        """A shop member's own phone, recording on the own-phone page, saw something worth one loud ASKODOX alarm
+        (owner 2026-12-20: "అలర్ట్స్ వెంటనే మన ఫోన్‌కి ... కోడర్స్‌లోనే నోటిఫికేషన్"). No device secret: any member of
+        the shop may record; fixed words only; capped per day and spaced; the recording phone itself is skipped."""
+        self._role(business_id, user)
+        if kind not in OWN_ALERT_KINDS:
+            raise EyesError(400, "kind", "Unknown alert.")
+        cap, gap = OWN_ALERT_KINDS[kind]
+        people = max(1, min(int(people or 0), 500))
+        now = _now()
+        day = night_day(now)
+        with self._connect() as conn:
+            count = conn.execute("SELECT COUNT(*) FROM camera_eye_alerts WHERE business_id = ? AND night_day = ?"
+                                 " AND kind = ?", (business_id, day, kind)).fetchone()[0]
+            if count >= cap:
+                return {"sent": 0, "reason": "day_cap"}
+            if conn.execute("SELECT 1 FROM camera_eye_alerts WHERE business_id = ? AND kind = ? AND at > ?",
+                            (business_id, kind, _iso(now - timedelta(minutes=gap)))).fetchone():
+                return {"sent": 0, "reason": "too_soon"}
+            alert_id = uuid.uuid4().hex
+            conn.execute("INSERT INTO camera_eye_alerts (id, business_id, cam_name, at, night_day, kind)"
+                         " VALUES (?, ?, ?, ?, ?, ?)", (alert_id, business_id, str(people), _iso(now), day, kind))
+        sent = self._send_alarm(business_id, push, alert_id, rush_text(people, now), str(skip_token or "")[:400])
+        return {"sent": sent, "id": alert_id, "reason": "sent", "kind": kind}
+
+    def _trial_quiet(self, business_id: str) -> bool:
+        """Camera trial (docs/designs/camera-trial 14.2): a camera phone registered after the shop's yes to a watching
+        trial sends no tray lines or alarms; a phone the shop had before keeps its alarms."""
+        from app.services.camera_trial import CameraTrial
+
+        try:
+            return CameraTrial(self.db_path, self.store).quiet(business_id)
+        except Exception:
+            return False
+
     def watch(self, push: Any = None) -> Dict[str, Any]:
         """Periodic: an ARMED camera phone that went quiet inside its guard hours -> ONE alarm a night; purge."""
         now = _now()
@@ -684,6 +754,8 @@ class CameraEyes:
             seen = row["last_seen"]
             day = night_day(now)
             if not seen or seen >= _iso(now - timedelta(minutes=DOWN_AFTER_MIN)) or row["down_sent_night"] == day:
+                continue
+            if self._trial_quiet(row["business_id"]):
                 continue
             with self._connect() as conn:
                 if conn.execute("SELECT 1 FROM camera_eye_quiet WHERE business_id = ? AND night_day = ?",

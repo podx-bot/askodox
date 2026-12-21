@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import '../../core/i18n/app_words.dart';
 
 /// A warranty with this many days left (or fewer) is "ending".
 const askodoxVaultEndingDays = 30;
@@ -85,14 +86,14 @@ String askodoxVaultState(AskodoxVaultPaper paper, DateTime today) {
 String askodoxVaultStateText(AskodoxVaultPaper paper, DateTime today, bool te) {
   final left = askodoxVaultDaysLeft(paper.warrantyUntil, today);
   return switch (askodoxVaultState(paper, today)) {
-    'over' => te ? 'వారంటీ ముగిసింది' : 'Warranty is over',
+    'over' => askodoxWords(te, 'వారంటీ ముగిసింది', 'Warranty is over'),
     'ending' => left == 0
-        ? (te ? 'వారంటీ ఈ రోజే ముగుస్తోంది' : 'Warranty ends today')
+        ? (askodoxWords(te, 'వారంటీ ఈ రోజే ముగుస్తోంది', 'Warranty ends today'))
         : (te ? 'ముగుస్తోంది · $left రోజులు' : 'Ending · $left days'),
     'on' => left! >= 60
         ? (te ? 'వారంటీ ఉంది · ${left ~/ 30} నెలలు' : 'In warranty · ${left ~/ 30} months')
         : (te ? 'వారంటీ ఉంది · $left రోజులు' : 'In warranty · $left days'),
-    _ => te ? 'బిల్ మాత్రమే' : 'Bill only',
+    _ => askodoxWords(te, 'బిల్ మాత్రమే', 'Bill only'),
   };
 }
 
@@ -126,12 +127,12 @@ List<AskodoxVaultPaper> askodoxVaultEnding(List<AskodoxVaultPaper> papers, DateT
 
 /// The message a person sends a service centre: what, when bought, serial -- nothing else of theirs.
 String askodoxVaultServiceText(AskodoxVaultPaper p, bool te) => [
-      te ? 'సర్వీస్ కోసం వివరాలు' : 'Details for service',
-      '${te ? 'వస్తువు' : 'Item'}: ${p.item}',
-      if (p.shop.isNotEmpty) '${te ? 'కొన్న షాప్' : 'Bought at'}: ${p.shop}',
-      if (p.boughtOn.isNotEmpty) '${te ? 'కొన్న తేదీ' : 'Bought on'}: ${askodoxVaultShown(p.boughtOn)}',
-      if (p.warrantyUntil.isNotEmpty) '${te ? 'వారంటీ ముగింపు' : 'Warranty till'}: ${askodoxVaultShown(p.warrantyUntil)}',
-      if (p.serial.isNotEmpty) '${te ? 'సీరియల్ నంబర్' : 'Serial number'}: ${p.serial}',
+      askodoxWords(te, 'సర్వీస్ కోసం వివరాలు', 'Details for service'),
+      '${askodoxWords(te, 'వస్తువు', 'Item')}: ${p.item}',
+      if (p.shop.isNotEmpty) '${askodoxWords(te, 'కొన్న షాప్', 'Bought at')}: ${p.shop}',
+      if (p.boughtOn.isNotEmpty) '${askodoxWords(te, 'కొన్న తేదీ', 'Bought on')}: ${askodoxVaultShown(p.boughtOn)}',
+      if (p.warrantyUntil.isNotEmpty) '${askodoxWords(te, 'వారంటీ ముగింపు', 'Warranty till')}: ${askodoxVaultShown(p.warrantyUntil)}',
+      if (p.serial.isNotEmpty) '${askodoxWords(te, 'సీరియల్ నంబర్', 'Serial number')}: ${p.serial}',
     ].join('\n');
 
 List<AskodoxVaultPaper> askodoxVaultDecode(String? raw) {

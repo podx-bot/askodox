@@ -6,6 +6,7 @@ import '../../core/flags/askodox_release_phase.dart';
 
 import '../../core/auth/route_guard.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../features/print/print_logic.dart';
 import '../../features/test_guide/test_guide_screen.dart';
 import '../../features/home/presentation/chat_first_home_host.dart';
 import '../../features/catalog/presentation/product_details_screen.dart';
@@ -84,6 +85,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final path = state.uri.path;
       // App Links (owner 2026-11-27): askodox.com/v|s|p/<id> shared links open the app on Home (the app-only
       // pages stay reached from there); the web page still shows for people without the app.
+      // QR print (owner 2026-12-13): askodox.com/s/<slug>/print opens the app's own print page for that shop.
+      final printLink = askodoxPrintLinkRoute(path);
+      if (printLink != null) return printLink;
       if (path.startsWith('/v/') || path.startsWith('/s/') || path.startsWith('/p/')) return '/';
       if (path == '/seller' || path.startsWith('/seller/')) return '/listings/mine';
       // Someone who finished onboarding is sent Home by the router itself: building the onboarding page and leaving it
@@ -167,7 +171,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/mode',
-                  builder: (context, state) => const AskodoxMoneyHomeScreen(section: 'side'))
+                  builder: (context, state) => AskodoxMoneyHomeScreen(
+                      section: 'side',
+                      openShop: state.uri.queryParameters['shop'],
+                      openSeller: state.uri.queryParameters['seller'] == '1'))
             ]),
             StatefulShellBranch(routes: [
               GoRoute(

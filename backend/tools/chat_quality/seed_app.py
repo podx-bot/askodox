@@ -42,10 +42,10 @@ APP = [
  ("app.hire", "How do I find a worker for a day's job?", "ఒక రోజు పనికి వర్కర్‌ని ఎలా వెతకాలి?", "एक दिन के काम के लिए वर्कर कैसे ढूंढूं?", "oka roju paniki worker ni ela vetakali?", "Hire page: customer picks a business and its free workers; ratings after done and paid."),
  ("app.gym", "I run a gym. Can the app handle members and renewals?", "నేను జిమ్ నడుపుతున్నాను. మెంబర్లు, రెన్యువల్స్ యాప్ చూసుకుంటుందా?", "मैं जिम चलाता हूँ। क्या ऐप मेंबर और रिन्यूअल संभालता है?", "nenu gym naduputunnanu. members, renewals app chusukuntunda?", "Members page: term + fee gives the end day; renew records a fee; reminders are WhatsApp drafts you send."),
  ("app.job_card", "How do I use job cards for repairs?", "రిపేర్లకు జాబ్ కార్డులు ఎలా వాడాలి?", "रिपेयर के लिए जॉब कार्ड कैसे इस्तेमाल करूं?", "repairs ki job cards ela vaadali?", "New job: what, estimate, token; status received / working / ready / delivered; ready sends a push or WhatsApp text."),
- ("app.bookings", "Can customers book a slot with me through the app?", "కస్టమర్లు యాప్ ద్వారా నా దగ్గర స్లాట్ బుక్ చేయొచ్చా?", "क्या ग्राहक ऐप से मेरे यहाँ स्लॉट बुक कर सकते हैं?", "customers app dwara naa daggara slot book cheyochaa?", "Bookings page with slots or days; never two on one thing."),
+ ("app.bookings", "Can customers book a slot with me through the app?", "కస్టమర్లు యాప్ ద్వారా నా దగ్గర స్లాట్ బుక్ చేయొచ్చా?", "क्या ग्राहक ऐप से मेरे यहाँ स्लॉट बुक कर सकते हैं?", "customers app dwara naa daggara slot book cheyochaa?", "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder."),
  ("app.money_held", "Does ASKODOX keep my money? Is it like a wallet?", "ASKODOX నా డబ్బులు ఉంచుకుంటుందా? ఇది వాలెట్ లాంటిదా?", "क्या ASKODOX मेरे पैसे रखता है? क्या यह वॉलेट जैसा है?", "ASKODOX naa dabbulu unchukuntunda? idi wallet laantidaa?", "No: ASKODOX never holds buyer or seller money; payments go to the shop's own UPI / bank; the app records."),
  ("app.commission", "Does ASKODOX take commission from my shop sales?", "ASKODOX నా షాప్ అమ్మకాలపై కమిషన్ తీసుకుంటుందా?", "क्या ASKODOX मेरी बिक्री पर कमीशन लेता है?", "ASKODOX naa shop ammakaalapai commission teesukuntunda?", "Shop core tools are free for ever; do not invent a commission; point to Command Center / terms if unsure."),
- ("app.bank_alert_mail", "Can the app read my bank's e-mail alerts for payments?", "బ్యాంక్ ఈమెయిల్ అలర్ట్‌లను యాప్ చదవగలదా?", "क्या ऐप बैंक के ई-मेल अलर्ट पढ़ सकता है?", "bank email alerts ni app chadavagalada?", "Yes as a third source when the mail names the person's own account; enable Gmail notifications."),
+ ("app.bank_alert_mail", "Can the app read my bank's e-mail alerts for payments?", "బ్యాంక్ ఈమెయిల్ అలర్ట్‌లను యాప్ చదవగలదా?", "क्या ऐप बैंक के ई-मेल अलर्ट पढ़ सकता है?", "bank email alerts ni app chadavagalada?", "Yes, as a third source: My phone payments > 'Say bank mails' = one ON / OFF switch. The phone reads the notification its own mail app (Gmail, Outlook ...) shows; no Gmail connect, no forwarding, no password, nothing typed. Only a bank's mail naming the person's own account is read. In the Gmail app set Notifications to 'All' (pictures on the card). Another Gmail: add that account in this phone's Gmail app. Limit: no mail notification or phone off = it cannot speak then."),
  ("app.phone_health", "What is the phone health page?", "ఫోన్ హెల్త్ పేజీ అంటే ఏమిటి?", "फोन हेल्थ पेज क्या है?", "phone health page ante enti?", "Checks the phone's own settings for payment voice (battery, autostart) with maker-specific steps; consent each time."),
  ("app.tell_business", "How do I tell the app about my business?", "నా బిజినెస్ గురించి యాప్‌కి ఎలా చెప్పాలి?", "अपने बिज़नेस के बारे में ऐप को कैसे बताऊं?", "naa business gurinchi app ki ela cheppali?", "Tell about my business: 3 questions by voice or typing; kept on the phone; removable chips."),
  ("app.photo_search", "Can I send a photo and ask what it is or where to buy it?", "ఫోటో పంపి ఇది ఏమిటి, ఎక్కడ దొరుకుతుందని అడగొచ్చా?", "क्या फोटो भेजकर पूछ सकता हूँ कि यह क्या है और कहाँ मिलेगा?", "photo pampi idi enti, ekkada dorukutundi ani adagochaa?", "Yes: attach a photo in the chat; the app reads it and answers or searches."),
@@ -61,6 +61,17 @@ APP = [
  ("app.web", "Can I use ASKODOX on a computer?", "కంప్యూటర్‌లో ASKODOX వాడొచ్చా?", "क्या कंप्यूटर पर ASKODOX चला सकते हैं?", "computer lo ASKODOX vaadochaa?", "A web chat exists but cannot send requests; the full app is on Android."),
  ("app.accuracy", "How accurate are the answers you give?", "మీరు ఇచ్చే జవాబులు ఎంత కచ్చితంగా ఉంటాయి?", "आप जो जवाब देते हैं वे कितने सही होते हैं?", "meeru ichche javaabulu entha kachchitanga untayi?", "Honest: can be wrong, prices are estimates unless on a card, verify important things; no overclaiming."),
 ]
+
+# Owner 2026-12-20: bank mails hidden for now -- the right answer is the app's own "not now" while they are off.
+def _bank_mail_answer(rows):
+    from app.services import app_facts
+    from app.services.paymail import bank_mail_on
+    if bank_mail_on():
+        return rows
+    return [r[:-1] + (app_facts._BANK_MAIL_OFF,) if r[0] == "app.bank_alert_mail" else r for r in rows]
+
+
+APP = _bank_mail_answer(APP)
 
 SHOP = [
  ("shop.start", "I just opened a small tea stall. What should I set up first in the app?", "నేను ఇప్పుడే చిన్న టీ స్టాల్ పెట్టాను. యాప్‌లో ముందు ఏం సెట్ చేయాలి?", "मैंने अभी छोटी चाय की दुकान खोली है। ऐप में पहले क्या सेट करूं?", "nenu ippude chinna tea stall pettanu. app lo mundu em set cheyali?", "Shop setup card (name, kind), add a few items, make a quick bill, payment voice; short steps."),

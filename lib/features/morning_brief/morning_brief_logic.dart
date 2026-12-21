@@ -2,6 +2,8 @@
 /// server's real counts (`/morning-brief`), nothing is worked out or guessed here.
 library;
 
+import '../../core/i18n/app_words.dart';
+
 class AskodoxBriefTask {
   const AskodoxBriefTask({
     required this.key,
@@ -60,13 +62,13 @@ const _daysEn = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturd
 /// "శుభోదయం · శుక్రవారం" before noon, "నమస్తే · శుక్రవారం" after. [weekday] 0 = Monday (the server's India day).
 String askodoxBriefGreeting(int weekday, int hour, bool te) {
   final day = (te ? _daysTe : _daysEn)[weekday.clamp(0, 6)];
-  final hello = hour < 12 ? (te ? 'శుభోదయం' : 'Good morning') : (te ? 'నమస్తే' : 'Hello');
+  final hello = hour < 12 ? (askodoxWords(te, 'శుభోదయం', 'Good morning')) : (askodoxWords(te, 'నమస్తే', 'Hello'));
   return '$hello · $day';
 }
 
 String askodoxBriefHeadline(int tasks, bool te) {
-  if (tasks <= 0) return te ? 'ఈ రోజు పనులన్నీ అయిపోయాయి' : 'Nothing waits for you today';
-  if (tasks == 1) return te ? 'ఈ రోజు మీ దగ్గర ఒక పని' : 'One thing for you today';
+  if (tasks <= 0) return askodoxWords(te, 'ఈ రోజు పనులన్నీ అయిపోయాయి', 'Nothing waits for you today');
+  if (tasks == 1) return askodoxWords(te, 'ఈ రోజు మీ దగ్గర ఒక పని', 'One thing for you today');
   return te ? 'ఈ రోజు మీ దగ్గర $tasks పనులు' : '$tasks things for you today';
 }
 
@@ -96,32 +98,32 @@ String askodoxBriefTitle(AskodoxBriefTask t, bool te) {
 String askodoxBriefSub(AskodoxBriefTask t, bool te) {
   switch (t.key) {
     case 'dues':
-      return te ? 'మెసేజ్ రెడీ · మీరు పంపితేనే వెళ్తుంది' : 'Message ready · goes only when you send it';
+      return askodoxWords(te, 'మెసేజ్ రెడీ · మీరు పంపితేనే వెళ్తుంది', 'Message ready · goes only when you send it');
     case 'renewals':
-      return te ? 'రిమైండర్ డ్రాఫ్ట్ రెడీ' : 'Reminder draft is ready';
+      return askodoxWords(te, 'రిమైండర్ డ్రాఫ్ట్ రెడీ', 'Reminder draft is ready');
     case 'low_stock':
-      return te ? 'సప్లయర్‌కి ఆర్డర్ డ్రాఫ్ట్ రెడీ' : 'Order draft for the supplier is ready';
+      return askodoxWords(te, 'సప్లయర్‌కి ఆర్డర్ డ్రాఫ్ట్ రెడీ', 'Order draft for the supplier is ready');
     case 'winback':
       return te ? '${t.days} రోజులుగా · మెసేజ్ రెడీ' : 'For ${t.days} days · message ready';
     case 'yesterday':
-      return te ? 'రోజు రిపోర్ట్' : 'Day report';
+      return askodoxWords(te, 'రోజు రిపోర్ట్', 'Day report');
     case 'my_bills':
-      return te ? 'మీ బిల్లులు' : 'Your bills';
+      return askodoxWords(te, 'మీ బిల్లులు', 'Your bills');
     case 'family':
-      return te ? 'ఇంకా కొనాలి' : 'Still to buy';
+      return askodoxWords(te, 'ఇంకా కొనాలి', 'Still to buy');
     default:
-      return te ? 'ఒక్క టచ్‌తో అదే ఆర్డర్' : 'The same order in one touch';
+      return askodoxWords(te, 'ఒక్క టచ్‌తో అదే ఆర్డర్', 'The same order in one touch');
   }
 }
 
 String askodoxBriefButton(AskodoxBriefTask t, bool te) {
   switch (t.action) {
     case 'send':
-      return te ? 'పంపు' : 'Send';
+      return askodoxWords(te, 'పంపు', 'Send');
     case 'approve':
-      return te ? 'ఆమోదించు' : 'Approve';
+      return askodoxWords(te, 'ఆమోదించు', 'Approve');
     default:
-      return te ? 'చూడు' : 'View';
+      return askodoxWords(te, 'చూడు', 'View');
   }
 }
 
@@ -137,4 +139,13 @@ List<(String, int)> askodoxBriefHandled(Object? raw, bool te) {
     for (final entry in labels.entries)
       if (raw[entry.key] is num) (te ? entry.value.$1 : entry.value.$2, (raw[entry.key] as num).toInt()),
   ];
+}
+
+
+/// The line under today's tip (owner 2026-12-17): what అవును does; the answers are అవును / సరిచెయ్యి / కాదు only
+/// (owner 2026-12-20: no ఆపు).
+String askodoxBriefTipAsk(Map tip, bool te) {
+  final button = '${te ? tip['button_te'] ?? '' : tip['button_en'] ?? ''}'.trim();
+  if (button.isEmpty) return askodoxWords(te, 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.', 'Yes opens the setup.');
+  return te ? 'అవును అంటే "$button" పేజీ తెరుస్తాను.' : 'Yes opens "$button".';
 }

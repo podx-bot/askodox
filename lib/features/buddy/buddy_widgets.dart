@@ -83,10 +83,11 @@ class AskodoxBuddyBubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AskodoxLook.line),
         ),
-        child: Text(text,
+        constraints: const BoxConstraints(maxHeight: 116),
+        child: SingleChildScrollView(
+          child: Text(text,
             textAlign: TextAlign.center,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AskodoxLook.text, height: 1.3)),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AskodoxLook.text, height: 1.3)),
+        ),
       );
 }

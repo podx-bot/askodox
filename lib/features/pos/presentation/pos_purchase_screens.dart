@@ -6,6 +6,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// New purchase order dialog (the 3-step purchase orders page). True when an order was saved.
 Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, String businessId) async {
@@ -22,7 +23,7 @@ Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, Str
   }
   if (!context.mounted) return false;
   if (suppliers.isEmpty || products.isEmpty) {
-    askodoxPosSnack(context, te ? 'ముందు సప్లయర్, సరుకులు జోడించండి.' : 'Add a supplier and items first.');
+    askodoxPosSnack(context, askodoxWords(te, 'ముందు సప్లయర్, సరుకులు జోడించండి.', 'Add a supplier and items first.'));
     return false;
   }
   String supplierId = '${suppliers.first['id']}';
@@ -31,7 +32,7 @@ Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, Str
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: Text(te ? 'కొత్త కొనుగోలు ఆర్డర్' : 'New purchase order'),
+        title: Text(askodoxWords(te, 'కొత్త కొనుగోలు ఆర్డర్', 'New purchase order')),
         content: SizedBox(
           width: 380,
           child: SingleChildScrollView(
@@ -49,7 +50,7 @@ Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, Str
                 ]),
               DropdownButton<String>(
                 key: const Key('askodoxPosPoAddItem'),
-                hint: Text(te ? 'సరుకు జోడించు' : 'Add item'),
+                hint: Text(askodoxWords(te, 'సరుకు జోడించు', 'Add item')),
                 isExpanded: true,
                 items: [
                   for (final p in products) ...[
@@ -69,8 +70,8 @@ Future<bool> askodoxCreatePurchaseOrder(BuildContext context, WidgetRef ref, Str
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
-          FilledButton(key: const Key('askodoxPosPoSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'సేవ్' : 'Save')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
+          FilledButton(key: const Key('askodoxPosPoSave'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     ),
@@ -135,24 +136,24 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'సరుకు వచ్చింది — బిల్లు నమోదు' : 'Goods arrived — record the bill'),
+        title: Text(askodoxWords(te, 'సరుకు వచ్చింది — బిల్లు నమోదు', 'Goods arrived — record the bill')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AskodoxPosField(controller: billNo, label: te ? 'సప్లయర్ బిల్లు నంబర్' : 'Supplier bill number'),
+            AskodoxPosField(controller: billNo, label: askodoxWords(te, 'సప్లయర్ బిల్లు నంబర్', 'Supplier bill number')),
             for (final l in open)
               Row(children: [
                 Expanded(child: Text('${l['name']} (${l['unit']})')),
-                SizedBox(width: 70, child: AskodoxPosField(controller: qty[l['line_no']]!, number: true, label: te ? 'వచ్చింది' : 'Got')),
+                SizedBox(width: 70, child: AskodoxPosField(controller: qty[l['line_no']]!, number: true, label: askodoxWords(te, 'వచ్చింది', 'Got'))),
                 const SizedBox(width: 6),
-                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: te ? 'ధర (GST ముందు)' : 'Cost ex-GST')),
+                SizedBox(width: 90, child: AskodoxPosField(controller: cost[l['line_no']]!, number: true, label: askodoxWords(te, 'ధర (GST ముందు)', 'Cost ex-GST'))),
               ]),
-            Text(te ? 'బ్యాచ్ / సీరియల్ ఉన్న సరుకులకు కొనుగోలు బిల్లు స్క్రీన్ వాడండి.' : 'For batch / serial items use the purchase bill screen.',
+            Text(askodoxWords(te, 'బ్యాచ్ / సీరియల్ ఉన్న సరుకులకు కొనుగోలు బిల్లు స్క్రీన్ వాడండి.', 'For batch / serial items use the purchase bill screen.'),
                 style: const TextStyle(fontSize: 11.5)),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
-          FilledButton(key: const Key('askodoxPosPoReceiveOk'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'నమోదు' : 'Record')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
+          FilledButton(key: const Key('askodoxPosPoReceiveOk'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'నమోదు', 'Record'))),
         ],
       ),
     );
@@ -181,7 +182,7 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'కొనుగోలు ఆర్డర్' : 'Purchase order')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కొనుగోలు ఆర్డర్', 'Purchase order'))),
       body: FutureBuilder<AskodoxJson>(
         future: _po,
         builder: (context, snap) {
@@ -191,14 +192,14 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
           final status = '${po['status']}';
           return ListView(key: const Key('askodoxPosPurchaseOrder'), padding: const EdgeInsets.all(12), children: [
             Text('${po['number']} · ${po['supplier_name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            Text('${te ? 'స్థితి' : 'Status'}: $status'),
+            Text('${askodoxWords(te, 'స్థితి', 'Status')}: $status'),
             for (final l in askodoxPosList(po['lines']))
               ListTile(
                 dense: true,
                 title: Text('${l['name']}'),
                 trailing: Text('${askodoxQty(askodoxPosInt(l['received_milli']), '')} / ${askodoxQty(askodoxPosInt(l['qty_milli']), '${l['unit']}')}'),
               ),
-            for (final b in askodoxPosList(po['bills'])) Text('${te ? 'బిల్లు' : 'Bill'} ${b['supplier_bill_no']} · ${b['bill_date']}'),
+            for (final b in askodoxPosList(po['bills'])) Text('${askodoxWords(te, 'బిల్లు', 'Bill')} ${b['supplier_bill_no']} · ${b['bill_date']}'),
             const SizedBox(height: 8),
             Wrap(spacing: 8, children: [
               if (status == 'draft')
@@ -206,11 +207,11 @@ class _AskodoxPosPurchaseOrderScreenState extends ConsumerState<AskodoxPosPurcha
                     key: const Key('askodoxPosPoSend'),
                     onPressed: () => _status('sent'),
                     icon: const Icon(Icons.send),
-                    label: Text(te ? 'సప్లయర్‌కి పంపు' : 'Send to supplier')),
+                    label: Text(askodoxWords(te, 'సప్లయర్‌కి పంపు', 'Send to supplier'))),
               if (status == 'draft' || status == 'sent' || status == 'partially_received')
-                OutlinedButton(key: const Key('askodoxPosPoReceive'), onPressed: () => _receive(po), child: Text(te ? 'సరుకు వచ్చింది' : 'Goods arrived')),
+                OutlinedButton(key: const Key('askodoxPosPoReceive'), onPressed: () => _receive(po), child: Text(askodoxWords(te, 'సరుకు వచ్చింది', 'Goods arrived'))),
               if (status == 'draft' || status == 'sent' || status == 'partially_received')
-                TextButton(onPressed: () => _status('cancelled'), child: Text(te ? 'రద్దు' : 'Cancel order')),
+                TextButton(onPressed: () => _status('cancelled'), child: Text(askodoxWords(te, 'రద్దు', 'Cancel order'))),
             ]),
           ]);
         },
@@ -227,11 +228,11 @@ Future<void> askodoxSerialLookup(BuildContext context, WidgetRef ref, String bus
   final query = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(te ? 'సీరియల్ / IMEI' : 'Serial / IMEI'),
-      content: AskodoxPosField(controller: c, label: te ? 'నంబర్' : 'Number', maxLength: 40),
+      title: Text(askodoxWords(te, 'సీరియల్ / IMEI', 'Serial / IMEI')),
+      content: AskodoxPosField(controller: c, label: askodoxWords(te, 'నంబర్', 'Number'), maxLength: 40),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'రద్దు' : 'Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(te ? 'వెతుకు' : 'Find')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(askodoxWords(te, 'వెతుకు', 'Find'))),
       ],
     ),
   );

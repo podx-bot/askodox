@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Speed fix 2 of 9 (owner 2026-12-10 "మొత్తం 9 వరుసగా", design `docs/designs/server-restart-wait/`): while Railway
 /// swaps to a new server version (~15-30 s, the volume makes it unavoidable) its EDGE answers 502 itself. The app then
@@ -149,17 +150,15 @@ class AskodoxRestartStrip extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              const SizedBox(
+                              SizedBox(
                                   width: 14,
                                   height: 14,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.warnText)),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  te
-                                      ? 'ASKODOX కొత్త వెర్షన్‌కి మారుతోంది · ఒక్క క్షణం'
-                                      : 'ASKODOX is switching to a new version · one moment',
-                                  style: const TextStyle(
+                                  askodoxWords(te, 'ASKODOX కొత్త వెర్షన్‌కి మారుతోంది · ఒక్క క్షణం', 'ASKODOX is switching to a new version · one moment'),
+                                  style: TextStyle(
                                       fontSize: 12.5, fontWeight: FontWeight.w700, color: AskodoxLook.warnText),
                                 ),
                               ),

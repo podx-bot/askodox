@@ -7,6 +7,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
+import '../camera_ai/ai_frames.dart' show AskodoxAiSquare, askodoxAiImageSquare;
 import 'eyes_logic.dart';
 
 // Camera eyes: everything a picture goes through ON THE CAMERA PHONE. Faces are pixelated here before the one setup
@@ -113,6 +114,39 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
   }
 }
 
+/// Camera trial moment (slice 1b): faces blurred, then every block of writing pixelated, then 320 wide. Null when
+/// either check fails: then nothing leaves this phone.
+Future<Uint8List?> askodoxTrialMomentPicture(List<int> jpeg) async {
+  final safe = await askodoxEyesBlurForGuess(jpeg);
+  if (safe == null) return null;
+  final pic = img.decodeImage(safe);
+  if (pic == null) return null;
+  final file = await _temp(safe);
+  final reader = TextRecognizer(script: TextRecognitionScript.latin);
+  try {
+    final text = await reader.processImage(InputImage.fromFilePath(file.path));
+    final rects = [
+      for (final b in text.blocks)
+        (
+          (b.boundingBox.left - 4).round(),
+          (b.boundingBox.top - 4).round(),
+          (b.boundingBox.width + 8).round(),
+          (b.boundingBox.height + 8).round(),
+        )
+    ];
+    askodoxEyesPixelate(pic, rects, block: 10);
+    final small = pic.width > 320 ? img.copyResize(pic, width: 320, interpolation: img.Interpolation.average) : pic;
+    var out = img.encodeJpg(small, quality: 70);
+    if (out.length > 80000) out = img.encodeJpg(small, quality: 50);
+    return out.length > 80000 ? null : out;
+  } catch (_) {
+    return null;
+  } finally {
+    await reader.close();
+    await _drop(file);
+  }
+}
+
 /// Reads the scale display on this phone. One recognizer for the whole run (created once, closed at stop).
 class AskodoxEyesDisplayReader {
   final _reader = TextRecognizer(script: TextRecognitionScript.latin);
@@ -133,4 +167,42 @@ class AskodoxEyesDisplayReader {
   }
 
   Future<void> close() => _reader.close();
+}
+
+/// Counter camera (design counter-camera, binding 14): the ONE hand-over picture. The card machine's PIN pad [mask] is
+/// pixelated first, then faces on the WHOLE picture (null = the face check failed: nothing leaves this phone), then
+/// it is cut to the counter [box] grown by 10%.
+Future<Uint8List?> askodoxEyesCounterPicture(List<int> jpeg, AskodoxEyesBox box, AskodoxEyesBox? mask) async {
+  var pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  if (mask != null) askodoxEyesPixelate(pic, [askodoxEyesPixelBox(mask, pic.width, pic.height)], block: 24);
+  final safe = await askodoxEyesBlurForGuess(img.encodeJpg(pic, quality: 92));
+  if (safe == null) return null;
+  pic = img.decodeImage(safe);
+  if (pic == null) return null;
+  const grow = 0.1;
+  final dx = (box.r - box.l) * grow, dy = (box.b - box.t) * grow;
+  final zone = AskodoxEyesBox((box.l - dx).clamp(0.0, 1.0), (box.t - dy).clamp(0.0, 1.0), (box.r + dx).clamp(0.0, 1.0),
+      (box.b + dy).clamp(0.0, 1.0));
+  final (x, y, w, h) = askodoxEyesPixelBox(zone, pic.width, pic.height);
+  return img.encodeJpg(img.copyCrop(pic, x: x, y: y, width: w, height: h), quality: 85);
+}
+
+/// Crowd counting (owner 2026-12-20): the on-phone AI's input squares for [boxes] (0..1, as [l, t, r, b]) cut from one
+/// JPEG, decoded once; null when the picture can't be read. Runs in a background isolate (`compute`).
+({List<AskodoxAiSquare> squares, int w, int h})? askodoxEyesCrowdSquares((List<int>, List<List<double>>) job) {
+  final pic = img.decodeImage(Uint8List.fromList(job.$1));
+  if (pic == null) return null;
+  final upright = img.bakeOrientation(pic);
+  return (
+    squares: [
+      for (final b in job.$2)
+        () {
+          final (x, y, w, h) = askodoxEyesPixelBox(AskodoxEyesBox(b[0], b[1], b[2], b[3]), upright.width, upright.height);
+          return askodoxAiImageSquare(img.copyCrop(upright, x: x, y: y, width: w, height: h));
+        }(),
+    ],
+    w: upright.width,
+    h: upright.height,
+  );
 }

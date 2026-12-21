@@ -164,6 +164,30 @@ void main() {
     expect(askodoxEyesMeatPurchaseLine('en'), 'If there is a supplier bill, write the purchase too.');
   });
 
+  test('board 13: camera count against the supplier bill, gently, only when the bill can be counted', () {
+    ({int? qtyMilli, String unit, String? pack}) l(int? q, String unit, [String? pack]) =>
+        (qtyMilli: q, unit: unit, pack: pack);
+    expect(askodoxEyesBillPieces([l(10000, 'kg', 'bag 25 kg')]), 10);
+    expect(askodoxEyesBillPieces([l(6000, 'pcs'), l(4000, 'box')]), 10);
+    expect(askodoxEyesBillPieces([l(42500, 'kg')]), isNull, reason: 'a weighed line has no count');
+    expect(askodoxEyesBillPieces([l(2500, 'pcs')]), isNull, reason: 'half a piece is not a count');
+    expect(askodoxEyesBillPieces([l(null, 'pcs')]), isNull);
+    expect(askodoxEyesBillPieces(const []), isNull);
+
+    final same = askodoxEyesBillMatch(trips: 10, perTrip: 1, billPieces: 10)!;
+    expect(same.same, isTrue);
+    expect(same.text, 'కెమెరా లెక్క (10), బిల్లు లెక్క (10) సరిపోయాయి.');
+    final gap = askodoxEyesBillMatch(trips: 9, perTrip: 1, billPieces: 10)!;
+    expect(gap.same, isFalse);
+    expect(gap.text, 'బిల్లులో 10, కెమెరా 9 చూసింది. ఒకసారి చూస్తారా?');
+    // trips of 5: one trip short is a gap, less than a trip is not
+    expect(askodoxEyesBillMatch(trips: 4, perTrip: 5, billPieces: 22, lang: 'en')!.same, isTrue);
+    expect(askodoxEyesBillMatch(trips: 4, perTrip: 5, billPieces: 25, lang: 'en')!.text,
+        'Bill says 25, the camera saw about 20. Will you look once?');
+    expect(askodoxEyesBillMatch(trips: 0, perTrip: 1, billPieces: 10), isNull);
+    expect(askodoxEyesBillMatch(trips: 3, perTrip: 1, billPieces: null), isNull);
+  });
+
   testWidgets('owner phone at a kirana: the arrival asks about the purchase bill, not a chicken lot', (tester) async {
     final u = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
     final today = _ymd(u);

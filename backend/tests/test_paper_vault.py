@@ -87,7 +87,7 @@ def test_route_needs_sign_in_reads_and_gives_the_use_back_when_nothing_was_read(
                         _Reader({"item": "Sample Mixer", "bought_on": "2026-01-31", "warranty_months": 12}), raising=False)
     out = client.post("/api/me/vault/read", headers=auth, json=body)
     assert out.status_code == 200 and out.json()["warranty_until"] == "2027-01-31" and out.json()["read"] is True
-    assert reserved == [(user, "image")] and released == []
+    assert reserved == [(user, "photo_read")] and released == []
 
     monkeypatch.setattr(container, "universal_image_service", _Reader({}), raising=False)
     assert client.post("/api/me/vault/read", headers=auth, json=body).json()["read"] is False

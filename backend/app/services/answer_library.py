@@ -66,7 +66,9 @@ def _same_meaning(a: frozenset, b: frozenset) -> bool:
 
 
 def _shape(capabilities: Iterable[str]) -> str:
-    return "card" if "answer_card" in set(capabilities or ()) else "plain"
+    caps = set(capabilities or ())
+    letters = next((c for c in ("read_native", "read_latin") if c in caps), "")  # an answer in chosen letters is its own
+    return ("card" if "answer_card" in caps else "plain") + (f":{letters}" if letters else "")
 
 
 # Capabilities that make an answer depend on who asks (their shop, their side of the app).

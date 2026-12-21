@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../domain/service_logic.dart';
 import 'proof_picker.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One request on the SHOP's side (owner 2026-12-04, design canvas Q58UULGX8e93ZmtFLE4E5t "Shop"): Accept first
 /// (never automatic; the full number only after Accept), copy number / amount, "₹299 మీ UPI కి వచ్చింది", 10-minute
@@ -66,7 +67,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
   Future<void> _copy(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(te ? 'కాపీ అయింది' : 'Copied')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'కాపీ అయింది', 'Copied'))));
   }
 
   Future<void> _cannot() async {
@@ -82,8 +83,8 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
         content: Text(te ? 'కస్టమర్ పే చేశారు. ${r['amount']} అదే UPI కి వెనక్కి పంపారా?'
             : 'The customer paid. Did you send ${r['amount']} back to the same UPI?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(te ? 'ఇంకా లేదు' : 'Not yet')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(te ? 'పంపాను' : 'Yes, sent back')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(askodoxWords(te, 'ఇంకా లేదు', 'Not yet'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'పంపాను', 'Yes, sent back'))),
         ],
       ),
     );
@@ -105,7 +106,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
     Widget row(String k, Widget v) => Padding(
           padding: const EdgeInsets.only(bottom: 6),
           child: Row(children: [
-            Text(k, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+            Text(k, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             const Spacer(),
             v,
           ]),
@@ -126,7 +127,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'నంబర్' : 'Number', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                Text(askodoxWords(te, 'నంబర్', 'Number'), style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                 Text(shown, key: const Key('askodoxServiceShopNumber'),
                     style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 1)),
               ]),
@@ -135,22 +136,22 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               OutlinedButton(
                 key: const Key('askodoxServiceCopyNumber'),
                 onPressed: () => _copy(number),
-                child: Text(te ? 'కాపీ' : 'Copy'),
+                child: Text(askodoxWords(te, 'కాపీ', 'Copy')),
               ),
           ]),
           if (r['worker'] is Map && (r['worker'] as Map)['me'] != true)
-            Text('${te ? 'పంపింది' : 'With'}: ${(r['worker'] as Map)['name']}',
+            Text('${askodoxWords(te, 'పంపింది', 'With')}: ${(r['worker'] as Map)['name']}',
                 key: const Key('askodoxServiceShopWorker'),
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           if (r['team'] == true && r['worker'] == null && r['accepted'] != true)
-            Text(te ? 'స్టాఫ్ ఎవరూ తీసుకోలేదు — మీరే చేయొచ్చు' : 'No staff took it -- you can do it',
-                style: const TextStyle(fontSize: 12.5, color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'స్టాఫ్ ఎవరూ తీసుకోలేదు — మీరే చేయొచ్చు', 'No staff took it -- you can do it'),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
-          row(te ? 'ఆపరేటర్' : 'Operator',
+          row(askodoxWords(te, 'ఆపరేటర్', 'Operator'),
               Text('${r['operator_label'] ?? ''}${'${r['circle'] ?? ''}'.isNotEmpty ? ' · ${r['circle']}' : ''}',
                   style: const TextStyle(fontWeight: FontWeight.w700))),
           row(
-            te ? 'ప్లాన్ / మొత్తం' : 'Plan / amount',
+            askodoxWords(te, 'ప్లాన్ / మొత్తం', 'Plan / amount'),
             Row(children: [
               Text([
                 '${r['amount']}',
@@ -160,7 +161,7 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               if (!offered)
                 IconButton(
                   key: const Key('askodoxServiceCopyAmount'),
-                  tooltip: te ? 'కాపీ' : 'Copy',
+                  tooltip: askodoxWords(te, 'కాపీ', 'Copy'),
                   icon: const Icon(Icons.copy, size: 18),
                   onPressed: () => _copy(((r['amount_paise'] as num? ?? 0) / 100).toStringAsFixed(0)),
                 ),
@@ -176,36 +177,35 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
                 moneySeen
                     ? (te ? '${r['amount']} మీ UPI కి వచ్చింది ✓' : '${r['amount']} reached your UPI ✓')
                     : state == 'paid'
-                        ? (te ? 'కస్టమర్ పంపాను అన్నారు — మీ UPI లో చూడండి' : 'The customer says paid -- check your UPI')
-                        : (te ? 'కస్టమర్ ఇంకా పే చేయలేదు' : 'Not paid yet'),
+                        ? (askodoxWords(te, 'కస్టమర్ పంపాను అన్నారు — మీ UPI లో చూడండి', 'The customer says paid -- check your UPI'))
+                        : (askodoxWords(te, 'కస్టమర్ ఇంకా పే చేయలేదు', 'Not paid yet')),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
           if (offered && acceptLeft != null)
-            row(te ? 'Accept చేయడానికి' : 'Accept within', Text(askodoxServiceClock(acceptLeft),
-                style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
+            row(askodoxWords(te, 'Accept చేయడానికి', 'Accept within'), Text(askodoxServiceClock(acceptLeft),
+                style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
           if (!offered && left != null && state != 'disputed')
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: row(te ? 'మిగిలిన సమయం' : 'Time left', Text(askodoxServiceClock(left),
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
+              child: row(askodoxWords(te, 'మిగిలిన సమయం', 'Time left'), Text(askodoxServiceClock(left),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.warnStrong))),
             ),
           if (state == 'disputed')
             Container(
               padding: const EdgeInsets.all(10),
               margin: const EdgeInsets.only(top: 6),
               decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(10)),
-              child: Text(te ? '⚠️ రీఛార్జ్ రాలేదు అంటున్నారు. చెక్ చేయండి; చేయలేకపోతే 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి.'
-                  : '⚠️ The customer says it did not come. Check; else send the money back to the same UPI within 24 h.',
-                  style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+              child: Text(askodoxWords(te, '⚠️ రీఛార్జ్ రాలేదు అంటున్నారు. చెక్ చేయండి; చేయలేకపోతే 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి.', '⚠️ The customer says it did not come. Check; else send the money back to the same UPI within 24 h.'),
+                  style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
             ),
           const SizedBox(height: 10),
           if (offered)
             FilledButton(
               key: const Key('askodoxServiceAccept'),
-              style: button.copyWith(backgroundColor: const WidgetStatePropertyAll(AskodoxLook.accentText)),
+              style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy ? null : () => _act('accept'),
-              child: Text(te ? 'Accept — నేను చేస్తాను' : 'Accept -- I will do it',
+              child: Text(askodoxWords(te, 'Accept — నేను చేస్తాను', 'Accept -- I will do it'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             )
           else ...[
@@ -220,20 +220,20 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               TextButton(
                 key: const Key('askodoxServiceMoneyReceived'),
                 onPressed: _busy ? null : () => _act('money'),
-                child: Text(te ? 'డబ్బు వచ్చింది' : 'Money received'),
+                child: Text(askodoxWords(te, 'డబ్బు వచ్చింది', 'Money received')),
               ),
             const SizedBox(height: 6),
             TextField(
               key: const Key('askodoxServiceTxn'),
               controller: _txn,
-              decoration: InputDecoration(labelText: te ? 'Txn ID (ఐచ్ఛికం)' : 'Txn ID (optional)'),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'Txn ID (కావాలంటే)', 'Txn ID (optional)')),
             ),
             const SizedBox(height: 8),
             FilledButton(
               key: const Key('askodoxServiceDone'),
-              style: button.copyWith(backgroundColor: const WidgetStatePropertyAll(AskodoxLook.accentText)),
+              style: button.copyWith(backgroundColor: WidgetStatePropertyAll(AskodoxLook.accentText)),
               onPressed: _busy || state == 'accepted' ? null : () => _act('done', {'txn_id': _txn.text.trim()}),
-              child: Text(te ? 'రీఛార్జ్ అయింది' : 'Recharge done',
+              child: Text(askodoxWords(te, 'రీఛార్జ్ అయింది', 'Recharge done'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             ),
           ],
@@ -243,12 +243,12 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
               onPressed: _busy ? null : _proof,
               icon: const Icon(Icons.photo_camera_outlined),
               label: Text(askodoxProofCount(r['proofs'], 'shop') > 0
-                  ? (te ? 'ప్రూఫ్ ఫోటో పంపారు ✓ · ఇంకోటి' : 'Proof sent ✓ · add another')
-                  : (te ? 'ప్రూఫ్: రీఛార్జ్ అయిన స్క్రీన్‌షాట్' : 'Proof: screenshot of the success screen')),
+                  ? (askodoxWords(te, 'ప్రూఫ్ ఫోటో పంపారు ✓ · ఇంకోటి', 'Proof sent ✓ · add another'))
+                  : (askodoxWords(te, 'ప్రూఫ్: రీఛార్జ్ అయిన స్క్రీన్‌షాట్', 'Proof: screenshot of the success screen'))),
             ),
           if (askodoxProofCount(r['proofs'], 'user') > 0)
-            Text(te ? 'కస్టమర్ స్క్రీన్‌షాట్ పంపారు (స్టాఫ్ చూస్తారు)' : 'The customer sent a screenshot (staff will look)',
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
+            Text(askodoxWords(te, 'కస్టమర్ స్క్రీన్‌షాట్ పంపారు (స్టాఫ్ చూస్తారు)', 'The customer sent a screenshot (staff will look)'),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
           const SizedBox(height: 6),
           OutlinedButton(
             key: const Key('askodoxServiceCannot'),
@@ -256,9 +256,9 @@ class _ShopCardState extends State<AskodoxServiceShopCard> {
             onPressed: _busy ? null : _cannot,
             child: Text(
                 offered || state == 'accepted'
-                    ? (te ? 'చేయలేను' : 'Cannot do it')
-                    : (te ? 'చేయలేకపోయాను → డబ్బు వెనక్కి పంపాను' : 'Could not do it -> sent the money back'),
-                style: const TextStyle(color: AskodoxLook.warnStrong)),
+                    ? (askodoxWords(te, 'చేయలేను', 'Cannot do it'))
+                    : (askodoxWords(te, 'చేయలేకపోయాను → డబ్బు వెనక్కి పంపాను', 'Could not do it -> sent the money back')),
+                style: TextStyle(color: AskodoxLook.warnStrong)),
           ),
         ]),
       ),

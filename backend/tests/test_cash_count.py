@@ -91,7 +91,7 @@ def test_route_needs_sign_in_and_gives_the_use_back_when_nothing_was_counted(mon
     monkeypatch.setattr(container, "universal_image_service",
                         _Reader(claude={"notes": [{"value": 500, "count": 2}]}), raising=False)
     out = client.post("/api/me/cash-count/read", headers=auth, json=body).json()
-    assert out["total_paise"] == 100000 and reserved == [(user, "image")] and released == []
+    assert out["total_paise"] == 100000 and reserved == [(user, "photo_read")] and released == []
     monkeypatch.setattr(container, "universal_image_service", _Reader(claude={}, other={}), raising=False)
     assert client.post("/api/me/cash-count/read", headers=auth, json=body).json()["read"] is False
     assert released == [user]

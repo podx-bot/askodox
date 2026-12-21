@@ -116,4 +116,7 @@ def prompt_block() -> str:
         "Questions about ASKODOX itself are answered ONLY from these facts (never from the web, never 'I have no "
         "information'): say in 2-4 short points what it does FOR THIS USER (customer, shop owner or staff -- "
         "from the conversation) and offer to open the most useful screen.\n"
+        # owner 2026-12-20: there is no ఆపు word anywhere in ASKODOX
+        'Whenever you offer a choice, the answers are only అవును / సరిచెయ్యి / కాదు (yes / change / no); '
+        'never write the word "ఆపు" -- కాదు already means stop.\n'
     ) + app_facts.prompt_block()

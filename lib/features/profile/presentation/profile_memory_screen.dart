@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/profile_memory_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Profile -> "What ASKODOX remembers": the needs / offers kept from the
 /// person's conversations, by role, plus what they told about themselves
@@ -14,19 +17,19 @@ class ProfileMemoryScreen extends ConsumerWidget {
   const ProfileMemoryScreen({super.key});
 
   static String roleLabel(String role, bool te) => switch (role) {
-        'buyer' => te ? 'కొనుగోలుదారు' : 'Buyer',
-        'seller' => te ? 'విక్రేత' : 'Seller',
-        'service_provider' => te ? 'సేవ అందించేవారు' : 'Service provider',
-        'service_taker' => te ? 'సేవ / ఉద్యోగం కోరేవారు' : 'Service taker (services / jobs)',
+        'buyer' => askodoxWords(te, 'కొనుగోలుదారు', 'Buyer'),
+        'seller' => askodoxWords(te, 'విక్రేత', 'Seller'),
+        'service_provider' => askodoxWords(te, 'సేవ అందించేవారు', 'Service provider'),
+        'service_taker' => askodoxWords(te, 'సేవ / ఉద్యోగం కోరేవారు', 'Service taker (services / jobs)'),
         _ => role,
       };
 
   static String statusLabel(String status, bool te) => switch (status) {
-        'active' => te ? 'యాక్టివ్' : 'Active',
-        'updated' => te ? 'నవీకరించబడింది' : 'Updated',
-        'completed' => te ? 'పూర్తయింది' : 'Completed',
-        'cancelled' => te ? 'రద్దు' : 'Cancelled',
-        'expired' => te ? 'గడువు ముగిసింది' : 'Expired',
+        'active' => askodoxWords(te, 'యాక్టివ్', 'Active'),
+        'updated' => askodoxWords(te, 'నవీకరించబడింది', 'Updated'),
+        'completed' => askodoxWords(te, 'పూర్తయింది', 'Completed'),
+        'cancelled' => askodoxWords(te, 'రద్దు', 'Cancelled'),
+        'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
         _ => status,
       };
 
@@ -91,7 +94,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AskodoxLook.line, width: 1.5)),
                       child: Row(children: [
-                        const Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
+                        Icon(Icons.lock_outline_rounded, color: AskodoxLook.accentText),
                         const SizedBox(width: 10),
                         Expanded(
                             child: Text(t(
@@ -108,7 +111,7 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Text(t('About you', 'మీ గురించి'),
                             key: const Key('askodoxMemoryAboutYou'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                       ),
                       for (final fact in facts)
                         Card(
@@ -138,48 +141,41 @@ class ProfileMemoryScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 12, bottom: 4),
                         child: Text(roleLabel(entry.key, te),
                             key: ValueKey('askodoxMemoryRole-${entry.key}'),
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
                       ),
                       for (final item in entry.value)
                         Card(
                           key: ValueKey('askodoxMemoryItem-${item.id}'),
                           child: ListTile(
                             title: Text(item.subject),
-                            subtitle: Text([
-                              statusLabel(item.status, te),
-                              if (item.category.isNotEmpty) item.category,
-                              for (final e in item.details.entries.take(4)) '${e.key}: ${e.value}',
-                            ].join(' · ')),
-                            trailing: PopupMenuButton<String>(
-                              key: ValueKey('askodoxMemoryMenu-${item.id}'),
-                              onSelected: (choice) async {
-                                switch (choice) {
-                                  case 'edit':
-                                    final text = await _ask(context, t('Correct it', 'సరిచేయండి'), item.subject);
-                                    if (text != null && text.trim().isNotEmpty) {
-                                      await act(() => repo.correct(item.id, {'subject': text.trim()}));
-                                    }
-                                  case 'completed' || 'cancelled' || 'active':
-                                    await act(() => repo.correct(item.id, {'status': choice}));
-                                  case 'delete':
-                                    await act(() => repo.delete(item.id));
-                                }
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(value: 'edit', child: Text(t('Correct', 'సరిచేయి'))),
-                                PopupMenuItem(
-                                    key: ValueKey('askodoxMemoryDone-${item.id}'),
-                                    value: 'completed',
-                                    child: Text(t('Mark completed', 'పూర్తయింది'))),
-                                PopupMenuItem(value: 'cancelled', child: Text(t('Cancel', 'రద్దు'))),
+                            subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text([
+                                statusLabel(item.status, te),
+                                if (item.category.isNotEmpty) item.category,
+                                for (final e in item.details.entries.take(4)) '${e.key}: ${e.value}',
+                              ].join(' · ')),
+                              // Owner 2026-12-18: the actions were inside a menu -- now in view, one tap each.
+                              AskodoxOpenActions(key: ValueKey('askodoxMemoryMenu-${item.id}'), padding: const EdgeInsets.only(top: 6), [
+                                AskodoxOpenAction(t('Correct', 'సరిచేయి'), () async {
+                                  final text = await _ask(context, t('Correct it', 'సరిచేయండి'), item.subject);
+                                  if (text != null && text.trim().isNotEmpty) {
+                                    await act(() => repo.correct(item.id, {'subject': text.trim()}));
+                                  }
+                                }, key: ValueKey('askodoxMemoryEdit-${item.id}')),
+                                AskodoxOpenAction(t('Mark completed', 'పూర్తయింది'),
+                                    () => act(() => repo.correct(item.id, {'status': 'completed'})),
+                                    key: ValueKey('askodoxMemoryDone-${item.id}')),
+                                AskodoxOpenAction(t('Cancel', 'రద్దు'), () => act(() => repo.correct(item.id, {'status': 'cancelled'}))),
                                 if (item.status != 'active')
-                                  PopupMenuItem(value: 'active', child: Text(t('Make active again', 'మళ్లీ యాక్టివ్'))),
-                                PopupMenuItem(
-                                    key: ValueKey('askodoxMemoryDelete-${item.id}'),
-                                    value: 'delete',
-                                    child: Text(t('Delete', 'తొలగించు'))),
-                              ],
-                            ),
+                                  AskodoxOpenAction(t('Make active again', 'మళ్లీ యాక్టివ్'),
+                                      () => act(() => repo.correct(item.id, {'status': 'active'}))),
+                                AskodoxOpenAction(t('Delete', 'తొలగించు'), () async {
+                                  if (await askodoxAskYes(context, t('Delete this?', 'ఇది తొలగించాలా?'), te: te)) {
+                                    await act(() => repo.delete(item.id));
+                                  }
+                                }, key: ValueKey('askodoxMemoryDelete-${item.id}'), danger: true),
+                              ]),
+                            ]),
                           ),
                         ),
                     ],

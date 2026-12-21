@@ -114,3 +114,24 @@ def test_week_report_in_words():
          "weekdays": [{"weekday": 6, "avg_paise": 500000}, {"weekday": 0, "avg_paise": 100}], "items_top": [{"name": "Dosa"}]}
     text = pos_hub.range_say(r, True)["say_te"]
     assert "₹20,000" in text and "Dosa" in text and "ఆది" in text
+
+
+
+def test_month_sales_counts_this_month_by_day_and_last_month_apart():
+    """Owner 2026-12-19 (today board): the month's mountain reads issued invoices only, by day."""
+    import sqlite3
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.execute("CREATE TABLE pos_invoices (id TEXT, business_id TEXT, doc_kind TEXT, local_date TEXT, status TEXT, totals TEXT)")
+    for i, (day, paise, status, kind, biz) in enumerate([
+            ("2026-12-02", 10000, "issued", "invoice", "b1"), ("2026-12-02", 5000, "issued", "invoice", "b1"),
+            ("2026-12-10", 7000, "cancelled", "invoice", "b1"), ("2026-12-11", 3000, "issued", "credit_note", "b1"),
+            ("2026-11-30", 40000, "issued", "invoice", "b1"), ("2026-10-31", 99000, "issued", "invoice", "b1"),
+            ("2026-12-03", 55000, "issued", "invoice", "other")]):
+        conn.execute("INSERT INTO pos_invoices VALUES (?,?,?,?,?,?)",
+                     (f"m{i}", biz, kind, day, status, json.dumps({"grand_total_paise": paise})))
+    out = pos_hub.month_sales(conn, "b1", today="2026-12-19")
+    assert out["month"] == "2026-12" and out["paise"] == 15000
+    assert out["days"] == [{"date": "2026-12-02", "paise": 15000}]
+    assert out["last_month_paise"] == 40000
+    assert pos_hub.month_sales(conn, "b1", today="2027-01-05")["last_month_paise"] == 15000

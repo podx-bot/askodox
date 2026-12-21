@@ -32,6 +32,12 @@ class AskodoxEyesBookStore {
     if (b != null) await askodoxEyesWrite(askodoxEyesBookPrefs, businessId, b.toJson());
   }
 
+  /// The shop said no to the camera trial: this phone's copy of the book goes (the saved one is removed by the caller).
+  static void drop(String businessId) {
+    _books.remove(businessId);
+    _syncing.remove(businessId);
+  }
+
   /// Tests only.
   @visibleForTesting
   static void forget() {
@@ -271,7 +277,7 @@ class _AskodoxEyesDayCloseLinesState extends ConsumerState<AskodoxEyesDayCloseLi
       if (_note.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_note, key: const Key('askodoxEyesDayCloseNote'), style: const TextStyle(color: AskodoxLook.muted)),
+          child: Text(_note, key: const Key('askodoxEyesDayCloseNote'), style: TextStyle(color: AskodoxLook.muted)),
         ),
     ]);
   }

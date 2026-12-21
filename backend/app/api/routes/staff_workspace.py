@@ -31,7 +31,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app.api.routes.affiliate_catalog import _audit, _brief, catalog
@@ -706,7 +706,62 @@ def my_tasks(request: Request) -> dict:
     principal = _workspace(request)
     if not _can(principal, "tasks:view"):
         raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} (needs tasks:view)")
-    return {"items": _my_tasks(request, principal)}
+    items = _my_tasks(request, principal)
+    calls = [t for t in items if (t.get("data") or {}).get("kind") == "seller_call"]
+    if calls:
+        from app.services import staff_calls
+
+        container = request.app.state.container
+        items = [{**t, "answers": staff_calls.answers_for(container, t["id"])} if t in calls else t for t in items]
+    return {"items": items}
+
+
+class CallResultBody(BaseModel):
+    place_id: str = Field(min_length=3, max_length=300)
+    outcome: str = Field(pattern="^(joined|not_interested|no_answer|wrong_number)$")
+    phone: str = Field(default="", max_length=20)
+
+
+@router.post("/admin/cc/workspace/calls/{task_id}/result")
+def call_result(task_id: str, body: CallResultBody, request: Request) -> dict:
+    """Staff's answer after calling one shop of a seller_call task (owner 2026-12-20 "స్టాఫ్ కాల్ కట్టు").
+    The first answer claims the task for that staff member; all shops answered = the task is done."""
+    from app.services import staff_calls
+    from app.services.push_service import push_service
+
+    principal = _workspace(request)
+    if not _can(principal, "tasks:view"):
+        raise HTTPException(status_code=403, detail=f"{gov.FORBIDDEN} (needs tasks:view)")
+    task = next((t for t in _my_tasks(request, principal) if t["id"] == task_id), None)
+    pf = _pf(request)
+    if task is None and _can(principal, "tasks:manage"):
+        try:
+            task = pf.resources.get("staff_tasks", task_id)
+        except KeyError:
+            task = None
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    container = request.app.state.container
+
+    def notify(user_id: str, **kwargs) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    try:
+        result = staff_calls.record_result(container, task, body.place_id, body.outcome, staff_id=principal["id"],
+                                           phone=body.phone, notify=notify)
+    except staff_calls.CallError as error:
+        raise HTTPException(status_code=error.status, detail=error.detail) from error
+    data = task.get("data") or {}
+    try:
+        if not data.get("assignee_staff"):
+            pf.resources.update("staff_tasks", task_id, {"assignee_staff": principal["id"]}, actor=principal["id"])
+        if result["task_done"] and task.get("status") in ("OPEN", "IN_PROGRESS", "WAITING"):
+            note = ", ".join(f"{k}: {v}" for k, v in sorted(result["answers"].items()))
+            pf.resources.update("staff_tasks", task_id, {"result_note": note[:2000]}, actor=principal["id"])
+            pf.resources.action("staff_tasks", task_id, "done", actor=principal["id"])
+    except Exception:
+        _LOG.warning("staff call task update failed for %s", task_id)
+    return result
 
 
 @router.post("/admin/cc/workspace/tasks/{task_id}/{action}")
@@ -1043,7 +1098,7 @@ def list_reels(request: Request, item_id: int | None = None) -> dict:
 
 
 @router.get("/admin/cc/workspace/reels/{video_id}/file")
-def reel_file(video_id: str, request: Request) -> FileResponse:
+def reel_file(video_id: str, request: Request) -> Response:
     """The reel's mp4 for staff preview (before approval too)."""
     principal = _workspace(request)
     if not _types(principal):
@@ -1054,10 +1109,13 @@ def reel_file(video_id: str, request: Request) -> FileResponse:
         raise HTTPException(status_code=404, detail="Reel not found")
     folder = os.path.join(os.path.dirname(os.path.abspath(request.app.state.container.settings.database_path)),
                           "video_uploads")
-    path = os.path.join(folder, name)
-    if not os.path.exists(path):
+    from app.services import media_store
+
+    answer = media_store.response(request.app.state.container.settings.database_path, os.path.join(folder, name),
+                                  media_type="video/mp4", headers={"Cache-Control": "no-store"})
+    if answer is None:
         raise HTTPException(status_code=404, detail="The reel file is not ready yet")
-    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+    return answer
 
 
 class ReelReviewBody(BaseModel):

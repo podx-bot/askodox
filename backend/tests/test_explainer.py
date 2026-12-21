@@ -249,3 +249,110 @@ def test_explaining_words_want_a_story_too():
         assert explainer.wants_story(words) or words.startswith("inflation"), words
     assert explainer.wants_video("దీన్ని వీడియోగా చూపించు") and explainer.wants_video("make a video")
     assert not explainer.wants_video("how does it work")
+
+
+# ---------- how many (phone test 2026-12-16: "count two flowers" showed one flower) ----------
+
+COUNT_REPLY = "\n".join(f"@@ 🔢 | {t} | {c}" for t, c in [
+    ("ఒకటి", "ఒక ఆపిల్ చూపించు."), ("రెండు", "రెండు పువ్వులు లెక్కపెట్టు."), ("మూడు", "మూడు బంతులు లెక్కపెట్టు.")])
+
+
+def test_a_how_many_scene_is_cleaned_or_dropped_whole():
+    assert explainer.clean_show([{"icon": "🌸", "count": 2, "label": "పువ్వులు"}]) == [
+        {"icon": "🌸", "count": 2, "label": "పువ్వులు", "sign": ""}]
+    total = explainer.clean_show([{"icon": "🍎", "count": 2, "sign": "+"}, {"icon": "🍎", "count": 3, "sign": "+"}])
+    assert [(g["count"], g["sign"]) for g in total] == [(2, ""), (3, "+")]
+    for wrong in (None, [], "x", [{"icon": "🌸", "count": 0}], [{"icon": "🌸", "count": 2.5}], [{"icon": "🌸", "count": 60}],
+                  [{"icon": "abc", "count": 2}], [{"icon": "🌸", "count": 15}, {"icon": "🌸", "count": 15}],
+                  [{"icon": "🌸", "count": 1}] * 4, [{"icon": "🌸", "count": 2}, "bad"]):
+        assert explainer.clean_show(wrong) == [], wrong
+
+
+def test_exactly_that_many_pictures_are_drawn(monkeypatch):
+    """Counted on the picture itself: every count 1-20, no two pictures touching."""
+    from PIL import Image
+
+    monkeypatch.setattr(explainer, "_emoji_picture", lambda icon, size: Image.new("RGBA", (size, size), (0, 0, 255, 255)))
+    for count in range(1, 21):
+        png = explainer.draw_count_scene([{"icon": "🌸", "count": count, "label": "పువ్వులు", "sign": ""}], "లెక్క")
+        assert _blobs(png) == count, count
+    total = [{"icon": "🍎", "count": 2, "label": "", "sign": ""}, {"icon": "🍎", "count": 3, "label": "", "sign": "+"}]
+    assert _blobs(explainer.draw_count_scene(total, "2 + 3")) == 5
+
+
+def _blobs(png: bytes) -> int:
+    import io
+
+    from PIL import Image
+
+    image = Image.open(io.BytesIO(png)).convert("RGB").resize((320, 240), Image.NEAREST)
+    blue = {(x, y) for x in range(320) for y in range(240) if image.getpixel((x, y)) == (0, 0, 255)}
+    found = 0
+    while blue:
+        found += 1
+        todo = [blue.pop()]
+        while todo:
+            x, y = todo.pop()
+            for near in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if near in blue:
+                    blue.discard(near)
+                    todo.append(near)
+    return found
+
+
+def test_a_counting_story_draws_the_count_scene_only_where_the_number_matters(tmp_path, monkeypatch):
+    drawn = []
+    real = explainer.draw_count_scene
+    monkeypatch.setattr(explainer, "draw_count_scene", lambda show, title: drawn.append(show[0]["count"]) or real(show, title))
+    answer = json.dumps({"parts": [{"label": "ఆపిల్", "icon": "🍎", "x": 5, "y": 5, "w": 18, "h": 16}], "arrows": [],
+                         "scenes": [{"focus": [0]}, {"focus": [], "show": [{"icon": "🌸", "count": 2, "label": "పువ్వులు"}]},
+                                    {"focus": [], "show": [{"icon": "⚽", "count": 3, "label": "బంతులు"}]}]})
+    made = explainer.pictures_for_story(lambda prompt: answer, str(tmp_path / "a.db"), "https://x.test", COUNT_REPLY, "te",
+                                        question="1 నుంచి 3 వరకు అంకెలు నేర్పించు")
+    assert drawn == [2, 3] and len(made["pictures"]) == 3
+    assert '"show"' in explainer._SCENE_PROMPT % {"scenes": "x"}
+
+
+# ---------- a part of a whole (phone test 2026-12-16: 1/3 of an apple was drawn as "3 apples x 1 apple") ----------
+
+
+def test_a_fraction_sentence_never_becomes_a_multiplication():
+    apples = explainer.clean_show([{"icon": "🍎", "count": 3}, {"icon": "🍎", "count": 1, "sign": "x"}])
+    slide = {"title": "ఆపిల్ ముక్కలు", "caption": "ఆపిల్‌ను 3 సమాన ముక్కలుగా కోస్తే, ఒక ముక్క 1/3."}
+    got = explainer.fraction_for(slide, [], apples)
+    assert [(f["num"], f["den"]) for f in got] == [(1, 3)]
+    given = explainer.clean_fraction([{"num": 1, "den": 3, "thing": "apple"}])
+    assert explainer.fraction_for(slide, given, [])[0]["thing"] == "apple"
+    # the sentence's own numbers win over a wrong one from the model
+    wrong = explainer.clean_fraction([{"num": 1, "den": 4, "thing": "apple"}])
+    assert [(f["num"], f["den"], f["thing"]) for f in explainer.fraction_for(slide, wrong, [])] == [(1, 3, "apple")]
+
+
+def test_other_numbers_with_a_slash_stay_as_they_were():
+    for caption in ("Open 24/7.", "16/12/2026 నాడు.", "Two flowers."):
+        show = explainer.clean_show([{"icon": "🌸", "count": 2}])
+        assert explainer.fraction_for({"caption": caption}, [], show) == [], caption
+    assert explainer.fraction_for({"caption": "Take 1/2 a tablet."}, [], []) == [], "no number picture asked"
+    for bad in (None, "x", [{"num": 5, "den": 4}], [{"num": 1, "den": 40}], [{"num": 1.5, "den": 4}], [{"num": 1, "den": 2}] * 4):
+        assert explainer.clean_fraction(bad) == [], bad
+
+
+def test_every_fraction_and_thing_draws():
+    import io
+
+    from PIL import Image
+
+    for thing in explainer._CUT:
+        for den in range(2, 13):
+            png = explainer.draw_fraction_scene([{"num": den - 1, "den": den, "thing": thing, "sign": ""}], "భిన్నం")
+            assert Image.open(io.BytesIO(png)).size == (explainer.W, explainer.H)
+    three = explainer.clean_fraction([{"num": 1, "den": 4, "thing": "pizza"}, {"num": 1, "den": 4, "thing": "pizza", "sign": "+"},
+                                      {"num": 1, "den": 2, "thing": "pizza", "sign": "="}])
+    assert [f["sign"] for f in three] == ["", "+", "="] and explainer.draw_fraction_scene(three, "1/4 + 1/4")
+
+
+def test_a_flow_line_glued_to_a_slide_gets_its_own_line():
+    glued = "@@ 🍎 | ఆపిల్ | ఒక ముక్క 1/3. >> మొత్తం -> సమాన భాగాలు -> భిన్నం\n\nరెండు >> మూడు"
+    out = explainer.split_glued(glued)
+    assert "\n>> మొత్తం" in out and out.endswith("రెండు >> మూడు")
+    assert explainer.slides_of(glued)[0]["caption"] == "ఒక ముక్క 1/3."

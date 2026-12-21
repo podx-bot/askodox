@@ -3,9 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/config/theme/app_theme.dart';
+import 'package:podx/core/api/api_client.dart';
 import 'package:podx/features/morning_brief/morning_brief_logic.dart';
 import 'package:podx/features/morning_brief/morning_brief_screen.dart';
+import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/estimate_note.dart';
+
+/// Owner 2026-12-17: the tip takes three answers only (అవును / సరిచెయ్యి / కాదు; owner 2026-12-20: no ఆపు). Made-up
+/// data only.
+class _TipRepo extends AskodoxPosRepository {
+  _TipRepo() : super(const _NoApi(), authToken: 't');
+  final calls = <String>[];
+
+  @override
+  Future<AskodoxJson> briefTipChoice(String biz, String tipId, String choice) async {
+    calls.add('$biz $tipId $choice');
+    return {'ok': true};
+  }
+}
+
+class _NoApi implements ApiClient {
+  const _NoApi();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   test('rows: known kinds with a page only; words carry the real counts', () {
@@ -82,6 +103,55 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxBriefGo-dues')));
     await tester.pumpAndSettle();
     expect(find.text('dues page'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('tip ask line names the setup page; no other shop is named', () {
+    final tip = {'id': 'shop_link', 'button_te': 'షాప్ లింక్', 'button_en': 'Shop link', 'route': '/x'};
+    expect(askodoxBriefTipAsk(tip, true), 'అవును అంటే "షాప్ లింక్" పేజీ తెరుస్తాను.');
+    expect(askodoxBriefTipAsk(tip, false), 'Yes opens "Shop link".');
+    expect(askodoxBriefTipAsk(const {}, true), 'అవును అంటే సెటప్ పేజీ తెరుస్తాను.');
+  });
+
+  testWidgets('the tip: అవును opens its setup, సరిచెయ్యి (another tip) is sent and the card asks again', (tester) async {
+    final repo = _TipRepo();
+    var loads = 0;
+    final router = GoRouter(initialLocation: '/pos/b1/brief', routes: [
+      GoRoute(path: '/pos/:id/brief', builder: (c, s) => AskodoxMorningBriefScreen(businessId: s.pathParameters['id']!)),
+      GoRoute(path: '/pos/:id/link', builder: (c, s) => const Scaffold(body: Text('link page'))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        askodoxPosRepositoryProvider.overrideWithValue(repo),
+        askodoxMorningBriefProvider('b1').overrideWith((ref) async {
+          loads++;
+          return {
+            'weekday': 4,
+            'tasks': const [],
+            'tip': {'id': 'shop_link', 'te': 'సలహా', 'en': 'Tip', 'button_te': 'లింక్', 'button_en': 'Link', 'route': '/pos/b1/link'},
+          };
+        }),
+      ],
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxBriefTip')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxBriefTipAsk')), findsOneWidget);
+    for (final key in ['askodoxBriefTipNo', 'askodoxBriefTipStop', 'askodoxBriefTipGo']) {
+      expect(find.byKey(Key(key)), findsOneWidget);
+    }
+    expect(find.text('Change'), findsOneWidget);
+    expect(find.text('Stop'), findsNothing);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxBriefTipNo')), 120);
+    await tester.tap(find.byKey(const Key('askodoxBriefTipNo')));
+    await tester.pumpAndSettle();
+    expect(repo.calls, ['b1 shop_link no']);
+    expect(loads, 2);
+    await tester.scrollUntilVisible(find.byKey(const Key('askodoxBriefTipGo')), 120);
+    await tester.tap(find.byKey(const Key('askodoxBriefTipGo')));
+    await tester.pumpAndSettle();
+    expect(repo.calls.last, 'b1 shop_link yes');
+    expect(find.text('link page'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

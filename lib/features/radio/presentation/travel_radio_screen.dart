@@ -8,6 +8,7 @@ import '../../home/domain/conversation_language.dart';
 import '../../location/application/location_controller.dart';
 import '../data/travel_radio_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// ASKODOX Travel Radio. Plays short segments built ONLY from real facts for
 /// where the person is (place name, nearby places, staff-approved news).
@@ -120,43 +121,39 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
     final te = _te;
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(te ? 'రేడియో' : 'Radio'),
-        actions: const [AskodoxHubIcons(current: 'radio')],
+        title: Text(askodoxWords(te, 'రేడియో', 'Radio')),
+        actions: [AskodoxHubIcons(current: 'radio')],
       ),
       body: status.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(child: Text(askodoxRadioProblemText('unavailable', te))),
         data: (s) => s == null
-            ? Center(child: Text(te ? 'సైన్ ఇన్ చేయండి.' : 'Please sign in.', key: const Key('askodoxRadioSignIn')))
+            ? Center(child: Text(askodoxWords(te, 'సైన్ ఇన్ చేయండి.', 'Please sign in.'), key: const Key('askodoxRadioSignIn')))
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
                 AskodoxNavSection(
-                  title: te ? 'ఇప్పుడు వినండి' : 'Listen now',
+                  title: askodoxWords(te, 'ఇప్పుడు వినండి', 'Listen now'),
                   icon: Icons.radio_outlined,
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(
-                          te
-                              ? 'మీరు ఉన్న ప్రదేశం, దగ్గరలోని ప్రదేశాలు, తాజా సమాచారం -- నిజమైన సమాచారం మాత్రమే.'
-                              : 'Where you are, places nearby and fresh updates -- real information only.',
+                          askodoxWords(te, 'మీరు ఉన్న ప్రదేశం, దగ్గరలోని ప్రదేశాలు, తాజా సమాచారం -- నిజమైన సమాచారం మాత్రమే.', 'Where you are, places nearby and fresh updates -- real information only.'),
                         ),
                         const SizedBox(height: 6),
                         Text(
                             s.internalTesting
-                                ? (te ? 'అంతర్గత పరీక్ష -- ఏమీ కట్ అవ్వదు.' : 'Internal testing -- nothing is deducted.')
+                                ? (askodoxWords(te, 'అంతర్గత పరీక్ష -- ఏమీ కట్ అవ్వదు.', 'Internal testing -- nothing is deducted.'))
                                 : s.creditsCharging && s.creditRatePaise > 0
                                     ? (te
                                         ? 'ప్రతి భాగానికి AI Credits నుండి ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} కట్ అవుతుంది. వేరే ప్యాకేజ్ అవసరం లేదు.'
                                         : 'Each segment uses ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} of your AI Credits. No separate package.')
-                                    : (te
-                                        ? 'మీ AI Credits తోనే పనిచేస్తుంది -- ఇప్పుడు ఉచితం. వేరే ప్యాకేజ్ అవసరం లేదు.'
-                                        : 'Runs on your AI Credits -- free right now. No separate package.'),
+                                    : (askodoxWords(te, 'మీ AI Credits తోనే పనిచేస్తుంది -- ఇప్పుడు ఉచితం. వేరే ప్యాకేజ్ అవసరం లేదు.', 'Runs on your AI Credits -- free right now. No separate package.')),
                             key: const Key('askodoxRadioCredits'),
                             style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
                         if (s.internalTesting) ...[
                           const SizedBox(height: 6),
-                          Text(te ? 'అంతర్గత పరీక్ష -- ధర / బిల్లింగ్ లేదు' : 'Internal testing -- no price, no billing',
+                          Text(askodoxWords(te, 'అంతర్గత పరీక్ష -- ధర / బిల్లింగ్ లేదు', 'Internal testing -- no price, no billing'),
                               key: const Key('askodoxRadioInternalTesting'),
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFC15315))),
                         ],
@@ -173,7 +170,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                             key: const Key('askodoxRadioPlay'),
                             onPressed: _busy || _playing || !s.enabled || !s.access ? null : _playNext,
                             icon: const Icon(Icons.play_arrow_rounded),
-                            label: Text(te ? 'తర్వాతది వినండి' : 'Play next'),
+                            label: Text(askodoxWords(te, 'తర్వాతది వినండి', 'Play next')),
                           ),
                           const SizedBox(width: 8),
                           if (_playing)
@@ -181,7 +178,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                               key: const Key('askodoxRadioStop'),
                               onPressed: _stop,
                               icon: const Icon(Icons.stop_rounded),
-                              label: Text(te ? 'ఆపండి' : 'Stop'),
+                              label: Text(askodoxWords(te, 'ముగించు', 'Stop')),
                             ),
                         ]),
                         if (!s.enabled || !s.access) ...[
@@ -205,15 +202,13 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                 ),
                 const SizedBox(height: 12),
                 AskodoxNavSection(
-                  title: te ? 'ఊరి వార్తలు' : 'Town news',
+                  title: askodoxWords(te, 'ఊరి వార్తలు', 'Town news'),
                   icon: Icons.newspaper_rounded,
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te
-                            ? 'ఏ ఊరి పేరు అయినా రాయండి — ఆ ఊరి తాజా వార్తలు వెంటనే వినిపిస్తాం (నిజమైన వార్తలు మాత్రమే, ఎక్కడివో పేరుతో).'
-                            : 'Type any town — we read its latest news right away (real headlines only, with their source).'),
+                        Text(askodoxWords(te, 'ఏ ఊరి పేరు అయినా రాయండి — ఆ ఊరి తాజా వార్తలు వెంటనే వినిపిస్తాం (నిజమైన వార్తలు మాత్రమే, ఎక్కడివో పేరుతో).', 'Type any town — we read its latest news right away (real headlines only, with their source).')),
                         const SizedBox(height: 8),
                         Row(children: [
                           Expanded(
@@ -223,7 +218,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                               textInputAction: TextInputAction.search,
                               onSubmitted: (_) => _playTown(),
                               decoration: InputDecoration(
-                                hintText: te ? 'ఉదా. ఉయ్యూరు' : 'e.g. Vuyyuru',
+                                hintText: askodoxWords(te, 'ఉదా. ఉయ్యూరు', 'e.g. Vuyyuru'),
                                 isDense: true,
                                 border: const OutlineInputBorder(),
                               ),
@@ -234,7 +229,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                             key: const Key('askodoxRadioTownPlay'),
                             onPressed: _busy || _playing || !s.enabled || !s.access ? null : _playTown,
                             icon: const Icon(Icons.play_arrow_rounded),
-                            label: Text(te ? 'వినండి' : 'Listen'),
+                            label: Text(askodoxWords(te, 'వినండి', 'Listen')),
                           ),
                         ]),
                         const SizedBox(height: 6),
@@ -243,9 +238,7 @@ class _TravelRadioScreenState extends ConsumerState<TravelRadioScreen> {
                               ? (te
                                   ? 'ఒక ఊరి బులెటిన్ = AI Credits నుండి ₹${(s.creditRatePaise / 100).toStringAsFixed(2)}. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.'
                                   : 'One town bulletin = ₹${(s.creditRatePaise / 100).toStringAsFixed(2)} of AI Credits. Nothing found = nothing charged.')
-                              : (te
-                                  ? 'ఒక ఊరి బులెటిన్ = ఒక AI Credits ఉపయోగం — ఇప్పటికి ఛార్జ్ లేదు. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.'
-                                  : 'One town bulletin = one AI Credits use — no charge for now. Nothing found = nothing charged.'),
+                              : (askodoxWords(te, 'ఒక ఊరి బులెటిన్ = ఒక AI Credits ఉపయోగం — ఇప్పటికి ఛార్జ్ లేదు. ఏమీ దొరకకపోతే ఏమీ కట్ కాదు.', 'One town bulletin = one AI Credits use — no charge for now. Nothing found = nothing charged.')),
                           key: const Key('askodoxRadioTownCost'),
                           style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A)),
                         ),

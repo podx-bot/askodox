@@ -227,7 +227,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
         id: 'links',
         icon: Icons.link_rounded,
         title: _t('Website & social pages', 'వెబ్‌సైట్ & సోషల్ పేజీలు'),
-        status: linksCount > 0 ? _t('✓ $linksCount added', '✓ $linksCount ఉన్నాయి') : _t('Optional', 'ఐచ్ఛికం'),
+        status: linksCount > 0 ? _t('✓ $linksCount added', '✓ $linksCount ఉన్నాయి') : _t('Optional', 'కావాలంటే'),
         done: true
       ),
     ];
@@ -456,7 +456,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
         key: key,
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(10, 6, 4, 8),
-        decoration: BoxDecoration(border: Border.all(color: const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))), borderRadius: BorderRadius.circular(12)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
       );
 
@@ -465,7 +465,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
       for (final (i, ph) in _phones.indexed)
         _item(key: ValueKey('askodoxEditPhone-$i'), children: [
           Row(children: [
-            Icon(ph.kind == 'whatsapp' ? Icons.chat_outlined : Icons.call_outlined, size: 18, color: const Color(0xFF2A844A)),
+            Icon(ph.kind == 'whatsapp' ? Icons.chat_outlined : Icons.call_outlined, size: 18, color: AskodoxLook.adapt(const Color(0xFF2A844A))),
             const SizedBox(width: 6),
             Expanded(
               child: ph.locked
@@ -487,7 +487,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
               IconButton(
                 key: ValueKey('askodoxEditPhoneDelete-$i'),
                 tooltip: _t('Delete', 'తొలగించు'),
-                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFCF3117)),
+                icon: Icon(Icons.delete_outline_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
                 onPressed: () => setState(() => _phones.removeAt(i)),
               ),
           ]),
@@ -512,7 +512,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             ),
           const SizedBox(height: 6),
           Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text(_t('Reachable', 'అందుబాటు'), style: const TextStyle(fontSize: 12.5, color: Color(0xFF4E3C2A))),
+            Text(_t('Reachable', 'అందుబాటు'), style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
             _timeButton(_t('from', 'నుండి'), ph.from, (v) => ph.from = v, ValueKey('askodoxEditPhoneFrom-$i')),
             _timeButton(_t('to', 'వరకు'), ph.to, (v) => ph.to = v, ValueKey('askodoxEditPhoneTo-$i')),
           ]),
@@ -550,7 +550,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
       for (final (i, a) in _addresses.indexed)
         _item(key: ValueKey('askodoxEditAddressItem-$i'), children: [
           Row(children: [
-            const Icon(Icons.place_outlined, size: 18, color: Color(0xFFC54C16)),
+            Icon(Icons.place_outlined, size: 18, color: AskodoxLook.adapt(const Color(0xFFC54C16))),
             const SizedBox(width: 6),
             Expanded(
               child: DropdownButton<String>(
@@ -567,7 +567,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             IconButton(
               key: ValueKey('askodoxEditAddressDelete-$i'),
               tooltip: _t('Delete', 'తొలగించు'),
-              icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFCF3117)),
+              icon: Icon(Icons.delete_outline_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
               onPressed: () => setState(() => _addresses.removeAt(i)),
             ),
           ]),
@@ -643,7 +643,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           key: const Key('askodoxEditSubcategory'),
           controller: _subcategory,
           decoration: InputDecoration(
-              labelText: _t('Sub-category (optional)', 'ఉప-విభాగం (ఐచ్ఛికం)'),
+              labelText: _t('Sub-category (optional)', 'ఉప-విభాగం (కావాలంటే)'),
               hintText: _t('e.g. pulses & oils', 'ఉదా: పప్పులు & నూనెలు')),
         ),
         AskodoxGuidedField(fieldKey: const Key('askodoxEditGstin'), controller: _gstin,
@@ -653,18 +653,18 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           controller: _businessEmail,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-              labelText: _t('Business e-mail (optional)', 'వ్యాపార ఈమెయిల్ (ఐచ్ఛికం)'), hintText: 'shop@gmail.com'),
+              labelText: _t('Business e-mail (optional)', 'వ్యాపార ఈమెయిల్ (కావాలంటే)'), hintText: 'shop@gmail.com'),
         ),
         const SizedBox(height: 6),
         Text(
             _t('The shop number, address and hours come from the Numbers and Addresses boxes — no need to type them again.',
                 'షాప్ నంబర్, చిరునామా, టైమింగ్స్ "నంబర్లు", "చిరునామాలు" బాక్సుల నుండే — మళ్ళీ రాయక్కర్లేదు.'),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF4E3C2A))),
+            style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
       ]);
 
   Widget _roleBody(String role) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(askodoxFieldLabel(role), key: ValueKey('askodoxEditRole-$role'),
-            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF4E3C2A))),
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
         for (final f in _fieldsFor(role).entries)
           TextField(
             key: ValueKey('askodoxEditRole-$role-${f.key}'),
@@ -694,8 +694,8 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
               key: ValueKey('profileRole-${role.name}'),
               visualDensity: VisualDensity.compact,
               selected: roles.owned.contains(role),
-              side: role == roles.active ? const BorderSide(color: Color(0xFF0F5E63), width: 2) : null,
-              avatar: role == roles.active ? const Icon(Icons.bolt_rounded, size: 18, color: Color(0xFF0F5E63)) : null,
+              side: role == roles.active ? BorderSide(color: AskodoxLook.adapt(const Color(0xFF0F5E63)), width: 2) : null,
+              avatar: role == roles.active ? Icon(Icons.bolt_rounded, size: 18, color: AskodoxLook.adapt(const Color(0xFF0F5E63))) : null,
               label: Text(role == roles.active
                   ? '${askodoxUserRoleLabel(role, telugu: widget.telugu)} · ${_t('Active now', 'ఇప్పుడు యాక్టివ్')}'
                   : askodoxUserRoleLabel(role, telugu: widget.telugu)),
@@ -749,7 +749,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
       color: AskodoxLook.sheet,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: open ? const Color(0xFF0F5E63) : const Color(0xFFEBD9BF)),
+        side: BorderSide(color: open ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : AskodoxLook.adapt(const Color(0xFFEBD9BF))),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -762,14 +762,14 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(children: [
-              Icon(s.icon, color: const Color(0xFF0F5E63)),
+              Icon(s.icon, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(s.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                   Text(s.status,
                       style: TextStyle(
-                          fontSize: 12, color: s.done ? const Color(0xFF2A844A) : const Color(0xFFCA4A16), fontWeight: FontWeight.w700)),
+                          fontSize: 12, color: s.done ? AskodoxLook.adapt(const Color(0xFF2A844A)) : AskodoxLook.adapt(const Color(0xFFCA4A16)), fontWeight: FontWeight.w700)),
                 ]),
               ),
               Icon(open ? Icons.expand_less_rounded : Icons.expand_more_rounded),
@@ -810,7 +810,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             ),
             AskodoxGuidedField(fieldKey: const Key('askodoxEditEmail'), controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                label: _t('E-mail (optional)', 'ఈ-మెయిల్ (ఐచ్ఛికం)'), guide: AskodoxFieldGuides.email),
+                label: _t('E-mail (optional)', 'ఈ-మెయిల్ (కావాలంటే)'), guide: AskodoxFieldGuides.email),
           ]),
       'phones': _phonesBody,
       'addresses': _addressesBody,
@@ -837,11 +837,11 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(children: [
-                  const Icon(Icons.verified_user_outlined, size: 16, color: Color(0xFF2A844A)),
+                  Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.adapt(const Color(0xFF2A844A))),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(_t('Your number is verified by OTP — filled in for you.', 'మీ నంబర్ OTP తో ధృవీకరించబడింది — ఆటోగా నింపాం.'),
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF2A844A))),
+                        style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF2A844A)))),
                   ),
                 ]),
               ),
@@ -850,7 +850,7 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             Container(
               padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
               decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFEBD9BF))),
+                  border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)))),
               child: Row(children: [
                 Expanded(
                   child: TextField(
@@ -879,10 +879,10 @@ class _AskodoxProfileEditorState extends ConsumerState<AskodoxProfileEditor> {
             if (_notice != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text(_notice!, key: const Key('askodoxEditNotice'), style: const TextStyle(color: Color(0xFF2A844A))),
+                child: Text(_notice!, key: const Key('askodoxEditNotice'), style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2A844A)))),
               ),
             const SizedBox(height: 12),
-            Text(_t('My details', 'నా వివరాలు'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF4E3C2A))),
+            Text(_t('My details', 'నా వివరాలు'), style: TextStyle(fontWeight: FontWeight.w900, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
             const SizedBox(height: 6),
             Column(
               key: const Key('askodoxEditGrid'),

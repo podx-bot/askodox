@@ -11,6 +11,12 @@ import httpx
 from app.services import external_call_budget
 
 
+def _phone(value: Any) -> str:
+    """A dialable number from Places ("098480 12345" -> "09848012345"); "" when it does not look like one."""
+    digits = re.sub(r"[^\d+]", "", str(value or ""))
+    return digits if 6 <= len(digits.lstrip("+")) <= 15 else ""
+
+
 class GoogleMapsService:
     GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json"
     ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
@@ -18,7 +24,7 @@ class GoogleMapsService:
     PLACES_FIELDS = (
         "places.id,places.displayName,places.formattedAddress,places.location,"
         "places.rating,places.userRatingCount,places.googleMapsUri,"
-        "places.businessStatus,places.currentOpeningHours.openNow,places.types"
+        "places.businessStatus,places.currentOpeningHours.openNow,places.types,places.nationalPhoneNumber"
     )
 
     def __init__(self, api_key: str | None = None, timeout_seconds: float | None = None, client=None) -> None:
@@ -162,6 +168,9 @@ class GoogleMapsService:
                 name = str(component.get("long_name") or "").strip()
                 if not name:
                     continue
+                if "postal_code" in types:  # ONDC search needs the pincode (design docs/designs/ondc-buyer 8.9)
+                    parts.setdefault("pincode", name)
+                    continue
                 if "area" not in parts and any(t in types for t in self._AREA_TYPES):
                     parts["area"] = name
                 elif "city" not in parts and "locality" in types:
@@ -291,6 +300,8 @@ class GoogleMapsService:
                 "maps_url": str(place.get("googleMapsUri") or ""),
                 "open_now": (place.get("currentOpeningHours") or {}).get("openNow"),
                 "types": [str(t) for t in (place.get("types") or [])][:12],
+                # Same Enterprise field group as rating / openNow (no extra cost): a Call button on the card.
+                "phone": _phone(place.get("nationalPhoneNumber")),
             })
         return places
 

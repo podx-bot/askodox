@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'shared/widgets/askodox_logo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -27,6 +29,9 @@ import 'features/home/application/conversation_archive.dart';
 import 'features/phone_os/phone_os.dart';
 import 'features/guide/screen_help_button.dart';
 import 'features/web_app/web_iphone_layer.dart';
+import 'core/i18n/app_words.dart';
+import 'core/api/api_models.dart';
+import 'core/providers/backend_providers.dart';
 
 Locale askodoxUiLocale(Locale? requested, Iterable<Locale> supportedLocales) {
   final supported = supportedLocales.toList(growable: false);
@@ -52,6 +57,15 @@ class PodxApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
+    // Every language on screen (design app-words-every-language): the English side of each line in this language.
+    final wordsLang = (settings.locale ?? WidgetsBinding.instance.platformDispatcher.locale).languageCode;
+    if (wordsLang != askodoxWordsLanguage) {
+      final api = ref.read(apiClientProvider);
+      unawaited(askodoxLoadAppWords(wordsLang, (path) async {
+        final r = await api.get<Map<String, Object?>>(path);
+        return r is ApiSuccess<Map<String, Object?>> ? r.data : null;
+      }));
+    }
     // Phone-as-OS (owner 2026-12-08): assistant gesture / home key / the bubble. Listened at the ROOT, so it works on
     // every page -- in the shell it was missed on top-level pages (the bubble opened the setup page instead).
     ref.listen<int>(askodoxPhoneOsProvider.select((s) => s.launches), (previous, next) {

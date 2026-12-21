@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-01 (DPDP Rules 2025 rule 3): where the app asks for a piece of data it shows ONE short line;
 /// the full details (why, how long, who else sees it, your rights) live in the Privacy Center (`/privacy`)
@@ -25,12 +26,16 @@ const Map<String, (String, String)> askodoxDataNotes = {
     'మీ చాట్‌లు మీకు జవాబు ఇవ్వడానికే. ఎప్పుడైనా డౌన్‌లోడ్ లేదా తొలగించవచ్చు.',
   ),
   'payments': (
-    'Payment messages are read on your phone only, to speak the amount.',
-    'పేమెంట్ మెసేజ్‌లు మీ ఫోన్‌లోనే చదువుతాం, మొత్తం చెప్పడానికి మాత్రమే.',
+    'Payment messages are read on your phone. Only speaking and shop-count details leave it.',
+    'పేమెంట్ మెసేజ్‌లు ఫోన్‌లోనే చదువుతాం. పలకడానికి, షాప్ లెక్కకి కావాల్సిన వివరాలే బయటకి వెళ్తాయి.',
   ),
   'photos': (
     'Photos are read only for the job you asked. Bills & warranty papers stay on your phone.',
     'మీరు అడిగిన పనికే ఫోటో చదువుతాం. బిల్లులు, వారంటీ పేపర్లు మీ ఫోన్‌లోనే.',
+  ),
+  'print_files': (
+    'Only for the shop to print. Gone 2 hours after you get it, or in 24 hours.',
+    'ఫైల్ షాప్ ప్రింట్ కోసమే. ASKODOX లో: ఇచ్చేసిన 2 గంటల్లో, లేదా 24 గంటల్లో తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం. షాప్ తన ఫోన్ / కంప్యూటర్‌లో సేవ్ చేసిన కాపీ షాప్ బాధ్యత.',
   ),
 };
 
@@ -59,10 +64,10 @@ class AskodoxDataNote extends StatelessWidget {
       key: Key('askodoxDataNote-$id'),
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
+        Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
         ),
         TextButton(
           key: Key('askodoxDataNoteMore-$id'),
@@ -70,8 +75,8 @@ class AskodoxDataNote extends StatelessWidget {
           // Screen Auditor 2026-12-05: the link was 17 px tall; a finger needs 48.
           style: TextButton.styleFrom(
               minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 8)),
-          child: Text(te ? 'వివరాలు' : 'Details',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+          child: Text(askodoxWords(te, 'వివరాలు', 'Details'),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
         ),
       ]),
     );

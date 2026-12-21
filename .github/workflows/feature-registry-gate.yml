@@ -17,7 +17,7 @@ permissions:
 jobs:
   registry:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75 # every step still runs; 40 was cut off in the last one (2026-12-16)
     steps:
       - uses: actions/checkout@v4
         with:

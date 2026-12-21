@@ -236,6 +236,7 @@ def list_plans(request: Request, audience: str = "") -> dict:
     items = growth(request.app.state.container).plans(active_only=True, audience=audience or None)
     if not audience:  # add-ons are listed by their own screen, never as a base plan
         items = [p for p in items if not str(p.get("audience") or "").startswith("addon")]
+    items = [p for p in items if p.get("audience") != "shop"]  # shop plans: /api/pos/businesses/{id}/shop-plan only
     return {"items": items}
 
 
@@ -250,6 +251,8 @@ def subscribe(payload: SubscribeRequest, request: Request) -> dict:
     plan = repo.plan(payload.plan_code)
     if not plan or not plan["active"]:
         raise HTTPException(status_code=404, detail="Plan not available")
+    if plan.get("audience") == "shop":  # bought for a shop through billing, never a person's own plan
+        raise HTTPException(status_code=409, detail="SHOP_PLAN_USE_BILLING")
     if str(plan.get("audience") or "").startswith("addon"):
         # Add-ons bill separately (/api/radio/pass): never replace the base plan.
         raise HTTPException(status_code=409, detail="ADDON_PLAN_USE_ADDON_ROUTE")

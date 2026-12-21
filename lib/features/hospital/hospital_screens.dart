@@ -7,6 +7,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'hospital_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Hospital Kit (owner 2026-12-01, design canvas 7GstVrCKoiX5eHPG39xk3L): OP -> doctor -> prescription -> pharmacy ->
 /// follow-up, for every clinic / hospital / dental / physio / vet (kit way 9). Every page works on a phone and opens
@@ -27,7 +28,7 @@ void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 String _problem(Object error, bool te) =>
-    error is AskodoxPosException ? error.message(te) : (te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి' : 'Check the internet and tap again');
+    error is AskodoxPosException ? error.message(te) : (askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి', 'Check the internet and tap again'));
 
 Widget _failed(Object error, bool te, VoidCallback again) => Center(
       child: Padding(
@@ -35,7 +36,7 @@ Widget _failed(Object error, bool te, VoidCallback again) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(_problem(error, te), textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          FilledButton(onPressed: again, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          FilledButton(onPressed: again, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       ),
     );
@@ -52,9 +53,7 @@ Widget _emergencyNote(BuildContext context, bool te) => Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(color: _danger(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(12)),
       child: Text(
-          te
-              ? 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే — క్యూ వద్దు, వెంటనే Emergency కి / 108.'
-              : 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.',
+          askodoxWords(te, 'తీవ్రమైన నొప్పి, ఊపిరి ఆడకపోవడం, స్పృహ తప్పడం, రక్తం వాంతి ఉంటే — క్యూ వద్దు, వెంటనే Emergency కి / 108.', 'Severe pain, cannot breathe, fainting, blood in vomit -- skip the queue, go to Emergency / call 108.'),
           style: TextStyle(color: _danger(context), fontWeight: FontWeight.w600)),
     );
 
@@ -95,7 +94,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
   Future<void> _book(AskodoxJson doctor) async {
     final te = _te(context);
     if (_name.text.trim().isEmpty) {
-      _say(context, te ? 'పేరు రాయండి' : 'Type the name');
+      _say(context, askodoxWords(te, 'పేరు రాయండి', 'Type the name'));
       return;
     }
     setState(() => _busy = true);
@@ -127,7 +126,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
     final token = _token;
     final big = widget.desk ? 20.0 : 16.0;
     final ask = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(te ? 'ఏమైంది? మీ మాటల్లో చెప్పండి' : 'What happened? Say it in your words',
+      Text(askodoxWords(te, 'ఏమైంది? మీ మాటల్లో చెప్పండి', 'What happened? Say it in your words'),
           style: TextStyle(fontSize: big + 2, fontWeight: FontWeight.w800)),
       const SizedBox(height: 10),
       TextField(
@@ -136,7 +135,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
         minLines: 2,
         maxLines: 4,
         style: TextStyle(fontSize: big),
-        decoration: InputDecoration(hintText: te ? 'ఉదా: 3 రోజులుగా కడుపు నొప్పి, కొంచెం జ్వరం' : 'e.g. stomach pain for 3 days'),
+        decoration: InputDecoration(hintText: askodoxWords(te, 'ఉదా: 3 రోజులుగా కడుపు నొప్పి, కొంచెం జ్వరం', 'e.g. stomach pain for 3 days')),
       ),
       const SizedBox(height: 10),
       SizedBox(
@@ -144,7 +143,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
         child: FilledButton(
             key: const Key('askodoxOpAsk'),
             onPressed: _busy ? null : _ask,
-            child: Text(te ? 'సరైన డాక్టర్‌ని చూపించు' : 'Show the right doctor', style: TextStyle(fontSize: big))),
+            child: Text(askodoxWords(te, 'సరైన డాక్టర్‌ని చూపించు', 'Show the right doctor'), style: TextStyle(fontSize: big))),
       ),
       const SizedBox(height: 12),
       _emergencyNote(context, te),
@@ -159,11 +158,11 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
             Text(askodoxHkTokenLine(token['number'], token['ahead'], token['wait_minutes'], te),
                 style: TextStyle(fontSize: big + 4, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
             const SizedBox(height: 6),
-            Text('${token['doctor']}${'${token['room'] ?? ''}'.isEmpty ? '' : ' · ${te ? 'రూమ్' : 'Room'} ${token['room']}'}',
+            Text('${token['doctor']}${'${token['room'] ?? ''}'.isEmpty ? '' : ' · ${askodoxWords(te, 'రూమ్', 'Room')} ${token['room']}'}',
                 style: TextStyle(fontSize: big)),
             if (token['emergency'] == true) ...[const SizedBox(height: 10), _emergencyNote(context, te)],
             const SizedBox(height: 14),
-            OutlinedButton(onPressed: _again, child: Text(te ? 'ఇంకో టోకెన్' : 'Another token')),
+            OutlinedButton(onPressed: _again, child: Text(askodoxWords(te, 'ఇంకో టోకెన్', 'Another token'))),
           ]),
         ),
       );
@@ -183,15 +182,15 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
             key: const Key('askodoxOpName'),
             controller: _name,
             style: TextStyle(fontSize: big),
-            decoration: InputDecoration(labelText: te ? 'పేషెంట్ పేరు' : 'Patient name')),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'పేషెంట్ పేరు', 'Patient name'))),
         if (widget.desk)
           TextField(
               controller: _phone,
               keyboardType: TextInputType.phone,
               style: TextStyle(fontSize: big),
-              decoration: InputDecoration(labelText: te ? 'ఫోన్ (ఐచ్ఛికం — మందుల రిమైండర్ కోసం)' : 'Phone (optional, for reminders)')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'ఫోన్ (కావాలంటే — మందుల రిమైండర్ కోసం)', 'Phone (optional, for reminders)'))),
         const SizedBox(height: 10),
-        if (doctors.isEmpty) Text(te ? 'ఇంకా డాక్టర్లను చేర్చలేదు' : 'No doctors added yet'),
+        if (doctors.isEmpty) Text(askodoxWords(te, 'ఇంకా డాక్టర్లను చేర్చలేదు', 'No doctors added yet')),
         for (final d in doctors)
           Card(
             child: ListTile(
@@ -200,18 +199,18 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
               subtitle: Text(d['today'] == true
                   ? (te ? 'ఈ రోజు ఉన్నారు · ${d['waiting']} మంది వెయిటింగ్ · సుమారు ${d['wait_minutes']} నిమి'
                       : 'In today · ${d['waiting']} waiting · ~${d['wait_minutes']} min')
-                  : (te ? 'ఈ రోజు లేరు' : 'Not in today')),
-              trailing: FilledButton(onPressed: _busy ? null : () => _book(d), child: Text(te ? 'టోకెన్' : 'Token')),
+                  : (askodoxWords(te, 'ఈ రోజు లేరు', 'Not in today'))),
+              trailing: FilledButton(onPressed: _busy ? null : () => _book(d), child: Text(askodoxWords(te, 'టోకెన్', 'Token'))),
             ),
           ),
         const SizedBox(height: 6),
-        Text('${answer['note']}', style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+        Text('${answer['note']}', style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ]);
     } else {
       result = const SizedBox.shrink();
     }
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(widget.desk ? (te ? 'OP — ఎంట్రన్స్' : 'OP -- entrance') : (te ? 'OP టోకెన్' : 'OP token'))),
+      appBar: AskodoxAppBar(title: Text(widget.desk ? (askodoxWords(te, 'OP — ఎంట్రన్స్', 'OP -- entrance')) : (askodoxWords(te, 'OP టోకెన్', 'OP token')))),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, box) => box.maxWidth >= _wide
@@ -261,7 +260,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
       data: (data) {
         final list = askodoxPosList(data['doctors']);
         return ListView(padding: const EdgeInsets.all(12), children: [
-          Text(te ? 'డాక్టర్లు' : 'Doctors', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'డాక్టర్లు', 'Doctors'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           for (final d in list)
             Card(
               child: ListTile(
@@ -274,7 +273,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
           OutlinedButton.icon(
             key: const Key('askodoxOpAddDoctor'),
             icon: const Icon(Icons.person_add_alt_1),
-            label: Text(te ? 'డాక్టర్‌ని చేర్చు' : 'Add a doctor'),
+            label: Text(askodoxWords(te, 'డాక్టర్‌ని చేర్చు', 'Add a doctor')),
             onPressed: () async {
               final added = await showModalBottomSheet<bool>(
                   context: context,
@@ -297,7 +296,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
             Text(te ? 'ఈ రోజు క్యూ · ${data['waiting']} వెయిటింగ్' : "Today's queue · ${data['waiting']} waiting",
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             if (tokens.isEmpty)
-              Padding(padding: const EdgeInsets.all(16), child: Text(te ? 'ఇంకా టోకెన్లు లేవు' : 'No tokens yet')),
+              Padding(padding: const EdgeInsets.all(16), child: Text(askodoxWords(te, 'ఇంకా టోకెన్లు లేవు', 'No tokens yet'))),
             for (final t in tokens)
               Card(
                 child: ListTile(
@@ -310,9 +309,9 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
                   subtitle: Text('${t['complaint']}', maxLines: 2, overflow: TextOverflow.ellipsis),
                   onTap: () => context.push('/biz/$businessId/op/token/${t['id']}'),
                   trailing: switch ('${t['status']}') {
-                    'waiting' => FilledButton(onPressed: () => status('${t['id']}', 'in'), child: Text(te ? 'లోపలికి' : 'Call in')),
-                    'in' => OutlinedButton(onPressed: () => status('${t['id']}', 'done'), child: Text(te ? 'అయింది' : 'Done')),
-                    _ => _tag(te ? 'అయింది' : 'Done', AskodoxLook.good),
+                    'waiting' => FilledButton(onPressed: () => status('${t['id']}', 'in'), child: Text(askodoxWords(te, 'లోపలికి', 'Call in'))),
+                    'in' => OutlinedButton(onPressed: () => status('${t['id']}', 'done'), child: Text(askodoxWords(te, 'అయింది', 'Done'))),
+                    _ => _tag(askodoxWords(te, 'అయింది', 'Done'), AskodoxLook.good),
                   },
                 ),
               ),
@@ -321,13 +320,13 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
       },
     );
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'OP & డాక్టర్లు' : 'OP & doctors'), actions: [
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'OP & డాక్టర్లు', 'OP & doctors')), actions: [
         IconButton(
-            tooltip: te ? 'ఎంట్రన్స్ టాబ్' : 'Entrance tab',
+            tooltip: askodoxWords(te, 'ఎంట్రన్స్ టాబ్', 'Entrance tab'),
             icon: const Icon(Icons.tablet_mac),
             onPressed: () => context.push('/biz/$businessId/op/kiosk')),
         IconButton(
-            tooltip: te ? 'మెడికల్ షాప్' : 'Pharmacy',
+            tooltip: askodoxWords(te, 'మెడికల్ షాప్', 'Pharmacy'),
             icon: const Icon(Icons.medication_outlined),
             onPressed: () => context.push('/biz/$businessId/pharmacy')),
       ]),
@@ -340,7 +339,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
           reload();
         },
         icon: const Icon(Icons.confirmation_number_outlined),
-        label: Text(te ? 'కొత్త టోకెన్' : 'New token'),
+        label: Text(askodoxWords(te, 'కొత్త టోకెన్', 'New token')),
       ),
       body: SafeArea(
         child: LayoutBuilder(
@@ -353,7 +352,7 @@ class AskodoxOpDeskScreen extends ConsumerWidget {
               : DefaultTabController(
                   length: 2,
                   child: Column(children: [
-                    TabBar(tabs: [Tab(text: te ? 'క్యూ' : 'Queue'), Tab(text: te ? 'డాక్టర్లు' : 'Doctors')]),
+                    TabBar(tabs: [Tab(text: askodoxWords(te, 'క్యూ', 'Queue')), Tab(text: askodoxWords(te, 'డాక్టర్లు', 'Doctors'))]),
                     Expanded(child: TabBarView(children: [queuePane, doctorPane])),
                   ]),
                 ),
@@ -387,26 +386,26 @@ class _DoctorSheetState extends ConsumerState<_DoctorSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
-          Text(te ? 'డాక్టర్‌ని చేర్చు' : 'Add a doctor', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'డాక్టర్‌ని చేర్చు', 'Add a doctor'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           TextField(
               key: const Key('askodoxOpDoctorName'),
               controller: _name,
-              decoration: InputDecoration(labelText: te ? 'డాక్టర్ పేరు' : 'Doctor name')),
+              decoration: InputDecoration(labelText: askodoxWords(te, 'డాక్టర్ పేరు', 'Doctor name'))),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(isExpanded: true, 
             initialValue: _dept,
-            decoration: InputDecoration(labelText: te ? 'విభాగం' : 'Department'),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'విభాగం', 'Department')),
             items: [
               for (final d in widget.departments)
                 DropdownMenuItem(value: '${d['key']}', child: Text('${d['label']}')),
             ],
             onChanged: (v) => setState(() => _dept = v ?? _dept),
           ),
-          TextField(controller: _room, decoration: InputDecoration(labelText: te ? 'రూమ్' : 'Room')),
+          TextField(controller: _room, decoration: InputDecoration(labelText: askodoxWords(te, 'రూమ్', 'Room'))),
           Row(children: [
-            Expanded(child: TextField(controller: _start, decoration: InputDecoration(labelText: te ? 'మొదలు' : 'From'))),
+            Expanded(child: TextField(controller: _start, decoration: InputDecoration(labelText: askodoxWords(te, 'మొదలు', 'From')))),
             const SizedBox(width: 12),
-            Expanded(child: TextField(controller: _until, decoration: InputDecoration(labelText: te ? 'వరకు' : 'Until'))),
+            Expanded(child: TextField(controller: _until, decoration: InputDecoration(labelText: askodoxWords(te, 'వరకు', 'Until')))),
           ]),
           if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error, style: TextStyle(color: _danger(context)))),
           const SizedBox(height: 16),
@@ -428,7 +427,7 @@ class _DoctorSheetState extends ConsumerState<_DoctorSheet> {
                   if (mounted) setState(() => _error = _problem(e, te));
                 }
               },
-              child: Text(te ? 'సేవ్' : 'Save'),
+              child: Text(askodoxWords(te, 'సేవ్', 'Save')),
             ),
           ),
         ]),
@@ -498,7 +497,7 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
     final te = _te(context);
     final lines = [for (final r in _rows) r.body()].where(askodoxHkLineReady).toList();
     if (lines.isEmpty) {
-      _say(context, te ? 'మందు పేరు + టైమ్ రాయండి' : 'Write a medicine and its times');
+      _say(context, askodoxWords(te, 'మందు పేరు + టైమ్ రాయండి', 'Write a medicine and its times'));
       return;
     }
     setState(() => _busy = true);
@@ -515,13 +514,11 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
         final ok = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: Text(te ? 'అలర్జీ హెచ్చరిక' : 'Allergy warning'),
-            content: Text(te
-                ? 'ఈ పేషెంట్‌కి రాసిన అలర్జీ ఈ మందుతో సరిపోతోంది. అయినా రాయాలా?'
-                : 'A recorded allergy matches this medicine. Prescribe anyway?'),
+            title: Text(askodoxWords(te, 'అలర్జీ హెచ్చరిక', 'Allergy warning')),
+            content: Text(askodoxWords(te, 'ఈ పేషెంట్‌కి రాసిన అలర్జీ ఈ మందుతో సరిపోతోంది. అయినా రాయాలా?', 'A recorded allergy matches this medicine. Prescribe anyway?')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(te ? 'మార్చుతా' : 'I will change it')),
-              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(te ? 'అవును, రాయి' : 'Yes, prescribe')),
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(askodoxWords(te, 'మార్చుతా', 'I will change it'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(askodoxWords(te, 'అవును, రాయి', 'Yes, prescribe'))),
             ],
           ),
         );
@@ -548,9 +545,9 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
     final token = askodoxPosMap(p['token']);
     final saved = _saved;
     final history = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(te ? '30 సెకన్లలో హిస్టరీ' : 'History in 30 seconds', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, '30 సెకన్లలో హిస్టరీ', 'History in 30 seconds'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      Text('${te ? 'ఇప్పుడు' : 'Now'}: ${token['complaint']}'),
+      Text('${askodoxWords(te, 'ఇప్పుడు', 'Now')}: ${token['complaint']}'),
       for (final v in askodoxPosList(p['visits'])) Text('${v['day']} · ${v['complaint']}'),
       for (final rx in askodoxPosList(p['prescriptions']))
         Text('${rx['day']} · ${[for (final l in askodoxPosList(rx['lines'])) l['medicine']].join(', ')}'),
@@ -560,20 +557,20 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           controller: _allergies,
           enabled: p['known'] == true,
           decoration: InputDecoration(
-              labelText: te ? 'అలర్జీలు (కామాతో)' : 'Allergies (comma separated)',
-              helperText: p['known'] == true ? null : (te ? 'ఫోన్ లేని టోకెన్' : 'Token without a phone'))),
+              labelText: askodoxWords(te, 'అలర్జీలు (కామాతో)', 'Allergies (comma separated)'),
+              helperText: p['known'] == true ? null : (askodoxWords(te, 'ఫోన్ లేని టోకెన్', 'Token without a phone')))),
     ]);
     final rx = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(te ? 'ప్రిస్క్రిప్షన్' : 'Prescription', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'ప్రిస్క్రిప్షన్', 'Prescription'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       for (var i = 0; i < _rows.length; i++) _rowEditor(_rows[i], i, te),
       TextButton.icon(
           onPressed: () => setState(() => _rows.add(_RxRow())),
           icon: const Icon(Icons.add),
-          label: Text(te ? 'ఇంకో మందు' : 'Another medicine')),
-      TextField(controller: _tests, decoration: InputDecoration(labelText: te ? 'టెస్ట్‌లు' : 'Tests')),
+          label: Text(askodoxWords(te, 'ఇంకో మందు', 'Another medicine'))),
+      TextField(controller: _tests, decoration: InputDecoration(labelText: askodoxWords(te, 'టెస్ట్‌లు', 'Tests'))),
       TextButton.icon(
         icon: const Icon(Icons.event),
-        label: Text(_followUp.isEmpty ? (te ? 'ఫాలో-అప్ తేదీ' : 'Follow-up date') : _followUp),
+        label: Text(_followUp.isEmpty ? (askodoxWords(te, 'ఫాలో-అప్ తేదీ', 'Follow-up date')) : _followUp),
         onPressed: () async {
           final now = DateTime.now();
           final day = await showDatePicker(
@@ -590,14 +587,12 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
         child: FilledButton(
           key: const Key('askodoxOpPrescribe'),
           onPressed: _busy || saved != null ? null : () => _save(),
-          child: Text(te ? 'సంతకం చేసి షాప్ + పేషెంట్‌కి పంపు' : 'Sign and send to pharmacy + patient'),
+          child: Text(askodoxWords(te, 'సంతకం చేసి షాప్ + పేషెంట్‌కి పంపు', 'Sign and send to pharmacy + patient')),
         ),
       ),
       Text(
-          te
-              ? 'మందు, డోస్, టైమ్ డాక్టర్ మాత్రమే నిర్ణయిస్తారు — ASKODOX రాసుకుని గుర్తు చేస్తుంది.'
-              : 'Only the doctor decides medicine, dose and time -- ASKODOX records and reminds.',
-          style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+          askodoxWords(te, 'మందు, డోస్, టైమ్ డాక్టర్ మాత్రమే నిర్ణయిస్తారు — ASKODOX రాసుకుని గుర్తు చేస్తుంది.', 'Only the doctor decides medicine, dose and time -- ASKODOX records and reminds.'),
+          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       if (saved != null) ...[
         const SizedBox(height: 12),
         Card(
@@ -605,8 +600,8 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(te ? 'పంపాం ✓ · పేషెంట్ ఫోన్‌కి షెడ్యూల్' : 'Sent ✓ · schedule on the patient\'s phone',
-                  style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+              Text(askodoxWords(te, 'పంపాం ✓ · పేషెంట్ ఫోన్‌కి షెడ్యూల్', 'Sent ✓ · schedule on the patient\'s phone'),
+                  style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               for (final l in askodoxPosList(saved['lines']))
                 Row(children: [
                   Expanded(child: Text('${l['medicine']}')),
@@ -652,9 +647,9 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
                   child: TextField(
                       key: Key('askodoxOpMedicine-$i'),
                       controller: r.medicine,
-                      decoration: InputDecoration(labelText: te ? 'మందు' : 'Medicine'))),
+                      decoration: InputDecoration(labelText: askodoxWords(te, 'మందు', 'Medicine')))),
               const SizedBox(width: 8),
-              Expanded(flex: 2, child: TextField(controller: r.dose, decoration: InputDecoration(labelText: te ? 'డోస్' : 'Dose'))),
+              Expanded(flex: 2, child: TextField(controller: r.dose, decoration: InputDecoration(labelText: askodoxWords(te, 'డోస్', 'Dose')))),
             ]),
             Row(children: [
               Expanded(
@@ -662,28 +657,28 @@ class _DoctorTokenState extends ConsumerState<AskodoxDoctorTokenScreen> {
                   child: TextField(
                       controller: r.times,
                       enabled: !r.whenNeeded,
-                      decoration: InputDecoration(labelText: te ? 'టైమ్ (09:00,21:00)' : 'Times (09:00,21:00)'))),
+                      decoration: InputDecoration(labelText: askodoxWords(te, 'టైమ్ (09:00,21:00)', 'Times (09:00,21:00)')))),
               const SizedBox(width: 8),
               Expanded(
                   flex: 2,
                   child: TextField(
                       controller: r.days,
                       keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: te ? 'రోజులు' : 'Days'))),
+                      decoration: InputDecoration(labelText: askodoxWords(te, 'రోజులు', 'Days')))),
             ]),
             Wrap(spacing: 6, children: [
               for (final f in const ['before', 'after', 'any'])
                 ChoiceChip(
                   label: Text(switch (f) {
-                    'before' => te ? 'భోజనం ముందు' : 'Before food',
-                    'after' => te ? 'భోజనం తర్వాత' : 'After food',
-                    _ => te ? 'ఎప్పుడైనా' : 'Any time',
+                    'before' => askodoxWords(te, 'భోజనం ముందు', 'Before food'),
+                    'after' => askodoxWords(te, 'భోజనం తర్వాత', 'After food'),
+                    _ => askodoxWords(te, 'ఎప్పుడైనా', 'Any time'),
                   }),
                   selected: r.food == f,
                   onSelected: (_) => setState(() => r.food = f),
                 ),
               FilterChip(
-                label: Text(te ? 'అవసరమైతేనే' : 'Only when needed'),
+                label: Text(askodoxWords(te, 'అవసరమైతేనే', 'Only when needed')),
                 selected: r.whenNeeded,
                 onSelected: (v) => setState(() => r.whenNeeded = v),
               ),
@@ -703,7 +698,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxOpPharmacyProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు' : "Pharmacy -- today's prescriptions")),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'మెడికల్ షాప్ — ఈ రోజు ప్రిస్క్రిప్షన్లు', "Pharmacy -- today's prescriptions"))),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -721,7 +716,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                   children: [
-                    if (list.isEmpty) Center(child: Text(te ? 'ఈ రోజు ఇంకా ప్రిస్క్రిప్షన్లు లేవు' : 'No prescriptions yet today')),
+                    if (list.isEmpty) Center(child: Text(askodoxWords(te, 'ఈ రోజు ఇంకా ప్రిస్క్రిప్షన్లు లేవు', 'No prescriptions yet today'))),
                     for (final rx in list)
                       Card(
                         child: Padding(
@@ -735,7 +730,7 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
                                 child: Row(children: [
                                   Expanded(
                                     child: Text('${l['medicine']} ${l['dose'] ?? ''} · '
-                                        '${l['when_needed'] == true ? (te ? 'అవసరమైతేనే' : 'when needed') : l['times']}'),
+                                        '${l['when_needed'] == true ? (askodoxWords(te, 'అవసరమైతేనే', 'when needed')) : l['times']}'),
                                   ),
                                   _tag(askodoxHkStockLabel(l['stock'], te),
                                       askodoxPosMap(l['stock'])['state'] == 'in_stock' ? AskodoxLook.good : AskodoxLook.accentText),
@@ -743,10 +738,8 @@ class AskodoxPharmacyScreen extends ConsumerWidget {
                               ),
                             const Spacer(),
                             Text(
-                                te
-                                    ? 'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే'
-                                    : 'Out of stock: a substitute only after the doctor says OK',
-                                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+                                askodoxWords(te, 'స్టాక్ లేకపోతే: వేరే కంపెనీ మందు డాక్టర్ OK చెప్పాకే', 'Out of stock: a substitute only after the doctor says OK'),
+                                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                           ]),
                         ),
                       ),
@@ -770,7 +763,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
     final te = _te(context);
     final state = ref.watch(askodoxHealthHistoryProvider);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'నా ట్రీట్మెంట్ హిస్టరీ' : 'My treatment history')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా ట్రీట్మెంట్ హిస్టరీ', 'My treatment history'))),
       body: SafeArea(
         child: state.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -778,7 +771,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
           data: (data) {
             final visits = askodoxPosList(data['visits']);
             if (visits.isEmpty) {
-              return Center(child: Text(te ? 'ఇంకా హాస్పిటల్ విజిట్‌లు లేవు' : 'No hospital visits yet'));
+              return Center(child: Text(askodoxWords(te, 'ఇంకా హాస్పిటల్ విజిట్‌లు లేవు', 'No hospital visits yet')));
             }
             return ListView(key: const Key('askodoxHealthHistory'), padding: const EdgeInsets.all(16), children: [
               for (final v in visits)
@@ -786,7 +779,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${v['day']} · ${v['hospital']}', style: const TextStyle(color: AskodoxLook.muted)),
+                      Text('${v['day']} · ${v['hospital']}', style: TextStyle(color: AskodoxLook.muted)),
                       Text('${v['doctor'] ?? ''} · #${v['number']}', style: const TextStyle(fontWeight: FontWeight.w800)),
                       Text('${v['complaint']}'),
                       for (final l in askodoxPosList(askodoxPosMap(v['prescription'])['lines']))
@@ -794,7 +787,7 @@ class AskodoxHealthHistoryScreen extends ConsumerWidget {
                       if ('${askodoxPosMap(v['prescription'])['plan_id'] ?? ''}'.isNotEmpty)
                         TextButton(
                             onPressed: () => context.push('/me/follow-ups'),
-                            child: Text(te ? 'మందుల షెడ్యూల్ చూడు' : 'See the medicine schedule')),
+                            child: Text(askodoxWords(te, 'మందుల షెడ్యూల్ చూడు', 'See the medicine schedule'))),
                     ]),
                   ),
                 ),

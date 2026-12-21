@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/pos_payment_alerts.dart' show askodoxRupees;
 import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-18: does every phone that should hear the shop's payments really hear them?
 /// ✅ working / ⚠ permission off / ⚠ phone did not answer. Android lets no app change another phone's settings,
@@ -12,33 +13,33 @@ import 'my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 (String, Color) askodoxPhoneSoundState(AskodoxJson p, bool te) {
   final reason = '${p['reason'] ?? ''}';
   return switch ('${p['state']}') {
-    'working' => (te ? '✅ పనిచేస్తోంది' : '✅ Working', const Color(0xFF29843E)),
-    'permission_off' => ('⚠ ${te ? 'అనుమతి ఆఫ్' : 'Permission off'}: ${askodoxPhoneSoundReason(reason, te)}', const Color(0xFFCF2C17)),
+    'working' => (askodoxWords(te, '✅ పనిచేస్తోంది', '✅ Working'), const Color(0xFF29843E)),
+    'permission_off' => ('⚠ ${askodoxWords(te, 'అనుమతి ఆఫ్', 'Permission off')}: ${askodoxPhoneSoundReason(reason, te)}', const Color(0xFFCF2C17)),
     'not_answering' => (
-        '⚠ ${te ? 'సౌండ్ రాలేదు' : 'Sound missed'}'
+        '⚠ ${askodoxWords(te, 'సౌండ్ రాలేదు', 'Sound missed')}'
             '${p['missed_amount_paise'] is num ? ' (${askodoxRupees(p['missed_amount_paise'])})' : ''}: '
             '${askodoxPhoneSoundReason(reason, te)}',
         const Color(0xFFCF2C17)
       ),
-    'off' => (te ? '🔕 ఆ ఫోన్‌లో సౌండ్ ఆఫ్ చేశారు' : '🔕 Sound switched off on that phone', const Color(0xFF5A4530)),
-    _ => (te ? '⏳ ఇంకా తెలియదు — ఒక టెస్ట్ సౌండ్ పంపండి' : '⏳ Not known yet — send a test sound', const Color(0xFF5A4530)),
+    'off' => (askodoxWords(te, '🔕 ఆ ఫోన్‌లో సౌండ్ ఆఫ్ చేశారు', '🔕 Sound switched off on that phone'), const Color(0xFF5A4530)),
+    _ => (askodoxWords(te, '⏳ ఇంకా తెలియదు — ఒక టెస్ట్ సౌండ్ పంపండి', '⏳ Not known yet — send a test sound'), const Color(0xFF5A4530)),
   };
 }
 
 String askodoxPhoneSoundReason(String reason, bool te) => switch (reason) {
-      'needs_access' => te ? 'నోటిఫికేషన్ అనుమతి ఇవ్వలేదు' : 'notification access not given',
-      'no_listener' => te ? 'యాప్ పాత వెర్షన్ — Play Store లో అప్‌డేట్' : 'old app version — update from Play Store',
-      'no_apps' => te ? 'పేమెంట్ యాప్ ఎంచుకోలేదు' : 'no payment app chosen',
-      'off' => te ? 'పేమెంట్ సౌండ్ ఆఫ్' : 'payment sound off',
-      'no_voice' => te ? 'ఫోన్ వాయిస్ పనిచేయలేదు' : 'the phone voice failed',
-      'no_answer' => te ? 'ఫోన్ ఆఫ్ / నెట్ లేదు / ఫోన్ యాప్‌ను ఆపేసింది' : 'phone off / no internet / the phone stopped the app',
+      'needs_access' => askodoxWords(te, 'నోటిఫికేషన్ అనుమతి ఇవ్వలేదు', 'notification access not given'),
+      'no_listener' => askodoxWords(te, 'యాప్ పాత వెర్షన్ — Play Store లో అప్‌డేట్', 'old app version — update from Play Store'),
+      'no_apps' => askodoxWords(te, 'పేమెంట్ యాప్ ఎంచుకోలేదు', 'no payment app chosen'),
+      'off' => askodoxWords(te, 'పేమెంట్ సౌండ్ ఆఫ్', 'payment sound off'),
+      'no_voice' => askodoxWords(te, 'ఫోన్ వాయిస్ పనిచేయలేదు', 'the phone voice failed'),
+      'no_answer' => askodoxWords(te, 'ఫోన్ ఆఫ్ / నెట్ లేదు / ఫోన్ యాప్‌ను ఆపేసింది', 'phone off / no internet / the phone stopped the app'),
       _ => te ? 'తెలియదు' : 'unknown',
     };
 
 String askodoxPhoneName(AskodoxJson p, bool te) {
   final name = '${p['name'] ?? ''}'.trim();
   final who = name.isNotEmpty ? name : askodoxStaffRoleLabel('${p['role'] ?? ''}', te);
-  return p['mine'] == true ? '$who (${te ? 'ఈ ఫోన్' : 'this phone'})' : who;
+  return p['mine'] == true ? '$who (${askodoxWords(te, 'ఈ ఫోన్', 'this phone')})' : who;
 }
 
 /// [warningOnly]: the alert page's top -- shown only when a phone has a problem, opens "who hears it".
@@ -96,7 +97,7 @@ class _AskodoxPayAlertPhonesCardState extends ConsumerState<AskodoxPayAlertPhone
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(te ? 'ఫోన్ల స్థితి — సౌండ్ వస్తోందా?' : 'Phones — is the sound playing?',
+          Text(askodoxWords(te, 'ఫోన్ల స్థితి — సౌండ్ వస్తోందా?', 'Phones — is the sound playing?'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           for (final p in phones)
@@ -119,9 +120,7 @@ class _AskodoxPayAlertPhonesCardState extends ConsumerState<AskodoxPayAlertPhone
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  te
-                      ? 'అనుమతులు దూరం నుంచి మార్చలేం. ఆ ఫోన్‌లో ASKODOX తెరిస్తే చేయాల్సిన ఒక్క స్టెప్ మాత్రమే చూపిస్తుంది.'
-                      : 'Settings cannot be changed from another phone. Opening ASKODOX on that phone shows the one step it needs.',
+                  askodoxWords(te, 'అనుమతులు దూరం నుంచి మార్చలేం. ఆ ఫోన్‌లో ASKODOX తెరిస్తే చేయాల్సిన ఒక్క స్టెప్ మాత్రమే చూపిస్తుంది.', 'Settings cannot be changed from another phone. Opening ASKODOX on that phone shows the one step it needs.'),
                   style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
             ),
         ]),

@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 
 /// Owner 2026-12-11 (design ai-decides-actions §4.1): every step that sends, publishes or changes a setting ends on
-/// the person's own yes / no / stop. ONE row for all of them: an order to a shown option, the open shop cart, a sell
+/// the person's own answer. ONE row for all of them: an order to a shown option, the open shop cart, a sell
 /// listing, an order rule. Text buttons only (a Shorebird patch cannot add an icon).
-enum AskodoxConfirmAnswer { yes, no, stop }
+/// The three answers are అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు): సరిచెయ్యి puts the proposal back for
+/// a change (the chat box / "what to change?"), కాదు = no, nothing lost.
+/// `stop` is kept only so older callers still compile; the row and the bare-word reader never produce it now
+/// (a heard "stop" is a కాదు).
+enum AskodoxConfirmAnswer { yes, edit, no, stop }
 
 /// The words of the row in the app's language (other languages: English, like today's chips).
-({String yes, String no, String stop}) askodoxConfirmWords(String lang) => switch (lang) {
-      'te' => (yes: 'అవును', no: 'కాదు', stop: 'ఆపు'),
-      'hi' => (yes: 'हाँ', no: 'नहीं', stop: 'रुको'),
-      _ => (yes: 'Yes', no: 'No', stop: 'Stop'),
+({String yes, String edit, String no}) askodoxConfirmWords(String lang) => switch (lang) {
+      'te' => (yes: 'అవును', edit: 'సరిచెయ్యి', no: 'కాదు'),
+      'hi' => (yes: 'हाँ', edit: 'बदलें', no: 'नहीं'),
+      _ => (yes: 'Yes', edit: 'Change', no: 'No'),
     };
 
-/// A bare yes / no / stop typed or said while a confirm row is open (the whole message, nothing else). It answers
+/// A bare yes / change / no typed or said while a confirm row is open (the whole message, nothing else). It answers
 /// ASKODOX's OWN open question only, so it may act; anything longer goes to the AI.
 AskodoxConfirmAnswer? askodoxBareConfirmAnswer(String message) {
   final text = message.trim().toLowerCase().replaceAll(RegExp(r'[.!?।,]+$'), '').trim();
@@ -22,11 +26,16 @@ AskodoxConfirmAnswer? askodoxBareConfirmAnswer(String message) {
       .hasMatch(text)) {
     return AskodoxConfirmAnswer.yes;
   }
+  if (RegExp(r'^(edit|change|sariceyyi|saricheyyi|సరిచెయ్యి|సరిచేయి|సరిచేయండి|మార్చు|మార్చండి|बदलो|बदलें|बदल दो)$')
+      .hasMatch(text)) {
+    return AskodoxConfirmAnswer.edit;
+  }
   if (RegExp(r'^(no|nope|not now|kaadu|vaddu|కాదు|వద్దు|नहीं|नही|nahi|nahin)$').hasMatch(text)) {
     return AskodoxConfirmAnswer.no;
   }
-  if (RegExp(r'^(stop|cancel|aapu|aapandi|ఆపు|ఆపండి|రద్దు|रुको|बंद करो|रद्द|ruko)$').hasMatch(text)) {
-    return AskodoxConfirmAnswer.stop;
+  // People may still say "stop": heard as కాదు (no, nothing lost).
+  if (RegExp(r'^(stop|cancel|aapu|aapandi|ఆపు|ఆపండి|రద్దు|रुको|बंद करो|रद्द|ruko)$').hasMatch(text)) { // heard-word
+    return AskodoxConfirmAnswer.no;
   }
   return null;
 }
@@ -37,6 +46,7 @@ class AskodoxChatConfirmRow extends StatelessWidget {
     required this.kind,
     required this.lang,
     required this.onAnswer,
+    this.onEdit,
     this.enabled = true,
   });
 
@@ -44,6 +54,12 @@ class AskodoxChatConfirmRow extends StatelessWidget {
   final String kind;
   final String lang;
   final void Function(AskodoxConfirmAnswer answer) onAnswer;
+
+  /// సరిచెయ్యి: when the parent can put the proposal back for a change it handles [AskodoxConfirmAnswer.edit]
+  /// itself and passes this (usually `() => onAnswer(AskodoxConfirmAnswer.edit)`). Without it the row answers
+  /// కాదు to the parent -- nothing is sent and what is on screen (e.g. the open cart) stays for the change --
+  /// because an older parent may treat any non-no answer as a yes.
+  final VoidCallback? onEdit;
   final bool enabled;
 
   @override
@@ -61,14 +77,14 @@ class AskodoxChatConfirmRow extends StatelessWidget {
             child: Text(words.yes),
           ),
           OutlinedButton(
+            key: ValueKey('askodoxChatConfirm-$kind-edit'),
+            onPressed: enabled ? (onEdit ?? () => onAnswer(AskodoxConfirmAnswer.no)) : null,
+            child: Text(words.edit),
+          ),
+          TextButton(
             key: ValueKey('askodoxChatConfirm-$kind-no'),
             onPressed: enabled ? () => onAnswer(AskodoxConfirmAnswer.no) : null,
             child: Text(words.no),
-          ),
-          TextButton(
-            key: ValueKey('askodoxChatConfirm-$kind-stop'),
-            onPressed: enabled ? () => onAnswer(AskodoxConfirmAnswer.stop) : null,
-            child: Text(words.stop),
           ),
         ],
       ),

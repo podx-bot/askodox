@@ -1,4 +1,8 @@
+import '../../today_board/today_board_screen.dart';
+import 'package:flutter/foundation.dart' show ValueKey;
 import '../../bargain/bargain.dart';
+import '../../print/print_customer_screen.dart';
+import '../../print/print_setup_screen.dart';
 import '../../bargain/group_buy.dart';
 import '../../returns/returns_screens.dart';
 import '../../shop_cameras/shop_cameras_screen.dart';
@@ -6,6 +10,7 @@ import '../../desk_kiosk/desk_kiosk_screen.dart';
 import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
 import '../../paymail/paymail_screen.dart';
+import '../data/pos_payment_alerts.dart' show askodoxBankMailOn;
 import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
@@ -22,9 +27,9 @@ import '../../steps/presentation/listing_fill_steps_screen.dart';
 import '../../steps/presentation/family_list_screen.dart';
 import '../../steps/presentation/shop_link_steps_screen.dart';
 
+import 'payment_notice_screen.dart';
 import 'pos_advance_screens.dart';
 import 'delivery_jobs_screens.dart';
-import 'pos_home_screen.dart';
 import 'my_payment_alerts_screen.dart';
 import 'money_screens.dart';
 import 'my_phone_payments_screen.dart';
@@ -67,15 +72,20 @@ import '../../morning_brief/morning_brief_screen.dart';
 import '../../table_watch/table_watch_screen.dart';
 import '../../table_watch/table_report_screen.dart';
 import '../../camera_eyes/camera_eyes_screen.dart';
+import '../../camera_jobs/camera_jobs_screen.dart';
+import '../../camera_trial/camera_trial_screen.dart';
 import '../../camera_work/camera_work_screen.dart';
 import '../../camera_ai/camera_ai_screen.dart';
+import '../../shop_plans/shop_plans_screen.dart';
 import '../../yield/live_stock.dart';
 import '../../yield/stock_setup.dart';
+import '../../yield/unload_live.dart';
 import '../../yield/rate_trend.dart';
 import '../../yield/weekly_report.dart';
 import '../../yield/yield_screen.dart';
 import 'pos_sale_screen.dart';
 import 'pos_shop_tool_screen.dart';
+import '../../../config/router/old_shop_pages.dart';
 
 /// Universal POS routes (entry: My Business -> Shop billing).
 /// Shown in Phase 1 too: a person's own UPI QR / bank, so people pay them directly.
@@ -120,6 +130,14 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
       path: '/me/payments/voice-start',
       builder: (context, state) => AskodoxPayVoiceFirstScreen(
           next: state.uri.queryParameters['next'] ?? '/', reason: state.uri.queryParameters['reason'] ?? 'first')),
+  // Owner 2026-12-16: a tapped payment notification opens THAT notification.
+  GoRoute(
+      path: '/me/payments/notice',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return AskodoxPaymentNoticeScreen(
+            key: ValueKey<String>('${q['id']}'), id: q['id'] ?? '', title: q['title'] ?? '', text: q['text'] ?? '', shop: q['shop'] ?? '');
+      }),
   GoRoute(
       path: '/me/payments/phone',
       builder: (context, state) => AskodoxMyPhonePaymentsScreen(
@@ -127,6 +145,8 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   // ASKODOX payment mail (owner 2026-12-08): bank alert mails straight to ASKODOX (screens 5-8).
   GoRoute(
       path: '/me/payments/mail',
+      // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn): an old link / push opens My phone payments.
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
       builder: (context, state) => AskodoxPayMailScreen(
           step: int.tryParse(state.uri.queryParameters['step'] ?? '') ?? 0, fake: state.uri.queryParameters['fake'] ?? '')),
   GoRoute(
@@ -153,6 +173,12 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           code: state.uri.queryParameters['code'] ?? '',
           kind: state.uri.queryParameters['kind'] ?? '',
           cart: state.uri.queryParameters['cart'] ?? '')),
+  // QR print (owner 2026-12-13): a customer's files to a shop's printer. `code` = the shop's order QR, `slug` = the
+  // shop link's print page (askodox.com/s/<slug>/print opens here).
+  GoRoute(
+      path: '/order-desk/print',
+      builder: (context, state) => AskodoxPrintOrderScreen(
+          code: state.uri.queryParameters['code'] ?? '', slug: state.uri.queryParameters['slug'] ?? '')),
   GoRoute(
       path: '/order-desk/enter',
       builder: (context, state) =>
@@ -172,6 +198,7 @@ final askodoxFrontDeskRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           startVideo: state.uri.queryParameters['video'] == '1',
           startPhoto: state.uri.queryParameters['photo'] == '1',
+          startAdd: state.uri.queryParameters['add'] == '1',
           startSite: state.uri.queryParameters['site'])),
   GoRoute(
       path: '/desk/:id/settings',
@@ -200,6 +227,7 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/agents', builder: (context, state) => AskodoxShopToolScreen(tool: 'agents', query: state.uri.query)),
   GoRoute(path: '/my-shop/bills', builder: (context, state) => AskodoxShopToolScreen(tool: 'bills', query: state.uri.query)),
   GoRoute(path: '/my-shop/day', builder: (context, state) => AskodoxShopToolScreen(tool: 'day', query: state.uri.query)),
+  GoRoute(path: '/my-shop/today', builder: (context, state) => AskodoxShopToolScreen(tool: 'today', query: state.uri.query)),
   GoRoute(path: '/my-shop/gst', builder: (context, state) => AskodoxShopToolScreen(tool: 'gst', query: state.uri.query)),
   GoRoute(path: '/my-shop/staff', builder: (context, state) => AskodoxShopToolScreen(tool: 'staff', query: state.uri.query)),
   GoRoute(path: '/my-shop/attendance', builder: (context, state) => AskodoxShopToolScreen(tool: 'attendance', query: state.uri.query)),
@@ -221,15 +249,22 @@ final askodoxPosRoutes = <GoRoute>[
           query: Uri(queryParameters: {'site': state.uri.queryParameters['say'] ?? ''}).query)),
   GoRoute(path: '/my-shop/deskphone', builder: (context, state) => AskodoxShopToolScreen(tool: 'deskphone', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-eyes', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-eyes', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera-trial', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-trial', query: state.uri.query)),
+  GoRoute(path: '/my-shop/camera-jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-jobs', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-work', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-work', query: state.uri.query)),
   GoRoute(path: '/my-shop/camera-ai', builder: (context, state) => AskodoxShopToolScreen(tool: 'camera-ai', query: state.uri.query)),
+  GoRoute(path: '/my-shop/print', builder: (context, state) => AskodoxShopToolScreen(tool: 'print', query: state.uri.query)),
   GoRoute(path: '/my-shop/returns', builder: (context, state) => AskodoxShopToolScreen(tool: 'returns', query: state.uri.query)),
   GoRoute(path: '/my-shop/bargains', builder: (context, state) => AskodoxShopToolScreen(tool: 'bargains', query: state.uri.query)),
+  GoRoute(path: '/my-shop/jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'jobs', query: state.uri.query)),
+  GoRoute(path: '/my-shop/bookings', builder: (context, state) => AskodoxShopToolScreen(tool: 'bookings', query: state.uri.query)),
+  GoRoute(path: '/my-shop/monthly', builder: (context, state) => AskodoxShopToolScreen(tool: 'monthly', query: state.uri.query)),
+  // Owner 2026-12-18: the old "which shop?" page and the old shop dashboard are gone; the shop side page has both
+  // (the shop chooser on its card, every dashboard tile in a step group, the offline-bills card on top).
+  GoRoute(path: '/pos', builder: (context, state) => const AskodoxOldShopPageHop(to: '/mode?seller=1')),
   GoRoute(
-      path: '/pos',
-      builder: (context, state) => AskodoxShopChooserStepsScreen(
-              titleEn: 'Shop billing (POS)', titleTe: 'షాప్ బిల్లింగ్ (POS)', openRoute: (id) => '/pos/$id')),
-  GoRoute(path: '/pos/:id', builder: (context, state) => AskodoxPosDashboardScreen(businessId: state.pathParameters['id']!)),
+      path: '/pos/:id',
+      builder: (context, state) => AskodoxOldShopPageHop(to: askodoxShopSideRoute(state.pathParameters['id']!))),
   GoRoute(
       path: '/pos/:id/collect',
       builder: (context, state) => AskodoxCollectStepsScreen(businessId: state.pathParameters['id']!)),
@@ -311,7 +346,8 @@ final askodoxPosRoutes = <GoRoute>[
           businessId: state.pathParameters['id']!,
           leadId: state.uri.queryParameters['lead'],
           customerId: state.uri.queryParameters['customer'],
-          say: state.uri.queryParameters['say'])),
+          say: state.uri.queryParameters['say'],
+          ask: state.uri.queryParameters['ask'])),
   // Tester advice 25 (owner 2026-12-11): the 3-step items page only; one item's stock, units, prices, offer and where it
   // is sold are rows on its own page below.
   GoRoute(
@@ -358,6 +394,7 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/pos/:id/day',
       builder: (context, state) => AskodoxDayStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-22: the shop's one free public page askodox.com/s/<name> (3 steps; only the owner makes it).
+  GoRoute(path: '/pos/:id/print', builder: (context, state) => AskodoxPrintSetupScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/link', builder: (context, state) => AskodoxShopLinkStepsScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-25 ("ఒక్క టచ్" leftovers): change many prices at once (3 steps), and the family shopping list.
   GoRoute(
@@ -394,6 +431,11 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/skills', builder: (context, state) => const AskodoxMySkillsScreen()),
   GoRoute(path: '/skills/:id', builder: (context, state) => AskodoxSkillScreen(skillId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/meeting', builder: (context, state) => AskodoxAgentsMeetingScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-19 ("అన్నీ ఇప్పుడే పెట్టు"): the today board -- shop time, today's numbers, month target, savings jar,
+  // attendance garden.
+  GoRoute(
+      path: '/pos/:id/today',
+      builder: (context, state) => AskodoxTodayBoardScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/brief',
       builder: (context, state) => AskodoxMorningBriefScreen(businessId: state.pathParameters['id']!)),
@@ -416,6 +458,22 @@ final askodoxPosRoutes = <GoRoute>[
       path: '/pos/:id/camera-eyes',
       builder: (context, state) => AskodoxCameraEyesScreen(
           businessId: state.pathParameters['id']!, card: state.uri.queryParameters['card'] ?? '')),
+  // Owner 2026-12-18: the camera trial (2-3 day look with the shop's yes, report, estimate, setup plan).
+  GoRoute(
+      path: '/pos/:id/camera-trial',
+      builder: (context, state) => AskodoxCameraTrialScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-18: camera jobs -- each person's camera work comes to their own phone.
+  GoRoute(
+      path: '/pos/:id/camera-jobs',
+      builder: (context, state) => AskodoxCameraJobsScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2026-12-16: the person's own phone records the unloading while the trips are counted; saved on that phone.
+  GoRoute(
+      path: '/pos/:id/unload-live',
+      builder: (context, state) => AskodoxUnloadLiveScreen(
+          businessId: state.pathParameters['id']!,
+          item: state.uri.queryParameters['item'] ?? '',
+          // owner 2026-12-20: opened from camera eyes it is ANY video (no weight pad until it is unloading)
+          look: state.uri.queryParameters['look'] == '1' || !state.uri.queryParameters.containsKey('item'))),
   GoRoute(
       path: '/pos/:id/camera-work',
       builder: (context, state) => AskodoxCameraWorkScreen(
@@ -429,6 +487,8 @@ final askodoxPosRoutes = <GoRoute>[
           AskodoxCameraAiScreen(businessId: state.pathParameters['id']!, job: state.uri.queryParameters['job'] ?? '')),
   GoRoute(path: '/pos/:id/camera-study', builder: (context, state) => AskodoxCameraStudyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/pos/:id/live-stock', builder: (context, state) => AskodoxLiveStockScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/pos/:id/plans', builder: (context, state) => AskodoxShopPlansScreen(businessId: state.pathParameters['id']!)),
+  GoRoute(path: '/my-shop/plans', builder: (context, state) => const AskodoxShopToolScreen(tool: 'plans', page: '/pos/<id>/plans')),
   GoRoute(path: '/pos/:id/yield', builder: (context, state) => AskodoxYieldScreen(businessId: state.pathParameters['id']!)),
   // Owner 2026-11-27 (phase 5): table watch -- who is sitting, for how long, from the table QR (no camera).
   GoRoute(

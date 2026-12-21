@@ -17,6 +17,7 @@ import '../../features/home/presentation/question_mic.dart'
 import '../../features/phone_os/phone_os.dart';
 import '../../services/voice_endpointing.dart' show askodoxMergeVoiceDraft, askodoxPageMicMax;
 import 'askodox_chat_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The Talk button on a page box (owner 2026-12-12): the same hands-free voice conversation as Home -- Home opens and
 /// its talk mode starts (the centre Ask does the same).
@@ -55,6 +56,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
     this.onPlus,
     this.eyeOn = true,
     this.onEye,
+    this.onEyeLong,
     this.onCamera,
     this.onTalk,
     this.talk = true,
@@ -65,6 +67,8 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
     this.onPhase,
     this.onMic,
     this.onHeard,
+    this.onWords,
+    this.onLive,
     this.onChanged,
     this.maxLength,
     this.followCentre = false,
@@ -89,6 +93,7 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
   final VoidCallback? onPlus;
   final bool eyeOn;
   final ValueChanged<bool>? onEye;
+  final VoidCallback? onEyeLong;
   final VoidCallback? onCamera;
 
   /// The page's own voice conversation; null = Home's hands-free talk ([askodoxOpenTalkMode]).
@@ -111,6 +116,13 @@ class AskodoxPageChatBar extends ConsumerStatefulWidget {
 
   /// Words that came from the mic (Stop or Send), before they are sent.
   final ValueChanged<String>? onHeard;
+
+  /// Words from the mic, asked first: true = they were put somewhere else (the page box that holds the cursor), so
+  /// they go neither into this bar's box nor out as a question.
+  final bool Function(String words)? onWords;
+
+  /// The words heard so far, while the person is still speaking (only when the phone can show them live).
+  final ValueChanged<String>? onLive;
 
   /// Typed changes (not words put in by the mic).
   final ValueChanged<String>? onChanged;
@@ -312,6 +324,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     words.add(e.text, isFinal: e.isFinal);
     _liveLevel = math.max(_liveLevel, 0.5);
     _tick.value++;
+    widget.onLive?.call(words.text);
   }
 
   /// The phone's recogniser failed before any word: the same turn records the old way.
@@ -424,6 +437,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
       _say('I did not catch that. Please try again or type.', 'మీ మాట అర్థం కాలేదు. మళ్లీ ప్రయత్నించండి లేదా టైప్ చేయండి.');
       return;
     }
+    if (widget.onWords?.call(words) ?? false) return;
     _box.text = askodoxMergeVoiceDraft(_box.text, words);
     _box.selection = TextSelection.collapsed(offset: _box.text.length);
     widget.onHeard?.call(words);
@@ -449,21 +463,21 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
     }
   }
 
-  /// The reading box (words heard so far), for a page that places it itself.
+  /// The reading box (words heard so far), for a page that places it itself. No words yet = nothing (owner
+  /// 2026-12-15): the bar's own wave / spinner already says it is listening / reading.
   Widget readingBox() => ValueListenableBuilder<int>(
         valueListenable: _tick,
-        builder: (_, __, ___) => AskodoxChatBarReading(
+        builder: (_, __, ___) => (_live?.text ?? '').trim().isEmpty
+            ? const SizedBox.shrink()
+            : AskodoxChatBarReading(
           key: Key('${widget.keyPrefix}Reading'),
           status: _phase == AskodoxBarMicPhase.reading
-              ? (_te ? 'చదువుతున్నాను…' : 'Reading…')
-              : (_te ? 'వింటున్నాను…' : 'Listening…'),
+              ? (askodoxWords(_te, 'చదువుతున్నాను…', 'Reading…'))
+              : (askodoxWords(_te, 'వింటున్నాను…', 'Listening…')),
           words: _live?.text ?? '',
           elapsed: _phase == AskodoxBarMicPhase.listening ? askodoxMicClock(_sample * _ticks) : '',
           wordsKey: Key('${widget.keyPrefix}ReadingWords'),
           elapsedKey: Key('${widget.keyPrefix}ReadingClock'),
-          hint: _phase == AskodoxBarMicPhase.listening
-              ? (_te ? 'ఆపు = మాటలు బాక్స్‌లోకి · పంపు = వెంటనే పంపు' : 'Stop = words into the box · Send = send now')
-              : '',
         ),
       );
 
@@ -487,6 +501,7 @@ class AskodoxPageChatBarState extends ConsumerState<AskodoxPageChatBar> {
       onPlus: widget.onPlus,
       eyeOn: widget.eyeOn,
       onEye: widget.onEye,
+      onEyeLong: widget.onEyeLong,
       onCamera: widget.onCamera,
       onMic: widget.onMic ?? () => unawaited(start()),
       onTalk: !widget.talk ? null : (widget.onTalk ?? () => askodoxOpenTalkMode(context, ref)),

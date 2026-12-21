@@ -73,7 +73,7 @@ def test_repair_ask_quote_yes_pickup_photos_drop_delivered_warranty(env):
                                                      "warranty_days": 90, "ready_by": "2026-12-13"})
     assert quoted["status"] == "quoted" and quoted["pickup_addr"] == "4-12 Gandhi Road"
     told = pushes[-1]
-    assert told[0] == CUSTOMER and "₹1500" in told[2] and "అవును / కాదు / ఆపు" in told[2]
+    assert told[0] == CUSTOMER and "₹1500" in told[2] and "అవును / సరిచెయ్యి / కాదు" in told[2]
     stopped = orders.answer(CUSTOMER, asked["id"], "stop")
     assert stopped["status"] == "quoted"  # stop changes nothing
     with pytest.raises(PosError):
@@ -201,7 +201,7 @@ def test_routes_ask_quote_answer_photos_and_measurements():
                          json={"estimate_paise": 60000, "ready_by": "2026-12-20"}).json()
     assert quoted["status"] == "quoted" and quoted["measurements"]["values"]["chest"] == 38.0
     mine = client.get("/api/pos/me/service-orders", headers=head[buyer]).json()["orders"]
-    assert mine[0]["reply"].endswith("అవును / కాదు / ఆపు")
+    assert mine[0]["reply"].endswith("అవును / సరిచెయ్యి / కాదు")
     yes = client.post(f"/api/pos/me/service-orders/{job['id']}/answer", headers=head[buyer], json={"answer": "yes"})
     assert yes.json()["status"] == "pickup"
     pid = job["photos"][0]["id"]

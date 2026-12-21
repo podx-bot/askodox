@@ -11,6 +11,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 const _night = Color(0xFF2B1A0B);
 
@@ -70,9 +71,9 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
 
   String _methodName(String m, bool te) => switch (m) {
         'upi' => 'UPI',
-        'card' => te ? 'కార్డ్' : 'Card',
-        'bank_transfer' => te ? 'బ్యాంక్' : 'Bank',
-        'cheque' => te ? 'చెక్' : 'Cheque',
+        'card' => askodoxWords(te, 'కార్డ్', 'Card'),
+        'bank_transfer' => askodoxWords(te, 'బ్యాంక్', 'Bank'),
+        'cheque' => askodoxWords(te, 'చెక్', 'Cheque'),
         _ => m,
       };
 
@@ -80,22 +81,22 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     final te = _te;
     final counted = askodoxKeypadPaise(_typed);
     if (_typed.isEmpty) {
-      askodoxPosSnack(context, te ? 'డ్రాయర్‌లో ఉన్న క్యాష్ రాయండి (లేకపోతే 0).' : 'Type the cash in the drawer (0 if none).');
+      askodoxPosSnack(context, askodoxWords(te, 'డ్రాయర్‌లో ఉన్న క్యాష్ రాయండి (లేకపోతే 0).', 'Type the cash in the drawer (0 if none).'));
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(te ? 'ఈ రోజు ముగించాలా?' : 'Close today?'),
+        title: Text(askodoxWords(te, 'ఈ రోజు ముగించాలా?', 'Close today?')),
         content: Text(te
             ? 'క్యాష్ ${askodoxStepRupees(counted)} · తేడా ${askodoxStepRupees(counted - _expected)}.\nముగించిన తర్వాత మార్చలేం.'
             : 'Cash ${askodoxStepRupees(counted)} · difference ${askodoxStepRupees(counted - _expected)}.\nClosing is final.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(te ? 'వద్దు' : 'Not yet')),
+          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(askodoxWords(te, 'వద్దు', 'Not yet'))),
           FilledButton(
               key: const Key('askodoxDayStepsConfirm'),
               onPressed: () => Navigator.of(dialog).pop(true),
-              child: Text(te ? 'ముగించు' : 'Close')),
+              child: Text(askodoxWords(te, 'ముగించు', 'Close'))),
         ],
       ),
     );
@@ -119,6 +120,32 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     }
   }
 
+  /// "On average N seconds a bill (M bills)" from today's timed bills, and the camera's own figure once it asks.
+  String _speedLine(bool te) {
+    final speed = askodoxPosMap(_day?['bill_speed']);
+    final person = askodoxPosMap(speed['by_person']);
+    final camera = askodoxPosMap(speed['camera']);
+    String part(AskodoxJson m, String teWho, String enWho) {
+      final n = askodoxPosInt(m['bills']);
+      final avg = m['avg_s'];
+      if (n == 0 || avg is! num) return '';
+      final s = avg.round();
+      return te ? '$teWho ఒక బిల్లుకు సగటు $s సెకన్లు ($n బిల్లులు)' : '$enWho $s seconds a bill on average ($n bills)';
+    }
+
+    // counter camera's asks: a no / nobody answered counts as a miss (design counter-camera 10, 19)
+    final asks = askodoxPosMap(speed['camera_asks']);
+    final yes = askodoxPosInt(asks['yes']), no = askodoxPosInt(asks['no']), none = askodoxPosInt(asks['none']);
+    final asked = yes + no + none == 0
+        ? ''
+        : (te
+            ? 'కెమెరా: $yes అవును, $no కాదు, $none ఎవరూ చెప్పలేదు'
+            : 'Camera: $yes yes, $no no, $none not answered');
+    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera'), asked]
+        .where((p) => p.isNotEmpty)
+        .join('\n');
+  }
+
   String _summaryText(bool te) {
     final d = _day ?? const <String, Object?>{};
     final closed = askodoxPosMap(d['closed']);
@@ -130,6 +157,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
             'క్యాష్ ${askodoxStepRupees(_cash)} · ఆన్‌లైన్ ${askodoxStepRupees(_online)}',
             if (closed.isNotEmpty)
               'డ్రాయర్ ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · తేడా ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}',
+            if (_speedLine(te).isNotEmpty) _speedLine(te),
           ]
         : [
             '$shop · day close ${_date.substring(8)}/${_date.substring(5, 7)}',
@@ -137,6 +165,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
             'Cash ${askodoxStepRupees(_cash)} · online ${askodoxStepRupees(_online)}',
             if (closed.isNotEmpty)
               'Drawer ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · difference ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}',
+            if (_speedLine(te).isNotEmpty) _speedLine(te),
           ];
     return lines.join('\n');
   }
@@ -148,14 +177,14 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         .catchError((_) => false);
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
     }
   }
 
   Future<void> _askFloat() async {
     final te = _te;
     final paise = await askodoxAskAmount(context,
-        title: te ? 'ఉదయం డ్రాయర్‌లో పెట్టిన క్యాష్' : 'Cash put in the drawer this morning', initialPaise: _floatPaise);
+        title: askodoxWords(te, 'ఉదయం డ్రాయర్‌లో పెట్టిన క్యాష్', 'Cash put in the drawer this morning'), initialPaise: _floatPaise);
     if (paise != null && mounted) setState(() => _floatPaise = paise);
   }
 
@@ -163,7 +192,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     final te = _te;
     final id = widget.businessId;
     return [
-      AskodoxStepMore('askodoxDayStepsHistory', te ? 'ఈ రోజు బిల్లులు' : "Today's bills", Icons.history_rounded,
+      AskodoxStepMore('askodoxDayStepsHistory', askodoxWords(te, 'ఈ రోజు బిల్లులు', "Today's bills"), Icons.history_rounded,
           () => context.push('/biz/$id/money/history')),
     ];
   }
@@ -171,7 +200,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'రోజు ముగింపు' : 'Close the day';
+    final title = askodoxWords(te, 'రోజు ముగింపు', 'Close the day');
     if (_day == null) {
       return AskodoxStepScaffold(
         key: const Key('askodoxDaySteps0'),
@@ -188,13 +217,13 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           sub: _shopName,
           step: 2,
           color: _night,
-          question: te ? 'డ్రాయర్‌లో క్యాష్ ఎంత?' : 'How much cash is in the drawer?',
+          question: askodoxWords(te, 'డ్రాయర్‌లో క్యాష్ ఎంత?', 'How much cash is in the drawer?'),
           onBack: () => setState(() => _step = 1),
           more: _more(),
           body: _cashStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDayStepsClose'),
-            label: te ? 'రోజు ముగించు' : 'Close the day',
+            label: askodoxWords(te, 'రోజు ముగించు', 'Close the day'),
             icon: Icons.check_rounded,
             color: _night,
             busy: _busy,
@@ -215,7 +244,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           body: _doneStep(te),
           bottom: AskodoxStepBottom(
               buttonKey: const Key('askodoxDayStepsSend'),
-              label: te ? 'WhatsApp కి పంపు' : 'Send on WhatsApp',
+              label: askodoxWords(te, 'WhatsApp కి పంపు', 'Send on WhatsApp'),
               icon: Icons.send_rounded,
               color: const Color(0xFF29843E),
               onPressed: _send),
@@ -226,8 +255,8 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           sub: _shopName,
           step: 1,
           color: _night,
-          question: te ? 'ఆన్‌లైన్ డబ్బు సరేనా?' : 'Is the online money right?',
-          hint: te ? 'ఈ రోజు బిల్లుల్లో UPI / కార్డ్ — బ్యాంక్ యాప్‌తో పోల్చండి' : "Today's UPI / card on bills — compare with your bank app",
+          question: askodoxWords(te, 'ఆన్‌లైన్ డబ్బు సరేనా?', 'Is the online money right?'),
+          hint: askodoxWords(te, 'ఈ రోజు బిల్లుల్లో UPI / కార్డ్ — బ్యాంక్ యాప్‌తో పోల్చండి', "Today's UPI / card on bills — compare with your bank app"),
           more: _more(),
           body: _onlineStep(te),
         ),
@@ -245,22 +274,29 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
       ),
       AskodoxStepBigNumber(askodoxStepRupees(_online),
           label: methods.isEmpty
-              ? (te ? 'ఈ రోజు ఆన్‌లైన్ డబ్బు లేదు' : 'No online money today')
+              ? (askodoxWords(te, 'ఈ రోజు ఆన్‌లైన్ డబ్బు లేదు', 'No online money today'))
               : methods.map((m) => '${_methodName(m, te)} ${askodoxStepRupees(_net(m))}').join(' · '),
           color: const Color(0xFF0F5E63),
           size: 46),
       const SizedBox(height: 6),
       Center(
         child: Text(te ? '${askodoxPosInt(_day?['invoices'])} బిల్లులు ఈ రోజు' : '${askodoxPosInt(_day?['invoices'])} bills today',
-            style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
       ),
+      if (_speedLine(te).isNotEmpty)
+        Center(
+          child: Text(_speedLine(te),
+              key: const Key('askodoxDayStepsSpeed'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
+        ),
       const SizedBox(height: 18),
       AskodoxStepChoice(
         key: const Key('askodoxDayStepsOnlineOk'),
         icon: Icons.check_rounded,
         color: const Color(0xFF29843E),
-        title: te ? 'సరే, సరిపోయింది' : 'Yes, it matches',
-        sub: te ? 'బ్యాంక్ యాప్‌లో కూడా ఇంతే' : 'The bank app shows the same',
+        title: askodoxWords(te, 'సరే, సరిపోయింది', 'Yes, it matches'),
+        sub: askodoxWords(te, 'బ్యాంక్ యాప్‌లో కూడా ఇంతే', 'The bank app shows the same'),
         onTap: () => setState(() => _step = 2),
       ),
       const SizedBox(height: 12),
@@ -268,8 +304,8 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         key: const Key('askodoxDayStepsOnlineDiff'),
         icon: Icons.report_problem_rounded,
         color: const Color(0xFFCF4417),
-        title: te ? 'తేడా ఉంది' : 'There is a difference',
-        sub: te ? 'ఈ రోజు బిల్లులు చూపిస్తాం — సరిచేసి మళ్ళీ రండి' : "We show today's bills — fix and come back",
+        title: askodoxWords(te, 'తేడా ఉంది', 'There is a difference'),
+        sub: askodoxWords(te, 'ఈ రోజు బిల్లులు చూపిస్తాం — సరిచేసి మళ్ళీ రండి', "We show today's bills — fix and come back"),
         onTap: () => context.push('/biz/${widget.businessId}/money/history'),
       ),
     ]);
@@ -281,7 +317,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 12), children: [
       AskodoxStepAmountPad(
         value: _typed,
-        label: te ? 'లెక్కించినది' : 'Counted',
+        label: askodoxWords(te, 'లెక్కించినది', 'Counted'),
         onChanged: (v) => setState(() => _typed = v),
       ),
       const SizedBox(height: 10),
@@ -290,7 +326,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         if (_typed.isNotEmpty)
           AskodoxStepPill(
               diff == 0
-                  ? (te ? 'సరిగ్గా ఉంది ✓' : 'Exact ✓')
+                  ? (askodoxWords(te, 'సరిగ్గా ఉంది ✓', 'Exact ✓'))
                   : (te ? 'తేడా ${diff > 0 ? '+' : ''}${askodoxStepRupees(diff)}' : 'Difference ${diff > 0 ? '+' : ''}${askodoxStepRupees(diff)}'),
               kind: diff == 0 ? 'good' : 'warn'),
       ]),
@@ -316,9 +352,9 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
           size: 42),
       const SizedBox(height: 14),
       AskodoxStepBlocks([
-        (te ? 'క్యాష్' : 'Cash', askodoxStepRupees(_cash), const Color(0xFF2B8248)),
-        (te ? 'ఆన్‌లైన్' : 'Online', askodoxStepRupees(_online), askodoxStepInfo),
-        (te ? 'పన్ను' : 'Tax', askodoxStepRupees(askodoxPosInt(d['tax_paise'])), askodoxStepWarn),
+        (askodoxWords(te, 'క్యాష్', 'Cash'), askodoxStepRupees(_cash), const Color(0xFF2B8248)),
+        (askodoxWords(te, 'ఆన్‌లైన్', 'Online'), askodoxStepRupees(_online), askodoxStepInfo),
+        (askodoxWords(te, 'పన్ను', 'Tax'), askodoxStepRupees(askodoxPosInt(d['tax_paise'])), askodoxStepWarn),
       ]),
       if (askodoxPosInt(d['credit_notes_paise']) > 0)
         Padding(
@@ -329,7 +365,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
                   : 'Credit notes (returns) ${askodoxStepRupees(askodoxPosInt(d['credit_notes_paise']))}',
               key: const Key('askodoxDayStepsCredit'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepWarn)),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepWarn)),
         ),
       const SizedBox(height: 12),
       if (closed.isNotEmpty)
@@ -341,21 +377,21 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
                   : 'Expected cash ${askodoxStepRupees(askodoxPosInt(closed['expected_cash_paise']))} · counted ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))}',
               key: const Key('askodoxDayStepsExpected'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: askodoxStepInk)),
+              style: TextStyle(fontSize: 14, color: askodoxStepInk)),
         ),
       if (closed.isNotEmpty)
         Center(
           child: AskodoxStepPill(
               diff == 0
-                  ? (te ? 'డ్రాయర్ సరిగ్గా ఉంది ✓' : 'Drawer exact ✓')
+                  ? (askodoxWords(te, 'డ్రాయర్ సరిగ్గా ఉంది ✓', 'Drawer exact ✓'))
                   : (te ? 'డ్రాయర్ తేడా ${diff > 0 ? '+' : ''}${askodoxStepRupees(diff)}' : 'Drawer difference ${diff > 0 ? '+' : ''}${askodoxStepRupees(diff)}'),
               kind: diff == 0 ? 'good' : 'warn'),
         ),
       const SizedBox(height: 8),
-      Text(te ? 'ఈ రోజు ముగిసింది (మార్చలేం).' : 'This day is closed (final).',
+      Text(askodoxWords(te, 'ఈ రోజు ముగిసింది (మార్చలేం).', 'This day is closed (final).'),
           key: const Key('askodoxDayStepsClosed'),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
+          style: TextStyle(fontSize: 12.5, color: askodoxStepMuted)),
       if ('${d['note'] ?? ''}'.isNotEmpty)
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -363,7 +399,7 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
               te ? 'UPI / కార్డ్ / బ్యాంక్ మొత్తాలు క్యాషియర్ నిర్ధారించినవి; బ్యాంక్ స్టేట్‌మెంట్‌తో పోల్చండి.' : '${d['note']}',
               key: const Key('askodoxDayStepsNote'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
         ),
     ]);
   }

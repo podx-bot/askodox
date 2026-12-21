@@ -9,11 +9,12 @@ import '../location/application/location_controller.dart' show deviceLocationGat
 import '../location/domain/geo_models.dart';
 import '../pos/data/pos_repository.dart';
 import '../steps/presentation/step_kit.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): shared bits of the prescription, people's posts and shops directory pages.
 
 String askodoxPeopleErr(Object e, bool te) =>
-    e is AskodoxPosException ? e.message(te) : (te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work.');
+    e is AskodoxPosException ? e.message(te) : (askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work.'));
 
 /// The phone's location, or null when it is off / not allowed (the page then asks for the area by name).
 Future<GeoPoint?> askodoxPeopleLocate(WidgetRef ref) async {
@@ -93,7 +94,7 @@ class _NoPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const ColoredBox(color: askodoxStepLine, child: Center(child: Icon(Icons.image_rounded, color: askodoxStepMuted)));
+      ColoredBox(color: askodoxStepLine, child: Center(child: Icon(Icons.image_rounded, color: askodoxStepMuted)));
 }
 
 /// One row of round choices (kind, distance, ...): the picked one filled.

@@ -51,6 +51,11 @@ MAX_CHARS = 2500
 MAX_AUDIO_BYTES = 3 * 1024 * 1024
 CACHE_SIZE = 256
 DISK_MAX_CHARS = 160
+# Owner 2026-12-19 (yes to "a limit on the voice cache"): the MP3s kept on the volume had no ceiling. Above this many MB the
+# least recently heard ones are removed (down to 80 %), so the disk never fills; a removed line is simply made again.
+DISK_CACHE_MB_DEFAULT = 250
+DISK_TOUCH_SECONDS = 86400  # a hit marks the file "heard now" at most once a day (no disk write on every play)
+PART_MAX_AGE_SECONDS = 3600  # a half-written file this old was left by a crash
 
 # (female, male) voice ids per ISO 639-1 language.
 VOICES: Dict[str, tuple[str, str]] = {
@@ -210,9 +215,15 @@ class ElevenLabsTTS:
         try:
             with open(path, "rb") as handle:
                 data = handle.read()
-            return data or None
         except OSError:
             return None
+        if data:
+            try:  # least-recently-heard order for trim_disk_cache
+                if time.time() - os.stat(path).st_mtime > DISK_TOUCH_SECONDS:
+                    os.utime(path, None)
+            except OSError:
+                pass
+        return data or None
 
     def _disk_put(self, cache_key: str, audio: bytes) -> None:
         path = self._disk_path(cache_key)
@@ -229,10 +240,12 @@ class ElevenLabsTTS:
 
     def synthesize(self, text: str, voice: str = "automatic", locale: str = "",
                    timeout_seconds: Optional[float] = None, keep: bool = False,
-                   voice_id_override: str = "", model_override: str = "") -> Dict[str, Any]:
+                   voice_id_override: str = "", model_override: str = "",
+                   store: bool = True) -> Dict[str, Any]:
         """``voice_id_override`` = a person's own cloned voice (Auto Dub, consented).
         ``keep`` = a fixed line every phone hears (a page guide, owner 2026-11-24 "record once, play to all"):
-        kept on disk whatever its length, so it is made ONCE and then served from the volume."""
+        kept on disk whatever its length, so it is made ONCE and then served from the volume.
+        ``store`` False = private words (the talking friend's answer): never kept, in memory or on disk."""
         key = self._key if self._key is not None else api_key()
         if not key:
             return {"success": False, "status": "ELEVENLABS_NOT_CONFIGURED"}
@@ -248,7 +261,7 @@ class ElevenLabsTTS:
         model = (model_override or "").strip() or self.model
         if model != FALLBACK_MODEL and time.monotonic() < self._model_rest_until:
             model = FALLBACK_MODEL
-        result = self._synthesize_with(model, key, spoken, language, voice_id, timeout_seconds, keep)
+        result = self._synthesize_with(model, key, spoken, language, voice_id, timeout_seconds, keep, store)
         if (model != FALLBACK_MODEL and not result.get("success")
                 and result.get("status_code") in (400, 404, 422)):
             # The account / voice does not take the fast model: say it with the model that always worked.
@@ -257,11 +270,12 @@ class ElevenLabsTTS:
                     self._model_rest_until = time.monotonic() + MODEL_REST_SECONDS
             print(f"ASKODOX VOICE MODEL refused model={model} status={result.get('status_code')} "
                   f"fallback={FALLBACK_MODEL}", flush=True)
-            result = self._synthesize_with(FALLBACK_MODEL, key, spoken, language, voice_id, timeout_seconds, keep)
+            result = self._synthesize_with(FALLBACK_MODEL, key, spoken, language, voice_id, timeout_seconds, keep, store)
         return result
 
     def _synthesize_with(self, model: str, key: str, spoken: str, language: str, voice_id: str,
-                         timeout_seconds: Optional[float], keep: bool = False) -> Dict[str, Any]:
+                         timeout_seconds: Optional[float], keep: bool = False,
+                         store: bool = True) -> Dict[str, Any]:
         cache_key = f"{voice_id}:{model}:{spoken}"
         with self._lock:
             cached = self._cache.get(cache_key)
@@ -304,17 +318,20 @@ class ElevenLabsTTS:
         status_code = int(getattr(response, "status_code", 0) or 0)
         if status_code != 200:
             kind = {401: "AUTH_FAILED", 402: "QUOTA_EXHAUSTED", 429: "RATE_LIMITED"}.get(status_code, f"HTTP_{status_code}")
+            if status_code in (401, 403) and "quota_exceeded" in str(getattr(response, "text", "") or "")[:2000]:
+                kind = "QUOTA_EXHAUSTED"  # ElevenLabs answers 401 when the characters are used up: the key is fine
             return {"success": False, "status": f"ELEVENLABS_{kind}", "status_code": status_code}
         audio = bytes(response.content or b"")
         if not audio:
             return {"success": False, "status": "ELEVENLABS_EMPTY_AUDIO"}
         if len(audio) > MAX_AUDIO_BYTES:
             return {"success": False, "status": "ELEVENLABS_AUDIO_TOO_LARGE"}
-        with self._lock:
-            self._cache[cache_key] = audio
-            while len(self._cache) > CACHE_SIZE:
-                self._cache.popitem(last=False)
-        if keep or len(spoken) <= DISK_MAX_CHARS:  # short lines repeat (payment names / amounts, guides); replies rarely do
+        if store:
+            with self._lock:
+                self._cache[cache_key] = audio
+                while len(self._cache) > CACHE_SIZE:
+                    self._cache.popitem(last=False)
+        if store and (keep or len(spoken) <= DISK_MAX_CHARS):  # short lines repeat (payment names / amounts, guides); replies rarely do
             self._disk_put(cache_key, audio)
         return self._ok(audio, language, voice_id, cache_hit=False,
                         elapsed_ms=round((time.perf_counter() - started) * 1000), model=model)
@@ -325,3 +342,61 @@ class ElevenLabsTTS:
                 "content": audio, "mime_type": "audio/mpeg", "model": model or self.model, "voice_id": voice_id,
                 "language_code": language, "tts_path": "elevenlabs", "cache_hit": cache_hit,
                 "elapsed_ms": elapsed_ms}
+
+
+def disk_cache_limit_bytes() -> int:
+    """ASKODOX_TTS_CACHE_MB (default 250, at least 20)."""
+    try:
+        mb = int((os.environ.get("ASKODOX_TTS_CACHE_MB", "") or "").strip() or DISK_CACHE_MB_DEFAULT)
+    except ValueError:
+        mb = DISK_CACHE_MB_DEFAULT
+    return max(20, mb) * 1024 * 1024
+
+
+def trim_disk_cache(cache_dir: Optional[str], max_bytes: Optional[int] = None, *, keep_ratio: float = 0.8,
+                    now: Optional[float] = None) -> Dict[str, Any]:
+    """Keeps the voice cache on the volume under ``max_bytes``: when it is over, the least recently heard MP3s are
+    removed until it is at ``keep_ratio`` of the limit. Half-written files older than an hour are removed too.
+    Only ``<cache_dir>/<xx>/<digest>.mp3`` shapes are touched; anything else in the folder is left alone."""
+    limit = int(max_bytes if max_bytes is not None else disk_cache_limit_bytes())
+    out: Dict[str, Any] = {"files": 0, "bytes": 0, "removed": 0, "freed": 0, "limit": limit}
+    if not cache_dir or not os.path.isdir(cache_dir):
+        return out
+    clock = time.time() if now is None else now
+    files = []
+    for sub in os.scandir(cache_dir):
+        if not sub.is_dir(follow_symlinks=False) or len(sub.name) != 2:
+            continue
+        for entry in os.scandir(sub.path):
+            if not entry.is_file(follow_symlinks=False):
+                continue
+            try:
+                info = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            if entry.name.endswith(".part"):
+                if clock - info.st_mtime > PART_MAX_AGE_SECONDS:
+                    try:
+                        os.remove(entry.path)
+                    except OSError:
+                        pass
+                continue
+            if entry.name.endswith(".mp3"):
+                files.append((info.st_mtime, info.st_size, entry.path))
+    total = sum(size for _, size, _ in files)
+    out.update(files=len(files), bytes=total)
+    if total <= limit:
+        return out
+    target = int(limit * keep_ratio)
+    for _, size, path in sorted(files):
+        if total <= target:
+            break
+        try:
+            os.remove(path)
+        except OSError:
+            continue
+        total -= size
+        out["removed"] += 1
+        out["freed"] += size
+    out.update(files=len(files) - out["removed"], bytes=total)
+    return out

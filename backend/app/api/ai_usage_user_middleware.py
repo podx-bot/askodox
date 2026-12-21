@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services import ai_usage_meter
-from app.services.session_tokens import verify_token
+from app.services import ai_usage_meter, ops_alerts
+from app.services.session_tokens import issued_at_of, verify_token
 
 
 class AiUsageUserMiddleware:
@@ -20,7 +20,7 @@ class AiUsageUserMiddleware:
     async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
         if scope.get("type") != "http":
             return await self.app(scope, receive, send)
-        user = ""
+        user = raw = ""
         try:
             for name, value in scope.get("headers") or ():
                 if name == b"authorization":
@@ -34,10 +34,37 @@ class AiUsageUserMiddleware:
                     break
         except Exception:
             user = ""
+        status = 0
+
+        async def watch(message):  # type: ignore[no-untyped-def]
+            nonlocal status
+            if message.get("type") == "http.response.start":
+                status = int(message.get("status") or 0)
+                if status == 500:  # alerts (owner 2026-12-16): only which page, never who or what
+                    ops_alerts.note_error("server", str(scope.get("path") or ""))
+            await send(message)
+
+        async def counted():  # type: ignore[no-untyped-def]
+            try:
+                return await self.app(scope, receive, watch)
+            except Exception:
+                if status != 500:
+                    ops_alerts.note_error("server", str(scope.get("path") or ""))
+                raise
+
         if not user:
-            return await self.app(scope, receive, send)
+            return await counted()
         token = ai_usage_meter.bind_user(user)
+
         try:
-            return await self.app(scope, receive, send)
+            return await counted()
         finally:
+            side = ai_usage_meter.current_side()
             ai_usage_meter.reset_user(token)
+            try:  # usage report (owner 2026-12-16): counts in memory only, never a database call here
+                report = getattr(self.container, "usage_report", None)
+                if report is not None:
+                    report.note(user, str(scope.get("method") or ""), str(scope.get("path") or ""), status, side,
+                                issued=issued_at_of(raw[7:]))
+            except Exception:
+                pass

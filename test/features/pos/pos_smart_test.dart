@@ -145,7 +145,7 @@ void main() {
     expect(find.textContaining('₹150.00/kg'), findsOneWidget, reason: '10 kg uses the 10 kg rate');
     expect(find.textContaining('quantity rate'), findsOneWidget);
     expect(find.textContaining('Least is'), findsOneWidget, reason: '100 g is below the least quantity');
-    expect(find.text('Item not found'), findsOneWidget, reason: 'sugar is not an item');
+    expect(find.text('Pick the item from the list'), findsOneWidget, reason: 'sugar is not an item');
     expect(find.textContaining('₹2,400.00'), findsOneWidget, reason: '10 x 150 + 60 x 15');
     await tester.tap(find.byKey(const Key('askodoxPosMultiRead')));
     await tester.pump();

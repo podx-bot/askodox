@@ -41,7 +41,7 @@ class AskodoxChatStatusLine extends StatelessWidget {
               key: ValueKey('askodoxChatStatus-$step'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 13.5, height: 1.3, color: AskodoxLook.muted),
+              style: TextStyle(fontSize: 13.5, height: 1.3, color: AskodoxLook.muted),
             ),
           ),
         ]),

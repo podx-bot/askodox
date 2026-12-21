@@ -8,6 +8,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/money_accounts.dart';
 import '../domain/money_ledger.dart';
 import 'pos_repository.dart';
+import '../../../core/i18n/app_words.dart';
+
+/// Rows of this account that were put away while another number used this phone (owner 2026-12-16; account-scoped).
+const askodoxPayRowsKey = 'askodox.payrows.v1';
+
+/// The shop settings last given to this phone's listener, WITHOUT the sign-in token (account-scoped).
+const askodoxPayShopConfigKey = 'askodox.payalert.shopconfig.v1';
+
+/// "My phone" choices: apps, accounts, names, categories, upcoming payments (account-scoped).
+const askodoxMyPhoneAlertsKey = 'askodox.mine.payalert.v1';
+
+/// The phone's own rows plus the put-away ones, oldest first, each payment once (the phone's own copy wins).
+List<Map<String, Object?>> askodoxMergePayRows(List<Map<String, Object?>> phone, List<Map<String, Object?>> kept) {
+  if (kept.isEmpty) return phone;
+  final ids = {for (final e in phone) '${e['local_id']}'};
+  final older = [for (final e in kept) if (!ids.contains('${e['local_id']}')) {...e, 'archived': true}];
+  int at(Map<String, Object?> e) => e['at_ms'] is num ? (e['at_ms'] as num).toInt() : 0;
+  final out = [...older, ...phone];
+  final order = {for (var i = 0; i < out.length; i++) out[i]: i};
+  return out..sort((a, b) => at(a) == at(b) ? order[a]!.compareTo(order[b]!) : at(a).compareTo(at(b)));
+}
 
 /// The phone side of payment voice alerts (native channel `com.askodox.app/payment_alerts`).
 /// Every method is safe on platforms without the channel (tests, web): it answers "not available".
@@ -44,7 +65,46 @@ class AskodoxPaymentAlertsBridge {
       return null;
     }
   }
-  Future<AskodoxJson> configure(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
+  Future<AskodoxJson> configure(AskodoxJson config) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(askodoxPayShopConfigKey, jsonEncode({...config}..remove('token')));
+    } catch (_) {}
+    return configureOnce(config);
+  }
+
+  /// Gives the listener its shop settings without remembering them (sign-out / sign-in).
+  Future<AskodoxJson> configureOnce(AskodoxJson config) => _map('configure', {'config': jsonEncode(config)});
+
+  /// Owner 2026-12-14 (share a new wording with every phone): bank-SMS SHAPES this phone learned from the person's
+  /// answers ([{s: sender id, k: shape, c: in | out | none}] -- fixed words only, never the message). null = an app
+  /// version without this.
+  Future<List<Map<String, Object?>>?> pendingShapes() async {
+    try {
+      final raw = await _ch.invokeMethod<String>('pendingShapes');
+      final list = jsonDecode(raw ?? '[]');
+      if (list is! List) return const [];
+      return [for (final o in list) if (o is Map) Map<String, Object?>.from(o)];
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forgets the shapes the server took ("SENDER|shape").
+  Future<void> clearShapes(List<String> keys) async {
+    try {
+      await _ch.invokeMethod<int>('clearShapes', {'keys': keys});
+    } catch (_) {}
+  }
+
+  /// The agreed shapes every phone uses (from the server). Returns how many were kept; null = older app.
+  Future<int?> setSharedKinds(List<Object?> shapes) async {
+    try {
+      return await _ch.invokeMethod<int>('setSharedKinds', {'shapes': jsonEncode(shapes)});
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// Staff phone: hear [businessId]'s payments with this phone's device id (nothing else changes on the phone).
   Future<bool> joinShop(String businessId, String deviceId, {required String baseUrl, required String token, String language = 'te'}) async {
@@ -241,6 +301,16 @@ class AskodoxPaymentAlertsBridge {
   /// Delete history rows on this phone (null / empty = all).
   Future<int> deleteEvents([List<String>? localIds]) async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final kept = _keptRows(prefs);
+      if (kept.isNotEmpty) {
+        final left = localIds == null || localIds.isEmpty
+            ? const <AskodoxJson>[]
+            : [for (final e in kept) if (!localIds.contains('${e['local_id']}')) e];
+        left.isEmpty ? await prefs.remove(askodoxPayRowsKey) : await prefs.setString(askodoxPayRowsKey, jsonEncode(left));
+      }
+    } catch (_) {}
+    try {
       final n = await _ch.invokeMethod<Object?>('deleteEvents', {'localIds': localIds});
       return n is int ? n : 0;
     } catch (_) {
@@ -278,7 +348,28 @@ class AskodoxPaymentAlertsBridge {
   /// The person's answer for one unknown message: received (speak this wording from now on) or sent (ignore it).
   Future<AskodoxJson> learnUnknown(String id, {required bool received}) => _map('learnUnknown', {'id': id, 'received': received});
 
+  List<AskodoxJson> _keptRows(SharedPreferences prefs) {
+    try {
+      return askodoxPosList(jsonDecode(prefs.getString(askodoxPayRowsKey) ?? '[]'));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// This account's rows: the phone's own plus those put away while another number used the phone. Signed out = none.
   Future<List<AskodoxJson>> localEvents() async {
+    final rows = await phoneRows();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('askodox.payalert.away.v1') == true) return const [];
+      return askodoxMergePayRows(rows, _keptRows(prefs));
+    } catch (_) {
+      return rows;
+    }
+  }
+
+  /// The rows the phone itself holds now, whoever they belong to.
+  Future<List<AskodoxJson>> phoneRows() async {
     try {
       final raw = await _ch.invokeMethod<String>('events');
       return askodoxPosList(jsonDecode(raw ?? '[]'));
@@ -379,6 +470,17 @@ const askodoxMoneyAppCatalog = <String, (String, String)>{
   'com.zoho.mail': ('Zoho Mail', 'email'),
 };
 
+/// Owner 2026-12-20 ("Gmail reading for the payment sound: stop it, hide the option everywhere, don't delete it, maybe
+/// later"): bank mails (Gmail, Outlook ... notifications and the old ASKODOX mail forwarding) are NOT read and no page,
+/// guide or chat line offers them. The code stays; set this true (and the server env ASKODOX_BANK_MAIL=on) to bring it
+/// back. Not `const`, so the hidden pages stay in the build and tests can switch it on.
+bool askodoxBankMailOn = false;
+
+/// True for a mail app (Gmail, Outlook ...) while bank mails are switched off ([askodoxBankMailOn]): never read, never
+/// listed, never offered.
+bool askodoxMailAppHidden(String package, [String label = '']) =>
+    !askodoxBankMailOn && askodoxMoneyAppKind(package, label) == 'email';
+
 /// upi | bank | sms | email for any package (catalogue first, then the app's own name / package words).
 String askodoxMoneyAppKind(String package, [String label = '']) {
   final known = askodoxMoneyAppCatalog[package];
@@ -426,7 +528,9 @@ Future<int> askodoxSyncPaymentAlerts(AskodoxPosRepository repo, AskodoxPaymentAl
     String? deviceId) async {
   var sent = 0;
   for (final e in await bridge.localEvents()) {
-    if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null) continue;
+    if (e['server_id'] != null || e['upload_error'] != null || e['test'] == true || e['direction'] != null || e['archived'] == true) {
+      continue;
+    }
     final localId = '${e['local_id'] ?? ''}';
     if (localId.isEmpty) continue;
     final spoken = '${e['spoken'] ?? ''}';
@@ -565,7 +669,11 @@ class AskodoxMyPhoneAlerts {
   Set<String> appsOff = {};
 
   /// The apps the listener really reads (in the list and not switched OFF).
-  Map<String, String> get readApps => {for (final e in apps.entries) if (!appsOff.contains(e.key)) e.key: e.value};
+  /// Owner 2026-12-20: mail apps are never read while bank mails are switched off ([askodoxBankMailOn]).
+  Map<String, String> get readApps => {
+        for (final e in apps.entries)
+          if (!appsOff.contains(e.key) && !askodoxMailAppHidden(e.key, e.value)) e.key: e.value
+      };
 
   /// Owner 2026-11-17: every place money comes in / goes out -- bank accounts, UPI IDs, wallets, QR codes.
   /// Bank places are kept in step with [accounts] (last digits -> name), which the history and the voice read.
@@ -599,7 +707,7 @@ class AskodoxMyPhoneAlerts {
   String destinationOf(String package) =>
       destinations[package] ?? (askodoxIsBusinessApp(package) ? 'shop' : 'mine');
 
-  static const _key = 'askodox.mine.payalert.v1';
+  static const _key = askodoxMyPhoneAlertsKey;
 
   static Map<String, String> defaultApps() =>
       {for (final e in {...askodoxDefaultPaymentApps, ...askodoxSmsApps}.entries) e.key: '${e.value}'};
@@ -698,7 +806,7 @@ class AskodoxMyPhoneAlerts {
           // owner 2026-11-26: bills the phone saw in an SMS (with a due date) are reminded by themselves
           ...autoDues,
         ],
-        // owner 2026-12-13: companies whose bills the person stopped (ఆపు on the bill row)
+        // owner 2026-12-13: companies whose bills the person quieted ('ఇక గుర్తు చేయొద్దు' on the bill row; owner 2026-12-20: no ఆపు)
         'bill_stop': askodoxBillStops(dismissed),
         'business_id': '',
         'device_id': '',
@@ -733,8 +841,9 @@ Future<AskodoxJson> askodoxSwitchOnMyPhoneVoice(AskodoxPaymentAlertsBridge bridg
   final installed = await bridge.installedApps();
   final found = <String, String>{
     for (final a in installed)
-      if (askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
-          askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email')
+      if ((askodoxLooksLikeMoneyApp('${a['package']}', '${a['label']}') ||
+              askodoxMoneyAppKind('${a['package']}', '${a['label']}') == 'email') &&
+          !askodoxMailAppHidden('${a['package']}', '${a['label']}'))
         '${a['package']}': askodoxMoneyAppCatalog['${a['package']}']?.$1 ?? '${a['label']}',
   };
   if (!mine.setupDone) {
@@ -821,6 +930,8 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
           '❓ ఈ బ్యాంక్ మెసేజ్ అర్థం కాలేదు — డబ్బు వచ్చిందా, వెళ్ళిందా? నొక్కి ఒకసారి చెప్పండి; తర్వాత నుంచి ఫోనే చదువుతుంది.'
         ),
       'bill' => askodoxBillNote(e),
+      // Owner 2026-12-17: a bank's balance SMS is clear, never a question.
+      'balance' => ('ℹ️ Your account balance, as the bank told it. No money came or went.', 'ℹ️ ఇది మీ ఖాతా బ్యాలెన్స్ — బ్యాంక్ చెప్పింది. డబ్బు రాలేదు, వెళ్ళలేదు.'),
       // Owner 2026-11-22 ("cancel, autopay, someone asking for money ... read those too")
       'cancelled' => (
           'ℹ️ Payment cancelled — no money moved. If money was cut, check your bank app.',
@@ -828,7 +939,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       'autopay' => (
           'ℹ️ AutoPay set up — money will be taken on its date. Stop it in the app that set it if you did not want it.',
-          'ℹ️ ఆటోపే సెట్ అయింది — దాని తేదీకి డబ్బు కట్ అవుతుంది. మీరు పెట్టకపోతే ఆ యాప్‌లోనే ఆపండి.'
+          'ℹ️ ఆటోపే సెట్ అయింది — దాని తేదీకి డబ్బు కట్ అవుతుంది. మీరు పెట్టకపోతే ఆ యాప్‌లోనే రద్దు చేయండి.'
         ),
       'autopay_off' => ('ℹ️ AutoPay stopped — no more money will be taken for it.', 'ℹ️ ఆటోపే రద్దయింది — ఇక దానికి డబ్బు కట్ అవ్వదు.'),
       'request' => (
@@ -866,6 +977,10 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
           '❓ బ్యాంక్ SMS వేరేగా చెప్పింది — ఈ యాప్ message తప్పుగా చదివాం; లెక్కలో వేయలేదు'
         ),
       'not_payment' => ('❓ Marked "not a payment" — not counted', '❓ "payment కాదు" అన్నారు — లెక్కలో వేయలేదు'),
+      'mail_sender' => (
+          '❓ A bank mail from a sender name without the bank in it — say if the money came',
+          '❓ బ్యాంక్ పేరు లేని చిరునామా నుంచి వచ్చిన బ్యాంక్ మెయిల్ — డబ్బు వచ్చిందో లేదో చెప్పండి'
+        ),
       'wording' => ('❓ Not sure it went out — check and correct if wrong', '❓ వెళ్ళిందో లేదో ఖచ్చితంగా లేదు — తప్పైతే సరిచేయండి'),
       _ => null,
     };
@@ -874,15 +989,11 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
 /// default and bank alerts often land in Updates, so no notification comes -- the phone can read only what is notified.
 String askodoxBankMailHint(String package, bool te) {
   if (package == 'com.google.android.gm') {
-    return te
-        ? 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి (లేదా Inbox notifications లో Updates ఆన్). '
-            'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
-        : 'Gmail → Settings → your account → Notifications: "All" (or turn on Updates in Inbox notifications). '
-            'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.';
+    return askodoxWords(te, 'Gmail → Settings → మీ account → Notifications "All" పెట్టండి. తర్వాత Manage labels → Updates, Primary లో "Notify for every message" టిక్ చేయండి. '
+            'Bank alert mail notification రాకపోతే ASKODOX చదవలేదు. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Gmail → Settings → your account → Notifications: "All". Then Manage labels → Updates and Primary → tick "Notify for every message". '
+            'ASKODOX can read a bank alert mail only when it is notified. Only mails from a bank that name your account are read.');
   }
-  return te
-      ? 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.'
-      : 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.';
+  return askodoxWords(te, 'ఈ app లో bank alert mail కి notification ఆన్ చేయండి. Bank పంపిన mail మాత్రమే చదువుతుంది, మీ account నంబర్ ఉన్నదే.', 'Turn on notifications for bank alert mail in this app. Only mails from a bank that name your account are read.');
 }
 
 /// Owner 2026-12-14: the apps this person switched OFF on this phone (My phone payments → Apps). The shop config this

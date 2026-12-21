@@ -22,6 +22,7 @@ double askodoxEyesCamWeight(AskodoxEyesCam c) {
 
 double _placeWeight(String place, {bool line = false}) => switch (place) {
       'counter_scale' => 8,
+      'counter_bill' => 6,
       'unload' || 'cut' => 6,
       'table' => 4,
       'queue' || 'chair' || 'bay' => 3,
@@ -31,7 +32,8 @@ double _placeWeight(String place, {bool line = false}) => switch (place) {
 
 /// A camera whose counting needs regular looks (a line, a scale, tables): only these make the "too many cameras" line.
 bool askodoxEyesCamNeedsPace(AskodoxEyesCam c) =>
-    c.line != null || c.allSpots.any((s) => s.on && (s.scale || s.sales || s.place == 'table'));
+    c.line != null ||
+    c.allSpots.any((s) => s.on && (s.scale || s.sales || s.place == 'table' || s.place == 'counter_bill'));
 
 class AskodoxEyesBudget {
   AskodoxEyesBudget(Map<int, double> weights,
@@ -145,7 +147,7 @@ String askodoxEyesTooManyLine({
   switch (lang) {
     case 'te':
       return 'ఈ ఫోన్ కి cameras ఎక్కువయ్యాయి: $s ని ప్రతి $gapS సెకన్లకు ఒకసారే చూస్తోంది, లెక్క తప్పవచ్చు. '
-          '${off.isEmpty ? 'ఇంకో పాత ఫోన్ ని camera ఫోన్ గా పెడితే వేగంగా చూస్తుంది.' : '$o ని ఆపనా? మిగతావి వేగంగా చూస్తాయి.'}';
+          '${off.isEmpty ? 'ఇంకో పాత ఫోన్ ని camera ఫోన్ గా పెడితే వేగంగా చూస్తుంది.' : '$o ని ఆఫ్ చేయనా? మిగతావి వేగంగా చూస్తాయి.'}';
     case 'hi':
       return 'इस फ़ोन पर कैमरे ज़्यादा हैं: $s को हर $gapS सेकंड में एक बार ही देख रहा है, गिनती चूक सकती है। '
           '${off.isEmpty ? 'एक और पुराना फ़ोन कैमरा फ़ोन बनाइए, तो तेज़ देखेगा।' : '$o बंद करूँ? बाकी तेज़ देखेंगे।'}';

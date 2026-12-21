@@ -8,7 +8,7 @@ import json
 import os
 import re
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.debug import _prepare_askodox_app_identity
@@ -849,6 +849,52 @@ def _deal_response(created, reply, intent_context) -> dict:
     }
 
 
+class SimilarRequest(BaseModel):
+    subject: str = Field(min_length=2, max_length=120)
+    lang: str = Field(default="en", max_length=8)
+
+
+@router.post("/similar")
+def similar_items(payload: SimilarRequest, request: Request) -> dict:
+    """Nothing to buy came back: up to 3 closest items / services to search instead (design nothing-found 8.5).
+    Public (no personal data); one small model call, kept in the database."""
+    container = request.app.state.container
+    from app.services import nothing_found, rate_limit
+
+    if not _result_flags(container).get("results.nothing_found", True):
+        raise HTTPException(status_code=403, detail="switched off")
+    rate_limit.check(request, "similar_items", limit=30, window_seconds=3600)
+    return nothing_found.similar_names(container, payload.subject, payload.lang)
+
+
+@router.post("/{deal_id}/ask-sellers")
+def ask_sellers(deal_id: int, request: Request) -> dict:
+    """The buyer's yes: tell nearby ASKODOX shops "someone near <area> wants <subject>" (design nothing-found 8.6).
+    Subject + area only; the existing interest -> buyer consent -> contact flow is unchanged."""
+    container = request.app.state.container
+    from app.services import nothing_found
+    from app.services.push_service import push_service
+
+    caller = _authenticated_app_user(request)
+    demand = container.universal_demand_repository.get(deal_id)
+    if (not demand or str(demand.get("user_id") or "") != caller
+            or str(demand.get("side") or "NEED").upper() != "NEED"
+            or str(demand.get("status") or "ACTIVE").upper() != "ACTIVE"):
+        raise HTTPException(status_code=404, detail="active request not found")
+    if not _result_flags(container, demand).get("results.nothing_found", True):
+        raise HTTPException(status_code=403, detail="switched off")
+
+    def notify(user_id: str, **kwargs) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    try:
+        result = nothing_found.ask_sellers(container, demand, caller, notify=notify)
+    except nothing_found.AskError as error:
+        raise HTTPException(status_code=error.status, detail=error.detail) from error
+    _trace_stage(container, deal_id, want_asked={"sent": result.get("sent", 0), "shops": result.get("shops", 0)})
+    return {"deal_id": deal_id, **result}
+
+
 @router.post("/discover")
 def discover_results(payload: UniversalDealCreateRequest, request: Request) -> dict:
     """Browse real results WITHOUT signing in: the same universal discovery
@@ -876,7 +922,7 @@ def discover_results(payload: UniversalDealCreateRequest, request: Request) -> d
     trace_key = f"browse:{_uuid.uuid4().hex[:16]}"
     gate = "" if viewer else "guest browsing (no sign-in needed to view results)"
     _trace_request(container, trace_key, payload, viewer, auth_gate=gate)
-    discovered = _discover(container, demand, trace_key=trace_key)
+    discovered = _discover(container, demand, trace_key=trace_key, ondc_user=_ondc_viewer(container, request, viewer))
     _trace_results(container, trace_key, discovered)
     matches = discovered["matches"]
     advisor = _advisor_for(container, demand, payload)
@@ -1018,7 +1064,7 @@ def _trace_stage(container, deal_id: int, *, stage: str | None = None, **fields)
 
 
 @router.get("/{deal_id}/matches")
-def get_matches(deal_id: int, request: Request) -> dict:
+def get_matches(deal_id: int, request: Request, background: BackgroundTasks = None) -> dict:
     container = request.app.state.container
     demand = container.universal_demand_repository.get(deal_id)
     if not demand:
@@ -1084,13 +1130,18 @@ def get_matches(deal_id: int, request: Request) -> dict:
     matches.extend(_demo_discovery_matches(container, demand, existing_ids))
 
     primary_count = len(matches)
-    discovered = _discover(container, demand, matches, trace_key=f"deal:{deal_id}")
+    discovered = _discover(container, demand, matches, trace_key=f"deal:{deal_id}",
+                           ondc_user=_ondc_viewer(container, request, authenticated_user))
     matches = discovered["matches"]
     local_match_count = discovered["local_match_count"]
     source_status = discovered["source_status"]
     fallback = discovered["fallback_rows"]
     _record_discovery(container, discovered["flags"], demand, source_status, local_match_count)
     _trace_results(container, f"deal:{deal_id}", discovered, deal_id=deal_id)
+    # No ASKODOX seller has it but Google shows shops with a phone: a staff call task, after the reply
+    # (owner 2026-12-20 "స్టాఫ్ కాల్ కట్టు", design docs/designs/staff-seller-calls).
+    if background is not None:
+        background.add_task(_queue_staff_calls, container, dict(demand), list(matches))
     # Signed-in requests get the SAME advisor as browsing (APK 1292: "Any"
     # ended the questions because /matches had no advisor at all).
     advisor = _advisor_for_demand(container, demand)
@@ -1128,6 +1179,15 @@ def get_matches(deal_id: int, request: Request) -> dict:
         "advisor": advisor,
         **_result_contract(container, demand, discovered, advisor, f"deal:{deal_id}"),
     }
+
+
+def _queue_staff_calls(container, demand: dict, matches: list[dict]) -> None:
+    try:
+        from app.services import staff_calls
+
+        staff_calls.maybe_queue(container, demand, matches)
+    except Exception:
+        pass  # a staff task never breaks the buyer's search
 
 
 def _advisor_for_demand(container, demand: dict) -> dict:
@@ -1170,7 +1230,26 @@ def _result_contract(container, demand: dict, discovered: dict, advisor: dict | 
 _ONLINE_CHANNEL_SOURCES = {"online", "video", "content", "sponsored"}
 
 
-def _discover(container, demand: dict, matches: list[dict] | None = None, *, trace_key: str = "") -> dict:
+def _ondc_viewer(container, request: Request, viewer: str) -> str:
+    """The signed-in viewer when ONDC rows may be shown (design docs/designs/ondc-buyer 8.7): the mode lets this person
+    in AND the app can open the ONDC sheet (header ``X-Askodox-Ondc: 1``; older apps would treat the row as a
+    connect card). '' = no ONDC search at all."""
+    if not viewer or request.headers.get("x-askodox-ondc") != "1":
+        return ""
+    try:
+        from app.services.ondc.config import config
+
+        if not config().on:
+            return ""
+        from app.services.ondc.service import allowed
+
+        return viewer if allowed(container, viewer) else ""
+    except Exception:
+        return ""
+
+
+def _discover(container, demand: dict, matches: list[dict] | None = None, *, trace_key: str = "",
+              ondc_user: str = "") -> dict:
     """The ONE universal discovery pipeline (any category): affiliate +
     ASKODOX registered + nearby/wider local + used/surplus/deals + online +
     videos, filtered by admin switches, de-duplicated across sources.
@@ -1196,6 +1275,12 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
     from app.services.universal_multi_source_result_service import NEED_SERVICE, need_kind
 
     service_need = need_kind(demand) == NEED_SERVICE
+    # ONDC network shops (owner 2026-12-19, design docs/designs/ondc-buyer 8.8): started NOW in a thread, joined after
+    # our own sellers so the chat never waits for ONDC on top of the other sources. ``ondc_user`` is set by the
+    # callers only for a signed-in viewer the mode lets in, on an app that can open the ONDC sheet.
+    from app.services.ondc import discover as _ondc
+
+    ondc_runner, ondc_not_run = _ondc.start(container, demand, flags, user_id=ondc_user, service_need=service_need)
     if (affiliate_config is not None and flags.get("results.affiliate", True)
             and str(demand.get("side") or "").upper() != "OFFER" and not service_need):
         category = str(demand.get("domain") or "").strip().lower()
@@ -1282,6 +1367,12 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         seen.add(str(item.get("id")))
         if url_key:
             seen_urls.add(url_key)
+        matches.append(item)
+    ondc_rows, ondc_status, ondc_info = _ondc.finish(ondc_runner, ondc_not_run)
+    for item in ondc_rows:
+        if str(item.get("id")) in seen:
+            continue
+        seen.add(str(item.get("id")))
         matches.append(item)
     # Approved marketplaces (Amazon.in / Flipkart / Meesho) and the staff
     # Affiliate Product Manager come after local + registered + normal
@@ -1506,13 +1597,15 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
 
         if flags.get("offers.merchant", True):
             annotate_merchant_offers(container, matches)
-        record_search(container, demand, matches, trace_key=trace_key)
+        record_search(container, demand, [m for m in matches if not m.get("test")], trace_key=trace_key)
     except Exception as error:  # the platform layer never breaks discovery
         errors.append(f"platform:{type(error).__name__}")
     local_match_count = sum(
         1 for item in matches if item.get("match_source") in {"interest", "demo_discovery", "registered"}
     )
     source_status = _flagged_source_status(discovery.source_status(), flags)
+    if ondc_status != "off":  # ONDC unconfigured / not for this viewer = no key at all (old traces unchanged)
+        source_status["ondc"] = ondc_status
     counts = {
         "registered": sum(1 for m in matches if m.get("match_source") == "registered"),
         "interest": sum(1 for m in matches if m.get("match_source") == "interest"),
@@ -1526,6 +1619,7 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         "videos": sum(1 for m in matches if m.get("match_source") == "video"),
         "marketplace": sum(1 for m in matches if m.get("marketplace")),
         "catalog": sum(1 for m in matches if m.get("origin") == "affiliate_catalog"),
+        "ondc": sum(1 for m in matches if m.get("origin") == "ondc"),
     }
     if not online_on:
         fallback_decision = "online switched off by admin"
@@ -1546,6 +1640,7 @@ def _discover(container, demand: dict, matches: list[dict] | None = None, *, tra
         "rejected": price_rejected[:30],
         "fallback_decision": fallback_decision,
         "marketplaces": marketplace_info,
+        "ondc": ondc_info,
         "sources": source_info,
         "errors": errors,
         "latency_ms": round((_time.perf_counter() - started) * 1000),

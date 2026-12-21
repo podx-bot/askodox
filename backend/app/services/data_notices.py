@@ -101,8 +101,8 @@ ITEMS: List[Dict[str, Any]] = [
         "id": "payments",
         "title": {"en": "Payment messages", "te": "పేమెంట్ మెసేజ్‌లు"},
         "short": {
-            "en": "Payment messages are read on your phone only, to speak the amount.",
-            "te": "పేమెంట్ మెసేజ్‌లు మీ ఫోన్‌లోనే చదువుతాం, మొత్తం చెప్పడానికి మాత్రమే.",
+            "en": "Payment messages are read on your phone. Only speaking and shop-count details leave it.",
+            "te": "పేమెంట్ మెసేజ్‌లు ఫోన్‌లోనే చదువుతాం. పలకడానికి, షాప్ లెక్కకి కావాల్సిన వివరాలే బయటకి వెళ్తాయి.",
         },
         "why": {
             "en": "To say aloud when money comes in or goes out, and to count your day.",
@@ -113,8 +113,10 @@ ITEMS: List[Dict[str, Any]] = [
             "te": "మీ పేమెంట్ వరుసలు ఈ ఫోన్‌లోనే ఉంటాయి. షాప్ పేమెంట్లు ఆ షాప్ వారి కోసం ఉంటాయి.",
         },
         "shared": {
-            "en": "Only with people the shop owner chose to hear the payment sound.",
-            "te": "షాప్ ఓనర్ ఎంచుకున్న వారికి మాత్రమే పేమెంట్ సౌండ్ వినిపిస్తుంది.",
+            "en": ("Only with people the shop owner chose to hear the payment sound. The words to be spoken "
+                   "(name, amount) go to our voice provider to be turned into sound."),
+            "te": ("షాప్ ఓనర్ ఎంచుకున్న వారికి మాత్రమే పేమెంట్ సౌండ్ వినిపిస్తుంది. పలికే మాటలు (పేరు, మొత్తం) "
+                   "వాయిస్‌గా మార్చడానికి మా వాయిస్ కంపెనీకి వెళ్తాయి."),
         },
     },
     {
@@ -137,11 +139,37 @@ ITEMS: List[Dict[str, Any]] = [
             "te": "చదవడానికి మాత్రమే ఫోటో మా AI రీడర్‌కు వెళ్తుంది.",
         },
     },
+    {
+        # QR print (owner 2026-12-13, design docs/designs/qr-print section 15.11)
+        "id": "print_files",
+        "title": {"en": "Files you send to print", "te": "ప్రింట్‌కి పంపే ఫైళ్ళు"},
+        "short": {
+            "en": "Only for the shop to print. Gone 2 hours after you get it, or in 24 hours.",
+            "te": "ఫైల్ షాప్ ప్రింట్ కోసమే. ASKODOX లో: ఇచ్చేసిన 2 గంటల్లో, లేదా 24 గంటల్లో తీసేస్తాం. AI చదవదు, ఎవరికీ ఇవ్వం. "
+                  "షాప్ తన ఫోన్ / కంప్యూటర్‌లో సేవ్ చేసిన కాపీ షాప్ బాధ్యత.",
+        },
+        "why": {
+            "en": "So the shop you chose can print it.",
+            "te": "మీరు ఎంచుకున్న షాప్ ప్రింట్ చేయడానికి.",
+        },
+        "kept": {
+            "en": "Locked (encrypted) on our server: an unsent file 1 hour, then 2 hours after you get the prints, "
+                  "24 hours at most; at once when the order is cancelled. A copy the shop saves is the shop's.",
+            "te": "మా సర్వర్‌లో లాక్ చేసి ఉంచుతాం: పంపని ఫైల్ 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; "
+                  "ఆర్డర్ రద్దు అయితే వెంటనే. షాప్ సేవ్ చేసిన కాపీ షాప్ బాధ్యత.",
+        },
+        "shared": {
+            "en": "Only the shop you sent it to. No AI reads it.",
+            "te": "మీరు పంపిన షాప్‌కి మాత్రమే. AI చదవదు.",
+        },
+    },
 ]
 
 # How long each kind of data is kept (owner 2026-12-01, DPDP rule 8). Every number here is the one the code uses --
 # change the code and this list together (tests/test_data_notices.py reads the constants).
 RETENTION: List[Dict[str, Any]] = [
+    {"id": "flow_progress", "days": 180, "en": "Setup reminders (which step is left): 180 days after the setup ends.",
+     "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
     {"id": "account", "en": "Account, profile, chats, memory: until you delete them or your account.",
      "te": "ఖాతా, ప్రొఫైల్, చాట్‌లు, మెమరీ: మీరు తొలగించే వరకు."},
     {"id": "payment_events", "days": 90, "en": "Shop payment-sound records: 90 days, then deleted.",
@@ -162,18 +190,30 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ఆటో రీల్స్: రీల్ మీ అవును కోసం ఒక రోజు ఉంటుంది, తర్వాత తొలగిస్తాం; రీల్ plan కి పెట్టిన ఫోటోలు plan ఆపే వరకు లేదా అకౌంట్ తొలగించే వరకు."},
     {"id": "paymail", "en": "ASKODOX payment mail: the mail itself is never kept; bank, amount, reference and whether it was real are kept 30 days; the bank's sentence and payer name only until your phone takes them (at most a day). Account numbers: last 4 digits only.",
      "te": "ASKODOX payment mail: mail ను దాచం; bank, మొత్తం, reference, నిజమా కాదా అనేది 30 రోజులు; bank వాక్యం, పంపినవారి పేరు మీ phone తీసుకునే వరకే (గరిష్ఠం ఒక రోజు). Account నంబర్: చివరి 4 అంకెలే."},
+    {"id": "payment_shapes", "en": "Shared bank-message wording: when you say whether a bank SMS was money in or out, only its shape (fixed words like 'credited', no names, numbers or amounts), the bank's SMS id and your answer are kept, with you as a code, so every phone learns it; removed with your account.",
+     "te": "బ్యాంక్ మెసేజ్ పద్ధతి పంచుకోవడం: ఒక బ్యాంక్ SMS డబ్బు వచ్చిందా వెళ్ళిందా అని మీరు చెప్పినప్పుడు, దాని ఆకారం మాత్రమే ('credited' లాంటి మాటలు, పేర్లు, నంబర్లు, మొత్తాలు లేకుండా), బ్యాంక్ SMS id, మీ జవాబు ఒక code గా దాచుతాం, అన్ని ఫోన్లు నేర్చుకోవడానికి; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "page_feedback", "days": 90, "en": "Page advice: photos and videos you send are kept 90 days, your words 1 year; all removed with your account.",
      "te": "పేజీ సలహా: మీరు పంపిన ఫోటోలు, వీడియోలు 90 రోజులు, మీ మాటలు 1 సంవత్సరం; అకౌంట్‌తో పాటు అన్నీ తొలగిస్తాం."},
     {"id": "camera_eyes", "days": 7, "en": "Camera eyes: no picture or video is kept; sealed counts 7 days, night alert times 30 days.",
      "te": "కెమెరా కళ్ళు: ఫోటో, వీడియో దాచం; లాక్ చేసిన లెక్కలు 7 రోజులు, రాత్రి alert సమయాలు 30 రోజులు."},
+    {"id": "camera_trial", "en": "Camera trial: only with the shop owner's or manager's own yes; no face is ever identified. Up to 8 small pictures of busy or empty-rack moments go from the shop phone to ASKODOX, with faces and writing blurred on that phone first (it can rarely miss one); none from counter cameras or from salon, clothing, health, school or private shops; only the owner and managers see them; they are deleted on no and 30 days after the trial. The reading picture itself goes to the AI service and is not kept. The yes / no and a small numbers summary stay with the shop; on no, the cameras and camera phone added for the trial and their counts are deleted. Please tell your staff.",
+     "te": "కెమెరా ట్రయల్: షాప్ యజమాని / మేనేజర్ స్వయంగా అవును అంటేనే; ఎవరి ముఖమూ గుర్తించం. రద్దీ / ఖాళీ ర్యాక్ సమయాల చిన్న ఫోటోలు 8 వరకు షాప్ ఫోన్ నుండి ASKODOX కి వస్తాయి, ముందే ఆ ఫోన్‌లో ముఖాలు, రాతలు మసకబారుస్తాం (అరుదుగా ఒకటి తప్పిపోవచ్చు); కౌంటర్ కెమెరా, సెలూన్, బట్టల షాప్, ఆసుపత్రి, స్కూల్, ప్రైవేట్ గదుల షాపుల నుండి ఫోటో తీసుకోం; యజమాని, మేనేజర్లు మాత్రమే చూస్తారు; కాదు అంటే, ట్రయల్ అయిన 30 రోజులకు తొలగిస్తాం. లెక్క చూసే ఫోటో AI కి వెళ్తుంది, దాచం. అవును / కాదు, చిన్న లెక్కల సారాంశం షాప్ దగ్గరే; కాదు అంటే ట్రయల్ కోసం కలిపిన కెమెరాలు, కెమెరా ఫోన్, వాటి లెక్కలు తొలగిస్తాం. మీ స్టాఫ్‌కి చెప్పండి."},
+    {"id": "camera_jobs", "days": 30, "en": "Camera jobs: only after the shop owner's or manager's yes; a piece of work names a place and a job, never a person; no face, no picture; who tapped done is not kept; an owner's or manager's answer to the team report's questions is kept on their account; smoke / flame and night-person alarms go to everyone in the shop, and 'no' puts that camera's check to sleep for an hour; the shop's camera readings (counts and yes / no answers, never the picture) are kept 30 days; the gate check sends one photo of the cart and the bill with faces blurred on the phone, the photo is dropped and only day counts are kept; 30 days.",
+     "te": "కెమెరా పనులు: షాప్ యజమాని / మేనేజర్ అవును అన్నాకే; ఒక పనిలో చోటు, పని పేరు మాత్రమే, ఎవరి పేరూ కాదు; ముఖం, ఫోటో లేవు; అయింది ఎవరు నొక్కారో దాచం; టీమ్ రిపోర్ట్ ప్రశ్నలకు యజమాని / మేనేజర్ జవాబు వాళ్ళ ఖాతాలో; పొగ / మంట, రాత్రి మనిషి అలారం షాపులో అందరికీ వెళ్తుంది, 'కాదు' అంటే ఆ కెమెరా చెక్ ఒక గంట ఆగుతుంది; కెమెరా చూపుల లెక్కలు (ఫోటో కాదు) 30 రోజులు; గేటు చెక్‌లో బండి, బిల్లు ఫోటో ఒకటి ముఖాలు ఫోన్‌లోనే మసకబారి వెళ్తుంది, ఫోటో ఉంచం, రోజు లెక్కలు మాత్రమే; 30 రోజులు."},
     {"id": "camera_work", "days": 90, "en": "Do it with the camera: photos are read, not kept; a small picture of each bill staff save with the camera is kept 90 days for the owner; a made video 24 hours.",
      "te": "కెమెరాతో పని: ఫోటోలు చదువుతాం, దాచం; స్టాఫ్ కెమెరాతో సేవ్ చేసిన బిల్లు చిన్న ఫోటో యజమాని కోసం 90 రోజులు; చేసిన వీడియో 24 గంటలు."},
     {"id": "buddy", "en": "Talking friend: your voice is changed and sent back at once, never kept; a made video is not kept on our server.",
      "te": "నా బొమ్మ: మీ గొంతును మార్చి వెంటనే తిరిగి పంపుతాం, దాచం; చేసిన వీడియో మా సర్వర్‌లో ఉండదు."},
+    {"id": "own_pet_videos", "en": "Your own pet: the one photo chosen (people cut out) and its AI videos are kept until you delete them or your account; the other photos are not kept. The photo goes to our video AI partner only to make the video.",
+     "te": "మీ సొంత పెట్: ఎంచుకున్న ఒక ఫోటో (మనుషులని కట్ చేసి), దాని AI వీడియోలు మీరు తీసేసే వరకు లేదా అకౌంట్ తీసేసే వరకు ఉంటాయి; మిగతా ఫోటోలు దాచం. వీడియో చేయడానికి మాత్రమే ఆ ఫోటో మా వీడియో AI భాగస్వామికి వెళ్తుంది."},
     {"id": "camera_ai", "days": 30, "en": "Camera AI: pictures and sounds stay on the phone, nothing is sent; only an alert's kind and time (and which phones you paired) are kept, alerts 30 days.",
      "te": "కెమెరా AI: ఫోటోలు, శబ్దాలు ఫోన్‌లోనే ఉంటాయి, ఎక్కడికీ పంపం; అలర్ట్ రకం, సమయం (మీరు జత చేసిన ఫోన్లు) మాత్రమే, అలర్ట్‌లు 30 రోజులు."},
     {"id": "outbound_taps", "days": 90, "en": "Taps on links to other sites (Amazon, Flipkart, insurance and others): the site's name, the kind of item, the search (never one with numbers, ids or health / money-trouble words), a coded app id (never your name or number) and your town; 90 days, then only day totals without any id or search for 400 days.",
      "te": "బయటి sites links నొక్కినప్పుడు (Amazon, Flipkart, insurance మొదలైనవి): site పేరు, వస్తువు రకం, మీరు వెతికిన మాట (నంబర్లు, ID లు, ఆరోగ్యం / అప్పు మాటలు ఉంటే దాచం), coded app id (మీ పేరు / నంబర్ కాదు), మీ ఊరు; 90 రోజులు, తర్వాత id, search లేని రోజువారీ మొత్తాలు మాత్రమే 400 రోజులు."},
+    {"id": "usage_counts", "days": 400, "en": "How much you use each part of ASKODOX (only counts with your account: how many times chat, bills, orders and so on, and on which day; never what you typed or any amount): 400 days, or until you delete your account.",
+     "te": "ASKODOX లో ఏ భాగం ఎంత వాడారో (మీ ఖాతాతో లెక్క మాత్రమే: chat, బిల్లులు, orders ఏ రోజు ఎన్నిసార్లు; మీరు టైప్ చేసింది, డబ్బు మొత్తాలు ఎప్పుడూ కాదు): 400 రోజులు, లేదా మీరు ఖాతా తొలగించే వరకు."},
+    {"id": "print_files", "hours": 24, "en": "Files sent to print: 1 hour if not sent, 2 hours after you get the prints, 24 hours at most; never read by AI.",
+     "te": "ప్రింట్‌కి పంపిన ఫైళ్ళు: పంపకపోతే 1 గంట, ప్రింట్ తీసుకున్న 2 గంటల తర్వాత, గరిష్ఠం 24 గంటలు; AI చదవదు."},
     {"id": "voice", "en": "Voice audio: not kept by ASKODOX.", "te": "మాట ఆడియో: ASKODOX దాచదు."},
     {"id": "phone_only", "en": "Bills & warranty papers, kitchen list, your own payment rows: on your phone only.",
      "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},

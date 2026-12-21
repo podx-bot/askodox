@@ -216,8 +216,6 @@ void main() {
     await tester.pump();
     expect(find.byKey(const Key('askodoxOrderDeskStepsItem-idli')), findsOneWidget);
     // The header menu holds no old page any more.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxOrderDeskStepsShop')), findsOneWidget);
     expect(find.text('Old page'), findsNothing);
   });

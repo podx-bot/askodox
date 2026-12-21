@@ -39,8 +39,10 @@ def _run(fn, *args, **kwargs):
 class CameraIn(BaseModel):
     cam_no: int = Field(ge=1, le=64)
     name: str = Field(default="", max_length=40)
-    role: str = Field(default="other", pattern="^(door|rack|counter|other)$")
+    role: str = Field(default="other", pattern="^(door|rack|counter|gate|kitchen|store_room|other)$")
     racks: List[str] = Field(default_factory=list, max_length=8)
+    # {rack name: [x1, y1, x2, y2]} as 0..1 fractions of the camera picture (owner 2026-12-20: draw each rack once)
+    areas: Dict[str, List[float]] = Field(default_factory=dict)
 
 
 class SetupIn(BaseModel):
@@ -68,7 +70,7 @@ def put_setup(business_id: str, body: SetupIn, request: Request) -> dict:
 class PictureIn(BaseModel):
     data: str = Field(max_length=2_100_000)
     mime: str = Field(default="image/jpeg", max_length=40)
-    trigger: str = Field(default="timer", max_length=10)  # timer | motion
+    trigger: str = Field(default="timer", max_length=10)  # timer | motion | relook | manual (a hand photo: never a moment)
 
 
 @router.post("/api/pos/businesses/{business_id}/cameras/{cam_no}/read")
@@ -88,19 +90,113 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
 
     credits = ai_credits(container)
     ref = f"cam:{uuid.uuid4().hex}"
+    try:  # camera trial (owner 2026-12-18): readings during a watching trial are on ASKODOX, capped a day
+        from app.services import camera_trial
+
+        if camera_trial.service(container).free_read(business_id):
+            out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images, body.trigger)
+            _red(container, business_id, cam_no, out)
+            _jobs(container, business_id, cam_no, out)
+            _moment(container, business_id, user, cam_no, body.trigger, data, out)
+            return out
+    except HTTPException:
+        raise
+    except Exception:
+        pass
     try:  # one AI Credits image use per picture (free while charging is OFF), given back when nothing was read
-        credits.reserve(user, "image", ref)
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
     except CreditsError as error:
         if error.code == "insufficient":
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images,
-                   "motion" if body.trigger == "motion" else "timer")
+        out = _run(_service(request).read, business_id, user, cam_no, data, body.mime, images, body.trigger)
     except Exception:
         credits.release(user, ref)
         raise
     if out.get("people") is None and all(v == "unknown" for v in (out.get("racks") or {}).values()):
+        credits.release(user, ref)
+    _red(container, business_id, cam_no, out)
+    _jobs(container, business_id, cam_no, out)
+    _moment(container, business_id, user, cam_no, body.trigger, data, out)
+    return out
+
+
+def _red(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) -> None:
+    """Camera team slice 4 (section 7.2 / 7.5): smoke and a person at night. Called straight from here, never behind
+    camera-job routing, a trial, hour caps or the no-reopen wait. ``relook`` asks the phone for a second look."""
+    try:
+        from app.services import camera_jobs
+        from app.services.push_service import push_service
+
+        red = camera_jobs.service(container).red_from_reading(business_id, int(cam_no), out, push_service(container))
+        if red.get("relook"):
+            out["relook"] = True
+            out["relook_in_sec"] = 120
+    except Exception:
+        pass
+
+
+def _jobs(container: Any, business_id: str, cam_no: int, out: Dict[str, Any]) -> None:
+    """Camera jobs (owner 2026-12-18): an empty rack / an empty counter becomes work on the right person's phone."""
+    try:
+        from app.services import camera_jobs
+        from app.services.push_service import push_service
+
+        camera_jobs.service(container).from_reading(business_id, int(cam_no), out, push_service(container))
+    except Exception:
+        pass
+
+
+def _moment(container: Any, business_id: str, user: str, cam_no: int, trigger: str, picture: bytes,
+             out: Dict[str, Any]) -> None:
+    """Camera trial slice 1b: a notable reading during a watching trial asks the phone for ONE blurred picture."""
+    try:
+        from app.services import camera_trial
+
+        ask = camera_trial.service(container).moment_ask(business_id, user, int(cam_no), trigger, picture)
+        if ask:
+            out["trial_moment"] = ask
+    except Exception:
+        pass
+
+
+class FindRacksIn(BaseModel):
+    data: str = Field(max_length=2_100_000)
+    mime: str = Field(default="image/jpeg", max_length=40)
+    names: List[str] = Field(default_factory=list, max_length=8)
+
+
+@router.post("/api/pos/businesses/{business_id}/cameras/find-racks")
+def find_racks(business_id: str, body: FindRacksIn, request: Request) -> dict:
+    """Setup (owner 2026-12-20): ONE picture of a rack camera -> where each rack is, for the owner's yes / redraw.
+    Nothing is saved here; the picture is dropped at once. One AI Credits image use (given back when none found)."""
+    user = _user(request)
+    try:
+        data = base64.b64decode(body.data, validate=False)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    if not data:
+        raise HTTPException(status_code=400, detail={"code": "bad_picture", "message": "Picture could not be read."})
+    container: Any = request.app.state.container
+    images = getattr(container, "universal_image_service", None)
+    from app.services.ai_credits import CreditsError
+    from app.api.routes.ai_credits import ai_credits
+
+    credits = ai_credits(container)
+    ref = f"camfind:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
+        raise
+    try:
+        out = _run(_service(request).find_racks, business_id, user, data, body.mime, body.names, images)
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if not out.get("racks"):
         credits.release(user, ref)
     return out
 

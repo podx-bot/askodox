@@ -19,8 +19,9 @@ bool askodoxBuddyCornerShown(AskodoxBuddyState state) =>
 
 /// The friend's small face at the top right of the chat (owner 2026-12-12). Before a pick it is a 🐣 that opens the
 /// picker (never a sheet that opens by itself). After a pick: tap = the friend's page; once a day from 5 am a dot asks
-/// "feed me?" (yes / no / stop); when money comes in on this phone it shows the cheer picture and the amount for 4 s,
-/// with NO voice (the payment voice already spoke).
+/// "feed me?" (అవును / సరిచెయ్యి / కాదు, owner 2026-12-20: no ఆపు; సరిచెయ్యి opens the friend's page to change it);
+/// when money comes in on this phone it shows the cheer picture and the amount for 4 s, with NO voice (the payment
+/// voice already spoke).
 class AskodoxBuddyCorner extends ConsumerStatefulWidget {
   const AskodoxBuddyCorner({super.key, this.lang = 'te'});
   final String lang;
@@ -105,14 +106,14 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
           const SizedBox(width: 12),
           Expanded(
             child: Text(askodoxBuddyLine('morning', widget.lang),
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
           ),
         ]),
         actions: [
           TextButton(
-              key: const Key('askodoxBuddyHelloStop'),
-              onPressed: () => Navigator.pop(context, 'stop'),
-              child: Text(_t('Stop', 'ఆపు', 'रोको'))),
+              key: const Key('askodoxBuddyHelloEdit'),
+              onPressed: () => Navigator.pop(context, 'edit'),
+              child: Text(_t('Change', 'సరిచెయ్యి', 'बदलें'))),
           OutlinedButton(
               key: const Key('askodoxBuddyHelloNo'),
               onPressed: () => Navigator.pop(context, 'no'),
@@ -125,8 +126,10 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
       ),
     );
     final latest = ref.read(askodoxBuddyProvider);
-    if (choice == 'stop') {
-      await notifier.update(latest.copy(helloOff: true, helloDay: today));
+    if (choice == 'edit') {
+      // సరిచెయ్యి: no feeding now; the friend's page opens to change the friend (asked again tomorrow).
+      await notifier.update(latest.copy(helloDay: today));
+      if (mounted) unawaited(context.push('/me/buddy'));
     } else if (choice == 'no' || choice == null) {
       await notifier.update(latest.copy(helloDay: today));
     } else {
@@ -162,7 +165,7 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Text(_cheer,
                     key: const Key('askodoxBuddyCheer'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.good)),
               ),
             ),
           ),
@@ -179,13 +182,13 @@ class _AskodoxBuddyCornerState extends ConsumerState<AskodoxBuddyCorner> with Wi
               child: Stack(children: [
                 Positioned.fill(
                   child: Container(
-                    decoration: const BoxDecoration(color: AskodoxLook.bgTop, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: AskodoxLook.bgTop, shape: BoxShape.circle),
                     padding: const EdgeInsets.all(3),
                     child: ClipOval(child: face),
                   ),
                 ),
                 if (hello)
-                  const Positioned(
+                  Positioned(
                     right: 0,
                     top: 0,
                     child: SizedBox(

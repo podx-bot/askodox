@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Bills after the counter (owner 2026-11-16): money names, and the two jobs a bill page does after the counter --
 /// "money came for this baaki" and "send this bill to a number". The bill history and the one-bill page are 3-step
@@ -33,8 +34,10 @@ String askodoxBillRupees(int paise) {
 /// The ways money can come for a bill that still has baaki (the same list the old history page had).
 const askodoxBillSettleWays = <String>['cash', 'phonepe', 'gpay', 'paytm', 'other_upi', 'card'];
 
-/// Money came for a bill that still has [duePaise] baaki: the person picks how it came, then says yes / no / stop
-/// (no = pick the way again, stop = leave it). Only a yes records it (`billSettle`, the whole baaki). True = recorded.
+/// Money came for a bill that still has [duePaise] baaki: the person picks how it came, then says అవును / సరిచెయ్యి /
+/// కాదు (సరిచెయ్యి = pick the way again, కాదు = leave it; owner 2026-12-20: no ఆపు). Only a yes records it
+/// (`billSettle`, the whole baaki). True = recorded. The keys stay: ...SettleNo is the సరిచెయ్యి button (pick again),
+/// ...SettleStop is the కాదు button (leave it), as tests and older notes know them.
 Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String businessId, AskodoxJson bill, int duePaise) async {
   final te = askodoxPosTe(context);
   final number = '${bill['number'] ?? ''}';
@@ -46,7 +49,7 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
         builder: (sheet) => SafeArea(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 ListTile(
-                    title: Text('${te ? 'బిల్లు' : 'Bill'} $number · $rupees ${te ? 'ఎలా వచ్చింది?' : '— how did it come?'}',
+                    title: Text('${askodoxWords(te, 'బిల్లు', 'Bill')} $number · $rupees ${askodoxWords(te, 'ఎలా వచ్చింది?', '— how did it come?')}',
                         style: const TextStyle(fontWeight: FontWeight.w800))),
                 for (final m in askodoxBillSettleWays)
                   ListTile(
@@ -63,9 +66,9 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
       builder: (dialog) => AlertDialog(
         title: Text(te ? 'బిల్లు $number కి $rupees $way లో వచ్చింది — రాయనా?' : '$rupees came by $way for bill $number — record it?'),
         actions: [
-          TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(te ? 'ఆపు' : 'Stop')),
-          TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(te ? 'కాదు' : 'No')),
-          FilledButton(key: const Key('askodoxBillSettleYes'), onPressed: () => Navigator.of(dialog).pop('yes'), child: Text(te ? 'అవును' : 'Yes')),
+          TextButton(key: const Key('askodoxBillSettleStop'), onPressed: () => Navigator.of(dialog).pop('stop'), child: Text(askodoxWords(te, 'కాదు', 'No'))),
+          TextButton(key: const Key('askodoxBillSettleNo'), onPressed: () => Navigator.of(dialog).pop('no'), child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
+          FilledButton(key: const Key('askodoxBillSettleYes'), onPressed: () => Navigator.of(dialog).pop('yes'), child: Text(askodoxWords(te, 'అవును', 'Yes'))),
         ],
       ),
     );
@@ -74,7 +77,7 @@ Future<bool> askodoxSettleBill(BuildContext context, WidgetRef ref, String busin
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(askodoxPosRepositoryProvider).billSettle(businessId, '${bill['id']}', pay, askodoxNewTxnId());
-      messenger.showSnackBar(SnackBar(content: Text(te ? 'కట్టారు అని రాశాం ✓' : 'Marked paid ✓')));
+      messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, 'కట్టారు అని రాశాం ✓', 'Marked paid ✓'))));
       return true;
     } on AskodoxPosException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message(te))));
@@ -91,14 +94,14 @@ Future<bool> askodoxSendBill(BuildContext context, WidgetRef ref, String busines
   final digits = await showDialog<String>(context: context, builder: (_) => _BillSendDialog(phone: phone, te: te));
   if (digits == null) return false;
   if (digits.length < 10) {
-    messenger.showSnackBar(SnackBar(content: Text(te ? '10 అంకెల నంబర్ రాయండి.' : 'Type a 10-digit number.')));
+    messenger.showSnackBar(SnackBar(content: Text(askodoxWords(te, '10 అంకెల నంబర్ రాయండి.', 'Type a 10-digit number.'))));
     return false;
   }
   try {
     final out = await ref.read(askodoxPosRepositoryProvider).billSend(businessId, invoiceId, digits);
     if ('${out['channel']}' == 'askodox') {
       messenger.showSnackBar(SnackBar(
-          content: Text(te ? 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓' : "Sent to the customer's ASKODOX app ✓")));
+          content: Text(askodoxWords(te, 'కస్టమర్ ASKODOX యాప్‌లోకి వెళ్ళింది ✓', "Sent to the customer's ASKODOX app ✓"))));
       return true;
     }
     final text = '${out['text'] ?? ''}';
@@ -107,7 +110,7 @@ Future<bool> askodoxSendBill(BuildContext context, WidgetRef ref, String busines
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
       messenger.showSnackBar(SnackBar(
-          content: Text(te ? 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.' : 'WhatsApp did not open — message copied.')));
+          content: Text(askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'))));
     }
     return true;
   } on AskodoxPosException catch (e) {
@@ -139,20 +142,20 @@ class _BillSendDialogState extends State<_BillSendDialog> {
   Widget build(BuildContext context) {
     final te = widget.te;
     return AlertDialog(
-      title: Text(te ? 'ఏ నంబర్‌కి పంపాలి?' : 'Send to which number?'),
+      title: Text(askodoxWords(te, 'ఏ నంబర్‌కి పంపాలి?', 'Send to which number?')),
       content: TextField(
         key: const Key('askodoxBillSendPhone'),
         controller: _box,
         autofocus: true,
         keyboardType: TextInputType.phone,
-        decoration: InputDecoration(labelText: te ? 'కస్టమర్ మొబైల్ నంబర్' : 'Customer mobile number', border: const OutlineInputBorder()),
+        decoration: InputDecoration(labelText: askodoxWords(te, 'కస్టమర్ మొబైల్ నంబర్', 'Customer mobile number'), border: const OutlineInputBorder()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(te ? 'వద్దు' : 'Cancel')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
         FilledButton(
             key: const Key('askodoxBillSendGo'),
             onPressed: () => Navigator.of(context).pop(_box.text.replaceAll(RegExp(r'[^0-9]'), '')),
-            child: Text(te ? 'పంపు' : 'Send')),
+            child: Text(askodoxWords(te, 'పంపు', 'Send'))),
       ],
     );
   }

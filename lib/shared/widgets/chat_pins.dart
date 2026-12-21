@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../features/location/presentation/place_moved_card.dart';
 import '../../features/business_story/about_you_interview.dart';
+import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../features/guide_session/guide_reminders.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
@@ -14,6 +16,7 @@ import '../../features/pos/data/pos_repository.dart';
 import '../../features/pos/domain/shop_page_names.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/yield/closing_alert.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Chat shortcut strip (owner 2026-11-19): at most FIVE buttons the person pinned themselves, shown just above the
 /// chat box. Long-press a tile / row anywhere (the ☰ menu, every Buyer and Seller page on the Money screen) -> "Pin
@@ -177,32 +180,32 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Row(children: [
-            const Icon(Icons.push_pin_rounded, color: AskodoxLook.accentText),
+            Icon(Icons.push_pin_rounded, color: AskodoxLook.accentText),
             const SizedBox(width: 10),
             Expanded(
                 child: Text(pin.label(te),
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text))),
           ]),
         ),
         if (pinned && current.indexWhere((p) => p.id == pin.id) > 0)
           ListTile(
             key: const Key('askodoxChatPinEarlier'),
             leading: const Icon(Icons.arrow_back_rounded),
-            title: Text(te ? 'ముందుకు జరుపు' : 'Move earlier'),
+            title: Text(askodoxWords(te, 'ముందుకు జరుపు', 'Move earlier')),
             onTap: () => Navigator.pop(sheet, 'earlier'),
           ),
         if (pinned && current.indexWhere((p) => p.id == pin.id) < current.length - 1)
           ListTile(
             key: const Key('askodoxChatPinLater'),
             leading: const Icon(Icons.arrow_forward_rounded),
-            title: Text(te ? 'వెనక్కి జరుపు' : 'Move later'),
+            title: Text(askodoxWords(te, 'వెనక్కి జరుపు', 'Move later')),
             onTap: () => Navigator.pop(sheet, 'later'),
           ),
         if (pinned)
           ListTile(
             key: const Key('askodoxChatPinRemove'),
             leading: const Icon(Icons.push_pin_outlined),
-            title: Text(te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat'),
+            title: Text(askodoxWords(te, 'చాట్ పైనుంచి తీసేయి', 'Remove from above the chat')),
             onTap: () => Navigator.pop(sheet, 'remove'),
           )
         else if (current.length < askodoxChatPinsMax)
@@ -214,7 +217,7 @@ Future<void> askodoxOfferChatPin(BuildContext context, AskodoxChatPin pin) async
                   minimumSize: const Size.fromHeight(56),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: () => Navigator.pop(sheet, 'add'),
-              child: Text(te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat',
+              child: Text(askodoxWords(te, 'చాట్ పైన పిన్ చేయి', 'Pin above the chat'),
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
           )
@@ -312,8 +315,8 @@ Future<void> _showReservation(BuildContext context, WidgetRef ref, AskodoxJson r
         ),
         ListTile(
           key: const Key('askodoxReservationCancel'),
-          leading: const Icon(Icons.close_rounded, color: Color(0xFFCF3117)),
-          title: Text(te ? 'రిజర్వేషన్ రద్దు చేయి' : 'Cancel this reservation'),
+          leading: Icon(Icons.close_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
+          title: Text(askodoxWords(te, 'రిజర్వేషన్ రద్దు చేయి', 'Cancel this reservation')),
           onTap: () => Navigator.pop(sheet, true),
         ),
       ]),
@@ -341,6 +344,8 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       return const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            AskodoxPlaceMovedCard(),
+            AskodoxFlowAskCard(),
             AskodoxReadyForYouCard(),
             AskodoxAboutYouChipStrip(),
             AskodoxMorningBriefChipStrip(),
@@ -361,12 +366,14 @@ class AskodoxChatPinStrip extends ConsumerWidget {
             margin: const EdgeInsets.only(bottom: 4),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
             child: Container(
-                width: 42, height: 4, decoration: BoxDecoration(color: const Color(0xFF7B5E42), borderRadius: BorderRadius.circular(4))),
+                width: 42, height: 4, decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF7B5E42)), borderRadius: BorderRadius.circular(4))),
           ),
         ),
       );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
+      const AskodoxPlaceMovedCard(),
+      const AskodoxFlowAskCard(),
       const AskodoxReadyForYouCard(),
       const AskodoxAboutYouChipStrip(),
       const AskodoxMorningBriefChipStrip(),
@@ -386,15 +393,15 @@ class AskodoxChatPinStrip extends ConsumerWidget {
                   padding: const EdgeInsets.only(right: 6),
                   child: ActionChip(
                     key: ValueKey('askodoxLiveOrder-${o['id']}'),
-                    backgroundColor: const Color(0xFFE2EFE7),
+                    backgroundColor: AskodoxLook.adapt(const Color(0xFFE2EFE7)),
                     avatar: Icon('${o['kind']}' == 'dine_in' ? Icons.table_restaurant_outlined : Icons.receipt_long_outlined,
-                        size: 16, color: const Color(0xFF2B8251)),
+                        size: 16, color: AskodoxLook.adapt(const Color(0xFF2B8251))),
                     label: Text(
                         o['shop_orders'] == true
                             ? (te ? 'నడుస్తున్న ఆర్డర్లు (${o['count']})' : 'Running orders (${o['count']})')
                             : o['reservation'] == true
-                            ? '${o['table_name']} · ${te ? 'రిజర్వ్' : 'Reserved'}'
-                            : '${o['table_name'] ?? o['business_name'] ?? ''} · ${'${o['kind']}' == 'dine_in' ? (te ? 'అడగండి' : 'Ask') : (te ? 'ఆర్డర్' : 'Order')}',
+                            ? '${o['table_name']} · ${askodoxWords(te, 'రిజర్వ్', 'Reserved')}'
+                            : '${o['table_name'] ?? o['business_name'] ?? ''} · ${'${o['kind']}' == 'dine_in' ? (askodoxWords(te, 'అడగండి', 'Ask')) : (askodoxWords(te, 'ఆర్డర్', 'Order'))}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     onPressed: () async {
                       if (o['shop_orders'] == true) {
@@ -426,7 +433,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
         ),
         IconButton(
           key: const Key('askodoxChatPinsFold'),
-          tooltip: te ? 'దాచు' : 'Hide',
+          tooltip: askodoxWords(te, 'దాచు', 'Hide'),
           icon: const Icon(Icons.keyboard_arrow_down_rounded),
           onPressed: () => control.setFolded(true),
         ),

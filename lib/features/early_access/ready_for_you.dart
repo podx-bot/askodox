@@ -11,17 +11,19 @@ import '../../core/api/api_models.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart' show askodoxEarlyAccessOn;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider, askodoxHushGuide;
+import '../../core/i18n/app_words.dart';
 
 /// READY FOR YOU (owner 2026-12-09, design docs/designs/interview-unlocks/): after the interview, the pages that fit
 /// what this person said are open for them (already filled by the interview's yes). This card above the chat shows
-/// them ONE at a time: అవును = open it now, తర్వాత = back to 🚧 (they can open it again from the 🚧 page), ఆపు = hide
-/// the card for today. Nothing is sent to anyone and nothing costs money.
+/// them ONE at a time: అవును = open it now, సరిచెయ్యి = this one back to 🚧 and the next one shows (they can open it
+/// again from the 🚧 page), కాదు = hide the card for today (owner 2026-12-20: no ఆపు). Nothing is sent to anyone and
+/// nothing costs money.
 
 /// The person's opened pages from `GET /api/me/early-access` (rows: id, page, route, name, why, how, state).
 final ValueNotifier<List<Map<String, Object?>>> askodoxEarlyAccessPages = ValueNotifier(const []);
 
-/// ఆపు = no card until tomorrow (India day kept as yyyy-mm-dd), account-scoped key.
+/// కాదు = no card until tomorrow (India day kept as yyyy-mm-dd), account-scoped key.
 const askodoxReadyCardStopKey = 'askodox.earlyaccess.card.stop.v1';
 
 String _today() {
@@ -103,6 +105,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
   }
 
   Future<void> _stop() async {
+    askodoxHushGuide();
     setState(() => _stopped = true);
     try {
       await (await SharedPreferences.getInstance()).setString(askodoxReadyCardStopKey, _today());
@@ -123,7 +126,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
         final name = '${page['name'] ?? ''}';
         final why = '${page['why'] ?? ''}';
         final how = '${page['how'] ?? ''}';
-        final free = te ? 'ఉచితం · మీ అనుమతి లేకుండా ఎవరికీ ఏదీ పంపదు' : 'Free · nothing is sent without your yes';
+        final free = askodoxWords(te, 'ఉచితం · మీ అనుమతి లేకుండా ఎవరికీ ఏదీ పంపదు', 'Free · nothing is sent without your yes');
         return Container(
           key: const Key('askodoxReadyForYou'),
           margin: const EdgeInsets.only(bottom: 6),
@@ -134,7 +137,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               border: Border.all(color: AskodoxLook.line)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Row(children: [
-              const Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accent),
+              Icon(Icons.auto_awesome_rounded, size: 18, color: AskodoxLook.accentInk),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -143,7 +146,7 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               ),
               IconButton(
                 key: const Key('askodoxReadyForYouHear'),
-                tooltip: te ? 'వినండి' : 'Listen',
+                tooltip: askodoxWords(te, 'వినండి', 'Listen'),
                 icon: const Icon(Icons.volume_up_rounded),
                 onPressed: () => unawaited(ref
                     .read(askodoxGuideSpeakerProvider)('$name. $why. $how. $free', te ? 'te' : 'en')
@@ -151,9 +154,9 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
               ),
             ]),
             Text(name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-            if (why.isNotEmpty) Text(why, style: const TextStyle(color: AskodoxLook.muted)),
+            if (why.isNotEmpty) Text(why, style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 2),
-            Text(free, style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            Text(free, style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
             const SizedBox(height: 6),
             Wrap(spacing: 8, runSpacing: 6, children: [
               FilledButton(
@@ -162,17 +165,19 @@ class _AskodoxReadyForYouCardState extends ConsumerState<AskodoxReadyForYouCard>
                   unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'yes'));
                   context.push('${page['route']}');
                 },
-                child: Text(te ? 'అవును, చూపించు' : 'Yes, show me'),
+                child: Text(askodoxWords(te, 'అవును, చూపించు', 'Yes, show me')),
               ),
+              // సరిచెయ్యి (registry key 'askodoxReadyForYouLater' kept: its job): this page back to 🚧, the next one shows.
               OutlinedButton(
                 key: const Key('askodoxReadyForYouLater'),
                 onPressed: () => unawaited(askodoxAnswerEarlyAccessPage(api, page['id'], 'no')),
-                child: Text(te ? 'తర్వాత' : 'Later'),
+                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
               ),
+              // కాదు (registry key 'askodoxReadyForYouStop' moved here): no card until tomorrow, nothing lost.
               TextButton(
                 key: const Key('askodoxReadyForYouStop'),
                 onPressed: _stop,
-                child: Text(te ? 'ఆపు' : 'Stop'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
               ),
             ]),
           ]),

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ASKODOX ప్రింట్ డెస్క్</title>
+<link rel="stylesheet" href="/print/static/desk.css">
+<script src="/print/static/desk.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>ASKODOX ప్రింట్ డెస్క్ <small>Print desk</small></h1>
+  <div id="shop" class="shop"></div>
+</header>
+<main>
+  <section id="loading"><p class="say">తెరుస్తోంది… <small>Loading</small></p></section>
+
+  <section id="off" hidden>
+    <p class="say">ఈ పేజీ ఇప్పుడు అందుబాటులో లేదు. <small>Not available now.</small></p>
+  </section>
+
+  <section id="pair" hidden>
+    <h2>ఈ కంప్యూటర్‌ని మీ షాప్‌కి జత చేయండి <small>Pair this computer with your shop</small></h2>
+    <ol class="steps">
+      <li>మీ ఫోన్‌లో ASKODOX తెరవండి → ఫైల్ ప్రింట్ → కంప్యూటర్. <small>Open ASKODOX on your phone → File printing → Computer.</small></li>
+      <li>ఈ కోడ్ అక్కడ రాయండి. <small>Type this code there.</small></li>
+    </ol>
+    <div id="code" class="code">------</div>
+    <p class="say small">కోడ్ 10 నిమిషాలు పనిచేస్తుంది. <small>The code works for 10 minutes.</small></p>
+    <p><button id="newcode" class="btn ghost" type="button" hidden>కొత్త కోడ్ <small>New code</small></button></p>
+  </section>
+
+  <section id="asked" hidden>
+    <h2>ఇది మీ షాపేనా? <small>Is this your shop?</small></h2>
+    <div id="askshop" class="code shopname"></div>
+    <p class="row">
+      <button id="yes" class="btn go" type="button">అవును <small>Yes</small></button>
+      <button id="no" class="btn ghost" type="button">కాదు <small>No</small></button>
+    </p>
+  </section>
+
+  <section id="jobs" hidden>
+    <p class="count">ఈరోజు ప్రింట్ ఆర్డర్లు: <b id="today">0</b> <small>Print orders today</small></p>
+    <p class="note">ఆటో ప్రింట్: పేమెంట్ కంపెనీ డబ్బు నిర్ధారించిన జాబ్‌లు మాత్రమే తానే ప్రింట్ అవుతాయి. మిగతా ప్రతి జాబ్‌కి "ప్రింట్ చేయండి" నొక్కండి.
+      <small>Auto print happens only when the payment company confirmed the money. Tap "Print" for every other job.</small></p>
+    <h2>ప్రింట్ చేయండి <small>To print</small></h2>
+    <div id="list-print" class="list"></div>
+    <p id="none-print" class="empty">ఇప్పుడు ఏమీ లేదు. <small>Nothing now.</small></p>
+    <h2>డబ్బు కోసం ఆగుతున్నవి <small>Waiting for money</small></h2>
+    <div id="list-wait" class="list"></div>
+    <p id="none-wait" class="empty">ఏమీ లేదు. <small>None.</small></p>
+    <h2>ప్రింట్ అయినవి <small>Printed</small></h2>
+    <div id="list-done" class="list"></div>
+    <p id="none-done" class="empty">ఏమీ లేదు. <small>None.</small></p>
+  </section>
+
+  <p id="msg" class="msg" hidden></p>
+</main>
+<footer class="foot">డబ్బు నేరుగా షాప్ UPI కే — ASKODOX పట్టుకోదు. ఫైళ్ళు 24 గంటల్లో తీసేస్తాం. <small>Money goes straight to the shop. Files are deleted within 24 hours.</small></footer>
+<div id="printer" class="offscreen" aria-hidden="true"></div>
+</body>
+</html>

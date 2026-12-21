@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:video_player/video_player.dart';
@@ -12,6 +14,7 @@ import '../home/data/askodox_video_service.dart';
 import 'video_commerce.dart';
 import '../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX-native videos: record or pick a video, add a title / caption /
 /// category / product, upload, and staff review it before anyone sees it.
@@ -74,11 +77,11 @@ List<String> askodoxVideoOwnerActions(String status) => switch (status) {
     };
 
 String askodoxVideoStatusText(String status, bool te) => switch (status) {
-      'DRAFT' => te ? 'డ్రాఫ్ట్' : 'Draft',
-      'PENDING_REVIEW' => te ? 'రివ్యూలో ఉంది' : 'Waiting for review',
-      'ACTIVE' => te ? 'పబ్లిష్ అయింది' : 'Published',
-      'PAUSED' => te ? 'ఆపబడింది' : 'Paused',
-      'REJECTED' => te ? 'ఆమోదించలేదు' : 'Not approved',
+      'DRAFT' => askodoxWords(te, 'డ్రాఫ్ట్', 'Draft'),
+      'PENDING_REVIEW' => askodoxWords(te, 'రివ్యూలో ఉంది', 'Waiting for review'),
+      'ACTIVE' => askodoxWords(te, 'పబ్లిష్ అయింది', 'Published'),
+      'PAUSED' => askodoxWords(te, 'ఆపబడింది', 'Paused'),
+      'REJECTED' => askodoxWords(te, 'ఆమోదించలేదు', 'Not approved'),
       _ => status,
     };
 
@@ -336,7 +339,7 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
 
   String _actionLabel(String action) => switch (action) {
         'submit' => t('Submit for review', 'రివ్యూకు పంపండి'),
-        'pause' => t('Pause', 'ఆపండి'),
+        'pause' => t('Pause', 'పాజ్'),
         'resume' => t('Resume (re-review)', 'మళ్లీ ప్రారంభించండి'),
         'remove' => t('Remove', 'తీసివేయండి'),
         _ => action,
@@ -408,20 +411,21 @@ class _NativeVideoScreenState extends ConsumerState<NativeVideoScreen> {
                 key: ValueKey('my-video-${v.id}'),
                 child: ListTile(
                   title: Text(v.title),
-                  subtitle: Text(askodoxVideoLifecycleLabel(v.status, _te)),
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(askodoxVideoLifecycleLabel(v.status, _te)),
+                    // Owner 2026-12-18: the video's actions were inside a menu -- now in view.
+                    AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
+                      for (final a in askodoxVideoOwnerActions(v.status))
+                        AskodoxOpenAction(_actionLabel(a), () async {
+                          await ref.read(nativeVideoRepositoryProvider).act(v.id, a);
+                          _load();
+                        }, key: ValueKey('askodoxMyVideoAct-${v.id}-$a')),
+                    ]),
+                  ]),
                   onTap: () async {
                     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MyVideoDetailScreen(video: v)));
                     _load();
                   },
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (a) async {
-                      await ref.read(nativeVideoRepositoryProvider).act(v.id, a);
-                      _load();
-                    },
-                    itemBuilder: (_) => [
-                      for (final a in askodoxVideoOwnerActions(v.status)) PopupMenuItem(value: a, child: Text(_actionLabel(a))),
-                    ],
-                  ),
                 ),
               ),
           ],
@@ -482,7 +486,7 @@ class _NativeBuyCard extends StatelessWidget {
         subtitle: Text(buy.price.isEmpty ? '' : '₹${buy.price}'),
         trailing: FilledButton(
           onPressed: () => askodoxOpenOutside(context, Uri.parse(buy.url), source: AskodoxOutSource.video),
-          child: Text(te ? 'కొనండి' : 'Buy'),
+          child: Text(askodoxWords(te, 'కొనండి', 'Buy')),
         ),
       ),
     );

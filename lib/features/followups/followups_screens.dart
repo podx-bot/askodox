@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +8,7 @@ import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'followups_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Follow-up plans (owner 2026-12-01, design canvas 5E4FtB1dRehbMJ8nAFRGa8): after a sale or a treatment the shop
 /// keeps asking. The customer sees ONE today list from every shop; the shop sees who follows and who slipped.
@@ -22,7 +25,7 @@ void _say(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 String _problem(Object error, bool te) =>
-    error is AskodoxPosException ? error.message(te) : (te ? 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి' : 'Check the internet and tap again');
+    error is AskodoxPosException ? error.message(te) : (askodoxWords(te, 'ఇంటర్నెట్ చూసి మళ్ళీ నొక్కండి', 'Check the internet and tap again'));
 
 Widget _failed(Object error, bool te, VoidCallback again) => Center(
       child: Padding(
@@ -30,12 +33,14 @@ Widget _failed(Object error, bool te, VoidCallback again) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(_problem(error, te), textAlign: TextAlign.center),
           const SizedBox(height: 12),
-          FilledButton(onPressed: again, child: Text(te ? 'మళ్ళీ' : 'Try again')),
+          FilledButton(onPressed: again, child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again'))),
         ]),
       ),
     );
 
-Widget _chip(String text, {Color color = AskodoxLook.accentText}) => Container(
+Widget _chip(String text, {Color? color}) => _chipIn(text, color ?? AskodoxLook.accentText);
+
+Widget _chipIn(String text, Color color) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
       child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
@@ -53,8 +58,8 @@ Future<String?> _askNumber(BuildContext context, String label, bool te) {
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text(te ? 'వద్దు' : 'Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: Text(te ? 'సేవ్' : 'Save')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, box.text.trim()), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
       ],
     ),
   );
@@ -71,8 +76,8 @@ class AskodoxMyFollowUpsScreen extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AskodoxAppBar(
-          title: Text(te ? 'నా ఫాలో-అప్' : 'My follow-ups'),
-          bottom: TabBar(tabs: [Tab(text: te ? 'ఈ రోజు' : 'Today'), Tab(text: te ? 'రిజల్ట్' : 'Results')]),
+          title: Text(askodoxWords(te, 'నా ఫాలో-అప్', 'My follow-ups')),
+          bottom: TabBar(tabs: [Tab(text: askodoxWords(te, 'ఈ రోజు', 'Today')), Tab(text: askodoxWords(te, 'రిజల్ట్', 'Results'))]),
         ),
         body: const SafeArea(child: TabBarView(children: [_TodayTab(), _ProgressTab()])),
       ),
@@ -103,11 +108,9 @@ class _TodayTab extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
-                  te
-                      ? 'ఇప్పుడు ఏ ఫాలో-అప్ ప్లాన్ లేదు. షాప్ / డాక్టర్ ప్లాన్ పెడితే ఇక్కడ కనిపిస్తుంది.'
-                      : 'No follow-up plan yet. When a shop or doctor sets one, it shows here.',
+                  askodoxWords(te, 'ఇప్పుడు ఏ ఫాలో-అప్ ప్లాన్ లేదు. షాప్ / డాక్టర్ ప్లాన్ పెడితే ఇక్కడ కనిపిస్తుంది.', 'No follow-up plan yet. When a shop or doctor sets one, it shows here.'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
             ),
           );
         }
@@ -117,7 +120,7 @@ class _TodayTab extends ConsumerWidget {
             final answer = await repo.myFollowUpCheck('${item['plan_id']}', '${item['step_id']}',
                 {'state': stateName, 'slot': '${item['slot'] ?? ''}', 'reason': reason, 'value': value});
             final help = '${answer[te ? 'help_te' : 'help_en'] ?? ''}';
-            if (context.mounted) _say(context, help.isNotEmpty ? help : (te ? 'సేవ్ అయింది ✓' : 'Saved ✓'));
+            if (context.mounted) _say(context, help.isNotEmpty ? help : (askodoxWords(te, 'సేవ్ అయింది ✓', 'Saved ✓')));
           } catch (e) {
             if (context.mounted) _say(context, _problem(e, te));
           }
@@ -131,7 +134,7 @@ class _TodayTab extends ConsumerWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(te ? 'పర్లేదు. ఎందుకు కుదరలేదు?' : 'That is fine. Why not today?',
+                  child: Text(askodoxWords(te, 'పర్లేదు. ఎందుకు కుదరలేదు?', 'That is fine. Why not today?'),
                       style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 ),
                 for (final r in reasons)
@@ -175,7 +178,7 @@ class _TodayTab extends ConsumerWidget {
             if (upcoming.isNotEmpty) ...[
               Padding(
                 padding: const EdgeInsets.only(top: 16, bottom: 6),
-                child: Text(te ? 'త్వరలో' : 'Coming up', style: const TextStyle(fontWeight: FontWeight.w700)),
+                child: Text(askodoxWords(te, 'త్వరలో', 'Coming up'), style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
               for (final u in upcoming)
                 Card(
@@ -183,11 +186,11 @@ class _TodayTab extends ConsumerWidget {
                     title: Text('${u['task']}'),
                     subtitle: Text(u['due_date'] != null
                         ? '${u['shop']} · ${u['due_date']}'
-                        : '${u['shop']} · ${te ? 'km రీడింగ్ పంపండి' : 'send the km reading'}'),
+                        : '${u['shop']} · ${askodoxWords(te, 'km రీడింగ్ పంపండి', 'send the km reading')}'),
                     trailing: u['due_date'] == null
                         ? TextButton(
                             onPressed: () async {
-                              final value = await _askNumber(context, te ? 'km మీటర్' : 'km meter', te);
+                              final value = await _askNumber(context, askodoxWords(te, 'km మీటర్', 'km meter'), te);
                               if (value != null && value.isNotEmpty) await check(u, 'done', value: value);
                             },
                             child: const Text('km'))
@@ -197,17 +200,15 @@ class _TodayTab extends ConsumerWidget {
             ],
             Padding(
               padding: const EdgeInsets.only(top: 16, bottom: 6),
-              child: Text(te ? 'రిమైండర్లు' : 'Reminders', style: const TextStyle(fontWeight: FontWeight.w700)),
+              child: Text(askodoxWords(te, 'రిమైండర్లు', 'Reminders'), style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             for (final p in plans.values) _ReminderRow(plan: p, onChanged: reload),
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                  te
-                      ? 'ఎప్పుడు, ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి. "ఆపేయి" అంటే వెంటనే ఆగుతుంది.'
-                      : 'You choose how often you are reminded. "Off" stops it at once.',
+                  askodoxWords(te, 'ఎప్పుడు, ఎన్ని సార్లు గుర్తు చేయాలో మీరే ఎంచుకోండి. "ఇక గుర్తు చేయొద్దు" అంటే ఇక రిమైండర్లు రావు.', 'You choose how often you are reminded. "Off" stops it at once.'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ),
           ]),
         );
@@ -228,13 +229,13 @@ class _TodayTab extends ConsumerWidget {
           Row(children: [
             Flexible(child: _chip('${item['shop']}')),
             const Spacer(),
-            if (slot.isNotEmpty) Text(slot, style: const TextStyle(color: AskodoxLook.muted)),
+            if (slot.isNotEmpty) Text(slot, style: TextStyle(color: AskodoxLook.muted)),
           ]),
           const SizedBox(height: 6),
           Text('${item['task']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           if (item['source'] == 'doctor')
-            Text(te ? 'డాక్టర్ రాసినట్టే' : 'As the doctor wrote',
-                style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+            Text(askodoxWords(te, 'డాక్టర్ రాసినట్టే', 'As the doctor wrote'),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           if (open)
             Row(children: [
@@ -250,7 +251,7 @@ class _TodayTab extends ConsumerWidget {
                       await check(item, 'done');
                     }
                   },
-                  child: Text(proof == 'value' || proof == 'km' ? (te ? 'నంబర్ చెప్పండి' : 'Enter number') : (te ? 'చేశా' : 'Done')),
+                  child: Text(proof == 'value' || proof == 'km' ? (askodoxWords(te, 'నంబర్ చెప్పండి', 'Enter number')) : (askodoxWords(te, 'చేశా', 'Done'))),
                 ),
               ),
               const SizedBox(width: 8),
@@ -258,15 +259,15 @@ class _TodayTab extends ConsumerWidget {
                 child: OutlinedButton(
                   key: const Key('askodoxFollowUpCant'),
                   onPressed: () => cant(item),
-                  child: Text(te ? 'చేయలేను' : "Can't"),
+                  child: Text(askodoxWords(te, 'చేయలేను', "Can't")),
                 ),
               ),
             ])
           else
             Text(
                 item['state'] == 'done'
-                    ? '✓ ${te ? 'అయింది' : 'Done'}${'${item['value'] ?? ''}'.isEmpty ? '' : ' · ${item['value']}'}'
-                    : (te ? 'ఈ రోజు కుదరలేదు' : 'Not today'),
+                    ? '✓ ${askodoxWords(te, 'అయింది', 'Done')}${'${item['value'] ?? ''}'.isEmpty ? '' : ' · ${item['value']}'}'
+                    : (askodoxWords(te, 'ఈ రోజు కుదరలేదు', 'Not today')),
                 style: TextStyle(
                     color: item['state'] == 'done' ? AskodoxLook.good : AskodoxLook.muted, fontWeight: FontWeight.w600)),
         ]),
@@ -286,7 +287,7 @@ class _ReminderRow extends ConsumerWidget {
     Future<void> set(AskodoxJson body) async {
       try {
         await ref.read(askodoxPosRepositoryProvider).myFollowUpSettings('${plan['plan_id']}', body);
-        if (context.mounted) _say(context, te ? 'మార్చాం ✓' : 'Changed ✓');
+        if (context.mounted) _say(context, askodoxWords(te, 'మార్చాం ✓', 'Changed ✓'));
       } catch (e) {
         if (context.mounted) _say(context, _problem(e, te));
       }
@@ -296,17 +297,19 @@ class _ReminderRow extends ConsumerWidget {
     return Card(
       child: ListTile(
         title: Text('${plan['title']}'),
-        subtitle: Text('${plan['shop']}'),
-        trailing: PopupMenuButton<String>(
-          key: Key('askodoxFollowUpRemind-${plan['plan_id']}'),
-          onSelected: (v) => v == 'stop' ? set({'stop': true}) : set({'remind': v}),
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 'normal', child: Text(te ? 'సాధారణం' : 'Normal')),
-            PopupMenuItem(value: 'less', child: Text(te ? 'తక్కువ' : 'Less')),
-            PopupMenuItem(value: 'off', child: Text(te ? 'రిమైండర్ ఆపేయి' : 'Reminders off')),
-            PopupMenuItem(value: 'stop', child: Text(te ? 'ఈ ప్లాన్ ఆపేయి' : 'Stop this plan')),
-          ],
-        ),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${plan['shop']}'),
+          // Owner 2026-12-18: the reminder choices were inside a menu -- now in view. (owner 2026-12-20: no ఆపు:
+          // reminders off = 'ఇక గుర్తు చేయొద్దు', the plan for good = 'పూర్తిగా ముగించు', a pause = 'కొన్నాళ్లు విరామం')
+          AskodoxOpenActions(key: Key('askodoxFollowUpRemind-${plan['plan_id']}'), padding: const EdgeInsets.only(top: 6), [
+            AskodoxOpenAction(askodoxWords(te, 'సాధారణం', 'Normal'), () => set({'remind': 'normal'})),
+            AskodoxOpenAction(askodoxWords(te, 'తక్కువ', 'Less'), () => set({'remind': 'less'})),
+            AskodoxOpenAction(askodoxWords(te, 'ఇక గుర్తు చేయొద్దు', 'Reminders off'), () => set({'remind': 'off'})),
+            AskodoxOpenAction(askodoxWords(te, 'ఈ ప్లాన్ పూర్తిగా ముగించు', 'End this plan'), () async {
+              if (await askodoxAskYes(context, askodoxWords(te, 'ఈ ప్లాన్ పూర్తిగా ముగించాలా?', 'End this plan for good?'), te: te)) await set({'stop': true});
+            }, danger: true),
+          ]),
+        ]),
       ),
     );
   }
@@ -325,7 +328,7 @@ class _ProgressTab extends ConsumerWidget {
       data: (data) {
         final plans = askodoxPosList(data['plans']);
         if (plans.isEmpty) {
-          return Center(child: Text(te ? 'రోజూ update చేస్తేనే రిజల్ట్ కనిపిస్తుంది' : 'Update daily to see results'));
+          return Center(child: Text(askodoxWords(te, 'రోజూ update చేస్తేనే రిజల్ట్ కనిపిస్తుంది', 'Update daily to see results')));
         }
         return ListView(key: const Key('askodoxFollowUpsProgress'), padding: const EdgeInsets.all(16), children: [
           for (final p in plans)
@@ -336,9 +339,9 @@ class _ProgressTab extends ConsumerWidget {
                   Row(children: [
                     Expanded(child: Text('${p['title']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
                     Text(askodoxFuFollowedText(p['followed_pct'], te),
-                        style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                   ]),
-                  Text('${p['shop']}', style: const TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
+                  Text('${p['shop']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 12.5)),
                   for (final s in askodoxPosList(p['series'])) ...[
                     const SizedBox(height: 10),
                     Text('${s['task']}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -382,7 +385,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఫాలో-అప్ బోర్డ్' : 'Follow-up board')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఫాలో-అప్ బోర్డ్', 'Follow-up board'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('askodoxFollowUpNew'),
         backgroundColor: AskodoxLook.accent,
@@ -395,7 +398,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
           if (made == true) reload();
         },
         icon: const Icon(Icons.add),
-        label: Text(te ? 'కొత్త ప్లాన్' : 'New plan'),
+        label: Text(askodoxWords(te, 'కొత్త ప్లాన్', 'New plan')),
       ),
       body: SafeArea(
         child: state.when(
@@ -418,7 +421,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                         Text('${askodoxFuInt(counts[band])}',
                             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color)),
                         Text(askodoxFuBandLabel(band, te),
-                            textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
+                            textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
                       ]),
                     ),
                   ),
@@ -437,7 +440,7 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    Text(te ? 'ఎందుకు చేయట్లేదు:' : 'Why not:', style: const TextStyle(color: AskodoxLook.muted)),
+                    Text(askodoxWords(te, 'ఎందుకు చేయట్లేదు:', 'Why not:'), style: TextStyle(color: AskodoxLook.muted)),
                     for (final r in reasons) _chip('${r['label']} · ${r['count']}', color: AskodoxLook.accentText),
                   ]),
                 ),
@@ -456,52 +459,54 @@ class AskodoxFollowUpBoardScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                      te
-                          ? 'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత కూడా కస్టమర్‌తో కనెక్ట్‌గా ఉండండి. "కొత్త ప్లాన్" నొక్కండి.'
-                          : 'Stay with the customer after the sale or treatment. Tap "New plan".',
+                      askodoxWords(te, 'అమ్మిన తర్వాత / ట్రీట్మెంట్ తర్వాత కూడా కస్టమర్‌తో కనెక్ట్‌గా ఉండండి. "కొత్త ప్లాన్" నొక్కండి.', 'Stay with the customer after the sale or treatment. Tap "New plan".'),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AskodoxLook.muted)),
+                      style: TextStyle(color: AskodoxLook.muted)),
                 ),
               for (final p in plans)
                 Card(
                   child: ListTile(
                     key: Key('askodoxFollowUpPlan-${p['id']}'),
                     title: Text('${p['name']} · ${p['title']}'),
-                    subtitle: Text([
-                      askodoxFuBandLabel('${p['band']}', te),
-                      askodoxFuFollowedText(p['followed_pct'], te),
-                      if ('${p['last_reason'] ?? ''}'.isNotEmpty) '"${p['last_reason']}"',
-                    ].join(' · ')),
-                    trailing: PopupMenuButton<String>(
-                      onSelected: (v) async {
-                        final id = '${p['id']}';
-                        if (v == 'remind') return remind([id]);
-                        if (v == 'whatsapp') {
-                          try {
-                            final draft = await repo.followUpWhatsApp(businessId, id);
-                            final link = Uri.tryParse('${draft['url'] ?? ''}');
-                            if (link != null) await launchUrl(link, mode: LaunchMode.externalApplication);
-                          } catch (e) {
-                            if (context.mounted) _say(context, _problem(e, te));
-                          }
-                          return;
-                        }
-                        try {
-                          await repo.followUpStatus(businessId, id, v);
-                        } catch (e) {
-                          if (context.mounted) _say(context, _problem(e, te));
-                        }
-                        reload();
-                      },
-                      itemBuilder: (_) => [
-                        PopupMenuItem(value: 'remind', child: Text(te ? 'గుర్తు చేయి' : 'Remind')),
-                        PopupMenuItem(value: 'whatsapp', child: Text(te ? 'WhatsApp డ్రాఫ్ట్' : 'WhatsApp draft')),
-                        PopupMenuItem(
-                            value: p['status'] == 'paused' ? 'active' : 'paused',
-                            child: Text(p['status'] == 'paused' ? (te ? 'మళ్ళీ మొదలు' : 'Resume') : (te ? 'ఆపు' : 'Pause'))),
-                        PopupMenuItem(value: 'done', child: Text(te ? 'పూర్తయింది' : 'Finished')),
-                      ],
-                    ),
+                    subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text([
+                        askodoxFuBandLabel('${p['band']}', te),
+                        askodoxFuFollowedText(p['followed_pct'], te),
+                        if ('${p['last_reason'] ?? ''}'.isNotEmpty) '"${p['last_reason']}"',
+                      ].join(' · ')),
+                      // Owner 2026-12-18: these were inside a menu -- now in view, one tap each.
+                      AskodoxOpenActions(key: Key('askodoxFollowUpActs-${p['id']}'), padding: const EdgeInsets.only(top: 6), [
+                        for (final (v, label) in [
+                          ('remind', askodoxWords(te, 'గుర్తు చేయి', 'Remind')),
+                          ('whatsapp', askodoxWords(te, 'WhatsApp డ్రాఫ్ట్', 'WhatsApp draft')),
+                          (
+                            p['status'] == 'paused' ? 'active' : 'paused',
+                            p['status'] == 'paused' ? (askodoxWords(te, 'మళ్ళీ మొదలు', 'Resume')) : (askodoxWords(te, 'కొన్నాళ్లు విరామం', 'Pause'))
+                          ),
+                          ('done', askodoxWords(te, 'పూర్తయింది', 'Finished')),
+                        ])
+                          AskodoxOpenAction(label, () async {
+                            final id = '${p['id']}';
+                            if (v == 'remind') return remind([id]);
+                            if (v == 'whatsapp') {
+                              try {
+                                final draft = await repo.followUpWhatsApp(businessId, id);
+                                final link = Uri.tryParse('${draft['url'] ?? ''}');
+                                if (link != null) await launchUrl(link, mode: LaunchMode.externalApplication);
+                              } catch (e) {
+                                if (context.mounted) _say(context, _problem(e, te));
+                              }
+                              return;
+                            }
+                            try {
+                              await repo.followUpStatus(businessId, id, v);
+                            } catch (e) {
+                              if (context.mounted) _say(context, _problem(e, te));
+                            }
+                            reload();
+                          }, key: Key('askodoxFollowUpAct-${p['id']}-$v')),
+                      ]),
+                    ]),
                   ),
                 ),
             ]);
@@ -560,7 +565,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
     final t = _picked;
     if (t == null) return;
     if (_tasks.any((c) => askodoxFuNeedsFill(c.text))) {
-      setState(() => _error = te ? '[ ] ఉన్న చోట నింపండి (డాక్టర్ / లేబుల్ రాసినట్టే)' : 'Fill the [ ] parts as the doctor / label says');
+      setState(() => _error = askodoxWords(te, '[ ] ఉన్న చోట నింపండి (డాక్టర్ / లేబుల్ రాసినట్టే)', 'Fill the [ ] parts as the doctor / label says'));
       return;
     }
     setState(() {
@@ -597,7 +602,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
         child: SizedBox(
           height: MediaQuery.of(context).size.height * 0.85,
           child: ListView(padding: const EdgeInsets.all(16), children: [
-            Text(picked == null ? (te ? 'ఏ ప్లాన్?' : 'Which plan?') : '${picked['title']}',
+            Text(picked == null ? (askodoxWords(te, 'ఏ ప్లాన్?', 'Which plan?')) : '${picked['title']}',
                 style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             if (templates == null && _error.isEmpty) const Center(child: CircularProgressIndicator()),
@@ -609,7 +614,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                     title: Text('${t['title']}'),
                     subtitle: Text([for (final s in askodoxPosList(t['steps'])) '${s['task']}'].join(' · '),
                         maxLines: 2, overflow: TextOverflow.ellipsis),
-                    trailing: t['fits'] == true ? _chip(te ? 'మీకు సరిపోతుంది' : 'Fits you', color: AskodoxLook.good) : null,
+                    trailing: t['fits'] == true ? _chip(askodoxWords(te, 'మీకు సరిపోతుంది', 'Fits you'), color: AskodoxLook.good) : null,
                     onTap: () => _pick(t),
                   ),
                 ),
@@ -617,21 +622,21 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               TextField(
                   key: const Key('askodoxFollowUpName'),
                   controller: _name,
-                  decoration: InputDecoration(labelText: te ? 'కస్టమర్ పేరు' : 'Customer name')),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'కస్టమర్ పేరు', 'Customer name'))),
               TextField(
                   key: const Key('askodoxFollowUpPhone'),
                   controller: _phone,
                   keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(labelText: te ? 'ఫోన్ (10 అంకెలు)' : 'Phone (10 digits)')),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'ఫోన్ (10 అంకెలు)', 'Phone (10 digits)'))),
               const SizedBox(height: 12),
               for (var i = 0; i < steps.length && i < _tasks.length; i++) ...[
                 TextField(
                   key: Key('askodoxFollowUpTask-$i'),
                   controller: _tasks[i],
                   decoration: InputDecoration(
-                    labelText: '${te ? 'స్టెప్' : 'Step'} ${i + 1}'
+                    labelText: '${askodoxWords(te, 'స్టెప్', 'Step')} ${i + 1}'
                         '${'${steps[i]['times'] ?? ''}'.isEmpty ? '' : ' · ${steps[i]['times']}'}',
-                    helperText: askodoxFuNeedsFill(_tasks[i].text) ? (te ? '[ ] నింపండి' : 'Fill the [ ]') : null,
+                    helperText: askodoxFuNeedsFill(_tasks[i].text) ? (askodoxWords(te, '[ ] నింపండి', 'Fill the [ ]')) : null,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -640,7 +645,7 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       icon: const Icon(Icons.event),
-                      label: Text(_due[i] ?? (te ? 'తేదీ ఎంచుకోండి' : 'Pick the date')),
+                      label: Text(_due[i] ?? (askodoxWords(te, 'తేదీ ఎంచుకోండి', 'Pick the date'))),
                       onPressed: () async {
                         final now = DateTime.now();
                         final day = await showDatePicker(
@@ -656,14 +661,14 @@ class _NewPlanSheetState extends ConsumerState<_NewPlanSheet> {
               TextField(
                   controller: _reward,
                   decoration: InputDecoration(
-                      labelText: te ? 'బహుమతి (ఐచ్ఛికం) — ఉదా: 90% ఫాలో అయితే తగ్గింపు' : 'Reward (optional)')),
+                      labelText: askodoxWords(te, 'బహుమతి (కావాలంటే) — ఉదా: 90% ఫాలో అయితే తగ్గింపు', 'Reward (optional)'))),
               const SizedBox(height: 16),
               SizedBox(
                 height: 56,
                 child: FilledButton(
                   key: const Key('askodoxFollowUpSave'),
                   onPressed: _busy ? null : _save,
-                  child: Text(te ? 'కస్టమర్‌కి పంపు' : 'Send to the customer'),
+                  child: Text(askodoxWords(te, 'కస్టమర్‌కి పంపు', 'Send to the customer')),
                 ),
               ),
             ],

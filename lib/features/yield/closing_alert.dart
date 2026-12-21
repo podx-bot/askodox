@@ -10,6 +10,7 @@ import '../pos/data/pos_repository.dart';
 import 'yield_math.dart';
 import 'yield_store.dart';
 import '../../shared/widgets/icon_tips.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Closing time (owner 2026-11-27, design "closing alert"): the owner sets his own closing time; after it, until
 /// midnight, a chip above the Home chat says which item's stock has not been closed today. It opens the day end on
@@ -108,8 +109,8 @@ class AskodoxClosingRow extends ConsumerWidget {
       key: const Key('askodoxYieldClosing'),
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.alarm_outlined),
-      title: Text(te ? 'క్లోజింగ్ టైమ్ (స్టాక్ గుర్తు చేస్తుంది)' : 'Closing time (reminds you to close stock)'),
-      subtitle: Text(time ?? (te ? 'పెట్టలేదు' : 'Not set')),
+      title: Text(askodoxWords(te, 'క్లోజింగ్ టైమ్ (స్టాక్ గుర్తు చేస్తుంది)', 'Closing time (reminds you to close stock)')),
+      subtitle: Text(time ?? (askodoxWords(te, 'పెట్టలేదు', 'Not set'))),
       trailing: time == null
           ? null
           : IconButton(tooltip: askodoxIconTip(Icons.close), 
@@ -148,7 +149,7 @@ class AskodoxClosingChipStrip extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: ActionChip(
           key: const Key('askodoxClosingChip'),
-          avatar: const Icon(Icons.alarm_outlined, size: 16, color: AskodoxLook.accentText),
+          avatar: Icon(Icons.alarm_outlined, size: 16, color: AskodoxLook.accentText),
           label: Text(te ? 'క్లోజింగ్ స్టాక్ చూడండి · ${askodoxYieldItemName(due.first, te)}' : 'Close the stock · ${askodoxYieldItemName(due.first, te)}',
               overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () => context.push('/pos/$shop/yield'),

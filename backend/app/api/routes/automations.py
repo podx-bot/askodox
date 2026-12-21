@@ -144,6 +144,31 @@ def shop_brief(business_id: str, request: Request) -> Dict[str, Any]:
         raise _fail(error) from None
 
 
+class TipChoiceBody(BaseModel):
+    tip_id: str = Field(default="", max_length=40)
+    choice: str = Field(max_length=8)
+
+
+@router.post("/api/pos/businesses/{business_id}/morning-brief/tip")
+def shop_brief_tip(business_id: str, body: TipChoiceBody, request: Request) -> Dict[str, Any]:
+    """The shop's answer to today's tip (owner 2026-12-17): yes / no / stop. Returns the next tip for a no (None for
+    yes / stop). Nothing is set up from here: yes only opens the tip's own page in the app."""
+    from app.services import business_tips
+
+    user = _user(request, "brief-tip", limit=60)
+    container = request.app.state.container
+    store, _ = _pos(request)
+    try:
+        kit = (store.business(business_id, user) or {}).get("kit") or {}  # a non-member: the shop's 404
+        business_tips.record(store.db_path, business_id, user, body.tip_id, body.choice)
+    except PosError as error:
+        raise _fail(error) from None
+    except ValueError:
+        raise HTTPException(status_code=400, detail={"code": "choice"}) from None
+    nxt = morning_brief(container).tip(store.db_path, business_id, kit, []) if body.choice == "no" else None
+    return {"ok": True, "choice": body.choice, "tip": nxt}
+
+
 # -------------------------------------------------------------- agents meeting --
 def agents_meeting(container: Any) -> Any:
     from app.services.agents_meeting import AgentsMeeting
@@ -193,7 +218,8 @@ def shop_cards(business_id: str, request: Request) -> Dict[str, Any]:
     service = automations(request.app.state.container)
     out: Dict[str, Any] = {}
     seen = False
-    for key, read in (("low_stock", service.low_stock), ("winback", service.winback)):
+    for key, read in (("low_stock", service.low_stock), ("stock_speed", service.stock_speed),
+                      ("winback", service.winback)):
         try:
             out[key] = read(store, business_id, user)
             seen = True

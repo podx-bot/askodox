@@ -11,6 +11,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 8): collect by the shop's OWN UPI `/pos/:id/collect`.
 /// 1 how much (+ which of the owner's UPI IDs, an optional note) -> 2 the QR (send the link to a number, copy it;
@@ -108,16 +109,14 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           context: context,
           builder: (c) => AlertDialog(
                 key: const Key('askodoxCollectStepsCheckBank'),
-                title: Text(te ? 'డబ్బు నిజంగా వచ్చిందా?' : 'Did the money really arrive?'),
-                content: Text(te
-                    ? 'ఈ మొత్తానికి ఇంకా పేమెంట్ నోటిఫికేషన్ రాలేదు. మీ UPI / బ్యాంక్ యాప్‌లో ఈ మొత్తం కనిపించాకే "అందింది" నొక్కండి.'
-                    : 'No payment notification for this amount yet. Mark it received only after you SEE it in your bank / UPI app.'),
+                title: Text(askodoxWords(te, 'డబ్బు నిజంగా వచ్చిందా?', 'Did the money really arrive?')),
+                content: Text(askodoxWords(te, 'ఈ మొత్తానికి ఇంకా పేమెంట్ నోటిఫికేషన్ రాలేదు. మీ UPI / బ్యాంక్ యాప్‌లో ఈ మొత్తం కనిపించాకే "అందింది" నొక్కండి.', 'No payment notification for this amount yet. Mark it received only after you SEE it in your bank / UPI app.')),
                 actions: [
-                  TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(te ? 'ఇంకా లేదు' : 'Not yet')),
+                  TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(askodoxWords(te, 'ఇంకా లేదు', 'Not yet'))),
                   FilledButton(
                       key: const Key('askodoxCollectStepsCheckBankYes'),
                       onPressed: () => Navigator.of(c).pop(true),
-                      child: Text(te ? 'అవును, చూశాను' : 'Yes, I saw it')),
+                      child: Text(askodoxWords(te, 'అవును, చూశాను', 'Yes, I saw it'))),
                 ],
               ));
       if (ok != true) return;
@@ -152,7 +151,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) askodoxPosSnack(context, te ? 'యాప్ తెరవలేదు — లింక్ కాపీ చేశాను.' : 'Could not open the app — link copied.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరవలేదు — లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));
     }
   }
 
@@ -162,7 +161,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     final link = '${cur['share_url'] ?? ''}'.isNotEmpty ? '${cur['share_url']}' : '${cur['upi_link'] ?? ''}';
     if (link.isEmpty) return;
     await Clipboard.setData(ClipboardData(text: link));
-    if (mounted) askodoxPosSnack(context, _te ? 'పేమెంట్ లింక్ కాపీ చేశాను.' : 'Payment link copied.');
+    if (mounted) askodoxPosSnack(context, askodoxWords(_te, 'పేమెంట్ లింక్ కాపీ చేశాను.', 'Payment link copied.'));
   }
 
   /// The owner picks which of their own UPI IDs this shop collects to (only people who may change it).
@@ -176,7 +175,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          Text(te ? 'డబ్బు ఏ UPI కి రావాలి?' : 'Which UPI should the money come to?',
+          Text(askodoxWords(te, 'డబ్బు ఏ UPI కి రావాలి?', 'Which UPI should the money come to?'),
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final o in askodoxPosList(s['options']))
@@ -184,7 +183,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
               key: Key('askodoxCollectStepsUpi-${o['id']}'),
               name: '${o['upi_id']}',
               sub: '${o['app'] ?? ''}',
-              amount: '${o['id']}' == now ? (te ? 'ఇదే' : 'In use') : '',
+              amount: '${o['id']}' == now ? (askodoxWords(te, 'ఇదే', 'In use')) : '',
               amountColor: askodoxStepDone,
               onTap: () => Navigator.pop(ctx, '${o['id']}'),
             ),
@@ -192,7 +191,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
             key: const Key('askodoxCollectStepsUpiAdd'),
             onPressed: () => Navigator.pop(ctx, '_add'),
             icon: const Icon(Icons.add_rounded),
-            label: Text(te ? 'కొత్త UPI జోడించు' : 'Add another UPI'),
+            label: Text(askodoxWords(te, 'కొత్త UPI జోడించు', 'Add another UPI')),
           ),
         ]),
       ),
@@ -222,7 +221,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   List<AskodoxStepMore> _more() {
     final te = _te;
     return [
-      AskodoxStepMore('askodoxCollectStepsRecent', te ? 'ఇటీవలివి' : 'Recent', Icons.history, _recent),
+      AskodoxStepMore('askodoxCollectStepsRecent', askodoxWords(te, 'ఇటీవలివి', 'Recent'), Icons.history, _recent),
     ];
   }
 
@@ -233,13 +232,13 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), children: [
-          if (_requests.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(te ? 'ఇంకా ఏమీ లేవు' : 'Nothing yet')),
+          if (_requests.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Text(askodoxWords(te, 'ఇంకా ఏమీ లేవు', 'Nothing yet'))),
           for (final r in _requests.take(15))
             AskodoxStepPersonRow(
               key: Key('askodoxCollectStepsReq-${r['id']}'),
               name: askodoxStepRupees(askodoxPosInt(r['amount_paise'])),
               sub: '${r['label'] ?? ''}',
-              amount: _received(r) ? (te ? 'అందింది' : 'Received') : (r['status'] == 'cancelled' ? (te ? 'రద్దు' : 'Cancelled') : (te ? 'వేచి' : 'Waiting')),
+              amount: _received(r) ? (askodoxWords(te, 'అందింది', 'Received')) : (r['status'] == 'cancelled' ? (askodoxWords(te, 'రద్దు', 'Cancelled')) : (askodoxWords(te, 'వేచి', 'Waiting'))),
               amountColor: _received(r) ? askodoxStepDone : askodoxStepMuted,
               onTap: () {
                 Navigator.pop(ctx);
@@ -254,7 +253,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'UPI తో కట్టించుకోండి' : 'Collect by UPI';
+    final title = askodoxWords(te, 'UPI తో కట్టించుకోండి', 'Collect by UPI');
     final s = _settings;
     if (s == null) {
       return AskodoxStepScaffold(
@@ -278,25 +277,25 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
             const Center(child: AskodoxStepDoneMark()),
             const SizedBox(height: 26),
-            AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(cur['amount_paise'])), label: te ? 'అందింది' : 'Received', size: 44),
+            AskodoxStepBigNumber(askodoxStepRupees(askodoxPosInt(cur['amount_paise'])), label: askodoxWords(te, 'అందింది', 'Received'), size: 44),
             const SizedBox(height: 8),
             Text(
                 cur['confirm_basis'] == 'shop_checked'
-                    ? (te ? 'మీరు బ్యాంక్ యాప్‌లో చూసి గుర్తించారు (నోటిఫికేషన్ రాలేదు)' : 'You checked your bank app (no notification matched)')
-                    : (te ? 'పేమెంట్ నోటిఫికేషన్ వచ్చింది' : 'A payment notification matched'),
+                    ? (askodoxWords(te, 'మీరు బ్యాంక్ యాప్‌లో చూసి గుర్తించారు (నోటిఫికేషన్ రాలేదు)', 'You checked your bank app (no notification matched)'))
+                    : (askodoxWords(te, 'పేమెంట్ నోటిఫికేషన్ వచ్చింది', 'A payment notification matched')),
                 key: const Key('askodoxCollectStepsBasis'),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, color: askodoxStepMuted)),
+                style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
             if (cur['can_reopen'] == true)
               TextButton.icon(
                   key: const Key('askodoxCollectStepsUndo'),
                   onPressed: () => _decide('reopen'),
                   icon: const Icon(Icons.undo, size: 16),
-                  label: Text(te ? 'పొరపాటున నొక్కాను — వెనక్కి' : 'Pressed by mistake — undo')),
+                  label: Text(askodoxWords(te, 'పొరపాటున నొక్కాను — వెనక్కి', 'Pressed by mistake — undo'))),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxCollectStepsAgain'),
-            label: te ? 'ఇంకొకటి' : 'Collect another',
+            label: askodoxWords(te, 'ఇంకొకటి', 'Collect another'),
             icon: Icons.add_rounded,
             onPressed: () => setState(() {
               _current = null;
@@ -312,14 +311,14 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
         total: 3,
         question: askodoxStepRupees(askodoxPosInt(cur['amount_paise'])),
         hint: matched
-            ? (te ? 'నోటిఫికేషన్ వచ్చింది — బ్యాంక్ యాప్‌లో చూసి "అందింది" నొక్కండి' : 'A notification came — check your bank app, then tap received')
-            : (te ? 'కస్టమర్ ఏ UPI యాప్‌తో అయినా స్కాన్ చేయవచ్చు' : 'The customer scans with any UPI app'),
+            ? (askodoxWords(te, 'నోటిఫికేషన్ వచ్చింది — బ్యాంక్ యాప్‌లో చూసి "అందింది" నొక్కండి', 'A notification came — check your bank app, then tap received'))
+            : (askodoxWords(te, 'కస్టమర్ ఏ UPI యాప్‌తో అయినా స్కాన్ చేయవచ్చు', 'The customer scans with any UPI app')),
         onBack: () => _decide('cancel'),
         more: [
           if ('${cur['share_url'] ?? ''}'.isNotEmpty)
-            AskodoxStepMore('askodoxCollectStepsSend', te ? 'కస్టమర్‌కి లింక్ పంపండి' : 'Send link to customer', Icons.send_to_mobile_outlined, _sendLink),
+            AskodoxStepMore('askodoxCollectStepsSend', askodoxWords(te, 'కస్టమర్‌కి లింక్ పంపండి', 'Send link to customer'), Icons.send_to_mobile_outlined, _sendLink),
           if ('${cur['share_url'] ?? cur['upi_link'] ?? ''}'.isNotEmpty)
-            AskodoxStepMore('askodoxCollectStepsCopy', te ? 'పేమెంట్ లింక్ కాపీ' : 'Copy payment link', Icons.copy, _copyLink),
+            AskodoxStepMore('askodoxCollectStepsCopy', askodoxWords(te, 'పేమెంట్ లింక్ కాపీ', 'Copy payment link'), Icons.copy, _copyLink),
           ..._more(),
         ],
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -343,16 +342,16 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
               child: Text('${cur['label']}',
                   key: const Key('askodoxCollectStepsLabel'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: askodoxStepMuted)),
             ),
           const SizedBox(height: 10),
           Center(
-              child: AskodoxStepPill(matched ? (te ? 'నోటిఫికేషన్ వచ్చింది' : 'Notification matched') : (te ? 'కస్టమర్ కట్టే వరకు వేచి ఉంది…' : 'Waiting for the customer…'),
+              child: AskodoxStepPill(matched ? (askodoxWords(te, 'నోటిఫికేషన్ వచ్చింది', 'Notification matched')) : (askodoxWords(te, 'కస్టమర్ కట్టే వరకు వేచి ఉంది…', 'Waiting for the customer…')),
                   kind: matched ? 'good' : 'warn')),
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxCollectStepsConfirm'),
-          label: te ? 'డబ్బు అందింది ✓' : 'Money received ✓',
+          label: askodoxWords(te, 'డబ్బు అందింది ✓', 'Money received ✓'),
           icon: Icons.check_rounded,
           onPressed: () => _decide('confirm'),
         ),
@@ -362,13 +361,13 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
       return AskodoxStepScaffold(
         key: const Key('askodoxCollectSteps'),
         title: title,
-        question: te ? 'UPI ID ఇంకా లేదు' : 'No UPI ID yet',
-        hint: te ? 'ఓనర్ తన QR / UPI ID ని "నా పేమెంట్ పద్ధతులు" లో జోడించాలి.' : 'The owner adds a QR / UPI ID in "My payment methods".',
+        question: askodoxWords(te, 'UPI ID ఇంకా లేదు', 'No UPI ID yet'),
+        hint: askodoxWords(te, 'ఓనర్ తన QR / UPI ID ని "నా పేమెంట్ పద్ధతులు" లో జోడించాలి.', 'The owner adds a QR / UPI ID in "My payment methods".'),
         more: _more(),
         body: const SizedBox.shrink(),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxCollectStepsAdd'),
-          label: te ? 'UPI జోడించు' : 'Add UPI',
+          label: askodoxWords(te, 'UPI జోడించు', 'Add UPI'),
           icon: Icons.add_rounded,
           onPressed: () async {
             await context.push('/me/payment-methods');
@@ -382,7 +381,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
       title: title,
       step: 1,
       total: 3,
-      question: te ? 'ఎంత కట్టించుకోవాలి?' : 'How much to collect?',
+      question: askodoxWords(te, 'ఎంత కట్టించుకోవాలి?', 'How much to collect?'),
       hint: '${method['upi_id']}',
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -392,7 +391,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
           ActionChip(
             key: const Key('askodoxCollectStepsNote'),
             avatar: const Icon(Icons.edit_note, size: 18),
-            label: Text(_note.isEmpty ? (te ? 'నోట్ (బిల్లు నంబర్)' : 'Note (bill number)') : _note,
+            label: Text(_note.isEmpty ? (askodoxWords(te, 'నోట్ (బిల్లు నంబర్)', 'Note (bill number)')) : _note,
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             onPressed: _editNote,
           ),
@@ -400,14 +399,14 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
             ActionChip(
               key: const Key('askodoxCollectStepsChangeUpi'),
               avatar: const Icon(Icons.swap_horiz, size: 18),
-              label: Text(te ? 'UPI మార్చు' : 'Change UPI'),
+              label: Text(askodoxWords(te, 'UPI మార్చు', 'Change UPI')),
               onPressed: _chooseUpi,
             ),
         ]),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxCollectStepsShow'),
-        label: te ? 'QR చూపించు' : 'Show QR',
+        label: askodoxWords(te, 'QR చూపించు', 'Show QR'),
         icon: Icons.qr_code_2,
         busy: _busy,
         onPressed: _busy || askodoxKeypadPaise(_typed) <= 0 ? null : _show,
@@ -449,22 +448,20 @@ class _LinkSendDialogState extends State<_LinkSendDialog> {
     final te = widget.te;
     return AlertDialog(
       key: const Key('askodoxCollectStepsSendSheet'),
-      title: Text(te ? 'కస్టమర్‌కి పేమెంట్ లింక్' : 'Payment link to the customer'),
+      title: Text(askodoxWords(te, 'కస్టమర్‌కి పేమెంట్ లింక్', 'Payment link to the customer')),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         TextField(
           key: const Key('askodoxCollectStepsSendPhone'),
           controller: _phone,
           keyboardType: TextInputType.phone,
           decoration: InputDecoration(
-              labelText: te ? 'కస్టమర్ మొబైల్ నంబర్ (వద్దంటే ఖాళీ)' : 'Customer mobile number (or leave empty)',
+              labelText: askodoxWords(te, 'కస్టమర్ మొబైల్ నంబర్ (వద్దంటే ఖాళీ)', 'Customer mobile number (or leave empty)'),
               errorText: _error,
               border: const OutlineInputBorder()),
         ),
         const SizedBox(height: 8),
         Text(
-            te
-                ? 'కస్టమర్ లింక్ నొక్కితే వాళ్ళ UPI యాప్ ఈ మొత్తంతో తెరుచుకుంటుంది. డబ్బు నేరుగా మీ UPI కి వస్తుంది.'
-                : 'When the customer taps the link, their UPI app opens with this amount. Money comes straight to your UPI.',
+            askodoxWords(te, 'కస్టమర్ లింక్ నొక్కితే వాళ్ళ UPI యాప్ ఈ మొత్తంతో తెరుచుకుంటుంది. డబ్బు నేరుగా మీ UPI కి వస్తుంది.', 'When the customer taps the link, their UPI app opens with this amount. Money comes straight to your UPI.'),
             style: const TextStyle(fontSize: 12.5)),
       ]),
       actions: [
@@ -498,21 +495,21 @@ class _NoteDialogState extends State<_NoteDialog> {
   Widget build(BuildContext context) {
     final te = widget.te;
     return AlertDialog(
-      title: Text(te ? 'నోట్' : 'Note'),
+      title: Text(askodoxWords(te, 'నోట్', 'Note')),
       content: TextField(
         key: const Key('askodoxCollectStepsNoteBox'),
         controller: _box,
         autofocus: true,
         maxLength: 60,
         decoration: InputDecoration(
-            hintText: te ? 'ఉదా. బిల్లు 112' : 'e.g. Bill 112', border: const OutlineInputBorder()),
+            hintText: askodoxWords(te, 'ఉదా. బిల్లు 112', 'e.g. Bill 112'), border: const OutlineInputBorder()),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(''), child: Text(te ? 'తీసేయి' : 'Clear')),
+        TextButton(onPressed: () => Navigator.of(context).pop(''), child: Text(askodoxWords(te, 'తీసేయి', 'Clear'))),
         FilledButton(
             key: const Key('askodoxCollectStepsNoteSave'),
             onPressed: () => Navigator.of(context).pop(_box.text),
-            child: Text(te ? 'సరే' : 'OK')),
+            child: Text(askodoxWords(te, 'సరే', 'OK'))),
       ],
     );
   }

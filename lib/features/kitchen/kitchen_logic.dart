@@ -4,6 +4,7 @@
 library;
 
 import 'dart:convert';
+import '../../core/i18n/app_words.dart';
 
 /// Units the person can count in; the amount is kept as an integer in milli-units (1.5 kg = 1500).
 const askodoxKitchenUnits = ['kg', 'g', 'L', 'ml', 'pcs'];
@@ -112,7 +113,7 @@ String askodoxKitchenBuyText(List<AskodoxKitchenItem> items, bool te) {
   final list = askodoxKitchenBuyList(items);
   if (list.isEmpty) return '';
   return [
-    te ? 'కొనాల్సిన సరుకులు' : 'To buy',
+    askodoxWords(te, 'కొనాల్సిన సరుకులు', 'To buy'),
     for (final i in list) '- ${i.name}${i.finished || i.milli == 0 ? '' : ' (${te ? 'ఉంది' : 'left'} ${askodoxKitchenShown(i.milli)} ${i.unit})'}',
   ].join('\n');
 }

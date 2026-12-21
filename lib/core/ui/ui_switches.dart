@@ -60,12 +60,22 @@ bool askodoxHomeTilesOn = true;
 /// plain text. Tests keep the figure (default on).
 bool askodoxCompanionInChatOn = true;
 
+/// Shop plans (owner 2026-12-16): the phone asks the server what a shop's plan still has. The limits themselves are
+/// switched on the server (Command Center). Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxShopPlansOn = false;
+
+/// The money taken at the counter is SAID (owner 2026-12-17: "cash received must be said"), in one place:
+/// `lib/features/fast_bill/money_said.dart`. Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxMoneySaidOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
+  askodoxShopPlansOn = true;
+  askodoxMoneySaidOn = true;
   askodoxClaudeTestButtonOn = true;
   // Owner 2026-12-08: the phone's recogniser beeps every round ("tick tick", very irritating) -> off until a
   // beep-free way exists. The code stays; flip this back only after a phone test with no sound.

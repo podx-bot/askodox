@@ -122,7 +122,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
               Text(
                   _t('ASKODOX లేని వాళ్ళకీ పనిచేస్తుంది. వాళ్ళు లింక్ తెరిచి మాట్లాడొచ్చు / రాయొచ్చు; మీరు రాసిన వివరాలతోనే AI జవాబిస్తుంది.',
                       'Works for people without ASKODOX: they open the link and speak or type; the AI answers only from what you write here.'),
-                  style: const TextStyle(color: AskodoxLook.muted)),
+                  style: TextStyle(color: AskodoxLook.muted)),
               const SizedBox(height: 12),
               TextField(
                   key: const Key('askodoxAskLinkFrom'),
@@ -221,7 +221,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                 constraints: BoxConstraints(maxHeight: MediaQuery.of(sheet).size.height * 0.45),
                 child: ListView(shrinkWrap: true, children: [
                   if (turns.isEmpty)
-                    Text(_t('ఇంకా జవాబు రాలేదు.', 'No reply yet.'), style: const TextStyle(color: AskodoxLook.muted)),
+                    Text(_t('ఇంకా జవాబు రాలేదు.', 'No reply yet.'), style: TextStyle(color: AskodoxLook.muted)),
                   for (final turn in turns)
                     Align(
                       alignment: turn['who'] == 'person' ? Alignment.centerLeft : Alignment.centerRight,
@@ -297,7 +297,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
                 Text(
                     _t('కాల్ బదులు లింక్: ఎవరికైనా పంపండి. వాళ్ళ ప్రశ్నలకు మీరు రాసిన వివరాలతో AI జవాబిస్తుంది; తెలియనివి మీకు వస్తాయి.',
                         'A link instead of a call: send it to anyone. The AI answers from your facts; anything else comes to you.'),
-                    style: const TextStyle(color: AskodoxLook.muted)),
+                    style: TextStyle(color: AskodoxLook.muted)),
                 const SizedBox(height: 12),
                 if (_links.isEmpty)
                   Text(_t('ఇంకా లింక్స్ లేవు.', 'No links yet.'), key: const Key('askodoxAskLinksEmpty')),

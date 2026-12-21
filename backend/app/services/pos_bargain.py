@@ -37,7 +37,7 @@ STATUSES = ("asked", "countered", "accepted", "declined", "used", "expired", "ca
 OPEN = ("asked", "countered")
 DEAL_HOURS = 24
 MAX_OPEN_PER_BUYER = 5
-_NO = r"బేరం\s*(?:లేదు|వద్దు|ఆపు)|no\s+bargain|bargain(?:ing)?\s+off|no\s+discount|తగ్గింపు\s*(?:లేదు|వద్దు)|मोलभाव\s*नहीं"
+_NO = r"బేరం\s*(?:లేదు|వద్దు|ఆపు)|no\s+bargain|bargain(?:ing)?\s+off|no\s+discount|తగ్గింపు\s*(?:లేదు|వద్దు)|मोलभाव\s*नहीं"  # heard-word
 _PCT = r"(\d{1,2}(?:\.\d)?)\s*(?:%|శాతం|percent|प्रतिशत)"
 _QTY = r"(\d{1,4})\s*(?:kg|కేజీ|కిలో|kgs|pcs|పీసులు|ముక్కలు|units?|items?|bags?|బస్తాలు|boxes?|బాక్సులు)"
 

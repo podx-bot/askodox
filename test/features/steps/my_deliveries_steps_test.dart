@@ -14,7 +14,8 @@ class _Api implements ApiClient {
 
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     calls['$method $path'] = body;
-    return ApiSuccess(reply(method, path, body) as T);
+    final out = reply(method, path, body);
+    return out is ApiFailure ? ApiError<T>(out) : ApiSuccess(out as T);
   }
 
   @override
@@ -73,6 +74,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('askodoxMyDeliveriesStepsPicked-j1')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxMyDeliveriesStepsDone-j1-cash')), findsOneWidget);
+  });
+
+  testWidgets('the first "I will come" asks for the location agreement once, then the answer goes (owner 2026-12-17)', (tester) async {
+    final calls = <String>[];
+    var agreed = false;
+    final api = _Api((m, path, b) {
+      if (m != 'GET') calls.add(path);
+      if (path.endsWith('/dispatch/consent')) agreed = true;
+      if (path.endsWith('/answer') && !agreed) {
+        return const ApiFailure(ApiFailureType.duplicate, message: 'x', statusCode: 409, cause: '{"detail": {"code": "location_consent"}}');
+      }
+      return {
+        'status': {'colour': 'free'},
+        'cash_today': <Object?>[],
+        'running': <Object?>[],
+        'offers': [
+          {'id': 'j2', 'label': '#13', 'shop': 'Shop', 'from': 'Shop', 'to': 'Main Road', 'my_answer': 'waiting'}
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxMyDeliveriesStepsScreen());
+    await tester.tap(find.byKey(const ValueKey('askodoxMyDeliveriesStepsOffer-j2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('askodoxMyDeliveriesStepsAnswer-j2-now')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMyDeliveriesStepsConsentYes')));
+    await tester.pumpAndSettle();
+    expect([for (final c in calls) c.split('/').last], ['answer', 'consent', 'answer']);
   });
 
   testWidgets('my deliveries: no work says so', (tester) async {

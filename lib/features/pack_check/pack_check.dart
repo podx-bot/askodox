@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Packing photo + the customer's yes / no BEFORE the order leaves (owner 2026-12-05, problem 1 of the e-commerce
 /// list: damaged fruits / vegetables found only at the door). The shop taps one camera button; ONE AI look says what it
@@ -21,9 +22,9 @@ bool askodoxPackPhotoFits(AskodoxJson order) =>
 
 /// What the AI look said, in a few words.
 String askodoxPackWord(String verdict, bool te) => switch (verdict) {
-      'looks_ok' => te ? '📷 ఫోటోలో సరుకు బాగానే కనిపిస్తోంది' : '📷 The order looks fine in the photo',
-      'issue' => te ? '📷 ఫోటోలో ఏదో సమస్య కనిపిస్తోంది — చూడండి' : '📷 Something looks off in the photo -- please look',
-      _ => te ? '📷 షాపు పంపిన ఫోటో' : '📷 Photo from the shop',
+      'looks_ok' => askodoxWords(te, '📷 ఫోటోలో సరుకు బాగానే కనిపిస్తోంది', '📷 The order looks fine in the photo'),
+      'issue' => askodoxWords(te, '📷 ఫోటోలో ఏదో సమస్య కనిపిస్తోంది — చూడండి', '📷 Something looks off in the photo -- please look'),
+      _ => askodoxWords(te, '📷 షాపు పంపిన ఫోటో', '📷 Photo from the shop'),
     };
 
 /// Takes ONE packing photo (camera), shrunk; base64 or null. Tests replace it.
@@ -44,7 +45,7 @@ Future<String?> askodoxSendPackPhoto(WidgetRef ref, String businessId, String or
   final pack = out['pack'] is Map ? Map<String, dynamic>.from(out['pack'] as Map) : const <String, dynamic>{};
   final seen = te ? '${pack['seen_te'] ?? ''}' : '${pack['seen_en'] ?? ''}';
   final word = askodoxPackWord('${pack['verdict'] ?? ''}', te);
-  final sent = te ? 'కస్టమర్‌కి పంపాను.' : 'Sent to the customer.';
+  final sent = askodoxWords(te, 'కస్టమర్‌కి పంపాను.', 'Sent to the customer.');
   return [word, if (seen.isNotEmpty) seen, sent].join(' ');
 }
 
@@ -123,10 +124,10 @@ class _PackCheckCardState extends ConsumerState<AskodoxPackCheckCard> {
           if (seen.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(seen)),
           const SizedBox(height: 10),
           if (answer == 'yes')
-            Text(te ? 'మీరు అవును అన్నారు ✓' : 'You said yes ✓', style: const TextStyle(color: AskodoxLook.good))
+            Text(askodoxWords(te, 'మీరు అవును అన్నారు ✓', 'You said yes ✓'), style: TextStyle(color: AskodoxLook.good))
           else if (answer == 'no')
-            Text(te ? 'మీరు కాదు అన్నారు — షాపు మార్చి కొత్త ఫోటో పంపుతుంది.' : 'You said no -- the shop will change it and send a new photo.',
-                style: const TextStyle(color: AskodoxLook.warnText))
+            Text(askodoxWords(te, 'మీరు కాదు అన్నారు — షాపు మార్చి కొత్త ఫోటో పంపుతుంది.', 'You said no -- the shop will change it and send a new photo.'),
+                style: TextStyle(color: AskodoxLook.warnText))
           else
             Row(children: [
               Expanded(
@@ -134,7 +135,7 @@ class _PackCheckCardState extends ConsumerState<AskodoxPackCheckCard> {
                   key: const Key('askodoxPackYes'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: _busy ? null : () => _answer(true),
-                  child: Text(te ? 'అవును, బాగుంది' : 'Yes, fine'),
+                  child: Text(askodoxWords(te, 'అవును, బాగుంది', 'Yes, fine')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -143,7 +144,7 @@ class _PackCheckCardState extends ConsumerState<AskodoxPackCheckCard> {
                   key: const Key('askodoxPackNo'),
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                   onPressed: _busy ? null : () => _answer(false),
-                  child: Text(te ? 'కాదు' : 'No'),
+                  child: Text(askodoxWords(te, 'కాదు', 'No')),
                 ),
               ),
             ]),

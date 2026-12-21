@@ -10,6 +10,7 @@ import '../../pos/presentation/pos_advance_screens.dart' show AskodoxPosCustomer
 import '../../pos/presentation/pos_common.dart';
 import '../domain/step_logic.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 6): Customer account `/pos/:id/customers/:cid` and Supplier account
 /// `/pos/:id/suppliers/:sid`. The account on one screen (balance on top, the month's lines, ONE big button); the
@@ -128,13 +129,13 @@ class _AccountState extends ConsumerState<_AccountSteps> {
     final te = _te;
     final id = widget.businessId;
     return [
-      AskodoxStepMore('askodoxAccountStepsPrev', te ? 'ముందు నెల' : 'Previous month', Icons.chevron_left, () => _shift(-1)),
-      AskodoxStepMore('askodoxAccountStepsNext', te ? 'తర్వాత నెల' : 'Next month', Icons.chevron_right, () => _shift(1)),
+      AskodoxStepMore('askodoxAccountStepsPrev', askodoxWords(te, 'ముందు నెల', 'Previous month'), Icons.chevron_left, () => _shift(-1)),
+      AskodoxStepMore('askodoxAccountStepsNext', askodoxWords(te, 'తర్వాత నెల', 'Next month'), Icons.chevron_right, () => _shift(1)),
       if (!widget.supplier)
-        AskodoxStepMore('askodoxAccountStepsCrm', te ? 'కస్టమర్ చరిత్ర (CRM)' : 'Customer history (CRM)', Icons.history,
+        AskodoxStepMore('askodoxAccountStepsCrm', askodoxWords(te, 'కస్టమర్ చరిత్ర (CRM)', 'Customer history (CRM)'), Icons.history,
             () => context.push('/pos/$id/crm/customer/${widget.otherId}')),
       if (!widget.supplier && _data != null)
-        AskodoxStepMore('askodoxAccountStepsShare', te ? 'స్టేట్‌మెంట్ షేర్ చేయి' : 'Share the statement', Icons.share_outlined,
+        AskodoxStepMore('askodoxAccountStepsShare', askodoxWords(te, 'స్టేట్‌మెంట్ షేర్ చేయి', 'Share the statement'), Icons.share_outlined,
             () => unawaited(_share(_data!))),
     ];
   }
@@ -159,7 +160,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
   Widget build(BuildContext context) {
     final te = _te;
     final sup = widget.supplier;
-    final title = sup ? (te ? 'సప్లయర్ ఖాతా' : 'Supplier account') : (te ? 'కస్టమర్ ఖాతా' : 'Customer account');
+    final title = sup ? (askodoxWords(te, 'సప్లయర్ ఖాతా', 'Supplier account')) : (askodoxWords(te, 'కస్టమర్ ఖాతా', 'Customer account'));
     switch (_step) {
       case 1:
         return AskodoxStepScaffold(
@@ -167,19 +168,19 @@ class _AccountState extends ConsumerState<_AccountSteps> {
           title: title,
           sub: _name,
           step: 1,
-          question: sup ? (te ? 'ఎంత చెల్లించారు?' : 'How much did you pay?') : (te ? 'ఎంత వచ్చింది?' : 'How much came?'),
+          question: sup ? (askodoxWords(te, 'ఎంత చెల్లించారు?', 'How much did you pay?')) : (askodoxWords(te, 'ఎంత వచ్చింది?', 'How much came?')),
           onBack: () => setState(() => _step = 0),
           more: _more(),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
             AskodoxStepAmountPad(
               value: _typed,
-              quick: _closing > 0 ? [(te ? 'మొత్తం' : 'All', '${_closing ~/ 100}')] : const [],
+              quick: _closing > 0 ? [(askodoxWords(te, 'మొత్తం', 'All'), '${_closing ~/ 100}')] : const [],
               onChanged: (v) => setState(() => _typed = v),
             ),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxAccountStepsToMethod'),
-            label: te ? 'తర్వాత' : 'Next',
+            label: askodoxWords(te, 'తర్వాత', 'Next'),
             icon: Icons.arrow_forward_rounded,
             onPressed: askodoxKeypadPaise(_typed) > 0 ? () => setState(() => _step = 2) : null,
           ),
@@ -190,7 +191,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
           title: title,
           sub: _name,
           step: 2,
-          question: te ? 'ఎలా?' : 'How was it paid?',
+          question: askodoxWords(te, 'ఎలా?', 'How was it paid?'),
           onBack: () => setState(() => _step = 1),
           more: _more(),
           body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -222,12 +223,12 @@ class _AccountState extends ConsumerState<_AccountSteps> {
               onChanged: (v) => _reference = v,
               decoration: InputDecoration(
                   border: const OutlineInputBorder(),
-                  labelText: te ? 'రిఫరెన్స్ (UPI నం. / చెక్ నం., అవసరమైతే)' : 'Reference (UPI ref / cheque no., if any)'),
+                  labelText: askodoxWords(te, 'రిఫరెన్స్ (UPI నం. / చెక్ నం., అవసరమైతే)', 'Reference (UPI ref / cheque no., if any)')),
             ),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxAccountStepsSave'),
-            label: te ? 'సేవ్ ✓' : 'Save ✓',
+            label: askodoxWords(te, 'సేవ్ ✓', 'Save ✓'),
             icon: Icons.check_rounded,
             busy: _busy,
             onPressed: _busy ? null : _save,
@@ -254,13 +255,13 @@ class _AccountState extends ConsumerState<_AccountSteps> {
               child: AskodoxStepPill(
                   _closing > 0
                       ? (te ? 'ఇంకా బాకీ ${askodoxStepRupees(_closing)}' : 'Still due ${askodoxStepRupees(_closing)}')
-                      : (te ? 'బాకీ లేదు ✓' : 'Nothing due ✓'),
+                      : (askodoxWords(te, 'బాకీ లేదు ✓', 'Nothing due ✓')),
                   kind: _closing > 0 ? 'warn' : 'good'),
             ),
           ]),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxAccountStepsBack'),
-            label: te ? 'ఖాతాకి' : 'Back to account',
+            label: askodoxWords(te, 'ఖాతాకి', 'Back to account'),
             icon: Icons.arrow_back_rounded,
             onPressed: () => setState(() {
               _step = 0;
@@ -285,13 +286,13 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                       onRefresh: _load,
                       child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                         AskodoxStepBigNumber(askodoxStepRupees(_closing),
-                            label: sup ? (te ? 'ఇవ్వాల్సింది' : 'You owe') : (te ? 'రావాల్సిన బాకీ' : 'Baaki to collect'), size: 40),
+                            label: sup ? (askodoxWords(te, 'ఇవ్వాల్సింది', 'You owe')) : (askodoxWords(te, 'రావాల్సిన బాకీ', 'Baaki to collect')), size: 40),
                         const SizedBox(height: 10),
                         if (!sup) AskodoxPosCustomerAdvanceCard(businessId: widget.businessId, customerId: widget.otherId),
                         if (d.containsKey('opening_paise'))
                           AskodoxStepPersonRow(
                             key: const Key('askodoxAccountStepsOpening'),
-                            name: te ? 'నెల మొదట్లో బాకీ' : 'Opening (start of the month)',
+                            name: askodoxWords(te, 'నెల మొదట్లో బాకీ', 'Opening (start of the month)'),
                             sub: _ym,
                             amount: askodoxStepRupees(askodoxPosInt(d['opening_paise'])),
                             amountColor: askodoxStepInk,
@@ -300,21 +301,21 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                         if (entries.isEmpty)
                           Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(te ? 'ఈ నెల ఎంట్రీలు లేవు.' : 'No entries this month.',
+                            child: Text(askodoxWords(te, 'ఈ నెల ఎంట్రీలు లేవు.', 'No entries this month.'),
                                 key: const Key('askodoxAccountStepsNone'), textAlign: TextAlign.center),
                           ),
                         for (var i = 0; i < entries.length; i++) _row(entries[i], i, te),
                         if (sup && (_bills ?? const []).isNotEmpty) ...[
                           const SizedBox(height: 14),
-                          Text(te ? 'కొనుగోలు బిల్లులు' : 'Purchase bills',
+                          Text(askodoxWords(te, 'కొనుగోలు బిల్లులు', 'Purchase bills'),
                               key: const Key('askodoxPosSupplierStatement'),
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: askodoxStepInk)),
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: askodoxStepInk)),
                           const SizedBox(height: 6),
                           for (final b in _bills!)
                             AskodoxStepPersonRow(
                               key: Key('askodoxSupplierBill-${b['id']}'),
                               name: '${b['supplier_bill_no'] ?? ''}',
-                              sub: '${b['bill_date'] ?? ''}${b['status'] == 'cancelled' ? (te ? ' · రద్దు' : ' · cancelled') : ''}',
+                              sub: '${b['bill_date'] ?? ''}${b['status'] == 'cancelled' ? (askodoxWords(te, ' · రద్దు', ' · cancelled')) : ''}',
                               amount: askodoxStepRupees(askodoxPosInt(b['total_paise'])),
                               amountColor: b['status'] == 'cancelled' ? askodoxStepMuted : askodoxStepInk,
                               onTap: () {},
@@ -324,7 +325,7 @@ class _AccountState extends ConsumerState<_AccountSteps> {
                     ),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxAccountStepsPay'),
-            label: sup ? (te ? 'చెల్లించాం' : 'Paid') : (te ? 'డబ్బు వచ్చింది' : 'Money received'),
+            label: sup ? (askodoxWords(te, 'చెల్లించాం', 'Paid')) : (askodoxWords(te, 'డబ్బు వచ్చింది', 'Money received')),
             icon: Icons.currency_rupee,
             onPressed: d == null ? null : () => setState(() => _step = 1),
           ),

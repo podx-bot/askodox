@@ -7,6 +7,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Business Kit ways of working 3-5 (owner 2026-11-24, "do all of it"), the CUSTOMER's side: book at a shop
 /// (`/shops/:id/book`) and my own bookings / job cards / monthly plans. The shop's side (bookings, job cards, monthly
@@ -49,9 +50,9 @@ class _DayChips extends StatelessWidget {
               key: Key('$prefix-$i'),
               selected: _isoDay(day) == _isoDay(base.add(Duration(days: i))),
               label: Text(i == 0
-                  ? (te ? 'ఈ రోజు' : 'Today')
+                  ? (askodoxWords(te, 'ఈ రోజు', 'Today'))
                   : i == 1
-                      ? (te ? 'రేపు' : 'Tomorrow')
+                      ? (askodoxWords(te, 'రేపు', 'Tomorrow'))
                       : _dayLabel(base.add(Duration(days: i)).toIso8601String())),
               onSelected: (_) => onDay(base.add(Duration(days: i))),
             ),
@@ -134,15 +135,15 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
               ? '${_dayLabel('${item['start']}')} → ${_dayLabel('${item['end']}')} · $_people ${te ? 'మంది' : 'people'}'
               : '${_dayLabel('${item['start']}')} ${_clock('${item['start']}')} · $_people ${te ? 'మంది' : 'people'}'),
           if (askodoxPosInt(item['price_paise']) > 0)
-            Text('${askodoxPaise(askodoxPosInt(item['price_paise']))}${item['mode'] == 'day' ? (te ? ' / రోజు' : ' / day') : ''}'
-                ' · ${te ? 'షాప్‌కే నేరుగా కట్టండి' : 'pay the shop directly'}'),
+            Text('${askodoxPaise(askodoxPosInt(item['price_paise']))}${item['mode'] == 'day' ? (askodoxWords(te, ' / రోజు', ' / day')) : ''}'
+                ' · ${askodoxWords(te, 'షాప్‌కే నేరుగా కట్టండి', 'pay the shop directly')}'),
           const SizedBox(height: 10),
-          _box(name, te ? 'మీ పేరు' : 'Your name', key: const Key('askodoxShopBookName')),
+          _box(name, askodoxWords(te, 'మీ పేరు', 'Your name'), key: const Key('askodoxShopBookName')),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
-              key: const Key('askodoxShopBookConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(te ? 'బుక్ చేయి' : 'Book')),
+              key: const Key('askodoxShopBookConfirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'బుక్ చేయి', 'Book'))),
         ],
       ),
     );
@@ -161,9 +162,7 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
     try {
       await ref.read(askodoxPosRepositoryProvider).book(widget.businessId, body);
       if (mounted) {
-        setState(() => _done = te
-            ? 'బుక్ అయింది ✓ షాప్‌కి తెలియజేశాం. "నా బుకింగ్స్" లో చూడండి.'
-            : 'Booked ✓ The shop has been told. See "My bookings".');
+        setState(() => _done = askodoxWords(te, 'బుక్ అయింది ✓ షాప్‌కి తెలియజేశాం. "నా బుకింగ్స్" లో చూడండి.', 'Booked ✓ The shop has been told. See "My bookings".'));
       }
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -175,7 +174,7 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
     final te = askodoxPosTe(context);
     final free = [...askodoxPosList(_days?['free']), ...askodoxPosList(_slots?['free'])];
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'బుక్ చేయండి' : 'Book')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బుక్ చేయండి', 'Book'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         _DayChips(day: _day, onDay: (d) => setState(() => _day = d), prefix: 'askodoxShopBookDay'),
         const SizedBox(height: 8),
@@ -202,13 +201,13 @@ class _AskodoxShopBookScreenState extends ConsumerState<AskodoxShopBookScreen> {
         FilledButton(
           key: const Key('askodoxShopBookFind'),
           onPressed: _busy ? null : _find,
-          child: Text(te ? 'ఖాళీ ఉన్నవి చూపించు' : 'Show what is free'),
+          child: Text(askodoxWords(te, 'ఖాళీ ఉన్నవి చూపించు', 'Show what is free')),
         ),
         if (_done != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_done!, key: const Key('askodoxShopBookDone'))),
         if ((_slots != null || _days != null) && free.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(te ? 'ఆ సమయానికి ఖాళీ లేదు. వేరే సమయం / రోజు చూడండి.' : 'Nothing free then. Try another time or day.'),
+            child: Text(askodoxWords(te, 'ఆ సమయానికి ఖాళీ లేదు. వేరే సమయం / రోజు చూడండి.', 'Nothing free then. Try another time or day.')),
           ),
         for (final f in free)
           Card(
@@ -273,9 +272,9 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final title = switch (widget.kind) {
-      'jobs' => te ? 'నా జాబ్స్ (రిపేర్ / ఆర్డర్)' : 'My jobs (repairs / orders)',
-      'monthly' => te ? 'నా నెలవారీ' : 'My monthly plans',
-      _ => te ? 'నా బుకింగ్స్' : 'My bookings',
+      'jobs' => askodoxWords(te, 'నా జాబ్స్ (రిపేర్ / ఆర్డర్)', 'My jobs (repairs / orders)'),
+      'monthly' => askodoxWords(te, 'నా నెలవారీ', 'My monthly plans'),
+      _ => askodoxWords(te, 'నా బుకింగ్స్', 'My bookings'),
     };
     final rows = _rows ?? const <AskodoxJson>[];
     return Scaffold(
@@ -287,7 +286,7 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView(padding: const EdgeInsets.all(12), children: [
-                    if (rows.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(te ? 'ఏమీ లేవు.' : 'Nothing yet.')),
+                    if (rows.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(askodoxWords(te, 'ఏమీ లేవు.', 'Nothing yet.'))),
                     for (final r in rows)
                       Card(
                         child: ListTile(
@@ -299,9 +298,9 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
                           }),
                           subtitle: Text(switch (widget.kind) {
                             'jobs' => [
-                                '${r['status']}' == 'ready' ? (te ? 'రెడీ — వెళ్లి తీసుకోండి' : 'Ready — go and collect') : '${r['status']}',
+                                '${r['status']}' == 'ready' ? (askodoxWords(te, 'రెడీ — వెళ్లి తీసుకోండి', 'Ready — go and collect')) : '${r['status']}',
                                 if (askodoxPosInt(r['balance_paise']) > 0)
-                                  '${te ? 'మిగతా' : 'Balance'} ${askodoxPaise(askodoxPosInt(r['balance_paise']))}',
+                                  '${askodoxWords(te, 'మిగతా', 'Balance')} ${askodoxPaise(askodoxPosInt(r['balance_paise']))}',
                               ].join(' · '),
                             'monthly' => askodoxPosInt(r['left_paise']) == 0
                                 ? (te ? '${r['month']} కట్టారు ✓' : '${r['month']} paid ✓')
@@ -319,7 +318,7 @@ class _AskodoxMyWorkScreenState extends ConsumerState<AskodoxMyWorkScreen> {
                                       if (context.mounted) askodoxPosSnack(context, e.message(te));
                                     }
                                   },
-                                  child: Text(te ? 'రద్దు' : 'Cancel'))
+                                  child: Text(askodoxWords(te, 'రద్దు', 'Cancel')))
                               : null,
                         ),
                       ),

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
-import 'package:podx/features/home/presentation/question_mic.dart';
+import 'package:podx/features/fast_bill/fast_bill_widgets.dart';
 import 'package:podx/features/location/application/location_controller.dart' show deviceLocationGatewayProvider;
 import 'package:podx/features/location/domain/device_location_gateway.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
@@ -61,7 +61,7 @@ class _Place extends DeviceLocationGateway {
 }
 
 Future<void> _pump(WidgetTester tester, _Api api, Widget child, {DeviceLocationGateway? place}) async {
-  tester.view.physicalSize = const Size(1080, 2340); // 360 x 780 dp phone
+  tester.view.physicalSize = const Size(1080, 2880); // 360 x 960 dp (the page's extra buttons now sit in view under the title) phone
   tester.view.devicePixelRatio = 3.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -107,7 +107,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxBillTile-p2')));
     await tester.pump();
     expect(find.text('1½'), findsOneWidget);
-    expect(find.text('Next · ₹366'), findsOneWidget);
+    expect(find.text('Cash · ₹366'), findsOneWidget, reason: 'the way of paying is right here (owner 2026-12-16)');
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxPosAskPrice')), '42000');
     await tester.tap(find.byKey(const Key('askodoxPosAskPriceOk')));
     await tester.pumpAndSettle();
-    expect(find.text('Next · ₹42,000'), findsOneWidget);
+    expect(find.text('Cash · ₹42,000'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
@@ -169,8 +169,6 @@ void main() {
       return _common(method, path) ?? {};
     });
     await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
-    await tester.tap(find.byKey(const Key('askodoxStepMore')));
-    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillStepsCalc')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxBillCalcName-0')), 'Rope');
@@ -185,7 +183,7 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('askodoxBillCalcTotal'))).data, '₹55');
     await tester.tap(find.byKey(const Key('askodoxBillCalcOk')));
     await tester.pumpAndSettle();
-    expect(find.text('Next · ₹55'), findsOneWidget);
+    expect(find.text('Cash · ₹55'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
@@ -199,7 +197,7 @@ void main() {
       (tester) async {
     final api = _Api((method, path, body) => path.endsWith('/desk/menu') ? _menu : (_common(method, path) ?? {}));
     await _pump(tester, api, const AskodoxBillStepsScreen(businessId: 'b1'));
-    tester.widget<AskodoxQuestionMic>(find.byType(AskodoxQuestionMic)).onText('12 number 2, UPI');
+    tester.widget<AskodoxHoldMic>(find.byType(AskodoxHoldMic)).onWords('12 number 2, UPI', true);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
     expect(find.text('You said'), findsOneWidget);
@@ -224,7 +222,7 @@ void main() {
       await tester.tap(find.byKey(Key('askodoxStepKey-$k')));
       await tester.pump();
     }
-    expect(find.text('Next · ₹500'), findsOneWidget);
+    expect(find.text('Cash · ₹500'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillStepsNext')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxBillPayDue')));
@@ -296,7 +294,7 @@ void main() {
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxPaperBill')), 200);
     expect(find.byKey(const Key('askodoxPaperBill')), findsOneWidget);
 
-    // Change this bill: the lines come back; a pay tap asks yes / no / stop with both totals first.
+    // Change this bill: the lines come back; a pay tap asks yes / change / no with both totals first.
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxBillStepsEdit')), -200);
     await tester.tap(find.byKey(const Key('askodoxBillStepsEdit')));
     await tester.pumpAndSettle();
@@ -311,15 +309,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxBillReviseTotals')), findsOneWidget);
     expect(find.textContaining('B1/26-27/000009'), findsWidgets);
-    await tester.tap(find.byKey(const Key('askodoxBillReviseNo')));
+    await tester.tap(find.byKey(const Key('askodoxBillReviseEdit')));
     await tester.pumpAndSettle();
-    expect(posts, 1, reason: 'no = keep changing, nothing billed');
+    expect(posts, 1, reason: 'సరిచెయ్యి = keep changing, nothing billed');
     expect(find.byKey(const Key('askodoxBillSteps2')), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxBillPayCash')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxBillReviseStop')));
+    expect(find.byKey(const Key('askodoxBillReviseStop')), findsOneWidget, reason: 'the old Stop key lives on కాదు');
+    await tester.tap(find.byKey(const Key('askodoxBillReviseNo')));
     await tester.pumpAndSettle();
-    expect(posts, 1, reason: 'stop = the old bill stays');
+    expect(posts, 1, reason: 'కాదు = the old bill stays');
     expect(find.byKey(const Key('askodoxBillSteps3')), findsOneWidget);
     expect(find.text('Bill B1/26-27/000009 · online'), findsOneWidget);
 

@@ -62,6 +62,10 @@ STATUS_NEEDS_LOCATION = "needs_location"
 # One universal engine, category-aware source selection (never a per-category
 # flow): which discovery sources make sense for the KIND of need.
 NEED_PRODUCT, NEED_SERVICE, NEED_PARTY, NEED_JOB = "product", "service", "party", "job"
+# Phone test 2026-12-18 (Q27 "washing machine under 10k"): the nearby card was a repair shop. A place whose own name
+# says it repairs / services things is not a seller for someone BUYING (this list only stops a row, never starts one).
+_REPAIR_PLACE = re.compile(r"\b(repairs?|repairing|service\s*cent(?:er|re)|servicing|mechanic|spares?\s+(?:and|&)\s+service)\b",
+                           re.IGNORECASE)
 _SERVICE_DOMAINS = {"SERVICES", "SERVICE", "APPOINTMENT", "EVENT", "REPAIR", "STAFFING", "RENTAL"}
 _PARTY_DOMAINS = {"JOB", "JOBS", "WORK", "WORKERS", "JOB_SEEKER", "RIDE", "MOBILITY", "PARCEL",
                   "DELIVERY", "COURIER"}
@@ -441,6 +445,9 @@ class UniversalMultiSourceResultService:
                     "place": location_text or None,
                     "message": (f"No suitable option near {location_text or 'you'}, "
                                 f"expanding to the wider {level} (~{int(scope_km)} km).") if expanded else "",
+                    # Phone test 2026-12-19: this line was English on a Telugu screen.
+                    "message_te": (f"{(location_text or 'మీ').split(',')[0]} దగ్గర సరిపోయేవి దొరకలేదు, అందుకే "
+                                   f"{int(scope_km)} కి.మీ. దూరం వరకు చూపిస్తున్నాను.") if expanded else "",
                 }
                 return items
         self.scope = {"level": ladder[-1][0], "radius_km": max(radius_km, ladder[-1][1] or radius_km),
@@ -452,6 +459,9 @@ class UniversalMultiSourceResultService:
         for index, place in enumerate(places or []):
             if place_region_mismatch(place.get("address")):
                 self._filter("wrong_region")
+                continue
+            if self._kind == NEED_PRODUCT and _REPAIR_PLACE.search(str(place.get("name") or "")):
+                self._filter("repair_place")
                 continue
             km = distance_km(lat, lon, place.get("latitude"), place.get("longitude"))
             if km is not None and km > max(scope_km * 1.5, radius_km * 3):
@@ -473,6 +483,8 @@ class UniversalMultiSourceResultService:
                 "review_count": int(place["rating_count"]) if place.get("rating_count") not in (None, "") else None,
                 "availability": ("Open now" if place.get("open_now") is True else None),
                 "destination_url": place.get("maps_url") or None,
+                # A public business number from Google (never an ASKODOX seller's): the card's Call button.
+                "phone": place.get("phone") or None,
                 # Real coordinates for Directions (never a guessed point).
                 "latitude": place.get("latitude"),
                 "longitude": place.get("longitude"),

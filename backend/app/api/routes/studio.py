@@ -201,18 +201,20 @@ def _detail(request: Request, row: dict) -> dict:
 def studio_media(purchase_id: int, kind: str, request: Request):
     import os
 
-    from fastapi.responses import FileResponse
-
     from app.api.routes import native_video
+    from app.services import media_store
 
     principal = _principal(request)
     row = _mine(request, principal, purchase_id)
     name = row.get("video_file") if kind == "raw" else row.get("edited_file") if kind == "edited" else ""
     path = os.path.join(native_video._folder(request), os.path.basename(name or ""))
-    if not name or not os.path.exists(path):
+    answer = media_store.response(request.app.state.container.settings.database_path, path,
+                                  media_type="video/webm" if name.endswith(".webm") else "video/mp4",
+                                  headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"}
+                                  ) if name else None
+    if answer is None:
         raise HTTPException(status_code=404, detail="Not found")
-    return FileResponse(path, media_type="video/webm" if name.endswith(".webm") else "video/mp4",
-                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    return answer
 
 
 @router.get("/media/studio/{name}")
@@ -221,17 +223,18 @@ def studio_public_media(name: str, request: Request):
     import os
     import re
 
-    from fastapi.responses import FileResponse
-
     from app.api.routes import native_video
+    from app.services import media_store
 
     if not re.fullmatch(r"[0-9a-f]{32}\.mp4", name) or not studio(request.app.state.container).published_by_file(name):
         raise HTTPException(status_code=404, detail="Not found")
     path = os.path.join(native_video._folder(request), name)
-    if not os.path.exists(path):
+    answer = media_store.response(request.app.state.container.settings.database_path, path, media_type="video/mp4",
+                                  filename=f"askodox-{name[:8]}.mp4",
+                                  headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+    if answer is None:
         raise HTTPException(status_code=404, detail="Not found")
-    return FileResponse(path, media_type="video/mp4", filename=f"askodox-{name[:8]}.mp4",
-                        headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
+    return answer
 
 
 @router.get("/admin/cc/workspace/studio/purchases/{purchase_id}")
@@ -316,6 +319,9 @@ def auto_edit(purchase_id: int, body: EditBody, request: Request) -> dict:
             exe = wm.ffmpeg_exe()
             if exe:
                 fresh = store.get(purchase_id) or row
+                from app.services import media_store
+
+                media_store.ensure_local(container.settings.database_path, os.path.join(folder, fresh["video_file"]))
                 lines = sv.script(fresh, options)
                 voices, stats = (sv.voice_files(container, store, lines, body.voice, folder)
                                  if body.voice != "none" else ([], {}))

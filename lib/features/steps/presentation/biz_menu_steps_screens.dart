@@ -8,8 +8,9 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
-String _sectionLabel(String s, bool te) => s.isEmpty ? (te ? 'విభాగం లేనివి' : 'No section') : s;
+String _sectionLabel(String s, bool te) => s.isEmpty ? (askodoxWords(te, 'విభాగం లేనివి', 'No section')) : s;
 
 /// Owner 2026-11-24 (3-step design, batch 18): the menu by sections `/biz/:id/menu`. Top = how many items, middle = ONE
 /// list of sections (tap = open it), bottom = ONE big button (add items). Search finds an item in every section. Sort with
@@ -36,18 +37,18 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final id = widget.businessId;
-    final title = te ? 'మెనూ' : 'Menu';
+    final title = askodoxWords(te, 'మెనూ', 'Menu');
     final menu = ref.watch(askodoxBizMenuProvider(id));
     final more = [
-      AskodoxStepMore('askodoxBizMenuStepsSort', te ? 'AI తో సర్దు' : 'Sort with AI', Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
-      AskodoxStepMore('askodoxBizMenuStepsPhoto', te ? 'మెనూ ఫోటో' : 'Menu photo', Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?photo=1')),
+      AskodoxStepMore('askodoxBizMenuStepsSort', askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'), Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
+      AskodoxStepMore('askodoxBizMenuStepsPhoto', askodoxWords(te, 'మెనూ ఫోటో', 'Menu photo'), Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?photo=1')),
       if (askodoxRouteShownNow('/pos/$id/items'))
-        AskodoxStepMore('askodoxBizMenuStepsStock', te ? 'స్టాక్ & బార్‌కోడ్' : 'Stock & barcodes', Icons.inventory_2_outlined,
+        AskodoxStepMore('askodoxBizMenuStepsStock', askodoxWords(te, 'స్టాక్ & బార్‌కోడ్', 'Stock & barcodes'), Icons.inventory_2_outlined,
             () => context.push('/pos/$id/items')),
       // Marketplace wave 2 (owner 2026-12-11): clothes / footwear size charts and old phone / item exchange.
-      AskodoxStepMore('askodoxBizMenuStepsSizes', te ? 'సైజు చార్ట్‌లు' : 'Size charts', Icons.straighten_rounded,
+      AskodoxStepMore('askodoxBizMenuStepsSizes', askodoxWords(te, 'సైజు చార్ట్‌లు', 'Size charts'), Icons.straighten_rounded,
           () => context.push('/biz/$id/size-charts')),
-      AskodoxStepMore('askodoxBizMenuStepsExchange', te ? 'పాత వస్తువు మార్పిడి' : 'Old item exchange', Icons.smartphone_rounded,
+      AskodoxStepMore('askodoxBizMenuStepsExchange', askodoxWords(te, 'పాత వస్తువు మార్పిడి', 'Old item exchange'), Icons.smartphone_rounded,
           () => context.push('/biz/$id/exchange')),
     ];
     if (menu.hasError && !menu.hasValue) {
@@ -76,16 +77,16 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
             child: AskodoxStepSearch(
               controller: _search,
               fieldKey: const Key('askodoxBizMenuStepsSearch'),
-              hint: te ? 'ఐటమ్ పేరు / నంబర్' : 'Item name / number',
+              hint: askodoxWords(te, 'ఐటమ్ పేరు / నంబర్', 'Item name / number'),
               onChanged: (_) => setState(() {}),
             ),
           ),
         Expanded(
           child: items.isEmpty
-              ? Center(child: Text(te ? 'ఇంకా ఐటమ్స్ లేవు. కింద బటన్ నొక్కండి.' : 'No items yet. Tap the button below.'))
+              ? Center(child: Text(askodoxWords(te, 'ఇంకా ఐటమ్స్ లేవు. కింద బటన్ నొక్కండి.', 'No items yet. Tap the button below.')))
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   if (q.isNotEmpty) ...[
-                    if (found.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(te ? 'ఏమీ దొరకలేదు.' : 'Nothing found.')),
+                    if (found.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(askodoxWords(te, 'ఏమీ దొరకలేదు.', 'Nothing found.'))),
                     for (final it in found)
                       AskodoxStepPersonRow(
                         key: Key('askodoxBizMenuStepsFound-${it['id']}'),
@@ -111,9 +112,9 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBizMenuStepsAdd'),
-        label: te ? 'ఐటమ్స్ చేర్చు' : 'Add items',
+        label: askodoxWords(te, 'ఐటమ్స్ చేర్చు', 'Add items'),
         icon: Icons.add_rounded,
-        onPressed: () => context.push('/desk/$id/menu'),
+        onPressed: () => context.push('/desk/$id/menu?add=1'),
       ),
     );
   }
@@ -169,7 +170,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
     final title = _sectionLabel(section, te);
     final menu = ref.watch(askodoxBizMenuProvider(id));
     final more = [
-      AskodoxStepMore('askodoxBizSectionStepsSort', te ? 'AI తో సర్దు' : 'Sort with AI', Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
+      AskodoxStepMore('askodoxBizSectionStepsSort', askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'), Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
     ];
     if (menu.hasError && !menu.hasValue) {
       return AskodoxStepScaffold(
@@ -202,7 +203,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            const Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
+            Icon(Icons.filter_alt_outlined, size: 18, color: askodoxStepMuted),
             for (final (key, en, tel) in [
               ('all', 'All ${all.length}', 'అన్నీ ${all.length}'),
               if (food) ('veg', 'Veg', 'వెజ్'),
@@ -224,7 +225,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
             if (shown.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(te ? 'ఇక్కడ ఏమీ లేవు.' : 'Nothing here.', key: const Key('askodoxBizSectionStepsNone'), textAlign: TextAlign.center),
+                child: Text(askodoxWords(te, 'ఇక్కడ ఏమీ లేవు.', 'Nothing here.'), key: const Key('askodoxBizSectionStepsNone'), textAlign: TextAlign.center),
               ),
             for (final it in shown)
               AskodoxStepPersonRow(
@@ -234,14 +235,14 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
                   if (askodoxPosInt(it['item_no']) > 0) '#${it['item_no']}',
                   if (food)
                     switch ('${it['food_type'] ?? ''}') {
-                      'veg' => te ? 'వెజ్' : 'Veg',
-                      'nonveg' => te ? 'నాన్-వెజ్' : 'Non-veg',
-                      'egg' => te ? 'ఎగ్' : 'Egg',
+                      'veg' => askodoxWords(te, 'వెజ్', 'Veg'),
+                      'nonveg' => askodoxWords(te, 'నాన్-వెజ్', 'Non-veg'),
+                      'egg' => askodoxWords(te, 'ఎగ్', 'Egg'),
                       _ => '',
                     },
                   if (askodoxPosInt(it['sold_today']) > 0)
                     te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : '${askodoxPosInt(it['sold_today'])} sold today',
-                  if (!_isOn(it)) te ? 'ఈ రోజు లేదు' : 'Out today',
+                  if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Out today'),
                 ].where((x) => x.isNotEmpty).join(' · '),
                 amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
                 amountColor: _isOn(it) ? askodoxStepInk : askodoxStepMuted,
@@ -257,9 +258,9 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBizSectionStepsAdd'),
-        label: te ? 'ఇక్కడ చేర్చు' : 'Add here',
+        label: askodoxWords(te, 'ఇక్కడ చేర్చు', 'Add here'),
         icon: Icons.add_rounded,
-        onPressed: () => context.push('/desk/$id/menu'),
+        onPressed: () => context.push('/desk/$id/menu?add=1'),
       ),
     );
   }

@@ -87,6 +87,8 @@ class UniversalMatch {
     this.deepLink,
     this.webFallbackUrl,
     this.openStrategy,
+    this.ondc,
+    this.phone,
     this.disclosure,
     this.affiliate = false,
     this.ratingAverage,
@@ -182,6 +184,13 @@ class UniversalMatch {
   final String? deepLink;
   final String? webFallbackUrl;
   final String? openStrategy;
+
+  /// An ONDC network shop's item (owner 2026-12-19, backend services/ondc): only ids + what the order sheet shows;
+  /// the server keeps the price and the seller's address itself.
+  final Map<String, Object?>? ondc;
+
+  /// A nearby shop's public number from Google Places (never an ASKODOX seller's): the card's Call button.
+  final String? phone;
   final String? disclosure;
   final bool affiliate;
 
@@ -314,6 +323,8 @@ class UniversalMatch {
           deepLink: json['deep_link']?.toString(),
           webFallbackUrl: json['web_fallback_url']?.toString(),
           openStrategy: json['open_strategy']?.toString(),
+          ondc: json['ondc'] is Map ? Map<String, Object?>.from(json['ondc']! as Map) : null,
+          phone: (json['phone']?.toString() ?? '').trim().isEmpty ? null : json['phone'].toString().trim(),
           disclosure: json['disclosure']?.toString(),
           affiliate: json['affiliate'] == true,
           ratingAverage: (json['rating_average'] as num?)?.toDouble(),
@@ -392,6 +403,8 @@ class UniversalMatch {
         'deep_link': deepLink,
         'web_fallback_url': webFallbackUrl,
         'open_strategy': openStrategy,
+        if (ondc != null) 'ondc': ondc,
+        if (phone != null) 'phone': phone,
         'disclosure': disclosure,
         'affiliate': affiliate,
         'rating_average': ratingAverage,
@@ -490,6 +503,7 @@ class UniversalMatchResult {
     this.sourceStatus = const <String, String>{},
     this.broadcastSent,
     this.scopeMessage,
+    this.scopeMessageTe,
     this.advice = const [],
     this.nextActions = const [],
     this.traceKey,
@@ -521,6 +535,9 @@ class UniversalMatchResult {
   /// One line when the search widened beyond the customer's area.
   final String? scopeMessage;
 
+  /// The same line in Telugu (phone test 2026-12-19: the English line showed on a Telugu screen).
+  final String? scopeMessageTe;
+
   /// Per source (askodox, nearby, used_deals, online, videos): ok,
   /// no_results or unavailable -- as reported by the backend.
   final Map<String, String> sourceStatus;
@@ -541,6 +558,15 @@ abstract interface class UniversalMatchRepository {
 
   bool sandboxConversationReady({required String dealId, required String matchId});
   bool sandboxContactSharingAllowed({required String dealId, required String matchId});
+
+  /// Nothing to buy came back (owner 2026-12-20): up to 3 closest items / services to search instead
+  /// (`POST /deals/similar`). Empty when the server has none, refuses or is unreachable; [skip] = 'health' when a
+  /// medicine ask must never get a substitute.
+  Future<({List<String> names, String skip})> similarItems(String subject, {String lang = 'en'});
+
+  /// The buyer's yes: tell nearby ASKODOX shops someone wants it (`POST /deals/{id}/ask-sellers`). Null = refused /
+  /// unreachable / signed out; else how many shops now know (new + told earlier).
+  Future<({int shops, int sent})?> askSellers(String dealId);
 }
 
 class ApiUniversalMatchRepository implements UniversalMatchRepository {
@@ -572,7 +598,38 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
         timeout: const Duration(seconds: 30),
         retryCount: 1,
         authToken: authToken,
+        // This app opens the ONDC order sheet (owner 2026-12-19); older apps never get ONDC rows.
+        headers: const {'X-Askodox-Ondc': '1'},
       );
+
+  @override
+  Future<({List<String> names, String skip})> similarItems(String subject, {String lang = 'en'}) async {
+    final response = await _client.post<Map<String, Object?>>(
+      '/deals/similar',
+      body: {'subject': subject, 'lang': lang},
+      options: ApiRequestOptions(timeout: const Duration(seconds: 15)),
+    );
+    if (response is! ApiSuccess<Map<String, Object?>>) return (names: const <String>[], skip: '');
+    final data = response.data;
+    return (
+      names: [
+        for (final n in (data['names'] as List? ?? const [])) if ('$n'.trim().isNotEmpty) '$n'.trim(),
+      ].take(3).toList(),
+      skip: '${data['skip'] ?? ''}',
+    );
+  }
+
+  @override
+  Future<({int shops, int sent})?> askSellers(String dealId) async {
+    if (dealId.isEmpty || dealId.startsWith('local-') || (authToken ?? '').isEmpty) return null;
+    final response = await _client.post<Map<String, Object?>>(
+      '/deals/$dealId/ask-sellers',
+      options: ApiRequestOptions(authToken: authToken, timeout: const Duration(seconds: 20)),
+    );
+    if (response is! ApiSuccess<Map<String, Object?>>) return null;
+    final data = response.data;
+    return (shops: (data['shops'] as num?)?.toInt() ?? 0, sent: (data['sent'] as num?)?.toInt() ?? 0);
+  }
 
   ApiRequestOptions get _acceptOptions => ApiRequestOptions(authToken: authToken);
 
@@ -694,6 +751,7 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
       matches: ordered,
       broadcastSent: broadcast is Map ? (broadcast['sent'] as num?)?.toInt() : null,
       scopeMessage: _scopeMessage(data['scope']),
+      scopeMessageTe: _scopeMessage(data['scope'], key: 'message_te'),
       advice: _advice(data['advice']),
       advisor: AskodoxAdvisorView.fromJson(data['advisor']),
       nextActions: _nextActions(data['next_actions']),
@@ -774,9 +832,9 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
 
   static List<String> _nextActions(Object? raw) => [for (final a in (raw is List ? raw : const [])) '$a'];
 
-  static String? _scopeMessage(Object? scope) {
+  static String? _scopeMessage(Object? scope, {String key = 'message'}) {
     if (scope is! Map || scope['expanded'] != true) return null;
-    final message = scope['message']?.toString().trim() ?? '';
+    final message = scope[key]?.toString().trim() ?? '';
     return message.isEmpty ? null : message;
   }
 
@@ -811,6 +869,7 @@ class ApiUniversalMatchRepository implements UniversalMatchRepository {
       traceKey: data['trace_key']?.toString(),
       matches: _ordered(rows, contract),
       scopeMessage: _scopeMessage(data['scope']),
+      scopeMessageTe: _scopeMessage(data['scope'], key: 'message_te'),
       advice: _advice(data['advice']),
       advisor: AskodoxAdvisorView.fromJson(data['advisor']),
       nextActions: _nextActions(data['next_actions']),

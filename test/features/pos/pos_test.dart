@@ -300,7 +300,7 @@ void main() {
 
     testWidgets('weighed item: tare is subtracted, then the server issues the bill', (tester) async {
       final api = await pump(tester);
-      await tester.tap(find.byKey(const ValueKey('askodoxPosProduct-p1')));
+      await tester.longPress(find.byKey(const ValueKey('askodoxPosProduct-p1')));
       await tester.pumpAndSettle();
       final fields = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
       await tester.enterText(fields.at(0), '1.335');
@@ -341,7 +341,7 @@ void main() {
       expect(find.byKey(const Key('askodoxPosCartStrip')), findsOneWidget);
       await tester.tap(find.byKey(const Key('askodoxPosPay')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('UPI'));
+      await tester.tap(find.byKey(const ValueKey('askodoxPosPayWay-upi')));
       await tester.pumpAndSettle();
       expect(find.textContaining('UPI ₹480.00'), findsOneWidget, reason: 'the button says what it will record');
       await tester.tap(find.byKey(const Key('askodoxPosIssue')));

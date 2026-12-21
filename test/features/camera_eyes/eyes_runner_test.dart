@@ -38,8 +38,16 @@ class _Fake {
 
   bool? animal; // camera AI's answer before a night alarm (null = no AI)
   int asked = 0;
+  List<List<AskodoxEyesBox>?>? crowdLooks; // crowd counting's people per look (null list = crowd counting off)
+  int crowdAsked = 0;
 
   AskodoxEyesRunnerIo io() => AskodoxEyesRunnerIo(
+        crowd: crowdLooks == null
+            ? null
+            : (cam) async {
+                crowdAsked++;
+                return crowdLooks!.isEmpty ? const <AskodoxEyesBox>[] : crowdLooks!.removeAt(0);
+              },
         holdBack: animal == null
             ? null
             : (cam) async {
@@ -111,6 +119,50 @@ void main() {
       expect(arrival['per_trip'], 10);
       expect(opened.any((p) => p['t'] == 'counts'), isTrue);
       expect(fake.saved!.seq, greaterThanOrEqualTo(2));
+    });
+
+    test('crowd counting (owner 2026-12-20): three people walking in together are three, not one bunch', () async {
+      Future<Map<String, Object?>> run({required bool crowd, bool aiStops = false}) async {
+        final fake = _Fake();
+        var now = DateTime(2026, 12, 20, 5, 0);
+        final phone = AskodoxEyesPhone(
+          secret: 's',
+          practiceDone: '2026-12-01',
+          cams: [
+            const AskodoxEyesCam(
+                no: 1, place: 'door', line: AskodoxEyesLine(0.05, 0.5, 0.95, 0.5, inside: 'b'), night: false),
+          ],
+        );
+        // movement sees ONE bunch walking down across the line (rows 4 -> 26); the AI sees the three people in it
+        fake.grids.addAll([_grid(), for (final r in [4, 9, 13, 18, 22, 26]) _grid(row: r), _grid(), _grid()]);
+        if (crowd) {
+          fake.crowdLooks = [
+            for (final y in [0.15, 0.3, 0.42, 0.56, 0.7, 0.85])
+              if (aiStops && y > 0.4)
+                null
+              else
+                [for (final x in [0.3, 0.5, 0.7]) AskodoxEyesBox(x - 0.04, y - 0.08, x + 0.04, y + 0.08)],
+          ];
+        }
+        final runner = AskodoxEyesRunner(
+            businessId: 'B1', phone: phone, keyB64: key, nightFrom: '22:00', nightTo: '06:00', io: fake.io(),
+            clock: () => now);
+        for (var i = 0; i < 9; i++) {
+          await runner.tick();
+          now = now.add(const Duration(milliseconds: 600));
+        }
+        return {...runner.today.values.single, 'asked': fake.crowdAsked};
+      }
+
+      expect((await run(crowd: false))['in'], 1); // before: the bunch is one
+      final on = await run(crowd: true);
+      expect(on['in'], 3);
+      expect(on['out'], 0);
+      // the AI looks only while something moves or someone was just there (a still shop costs no AI)
+      expect(on['asked'], lessThanOrEqualTo(8));
+      // the AI stops (warm phone) half way: the line goes back to movement without counting anyone twice
+      final stopped = await run(crowd: true, aiStops: true);
+      expect(stopped['in'] as int, lessThanOrEqualTo(3));
     });
 
     test('night movement rings ONE alert (practice night only leaves a box)', () async {
@@ -280,7 +332,8 @@ void main() {
     });
   });
 
-  testWidgets('every camera-eyes question ends in అవును / కాదు / ఆపు', (tester) async {
+  testWidgets('every camera-eyes question ends in at most అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు)',
+      (tester) async {
     final said = <String>[];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -290,14 +343,71 @@ void main() {
           line: 'ఇది మీ DVR నా?',
           te: true,
           yes: () => said.add('yes'),
+          edit: () => said.add('edit'),
           no: () => said.add('no'),
-          stop: () => said.add('stop'),
         ),
       ),
     ));
-    for (final k in ['yes', 'no', 'stop']) {
+    expect(find.text('అవును'), findsOneWidget);
+    expect(find.text('సరిచెయ్యి'), findsOneWidget);
+    expect(find.text('కాదు'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    expect(find.byKey(const ValueKey('askodoxEyesDvr-stop')), findsNothing);
+    for (final k in ['yes', 'edit', 'no']) {
       await tester.tap(find.byKey(ValueKey('askodoxEyesDvr-$k')));
     }
-    expect(said, ['yes', 'no', 'stop']);
+    expect(said, ['yes', 'edit', 'no']);
+  });
+
+  testWidgets('a control that ends the running watch says ముగించు, never ఆపు', (tester) async {
+    var stopped = false;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesRun'),
+          title: 'చూస్తున్నాను',
+          line: 'రాత్రి కాపలా సిద్ధం.',
+          te: true,
+          no: () => stopped = true,
+          noLabel: 'ముగించు',
+        ),
+      ),
+    ));
+    expect(find.text('ముగించు'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('askodoxEyesRun-no')));
+    expect(stopped, isTrue);
+  });
+
+  test('the third కాదు in a row turns those cards off (the old long quiet)', () {
+    expect(askodoxEyesThirdNo({'2026-12-18': 'no', '2026-12-19': 'no'}), isFalse);
+    expect(askodoxEyesThirdNo({'2026-12-20': 'no', '2026-12-18': 'no', '2026-12-19': 'no'}), isTrue);
+    expect(askodoxEyesThirdNo({'2026-12-17': 'no', '2026-12-18': 'yes', '2026-12-19': 'no', '2026-12-20': 'no'}),
+        isFalse);
+    expect(askodoxEyesThirdNo({'b': 'no', 'a': 'no', 'c': 'no'}, byKey: false), isTrue);
+    expect(askodoxEyesThirdNo({'a': 'no', 'b': 'opened', 'c': 'no', 'd': 'no'}, byKey: false), isFalse);
+  });
+
+  testWidgets('owner 2026-12-20: a question can be అవును / సరిచెయ్యి / కాదు, with no ఆపు', (tester) async {
+    final said = <String>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: AskodoxEyesAsk(
+          key: const ValueKey('askodoxEyesCrowdAsk'),
+          title: 'గుంపు',
+          line: 'ముక్కలుగా చూడనా?',
+          te: true,
+          yes: () => said.add('yes'),
+          edit: () => said.add('edit'),
+          no: () => said.add('no'),
+        ),
+      ),
+    ));
+    expect(find.text('సరిచెయ్యి'), findsOneWidget);
+    expect(find.text('ఆపు'), findsNothing);
+    for (final k in ['yes', 'edit', 'no']) {
+      await tester.tap(find.byKey(ValueKey('askodoxEyesCrowdAsk-$k')));
+    }
+    expect(said, ['yes', 'edit', 'no']);
   });
 }

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../shared/widgets/open_actions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../application/watchlist_providers.dart';
 import '../domain/watchlist_models.dart';
@@ -23,30 +25,32 @@ class AlertSimulatorScreen extends ConsumerWidget {
               child: ListTile(
                 leading: Text(item.image, style: const TextStyle(fontSize: 32)),
                 title: Text(item.productName),
-                subtitle: const Text('Simulate seller 1.2 km away'),
-                trailing: PopupMenuButton<String>(
-                  onSelected: (value) {
-                    final event = AlertEvent(
-                      productId: item.productId,
-                      sellerName: 'Nearby Mart',
-                      price: value == 'price' ? 99.0 : 199.0,
-                      previousPrice: 249.0,
-                      inStock: true,
-                      wasInStock: value != 'stock',
-                      distanceKm: 1.2,
-                      hasOffer: value == 'offer',
-                    );
-                    final alert = ref.read(alertsProvider.notifier).match(event);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(alert == null ? 'No matching alert (or duplicate)' : 'Alert generated')),
-                    );
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'price', child: Text('Change seller price')),
-                    PopupMenuItem(value: 'stock', child: Text('Mark back in stock')),
-                    PopupMenuItem(value: 'offer', child: Text('Add mock offer')),
-                  ],
-                ),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Simulate seller 1.2 km away'),
+                  AskodoxOpenActions(padding: const EdgeInsets.only(top: 6), [
+                    for (final (value, label) in const [
+                      ('price', 'Change seller price'),
+                      ('stock', 'Mark back in stock'),
+                      ('offer', 'Add mock offer'),
+                    ])
+                      AskodoxOpenAction(label, () {
+                        final event = AlertEvent(
+                          productId: item.productId,
+                          sellerName: 'Nearby Mart',
+                          price: value == 'price' ? 99.0 : 199.0,
+                          previousPrice: 249.0,
+                          inStock: true,
+                          wasInStock: value != 'stock',
+                          distanceKm: 1.2,
+                          hasOffer: value == 'offer',
+                        );
+                        final alert = ref.read(alertsProvider.notifier).match(event);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(alert == null ? 'No matching alert (or duplicate)' : 'Alert generated')),
+                        );
+                      }),
+                  ]),
+                ]),
               ),
             ),
           if (items.isEmpty)

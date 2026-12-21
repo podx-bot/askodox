@@ -13,6 +13,9 @@ import 'command_mic.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import 'guide_pages.dart';
+import 'package:podx/config/theme/askodox_look.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
 /// (backend `/api/in-app/guide/ask`). "" when no answer came (the sheet says so honestly).
@@ -20,6 +23,7 @@ typedef AskodoxGuideAnswerer = Future<String> Function(
     String question, String screen, List<String> steps, List<String> guides, String locale);
 
 final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (question, screen, steps, guides, locale) async {
+      final pick = ref.read(askodoxGuidePagePickProvider);
       try {
         final out = await ref.read(apiClientProvider).post<Map<String, Object?>>('/api/in-app/guide/ask', body: {
           'question': question,
@@ -27,8 +31,18 @@ final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (qu
           'steps': steps,
           'guides': guides,
           'locale': locale,
+          if (pick.offered.isNotEmpty)
+            'pages': [for (final p in pick.offered) {'key': p.key, 'name': '${p.en} / ${p.te}'}],
+          if (pick.shop.isNotEmpty) 'business_id': pick.shop,
         });
-        if (out case ApiSuccess<Map<String, Object?>>(:final data)) return '${data['answer'] ?? ''}'.trim();
+        if (out case ApiSuccess<Map<String, Object?>>(:final data)) {
+          if (data['page'] case final Map<Object?, Object?> page) {
+            pick
+              ..key = '${page['key'] ?? ''}'
+              ..open = page['open'] == true;
+          }
+          return '${data['answer'] ?? ''}'.trim();
+        }
       } catch (_) {}
       return '';
     });
@@ -138,9 +152,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
 
   String _screenText() => [
         if (widget.welcome)
-          _te
-              ? 'ASKODOX కి స్వాగతం. ఏ పేజీలోనైనా సందేహం వస్తే గైడ్ బటన్ నొక్కండి.'
-              : 'Welcome to ASKODOX. Whenever you are unsure, press the Guide button.',
+          askodoxWords(_te, 'ASKODOX కి స్వాగతం. ఏ పేజీలోనైనా సందేహం వస్తే గైడ్ బటన్ నొక్కండి.', 'Welcome to ASKODOX. Whenever you are unsure, press the Guide button.'),
         widget.help.title(_te),
         ...widget.help.steps(_te),
       ].join('. ');
@@ -191,7 +203,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
         _feedback('simpler');
         final shown = simpler.isNotEmpty
             ? simpler
-            : (_te ? 'సరే, ఈ పేజీలో ఏం జరుగుతుందో స్క్రీన్‌పై చూపిస్తాను — ఇంకోసారి "అర్థం కాలేదు" నొక్కండి.' : 'OK, let me show it on the screen — tap "Not clear" once more.');
+            : (askodoxWords(_te, 'సరే, ఈ పేజీలో ఏం జరుగుతుందో స్క్రీన్‌పై చూపిస్తాను — ఇంకోసారి "అర్థం కాలేదు" నొక్కండి.', 'OK, let me show it on the screen — tap "Not clear" once more.'));
         setState(() {
           _asking = false;
           _answer = shown;
@@ -202,9 +214,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
         _start(own.first);
       default:
         setState(() => _tellMe = true);
-        final line = _te
-            ? 'ఏం చేయాలనుకుంటున్నారో నోటితో చెప్పండి — నేనే చేసి పెడతాను.'
-            : 'Just say what you want to do — I will do it for you.';
+        final line = askodoxWords(_te, 'ఏం చేయాలనుకుంటున్నారో నోటితో చెప్పండి — నేనే చేసి పెడతాను.', 'Just say what you want to do — I will do it for you.');
         if (askodoxGuideVoiceOn) unawaited(_say(line));
     }
   }
@@ -233,10 +243,8 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
     final shown = answer.isNotEmpty
         ? answer
         : (_answerFlow != null
-            ? (_te ? 'దీనికి గైడ్ ఉంది — కింద "చూపించు" నొక్కండి.' : 'There is a guide for this — tap "Show me" below.')
-            : (_te
-                ? 'ఇప్పుడు జవాబు రాలేదు. ASKODOX చాట్‌లో అడగండి, లేదా కింద ఉన్న గైడ్‌లు చూడండి.'
-                : 'No answer came right now. Ask in ASKODOX chat, or look at the guides below.'));
+            ? (askodoxWords(_te, 'దీనికి గైడ్ ఉంది — కింద "చూపించు" నొక్కండి.', 'There is a guide for this — tap "Show me" below.'))
+            : (askodoxWords(_te, 'ఇప్పుడు జవాబు రాలేదు. ASKODOX చాట్‌లో అడగండి, లేదా కింద ఉన్న గైడ్‌లు చూడండి.', 'No answer came right now. Ask in ASKODOX chat, or look at the guides below.')));
     setState(() {
       _asking = false;
       _answer = shown;
@@ -272,13 +280,13 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? 'ఇక్కడ ఏం చేయాలి' : 'What to do here', style: const TextStyle(fontSize: 12, color: Color(0xFF57432F))),
+                  Text(askodoxWords(te, 'ఇక్కడ ఏం చేయాలి', 'What to do here'), style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F)))),
                   Text(widget.help.title(te), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                 ]),
               ),
               IconButton(
                 key: const Key('askodoxGuideSpeak'),
-                tooltip: _speaking ? (te ? 'ఆపు' : 'Stop') : (te ? 'చదివి వినిపించు' : 'Read aloud'),
+                tooltip: _speaking ? (askodoxWords(te, 'ముగించు', 'Stop')) : (askodoxWords(te, 'చదివి వినిపించు', 'Read aloud')),
                 onPressed: _toggleVoice,
                 icon: Icon(_speaking ? Icons.stop_circle_outlined : Icons.volume_up_outlined),
               ),
@@ -292,11 +300,9 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 key: const Key('askodoxWelcomeGuide'),
                 margin: const EdgeInsets.only(top: 10),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(10)),
                 child: Text(
-                  te
-                      ? 'ASKODOX కి స్వాగతం! ఏ పేజీలోనైనా సందేహం వస్తే ఎడమ వైపు ఉన్న ఈ "చెప్పు" బటన్ నొక్కండి — ఆ పేజీలో ఏం చేయాలో చెబుతుంది; పైన మైక్ నొక్కి ఏం కావాలో చెబితే అదే చేస్తుంది.'
-                      : 'Welcome to ASKODOX! Whenever you are unsure on any page, press the "Tell" button on the left — it tells you what to do there; tap its mic and say what you want, and it does it.',
+                  askodoxWords(te, 'ASKODOX కి స్వాగతం! ఏ పేజీలోనైనా సందేహం వస్తే ఎడమ వైపు ఉన్న ఈ "చెప్పు" బటన్ నొక్కండి — ఆ పేజీలో ఏం చేయాలో చెబుతుంది; పైన మైక్ నొక్కి ఏం కావాలో చెబితే అదే చేస్తుంది.', 'Welcome to ASKODOX! Whenever you are unsure on any page, press the "Tell" button on the left — it tells you what to do there; tap its mic and say what you want, and it does it.'),
                   style: const TextStyle(fontSize: 13.5, height: 1.35),
                 ),
               ),
@@ -307,9 +313,9 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: const Color(0xFFEBD9BF),
+                    backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
                     child: Text('${i + 1}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF0F5E63))),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(step, style: const TextStyle(fontSize: 14.5, height: 1.35))),
@@ -324,18 +330,18 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                     child: OutlinedButton.icon(
                       key: const Key('askodoxGuideUnderstood'),
                       onPressed: _gotIt,
-                      icon: const Icon(Icons.check_circle_outline, color: Color(0xFF29843E)),
-                      label: Text(te ? 'అర్థమైంది' : 'Got it'),
+                      icon: Icon(Icons.check_circle_outline, color: AskodoxLook.adapt(const Color(0xFF29843E))),
+                      label: Text(askodoxWords(te, 'అర్థమైంది', 'Got it')),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton.icon(
                       key: const Key('askodoxGuideNotUnderstood'),
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC15315)),
+                      style: FilledButton.styleFrom(backgroundColor: AskodoxLook.adapt(const Color(0xFFC15315)), foregroundColor: AskodoxLook.sheet),
                       onPressed: _asking ? null : () => _notClear(own),
                       icon: const Icon(Icons.help_outline),
-                      label: Text(te ? 'అర్థం కాలేదు' : 'Not clear'),
+                      label: Text(askodoxWords(te, 'అర్థం కాలేదు', 'Not clear')),
                     ),
                   ),
                 ]),
@@ -345,9 +351,9 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 key: const Key('askodoxGuideTellMe'),
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFF1E9E0), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFF1E9E0)), borderRadius: BorderRadius.circular(10)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Text(te ? 'ఏం చేయాలనుకుంటున్నారో చెప్పండి — నేనే చేస్తాను.' : 'Say what you want to do — I will do it.',
+                  Text(askodoxWords(te, 'ఏం చేయాలనుకుంటున్నారో చెప్పండి — నేనే చేస్తాను.', 'Say what you want to do — I will do it.'),
                       style: const TextStyle(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 6),
                   AskodoxCommandMic(lang: te ? 'te' : 'en', onSend: _command, autoStart: true),
@@ -362,7 +368,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
               lang: te ? 'te' : 'en',
               enabled: !_asking,
               clearOnSend: false,
-              hint: te ? 'గైడ్‌ని అడగండి… ఉదా: పావు కిలో ధర ఎలా పెట్టాలి?' : 'Ask the guide… e.g. how do I set a ¼ kg rate?',
+              hint: askodoxWords(te, 'గైడ్‌ని అడగండి… ఉదా: పావు కిలో ధర ఎలా పెట్టాలి?', 'Ask the guide… e.g. how do I set a ¼ kg rate?'),
               onSend: (text) => _askNow(text),
             ),
             if (_answer != null)
@@ -371,7 +377,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                 width: double.infinity,
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(10)),
                 child: Text(_answer!, style: const TextStyle(fontSize: 14.5, height: 1.35)),
               ),
             if (_answerFlow != null)
@@ -381,7 +387,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                   key: ValueKey('askodoxGuideAnswerFlow-${_answerFlow!.id}'),
                   onPressed: () => _start(_answerFlow!),
                   icon: const Icon(Icons.touch_app_outlined),
-                  label: Text('${te ? 'స్క్రీన్‌పై చూపించు' : 'Show me'}: ${_answerFlow!.title(te)}'),
+                  label: Text('${askodoxWords(te, 'స్క్రీన్‌పై చూపించు', 'Show me')}: ${_answerFlow!.title(te)}'),
                 ),
               ),
             const SizedBox(height: 10),
@@ -392,14 +398,14 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
                   key: own.first == flow ? const Key('askodoxScreenHelpShowMe') : ValueKey('askodoxGuideFlow-${flow.id}'),
                   onPressed: () => _start(flow),
                   icon: const Icon(Icons.touch_app_outlined),
-                  label: Text('${te ? 'స్క్రీన్‌పై చూపించు' : 'Show me on the screen'}: ${flow.title(te)}'),
+                  label: Text('${askodoxWords(te, 'స్క్రీన్‌పై చూపించు', 'Show me on the screen')}: ${flow.title(te)}'),
                 ),
               ),
             if (others.isNotEmpty)
               ExpansionTile(
                 key: const Key('askodoxGuideMore'),
                 tilePadding: EdgeInsets.zero,
-                title: Text(te ? 'ఇంకా ఏమి నేర్చుకోవాలి?' : 'Learn something else'),
+                title: Text(askodoxWords(te, 'ఇంకా ఏమి నేర్చుకోవాలి?', 'Learn something else')),
                 children: [
                   for (final f in others)
                     ListTile(
@@ -413,7 +419,7 @@ class _AskodoxGuideSheetState extends ConsumerState<AskodoxGuideSheet> {
               ),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: () => Navigator.pop(context), child: Text(te ? 'సరే' : 'OK')),
+              child: TextButton(onPressed: () => Navigator.pop(context), child: Text(askodoxWords(te, 'సరే', 'OK'))),
             ),
           ]),
         ),

@@ -926,7 +926,7 @@
       "id": "header_location",
       "name": "Header location control (the one place to change location)",
       "purpose": "One location control; the companion menus never duplicate it.",
-      "expected_behavior": "Header chip changes the place; companion ring / floating menu offer no Location action.",
+      "expected_behavior": "Header chip changes the place; companion ring / floating menu offer no Location action. A place picked by hand that is 3+ km from the phone (and older than 6 hours) changes to where the phone is by itself; one line above the chat says so, with a button back to the old place.",
       "roles": [
         "any"
       ],
@@ -937,16 +937,19 @@
         "keys": [
           "askodoxMenu-location",
           "askodoxHeaderMenu",
-          "askodoxHeaderScreenGuide"
+          "askodoxHeaderScreenGuide",
+          "askodoxPlaceMoved"
         ],
         "symbols": [
-          "askodoxCompanionMenuActions"
+          "askodoxCompanionMenuActions",
+          "AskodoxPlaceMovedCard"
         ]
       },
       "flags": {},
       "tests": {
         "flutter": [
-          "test/features/companion_hub_test.dart"
+          "test/features/companion_hub_test.dart",
+          "test/features/location/location_away_test.dart"
         ]
       },
       "dependencies": [],
@@ -957,8 +960,60 @@
           "change": "duplicate companion Location removed"
         },
         {
+          "pr": "location-follows",
+          "change": "a hand-picked place far from the phone changes by itself (owner 2026-12-16)"
+        },
+        {
           "pr": "chat-first-design",
           "change": "location control moved from the header chip into the menu row askodoxMenu-location (owner 2026-11-29 chat-first design)"
+        }
+      ]
+    },
+    {
+      "id": "chat_real_scene_pictures",
+      "name": "Lessons and experiments shown as real scenes",
+      "purpose": "A lesson shows the thing happening (bowl, mirror, light bending into colours), not cards joined by lines.",
+      "expected_behavior": "Picture stories draw real things and lines of light / force / flow in one scene per step; scenes the model cannot place fall back to the labelled cards; counts and fractions keep their own pictures.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_scene_draw.py"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "pr": "real-scenes",
+          "change": "added (owner 2026-12-16)"
+        }
+      ]
+    },
+    {
+      "id": "chat_phone_number_guard",
+      "name": "No made-up phone numbers in answers",
+      "purpose": "A customer-care number the AI only remembers can send a person to a fraud caller.",
+      "expected_behavior": "A phone number stays in an answer only when the person gave it, it is a checked public line, or the live evidence holds it (help lines: the company's own or a public site). Others are replaced by where the right number is.",
+      "roles": [
+        "any"
+      ],
+      "domains": [
+        "any"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_number_guard.py"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "pr": "number-guard",
+          "change": "added after tester question 20 (2026-12-16)"
         }
       ]
     },
@@ -2889,7 +2944,8 @@
           "tests/test_pos.py"
         ],
         "flutter": [
-          "test/features/pos/pos_test.dart"
+          "test/features/pos/pos_test.dart",
+          "test/features/pos/pos_queue_card_test.dart"
         ]
       },
       "dependencies": [],
@@ -2906,6 +2962,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి', 2026-12-11); now on the 3-step page: askodoxPosGstDisclaimer -> askodoxGstStepsDisclaimer (GST page shows B2B / B2C, HSN and the CGST / SGST / IGST split itself)"
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner: old inner pages out): the old shop dashboard (/pos/:id) is gone; /pos/:id lands on the shop side page. The offline-bills card (askodoxPosQueue, Send now) moved to the shop side page (AskodoxPosQueueCard) and the counter's 'not accepted' button opens it in a sheet. NOT PHONE VERIFIED."
         }
       ]
     },
@@ -3562,12 +3622,17 @@
       "domains": [
         "seller"
       ],
-      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with a button askodoxBriefTipGo opening the page where that setup is made. General know-how only (no other shop's numbers).",
+      "expected_behavior": "The shop morning brief carries 'tip' (business_tips.tip_for): one tip a day chosen by the shop's kit flows / sub-categories, same all day, never a tip for another way of working; the brief shows it as askodoxBriefTip with three answers only: askodoxBriefTipGo (అవును: opens the page where that setup is made), askodoxBriefTipNo (కాదు: that tip is not shown again, the next one comes) and askodoxBriefTipStop (ఆపు: no tips for 30 days); a tip answered yes / no is not shown again for that shop (POST /api/pos/businesses/{business_id}/morning-brief/tip, table business_tip_choices). General know-how only (no other shop's numbers; a figure is only an estimate).",
       "flags": {},
       "history": [
         {
           "date": "2026-12-01",
           "change": "Owner: no 'N shops like yours' counts (askodoxBriefTipPeers, peer_note removed); the tip now follows the person's own recent chat words (tip_for said=), else the day's rotation.",
+          "approved_by": "owner"
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Owner 'Fix' after the advice check: అవును / కాదు / ఆపు on the tip; answered tips are not shown again; ఆపు = no tips for 30 days.",
           "approved_by": "owner"
         }
       ],
@@ -3580,16 +3645,23 @@
       "status": "approved",
       "tests": {
         "backend": [
-          "tests/test_business_tips.py"
+          "tests/test_business_tips.py",
+          "tests/test_advice_estimates.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/morning_brief/morning_brief_test.dart"
+        ]
       },
       "ui": {
         "keys": [
           "askodoxBriefTip",
-          "askodoxBriefTipGo"
+          "askodoxBriefTipGo",
+          "askodoxBriefTipNo",
+          "askodoxBriefTipStop"
         ],
-        "symbols": []
+        "symbols": [
+          "askodoxBriefTipAsk"
+        ]
       }
     },
     {
@@ -6356,7 +6428,8 @@
         "2026-11-14: owner approved daily shop picture + follower feed (phone-drawn brand, one per day)",
         "2026-11-14: owner approved My business desk in Phase 1 (details, calculator bill + QR + share); full POS stays Phase 2",
         "2026-11-14: category + sub-category dropdowns (Others = own words), mic in every box and in the chat box, Guide button hidden",
-        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill)."
+        "2026-12-11 tester advice 25 stage 2 group 8: the old quick bill page (?full=1) is gone; its keys moved to the 3-step bill page (/me/business/:id/bill).",
+        "2026-12-18 (owner: old inner pages out): /me/business without ?new=1 lands on the shop side page (/mode?seller=1); /me/business?new=1 still opens the new shop form, and a new shop opens its own shop side page. /me/business/:id/profile and /bill stay. NOT PHONE VERIFIED."
       ]
     },
     {
@@ -7096,8 +7169,28 @@
           "path": "/api/buddy/video"
         },
         {
+          "method": "POST",
+          "path": "/api/buddy/answer"
+        },
+        {
           "method": "GET",
           "path": "/api/app-files/{name}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/buddy/pet"
+        },
+        {
+          "method": "POST",
+          "path": "/api/buddy/pet/videos"
+        },
+        {
+          "method": "GET",
+          "path": "/api/buddy/pet/videos/{video_id}"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/buddy/pet"
         }
       ],
       "dependencies": [
@@ -7114,6 +7207,14 @@
         {
           "date": "2026-12-12",
           "change": "Built from the owner's ask (start now): 4 original animals, talk back, feed, tickle, video to WhatsApp status after yes, chat corner, payment cheer, morning hello. Design docs/designs/askodox-buddy after 2 fresh reviews."
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Brownie's 8 sample pet videos (the owner's own dog, AI-made, free) open from the friend page; the person's own pet: photos -> best one picked, people cut out -> yes -> action -> video (docs/designs/own-pet-videos; staff / testers until AI Credits charging is on)."
+        },
+        {
+          "date": "2026-12-17",
+          "change": "Owner: Brownie like a talking cat, no video mark. Brownie (puppy) is picked like the others and moves in real loops (AskodoxBrownieFace replaces AskodoxPetVideosTile); every friend repeats the words, then answers (POST /api/buddy/answer, 25 a person a day). Design docs/designs/brownie-talks."
         }
       ],
       "id": "askodox_buddy",
@@ -7128,11 +7229,13 @@
         "backend": [
           "tests/test_buddy.py",
           "tests/test_app_files.py",
-          "tests/test_chat_actions.py"
+          "tests/test_chat_actions.py",
+          "tests/test_pet_videos.py"
         ],
         "flutter": [
           "test/features/buddy/buddy_logic_test.dart",
-          "test/features/buddy/buddy_screen_test.dart"
+          "test/features/buddy/buddy_screen_test.dart",
+          "test/features/buddy/own_pet_test.dart"
         ]
       },
       "ui": {
@@ -7151,7 +7254,9 @@
           "askodoxBuddyBubble",
           "askodoxBuddyRename",
           "askodoxBuddySwap",
-          "askodoxBuddyNoThanks"
+          "askodoxBuddyNoThanks",
+          "askodoxPetVideosOwn",
+          "askodoxOwnPetSheet"
         ],
         "symbols": [
           "AskodoxBuddyScreen",
@@ -7164,7 +7269,12 @@
           "askodoxBuddyFeed",
           "AskodoxBuddyTickle",
           "askodoxBuddyHelloDue",
-          "askodoxBuddyCleanName"
+          "askodoxBuddyCleanName",
+          "askodoxPetVideoFile",
+          "askodoxBrownieMood",
+          "AskodoxOwnPetSheet",
+          "AskodoxBrownieFace",
+          "askodoxOwnPetWords"
         ]
       }
     },
@@ -7174,12 +7284,12 @@
       "domains": [
         "admin"
       ],
-      "expected_behavior": "Command Center top level = FIVE sections (admin_console_nav._five: today, business, catalogue, people, system); the old ten headings become labelled groups inside them, every page keeps its id / label; a heading not placed is still shown.",
+      "expected_behavior": "Command Center top level = SEVEN headings (admin_console_nav._HEADINGS: today, usage, support, money, catalogue, people, system; until 2026-12-16 five); placement is data, every page keeps its id / label and is listed once; a page not placed still shows under System; old heading links open the new one.",
       "flags": {},
       "history": [],
       "id": "console_five_sections",
-      "name": "Command Center in five sections",
-      "purpose": "Owner 2026-12-01: a simpler Command Center.",
+      "name": "Command Center in seven headings",
+      "purpose": "Owner 2026-12-01: a simpler Command Center; 2026-12-16: every option audited and put where it belongs.",
       "roles": [
         "staff"
       ],
@@ -7194,6 +7304,87 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "id": "own_bills_gst_and_owner_alerts",
+      "name": "Our own bills by month and alerts on the phone",
+      "purpose": "Owner 2026-12-16: the bills ASKODOX pays come in by themselves as PDFs, ready when GST is filed; tell us when a quota, key, build, affiliate item or the server goes wrong.",
+      "expected_behavior": "GET /admin/cc/own-bills (finance:view) = one month's bills: mailed to a private address or added by hand, files sealed, a value kept only when the bill's text holds it, unproven / new senders, photos and bills without our GSTIN always ask for a look, rupees of a foreign bill are never guessed, no tax is worked out, nothing is sent. Pack = ZIP of the files + Excel. GET /admin/cc/alerts = one alert per fault, opens after real evidence, closes itself only when seen right again ('could not look' changes nothing), pushed once to staff who may see it, orange ones not at night. Commission links are never opened.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/own-bills",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/own-bills/pack/{month}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/alerts",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_own_bills_alerts.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
+      "id": "usage_report_support_desk",
+      "name": "Usage report and support desk in the Command Center",
+      "purpose": "Owner 2026-12-16: who uses ASKODOX, how much, own or business, which business, daily users, what to do to grow, and everything waiting for customer support.",
+      "expected_behavior": "GET /admin/cc/usage counts a person's own successful writes (never reads, calls a phone sends alone, or previews), as day / person / side / area counts; our staff are left out, testers can be; a person = last 4 digits, shop names and kinds only with users:view; no data is said, never guessed. GET /admin/cc/support-desk = counts of the pages the staff member may open + tickets waiting for us, longest first. Counts are deleted with the account and after 400 days.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/usage",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/support-desk",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_usage_report.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
     },
     {
       "id": "desk_menu_edit_delete",
@@ -7475,6 +7666,15 @@
             "rack_empty_times",
             "note"
           ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/cameras/find-racks",
+          "response_keys": [
+            "racks",
+            "missing",
+            "read"
+          ]
         }
       ],
       "dependencies": [
@@ -7490,7 +7690,8 @@
       "flags": {},
       "history": [
         "2026-12-01 owner: CCTV + AI phase 1 (connect, people count, bills comparison, morning brief, lessons store); lessons from all shops answer the owner's questions without naming shops",
-        "2026-12-05 owner: cost -- the spare phone looks every 30 s for free and sends a picture only when the scene moved (server: motion trigger, 2 min gap, 300 a day a camera) or one slow still-the-same picture after twice the shop's minutes"
+        "2026-12-05 owner: cost -- the spare phone looks every 30 s for free and sends a picture only when the scene moved (server: motion trigger, 2 min gap, 300 a day a camera) or one slow still-the-same picture after twice the shop's minutes",
+        "2026-12-20 owner (\"చెయ్యి\", after the camera demo read an empty rack as half / full): rack places -- at setup ASKODOX finds where each rack is on the camera picture (find-racks: nothing saved, picture not kept) and the owner says yes or draws a rack with one finger drag; saved areas make every reading send one close-up per rack, each rack judged only from its own close-up"
       ],
       "id": "shop_cameras_ai",
       "name": "Shop cameras + AI (phase 1)",
@@ -7504,7 +7705,8 @@
           "tests/test_shop_cameras.py"
         ],
         "flutter": [
-          "test/features/shop_cameras/shop_cameras_test.dart"
+          "test/features/shop_cameras/shop_cameras_test.dart",
+          "test/features/shop_cameras/rack_areas_screen_test.dart"
         ]
       },
       "ui": {
@@ -7783,7 +7985,11 @@
       "expected_behavior": "ASKODOX payment mail: every person gets a random address pay-<10 letters>@fwd.askodox.com (never the phone number, remade on request). Bank alert e-mails reach it by a Gmail filter that forwards ONLY bank senders (Mailgun inbound route on the fwd subdomain; askodox.com's own Google mail untouched). A mail counts as money only when its From domain is a known Indian bank (data list of 60+ banks plus every RBI-only *.bank.in domain; never UPI apps or *.fin.in) AND DMARC passes through an aligned DKIM signature verified by ASKODOX, or through a valid ARC chain first sealed by Google with dmarc=pass. Proof of forgery (bad aligned signature, Google's dmarc=fail, a lookalike bank name) = fake: never counted, never spoken, one quiet notice and a block yes / no / stop; no proof either way = unchecked (listed, never counted, never blockable). Old mails (>48 h), the same mail to a second address, a mail auto-forwarded by another mailbox than the confirmed Gmail = dropped. Gmail's forwarding confirmation (signed by google.com) waits for the person's yes, then ASKODOX presses Confirm itself (the code shows only when that failed). The raw mail is never stored; account numbers leave only as XX + last 4, balances are stripped; the push carries only an event id and the phone fetches the bank's sentence once over HTTPS (cleared on the server after that read, at most a day). On the phone the mail is kind 'paymail' (bank's word) and goes through the same matcher as SMS and notifications: same UTR = same payment any order within a day, the Gmail notification of the same mail joins within 10 minutes; a mail after the notification / SMS joins silently and marks the row 'ASKODOX mail ✓'; a mail that comes first speaks once; an unmatched mail more than an hour old and a mail for an account this phone never saw are ❓ rows (not counted, not spoken). Screens 5-8 inside My phone payments (address -> my banks found from my own rows -> Gmail forward guide spoken step by step -> bank mails / fakes), Telugu default, English and Hindi lines; no 'change e-mail at the bank' option. Webhook signed (HMAC, 15 min, each token once, 2 MB cap). Deleted with the account; events kept 30 days.",
       "flags": {},
       "history": [
-        "2026-12-08 owner, approved canvas 3cVBwKWhUrLaYWBjZxtjAx screens 5-8: bank alert e-mails as a third payment source next to notifications and SMS, matched to the same payment (one row, one voice); fake mail never counted; Gmail forwarding confirmed by ASKODOX; reviewed by a fresh Goldfish reviewer before code (docs/designs/payment-mail)"
+        "2026-12-08 owner, approved canvas 3cVBwKWhUrLaYWBjZxtjAx screens 5-8: bank alert e-mails as a third payment source next to notifications and SMS, matched to the same payment (one row, one voice); fake mail never counted; Gmail forwarding confirmed by ASKODOX; reviewed by a fresh Goldfish reviewer before code (docs/designs/payment-mail)",
+        "2026-12-16 owner: just one switch, no API, no forwarding. My phone payments > Say bank mails (bank_mail_card.dart) reads the phone's own mail notification; forwarding is no longer shown to new people, only to those who set it up (see / stop). NOT PHONE VERIFIED",
+        "2026-12-16 owner's phone test (Rs 1 HDFC credit mail, no sound): a bank mail is read by its money sentence (PaymentAlertParser.parseBankMail), a sender without a bank name is asked about once, and the card says when a bank mail came but was not read (askodoxMineMailMissed). Needs a new release. NOT PHONE VERIFIED",
+        "2026-12-16 owner: mail + SMS + notification of one payment = one sound, as fast as possible. Every order tested in the parser gate; a mail that was only asked about no longer silences the SMS / app message; the tune starts at once. Needs a new release. NOT PHONE VERIFIED",
+        "2026-12-20 owner: bank mail reading for the payment sound did not seem to work -- hidden, not deleted. Dart askodoxBankMailOn = false (pos_payment_alerts.dart): mail apps are never read, listed, offered or counted (readApps, shop config, My phone payments, add-app, Help modes Gmail pictures; /me/payments/mail and the Gmail guides open My phone payments). Server: env ASKODOX_BANK_MAIL (off by default) -- inbound payment mails dropped unread, nothing waiting, chat never offers payment_mail / bank_mail; our own bills still come in. Bring back: set both on. NOT PHONE VERIFIED"
       ],
       "id": "askodox_payment_mail",
       "name": "ASKODOX payment mail (bank alert e-mails)",
@@ -7799,12 +8005,18 @@
           "tests/test_android_manifest_play_policy.py"
         ],
         "flutter": [
-          "test/features/paymail/paymail_logic_test.dart"
+          "test/features/paymail/paymail_logic_test.dart",
+          "test/features/pos/bank_mail_card_test.dart"
         ]
       },
       "ui": {
         "keys": [
           "askodoxMineMailAskodox",
+          "askodoxMineMailHow",
+          "askodoxMineMailLast",
+          "askodoxMineMailMissed",
+          "askodoxMineMailQuiet",
+          "askodoxMineMailSwitch",
           "askodoxPayMailMake",
           "askodoxPayMailCopy",
           "askodoxPayMailCodeDone",
@@ -8853,6 +9065,49 @@
       ]
     },
     {
+      "id": "items_by_one_sentence",
+      "name": "Items added / changed by one sentence",
+      "purpose": "Owner 2026-12-16: not only the bill -- adding, editing and every feature as fast by voice.",
+      "expected_behavior": "Menu page: hold the mic, 'tea 10, coffee 15' / 'tea 12' / 'samosa is over today', let go = saved after 5 seconds (Change / Cancel), no check page. The same item in another script is never made twice. A missing rate, a rate that jumps, a GST shop = the check page.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxHeldCard",
+          "askodoxHeldCancel",
+          "askodoxDeskMenuVoiceHint"
+        ],
+        "symbols": [
+          "askodoxHearStock",
+          "askodoxSameItem",
+          "AskodoxHeldCard"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/quick_items_test.dart"
+        ]
+      },
+      "dependencies": [
+        "one_word_cash_bill"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: items by voice (owner 2026-12-16)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
       "id": "shop_ratings_reviews",
       "name": "Ratings after an order, shop page with reviews (like Google)",
       "roles": [
@@ -9149,7 +9404,9 @@
         "backend": [
           "tests/test_pos_hub.py"
         ],
-        "flutter": []
+        "flutter": [
+          "test/features/business/old_shop_pages_gone_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -9163,6 +9420,10 @@
         {
           "pr": null,
           "change": "2026-12-11 stage 2 group 3 (tester advice 25): the old menu pages (/desk/:id/menu?full=1, /biz/:id/menu?full=1) removed; the menu group's search is the 3-step menu's (askodoxBizMenuSearch -> askodoxBizMenuStepsSearch); 'Menu photo' opens /desk/:id/menu?photo=1."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner 'అవన్నీ పాత పేజీలు మొత్తం తీసేసేయండి, కొత్తవే ఉంచండి'): the hub (/biz/:id) and its group pages (/biz/:id/:group) no longer open; an old link lands on the shop side page (/mode?shop=<id>, AskodoxOldShopPageHop), whose step groups hold every hub tile. The inner pages (/biz/:id/menu, /staff, /reports, ...) and the ASK bar stay. The hub widgets stay in code for their keys; NOT PHONE VERIFIED."
         }
       ]
     },
@@ -11255,7 +11516,7 @@
       ],
       "id": "chat_poster_maker",
       "name": "Posters from chat + pictures you can zoom + story video in the app",
-      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words.",
+      "purpose": "Owner 2026-12-04: what the chat promises, it hands over -- a shop poster / price board / greeting made from the person's own words. Owner 2026-12-16: posters look like posters -- poster_draw.py draws the occasion (OCCASIONS data), item pictures (assets/poster_art), a big price, every Indian script; nothing said twice; chips in the letters of the reply.",
       "roles": [
         "buyer",
         "seller"
@@ -11288,6 +11549,51 @@
           "askodoxSplitGluedSlides",
           "askodoxAsksExplainLevel"
         ]
+      }
+    },
+    {
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "kit_pages.prompt_block gives the brain (routing + written guide) the pages of the Business Kit kinds the person's own words name: the kind's special pages first (FLOW_PAGES / TOOL_PAGES data), exact buttons, nothing invented; it never starts an action. An answer in English letters never keeps a few native-script words, also with a locked language (script_match.stray_native).",
+      "history": [
+        "2026-12-16 tester: chicken shop and beauty parlour questions got general or invented answers."
+      ],
+      "id": "chat_kind_pages_real_taps",
+      "name": "The chat knows each kind of business's own pages and their real taps",
+      "purpose": "Owner phone tests 2026-12-16: a chicken shop got the list every shop gets, a beauty parlour got invented taps and a reminder that does not exist.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_kit_pages.py"
+        ],
+        "flutter": []
+      }
+    },
+    {
+      "domains": [
+        "any"
+      ],
+      "expected_behavior": "Until a person chooses, the answer comes in the letters they typed and the first answer of a chat offers the other letters as ONE chip. The chip, or saying it in any words (routing field letters = native / latin), is kept for that person (table read_script, deleted with the account; a guest: inside the chat) and wins over how they type. All Indian languages.",
+      "history": [
+        "2026-12-16 owner: types Telugu in English letters, can read only Telugu letters; others the other way round."
+      ],
+      "id": "chat_letters_each_person_reads",
+      "name": "Everyone chooses the letters they read",
+      "purpose": "Owner 2026-12-16: how someone types never tells how they read; each person's own wish.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_read_script.py"
+        ],
+        "flutter": []
       }
     },
     {
@@ -12599,6 +12905,10 @@
         {
           "change": "new (owner 2026-12-02)",
           "date": "2026-12-02"
+        },
+        {
+          "change": "2026-12-10 owner: cards on top of the words; 2026-12-16 owner 'Yes change': words first again, the cards right under them, and the chat scrolls only as far as the question so the cards never push the words off the screen. NOT PHONE VERIFIED",
+          "date": "2026-12-16"
         }
       ]
     },
@@ -12766,6 +13076,664 @@
           "approved_by": "owner",
           "change": "new: tracking link + delivery code (owner 'Ani chayandi' 2026-12-01)",
           "date": "2026-12-01"
+        }
+      ]
+    },
+    {
+      "id": "qr_print_server",
+      "name": "QR print: customers send files, pay the owner's own UPI, the shop prints (server, piece 1)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15): a stationery / xerox / Mee Seva / photo shop takes print jobs from the customer's phone without WhatsApp, money straight to the owner's own UPI.",
+      "expected_behavior": "Rates said in words -> pos_print_rates (bw / colour x 1 / 2 sides x A4 / A3 / Legal / 4x6 / 5x7) as pos products the buyer menu never shows. One file per upload request (PDF / JPG / PNG / WebP counted, office files counter only, HEIC / password PDF / broken / > 25 MB / 11th file refused), AES-GCM chunks on disk, no key = 503 print_not_ready. Quote = a rolled-back run of the real bill engine; the desk order (takeaway, today's token) carries print lines. Pay first = owner UPI with unique paise (24 h match); a notice only makes it ready to print; the owner's confirm makes ONE bill paid in full by UPI (walk-in); counter cash / UPI bills once. Claim is atomic (409 already_claimed / not_ready); printed -> ready; files go 1 h unsent, at once on reject / cancel, 2 h after handed, 24 h max (job print_purge). Shop computer pairs by a 6-digit code + both yeses (max 3), JSON API /print/api/*; auto print only on gateway-verified money (never in piece 1). Phone file link signed, 5 minutes. Flag print.enabled OFF = 404 everywhere.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/print/files",
+          "response_keys": [
+            "token",
+            "pages",
+            "kind",
+            "url"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/{business_id}/print/quote",
+          "response_keys": [
+            "total_paise",
+            "lines",
+            "printed_pages"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shop-links/{slug}/print-info",
+          "response_keys": [
+            "rates",
+            "ready"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/print/rates",
+          "response_keys": [
+            "rates",
+            "saved"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/mine/{order_id}/print/pay",
+          "response_keys": [
+            "amount_paise",
+            "upi_link"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/print/api/start",
+          "response_keys": [
+            "code"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/print/api/jobs",
+          "response_keys": [
+            "today_count",
+            "jobs"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/print/api/jobs/{order_id}/claim",
+          "response_keys": [
+            "stage"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxDataNotes"
+        ]
+      },
+      "flags": {
+        "print.enabled": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_pos_print.py"
+        ],
+        "flutter": [
+          "test/features/privacy/data_notes_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print server piece 1 (owner 2026-12-13 design, 2026-12-14 auto print only on gateway-verified money)",
+          "date": "2026-12-14"
+        }
+      ]
+    },
+    {
+      "id": "qr_print_web",
+      "name": "QR print web: customers without the app send files on no-script pages; the shop computer prints (piece 2)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.7 / 15.8): a customer scans the shop's QR with the camera / Google Lens, sends files from the browser and pays the OWNER's own UPI; the shop's computer at askodox.com/print pairs by a code and prints.",
+      "expected_behavior": "/s/{slug}/print = plain HTML (CSP script-src 'none', te / hi / en by ?lang= else Accept-Language): one file box + honeypot + the data note + the Google Lens line -> 303 to the review /s/{slug}/print/{draft} (per-file range / copies / colour / sides / size, + another file, in the shop yes / no, name + phone, the server's total). Re-quote shows the new total; send needs seen_total (a changed total re-shows the page), client_txn_id print-<draft> (a second send opens the same order), stop deletes the files at once. The order page /s/{slug}/o/{token} of a print order shows the token big, the files, the steps and, for pay-first orders not yet paid, the pay box: the collect request's exact amount with paise, payee, UPI ID, upi://pay with that amount + note ASKODOX <token>, and the 'I paid' form POST /s/{slug}/o/{token}/paid (customer_said_paid). The shop link home page shows the big print button only for shops with print rates + the owner's UPI. /print + /print/static/desk.js (CSP default-src 'self'; script-src 'self'; frame-src 'self' blob:; object-src 'self' blob:): pairing code, 'is this your shop?' yes / no, jobs by long wait, Print = claim + PDF blob in an off-screen iframe + print(); auto print only when the API says auto_ok. Website Caddy proxies /print and /print/* with request_body 26MB (also /s/*/print*). Flag print.enabled OFF = 404 everywhere.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/s/{slug}/print"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print"
+        },
+        {
+          "method": "GET",
+          "path": "/s/{slug}/print/{draft}"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print/{draft}"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/print/{draft}/file"
+        },
+        {
+          "method": "POST",
+          "path": "/s/{slug}/o/{token}/paid"
+        },
+        {
+          "method": "GET",
+          "path": "/print"
+        },
+        {
+          "method": "GET",
+          "path": "/print/static/{name}"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {
+        "print.enabled": false
+      },
+      "tests": {
+        "backend": [
+          "tests/test_pos_print_web.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "qr_print_server"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print web pages + shop computer page (piece 2 of the 2026-12-13 design)",
+          "date": "2026-12-14"
+        }
+      ]
+    },
+    {
+      "id": "one_word_cash_bill",
+      "name": "One-word cash bill: hold the mic, say it, let go",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): a counter bill must be faster than writing in the cash note book.",
+      "expected_behavior": "Bill page: hold the mic, say items + cash, let go = the cash bill, held 5 seconds (Change / Cancel), written on the phone at once and only re-sent under the same client_txn_id; tiles then Cash / UPI / Due on step 1; usual bills as one-tap chips. Only a fully clear cash order: an unknown word, two counts, two readings, a price, 'no', tiles already on, offers / rates by quantity / serials wait for a tap. Counter bill and the bottom bar take the same words first; a question goes to the help. No net = the counter's offline queue.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/invoices",
+          "response_keys": [
+            "id",
+            "number",
+            "totals"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillFastCash",
+          "askodoxBillFastUpi",
+          "askodoxBillFastDue",
+          "askodoxHoldMicButton",
+          "askodoxFastBillCard",
+          "askodoxFastBillChange",
+          "askodoxFastBillCancel",
+          "askodoxBillAsk",
+          "askodoxBillAgain"
+        ],
+        "symbols": [
+          "askodoxHearBill",
+          "AskodoxFastBillDesk",
+          "AskodoxHoldMic"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_bill.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: one-word cash bill (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "bill_number_pad_and_show",
+      "name": "Bill page: own number pad + show the goods to the camera",
+      "purpose": "Owner 2026-12-16 (design docs/designs/fast-bill): no phone keyboard while billing; the camera fills the bill.",
+      "expected_behavior": "Bill page step 1: a number pad that is always there. Item then count, count then item, or only an amount, then Cash / UPI / Due. Kg items take a dot; 250 = 250 g. An amount with no item is billed on one quiet item that never shows on a menu. Show = one photo -> this shop's own items and counts on the tiles; lookalikes are asked, weights are typed, unknown things are named; the camera never makes a bill by itself.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-work/goods",
+          "response_keys": [
+            "read",
+            "items",
+            "asks",
+            "others"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillPad",
+          "askodoxBillShow"
+        ],
+        "symbols": [
+          "AskodoxBillPad",
+          "askodoxPadMilli",
+          "askodoxPadCountFirst"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_bill_goods.py"
+        ],
+        "flutter": [
+          "test/features/fast_bill/bill_pad_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: number pad + show the goods (owner 2026-12-16 'Yes')",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "counter_fast_bill_delivery",
+      "name": "Counter bill: number pad, Show, one-tap cash + delivery / table / parcel in one place",
+      "purpose": "Owner 2026-12-16 (phone, Counter bill page): the fast bill must be on the page he uses; Delivery must let him pick who takes it and use the map.",
+      "expected_behavior": "/pos/:id/sale on a phone: flat tiles (a tap = one more), the page's own number pad, Show (camera), Cash in one tap (5 seconds to change), UPI / Due open the pay sheet on that way, Other = the full sheet; type / search boxes open only from the search button (always open on a tall counter screen). Table: no tables yet = how many, right there; a tap on a table sends. Delivery and parcel: see fast_orders_one_tap. Nothing goes to the customer by itself.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/receivers",
+          "response_keys": [
+            "receivers",
+            "shop_pin"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPosCash",
+          "askodoxPosUpi",
+          "askodoxPosDue",
+          "askodoxPosShow",
+          "askodoxCounterMap",
+          "askodoxCounterRider-auto",
+          "askodoxCounterTrackShare",
+          "askodoxMenu-helpModes",
+          "askodoxMenuHelpSwitch"
+        ],
+        "symbols": [
+          "AskodoxCounterDelivery",
+          "AskodoxCounterTables",
+          "AskodoxCounterDeliverySent"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_counter_delivery.py",
+          "tests/test_plain_telugu_words.py"
+        ],
+        "flutter": [
+          "test/features/pos/counter_fast_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: counter page fast bill + delivery (owner 2026-12-16 16:02); help modes row in the menu (16:07)",
+          "date": "2026-12-16"
+        },
+        {
+          "approved_by": "owner",
+          "change": "parcel / delivery / table sending replaced by fast_orders_one_tap (owner 2026-12-16 18:51)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "counter_money_said_held_bills",
+      "name": "Money taken at the counter is said; held bills stay on the page",
+      "purpose": "Owner 2026-12-17: cash received must say cash received and online the same; a held bill had no visible way back.",
+      "expected_behavior": "Cash / UPI taken on the counter bill, quick bill, parcel, delivery paid before, dues and live orders is said once at the tap in the app's voice and the screen's language: '15 rupees cash received'; online is said as 'online payment 30 rupees', never as 'came' (the bank message says that), and not at all when this phone heard that bank message in the last 5 minutes. Cancel stops the voice. The phone's payment sound switch turns it off. Free (shop core). Held bills show as chips on the counter page with their items and amount; one tap opens one, a bill being made is held first; with an empty bill the pause button opens the held bill.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxPosHold",
+          "askodoxPosHeld",
+          "askodoxPosHeldRow"
+        ],
+        "symbols": [
+          "askodoxMoneySaidProvider",
+          "askodoxMoneySaidLine"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/fast_bill/money_said_test.dart",
+          "test/features/pos/pos_restaurant_test.dart"
+        ]
+      },
+      "dependencies": [
+        "counter_fast_bill_delivery"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new",
+          "date": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "id": "counter_delivery_live_card",
+      "name": "Delivery from the counter in two taps, then a live card and voice",
+      "purpose": "Owner 2026-12-17: typing the customer's phone, searching and pinning stops the counter; delivery must be 5-10x faster than by hand, matched to a nearby delivery person by itself (design shown, owner 'Yes' 20:10).",
+      "expected_behavior": "Counter bill: Delivery shows Cash / UPI / Collect there in the page (no sheet); one tap sends after 3 s in which it can be taken back, and the bill is empty at once. The place is said if the cashier likes ('near the bus stand, cash'), before or after sending; number, map, earlier customers and a chosen person stay behind 'Number / map'. A live card per delivery: who is asked (countdown), who goes, about how many minutes + map when their phone shares the trip, call, say the place, link to the customer, delivered with the cash they hold; nobody free = 'Shall I open Rapido?' yes / no with only the delivery apps on this phone (the last one booked first; none = install yes / no / stop), back from the app = 'Is it booked there?' yes / no, or ask again. 'N on the way' in the header. Said once each in the app voice: taking it, delivered (+ cash), nobody free.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/desk/deliveries",
+          "response_keys": [
+            "deliveries"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/place",
+          "response_keys": [
+            "place"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPosDeliveryCash",
+          "askodoxPosDeliveryUpi",
+          "askodoxPosDeliveryThere",
+          "askodoxPosDeliverySay",
+          "askodoxPosOnTheWay",
+          "askodoxDeliveryLive"
+        ],
+        "symbols": [
+          "AskodoxDeliveryLiveCards",
+          "AskodoxDeliveryApps",
+          "askodoxDeliveryAppsOn",
+          "AskodoxDeliveryMap",
+          "askodoxDeliverySaid",
+          "askodoxSplitBillPlace"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_order.py"
+        ],
+        "flutter": [
+          "test/features/pos/counter_fast_test.dart"
+        ]
+      },
+      "dependencies": [
+        "fast_orders_one_tap"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2026-12-17, 'Yes' on the shown design)",
+          "date": "2026-12-17"
+        }
+      ]
+    },
+    {
+      "id": "fast_orders_one_tap",
+      "name": "Parcel, delivery, table and incoming orders as fast as Cash",
+      "purpose": "Owner 2026-12-16 18:51: only Cash is fast; parcel and delivery are slow. An order is told its minutes once, the customer and the delivery person know, the shop's own people are asked by themselves, else an outside app.",
+      "expected_behavior": "Counter: Parcel + Cash / UPI / Pay later = accepted, billed, token on the green card (3 s to change, kept on the phone with no net, sent again under one id). Delivery = number + one tap on how it is paid; place unknown = the customer marks it on the tracking link (/t/<token>, GPS after their own tap or words, once); the shop's free delivery people are asked, else those who are not off, else Porter / Rapido with the address copied. WhatsApp opens on the customer's chat, the person sends. Live orders: minutes on a new order accept it and tell the customer; then one button per row (Ready, Given + cash, Who takes it, Served, Delivered). The delivery person's picked / done move the order, cash at the door closes the bill, UPI waits for the shop. A counter parcel paid and packed for 15 minutes closes by itself. Bar words: '2 tea parcel cash', '2 tea delivery 98480 22338'.",
+      "roles": [
+        "seller",
+        "delivery",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/fast-order",
+          "response_keys": [
+            "order",
+            "token",
+            "job",
+            "riders",
+            "problems"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/ride",
+          "response_keys": [
+            "order",
+            "job",
+            "riders"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPosParcelCash",
+          "askodoxPosParcelUpi",
+          "askodoxPosParcelLater",
+          "askodoxFastBillToken",
+          "askodoxCounterSend",
+          "askodoxCounterPaid-cash",
+          "askodoxCounterPaid-upi",
+          "askodoxCounterTrackShare"
+        ],
+        "symbols": [
+          "AskodoxCounterDeliverySent",
+          "AskodoxReadyChips",
+          "askodoxHearOrderWay"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_fast_order.py"
+        ],
+        "flutter": [
+          "test/features/pos/counter_fast_test.dart",
+          "test/features/steps/order_steps_test.dart"
+        ]
+      },
+      "dependencies": [
+        "counter_fast_bill_delivery"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2026-12-16 18:51)",
+          "date": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "unload_live_own_phone",
+      "name": "Unload goods with the person's own phone recording + the next job always on top of Yield",
+      "purpose": "Owner 2026-12-16 19:09: after the rate he did not know the next step; an old phone was asked for though he has his own; another shop's experience must never be named.",
+      "expected_behavior": "/pos/:id/unload-live records with this phone's back camera (parts of 5 minutes, saved to the phone gallery, never uploaded) while count + weight of each trip go in on the page's pad; the end asks only the rate and saves today's lot. Camera eyes offers the own phone first. Yield & rates: one next job card; chicken lot = one question at a time (mic or pad). Starting figures are called an estimate, never a shop's experience.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/own-alert"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxUnloadRecord",
+          "askodoxUnloadAdd",
+          "askodoxUnloadDone",
+          "askodoxYieldWhatNext",
+          "askodoxYieldQuestion",
+          "askodoxEyesMyPhone",
+          "askodoxUnloadSeen",
+          "askodoxEyesClips",
+          "askodoxClipPanel",
+          "askodoxClipKind",
+          "askodoxUnloadTitle"
+        ],
+        "symbols": [
+          "AskodoxUnloadLiveScreen",
+          "askodoxLotAnswer",
+          "AskodoxClipWatch",
+          "askodoxClipGuess"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_plain_telugu_words.py",
+          "tests/test_camera_eyes.py"
+        ],
+        "flutter": [
+          "test/features/yield/unload_live_test.dart",
+          "test/features/yield/yield_guide_test.dart",
+          "test/features/yield/clip_watch_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new",
+          "date": "2026-12-16"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-20 (owner tested it on his phone: \"ఏం జరిగింది అనేది ఎక్కడ రికార్డ్ అవుతుంది?\"): while it records, the phone watches the same frames (movement, people with the on-phone AI when its file is here, trips across the walking path it finds); a small text record per gallery clip stays on the phone, shown after each part (అవును / సరిచెయ్యి / కాదు to add trips the camera saw but were not typed; no ఆపు anywhere, owner 2026-12-20) and on the camera eyes page. The video still never leaves the phone.",
+          "date": "2026-12-20"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-20 (owner tested patch 56 on his phone with a meat-shop counter video: \"నేను తీసే వీడియో బరువులది కాదు, మరి ఎందుకు అది వచ్చింది\"; \"అలర్ట్స్ ... మన యాప్‌లోనే, WhatsApp కాదు\"): opened from camera eyes the page is for ANY video (look mode): no trip / weight pad; while it records it shows movement, people now / most (the person AI file is fetched once by itself) and live trips once a path shows; at the stop it shows and speaks a summary and asks what the video is (ASKODOX's guess: unloading / counter / people / rack / work / still / other) with అవును / సరిచెయ్యి / కాదు; only 'unloading' opens the pad; the kind is kept in the clip record. 5+ people for 20 s sends ONE loud ASKODOX alarm to the owner's phone via POST camera-eyes/own-alert (kind rush, any shop member, recording phone skipped, 6 a day, 30 min apart; never WhatsApp). Yield's entry (?item=) stays the unloading page.",
+          "date": "2026-12-20"
+        }
+
+      ]
+    },
+    {
+      "id": "qr_print_app",
+      "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
+      "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",
+      "expected_behavior": "/order-desk/print?code= or ?slug= (app link askodox.com/s/<slug>/print): 1 files (file / paper scan / photos, one upload per file, data note print_files), 2 how per file (B&W / colour, sides, size, copies, pages; in the shop yes / no), 3 the server's quote total -> Send (seen_total) -> the order track page with the token, the exact amount with paise to the shop's own UPI and 'I have paid'. Live orders: a print card per print order (files, pages, money line never claiming unconfirmed money, Print = print ok (asked once when money is not in) + claim + the signed 5-minute link, Money in cash / UPI, Printed, Handed over); bill / money buttons of food orders hidden for print orders. /pos/:id/print setup (owner / manager): rates said -> preview -> yes / no / stop (GST % once when registered), QR stand (owner UPI, shop link by one yes, payment voice line), computer code -> which computer -> yes; auto print shown only as 'coming later'. One page name 'Print orders' kept apart from 'Printer'.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "pos"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxPrintQuote",
+          "askodoxPrintSend",
+          "askodoxPrintPaid",
+          "askodoxPrintSetupRates",
+          "askodoxPrintSetupDevice"
+        ],
+        "symbols": [
+          "AskodoxPrintOrderScreen",
+          "AskodoxPrintOrderCard",
+          "AskodoxPrintSetupScreen",
+          "AskodoxPrintTrackCard",
+          "askodoxPrintLinkRoute"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_chat_actions.py",
+          "tests/test_early_access_unlocks.py"
+        ],
+        "flutter": [
+          "test/features/print/print_app_test.dart"
+        ]
+      },
+      "dependencies": [
+        "qr_print_server"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: QR print app piece 3 (owner 2026-12-13 design; 2026-12-14 a payment-voice match = ready for one tap, never auto print)",
+          "date": "2026-12-14"
         }
       ]
     },
@@ -13673,10 +14641,11 @@
         "seller",
         "onboarding"
       ],
-      "expected_behavior": "No box is left for the person to guess. When the person stops on an empty box, within about 1.5 s the eye says what to write there and how much, with one example for their kind of business, and shows ready answers to tap: their own value when ASKODOX knows it (profile, their shops, what they told the chat), else likely choices (a shop name gets name ideas; a person's name, phone, ids, addresses and amounts are never guessed). The eye line also has 'I will fill it' and the Ask sheet has 'Not sure what to write? I will fill it': one tap fills every empty box of the page from the person's own records, shows choices for the rest, and names plainly what nothing could fill (say it on the mic); yes / no / stop, no / stop put the boxes back. A fill request never ends in 'ask in the chat'. The eye's answers use the whole app's facts and general knowledge, never 'I do not know'. A menu typed or said as names without rates and without commas is split by AI into items (only the person's own words), rates left as 'Price?' or the shop's own rate; when two or more other shops sell the same item, its usual rate is offered and one tap puts it on every item without a rate.",
+      "expected_behavior": "No box is left for the person to guess. When the person stops on an empty box, within about 1.5 s the eye says what to write there and how much, with one example for their kind of business, and shows ready answers to tap: their own value when ASKODOX knows it (profile, their shops, what they told the chat), else likely choices (a shop name gets name ideas; a person's name, phone, ids, addresses and amounts are never guessed). The eye line also has 'I will fill it' and the Ask sheet has 'Not sure what to write? I will fill it': one tap fills every empty box of the page from the person's own records, shows choices for the rest, and names plainly what nothing could fill (say it on the mic); yes / no / stop, no / stop put the boxes back. A fill request never ends in 'ask in the chat'. The eye's answers use the whole app's facts and general knowledge, never 'I do not know'. A menu typed or said as names without rates and without commas is split by AI into items (only the person's own words), rates left as 'Price?' or the shop's own rate; when three or more other shops sell the same item, ASKODOX's rounded estimate is offered (shown as 'అంచనా' / estimate, never as other shops' rate, never one shop's exact rate) and one tap puts it on every item without a rate.",
       "flags": {},
       "history": [
-        "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'."
+        "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'.",
+        "2026-12-17 owner 'Fix' (advice check): a rate guess is only ASKODOX's estimate -- 3+ shops, rounded, labelled అంచనా; never 'వేరే షాపుల్లో'."
       ],
       "id": "eye_fills_every_box",
       "name": "The eye fills every box with suggestions",
@@ -13918,6 +14887,87 @@
         "keys": [],
         "symbols": []
       }
+    },
+    {
+      "id": "help_modes_practice_page_questions",
+      "name": "Help modes: show, mistakes while typing, voice, practice, ready questions",
+      "purpose": "A person who knows nothing learns by himself: the help is shown as modes he turns on and off, a wrong number is told while he types, and a question about a page is answered at once.",
+      "expected_behavior": "/me/guide-help (Help modes): switches Show (box guide), Mistakes, Voice (off = shown, never spoken by itself; the speaker button still speaks; payment and chat voice untouched), rows Practice (/me/practice: three pretend bills, nothing can be saved) and ready questions of the page he came from; all older guide help switches under More. While typing, box_check.dart checks phone, PIN code, GSTIN and e-mail shapes on the phone only (never sent or spoken back, never UPI / bank / OTP boxes, never blocks Save) and shows a red ring + card beside the box: fix / not on this box. The box guide checks the same on Next and in the read-back. Ready questions (page_questions.dart) open only when asked: long press on the eye, a tap on the empty bar, or the modes page; the answer is typed out from words on the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "widget_keys": [
+          "askodoxHelpModes",
+          "askodoxHelpVoice",
+          "askodoxHelpPractice",
+          "askodoxHelpAskPage",
+          "askodoxMistake",
+          "askodoxPageHelp"
+        ],
+        "symbols": [
+          "askodoxBoxMistake",
+          "AskodoxMistakeLayer",
+          "AskodoxPageHelpSheet",
+          "askodoxPageQuestions",
+          "AskodoxPracticeScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/guide/help_modes_test.dart"
+        ]
+      },
+      "dependencies": [
+        "guide_help_switch_box_walk_picture_guides"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: show the help as on / off modes, catch mistakes at once, answers like very fast typing; design approved the same day."
+      ]
+    },
+    {
+      "id": "payment_history_survives_sign_out",
+      "name": "Payment history survives a sign-out",
+      "purpose": "The person's payment rows, app / account choices and voice are never lost by signing out, and never shown to another number.",
+      "expected_behavior": "Sign-out stops reading and speaking and hides the rows, wiping nothing. The same number signing in gets its rows, choices, shop settings and voice back with the new session. Another number signing in never sees them: the rows are put away under the first account (kept for the phone's last three accounts) and return with that person. A session that ended on the server keeps speaking. Delete account removes everything from the phone.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "api": [],
+      "ui": {
+        "symbols": [
+          "askodoxPayAlertsSignedOut",
+          "askodoxPayAlertsSignedIn",
+          "askodoxPayAlertsForget"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/pos/payment_history_keep_test.dart"
+        ]
+      },
+      "dependencies": [
+        "sign_in_sign_out_session"
+      ],
+      "status": "approved",
+      "history": [
+        "2026-12-16 owner: signed out, the old payment history was gone; it must not go."
+      ]
     },
     {
       "api": [
@@ -14424,7 +15474,7 @@
       ],
       "status": "approved",
       "purpose": "Owner 2026-11-22: the bottom bar says Money on the Seller side too (it said Shop) and Money switches to the seller account -- shop name, its transactions, its own settings -- while the personal account stays on the Buyer side. Every page is an icon with its name under it, phone style, with the person's own folders (4-5 pages in one box) and more screens when one is full. The long payment-voice page is minimised into one folder. The ☰ menu opens as a box from the top, per side: profile name / phone / address (Buyer) or shop name / address (Seller), plus history, language, location, customer care, terms, contact, about, sign in / out.",
-      "expected_behavior": "Bottom bar Home · Live Work · Ask · Money · Buy|Sell on both sides (keys askodoxNavPayments = Buyer, askodoxNavShop = Seller; Money = shell branch 1 '/money-home'); the switch stays on the tab in view. Buyer Money: card = this month in / out on this phone + the latest two (tap -> /money?owner=me&lock=1, own money only) + pages QR / Payment voice / My bills / Coming up / Order by code / My orders + folders Shops I follow and My settings. Seller Money: shop chooser (owner and staff shops), today's sales / dues / new orders (tap -> /money?owner=<shop>&lock=1, shops only), the shop's own tools filtered by the person's role and the shop kind (tables + kitchen only for food), first time = name + state + kind setup card. Press and hold arranges: drop on another page = a folder, beside it = move, to the edge = next screen; rename folders, hide (never delete) and bring back, Reset; saved per side and per shop on the phone (account-scoped keys). Payment voice folder: 11 kinds on my phone (in, out, bill / EMI paid, refund, cashback / interest, pending, failed / cancelled, bill generated / due, autopay, collect request, looks fake), 4 on a shop counter; tap = on / off, ▶ = the real words; the fake warning is always on; 'out' keeps the older announce-debits switch in step. Parser: cashback / interest landed in the account = money in (offers never), cancelled never money, collect requests and autopay set / revoked are notices, never received money. Round 2 (owner 2026-11-22 \"pages in a group don't move; any page as a Home chat shortcut; I am a businessman AND an employee; don't group anything\"): the app groups nothing (shipped screens flat; folders an earlier version made -- askodoxRetiredFolderIds -- come apart, the person's own stay). Press, hold and let go = the page's menu (put above the Home chat = the same five chat shortcuts for everyone, move, take out of a folder, hide; folders: open, rename, ungroup); press, hold and move = arranging. An open folder sits over the screen: drag a page inside it to a new place, or out of it onto the screen. Every page has a shortcut route (pinRoute: /payment-voice[?shop=], /me/dues); pins open bottom-bar tabs with go (askodoxOpenPinRoute); ☰ Settings pins as /profile?view=settings. Seller side per shop = the person's own side of it: owner = every tool; staff = the owner's ticks (tools) or, with none, the role, plus their OWN check in / attendance / tasks / month and salary (/biz/:id/staff/person/me, read only) and the payment sound only when given; the chooser lists 'My businesses' and 'Where I work'.",
+      "expected_behavior": "Bottom bar Home · Live Work · Ask · Money · Buy|Sell on both sides (keys askodoxNavPayments = Buyer, askodoxNavShop = Seller; Money = shell branch 1 '/money-home'); the switch stays on the tab in view. Buyer Money: card = this month in / out on this phone + the latest two (tap -> /money?owner=me&lock=1, own money only) + pages QR / Payment voice / My bills / Coming up / Order by code / My orders + folders Shops I follow and My settings. Seller Money: shop chooser (owner and staff shops), today's sales / dues / new orders (tap -> /money?owner=<shop>&lock=1, shops only), the shop's own tools filtered by the person's role and the shop kind (tables + kitchen only for food), first time = name + state + kind setup card. Press and hold arranges: drop on another page = a folder, beside it = move, to the edge = next screen; rename folders, hide (never delete) and bring back, Reset; saved per side and per shop on the phone (account-scoped keys). Payment voice folder: 11 kinds on my phone (in, out, bill / EMI paid, refund, cashback / interest, pending, failed / cancelled, bill generated / due, autopay, collect request, looks fake), 4 on a shop counter; tap = on / off, ▶ = the real words; the fake warning is always on; 'out' keeps the older announce-debits switch in step. Parser: cashback / interest landed in the account = money in (offers never), cancelled never money, collect requests and autopay set / revoked are notices, never received money. Round 2 (owner 2026-11-22 \"pages in a group don't move; any page as a Home chat shortcut; I am a businessman AND an employee; don't group anything\"): the app groups nothing (shipped screens flat; folders an earlier version made -- askodoxRetiredFolderIds -- come apart, the person's own stay). Press, hold and let go = the page's menu (put above the Home chat = the same five chat shortcuts for everyone, move, take out of a folder, hide; folders: open, rename, ungroup); press, hold and move = arranging. An open folder sits over the screen: drag a page inside it to a new place, or out of it onto the screen. Every page has a shortcut route (pinRoute: /payment-voice[?shop=], /me/dues); pins open bottom-bar tabs with go (askodoxOpenPinRoute); ☰ Settings pins as /profile?view=settings. Seller side per shop = the person's own side of it: owner = every tool; staff = the owner's ticks (tools) or, with none, the role, plus their OWN check in / attendance / tasks / month and salary (/biz/:id/staff/person/me, read only) and the payment sound only when given; the chooser lists 'My businesses' and 'Where I work'. Round 3 (owner 2026-12-18): the side page is no longer flat -- it ships in step groups, one per job (see home_step_groups); the Money tab stays page by page.",
       "history": [
         {
           "date": "2026-11-22",
@@ -14433,6 +15483,80 @@
         {
           "date": "2026-11-22",
           "change": "round 2: no app folders, drag in / out of folders, page menu + Home chat shortcuts, owner AND employee pages; not phone verified"
+        },
+        {
+          "date": "2026-12-18",
+          "change": "round 3 (owner): the side page ships in step groups (home_step_groups); Money tab unchanged; not phone verified"
+        }
+      ]
+    },
+    {
+      "id": "home_step_groups",
+      "name": "Home grid in step groups: one group per job, pages numbered step 1 to the last step; hidden inner pages get tiles",
+      "roles": [
+        "any signed-in user",
+        "shop owner",
+        "shop staff"
+      ],
+      "domains": [
+        "navigation",
+        "shop"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxMoneyFolderGrid",
+          "askodoxMoneyFolderClose",
+          "askodoxSideNow",
+          "askodoxStepMore",
+          "askodoxMoneyShopChooser",
+          "askodoxMoneyShopAdd"
+        ],
+        "symbols": [
+          "askodoxStepFolderNames",
+          "askodoxNumberedStepFolders",
+          "askodoxShippedLayout",
+          "askodoxBuyerShippedLayout",
+          "askodoxSellerShippedLayout",
+          "askodoxLaunchLayoutVersion",
+          "askodoxBringFirst",
+          "AskodoxStepMoreRow",
+          "AskodoxShopChips",
+          "AskodoxOpenActions",
+          "askodoxAskYes"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/money_home/launcher_layout_test.dart",
+          "test/features/money_home/money_home_screen_test.dart",
+          "test/features/guide_session/guide_arrange_test.dart",
+          "test/config/release_icon_guard_test.dart",
+          "test/features/steps/step_more_row_test.dart",
+          "test/features/money_home/shop_chips_test.dart",
+          "test/features/money_home/menu_pages_out_test.dart"
+        ]
+      },
+      "dependencies": [
+        "money_both_sides_launcher"
+      ],
+      "status": "approved",
+      "purpose": "Owner 2026-12-18: many pages sat inside other pages and never came out, and the home grid was a long flat list. Bring every inner page out and group the pages by job -- one group per job, step 1 to the final step -- as the default home grid, which the person can still move, regroup, rename or hide like a phone. The camera flow, the workers' pages and the owner's pages each get their group.",
+      "expected_behavior": "Side page (కొను / అమ్ము) ships in step groups (folder ids step.*): Seller = Make a bill, Counter bill, Bill history, Check in on their own first, then Selling & bills (collect by UPI, bills, dues, close the day), Orders & delivery, Bookings & visits, Items (items list, add, sort, change prices at once, stock, expiry & stock value, purchase orders, purchases, yield), Cameras (trial, study, shop cameras, camera eyes, do it with the camera, camera AI, camera jobs), My work, Staff, Customers, Accounts & reports, AI help, Shop settings; Buyer = My money, Buying, Bookings & visits, Work, Camera, My home, Advice & help. A group keeps only the pages this person / shop has; one page left = that page alone. Inside a step group each page shows its step number (1, 2, 3...) for groups that are a real order of work; the open folder scrolls on a small screen. New tiles for pages that only opened from inside other pages: /pos/<id>/collect, invoices, prices, stock-report, purchase-orders, camera-trial, camera-eyes, camera-work, camera-ai, camera-jobs, brief, automations, returns, bargains, advance, plans, /biz/<id>/staff and /biz/<id>/staff/split -- each gated like the server's staff ticks (pos_store.TOOL_PERMISSIONS) or owner only. The hospital entrance tab has its own id (s.opkiosk) so it no longer hides behind the shop-phone attendance tile. A side screen saved before the groups (layout v1) takes them once: own folders and hidden pages stay, then the layout saves as v2 and is never regrouped; a page added later joins its step group. The 'now first' row shows when the screen has groups. The guide's arrangement takes a page out of a step group to bring it first. The Money tab stays page by page. Nothing hides inside a menu (owner 2026-12-18, screenshots): a step page's old header ⋮ items are buttons in view under the title; the shop switcher is a row of shop chips (my businesses, where I work, + new shop) on the Shop page; every other user-facing popup menu (memory items, family list, follow-up plans, offers, my videos, payment apps, payment-sound people, delivery choice, money period, skills) is a row of buttons in view, and a delete asks yes / no. New tiles: My measurements and My posts (Buying), Shop advances (My money), Order alerts & staff (Shop settings, owner only).",
+      "history": [
+        {
+          "date": "2026-12-18",
+          "change": "new (owner); not phone verified"
+        },
+        {
+          "date": "2026-12-18",
+          "change": "7 new tile icons swapped for icons the Play release 1.0.0+2016 already draws, so a Shorebird patch can ship the groups; guard test keeps lib/ on release icons"
+        },
+        {
+          "date": "2026-12-18",
+          "change": "menus out: header ⋮, shop switcher and other popup menus turned into buttons in view; 4 menu-only pages got tiles in their groups; not phone verified"
         }
       ]
     },
@@ -14789,7 +15913,7 @@
       "id": "shop_core_free_forever",
       "name": "Shop core free for ever: payment voice, quick bill, dues (baaki) book and sales reports are never charged and never behind a plan",
       "purpose": "Owner 2026-11-23 (ProfitWell idea, \"1 + 4 do\"): the everyday tools a shop runs on stay free for ever so shops join and stay; ASKODOX earns only where it brings the shop something extra (AI Credits features), never by renting the counter back to the shop.",
-      "expected_behavior": "ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
+      "expected_behavior": "Owner 2026-12-16: free = typed; SAYING a bill / dues entry has a monthly number in a shop plan, checked before the mic in the app, never on these routes. ONE list app/services/shop_free_core.py FREE_FOREVER (keys payment_voice, quick_bill, dues, sales_reports; each with its API route patterns). AI Credits can never carry a rate or a free-per-day number for these keys (PUT /admin/cc/ai-credits/settings answers 400 free_forever) and a reserve for one always answers free, with charging ON too. The handler of every route in the list (payment alerts, the payment-voice audio route /api/in-app/voice/speak, invoices / drafts / bills, dues, customer payments / statement, day / range / GST reports, sales, day close) never reserves credits, answers 402 or checks a plan; the services behind them never import credits / billing. The Command Center AI Credits page shows the list as locked (\"ఎప్పటికీ Free\"). Paid extras (AI agents, photo studio, chat) stay outside the list. Adding a tool = one more row (owner decision); taking one out needs the owner's own word.",
       "roles": [
         "shop owner",
         "staff",
@@ -14949,7 +16073,7 @@
       "id": "lite_mode_slow_net",
       "name": "Lite mode on a slow / missing net: text first, voice after, photos on tap, banner above the chat",
       "purpose": "Owner 2026-11-23 (ASKODOX Lite step 2, choice A): where 4G is weak the app must stay usable by itself -- no setting to find.",
-      "expected_behavior": "AskodoxNetQuality (started only in main()) times the server's tiny /health answer: at start, when a question is sent, every 20 s while Lite and every 2 min otherwise. A reading of 2.5 s or more = slow, a failed / timed-out (6 s) reading = offline; two readings under 1.5 s in a row = good again (askodoxNetAfter, pure). While not good (Lite mode): a strip above the Home chat says so (slow: text first, the voice follows; offline: payment sound and bills work on the phone); a reply's text streams and shows at once and its voice plays when it has downloaded, with a 'voice is coming' chip under the reply (no reveal-with-voice, no speak-while-writing); result card photos wait for a tap. On a good net nothing changes. The payment voice never depends on this.",
+      "expected_behavior": "AskodoxNetQuality (started only in main()) times the server's tiny /health answer: at start, when a question is sent, every 5 s without net, every 10 s while slow, every 2 min otherwise, and at once when the app comes back to the front in Lite mode (askodoxNetCheckDue). A reading of 2.5 s or more = slow, a failed / timed-out (6 s) reading = offline; two readings under 1.5 s in a row = good again (askodoxNetAfter, pure); after no net the second reading is taken at once, so a good net never shows as slow. While not good (Lite mode): a strip above the Home chat says so (slow: text first, the voice follows; offline: payment sound and bills work on the phone); a reply's text streams and shows at once and its voice plays when it has downloaded, with a 'voice is coming' chip under the reply (no reveal-with-voice, no speak-while-writing); result card photos wait for a tap. On a good net nothing changes. The payment voice never depends on this.",
       "roles": [
         "any"
       ],
@@ -14986,6 +16110,11 @@
         {
           "date": "2026-11-23",
           "change": "new: net watcher, banner, text-first replies with a voice chip, photos on tap; NOT PHONE VERIFIED",
+          "approved_by": "owner"
+        },
+        {
+          "date": "2026-12-15",
+          "change": "owner phone test on 2016: strip stayed as 'Slow internet' about a minute after the net came back -> quicker looks, instant second reading after no net, look on resume",
           "approved_by": "owner"
         }
       ]
@@ -15461,7 +16590,7 @@
         "any"
       ],
       "flags": {},
-      "expected_behavior": "Any signed-in person (buyer or seller) opens ☰ -> Send a notification (/notices/new): subject -> AI design (POST /api/images/edit) or own photo -> heading + offer (no links / phone numbers, rude words masked) -> who: own shop's followers (owner only), people within 1/3/5/10 km, or both -> live count + price (notices.rate_paise, default 5 paise per person, from AI Credits; free while charging is OFF) -> Send. Charged only for phones that took it (the rest is given back). Receivers: push kind 'offers' (Settings -> Notifications switch), max 3 a day and 1 a day from the same sender, nothing 21:00-08:00 IST; tap opens /notice/:id (picture, shop button, turn-off link).",
+      "expected_behavior": "Any signed-in person (buyer or seller) opens ☰ -> Send a notification (/notices/new): subject -> AI design (POST /api/images/edit) or own photo -> heading + offer (no links / phone numbers, rude words masked) -> who: own shop's followers (owner only), people within 1/3/5/10 km, or both -> live count + price (notices.rate_paise, default 10 paise per person (owner 2026-12-16), from AI Credits; free while charging is OFF) -> Send. Charged only for phones that took it (the rest is given back). Receivers: push kind 'offers' (Settings -> Notifications switch), max 3 a day and 1 a day from the same sender, nothing 21:00-08:00 IST; tap opens /notice/:id (picture, shop button, turn-off link).",
       "history": [
         {
           "approved_by": "owner",
@@ -17586,12 +18715,17 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "My phone only: a registered bank sender's SMS that names the person's own account and an amount, which the parser ignored or did not know, makes ONE question row (not counted, never spoken) and one notification. In the row the person says came in / went out / not a payment; the answer is learned by the message's skeleton so the next message of that kind is read by itself. Never asked: OTP, limit, offer, due, statement, mandate, failed or future payments, fake-looking messages, a kind already answered; at most 3 questions a day. Nothing is uploaded.",
+      "expected_behavior": "My phone only: a registered bank sender's SMS that names the person's own account and an amount, which the parser ignored or did not know, makes ONE question row (not counted, never spoken) and one notification. In the row the person says came in / went out / not a payment; the answer is learned by the message's skeleton so the next message of that kind is read by itself. Never asked: OTP, limit, offer, due, statement, mandate, failed or future payments, fake-looking messages, a kind already answered; at most 3 questions a day. Only the message SHAPE of a registered bank SMS is shared (see payment_shapes_shared_wording); the message, names, numbers and amounts never leave the phone.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new (2026-11-25); the shape-only upload with consent is NOT built; NOT PHONE VERIFIED",
           "date": "2026-11-25"
+        },
+        {
+          "approved_by": "owner",
+          "change": "2026-12-14: the shape is now shared with every phone (payment_shapes_shared_wording); NOT PHONE VERIFIED",
+          "date": "2026-12-14"
         }
       ],
       "tests": {
@@ -17667,6 +18801,10 @@
         {
           "pr": null,
           "change": "2026-12-11: old page removed (tester advice 25, owner 'అవును, పాత పేజీలు రెండు దశల్లో తీసేయండి'); the route always opens the 3-step page, ?full=1 does nothing."
+        },
+        {
+          "pr": null,
+          "change": "2026-12-18 (owner: old inner pages out): /pos no longer opens a Which shop? page; it lands on the shop side page (/mode?seller=1) where the shop card chooses the shop. /crm keeps the Which shop? page. NOT PHONE VERIFIED."
         }
       ],
       "tests": {
@@ -18588,8 +19726,66 @@
       }
     },
     {
+      "id": "shop_plans_silver_gold_platinum_diamond",
+      "name": "Shop plans: Silver / Gold / Platinum / Diamond, one trial each, free taste, off until the owner switches them on",
+      "purpose": "Owner 2026-12-16: by hand is free, what ASKODOX does for the shop (voice, photo, video, camera) is a monthly plan; trials let a shop use every feature of a plan a few times.",
+      "roles": [
+        "shop owner",
+        "staff",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "shop",
+        "billing"
+      ],
+      "expected_behavior": "shop_plans.py PLANS / TRIALS / TASTE are data; 30-day plans, no weekly limit, no yearly plan. State off (default) = nothing checked or written; test = only shops of billing testers; on = refused until AI Credits charging is on and play_ready is set. A gateway-confirmed payment starts a term for ONE shop (Diamond up to 3). Order of use: plan, trial, taste (20 voice, 10 photo, an owner's first 3 shops), the owner's credits only after his own 'go on' switch, else 402 PLAN_LIMIT with typing free. A bill already made by voice is counted, never refused. Plan credits (ledger mode plan:<term>) go before the recharge and end with the plan; recharge credits stay. Upgrade takes the unused part off, the trial's money comes off the first month once, a refund brings a replaced plan back. Nothing in shop_free_core is ever checked.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-16); NOT PHONE VERIFIED",
+          "date": "2026-12-16"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/shop-plan"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/used"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/shop-plan/go-on"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/shop-plans"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_shop_plans.py",
+          "tests/test_billing.py"
+        ],
+        "flutter": [
+          "test/features/shop_plans/shop_plans_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxPlanLimitTitle",
+          "askodoxPlanLimitGoOn",
+          "askodoxPlansTerms",
+          "askodoxPlanGoOn"
+        ]
+      }
+    },
+    {
       "id": "ai_plan_daily_free_recharge_extras",
-      "name": "AI plan: Rs 10 free a day, first recharge double, daily 10% extra, percent bars",
+      "name": "AI plan: typing free, credits shown ten to a rupee, first recharge +50%, percent bars",
       "purpose": "Owner 2026-11-26 (design 56PnG1xhJvNEbG8q3PGE1d boards 3-4 + Command Center AI): people get used to ASKODOX AI free every day; paying is pay-as-you-go with no limit.",
       "roles": [
         "buyer",
@@ -18601,8 +19797,13 @@
         "ai",
         "billing"
       ],
-      "expected_behavior": "Every signed-in person gets plan.daily_free_paise (Rs 10) of AI use each INDIA day, recharge or not; it ends at midnight IST and cannot be saved; plan.daily_free_days 0 / empty = for ever. A use takes the day's free part first, then the pack. The account's first recharge gets plan.first_bonus_pct (100 = double) once for ever; after that the first recharge of each India day gets plan.daily_bonus_pct (10) and later recharges that day are 1:1; a refund takes the extra back and never brings the double back. A friend joining (referral redeemed) refills the inviter's free part once a day. People who paid have no other limit. Payment voice, bill, dues and sales reports stay free for ever. The app shows two PERCENT bars (today's free, my pack) and a pace warning; rupees only in the recharge part, with 'today's extra is left / used'. Command Center AI Credits page has the AI plan card (every number editable) with a cost estimate.",
+      "expected_behavior": "Owner 2026-12-16 (current numbers): Rs 1 is shown as 10 credits, packs Rs 100 / 250 / 500 = 1,000 / 2,500 / 5,000 with the rupee price beside them (ledger stays in paise); typed chat and photo reading rate 0; bigger job (deep_think chip) 75, ASKODOX voice 20, made picture 100 credits; first recharge +50%, no daily free rupees, no daily 10%; charging stays OFF until the owner says. The rules below still hold for whatever numbers staff set: Every signed-in person gets plan.daily_free_paise (Rs 10) of AI use each INDIA day, recharge or not; it ends at midnight IST and cannot be saved; plan.daily_free_days 0 / empty = for ever. A use takes the day's free part first, then the pack. The account's first recharge gets plan.first_bonus_pct (100 = double) once for ever; after that the first recharge of each India day gets plan.daily_bonus_pct (10) and later recharges that day are 1:1; a refund takes the extra back and never brings the double back. A friend joining (referral redeemed) refills the inviter's free part once a day. People who paid have no other limit. Payment voice, bill, dues and sales reports stay free for ever. The app shows two PERCENT bars (today's free, my pack) and a pace warning; rupees only in the recharge part, with 'today's extra is left / used'. Command Center AI Credits page has the AI plan card (every number editable) with a cost estimate.",
       "history": [
+        {
+          "approved_by": "owner",
+          "change": "2026-12-16: typing free everywhere, daily 10% removed, credits shown x10, new packs; NOT PHONE VERIFIED",
+          "date": "2026-12-16"
+        },
         {
           "approved_by": "owner",
           "change": "new (2026-11-26); NOT PHONE VERIFIED",
@@ -19979,7 +21180,12 @@
       "expected_behavior": "On the yield page of a chicken shop, ASKODOX offers the owner's chicken numbers as a starting tip (a 2 kg bird gives about 1.5 kg with skin, 1.3 kg without, 100 g up or down a bird) with yes / no / stop; nothing is used before yes. With the tip on, the owner says or types the day's lot ('50 కోళ్ళు, 100 కిలో, రేటు 120'): the card shows the total paid, meat with skin and without skin (about + range) and the cost of a kg of each, plus the selling rate with his own least profit when he set one; one tap saves the lot and the skinless form. In the evening, sold + left on the scale - the morning stock is checked against what the lots should give: under the lowest = 'something is off, check once'. After 5 weighed lots, his own yield is offered when it differs by 2% or more (yes / no / stop). Tips are data per item; an item without the owner's numbers gets no tip.",
       "flags": {},
       "history": [
-        "2026-12-09 owner (his own chicken shop): skin 250 g a kg goes, skinless 350 g a kg goes, 100 g up or down a bird; 'how will you design this' -> design shown -> Yes."
+        "2026-12-09 owner (his own chicken shop): skin 250 g a kg goes, skinless 350 g a kg goes, 100 g up or down a bird; 'how will you design this' -> design shown -> Yes.",
+        {
+          "approved_by": "owner",
+          "change": "the one sentence box became one question at a time, mic or pad (owner 2026-12-16: did not know the next step); the tip is called an estimate",
+          "date": "2026-12-16"
+        }
       ],
       "id": "chicken_yield_guide",
       "name": "Chicken yield guide (with skin / without skin)",
@@ -19997,7 +21203,7 @@
         "keys": [
           "askodoxYieldTip",
           "askodoxYieldGuide",
-          "askodoxYieldLotWords",
+          "askodoxYieldQuestion",
           "askodoxYieldGuideSkin",
           "askodoxYieldGuideSkinless",
           "askodoxYieldGuideSave",
@@ -22151,6 +23357,51 @@
     {
       "api": [],
       "dependencies": [],
+      "domains": ["all"],
+      "flags": {},
+      "history": ["2026-12-17: owner phone test questions 3-6 (soap photo, force sum, numbers 1-5, Sankranti poster)"],
+      "id": "chat_exact_numbers_poster_letters",
+      "name": "Chat: numbers drawn exactly, poster in the person's letters",
+      "purpose": "A lesson about numbers shows exactly that many things; a lone picture step is drawn or stays as words; a poster asked in a native script is written in it.",
+      "expected_behavior": "explainer.ONE_OF_PAIR (pair pictures become one thing), counting stories use the exact show over the free scene, one '@@' line is drawn too; poster_file names the language from most of the person's letters; the poster card says it is ready; a photo question is answered without asking what they want to do.",
+      "roles": ["buyer", "seller"],
+      "status": "approved",
+      "tests": {"backend": ["tests/test_phone_test_1217.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": ["all"],
+      "flags": {},
+      "history": ["2026-12-17: owner test question 1 asked three times, three questions back, no option shown"],
+      "id": "chat_show_means_show",
+      "name": "Chat: show means show",
+      "purpose": "A person who names the thing and a budget sees options at once; a chip tapped after the chat's question keeps the need; never a third question.",
+      "expected_behavior": "_carry_on in the assistant service, only while nothing is on screen: (1) first message with the thing + one more fact and a search action = ready; (2) a short answer that got 'which item?' is read again once with the need of the talk in front; (3) two questions already asked = ready. Log ASKODOX SHOW NOW.",
+      "roles": ["buyer", "seller"],
+      "status": "approved",
+      "tests": {"backend": ["tests/test_show_means_show.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
+    },
+    {
+      "api": [],
+      "dependencies": [],
+      "domains": ["all"],
+      "flags": {},
+      "history": ["2026-12-17: owner test questions 1-3 (cooker, scam message, biscuit packet photo)"],
+      "id": "chat_packet_photo_and_scam_verdict",
+      "name": "Chat: scam verdict first, packet photo answered plainly",
+      "purpose": "A scam message gets the plain instruction first; a photo of a thing gets its name and printed price, never a risk meter.",
+      "expected_behavior": "DRAFT_FIRST_RULES: verdict first, why, steps. PRINTED_PRICE_RULES: MRP is the price answer. The big card is kept only for kind check; any other photo is a plain answer. read_script.offer also reads the answer's own letters, so the letters chip is not missed; a letters choice is kept only when the message talks about letters (read_script.really_asked), and a question in a native script is never answered in English letters. A short buying answer that only asks is written again once (_buying_answer); over-budget rows never lead the cards.",
+      "roles": ["buyer", "seller"],
+      "status": "approved",
+      "tests": {"backend": ["tests/test_packet_and_scam_answers.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
+    },
+    {
+      "api": [],
+      "dependencies": [],
       "domains": [
         "buyer",
         "seller"
@@ -22700,7 +23951,10 @@
         "2026-12-10 owner: camera eyes phase 1 (chicken shop pilot, every business kind): DVR connect, line trips, scale display, yield link, night guard",
         "2026-12-11 owner: the phone's OWN camera is the base (no CCTV needed), DVR is the extra; same counting, scale, cards and night guard; stand guide says and shows how to place the phone",
         "2026-12-11 owner: no budget for cameras -- old phones on the same Wi-Fi (or the main phone's hotspot; Bluetooth too slow for pictures) are extra cameras 21..28, paired with a yes on both phones; the main phone keeps the only recording (last 2 days by default, oldest overwritten, sized to free space, never sent to ASKODOX) with a playback page; owner gets a line when a phone camera drops off the Wi-Fi",
-        "2026-12-11 owner: no limit on old phones as cameras (was 8, \"as many as the Wi-Fi carries\"); the main phone looks at 2 (2 GB) or 4 of them a tick and rotates the rest; warns on the main phone when the recording space, the Wi-Fi or the taking turns is stretched"
+        "2026-12-11 owner: no limit on old phones as cameras (was 8, \"as many as the Wi-Fi carries\"); the main phone looks at 2 (2 GB) or 4 of them a tick and rotates the rest; warns on the main phone when the recording space, the Wi-Fi or the taking turns is stretched",
+        "2026-12-19 camera demo (owner: demo CCTV videos for every role): night guard also counts ONE patch of 6+ changed cells as movement (a lone person in a wide view changed only 3-5% of the picture, under the 6% share, so no alarm rang); 3 of 4 looks still needed",
+        "2026-12-20 camera rush test (owner: \"crowd rush camera chesra\"): night looks compare with the still shop (a man who walks in and stands still rings) and come every 3 s, every 1 s right after movement (a man walking through in 6 s rings); a moved box settles into the scene after 10 looks. Door / unload line counts in a dense stream stay low (moving patches, not persons): needs the on-phone person AI",
+        "2026-12-20 crowd counting (owner's videos; \"ఎంతమంది అయినా చదవాలి\", his choice per phone with a heat caution): the on-phone person AI looks at the whole view, then 6 overlapping pieces; door / unload lines follow the people it sees while something moves; big people spots are counted the same way; no 50-people cap (supermarket look 4 -> 18 of ~20). Card: అవును / సరిచెయ్యి (only on the charger) / కాదు, no ఆపు (owner 2026-12-20); a సరిచెయ్యి on the on line"
       ],
       "id": "camera_eyes_phase1",
       "name": "Camera eyes (phase 1)",
@@ -24257,7 +25511,8 @@
       },
       "status": "approved",
       "history": [
-        "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this."
+        "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this.",
+        "2026-12-15 owner (phone, 2016): the bar's wave already says it is listening -- remove the second 'Listening' box above it; the box shows only when live words are heard. A reply being read is no longer cut short by a screenshot / pop-up (inactive, not paused)."
       ]
     },
     {
@@ -24362,6 +25617,65 @@
       "history": [
         "2026-12-14 owner (Telugu): make adding staff and the payment sound clear and neat -- an ON / OFF button per person, ON means ON, OFF means OFF, whether cashier or attendant; mail IDs and SMS ON / OFF clearly too. Design docs/designs/staff-sound-switches/ + 2 fresh reviews.",
         "2026-12-14 owner (Telugu): also one ON / OFF for all payment sound on the person's own phone -- if he wants he hears; OFF = no sound."
+      ]
+    },
+    {
+      "id": "payment_shapes_shared_wording",
+      "name": "Payment alerts: a new bank-SMS wording one phone learns is shared with every phone",
+      "purpose": "Owner 2026-11-23 / decided again 2026-12-14: a payment message in a new wording is learned once and every phone reads it by itself; only the message shape travels.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "dependencies": [
+        "payment_alert_ask_net_unread_bank_sms"
+      ],
+      "flags": {},
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/payment-shapes"
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/payment-shapes"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/payment-shapes"
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/payment-shapes"
+        }
+      ],
+      "expected_behavior": "When the person answers a question row or fixes a row read from a REGISTERED bank SMS (XX-NAME-S/T/G, never -P adverts or app notifications), the phone keeps the shape (only the fixed telling words of PaymentAlertParser.skeleton, ₹# for the amount) + the sender id (e.g. HDFCBK) + the answer, and sends it at app start (shareableShape refuses any other word). The server keeps people only as a salted code, and sends a shape to every phone only when 2+ people gave the same answer and 80% of everyone agrees, unless staff blocked it (staff can approve early). Phones fetch the agreed list at most every 6 hours and use a shared answer only for that same bank's registered SMS with no fake sign; the person's own answers always win; a shared 'not a payment' only stops the question, never silences a message the parser reads. Account deletion removes the person's answers. Needs the new Play build (Kotlin); older apps do nothing.",
+      "tests": {
+        "backend": [
+          "tests/test_payment_shapes.py"
+        ],
+        "flutter": [
+          "test/features/pos/payment_shapes_sync_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxSyncPaymentShapes",
+          "pendingShapes",
+          "setSharedKinds"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-14 night build); NOT PHONE VERIFIED",
+          "date": "2026-12-14"
+        }
       ]
     },
     {
@@ -24724,6 +26038,279 @@
           "purchaseOff"
         ]
       }
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/paymail"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "expected_behavior": "ONE switch for all guide help: the eye on the bottom bar (askodoxEyeOnProvider) is the master switch, also in Profile row profile-guide-help -> /me/guide-help (AskodoxGuideHelpScreen: askodoxGuideHelpSwitch, kinds page / boxes / mistakes, pages where the guide was stopped with turn-on-again, app tour again via AskodoxGuideList, picture guide rows). Prefs askodox.guide.help.v1 (account-scoped, cleared on sign out). New account: on the first page the eye asks 'ASKODOX మీకు కొత్తా?' yes = guide on / no = off / later (20 h); an eye already closed counts as answered. Press and hold the eye: this page once / stop here / all settings. Box guide (AskodoxBoxWalkLayer): 'ఈ పేజీ గురించి చెప్పనా?' yes -> the page dims, each empty box is ringed in gold one at a time with what to write and example chips (a tap fills it), back / next / stop, then a read-back yes / no / stop. Guide off: errors are not spoken each time; after 2 refusals on a page one 'సహాయం కావాలా?' line. A page used often offers to stop the guide there (yes / no / never). Picture guides (AskodoxPictureGuideScreen) for steps outside ASKODOX, drawn screens (no other company's logo) with the one tap ringed in gold, spoken, back / next / stop: /me/guide/phone-settings = notification access per phone family (stock Android, Samsung, Xiaomi, Vivo / Oppo / Realme list) with 'I will open it' (openListenerSettings) and a check on return + test voice yes / no / stop; /me/guide/gmail-forward?part=1-4 = Gmail desktop site -> settings -> Forwarding and POP/IMAP -> add the ASKODOX address -> bank-only filter, with open Gmail, copy address, copy filter; opened from the payment mail guide (askodoxPayMailPictures).",
+      "flags": {},
+      "history": [
+        {
+          "date": "2026-12-14",
+          "change": "Built from the owner's ask: one On / Off switch for tour and all guide help (new users on, old users can turn it off), box highlight guide, phone settings and Gmail forwarding picture guides, as in the approved mockup canvas."
+        }
+      ],
+      "id": "guide_help_switch_box_walk_picture_guides",
+      "name": "Guide help: one On / Off switch, box highlight guide and picture guides",
+      "purpose": "New users get each page, each box and outside steps (phone settings, Gmail forwarding) shown and spoken; people who know the app turn it off with one switch and bring it back any time.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/guide/guide_help_test.dart",
+          "test/features/guide/box_walk_test.dart",
+          "test/features/guide/picture_guide_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxGuideHelpSwitch",
+          "askodoxGuideHelpMaster",
+          "askodoxGuideHelpTour",
+          "askodoxGuideHelpPhonePictures",
+          "askodoxGuideHelpGmailPictures",
+          "askodoxBoxWalk",
+          "askodoxBoxWalkNext",
+          "askodoxBoxWalkStop",
+          "askodoxBoxWalkYes",
+          "askodoxPicGuideNext",
+          "askodoxPicGuideBack",
+          "askodoxPicGuideStop",
+          "askodoxPayMailPictures",
+          "askodoxGuideNewYes",
+          "askodoxGuideQuick"
+        ],
+        "symbols": [
+          "AskodoxGuideHelpScreen",
+          "AskodoxPictureGuideScreen",
+          "AskodoxBoxWalkLayer",
+          "AskodoxMockScreen",
+          "askodoxGuideHelpProvider",
+          "askodoxNotificationAccessSteps",
+          "askodoxGmailForwardSteps"
+        ]
+      }
+    },
+    {"api": [{"method": "POST", "path": "/api/pos/businesses/{business_id}/desk/assist"}, {"method": "POST", "path": "/api/in-app/guide/ask"}], "dependencies": [], "domains": ["seller", "buyer"], "expected_behavior": "The entrance desk / order desk / counter receptionist reads what the customer means (any language: chai / టీ = Tea) against THIS shop's menu (pos_menu_ai.assist; the word matcher pos_menu_voice.assist only when no model answers, or for repeat / people / name). Every price, total and item name in the reply is written from the menu, never by the model; a price question never adds to the cart; a thing not on the menu = 'not on our menu' + what the shop has. On /pos/:id/desk-phone the bottom bar's words go to the desk (AskodoxEyeBarWords.takeQuick), never to the owner's page help, and the eye stays quiet there. On any shop page the page help gets that shop's own items (business_id, only for its owner / staff) and never gives a market price for them.", "flags": {}, "history": ["2026-12-18: owner's phone -- the desk told a customer 'tea is usually Rs 20-30' while the shop sells Tea at Rs 10; fixed for every shop and every order screen."], "id": "desk_answers_from_own_menu", "name": "Order desk and page help answer from the shop's own menu", "purpose": "A customer at any shop hears that shop's own items and prices, never a market guess.", "roles": ["seller", "buyer"], "status": "approved", "tests": {"backend": ["tests/test_pos_menu_ai.py", "tests/test_guide_shop_items.py"], "flutter": []}, "ui": {"keys": ["askodoxDeskMic"], "symbols": ["AskodoxDeskKioskScreen", "AskodoxEyeBarWords", "askodoxShopOfPath"]}},
+    {"api": [], "dependencies": [], "domains": ["navigation", "settings"], "flags": {}, "history": ["2026-12-19: owner phone screenshot of the header + Life Planner reference video"], "id": "app_theme_choice", "name": "Light / dark / same as phone theme for the whole app, and the header name kept apart from the friend's photo", "purpose": "Owner 2026-12-19: 'a dark theme for whoever wants dark, a white theme for whoever wants white' -- and in the header the ASKODOX name sat right against the talking friend's round photo, so the photo looked like part of the logo.", "expected_behavior": "The menu (both sides) and the Profile page show a Theme row with three one-tap choices: light / dark / same as phone. A tap turns the whole app at once (every open page is drawn again) and the choice is kept on the phone. Default = light. Same as phone follows the phone's dark mode while the app runs. The chat opens /me/theme/<light|dark|phone> (keys theme_light / theme_dark / theme_phone) and that choice is set when the page opens, with the three choices there to change it back. Dark look = deep teal-grey (never pure black), light warm letters, light teal links; paper (QR, bills, PDFs), camera screens and picture guides keep their own colours. Header: the ASKODOX name starts next to the menu button and at least 16 px stay before the friend's photo / + on every width.", "roles": ["buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_chat_actions.py"], "flutter": ["test/config/askodox_theme_choice_test.dart", "test/features/simple_ux_test.dart", "test/config/askodox_look_test.dart"]}, "ui": {"keys": ["askodoxMenu-theme", "askodoxThemeSetNote", "askodoxHeaderBrandGap", "askodoxHeaderWordmark"], "symbols": ["AskodoxThemeRow", "AskodoxThemeScreen", "askodoxSetThemeChoice", "askodoxLoadThemeChoice", "askodoxApplyDark", "askodoxDarkFor", "askodoxHeaderBrandGap"]}},
+    {"api": [{"method": "GET", "path": "/api/pos/businesses/{business_id}/hub/month"}], "dependencies": ["home_step_groups"], "domains": ["shop", "navigation"], "flags": {}, "history": ["2026-12-19: owner picked all five board ideas from the Life Planner reel ('అన్నీ ఇప్పుడే పెట్టు')"], "id": "today_board", "name": "Today board: shop time sky, today's numbers, month target mountain, savings jar, attendance garden", "purpose": "Owner 2026-12-19: bring Live Work back as one simple page for owners and staff of every kind of shop, from the shop's own records, with only yes / no / stop to answer.", "expected_behavior": "/pos/:id/today (tile s.today first in the AI help group, chat key shop_today_board -> /my-shop/today). 1 Shop time: sky by phase of the shop's hours (attendance settings start / end, 09:00-21:00 default), ring = part of the open day gone, words = time open and time left. 2 Today's numbers from the hub: sales, cash, UPI, low stock; a tile opens its page. 3 Month target mountain (owner / manager / accountant only, GET hub/month): offered target = last month + 10% rounded up to 1,000 with yes / no (type own) / stop, flags at 25/50/75/100%, climber at this month's sales, per-day amount to reach it. 4 Savings jar (rent / EMI / GST / other): asks once a day for today's share of what is left this month, yes adds it, no skips today, stop stops asking; no money moves, kept on the phone per account. 5 Attendance garden: last 7 days per person (staff see only themselves): flower on time, bud late, leaf leave / half, grass absent. Works in the light and the dark look.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_pos_hub.py"], "flutter": ["test/features/today_board/today_board_test.dart"]}, "ui": {"keys": ["askodoxTodayBoard", "askodoxBoardSky", "askodoxBoardNumbers", "askodoxBoardTarget", "askodoxBoardJar", "askodoxBoardGarden", "askodoxBoardTargetOffer", "askodoxBoardJarAsk"], "symbols": ["AskodoxTodayBoardScreen", "AskodoxShopHours", "askodoxBoardTargetSuggestion", "askodoxBoardDailySave", "askodoxBoardBloom", "AskodoxTodayBoardStore", "AskodoxBoardArt"]}},
+    {"api": [{"method": "POST", "path": "/deals/similar", "response_keys": ["for", "names"]}, {"method": "POST", "path": "/deals/{deal_id}/ask-sellers", "response_keys": ["sent", "already", "shops"]}], "dependencies": ["ondc_buyer_app"], "domains": ["shopping", "buyer", "seller"], "expected_behavior": "When a buy search ran and NOTHING buyable came back (no ASKODOX seller, ONDC shop, nearby shop, deal, affiliate / partner / sponsored row; plain web pages and videos do not count) the chat shows one card: \"'<subject>' ASKODOX lo konadaniki dorakaledu\". Step 1: up to 3 closest items from POST /deals/similar (one small model call, kept 30 days in similar_item_names; never for medicines -- skip 'health'); yes = a normal chat search for the first name, other names as chips; a search started this way never suggests again. Step 2 (signed in, own ACTIVE NEED): ask nearby ASKODOX shops -- shops whose listing names it, open POS shops that bill it, open POS shops whose kind fits a STRICT domain / word match (no wide guess), within 15 km by pins or sharing a place word; max 25, once per deal, buyer 5 asks a day, shop 10 want-leads a day; lead text = subject + area only (no name / phone / budget), status SENT so the shop's existing 'I can do this' works; push to the shop's leads switch 08:00-21:00 India time only. Answer = shops that now know (new + told by the search). Nearby Google Places rows carry their public phone and show a Call button. Staff catalog accepts EarnKaro links (label 'Affiliate'). Flag results.nothing_found (default on).", "flags": {"results.nothing_found": true}, "history": ["2026-12-20: owner 'కట్టు' to the chain our sellers -> ONDC -> affiliate links -> nearby shop -> closest item -> ask our sellers. Design docs/designs/nothing-found section 8 (2 Goldfish reviews). Section order NOT changed (owner's local-first rule 2026-11-10)."], "id": "nothing_found_card", "name": "Nothing to buy: closest item, Call the nearby shop, ask nearby ASKODOX shops", "purpose": "Owner 2026-12-20: when nothing is found anywhere, ASKODOX still helps -- suggests the closest item, lets the buyer call a nearby shop, and on the buyer's yes tells nearby ASKODOX shops that someone wants it.", "roles": ["buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_nothing_found.py"], "flutter": ["test/features/home/chat_nothing_found_test.dart"]}, "ui": {"keys": ["askodoxNothingFound", "askodoxAskSellersDone", "askodoxAskSellersSignIn", "askodoxAskSellersFailed"], "symbols": ["AskodoxNothingFoundCard", "askodoxNothingBuyable"]}},
+    {"api": [{"method": "POST", "path": "/admin/cc/workspace/calls/{task_id}/result", "response_keys": ["place_id", "outcome", "task_done", "answers"]}], "dependencies": ["nothing_found_card"], "domains": ["shopping", "staff", "seller"], "expected_behavior": "After GET /deals/{id}/matches for a real signed-in buyer's ACTIVE NEED with no ASKODOX seller shown and Google rows with a phone, a background step makes ONE staff task (kind seller_call, one per item + area + day) with up to 3 nearest callable shops and a Telugu script with no buyer data, pushed to the staff role 08-21 IST. Staff Workspace shows per shop a tel: call link (opened by the phone dialer) and 'cherara?' yes / no answers posted to POST /admin/cc/workspace/calls/{task_id}/result. Joined -> buyer's request sent as a normal lead (or kept 7 days until that number signs in). Skips, caps, repeat rules and the 30-day Places scrub: docs/designs/staff-seller-calls section 7. No automatic calls, SMS or WhatsApp.", "flags": {"staff.seller_calls": true}, "history": ["2026-12-20: owner asked for staff calls to Google shops (not AI calls), 'staff call kattu'. Design docs/designs/staff-seller-calls section 7 after 1 fresh review."], "id": "staff_seller_calls", "name": "Staff call nearby shops when no ASKODOX seller has it", "purpose": "Owner 2026-12-20: when no ASKODOX seller has what a buyer searched for, staff call nearby Google shops from their own phone, invite them to join free, and a joined shop gets the buyer's request.", "roles": ["staff", "buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_staff_calls.py"], "flutter": ["test/features/staff/askodox_staff_access_test.dart"]}, "ui": {"keys": [], "symbols": ["StaffWorkspaceScreen"]}},
+    {
+      "id": "ondc_buyer_app",
+      "name": "ONDC network shops in the chat (ASKODOX as an ONDC buyer app)",
+      "purpose": "Owner 2026-12-19 'ONDC పని మొదలుపెట్టు': while ASKODOX has few sellers, items from shops on the government ONDC network show in the chat right after our own sellers and before affiliate links, and can be ordered with one yes (pay on delivery). Design docs/designs/ondc-buyer/ section 8.",
+      "expected_behavior": "ASKODOX_ONDC_MODE off (default) = nothing changes. mock = an in-process pretend seller network, shop names start 'పరీక్ష', staff / testers only. preprod / prod = signed requests to the ONDC gateway, callbacks verified on their exact bytes against the registry key and checked against our own transaction / message / seller. Chat: rows origin ondc, section 'ondc' after 'local', only for a signed-in viewer the mode lets in on an app sending X-Askodox-Ondc: 1. Order: quote (no buyer data) -> address -> ONE yes; the seller's init total must equal the total shown, else 409 changed and the user is asked again; a retry never sends a second confirm; no seller confirmation = 'checking', then cancel 999 and the buyer is told. Pay on delivery only; ASKODOX never holds money. Everyone stays out until the complaints (IGM) flow exists.",
+      "roles": [
+        "buyer",
+        "staff"
+      ],
+      "domains": [
+        "shopping",
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/ondc/me",
+          "response_keys": [
+            "on",
+            "test"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/ondc/quote",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/ondc/orders/{order_id}/confirm",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/ondc/orders",
+          "response_keys": [
+            "orders"
+          ]
+        },
+        {
+          "method": "GET",
+          "path": "/api/ondc/orders/{order_id}",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/api/ondc/orders/{order_id}/cancel",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/ondc/on_search",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/ondc/on_confirm",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/ondc/on_subscribe",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/ondc",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/ondc/keys",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOndcSheet",
+          "askodoxOndcTotal",
+          "askodoxOndcPlaced",
+          "askodoxOndcOrders"
+        ],
+        "symbols": [
+          "AskodoxOndcOrderSheet",
+          "AskodoxOndcOrdersScreen",
+          "askodoxOpenOndcSheet",
+          "ChatResultAction.ondcCart"
+        ]
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_ondc_buyer.py"
+        ],
+        "flutter": [
+          "test/features/ondc/ondc_order_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
+      "id": "manager_flow_watch",
+      "name": "Manager agent watches every new shop's setup (7 groups + manager)",
+      "purpose": "Owner 2026-12-22: everyone who joins gets the setup finished by itself, an agent watches, not an admin every day. Design docs/designs/agents-chat-first/ sections 11-12.",
+      "expected_behavior": "FLOWS = data; each step is a database fact (no model). flow_watch (10 min): a day to do a step alone, then one ask (push 08-21 IST, max 2 a person a day, one a step a day, new event key per ask) with yes / edit / no; no = declined, never asked again; 3 asks with no change = one staff task (dedupe flow:<user>:<flow>:<subject>:<step>) then quiet. Only shops made after the cutoff, never staff / testers. Every chat key has its group (AGENT_OF).",
+      "roles": [
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "shop",
+        "agents"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/flow-asks",
+          "response_keys": [
+            "asks"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/flow-asks/{flow}/{step}",
+          "response_keys": [
+            "state"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": ["askodoxFlowAsk", "askodoxFlowAskYes", "askodoxFlowAskEdit", "askodoxFlowAskNo"],
+        "symbols": ["AskodoxFlowAskCard", "askodoxRefreshFlowAsks"]
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_flow_watch.py",
+          "tests/test_chat_actions.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
+      "id": "item_other_names",
+      "name": "Other names of an item (ఛాయ్ = Tea, ఉల్లిగడ్డలు = Onion) in every order reader",
+      "purpose": "Owner 2026-12-20, test tea shop: '2 ఛాయ్' said 'ఛాయ్ అర్థం కాలేదు'. Every region / language says an item its own way; ASKODOX must place any such name on the shop's own items. Design docs/designs/item-other-names/ section 7.",
+      "expected_behavior": "Item rows for staff (GET /products, desk/menu) carry aliases (words THIS shop taught by picking an item) and maybe (AI-made other names per item name, shared app-wide, plus words taught by 3+ different owners). aliases match like the item's own name (one-word cash bill works); maybe words are only OFFERED: the counter card asks '\"ఛాయ్\" — టీ నా?' with అవును / సరిచెయ్యి / కాదు. A word nothing fits but said like an order opens the card: the shop's AI (own menu ids only, POST names/meaning) or the shop's items to pick; never 'not understood' alone. A pick teaches the shop (POST names/learn). No AI names for pharmacy shops or names with digits. Buyer payloads never carry aliases / maybe. Free (shop core), capped a day.",
+      "roles": [
+        "seller",
+        "staff",
+        "buyer"
+      ],
+      "domains": [
+        "shop",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/names/meaning",
+          "response_keys": [
+            "phrases"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/names/learn",
+          "response_keys": [
+            "learned"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxBillAskYes",
+          "askodoxBillAskFix"
+        ],
+        "symbols": [
+          "askodoxMaybeItems",
+          "askodoxCleanItemNames",
+          "askodoxIsNewName",
+          "AskodoxPosItemRef.fromJson"
+        ]
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_item_names.py"
+        ],
+        "flutter": [
+          "test/features/pos/item_other_names_test.dart",
+          "test/features/fast_bill/fast_bill_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": []
     }
   ]
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/media_picker.dart';
 import '../data/pos_hardware.dart';
 import 'pos_common.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Reads the text inside a QR from a photo (camera or gallery). Injectable for tests.
 abstract interface class AskodoxQrReader {
@@ -51,11 +52,11 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
             (Icons.notifications_none, 'Your own QR (PhonePe, Google Pay, Paytm, any bank): ASKODOX can only read the payment NOTIFICATION on your phone and say "received". Check your bank app before handing over goods.',
                 'మీ సొంత QR (PhonePe, Google Pay, Paytm, ఏ బ్యాంక్ అయినా): మీ ఫోన్‌లో వచ్చే పేమెంట్ నోటిఫికేషన్‌ని మాత్రమే ASKODOX చదివి "అందింది" అని చెబుతుంది. సరుకు ఇచ్చే ముందు బ్యాంక్ యాప్‌లో చూసుకోండి.'),
             (Icons.verified_outlined, 'ASKODOX payment profile (optional): payments to its QR are reported by Razorpay before phones say "you received ₹…". Money still goes straight to your account.',
-                'ASKODOX పేమెంట్ ప్రొఫైల్ (ఐచ్ఛికం): దాని QR కి వచ్చే పేమెంట్‌ని Razorpay "అందింది" అని చెప్పాకే ఫోన్ "మీకు ₹… అందాయి" అని చెబుతుంది. డబ్బు నేరుగా మీ ఖాతాకే.'),
+                'ASKODOX పేమెంట్ ప్రొఫైల్ (కావాలంటే): దాని QR కి వచ్చే పేమెంట్‌ని Razorpay "అందింది" అని చెప్పాకే ఫోన్ "మీకు ₹… అందాయి" అని చెబుతుంది. డబ్బు నేరుగా మీ ఖాతాకే.'),
             (Icons.shield_outlined, 'Escrow (coming, optional): for online deals where the buyer wants extra safety — a licensed third-party partner holds the money and releases it to you on the agreed terms. ASKODOX never holds it.',
-                'Escrow (త్వరలో, ఐచ్ఛికం): online డీల్స్‌లో కొనేవారికి అదనపు భద్రత కావాలంటే — లైసెన్స్ ఉన్న third-party భాగస్వామి డబ్బు పట్టుకుని, ఒప్పుకున్న షరతుల ప్రకారం మీకు విడుదల చేస్తుంది. ASKODOX ఎప్పుడూ పట్టుకోదు.'),
+                'Escrow (త్వరలో, కావాలంటేనే): online డీల్స్‌లో కొనేవారికి అదనపు భద్రత కావాలంటే — లైసెన్స్ ఉన్న third-party భాగస్వామి డబ్బు పట్టుకుని, ఒప్పుకున్న షరతుల ప్రకారం మీకు విడుదల చేస్తుంది. ASKODOX ఎప్పుడూ పట్టుకోదు.'),
           ];
-    final title = Text(te ? 'ముందుగా తెలుసుకోండి' : 'Know this first', style: const TextStyle(fontWeight: FontWeight.w800));
+    final title = Text(askodoxWords(te, 'ముందుగా తెలుసుకోండి', 'Know this first'), style: const TextStyle(fontWeight: FontWeight.w800));
     final lines = [
       for (final (icon, en, tel) in rows)
         Padding(
@@ -87,7 +88,7 @@ class AskodoxPaymentOptionsNotice extends StatelessWidget {
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 8),
               expandedCrossAxisAlignment: CrossAxisAlignment.start,
-              title: Text(te ? 'మరిన్ని' : 'More', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              title: Text(askodoxWords(te, 'మరిన్ని', 'More'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               children: lines.skip(1).toList(),
             ),
           ),

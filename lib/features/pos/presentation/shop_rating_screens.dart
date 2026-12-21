@@ -13,6 +13,7 @@ import '../data/pos_repository.dart';
 import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Ratings, reviews and the shop page (owner 2026-11-17).
 /// - After an order ends: stars for the shop + each item (no writing), asked once (+ once more the next day).
@@ -112,13 +113,11 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
         padding: EdgeInsets.fromLTRB(18, 0, 18, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
-              name.isEmpty ? (te ? 'ఎలా ఉంది?' : 'How was it?') : (te ? 'ఎలా ఉంది, $name గారు?' : 'How was it, $name?'),
+              name.isEmpty ? (askodoxWords(te, 'ఎలా ఉంది?', 'How was it?')) : (te ? 'ఎలా ఉంది, $name గారు?' : 'How was it, $name?'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
           Text(
-              te
-                  ? 'మీ రేటింగ్ ఇతరులకు సరైనది ఎంచుకోవడానికి సహాయం చేస్తుంది. నక్షత్రాలు మాత్రమే — రాయాల్సిన పని లేదు.'
-                  : 'Your stars help others choose. Stars only — nothing to write.',
+              askodoxWords(te, 'మీ రేటింగ్ ఇతరులకు సరైనది ఎంచుకోవడానికి సహాయం చేస్తుంది. నక్షత్రాలు మాత్రమే — రాయాల్సిన పని లేదు.', 'Your stars help others choose. Stars only — nothing to write.'),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
           const SizedBox(height: 12),
@@ -133,7 +132,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
           ),
           if (askodoxPosList(widget.ask['items']).isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(te ? 'మీరు తీసుకున్న ఐటమ్స్' : 'What you had', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF54402D))),
+            Text(askodoxWords(te, 'మీరు తీసుకున్న ఐటమ్స్', 'What you had'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF54402D))),
             for (final it in askodoxPosList(widget.ask['items']))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -153,7 +152,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
               child: OutlinedButton(
                   key: const Key('askodoxRateLater'),
                   onPressed: _busy ? null : () => _send(later: true),
-                  child: Text(te ? 'తర్వాత' : 'Later')),
+                  child: Text(askodoxWords(te, 'తర్వాత', 'Later'))),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -162,7 +161,7 @@ class _AskodoxRateSheetState extends ConsumerState<AskodoxRateSheet> {
                   key: const Key('askodoxRateSend'),
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   onPressed: _busy || (_shop == 0 && _items.isEmpty) ? null : _send,
-                  child: Text(te ? 'రేటింగ్ ఇవ్వు' : 'Send rating')),
+                  child: Text(askodoxWords(te, 'రేటింగ్ ఇవ్వు', 'Send rating'))),
             ),
           ]),
         ]),
@@ -313,29 +312,29 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           ]),
           if ('${b['address'] ?? ''}'.isNotEmpty) Text('${b['address']}', style: const TextStyle(color: Color(0xFF54402D))),
           if ('${prof['hours'] ?? ''}'.isNotEmpty)
-            Text('${te ? 'సమయం' : 'Hours'}: ${prof['hours']}', style: const TextStyle(color: Color(0xFF2B8251), fontWeight: FontWeight.w700)),
+            Text('${askodoxWords(te, 'సమయం', 'Hours')}: ${prof['hours']}', style: const TextStyle(color: Color(0xFF2B8251), fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           Row(children: [
             if (p['is_owner'] == true)
-              action('askodoxShopPost', Icons.edit_outlined, te ? 'పోస్ట్' : 'Post', () => context.push('/shops/${widget.businessId}/post'), 0)
+              action('askodoxShopPost', Icons.edit_outlined, askodoxWords(te, 'పోస్ట్', 'Post'), () => context.push('/shops/${widget.businessId}/post'), 0)
             else
               action('askodoxShopFollow', following ? Icons.check : Icons.add,
-                  following ? (te ? 'ఫాలో ✓' : 'Following') : (te ? 'ఫాలో' : 'Follow'), () => _follow(following), 0),
+                  following ? (askodoxWords(te, 'ఫాలో ✓', 'Following')) : (askodoxWords(te, 'ఫాలో', 'Follow')), () => _follow(following), 0),
             // Business Kit (owner 2026-11-24): a shop that takes bookings shows Book; one that sells shows Menu.
             if (_kitFlows(p).contains('3'))
-              action('askodoxShopBook', Icons.event_available_outlined, te ? 'బుక్' : 'Book',
+              action('askodoxShopBook', Icons.event_available_outlined, askodoxWords(te, 'బుక్', 'Book'),
                   () => context.push('/shops/${widget.businessId}/book'), 1),
             if (!_kitFlows(p).contains('3') || _kitFlows(p).contains('1') || _kitFlows(p).contains('2'))
-              action('askodoxShopMenu', Icons.restaurant_menu, te ? 'మెనూ' : 'Menu',
+              action('askodoxShopMenu', Icons.restaurant_menu, askodoxWords(te, 'మెనూ', 'Menu'),
                   () => context.push('/order-desk?code=${Uri.encodeQueryComponent('${p['code']}')}'), 1),
-            action('askodoxShopDirections', Icons.directions_outlined, te ? 'దారి' : 'Directions', () {
+            action('askodoxShopDirections', Icons.directions_outlined, askodoxWords(te, 'దారి', 'Directions'), () {
               final lat = '${prof['lat'] ?? ''}', lng = '${prof['lng'] ?? ''}';
               unawaited(_open(lat.isNotEmpty && lng.isNotEmpty
                   ? 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'
                   : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent('${b['name']} ${b['address']}')}'));
             }, 2),
             if ('${b['phone'] ?? ''}'.isNotEmpty)
-              action('askodoxShopCall', Icons.call_outlined, te ? 'కాల్' : 'Call', () => unawaited(_open('tel:${b['phone']}')), 3),
+              action('askodoxShopCall', Icons.call_outlined, askodoxWords(te, 'కాల్', 'Call'), () => unawaited(_open('tel:${b['phone']}')), 3),
           ]),
           // Marketplace wave 2 (owner 2026-12-11): a shop that takes things in gets "Send work"; a shop that sells
           // gets compare + old-item exchange.
@@ -346,21 +345,21 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                 ActionChip(
                   key: const Key('askodoxShopSendWork'),
                   avatar: const Icon(Icons.home_repair_service_rounded, size: 18),
-                  label: Text(te ? 'పని పంపండి' : 'Send work'),
+                  label: Text(askodoxWords(te, 'పని పంపండి', 'Send work')),
                   onPressed: () => context.push('/shops/${widget.businessId}/service'),
                 ),
               if (_kitFlows(p).contains('1')) ...[
                 ActionChip(
                   key: const Key('askodoxShopCompare'),
                   avatar: const Icon(Icons.compare_arrows, size: 18),
-                  label: Text(te ? 'పోల్చు / నా సైజు' : 'Compare / my size'),
+                  label: Text(askodoxWords(te, 'పోల్చు / నా సైజు', 'Compare / my size')),
                   onPressed: () => context.push(
                       '/shops/${widget.businessId}/compare?code=${Uri.encodeQueryComponent('${p['code'] ?? ''}')}'),
                 ),
                 ActionChip(
                   key: const Key('askodoxShopExchange'),
                   avatar: const Icon(Icons.smartphone_rounded, size: 18),
-                  label: Text(te ? 'పాతది ఇచ్చి కొత్తది' : 'Exchange old item'),
+                  label: Text(askodoxWords(te, 'పాతది ఇచ్చి కొత్తది', 'Exchange old item')),
                   onPressed: () => context.push('/shops/${widget.businessId}/exchange'),
                 ),
               ],
@@ -369,7 +368,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           if (p['is_owner'] == true)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(te ? 'ఇది మీ షాప్ — కస్టమర్లకు ఇలాగే కనిపిస్తుంది.' : 'This is your shop — customers see it like this.',
+              child: Text(askodoxWords(te, 'ఇది మీ షాప్ — కస్టమర్లకు ఇలాగే కనిపిస్తుంది.', 'This is your shop — customers see it like this.'),
                   style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
             ),
           if ('${prof['description'] ?? ''}'.isNotEmpty) ...[
@@ -378,7 +377,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
           ],
           if (socials.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(te ? 'ఇతర చోట్ల (అక్కడ మీరే ఫాలో నొక్కాలి)' : 'Elsewhere (tap Follow there yourself)',
+            Text(askodoxWords(te, 'ఇతర చోట్ల (అక్కడ మీరే ఫాలో నొక్కాలి)', 'Elsewhere (tap Follow there yourself)'),
                 style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
             Wrap(spacing: 6, children: [
               for (final s in socials)
@@ -427,7 +426,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(
-                      child: Text('${te ? 'రివ్యూలు' : 'Reviews'} (${askodoxPosList(p['reviews']).length})',
+                      child: Text('${askodoxWords(te, 'రివ్యూలు', 'Reviews')} (${askodoxPosList(p['reviews']).length})',
                           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
                   if (p['can_review'] == true)
                     FilledButton(
@@ -442,7 +441,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
                         );
                         if (saved == true) await _load();
                       },
-                      child: Text(te ? 'రివ్యూ రాయి' : 'Write a review'),
+                      child: Text(askodoxWords(te, 'రివ్యూ రాయి', 'Write a review')),
                     ),
                 ]),
                 for (final r in askodoxPosList(p['reviews'])) _review(r, te),
@@ -459,11 +458,11 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(te ? 'రివ్యూకి జవాబు' : 'Reply to the review'),
+        title: Text(askodoxWords(te, 'రివ్యూకి జవాబు', 'Reply to the review')),
         content: TextField(controller: c, maxLines: 3, maxLength: 400, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(te ? 'వద్దు' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(te ? 'పంపు' : 'Send')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text.trim()), child: Text(askodoxWords(te, 'పంపు', 'Send'))),
         ],
       ),
     );
@@ -488,11 +487,11 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             Text(askodoxClockWords(r['at'], te), style: const TextStyle(fontSize: 11, color: Color(0xFF54402D))),
             if (r['mine'] != true)
               IconButton(
-                tooltip: te ? 'రిపోర్ట్' : 'Report',
+                tooltip: askodoxWords(te, 'రిపోర్ట్', 'Report'),
                 icon: const Icon(Icons.flag_outlined, size: 18),
                 onPressed: () async {
                   await ref.read(askodoxPosRepositoryProvider).reportReview('${r['id']}');
-                  if (mounted) askodoxPosSnack(context, te ? 'రిపోర్ట్ చేశాం. ధన్యవాదాలు.' : 'Reported. Thank you.');
+                  if (mounted) askodoxPosSnack(context, askodoxWords(te, 'రిపోర్ట్ చేశాం. ధన్యవాదాలు.', 'Reported. Thank you.'));
                 },
               ),
           ]),
@@ -516,7 +515,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
               child: TextButton.icon(
                 key: Key('askodoxReviewReply-${r['id']}'),
                 icon: const Icon(Icons.reply, size: 18),
-                label: Text('${r['reply'] ?? ''}'.isEmpty ? (te ? 'జవాబు ఇవ్వు' : 'Reply') : (te ? 'జవాబు మార్చు' : 'Edit reply')),
+                label: Text('${r['reply'] ?? ''}'.isEmpty ? (askodoxWords(te, 'జవాబు ఇవ్వు', 'Reply')) : (askodoxWords(te, 'జవాబు మార్చు', 'Edit reply'))),
                 onPressed: () => _replyTo(r, te),
               ),
             ),
@@ -525,7 +524,7 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
               margin: const EdgeInsets.only(left: 36, top: 6),
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(8)),
-              child: Text('${te ? 'షాప్ జవాబు' : 'Shop reply'}: ${r['reply']}', style: const TextStyle(fontSize: 12.5)),
+              child: Text('${askodoxWords(te, 'షాప్ జవాబు', 'Shop reply')}: ${r['reply']}', style: const TextStyle(fontSize: 12.5)),
             ),
         ]),
       );
@@ -558,7 +557,7 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('photos')).where((a) => a.isImage).toList();
     for (final a in picked.take(3 - _photos.length)) {
       if (a.bytes.length > 400000) {
-        if (mounted) askodoxPosSnack(context, te ? 'ఫోటో 400 KB కంటే చిన్నది కావాలి.' : 'Photos must be under 400 KB.');
+        if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో 400 KB కంటే చిన్నది కావాలి.', 'Photos must be under 400 KB.'));
         continue;
       }
       _photos.add({'data': base64Encode(a.bytes), 'mime': a.mimeType});
@@ -585,7 +584,7 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(18, 0, 18, 16 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'షాప్ గురించి రివ్యూ' : 'Review this shop', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+          Text(askodoxWords(te, 'షాప్ గురించి రివ్యూ', 'Review this shop'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Center(child: AskodoxStars(value: _stars, size: 36, keyPrefix: 'askodoxReviewStar', onTap: (v) => setState(() => _stars = v))),
           const SizedBox(height: 8),
@@ -596,13 +595,13 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
             maxLength: 800,
             decoration: InputDecoration(
                 border: const OutlineInputBorder(),
-                hintText: te ? 'రుచి, శుభ్రత, సర్వీస్ ఎలా ఉంది?' : 'How were the taste, cleanliness and service?'),
+                hintText: askodoxWords(te, 'రుచి, శుభ్రత, సర్వీస్ ఎలా ఉంది?', 'How were the taste, cleanliness and service?')),
           ),
           Row(children: [
             OutlinedButton.icon(
                 onPressed: _photos.length >= 3 ? null : _addPhoto,
                 icon: const Icon(Icons.add_a_photo_outlined),
-                label: Text('${te ? 'ఫోటో' : 'Photo'} (${_photos.length}/3)')),
+                label: Text('${askodoxWords(te, 'ఫోటో', 'Photo')} (${_photos.length}/3)')),
             const Spacer(),
             if (widget.mine != null)
               TextButton(
@@ -610,7 +609,7 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
                   await ref.read(askodoxPosRepositoryProvider).deleteReview(widget.businessId);
                   if (context.mounted) Navigator.pop(context, true);
                 },
-                child: Text(te ? 'తీసేయి' : 'Delete'),
+                child: Text(askodoxWords(te, 'తీసేయి', 'Delete')),
               ),
           ]),
           const SizedBox(height: 8),
@@ -618,7 +617,7 @@ class _AskodoxReviewSheetState extends ConsumerState<AskodoxReviewSheet> {
             key: const Key('askodoxReviewSave'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: _busy || _stars == 0 ? null : _save,
-            child: Text(te ? 'పోస్ట్ చేయి' : 'Post'),
+            child: Text(askodoxWords(te, 'పోస్ట్ చేయి', 'Post')),
           ),
         ]),
       ),

@@ -2,12 +2,13 @@
 bearer token only; shop routes need the shop role; /api/me routes act only on the caller's own offers / jobs."""
 from __future__ import annotations
 
-from typing import Any, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _call, _payment_alerts, _store, _user
+from app.api.routes.pos_frontdesk import StaffOrderIn
 from app.services.pos_delivery_jobs import PosDeliveryJobs
 
 router = APIRouter(tags=["POS delivery jobs"])
@@ -111,16 +112,121 @@ def shared(business_id: str, job_id: str, request: Request) -> dict:
     return _call(_jobs(request).mark_shared, business_id, _user(request), job_id)
 
 
+class FastOrderIn(StaffOrderIn):
+    """One tap at the counter = the whole order (fast_order.py)."""
+
+    pay: str = Field(default="", pattern="^(|cash|upi|card)$")  # paid in full this way; blank = not paid yet
+    payments: List[Dict[str, Any]] = Field(default_factory=list, max_length=5)  # or exactly what was taken
+    customer_id: Optional[str] = Field(default=None, max_length=60)
+    ready_min: Optional[int] = Field(default=None, ge=5, le=120)
+    rider: Optional[str] = Field(default=None, max_length=80)  # None / "auto" = ASKODOX asks; a person; "" = nobody now
+
+
+class RideIn(BaseModel):
+    rider: Optional[str] = Field(default=None, max_length=80)
+
+
+@router.post("/api/pos/businesses/{business_id}/desk/fast-order")
+def fast_order(business_id: str, payload: FastOrderIn, request: Request) -> dict:
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.fast_order import run
+
+    data = payload.model_dump()
+    data.pop("print", None)
+    return _call(run, _desk(request), _jobs(request), business_id, _user(request), data)
+
+
+@router.post("/api/pos/businesses/{business_id}/desk/orders/{order_id}/ride")
+def order_ride(business_id: str, order_id: str, payload: RideIn, request: Request) -> dict:
+    """The delivery person + tracking link of an order that came from anywhere (app, shop link, counter)."""
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.fast_order import ride
+
+    return _call(ride, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.rider)
+
+
+class SaidPlaceIn(BaseModel):
+    text: str = Field(default="", max_length=240)
+    phone: str = Field(default="", max_length=20)
+
+
+@router.post("/api/pos/businesses/{business_id}/desk/orders/{order_id}/place")
+def order_place(business_id: str, order_id: str, payload: SaidPlaceIn, request: Request) -> dict:
+    """The cashier said (or typed) where the delivery goes, after it was sent."""
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.fast_order import say_place
+
+    return _call(say_place, _desk(request), _jobs(request), business_id, _user(request), order_id, payload.text, payload.phone)
+
+
+@router.get("/api/pos/businesses/{business_id}/desk/deliveries")
+def live_deliveries(business_id: str, request: Request) -> dict:
+    """The deliveries going on now, for the counter page."""
+    return _call(_jobs(request).live, business_id, _user(request))
+
+
+_WHERE_JS = """(function(){var b=document.getElementById('here');if(!b)return;b.addEventListener('click',function(){
+var m=document.getElementById('msg');if(!navigator.geolocation){m.textContent=b.dataset.no;return;}
+m.textContent=b.dataset.wait;navigator.geolocation.getCurrentPosition(function(p){
+document.getElementById('lat').value=p.coords.latitude;document.getElementById('lng').value=p.coords.longitude;
+document.getElementById('place').submit();},function(){m.textContent=b.dataset.no;},
+{enableHighAccuracy:true,timeout:15000,maximumAge:0});});})();"""
+
+
+@router.get("/t/static/where.js", include_in_schema=False)
+def where_js():
+    from fastapi.responses import Response
+
+    return Response(_WHERE_JS, media_type="text/javascript", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.post("/t/{token}/where", include_in_schema=False)
+async def track_place(token: str, request: Request):
+    """The customer marks their own place (one tap on the phone's location, or the address in words)."""
+    from fastapi.concurrency import run_in_threadpool
+    from fastapi.responses import RedirectResponse
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services import rate_limit
+    from app.services.pos_store import PosError
+    from app.services.shop_changes import bump
+
+    rate_limit.check(request, "track-place", limit=10)
+    form = await request.form()
+
+    def number(key: str) -> Optional[float]:
+        try:
+            return float(str(form.get(key) or ""))
+        except ValueError:
+            return None
+
+    def save() -> str:
+        jobs = _jobs(request)
+        order_id = jobs.order_of(token)
+        if not order_id:
+            return ""
+        try:
+            order = _desk(request).set_place(order_id, number("lat"), number("lng"), str(form.get("address") or ""))
+        except PosError as exc:
+            return "?again=1" if exc.status == 400 else ""
+        jobs.place_came(token, order)
+        bump(order["business_id"])
+        return ""
+
+    return RedirectResponse(f"/t/{token}{await run_in_threadpool(save)}", status_code=303)
+
+
 @router.get("/t/{token}", include_in_schema=False)
 def track_page(token: str, request: Request):
-    """The customer's tracking page (no sign-in, no script, refreshes by itself; no numbers, no code)."""
+    """The customer's tracking page (no sign-in, refreshes by itself; no numbers, no code; the one small script
+    only reads the phone's location after the customer's tap)."""
     from fastapi.responses import HTMLResponse
     from app.services.delivery_track_page import render
 
     data = _jobs(request).public(token)
-    page = render(data)
+    page = render(data, token, again=request.query_params.get("again") == "1")
     return HTMLResponse(page, status_code=200 if data else 404,
-                        headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+                        headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'",
+                                 "Permissions-Policy": "geolocation=(self)",
                                  "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                                  "X-Robots-Tag": "noindex"})
 
@@ -137,8 +243,15 @@ def answer(job_id: str, payload: AnswerIn, request: Request) -> dict:
 
 @router.post("/api/me/delivery-jobs/{job_id}/step")
 def step(job_id: str, payload: StepIn, request: Request) -> dict:
-    return _call(_jobs(request).step, _user(request), job_id, payload.step, payload.money, payload.code,
+    from app.api.routes.pos_frontdesk import _desk
+    from app.services.fast_order import rider_step
+    from app.services.shop_changes import bump
+
+    view = _call(_jobs(request).step, _user(request), job_id, payload.step, payload.money, payload.code,
                  payload.no_code)
+    rider_step(_desk(request), view, payload.step, payload.money)
+    bump(view.get("business_id"))
+    return view
 
 
 @router.post("/api/me/delivery-jobs/{job_id}/collect")

@@ -757,7 +757,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get privacyAnalyticsBody =>
-      'మీరు ఎంచుకునే వరకు ఐచ్ఛిక విశ్లేషణ సమ్మతి ఆఫ్‌లో ఉంటుంది మరియు దానిని ఉపసంహరించుకోవచ్చు.';
+      'యాప్ ఎలా వాడుతున్నారో చూసే అనుమతి మీరు ఆన్ చేసే వరకు ఆఫ్‌లోనే ఉంటుంది. ఎప్పుడైనా మళ్లీ ఆఫ్ చేయొచ్చు.';
 
   @override
   String get privacySellerVisibility => 'విక్రేతకు కనిపించేవి';

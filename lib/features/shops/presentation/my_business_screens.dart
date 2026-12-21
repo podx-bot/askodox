@@ -4,14 +4,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../config/router/old_shop_pages.dart' show askodoxShopSideRoute;
 
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
+import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
 import '../domain/name_change_rule.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 bool _bizTe(BuildContext context) => Localizations.localeOf(context).languageCode == 'te';
 
@@ -37,7 +42,11 @@ List<AskodoxJson> askodoxOwnedBusinesses(List<AskodoxJson> all) =>
     [for (final b in all) if ('${b['role']}' == 'owner') b];
 
 class AskodoxMyBusinessScreen extends ConsumerStatefulWidget {
-  const AskodoxMyBusinessScreen({super.key});
+  const AskodoxMyBusinessScreen({super.key, this.startNew = false});
+
+  /// Opened from "+ a new shop" (`/me/business?new=1`): the new-shop boxes are on screen at once (owner phone
+  /// 2026-12-15: that choice showed the shop he already had).
+  final bool startNew;
 
   @override
   ConsumerState<AskodoxMyBusinessScreen> createState() => _AskodoxMyBusinessScreenState();
@@ -53,7 +62,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   String? _status;
   bool _busy = false;
   bool _failed = false;
-  bool _adding = false;
+  late bool _adding = widget.startNew;
 
   @override
   void initState() {
@@ -81,6 +90,11 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       // Owner test 2026-12-12: "Add another business" showed an empty State list (states were loaded only for the
       // first business), so Start stayed grey. Load them whenever they are missing.
       if (states.isEmpty) states = askodoxPosMap((await repo.meta())['states']);
+      // A new shop is most likely in the same state as the one the person has.
+      if (_adding && _state == null && shops.isNotEmpty) {
+        final here = '${shops.first['state_code'] ?? ''}';
+        if (states.containsKey(here)) _state = here;
+      }
       if (shops.isNotEmpty) {
         final shop = await repo.shopState(_selected ?? '${shops.first['id']}');
         status = '${askodoxPosMap(shop['profile'])['status'] ?? ''}';
@@ -105,11 +119,26 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
     if (name.isEmpty || state == null || _busy) return;
     setState(() => _busy = true);
     try {
-      await ref
+      final made = await ref
           .read(askodoxPosRepositoryProvider)
           .createBusiness({'name': name, 'state_code': state, 'registration_type': 'unregistered'});
       _name.clear();
       _adding = false;
+      // The shop just made is the one in view, here and on the My Business side (bills must not go to the old shop).
+      final id = '${made['id'] ?? ''}';
+      if (id.isNotEmpty) {
+        _selected = id;
+        if (mounted) {
+          ref.invalidate(askodoxMyShopsProvider);
+          await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
+        }
+        // Owner 2026-12-18: the old "My business" hub is gone -- the new shop opens on its side page (step groups).
+        final router = mounted ? GoRouter.maybeOf(context) : null;
+        if (router != null) {
+          router.go(askodoxShopSideRoute(id));
+          return;
+        }
+      }
       await _load();
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -119,14 +148,14 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   }
 
   String _statusText(bool te) => switch (_status) {
-        'verified' => te ? 'ASKODOX నిర్ధారించింది' : 'Verified by ASKODOX',
-        'submitted' => te ? 'వివరాలు ఇచ్చారు · ASKODOX చూస్తుంది' : 'Details given · ASKODOX will check',
-        _ => te ? 'వివరాలు పూర్తి చేయండి' : 'Complete your details',
+        'verified' => askodoxWords(te, 'ASKODOX నిర్ధారించింది', 'Verified by ASKODOX'),
+        'submitted' => askodoxWords(te, 'వివరాలు ఇచ్చారు · ASKODOX చూస్తుంది', 'Details given · ASKODOX will check'),
+        _ => askodoxWords(te, 'వివరాలు పూర్తి చేయండి', 'Complete your details'),
       };
 
   /// The "start a business" boxes: used for the first business and for "Add another business".
   List<Widget> _createFields(bool te) => [
-          Text(te ? 'మీ బిజినెస్ పేరు చెప్పండి' : 'Tell us your business name',
+          Text(askodoxWords(te, 'మీ బిజినెస్ పేరు చెప్పండి', 'Tell us your business name'),
               style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           TextField(
@@ -135,7 +164,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
             maxLength: 80,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-                labelText: te ? 'షాప్ / బిజినెస్ పేరు' : 'Shop / business name', border: const OutlineInputBorder()),
+                labelText: askodoxWords(te, 'షాప్ / బిజినెస్ పేరు', 'Shop / business name'), border: const OutlineInputBorder()),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
@@ -143,7 +172,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
             initialValue: _state,
             isExpanded: true,
             decoration:
-                InputDecoration(labelText: te ? 'రాష్ట్రం' : 'State', border: const OutlineInputBorder()),
+                InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State'), border: const OutlineInputBorder()),
             items: [
               for (final entry in _states.entries)
                 DropdownMenuItem<String>(value: entry.key, child: Text('${entry.value}')),
@@ -153,7 +182,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _busy || _name.text.trim().isEmpty || _state == null ? null : _create,
-            child: Text(te ? 'మొదలుపెట్టండి' : 'Start'),
+            child: Text(askodoxWords(te, 'మొదలుపెట్టండి', 'Start')),
           ),
       ];
 
@@ -163,9 +192,9 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
   }
 
   String _statusLabel(String status, bool te) => switch (status) {
-        'paused' => te ? 'విరామంలో' : 'Paused',
-        'closed' => te ? 'మూసివేశారు' : 'Closed',
-        _ => te ? 'తెరిచి ఉంది' : 'Open',
+        'paused' => askodoxWords(te, 'విరామంలో', 'Paused'),
+        'closed' => askodoxWords(te, 'మూసివేశారు', 'Closed'),
+        _ => askodoxWords(te, 'తెరిచి ఉంది', 'Open'),
       };
 
   Future<void> _setStatus(String id, String status, bool te) async {
@@ -176,27 +205,25 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
             context: context,
             builder: (ctx) => AlertDialog(
               title: Text(status == 'paused'
-                  ? (te ? 'బిజినెస్‌కు విరామం ఇవ్వాలా?' : 'Pause this business?')
-                  : (te ? 'బిజినెస్ మూసివేయాలా?' : 'Close this business?')),
+                  ? (askodoxWords(te, 'బిజినెస్‌కు విరామం ఇవ్వాలా?', 'Pause this business?'))
+                  : (askodoxWords(te, 'బిజినెస్ మూసివేయాలా?', 'Close this business?'))),
               content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te
-                    ? 'కస్టమర్లకు కొత్త ఆర్డర్లు ఆగిపోతాయి (ఆన్‌లైన్ లిస్టింగ్లు దాగుతాయి, QR / కోడ్ పనిచేయదు). మీ బిల్లులు, లెక్కలు, కస్టమర్లు అలాగే ఉంటాయి. ఎప్పుడైనా మళ్ళీ తెరవవచ్చు.'
-                    : 'New customer orders stop (online listings hide, the QR / code stops working). Your bills, accounts and customers stay. You can open it again any time.'),
+                Text(askodoxWords(te, 'కస్టమర్లకు కొత్త ఆర్డర్లు ఆగిపోతాయి (ఆన్‌లైన్ లిస్టింగ్లు దాగుతాయి, QR / కోడ్ పనిచేయదు). మీ బిల్లులు, లెక్కలు, కస్టమర్లు అలాగే ఉంటాయి. ఎప్పుడైనా మళ్ళీ తెరవవచ్చు.', 'New customer orders stop (online listings hide, the QR / code stops working). Your bills, accounts and customers stay. You can open it again any time.')),
                 const SizedBox(height: 8),
                 TextField(
                   key: const Key('askodoxBizStatusNote'),
                   controller: note,
                   maxLength: 160,
                   decoration: InputDecoration(
-                      labelText: te ? 'కారణం (ఐచ్ఛికం)' : 'Reason (optional)', border: const OutlineInputBorder()),
+                      labelText: askodoxWords(te, 'కారణం (కావాలంటే)', 'Reason (optional)'), border: const OutlineInputBorder()),
                 ),
               ]),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
                 FilledButton(
                     key: const Key('askodoxBizStatusConfirm'),
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(status == 'paused' ? (te ? 'విరామం' : 'Pause') : (te ? 'మూసివేయి' : 'Close'))),
+                    child: Text(status == 'paused' ? (askodoxWords(te, 'విరామం', 'Pause')) : (askodoxWords(te, 'మూసివేయి', 'Close')))),
               ],
             ),
           );
@@ -243,16 +270,17 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       body = _failed
           ? Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(te ? 'ఇప్పుడు లోడ్ కాలేదు.' : 'Could not load right now.'),
-                TextButton(onPressed: _load, child: Text(te ? 'మళ్ళీ ప్రయత్నించండి' : 'Try again')),
+                Text(askodoxWords(te, 'ఇప్పుడు లోడ్ కాలేదు.', 'Could not load right now.')),
+                TextButton(onPressed: _load, child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించండి', 'Try again'))),
               ]),
             )
           : const Center(child: CircularProgressIndicator());
-    } else if (shops.isEmpty) {
+    } else if (shops.isEmpty || _adding) {
+      // Adding = only these boxes on screen; they used to sit far below the old shop's whole page.
       body = ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (_helping.isNotEmpty) ...[
+          if (shops.isEmpty && _helping.isNotEmpty) ...[
             Card(
               key: const Key('askodoxMyBusinessHelping'),
               child: Padding(
@@ -265,9 +293,18 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
             const SizedBox(height: 12),
           ],
           ..._createFields(te),
+          if (shops.isNotEmpty)
+            TextButton(
+                key: const Key('askodoxMyBusinessAddCancel'),
+                onPressed: _busy
+                    ? null
+                    : () => Navigator.of(context).canPop()
+                        ? Navigator.of(context).pop()
+                        : GoRouter.maybeOf(context)?.go('/mode?seller=1'),
+                child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           if (_failed) ...[
             const SizedBox(height: 8),
-            Text(te ? 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not save. Try again.'),
+            Text(askodoxWords(te, 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not save. Try again.')),
           ],
         ],
       );
@@ -314,7 +351,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                                   initialValue: id,
                                   isExpanded: true,
                                   decoration: InputDecoration(
-                                      labelText: te ? 'ఏ బిజినెస్?' : 'Which business?',
+                                      labelText: askodoxWords(te, 'ఏ బిజినెస్?', 'Which business?'),
                                       border: const OutlineInputBorder()),
                                   items: [
                                     for (final b in shops)
@@ -341,7 +378,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                                 });
                               },
                               icon: const Icon(Icons.add_business_outlined),
-                              label: Text(te ? 'ఇంకో బిజినెస్ చేర్చండి' : 'Add another business'),
+                              label: Text(askodoxWords(te, 'ఇంకో బిజినెస్ చేర్చండి', 'Add another business')),
                             ),
                           ]),
                         ),
@@ -374,11 +411,6 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
                 ),
                 const SizedBox(height: 10),
                 AskodoxBizHubBody(businessId: id),
-                if (_adding) ...[
-                  const Divider(height: 28),
-                  ..._createFields(te),
-                  TextButton(onPressed: () => setState(() => _adding = false), child: Text(te ? 'వద్దు' : 'Cancel')),
-                ],
               ],
             ),
           ),
@@ -386,11 +418,11 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
         AskodoxAskBar(
           businessId: id,
           page: 'hub',
-          hint: te ? '"ఈ రోజు ఎంత అమ్మాం?" "చికెన్ 65 ఆఫ్ చెయ్యి"' : '"How much did we sell today?"',
+          hint: askodoxWords(te, '"ఈ రోజు ఎంత అమ్మాం?" "చికెన్ 65 ఆఫ్ చెయ్యి"', '"How much did we sell today?"'),
         ),
       ]);
     }
-    return Scaffold(appBar: AskodoxAppBar(title: Text(te ? 'నా బిజినెస్' : 'My business')), body: body);
+    return Scaffold(appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా బిజినెస్', 'My business'))), body: body);
   }
 }
 
@@ -587,7 +619,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                   onChanged: (_) => set(() {}),
                   decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search),
-                      hintText: te ? 'వెతకండి (ఉదా: మోటార్లు, కేక్స్)' : 'Search (e.g. motors, cakes)',
+                      hintText: askodoxWords(te, 'వెతకండి (ఉదా: మోటార్లు, కేక్స్)', 'Search (e.g. motors, cakes)'),
                       border: const OutlineInputBorder()),
                 ),
               ),
@@ -622,8 +654,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       padding: const EdgeInsets.only(bottom: 10),
       child: InputDecorator(
         decoration: InputDecoration(
-            labelText: te ? 'ఇంకా ఏమేమి అమ్ముతారు / చేస్తారు' : 'What else you sell / do',
-            helperText: te ? 'ఒకే షాప్‌లో చాలా ఉంటే అన్నీ ఎంచుకోండి' : 'Pick them all if your shop does many things',
+            labelText: askodoxWords(te, 'ఇంకా ఏమేమి అమ్ముతారు / చేస్తారు', 'What else you sell / do'),
+            helperText: askodoxWords(te, 'ఒకే షాప్‌లో చాలా ఉంటే అన్నీ ఎంచుకోండి', 'Pick them all if your shop does many things'),
             border: const OutlineInputBorder()),
         child: Wrap(spacing: 6, runSpacing: 6, children: [
           for (final k in _more)
@@ -634,7 +666,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           ActionChip(
               key: const Key('askodoxBusinessMoreAdd'),
               avatar: const Icon(Icons.add, size: 18),
-              label: Text(te ? 'చేర్చు' : 'Add'),
+              label: Text(askodoxWords(te, 'చేర్చు', 'Add')),
               onPressed: () => _pickMore(te)),
         ]),
       ),
@@ -674,7 +706,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     if (newName.isEmpty) {
       setState(() {
         _busy = false;
-        _message = te ? 'షాప్ పేరు ఖాళీగా ఉంచకండి.' : 'The shop name cannot be empty.';
+        _message = askodoxWords(te, 'షాప్ పేరు ఖాళీగా ఉంచకండి.', 'The shop name cannot be empty.');
       });
       return;
     }
@@ -695,7 +727,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       final left = missing is List ? missing.length : 0;
       if (mounted) {
         setState(() => _message = left == 0
-            ? (te ? 'సేవ్ అయింది. ASKODOX చూసి నిర్ధారిస్తుంది.' : 'Saved. ASKODOX will check and verify.')
+            ? (askodoxWords(te, 'సేవ్ అయింది. ASKODOX చూసి నిర్ధారిస్తుంది.', 'Saved. ASKODOX will check and verify.'))
             : (te ? 'సేవ్ అయింది. ఇంకా $left తప్పనిసరి వివరాలు మిగిలాయి.' : 'Saved. $left required details are still empty.'));
       }
     } on AskodoxPosException catch (e) {
@@ -703,10 +735,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       if (mounted) {
         setState(() => _message = e.kind == 'conflict' && e.detail.isNotEmpty
             ? e.detail
-            : (te ? 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not save. Try again.'));
+            : (askodoxWords(te, 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not save. Try again.')));
       }
     } catch (_) {
-      if (mounted) setState(() => _message = te ? 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not save. Try again.');
+      if (mounted) setState(() => _message = askodoxWords(te, 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not save. Try again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -720,10 +752,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   Future<void> _pickHours(TextEditingController box, bool te) async {
     final open = await showTimePicker(
-        context: context, initialTime: const TimeOfDay(hour: 9, minute: 0), helpText: te ? 'తెరిచే సమయం' : 'Opens at');
+        context: context, initialTime: const TimeOfDay(hour: 9, minute: 0), helpText: askodoxWords(te, 'తెరిచే సమయం', 'Opens at'));
     if (open == null || !mounted) return;
     final close = await showTimePicker(
-        context: context, initialTime: const TimeOfDay(hour: 21, minute: 0), helpText: te ? 'మూసే సమయం' : 'Closes at');
+        context: context, initialTime: const TimeOfDay(hour: 21, minute: 0), helpText: askodoxWords(te, 'మూసే సమయం', 'Closes at'));
     if (close == null || !mounted) return;
     final fmt = MaterialLocalizations.of(context);
     setState(() => box.text = '${fmt.formatTimeOfDay(open)} – ${fmt.formatTimeOfDay(close)}');
@@ -733,7 +765,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     final lat = double.tryParse(_lat);
     final lng = double.tryParse(_lng);
     final place = await AskodoxMapPinPicker.open(context,
-        title: te ? 'మీ షాప్ ఎక్కడ ఉంది?' : 'Where is your shop?',
+        title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
         initial: lat != null && lng != null ? AskodoxPlace(latitude: lat, longitude: lng, label: box.text) : null);
     if (place == null || !mounted) return;
     setState(() {
@@ -750,17 +782,17 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       _Fill.words => askodoxBoxMic(context, box),
       _Fill.link => IconButton(
           key: Key('askodoxBusinessPaste-${f.id}'),
-          tooltip: te ? 'పేస్ట్ చేయండి' : 'Paste',
+          tooltip: askodoxWords(te, 'పేస్ట్ చేయండి', 'Paste'),
           icon: const Icon(Icons.content_paste_rounded),
           onPressed: () => _paste(box)),
       _Fill.hours => IconButton(
           key: const Key('askodoxBusinessHoursPick'),
-          tooltip: te ? 'సమయం ఎంచుకోండి' : 'Pick the hours',
+          tooltip: askodoxWords(te, 'సమయం ఎంచుకోండి', 'Pick the hours'),
           icon: const Icon(Icons.schedule_rounded),
           onPressed: () => _pickHours(box, te)),
       _Fill.place => IconButton(
           key: const Key('askodoxBusinessMapPick'),
-          tooltip: te ? 'మ్యాప్‌లో ఎంచుకోండి' : 'Pick on the map',
+          tooltip: askodoxWords(te, 'మ్యాప్‌లో ఎంచుకోండి', 'Pick on the map'),
           icon: Icon(Icons.location_on_rounded, color: _lat.isEmpty ? null : const Color(0xFF2B823E)),
           onPressed: () => _pickPlace(box, te)),
       _ => null,
@@ -788,7 +820,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
   /// What you sell: category, then sub-category, both picked from the ready list; "Others" = type your own.
   List<Widget> _categoryPickers(bool te) {
     String label(AskodoxJson m) => '${te ? m['te'] : m['en']}';
-    final others = te ? 'ఇతరాలు (మీరే రాయండి)' : 'Others (type your own)';
+    final others = askodoxWords(te, 'ఇతరాలు (మీరే రాయండి)', 'Others (type your own)');
     final subs = _subsOf(_cat);
     return [
       Padding(
@@ -798,7 +830,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           initialValue: _cat,
           isExpanded: true,
           decoration: InputDecoration(
-              labelText: te ? '★ ఏం అమ్ముతారు / చేస్తారు (కేటగిరీ)' : '★ What you sell / do (category)',
+              labelText: askodoxWords(te, '★ ఏం అమ్ముతారు / చేస్తారు (కేటగిరీ)', '★ What you sell / do (category)'),
               border: const OutlineInputBorder()),
           items: [
             for (final c in _cats) DropdownMenuItem(value: '${c['key']}', child: Text(label(c))),
@@ -820,7 +852,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
             initialValue: _sub,
             isExpanded: true,
             decoration: InputDecoration(
-                labelText: te ? 'సబ్ కేటగిరీ' : 'Sub-category', border: const OutlineInputBorder()),
+                labelText: askodoxWords(te, 'సబ్ కేటగిరీ', 'Sub-category'), border: const OutlineInputBorder()),
             items: [
               for (final x in subs) DropdownMenuItem(value: '${x['key']}', child: Text(label(x))),
               DropdownMenuItem(value: 'other', child: Text(others)),
@@ -838,15 +870,13 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
   Widget build(BuildContext context) {
     final te = _bizTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'బిజినెస్ వివరాలు' : 'Business details')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'బిజినెస్ వివరాలు', 'Business details'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text(te
-                    ? '★ ఉన్నవి తప్పనిసరి. మిగతావి మీ ఇష్టం. ఇవే కస్టమర్లకు ముందు కనిపిస్తాయి.'
-                    : '★ are required. The rest is up to you. Customers see these first.'),
+                Text(askodoxWords(te, '★ ఉన్నవి తప్పనిసరి. మిగతావి మీ ఇష్టం. ఇవే కస్టమర్లకు ముందు కనిపిస్తాయి.', '★ are required. The rest is up to you. Customers see these first.')),
                 const SizedBox(height: 12),
                 TextField(
                   key: const Key('askodoxBusinessName'),
@@ -855,9 +885,9 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                   enabled: _nameRule?.canChange ?? true,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
-                      labelText: te ? '★ షాప్ పేరు' : '★ Shop name',
+                      labelText: askodoxWords(te, '★ షాప్ పేరు', '★ Shop name'),
                       helperMaxLines: 3,
-                      helperText: _nameRule?.text(te) ?? (te ? 'టైప్ చేయండి; మైక్ ఇక్కడ లేదు' : 'Type it; no mic here'),
+                      helperText: _nameRule?.text(te) ?? (askodoxWords(te, 'టైప్ చేయండి; మైక్ ఇక్కడ లేదు', 'Type it; no mic here')),
                       border: const OutlineInputBorder()),
                 ),
                 const SizedBox(height: 10),
@@ -871,7 +901,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                     icon: const Icon(Icons.forum_outlined),
                     label: Text(_waiting > 0
                         ? (te ? 'కస్టమర్లు అడిగేవి · $_waiting జవాబు కావాలి' : 'What customers ask · $_waiting need an answer')
-                        : (te ? 'కస్టమర్లు అడిగేవి · ఒక్కసారి జవాబు రాయండి' : 'What customers ask · answer once')),
+                        : (askodoxWords(te, 'కస్టమర్లు అడిగేవి · ఒక్కసారి జవాబు రాయండి', 'What customers ask · answer once'))),
                   ),
                 ),
                 for (final f in _profileFields)
@@ -885,7 +915,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                       decoration: InputDecoration(
                           labelText: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
                           helperText: f.fill == _Fill.place && _lat.isNotEmpty
-                              ? (te ? 'మ్యాప్‌లో పిన్ పెట్టారు ✓' : 'Pinned on the map ✓')
+                              ? (askodoxWords(te, 'మ్యాప్‌లో పిన్ పెట్టారు ✓', 'Pinned on the map ✓'))
                               : null,
                           border: const OutlineInputBorder(),
                           suffixIcon: _suffix(f, te)),
@@ -894,7 +924,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                 FilledButton(
                   key: const Key('askodoxBusinessProfileSave'),
                   onPressed: _busy ? null : _save,
-                  child: Text(te ? 'సేవ్ చేయండి' : 'Save'),
+                  child: Text(askodoxWords(te, 'సేవ్ చేయండి', 'Save')),
                 ),
                 if (_message != null) ...[
                   const SizedBox(height: 10),
@@ -978,10 +1008,10 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
       _take(data);
       if (mounted) {
         setState(() => _message =
-            te ? 'సేవ్ అయింది. చాట్‌లో అడిగిన వాళ్ళకి ఇదే జవాబు వెళ్తుంది.' : 'Saved. Customers asking in the chat get these.');
+            askodoxWords(te, 'సేవ్ అయింది. చాట్‌లో అడిగిన వాళ్ళకి ఇదే జవాబు వెళ్తుంది.', 'Saved. Customers asking in the chat get these.'));
       }
     } catch (_) {
-      if (mounted) setState(() => _message = te ? 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'Could not save. Try again.');
+      if (mounted) setState(() => _message = askodoxWords(te, 'సేవ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not save. Try again.'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -991,20 +1021,16 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
   Widget build(BuildContext context) {
     final te = _bizTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'కస్టమర్లు అడిగేవి' : 'What customers ask')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కస్టమర్లు అడిగేవి', 'What customers ask'))),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
-                Text(te
-                    ? 'ఒక్కసారి జవాబు రాయండి. చాట్‌లో మీ షాప్ గురించి అడిగిన ప్రతి ఒక్కరికీ ASKODOX ఇదే చెప్తుంది. తెలియనివి ఖాళీగా వదిలేయండి.'
-                    : 'Answer once. ASKODOX tells everyone who asks about your shop in the chat. Leave blank what you do not know.'),
+                Text(askodoxWords(te, 'ఒక్కసారి జవాబు రాయండి. చాట్‌లో మీ షాప్ గురించి అడిగిన ప్రతి ఒక్కరికీ ASKODOX ఇదే చెప్తుంది. తెలియనివి ఖాళీగా వదిలేయండి.', 'Answer once. ASKODOX tells everyone who asks about your shop in the chat. Leave blank what you do not know.')),
                 const SizedBox(height: 12),
                 if (_questions.isEmpty)
-                  Text(te
-                      ? 'ముందు "ఏం అమ్ముతారు / చేస్తారు" ఎంచుకుని సేవ్ చేయండి.'
-                      : 'First pick what you sell / do and save.'),
+                  Text(askodoxWords(te, 'ముందు "ఏం అమ్ముతారు / చేస్తారు" ఎంచుకుని సేవ్ చేయండి.', 'First pick what you sell / do and save.')),
                 for (final q in _questions)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -1035,7 +1061,7 @@ class _AskodoxShopQuestionsScreenState extends ConsumerState<AskodoxShopQuestion
                 child: FilledButton(
                   key: const Key('askodoxShopAnswersSave'),
                   onPressed: _busy ? null : _save,
-                  child: Text(te ? 'సేవ్ చేయండి' : 'Save'),
+                  child: Text(askodoxWords(te, 'సేవ్ చేయండి', 'Save')),
                 ),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-12 (voice note with two Claude app screenshots): EVERY chat box in the app looks and works like
 /// Claude's -- one rounded bar: `+`, the words, the button in the spot he circled, the mic, and a round light button.
@@ -46,6 +47,7 @@ class AskodoxChatBar extends StatefulWidget {
     this.onPlus,
     this.eyeOn = true,
     this.onEye,
+    this.onEyeLong,
     this.onCamera,
     this.onMic,
     this.onMicLongPress,
@@ -100,6 +102,9 @@ class AskodoxChatBar extends StatefulWidget {
   /// The eye in the circled spot: open = it watches the ASKODOX screen and speaks when something goes wrong.
   final bool eyeOn;
   final ValueChanged<bool>? onEye;
+
+  /// Press and hold the eye (owner 2026-12-14): the guide's quick sheet (this page once / this page / all pages).
+  final VoidCallback? onEyeLong;
 
   /// The camera in the circled spot (a bar with no eye, or when [askodoxChatBarCircled] is camera).
   final VoidCallback? onCamera;
@@ -287,7 +292,9 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       if (slot == AskodoxBarSlot.eye)
         _also(
           'eye',
-          IconButton(
+          GestureDetector(
+            onLongPress: widget.onEyeLong,
+            child: IconButton(
             key: _key('Eye', widget.eyeKey),
             tooltip: widget.eyeOn
                 ? askodoxBarTip(te, 'కన్ను తెరిచి ఉంది', 'Eye open')
@@ -296,6 +303,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             onPressed: () => widget.onEye!(!widget.eyeOn),
             icon: Icon(widget.eyeOn ? Icons.visibility_rounded : Icons.visibility_off_rounded,
                 color: widget.eyeOn ? cs.onSurface : cs.onSurfaceVariant),
+          ),
           ),
         )
       else if (slot == AskodoxBarSlot.camera)
@@ -375,12 +383,15 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       ),
       const SizedBox(width: 8),
       Expanded(
-        child: SizedBox(
+        child: Semantics(
+          label: askodoxWords(te, 'వింటున్నాను', 'Listening'),
+          child: SizedBox(
           key: _key('Wave'),
           height: 40,
           child: widget.waveTick == null || widget.waveLevel == null
               ? _wave(cs)
               : ValueListenableBuilder<int>(valueListenable: widget.waveTick!, builder: (_, __, ___) => _wave(cs)),
+        ),
         ),
       ),
       const SizedBox(width: 8),
@@ -388,7 +399,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
         'recStop',
         IconButton.filled(
           key: _key('RecStop'),
-          tooltip: askodoxBarTip(te, 'ఆపు', 'Stop'),
+          tooltip: askodoxBarTip(te, 'ముగించు', 'Stop'), // ends the recording (owner 2026-12-20: no ఆపు)
           onPressed: widget.onStop,
           style: _roundDark(cs),
           icon: const Icon(Icons.stop_rounded),

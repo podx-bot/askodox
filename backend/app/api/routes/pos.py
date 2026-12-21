@@ -154,11 +154,17 @@ class InvoiceIn(BaseModel):
     customer_id: Optional[str] = Field(default=None, max_length=40)
     place_of_supply: Optional[str] = Field(default=None, max_length=2)
     payments: List[PaymentIn] = Field(default_factory=list, max_length=6)
+    # One-word bill (owner 2026-12-16): "fully paid in cash" -- the server works out the total, the phone never guesses it.
+    pay_full_method: Optional[str] = Field(default=None, pattern="^(cash|upi)$")
     notes: str = Field(default="", max_length=240)
     offline: bool = False
     issued_at: Optional[str] = Field(default=None, max_length=40)
     device_id: Optional[str] = Field(default=None, max_length=64)
     invoice_number: Optional[str] = Field(default=None, max_length=16)
+    # Counter camera P0 (owner 2026-12-18): how the bill was made and how long the person took (from the first touch
+    # of this bill to the save tap). Only measured, never checked against anything.
+    way: Optional[str] = Field(default=None, pattern="^(tap|pad|voice|photo)$")
+    took_ms: Optional[int] = Field(default=None, ge=0, le=86_400_000)
 
 
 class CreditLineIn(BaseModel):
@@ -343,7 +349,66 @@ def device_series(business_id: str, body: DeviceSeriesIn, request: Request) -> d
 
 @router.get("/businesses/{business_id}/products")
 def products(business_id: str, request: Request, q: str = "", include_inactive: bool = False) -> dict:
-    return {"products": _call(_store(request).products, business_id, _user(request), q, include_inactive)}
+    rows = _call(_store(request).products, business_id, _user(request), q, include_inactive)
+    return {"products": _named(request, business_id, rows)}
+
+
+def _item_names(request: Request):
+    from app.services import item_names
+
+    return item_names.service(_store(request), item_names.writer_of(request.app.state.container))
+
+
+def _named(request: Request, business_id: str, rows: list) -> list:
+    """Owner 2026-12-20 ("2 ఛాయ్" = Tea): other names of each item for the phone's matcher (staff lists only;
+    design `docs/designs/item-other-names/`). A failure leaves the own names, never the list."""
+    try:
+        _item_names(request).attach(business_id, rows)
+    except Exception:  # noqa: BLE001
+        pass
+    return rows
+
+
+class NamesMeaningIn(BaseModel):
+    phrases: List[str] = Field(default_factory=list, max_length=6)
+
+
+class NamesLearnIn(BaseModel):
+    said: str = Field(min_length=1, max_length=60)
+    product_id: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/businesses/{business_id}/names/meaning")
+def names_meaning(business_id: str, body: NamesMeaningIn, request: Request) -> dict:
+    """Which of this shop's items the said words mean ("ఛాయ్" -> Tea): ids from the shop's own menu only. Free
+    (the counter bill is shop core); capped a day per shop and app-wide."""
+    user = _user(request, "names", 120)
+    store = _store(request)
+
+    def run() -> dict:
+        with store._connect() as conn:
+            store._require(conn, business_id, user, "sell")
+            menu = [dict(r) for r in conn.execute(
+                "SELECT id, name, name_te FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY name LIMIT 500",
+                (business_id,))]
+        phrases = [str(p)[:60] for p in body.phrases if str(p).strip()]
+        return {"phrases": _item_names(request).meaning(business_id, phrases, menu)}
+
+    return _call(run)
+
+
+@router.post("/businesses/{business_id}/names/learn")
+def names_learn(business_id: str, body: NamesLearnIn, request: Request) -> dict:
+    """The person picked an item for words the shop did not know: this shop finds it by those words from now on."""
+    user = _user(request, "names", 120)
+    store = _store(request)
+
+    def run() -> dict:
+        with store._connect() as conn:
+            store._require(conn, business_id, user, "sell")
+        return _item_names(request).learn(business_id, body.said, body.product_id)
+
+    return _call(run)
 
 
 @router.post("/businesses/{business_id}/products")
@@ -464,6 +529,12 @@ def cancel(business_id: str, invoice_id: str, body: CancelIn, request: Request) 
     out = _call(_store(request).cancel_invoice, business_id, _user(request), invoice_id, body.reason)
     _online_sync(request, business_id, None)
     return out
+
+
+@router.get("/businesses/{business_id}/bill-speed")
+def bill_speed(business_id: str, request: Request, days: int = 7) -> dict:
+    """Counter camera P0: seconds a person spends per bill, by way (tap / pad / voice / photo / camera)."""
+    return _call(_store(request).bill_speed, business_id, _user(request), days=days)
 
 
 @router.get("/businesses/{business_id}/day/{local_date}")
@@ -1147,7 +1218,14 @@ def purchase_bill_photo(business_id: str, body: BillPhotoIn, request: Request) -
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_bill_photo(request).preview, business_id, _user(request, "bill-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "bill-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_bill_photo(request).preview, business_id, user, photos, service)
+        if not out.get("lines"):
+            use.empty()
+    return out
 
 
 class CombosIn(BaseModel):
@@ -1188,7 +1266,13 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
             raise HTTPException(status_code=400, detail="Send a JPEG or PNG photo.")
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
-    return pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+    from app.api.routes.shop_plans import plan_use
+
+    with plan_use(request, business_id, user, "photo") as use:
+        out = pos_bill_photo.read_product(getattr(container, "universal_image_service", None), photos)
+        if not out or not any(out.values()):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/purchases/from-photo")
@@ -2058,6 +2142,9 @@ def bulk_price(business_id: str, body: BulkPriceIn, request: Request) -> dict:
     store = _store(request)
     data = _dump(body)
     if not body.apply:
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("none")  # only a look at the new prices: not a use
         return _call(pos_bulk_price.preview, store, business_id, _user(request), data)
     out = _call(pos_bulk_price.apply, store, business_id, _user(request), data)
     _online_sync(request, business_id, out.get("product_ids") or [])

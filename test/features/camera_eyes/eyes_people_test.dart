@@ -170,4 +170,84 @@ void main() {
     expect(row['visits'], 1);
     expect(row['zone'], lessThanOrEqualTo(1));
   });
+
+  group('crowd counting piece by piece (owner 2026-12-20)', () {
+    test('pieces: 3 x 2 on a wide picture, 2 x 3 on a tall one, overlapping, covering the whole area', () {
+      const area = AskodoxEyesBox(0, 0, 1, 1);
+      final wide = askodoxEyesCrowdTiles(area, wide: true);
+      final tall = askodoxEyesCrowdTiles(area, wide: false);
+      expect(wide, hasLength(6));
+      expect(tall, hasLength(6));
+      for (final tiles in [wide, tall]) {
+        expect(tiles.map((t) => t.l).reduce((a, b) => a < b ? a : b), closeTo(0, 1e-9));
+        expect(tiles.map((t) => t.r).reduce((a, b) => a > b ? a : b), closeTo(1, 1e-9));
+        expect(tiles.map((t) => t.b).reduce((a, b) => a > b ? a : b), closeTo(1, 1e-9));
+      }
+      expect(wide[1].l, lessThan(wide[0].r)); // neighbours overlap
+      final inner = askodoxEyesCrowdTiles(const AskodoxEyesBox(0.2, 0.4, 0.6, 0.8), wide: true);
+      expect(inner.first.l, closeTo(0.2, 1e-9));
+      expect(inner.last.b, closeTo(0.8, 1e-9));
+    });
+
+    test('near people from the whole look, far ones from the pieces; a person cut by a piece or seen twice counts once',
+        () {
+      const area = AskodoxEyesBox(0, 0, 1, 1);
+      final tiles = askodoxEyesCrowdTiles(area, wide: true);
+      const near = AskodoxAiThing('person', 0.9, 0.4, 0.1, 0.6, 1.0); // a big person in front
+      final pieces = [
+        for (final t in tiles) (t, <AskodoxAiThing>[]),
+      ];
+      // piece 0 (top left): two small far people, and the near person's head cut by the piece's inner edge
+      pieces[0].$2.addAll(const [
+        AskodoxAiThing('person', 0.5, 0.1, 0.1, 0.2, 0.4),
+        AskodoxAiThing('person', 0.3, 0.3, 0.1, 0.4, 0.4),
+        AskodoxAiThing('person', 0.8, 0.85, 0.1, 1.0, 0.6), // touches the right edge it shares with piece 1
+      ]);
+      // piece 1 sees the same far person as piece 0 where they overlap
+      final p0 = tiles[0], p1 = tiles[1];
+      final sameX = (p0.l + 0.3 * (p0.r - p0.l) - p1.l) / (p1.r - p1.l), sameR = (p0.l + 0.4 * (p0.r - p0.l) - p1.l) / (p1.r - p1.l);
+      if (sameX > 0) pieces[1].$2.add(AskodoxAiThing('person', 0.6, sameX, 0.1, sameR, 0.4));
+      // a dog is never a person
+      pieces[2].$2.add(const AskodoxAiThing('dog', 0.9, 0.2, 0.2, 0.4, 0.4));
+      final people = askodoxEyesCrowdPeople(area, const [near], pieces);
+      expect(people, hasLength(3)); // near + two far
+    });
+
+    test('no upper limit: dozens of small people across the pieces all count (the old cap was 50); a crowd lets half-hidden people count', () {
+      const area = AskodoxEyesBox(0, 0, 1, 1);
+      final tiles = askodoxEyesCrowdTiles(area, wide: true);
+      final pieces = [
+        for (final t in tiles)
+          (
+            t,
+            [
+              for (var i = 0; i < 25; i++)
+                AskodoxAiThing('person', 0.5, 0.05 + (i % 5) * 0.18, 0.05 + (i ~/ 5) * 0.18, 0.05 + (i % 5) * 0.18 + 0.08,
+                    0.05 + (i ~/ 5) * 0.18 + 0.12)
+            ]
+          ),
+      ];
+      // overlapping pieces see some people twice; keep only those in each piece's own part so the truth is clear
+      final own = <(AskodoxEyesBox, List<AskodoxAiThing>)>[];
+      var truth = 0;
+      for (final (i, (t, things)) in pieces.indexed) {
+        final col = i % 3, row = i ~/ 3;
+        final keep = [
+          for (final th in things)
+            if ((col == 0 || th.l >= 0.3) && (row == 0 || th.t >= 0.3)) th
+        ];
+        truth += keep.length;
+        own.add((t, keep));
+      }
+      expect(truth, greaterThan(50));
+      expect(askodoxEyesCrowdPeople(area, const [], own), hasLength(truth));
+      // a half-hidden person (score 0.25) counts only in a crowd (the whole look saw 3 or more)
+      final hidden = [(tiles[0], const [AskodoxAiThing('person', 0.25, 0.1, 0.1, 0.2, 0.4)])];
+      expect(askodoxEyesCrowdPeople(area, const [], hidden), isEmpty);
+      final three = [
+        for (final x in [0.7, 0.8, 0.9]) AskodoxAiThing('person', 0.9, x, 0.5, x + 0.05, 0.95),
+      ];
+      expect(askodoxEyesCrowdPeople(area, three, hidden), hasLength(4));
+    });
+  });
 }

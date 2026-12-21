@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/registration_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// My Roles -> registration progress: each held role is a DRAFT until its
 /// required details exist; a complete role can ask staff for verification
@@ -45,7 +47,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               dense: true,
               leading: Icon(r.status == 'complete' ? Icons.check_circle_outline_rounded : Icons.edit_note_rounded,
-                  color: r.status == 'complete' ? const Color(0xFF2B823E) : const Color(0xFFC15315)),
+                  color: r.status == 'complete' ? AskodoxLook.adapt(const Color(0xFF2B823E)) : AskodoxLook.adapt(const Color(0xFFC15315))),
               title: Text(askodoxFieldLabel(r.role)),
               subtitle: Text(r.status == 'complete'
                   ? verificationText(r.verification)
@@ -72,7 +74,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
       context: context,
       builder: (dialog) => StatefulBuilder(
         builder: (dialog, setState) => AlertDialog(
-          title: Text(te ? 'ధృవీకరణ కోరండి' : 'Request verification'),
+          title: Text(askodoxWords(te, 'ధృవీకరణ కోరండి', 'Request verification')),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             DropdownButton<String>(
               key: const Key('askodoxVerificationKind'),
@@ -86,15 +88,15 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
               controller: reference,
               maxLength: 40,
               decoration: InputDecoration(
-                  labelText: te ? 'నంబర్ (చివరి 4 అక్షరాలు మాత్రమే ఉంచుతాం)' : 'Number (only the last 4 are kept)'),
+                  labelText: askodoxWords(te, 'నంబర్ (చివరి 4 అక్షరాలు మాత్రమే ఉంచుతాం)', 'Number (only the last 4 are kept)')),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+            TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
             FilledButton(
                 key: const Key('askodoxVerificationSend'),
                 onPressed: () => Navigator.pop(dialog, true),
-                child: Text(te ? 'పంపండి' : 'Send')),
+                child: Text(askodoxWords(te, 'పంపండి', 'Send'))),
           ],
         ),
       ),
@@ -107,7 +109,7 @@ class AskodoxRegistrationProgress extends ConsumerWidget {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(state == null
-            ? (te ? 'ఇప్పుడు పంపలేకపోయాం.' : 'Could not send right now.')
-            : (te ? 'ధృవీకరణ కోరబడింది.' : 'Verification requested.'))));
+            ? (askodoxWords(te, 'ఇప్పుడు పంపలేకపోయాం.', 'Could not send right now.'))
+            : (askodoxWords(te, 'ధృవీకరణ కోరబడింది.', 'Verification requested.')))));
   }
 }

@@ -12,7 +12,6 @@ import '../../steps/presentation/work_steps_screens.dart';
 import '../../steps/presentation/dues_steps_screen.dart';
 import '../../service_orders/service_steps_screens.dart';
 import '../../service_orders/shop_extras_screens.dart';
-import 'biz_hub.dart';
 import 'biz_menu.dart';
 import 'biz_staff.dart';
 import '../../followups/followups_screens.dart';
@@ -22,10 +21,12 @@ import '../../school/school_screens.dart';
 import '../../seats/seats_screens.dart';
 import '../../seats/ticket_steps_screens.dart';
 import '../../people_market/rx_screens.dart' show AskodoxShopRxScreen;
+import '../../../config/router/old_shop_pages.dart';
 
-/// The business hub's pages (owner 2026-11-18): `/biz/:id` is the hub, `/biz/:id/:group` a group page.
+/// The business pages. The old hub (`/biz/:id`) and its group pages (`/biz/:id/:group`) are gone (owner 2026-12-18):
+/// an old link to them lands on the shop side page, where the step groups do their jobs.
 final askodoxBizRoutes = <GoRoute>[
-  GoRoute(path: '/biz/:id', builder: (c, s) => AskodoxBizHubScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(path: '/biz/:id', builder: (c, s) => AskodoxOldShopPageHop(to: askodoxShopSideRoute(s.pathParameters['id']!))),
   GoRoute(
       path: '/biz/:id/menu',
       builder: (c, s) => AskodoxBizMenuStepsScreen(businessId: s.pathParameters['id']!)),
@@ -128,5 +129,5 @@ final askodoxBizRoutes = <GoRoute>[
       builder: (c, s) => AskodoxMonthlyStepsScreen(businessId: s.pathParameters['id']!)),
   GoRoute(
       path: '/biz/:id/:group',
-      builder: (c, s) => AskodoxBizGroupScreen(businessId: s.pathParameters['id']!, groupId: s.pathParameters['group']!)),
+      builder: (c, s) => AskodoxOldShopPageHop(to: askodoxShopSideRoute(s.pathParameters['id']!))),
 ];

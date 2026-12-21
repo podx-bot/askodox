@@ -329,7 +329,7 @@ def test_the_chat_turns_the_brains_skill_pick_into_one_preview_button(tmp_path, 
     assert in_app_assistant._with_skill(None, container, service, picked, "tomato", "te", payload) is picked
     monkeypatch.setattr(in_app_deal, "_authenticated_app_user", lambda request: ME)
     out = in_app_assistant._with_skill(None, container, service, picked, "టమాటా తగ్గితే చెప్పు", "te", payload)
-    assert out["app_action"]["route"].startswith("/skills/sk_") and "అవును / కాదు / ఆపు" in out["reply"]
+    assert out["app_action"]["route"].startswith("/skills/sk_") and "అవును / సరిచెయ్యి / కాదు" in out["reply"]
     assert "07:00" in out["reply"]
     refuse = SimpleNamespace(any_model=True, write_text=lambda prompt, max_tokens=0: json.dumps(
         {"type": "none", "reason_te": "డబ్బు కట్టడం skill చేయదు.", "page": "my_bills"}))
@@ -350,7 +350,7 @@ def test_a_reminder_the_brain_names_only_in_its_action_still_becomes_a_skill(tmp
     monkeypatch.setattr(in_app_deal, "_authenticated_app_user", lambda request: ME)
     out = in_app_assistant._with_skill(None, container, service, {"reply": "Reminder set!", "action": "set_reminder"},
                                        "share market holidays ki reminder pettu", "te", payload)
-    assert out["app_action"]["route"].startswith("/skills/sk_") and "అవును / కాదు / ఆపు" in out["reply"]
+    assert out["app_action"]["route"].startswith("/skills/sk_") and "అవును / సరిచెయ్యి / కాదు" in out["reply"]
     assert "Reminder set!" not in out["reply"]
     shown = in_app_assistant._with_skill(None, container, service, {"reply": "ok", "action": "answer_reminder_status"},
                                          "reminder chupinchu", "te", payload)

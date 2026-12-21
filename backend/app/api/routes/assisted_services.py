@@ -221,6 +221,9 @@ def flow(body: FlowIn, request: Request) -> dict:
         _call(svc.rate, user, rid, body.stars)
         card = _call(svc.card, user, rid, te=te)
     else:
+        from app.services import ai_usage_meter
+
+        ai_usage_meter.note_side("none")  # the card asks again every few seconds: not a use
         card = _call(svc.card, user, rid, te=te, need_gb_day=body.need_gb_day,
                      current_paise=body.current_paise if body.sms_consent else 0, current_till=body.current_till)
     return {"reply": _reply(card, te), "card": card}

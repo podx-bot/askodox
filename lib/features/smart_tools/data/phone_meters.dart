@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/meter_math.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Light sensor (lux) and microphone level (dBFS) from the native
 /// `com.askodox.app/hardware` channel (`AskodoxHardware.kt`). Readings are what
@@ -13,10 +14,10 @@ class AskodoxMeterException implements Exception {
   final String code;
 
   String message(bool te) => switch (code) {
-        'no_sensor' => te ? 'ఈ ఫోన్‌లో ఈ సెన్సార్ లేదు.' : 'This phone does not have this sensor.',
-        'permission_requested' => te ? 'అనుమతి అడిగాం — ఇచ్చిన తర్వాత మళ్ళీ నొక్కండి.' : 'Permission asked — allow it, then tap again.',
-        'unsupported' => te ? 'ఈ యాప్ వెర్షన్‌లో ఇది లేదు — యాప్ అప్‌డేట్ చేయండి.' : 'This app version cannot do this — please update the app.',
-        _ => te ? 'రీడింగ్ రాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'No reading came. Please try again.',
+        'no_sensor' => askodoxWords(te, 'ఈ ఫోన్‌లో ఈ సెన్సార్ లేదు.', 'This phone does not have this sensor.'),
+        'permission_requested' => askodoxWords(te, 'అనుమతి అడిగాం — ఇచ్చిన తర్వాత మళ్ళీ నొక్కండి.', 'Permission asked — allow it, then tap again.'),
+        'unsupported' => askodoxWords(te, 'ఈ యాప్ వెర్షన్‌లో ఇది లేదు — యాప్ అప్‌డేట్ చేయండి.', 'This app version cannot do this — please update the app.'),
+        _ => askodoxWords(te, 'రీడింగ్ రాలేదు. మళ్ళీ ప్రయత్నించండి.', 'No reading came. Please try again.'),
       };
 }
 

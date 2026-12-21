@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
 from app.api.routes.pos import _call, _restaurant, _store, _user
+from app.api.routes.pos_print import PrintIn, _block as _print_block, _on as _print_on, attach as _attach_printer
 from app.services.pos_frontdesk import PosFrontDesk
 
 router = APIRouter(prefix="/api/pos", tags=["POS front desk"])
@@ -43,6 +44,19 @@ def _desk(request: Request) -> PosFrontDesk:
             container.pos_frontdesk = existing
         except Exception:
             pass
+    if existing.writer is None:
+        service = getattr(container, "universal_ai_assistant_service", None)
+        if service is not None and hasattr(service, "write_text"):
+            existing.writer = lambda prompt: service.write_text(prompt, max_tokens=500)
+    if existing.names_writer is None:
+        from app.services import item_names
+
+        existing.names_writer = item_names.writer_of(container)
+    if existing.printer is None:
+        try:  # the QR print engine rides on the desk (its reject / cancel / money hooks call it back)
+            _attach_printer(request, existing)
+        except Exception:
+            pass
     return existing
 
 
@@ -54,7 +68,9 @@ class LineIn(BaseModel):
 
 class OrderIn(BaseModel):
     code: Optional[str] = Field(default=None, max_length=120)
-    items: List[LineIn] = Field(min_length=1, max_length=60)
+    items: List[LineIn] = Field(default_factory=list, max_length=60)
+    # QR print (owner 2026-12-13): files + options instead of menu items (lines are made from the shop's print rates)
+    print: Optional[PrintIn] = None
     kind: Optional[str] = Field(default=None, pattern="^(dine_in|takeaway|delivery)$")
     name: str = Field(default="", max_length=40)
     phone: str = Field(default="", max_length=20)
@@ -65,6 +81,12 @@ class OrderIn(BaseModel):
     notes: str = Field(default="", max_length=160)
     reservation_id: Optional[str] = Field(default=None, max_length=40)
     client_txn_id: str = Field(min_length=8, max_length=64)
+
+    @model_validator(mode="after")
+    def _items_or_print(self) -> "OrderIn":
+        if not self.items and self.print is None:
+            raise ValueError("Choose 1-60 items.")
+        return self
 
 
 class StaffOrderIn(OrderIn):
@@ -103,6 +125,7 @@ class CourierIn(BaseModel):
 
 
 class BillIn(BaseModel):
+    pay_full: str = Field(default="", pattern="^(|cash|upi|card)$")  # the whole bill this way, whatever tax adds to it
     payments: List[Dict[str, Any]] = Field(default_factory=list, max_length=6)
     client_txn_id: str = Field(default="", max_length=64)
     customer_id: Optional[str] = Field(default=None, max_length=60)
@@ -183,6 +206,9 @@ class QuickBillIn(BaseModel):
     rate_bp: int = Field(default=0, ge=0, le=4000)
     notes: str = Field(default="", max_length=200)
     client_txn_id: str = Field(min_length=8, max_length=64)
+    # Counter camera P0: how the bill was made and how long the person took (measured only).
+    way: Optional[str] = Field(default=None, pattern="^(tap|pad|voice|photo)$")
+    took_ms: Optional[int] = Field(default=None, ge=0, le=86_400_000)
 
 
 class AssigneeIn(BaseModel):
@@ -253,6 +279,11 @@ def assist(body: AssistIn, request: Request) -> dict:
 def place(body: OrderIn, request: Request) -> dict:
     user = _user(request, "desk-place", 20)
     payload = body.model_dump()
+    if body.print is not None:
+        _print_on(request)  # 404 while the print flag is off
+        payload["print"] = _print_block(body.print)
+    else:
+        payload.pop("print", None)
     return _call(_desk(request).place, user, body.code, {**payload, "items": [i for i in payload["items"]]})
 
 
@@ -298,10 +329,17 @@ def desk_order(business_id: str, order_id: str, request: Request) -> dict:
     return _call(_desk(request).order, business_id, _user(request, "desk", 300), order_id)
 
 
+@router.get("/businesses/{business_id}/desk/receivers")
+def desk_receivers(business_id: str, request: Request, phone: str = "") -> dict:
+    return _call(_desk(request).receivers, business_id, _user(request, "desk", 300), phone[:20])
+
+
 @router.post("/businesses/{business_id}/desk/orders")
 def desk_place(business_id: str, body: StaffOrderIn, request: Request) -> dict:
     user = _user(request, "desk-staff-place", 120)
     payload = body.model_dump()
+    if payload.pop("print", None) is not None:  # a print order comes only from the customer's own files
+        raise HTTPException(status_code=400, detail={"code": "print", "message": "Print orders come from the customer."})
     return _call(_desk(request).place, user, None, payload, business_id=business_id, source=body.source)
 
 
@@ -340,7 +378,8 @@ def desk_courier(business_id: str, order_id: str, body: CourierIn, request: Requ
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/bill")
 def desk_bill(business_id: str, order_id: str, body: BillIn, request: Request) -> dict:
-    return _call(_desk(request).bill, business_id, _user(request, "desk", 300), order_id, body.payments, body.client_txn_id, body.customer_id)
+    return _call(_desk(request).bill, business_id, _user(request, "desk", 300), order_id, body.payments, body.client_txn_id, body.customer_id,
+                 {"method": body.pay_full} if body.pay_full and not body.payments else None)
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/assign")
@@ -417,7 +456,14 @@ def desk_menu_photo(business_id: str, body: MenuPhotoIn, request: Request) -> di
         photos.append((data, mime))
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_menu_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_menu_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 @router.post("/businesses/{business_id}/desk/menu/shelf")
@@ -426,7 +472,14 @@ def desk_menu_shelf(business_id: str, body: MenuPhotoIn, request: Request) -> di
     photos = _photos(body)
     container = getattr(request.app.state, "container", None)
     service = getattr(container, "universal_image_service", None)
-    return _call(_desk(request).parse_shelf_photo, business_id, _user(request, "desk-photo", 20), photos, service)
+    from app.api.routes.shop_plans import plan_use
+
+    user = _user(request, "desk-photo", 20)
+    with plan_use(request, business_id, user, "photo") as use:
+        out = _call(_desk(request).parse_shelf_photo, business_id, user, photos, service)
+        if not out.get("items"):
+            use.empty()
+    return out
 
 
 class MenuVideoIn(BaseModel):
@@ -444,6 +497,7 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     import uuid
 
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import plan_use
     from app.services import pos_menu_video
     from app.services.ai_credits import CreditsError
 
@@ -462,20 +516,23 @@ def desk_menu_video(business_id: str, body: MenuVideoIn, request: Request) -> di
     container: Any = request.app.state.container
     credits = ai_credits(container)
     ref = f"menuv:{uuid.uuid4().hex}"
-    try:
-        credits.reserve(user, "image", ref)
-    except CreditsError as error:
-        if error.code == "insufficient":
-            raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
-        raise
-    try:
-        out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
-                    getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
-    except Exception:
-        credits.release(user, ref)
-        raise
-    if not out.get("items"):
-        credits.release(user, ref)
+    with plan_use(request, business_id, user, "video_catalogue", ref=ref) as use:
+        if use.source == "off":  # shop plans not running: one credits use, as before
+            try:
+                credits.reserve(user, "photo_read", ref, business_id=business_id)
+            except CreditsError as error:
+                if error.code == "insufficient":
+                    raise HTTPException(status_code=402, detail="AI_CREDITS_LOW") from None
+                raise
+        try:
+            out = _call(_desk(request).parse_menu_video, business_id, user, data, mime,
+                        getattr(container, "universal_image_service", None), pos_menu_video.voice_transcriber(container))
+        except Exception:
+            credits.release(user, ref)
+            raise
+        if not out.get("items"):
+            use.empty()
+            credits.release(user, ref)
     return out
 
 
@@ -1142,7 +1199,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
         return {"values": {}, "used_ai": False, "intent": "values", "guesses": {}, "from_records": [], "hints": {}}
     if body.want == "records":  # page opened: own records only, no model, no credits
         out = service.fill([f.model_dump() for f in body.fields], "", locale=body.locale, want="records",
-                           known=_known_about(request, user, body.locale))
+                           known=_known_about(request, user, body.locale, page_open=True))
         return {k: out[k] for k in ("values", "used_ai", "intent", "guesses", "from_records", "hints")}
     phrase, metered = _phraser(request, body.locale)
     if metered and metered.get("blocked"):
@@ -1154,7 +1211,7 @@ def form_fill(body: FormFillIn, request: Request) -> dict:
             "guesses": out["guesses"], "from_records": out["from_records"], "hints": out["hints"]}
 
 
-def _known_about(request: Request, user: str, locale: str) -> dict:
+def _known_about(request: Request, user: str, locale: str, page_open: bool = False) -> dict:
     """The caller's OWN records for "fill it for me": profile, their shops, what they told the chat. Best effort."""
     from app.services import form_fill as service
 
@@ -1178,7 +1235,12 @@ def _known_about(request: Request, user: str, locale: str) -> dict:
             memory = memory_facts.facts(db, user)
     except Exception:
         pass
-    return service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    known = service.known_facts(profile, shops, memory, te=str(locale or "").startswith("te"))
+    if page_open and shops:
+        # Owner phone 2026-12-16: "+ a new shop" came up with his OLD shop's name in the box. A shop that exists shows
+        # its own name, so an EMPTY shop-name box on page open is a NEW shop: never the old one's name.
+        known.pop("shop_name", None)
+    return known
 
 
 # ------------------------------------------------------------------------------------------- table service requests
@@ -1536,6 +1598,19 @@ def business_hub(business_id: str, request: Request) -> dict:
         out = pos_hub.summary(conn, business_id)
     out["role"] = role
     return out
+
+
+@router.get("/businesses/{business_id}/hub/month")
+def business_hub_month(business_id: str, request: Request) -> dict:
+    """This month's sales by day + last month's total for the today board (owner 2026-12-19). Reports people only:
+    a cashier or helper does not see the month's money."""
+    from app.services import pos_hub
+
+    user = _user(request, "hub_month", 120)
+    store = _store(request)
+    with store._connect() as conn:
+        _call(store._require, conn, business_id, user, "reports")
+        return pos_hub.month_sales(conn, business_id)
 
 
 @router.post("/businesses/{business_id}/ask")

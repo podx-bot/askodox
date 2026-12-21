@@ -149,6 +149,10 @@ class FinanceItems:
             raise FinanceError(404, "item", "Finance item not found.")
         if live and found.get("review_status") != "LIVE":
             raise FinanceError(404, "item", "Finance item not found.")
+        if live:
+            from app.services.affiliate_catalog import finance_offers_on
+            if not finance_offers_on():
+                raise FinanceError(404, "item", "Finance item not found.")
         return found
 
     def _meta(self, conn: sqlite3.Connection, item_id: str) -> sqlite3.Row:

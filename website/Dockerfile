@@ -10,6 +10,7 @@ COPY config ./config
 COPY static ./static
 COPY server/Caddyfile /etc/caddy/Caddyfile
 COPY server/entrypoint.sh /app/entrypoint.sh
+COPY server/fetch_app.py /app/fetch_app.py
 
 # Fail the image build early if the site can't be generated.
 RUN python3 build.py --out /tmp/check --redirects /tmp/check.caddy && rm -rf /tmp/check /tmp/check.caddy

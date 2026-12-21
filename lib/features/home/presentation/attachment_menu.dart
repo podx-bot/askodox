@@ -88,8 +88,8 @@ class AskodoxAttachButton extends StatelessWidget {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: const Color(0xFFEBD9BF),
-                        child: Icon(icon(c), color: const Color(0xFF0F5E63)),
+                        backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF)),
+                        child: Icon(icon(c), color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
                       ),
                       const SizedBox(height: 6),
                       Text(label(c, lang), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
@@ -103,7 +103,7 @@ class AskodoxAttachButton extends StatelessWidget {
             contentPadding: const EdgeInsets.symmetric(horizontal: 8),
             value: live,
             title: Text(label('livecam', lang), style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(liveCostLine(lang), style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            subtitle: Text(liveCostLine(lang), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             onChanged: (on) {
               setSheet(() => live = on);
               _liveCache = on;
@@ -122,6 +122,6 @@ class AskodoxAttachButton extends StatelessWidget {
         key: const Key('askodoxAttachButton'),
         tooltip: switch (lang) { 'te' => 'జత చేయండి', 'hi' => 'जोड़ें', _ => 'Attach' },
         onPressed: enabled ? () => _open(context) : null,
-        icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF0F5E63), size: 28),
+        icon: Icon(Icons.add_circle_outline_rounded, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), size: 28),
       );
 }

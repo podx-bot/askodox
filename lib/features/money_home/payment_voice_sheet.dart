@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers/backend_providers.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizRoute;
 import '../pos/data/pos_payment_alerts.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One kind of money message the phone can say (owner 2026-11-22: "bill paid / loan instalment" too, plus refunds,
 /// cashback, cancelled, generated, autopay -- and a fake message is never read as money, the phone warns instead).
@@ -43,6 +44,8 @@ const _due = AskodoxVoiceKind('due', 'Bill generated / due', 'బిల్లు
     '"కరెంట్ బిల్లు 962 రూపాయలు, ఇంకా 5 రోజుల్లో కట్టాలి — కట్టేసి ఉంటే పట్టించుకోకండి"');
 const _autopay = AskodoxVoiceKind('autopay', 'Autopay set / stopped', 'ఆటోపే', '"Autopay of 499 rupees set for Netflix"',
     '"Netflix కి 499 రూపాయల ఆటోపే పెట్టారు"');
+const _balance = AskodoxVoiceKind('balance', 'Bank balance SMS', 'బ్యాంక్ బ్యాలెన్స్ SMS', '"Axis Bank account balance is 10000 rupees"',
+    '"Axis Bank ఖాతాలో 10000 రూపాయలు బ్యాలెన్స్ ఉంది"');
 const _request = AskodoxVoiceKind('request', 'Money asked (collect)', 'డబ్బు అడిగారు', '"Someone asked for 2000 rupees -- check before you pay"',
     '"ఎవరో 2000 రూపాయలు అడిగారు — చూసి కట్టండి"');
 const _fake = AskodoxVoiceKind('fake', 'Looks fake (warning)', 'ఫేక్‌లా ఉంది (హెచ్చరిక)', '"Careful -- this message looks fake. Not counted."',
@@ -51,7 +54,7 @@ const _fake = AskodoxVoiceKind('fake', 'Looks fake (warning)', 'ఫేక్‌�
 
 /// The person's own phone: every kind. A shop phone only says money that came in, refunds, collect requests and the
 /// fake warning (a shop's own debits are the owner's business, not the counter's).
-const askodoxPersonalVoiceKinds = [_in, _out, _bill, _refund, _cashback, _pending, _failed, _due, _autopay, _request, _fake];
+const askodoxPersonalVoiceKinds = [_in, _out, _bill, _refund, _cashback, _pending, _failed, _due, _autopay, _balance, _request, _fake];
 const askodoxShopVoiceKinds = [_in, _refund, _request, _fake];
 
 /// Pilot finding 2026-11-26: fifteen lines on one sheet was too many for a first look. These four are shown first (every
@@ -181,7 +184,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
       final te = Localizations.localeOf(context).languageCode == 'te';
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
         key: const Key('askodoxVoiceSaveFailed'),
-        content: Text(te ? 'సేవ్ కాలేదు, మళ్ళీ ప్రయత్నించండి' : 'Not saved - please try again'),
+        content: Text(askodoxWords(te, 'సేవ్ కాలేదు, మళ్ళీ ప్రయత్నించండి', 'Not saved - please try again')),
       ));
       return;
     }
@@ -225,39 +228,35 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               Container(
                 width: 40,
                 height: 40,
-                decoration: BoxDecoration(color: const Color(0xFF297F74), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.volume_up_rounded, color: AskodoxLook.sheet),
+                decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF297F74)), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.volume_up_rounded, color: AskodoxLook.sheet),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(te ? 'పేమెంట్ వాయిస్' : 'Payment voice', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+                  Text(askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
                   Text(
                       on == null
-                          ? (te ? 'చదువుతోంది…' : 'Loading…')
+                          ? (askodoxWords(te, 'చదువుతోంది…', 'Loading…'))
                           : te
                               ? '${_kinds.length} లో $count ఆన్ · ${_personal ? 'నా ఫోన్' : 'షాప్ కౌంటర్'}'
                               : '$count of ${_kinds.length} on · ${_personal ? 'my phone' : 'shop counter'}',
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                      style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 ]),
               ),
             ]),
             const SizedBox(height: 10),
             Text(
-                te
-                    ? 'ఏది వచ్చినప్పుడు ఫోన్ చెప్పాలో నొక్కి ఆన్ / ఆఫ్ చేయండి. ▶ నొక్కితే ఎలా చెబుతుందో వినిపిస్తుంది. ఫేక్ మెసేజ్ హెచ్చరిక ఎప్పుడూ ఆన్.'
-                    : 'Tap a line to switch it on / off. ▶ plays the words. The fake-message warning is always on.',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF54402D))),
+                askodoxWords(te, 'ఏది వచ్చినప్పుడు ఫోన్ చెప్పాలో నొక్కి ఆన్ / ఆఫ్ చేయండి. ▶ నొక్కితే ఎలా చెబుతుందో వినిపిస్తుంది. ఫేక్ మెసేజ్ హెచ్చరిక ఎప్పుడూ ఆన్.', 'Tap a line to switch it on / off. ▶ plays the words. The fake-message warning is always on.'),
+                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
             const SizedBox(height: 10),
             if (_loadFailed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                    te
-                        ? 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.'
-                        : "Couldn't read what this phone saved. These are the usual settings only.",
+                    askodoxWords(te, 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.', "Couldn't read what this phone saved. These are the usual settings only."),
                     key: const Key('askodoxVoiceLoadFailed'),
-                    style: const TextStyle(fontSize: 12.5, color: Color(0xFFC15315), fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w700)),
               ),
             if (on == null)
               const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
@@ -272,21 +271,19 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     onPressed: () => setState(() => _showMore = !_showMore),
                     icon: Icon(_showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded),
                     label: Text(_showMore
-                        ? (te ? 'తక్కువ చూపు' : 'Show less')
+                        ? (askodoxWords(te, 'తక్కువ చూపు', 'Show less'))
                         : (te ? 'ఇంకా (${_moreKinds.length + askodoxBrandVoiceKinds.length})' : 'More (${_moreKinds.length + askodoxBrandVoiceKinds.length})')),
                   ),
                 ),
               if (_showMore) ...[
                 for (final k in _moreKinds) _row(k, on[k.id] ?? true, te, language),
                 const SizedBox(height: 6),
-                Text(te ? 'ASKODOX మాటలు' : 'ASKODOX lines',
+                Text(askodoxWords(te, 'ASKODOX మాటలు', 'ASKODOX lines'),
                     key: const Key('askodoxPaymentVoiceBrand'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
                 const SizedBox(height: 2),
                 Text(
-                    te
-                        ? 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆపండి.'
-                        : 'All on. On a day with no payment nothing is said. Tap one to switch it off.',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF54402D))),
+                    askodoxWords(te, 'అన్నీ ఆన్. పేమెంట్ రాని రోజు ఏ మాటా రాదు. ఏదైనా వద్దంటే నొక్కి ఆపండి.', 'All on. On a day with no payment nothing is said. Tap one to switch it off.'),
+                    style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF54402D)))),
                 const SizedBox(height: 8),
                 for (final k in askodoxBrandVoiceKinds) _row(k, on[k.id] ?? true, te, language),
               ],
@@ -301,8 +298,8 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               },
               icon: const Icon(Icons.tune_rounded),
               label: Text(_personal
-                  ? (te ? 'భాష, పేరు, ఖాతా పేరు చెప్పాలా' : 'Language, say names, account names')
-                  : (te ? 'సిబ్బంది ఫోన్లు, ఎవరికి ఏ సౌండ్' : 'Staff phones, who hears what')),
+                  ? (askodoxWords(te, 'భాష, పేరు, ఖాతా పేరు చెప్పాలా', 'Language, say names, account names'))
+                  : (askodoxWords(te, 'సిబ్బంది ఫోన్లు, ఎవరికి ఏ సౌండ్', 'Staff phones, who hears what'))),
             ),
           ],
         ),
@@ -327,7 +324,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     final te = Localizations.localeOf(context).languageCode == 'te';
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       key: const Key('askodoxCallLevelSaveFailed'),
-      content: Text(te ? 'సేవ్ కాలేదు, మళ్ళీ ప్రయత్నించండి' : 'Not saved - please try again'),
+      content: Text(askodoxWords(te, 'సేవ్ కాలేదు, మళ్ళీ ప్రయత్నించండి', 'Not saved - please try again')),
     ));
   }
 
@@ -343,15 +340,13 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
             const Icon(Icons.phone_in_talk_rounded, size: 20),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(te ? 'కాల్‌లో ఉన్నప్పుడు' : 'While on a call',
+              child: Text(askodoxWords(te, 'కాల్‌లో ఉన్నప్పుడు', 'While on a call'),
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5)),
             ),
           ]),
           const SizedBox(height: 4),
           Text(
-              te
-                  ? 'ఫోన్ లేదా WhatsApp కాల్‌లో ఉన్నప్పుడు పేమెంట్ వాయిస్ వస్తుంది, కానీ మెల్లగా — చెవికి ఇబ్బంది లేకుండా. కాల్ అయిపోగానే మామూలుగా.'
-                  : 'On a phone or WhatsApp call the payment voice still comes, but softly. Back to normal after the call.',
+              askodoxWords(te, 'ఫోన్ లేదా WhatsApp కాల్‌లో ఉన్నప్పుడు పేమెంట్ వాయిస్ వస్తుంది, కానీ మెల్లగా — చెవికి ఇబ్బంది లేకుండా. కాల్ అయిపోగానే మామూలుగా.', 'On a phone or WhatsApp call the payment voice still comes, but softly. Back to normal after the call.'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 6),
           Wrap(spacing: 6, runSpacing: 4, children: [
@@ -371,7 +366,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
   Widget _row(AskodoxVoiceKind k, bool active, bool te, String language) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: active ? const Color(0xFFE2EFEB) : const Color(0xFFFFF6E8),
+          color: active ? AskodoxLook.adapt(const Color(0xFFE2EFEB)) : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             key: ValueKey('askodoxVoiceKind-${k.id}'),
@@ -388,9 +383,9 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                     value: active,
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     activeThumbColor: AskodoxLook.sheet,
-                    activeTrackColor: k.locked ? const Color(0xFFC15315) : const Color(0xFF2B8244),
+                    activeTrackColor: k.locked ? AskodoxLook.adapt(const Color(0xFFC15315)) : AskodoxLook.adapt(const Color(0xFF2B8244)),
                     inactiveThumbColor: AskodoxLook.sheet,
-                    inactiveTrackColor: const Color(0xFF7B5E42),
+                    inactiveTrackColor: AskodoxLook.adapt(const Color(0xFF7B5E42)),
                     onChanged: k.locked ? null : (_) => _toggle(k),
                   ),
                 ),
@@ -399,25 +394,25 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(k.label(te), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     if (k.locked)
-                      Text(te ? 'ఎప్పుడూ ఆన్ (మార్చలేరు)' : 'Always on (cannot be changed)',
+                      Text(askodoxWords(te, 'ఎప్పుడూ ఆన్ (మార్చలేరు)', 'Always on (cannot be changed)'),
                           key: ValueKey('askodoxVoiceKindLocked-${k.id}'),
-                          style: const TextStyle(fontSize: 11.5, color: Color(0xFFC15315), fontWeight: FontWeight.w800)),
+                          style: TextStyle(fontSize: 11.5, color: AskodoxLook.adapt(const Color(0xFFC15315)), fontWeight: FontWeight.w800)),
                     Text(k.sample(te),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: active ? const Color(0xFF2B8267) : const Color(0xFF5F4933))),
+                        style: TextStyle(fontSize: 12, color: active ? AskodoxLook.adapt(const Color(0xFF2B8267)) : AskodoxLook.adapt(const Color(0xFF5F4933)))),
                   ]),
                 ),
                 const SizedBox(width: 8),
-                Text(active ? (te ? 'ఆన్' : 'ON') : (te ? 'ఆఫ్' : 'OFF'),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: active ? const Color(0xFF2B8244) : const Color(0xFF5F4933))),
+                Text(active ? (askodoxWords(te, 'ఆన్', 'ON')) : (askodoxWords(te, 'ఆఫ్', 'OFF')),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: active ? AskodoxLook.adapt(const Color(0xFF2B8244)) : AskodoxLook.adapt(const Color(0xFF5F4933)))),
                 IconButton(
                   key: ValueKey('askodoxVoiceKindPlay-${k.id}'),
-                  tooltip: te ? 'వినండి' : 'Listen',
+                  tooltip: askodoxWords(te, 'వినండి', 'Listen'),
                   onPressed: _playing == null ? () => _play(k, language) : null,
                   icon: _playing == k.id
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF297F74)),
+                      : Icon(Icons.play_circle_fill_rounded, color: AskodoxLook.adapt(const Color(0xFF297F74))),
                 ),
               ]),
             ),

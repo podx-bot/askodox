@@ -128,7 +128,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Accept without Vada?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropNo')));
+    await tester.tap(find.byKey(const Key('askodoxOrdersStepsDropEdit')));
     await tester.pumpAndSettle();
     expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/orders/o1/confirm'), isFalse);
     await tester.tap(find.byKey(const Key('askodoxDeskAcceptGo')));
@@ -177,8 +177,6 @@ void main() {
     final rejected = api.calls.entries.firstWhere((e) => e.key.endsWith('/desk/orders/o1/reject')).value as Map;
     expect(rejected.values, contains('Closed early'));
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.textContaining('Old orders desk'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
@@ -221,6 +219,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('askodoxOrdersStepsGotMoneyCash-o4')), findsNothing);
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('live orders: one tap on the row -- minutes accept, given + cash bills, the delivery finds its person', (tester) async {
+    final api = _Api((method, path, body) {
+      if (path.endsWith('/desk/requests')) return {'requests': []};
+      if (path.endsWith('/ride')) {
+        return {'order': {'id': 'n1', 'customer_phone': '9000000001'}, 'job': {'id': 'd1', 'share_text': 'x', 'asks': []}, 'riders': 'none', 'place_known': true, 'problems': []};
+      }
+      if (method == 'POST') return {'ok': true};
+      return {
+        'orders': [
+          {'id': 'n1', 'stage': 'placed', 'kind': 'delivery', 'estimate_paise': 3000, 'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p1'}]},
+          {'id': 'p1', 'stage': 'preparing', 'kind': 'takeaway', 'estimate_paise': 3000, 'notes': 'Token 4. ', 'items': [{'name': 'Tea', 'qty': 2, 'product_id': 'p1'}]},
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxOrdersStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Token 4'), findsOneWidget);
+    expect(find.textContaining('2 Tea'), findsWidgets);
+    await tester.tap(find.byKey(const Key('askodoxOrdersQuickCash-p1')));
+    await tester.pumpAndSettle();
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/p1/advance'] as Map)['stage'], 'handed');
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/p1/bill'] as Map)['pay_full'], 'cash');
+    await tester.tap(find.byKey(const Key('askodoxOrdersQuickIn-n1-10')));
+    await tester.pumpAndSettle();
+    expect(api.calls.containsKey('POST /api/pos/businesses/b1/desk/orders/n1/confirm'), isTrue);
+    expect((api.calls['POST /api/pos/businesses/b1/desk/orders/n1/not-ready'] as Map)['minutes'], 10);
+    expect(find.byKey(const Key('askodoxCounterOutside-porter')), findsOneWidget, reason: 'nobody of their own: outside apps');
+    expect(find.byKey(const Key('askodoxCounterLiveOrders')), findsNothing);
+    expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -284,8 +314,6 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxTablesStepsOrder-o1')), findsNothing);
     expect(find.textContaining('KOT not sent'), findsNWidgets(2));
 
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
-    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxTablesStepsReservations')), findsOneWidget);
     expect(find.text('Full page'), findsNothing);
     expect(find.textContaining('Old page'), findsNothing);

@@ -121,8 +121,8 @@ answer itself uses). Use ONLY facts in the ANSWER, the USER MESSAGE or the ATTAC
 number, link or bank name that is not there.
 
 Keys:
-- kind: "check" when the user shared a photo / screenshot / SMS / message and the answer judges it (scam, genuine,
-  what it means); else "answer".
+- kind: "check" ONLY when the answer judges whether a shared message / paper / screenshot / thing can be trusted (scam,
+  genuine, fake, safe to pay or use); a photo asked about for its name, price, use, meaning or steps is "answer".
 - label: 2-6 words naming the topic (e.g. "Mudra loan - for your shop").
 - headline: the answer in at most 15 words (big line on top).
 - speak: what the voice says, at most 2 short sentences.
@@ -519,12 +519,45 @@ _INLINE_HEADING = re.compile(r"[ \t]+(#{2,3} )")
 _INLINE_BULLET = re.compile(r"(?<=[.!?:)])[ \t]+([-•*])[ \t]+(?=\S)")
 
 
+_TEX_WORDS = {"times": "×", "cdot": "·", "div": "÷", "pm": "±", "approx": "≈", "leq": "≤", "geq": "≥", "le": "≤", "ge": "≥",
+              "neq": "≠", "infty": "∞", "rightarrow": "→", "to": "→", "pi": "π", "Delta": "Δ", "delta": "δ",
+              "alpha": "α", "beta": "β", "gamma": "γ", "lambda": "λ", "theta": "θ", "mu": "μ", "rho": "ρ", "sigma": "σ",
+              "omega": "ω", "Omega": "Ω", "phi": "φ", "psi": "ψ", "hbar": "ħ", "epsilon": "ε", "eta": "η", "partial": "∂",
+              "nabla": "∇", "sum": "Σ", "int": "∫", "degree": "°", "circ": "°", "quad": " ", "left": "", "right": "",
+              "ln": "ln", "log": "log", "sin": "sin", "cos": "cos", "tan": "tan", "exp": "exp"}
+_SUPER = str.maketrans("0123456789+-n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ")
+_SUB = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+
+
+def plain_formulas(text: str) -> str:
+    """LaTeX the model still wrote -> the same formula in letters a phone shows (the app draws no LaTeX)."""
+    out = str(text or "")
+    if not re.search(r"\\[A-Za-z(\[]|\$[^$\n]*[\\^_=][^$\n]*\$", out):
+        return out
+    out = re.sub(r"\\[()\[\]]", "", out)
+    out = re.sub(r"\$\$?([^$\n]*[\\^_=][^$\n]*)\$\$?", r"\1", out)
+    out = re.sub(r"\\(?:text|mathrm|mathbf|vec|hat|bar)\{([^{}]*)\}", r"\1", out)
+    for _ in range(4):  # inside out
+        out = re.sub(r"\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}", r"(\1) / (\2)", out)
+        out = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", out)
+        out = re.sub(r"\^\{([0-9+\-n]+)\}", lambda m: m.group(1).translate(_SUPER), out)
+        out = re.sub(r"_\{([0-9]+)\}", lambda m: m.group(1).translate(_SUB), out)
+        out = re.sub(r"([\^_])\{([^{}\\]*)\}", lambda m: f"^({m.group(2)})" if m.group(1) == "^" else f"_{m.group(2)}", out)
+    out = re.sub(r"\^([0-9n])(?![0-9])", lambda m: m.group(1).translate(_SUPER), out)
+    out = re.sub(r"\\([A-Za-z]+)", lambda m: _TEX_WORDS.get(m.group(1), m.group(0)), out)
+    return re.sub(r"\\[,;:! ]", " ", out)
+
+
 def tidy_layout(text: str) -> str:
     """Puts each heading, bullet and numbered step back on its own line (owner 2026-11-29, Tenglish sample: the model
     sometimes writes "## Steps\n1. Open Profile. 2. Go to Settings. ## Note - one" on ONE line and the answer reads as
     a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
     out: list[str] = []
-    for line in str(text or "").split("\n"):
+    for line in plain_formulas(text).split("\n"):
+        # "_(note)_": the app does not draw underscore italics, the person saw the marks (tester 2026-12-16)
+        line = re.sub(r"(^|\s)_(?=\S)([^_\n]*[^\s_])_(?=$|[\s.,!?।])", r"\1\2", line)
+        # A flow line glued onto a sentence ("... far away. >> engine -> speed", tester 2026-12-16) -> its own line.
+        line = re.sub(r"(?<=\S)[ \t]+(>>[ \t]+[^\n]*->)", r"\n\1", line)
         line = _INLINE_HEADING.sub(lambda m: "\n" + m.group(1), line)
         line = _INLINE_BULLET.sub(lambda m: "\n- ", line)
         nums = [int(n) for n in re.findall(r"(?:^|(?<=[.!?:)])\s)(\d{1,2})\.\s", line)]
@@ -532,6 +565,20 @@ def tidy_layout(text: str) -> str:
             line = re.sub(r"(?<=[.!?:)])[ \t]+(\d{1,2}\.\s)", lambda m: "\n" + m.group(1), line)
         out.append(line)
     return "\n".join(out)
+
+
+_LIST_ITEM = re.compile(r"^[ \t]*(?:[-•*]|\d{1,2}[.)])[ \t]+\S", re.MULTILINE)
+
+
+def without_echo(reply: str, user_text: str) -> str:
+    """Drops a first line that only repeats the person's own message (owner phone 2026-12-15); never the whole reply."""
+    def plain(value: str) -> str:
+        return re.sub(r"[\W_\u200b-\u200d]+", "", str(value or ""), flags=re.UNICODE).lower()
+
+    first, _, rest = str(reply or "").strip().partition("\n")
+    if rest.strip() and len(plain(first)) >= 8 and plain(first) == plain(user_text):
+        return rest.strip()
+    return reply
 
 
 def trim_to_length(reply: str, asked_length: str = "") -> str:
@@ -542,6 +589,10 @@ def trim_to_length(reply: str, asked_length: str = "") -> str:
     text = str(reply or "")
     length = str(asked_length or "").strip().lower()
     if not length:
+        return text
+    # Owner phone 2026-12-15: "tell me 3 good names" was read as 3 LINES and two of the three names were cut. An answer
+    # that lists at least as many things as the number asked is a list of things, not a text that is too long.
+    if length.isdigit() and int(length) >= 2 and len(_LIST_ITEM.findall(text)) >= int(length):
         return text
     if MARK in text:
         head = text.split(MARK, 1)[0].strip()

@@ -88,7 +88,7 @@ def test_advisory_answer_puts_the_verdict_before_the_working():
     brain.decide("should I close my loss-making business? people will laugh", history=[])
     advisory = [p for p in models.prompts if "decision advisor for people in India" in p]
     assert advisory, "an advice question gets the advisory answer"
-    assert "the verdict sentence comes before heading 1" in advisory[0]
+    assert "the verdict sentence is line 1" in advisory[0]
 
 
 def test_how_to_guides_keep_their_own_shape():

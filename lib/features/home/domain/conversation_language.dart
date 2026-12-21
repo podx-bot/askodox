@@ -120,10 +120,28 @@ String askodoxNextConversationLanguage({required String current, required String
   if (script != null) return script;
   final romanized = askodoxRomanizedLanguage(message);
   if (romanized != null) return romanized;
-  // Latin-only: a short answer, number, brand or command keeps the language;
-  // a real English sentence (5+ words) means the customer switched.
-  final words = message.trim().split(RegExp(r'\s+')).where((w) => RegExp(r'[A-Za-z]{2,}').hasMatch(w)).length;
-  return words >= 5 ? 'en' : current;
+  return _isEnglishSentence(message) ? 'en' : current;
+}
+
+/// Latin-only: a short answer, number, brand or command says nothing about the language;
+/// a real English sentence (5+ words) means the customer writes English.
+bool _isEnglishSentence(String message) =>
+    message.trim().split(RegExp(r'\s+')).where((w) => RegExp(r'[A-Za-z]{2,}').hasMatch(w)).length >= 5;
+
+/// The language a message shows by itself (script, romanized, a real English sentence); null for "yes", "500", a brand.
+String? askodoxShownLanguage(String message) =>
+    askodoxScriptLanguage(message) ?? askodoxRomanizedLanguage(message) ?? (_isEnglishSentence(message) ? 'en' : null);
+
+/// The ONE language of an answer and everything drawn with it (card headings, buttons, notes): the language of the
+/// question it answers, so an earlier answer never changes when the person writes in another language later.
+/// [asked] = the person's messages up to that answer, oldest first. A chosen language ([locked]) always wins.
+String askodoxAnswerLanguage(Iterable<String> asked, {required String current, bool locked = false}) {
+  if (locked) return current;
+  for (final message in asked.toList().reversed) {
+    final shown = askodoxShownLanguage(message);
+    if (shown != null) return shown;
+  }
+  return current;
 }
 
 final askodoxLanguageLockProvider = StateProvider<String?>((ref) => null);
@@ -184,8 +202,9 @@ class AskodoxConversationLanguage extends StateNotifier<String> {
     // A message that shows its own language (not "yes", a number or a brand)
     // decides the reply language over a UI preference (APK 1316: Telugu
     // speech got English replies because the app UI was set to English).
-    final shown = askodoxScriptLanguage(message) ?? askodoxRomanizedLanguage(message) ??
-        (next == 'en' && next != state ? 'en' : null);
+    // An English sentence counts even when the stored language is already 'en' (its default): phone test 2026-12-15,
+    // a Telugu app + an English question gave an English reply inside Telugu headings and buttons.
+    final shown = askodoxShownLanguage(message);
     if (shown != null) _ref.read(askodoxObservedLanguageProvider.notifier).state = shown;
     if (next == state) return;
     state = next;
@@ -359,7 +378,7 @@ const _labels = <String, Map<String, String>>{
     'status_think': 'ఆలోచిస్తున్నా…',
     'status_draw': 'బొమ్మలు గీస్తున్నా…',
     'status_make_file': 'మీ ఫైల్ తయారు చేస్తున్నా…',
-    'status_skill': 'మీ కోసం skill తయారు చేస్తున్నా…',
+    'status_skill': 'మీ కోసం ఆటో పని సిద్ధం చేస్తున్నా…',
     'status_idea': 'వ్యాపార ఆలోచనను పరిశీలిస్తున్నా…',
     'status_video': 'మీ వీడియో సిద్ధం చేస్తున్నా…',
     'status_search': "'{s}' కోసం వెతుకుతున్నా…",

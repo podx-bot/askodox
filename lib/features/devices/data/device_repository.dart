@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// A device in the user's dashboard. [localId] (the Bluetooth remote id) is
 /// kept on this phone only; the server stores a keyed hash of it.
@@ -46,9 +47,9 @@ class AskodoxDeviceException implements Exception {
   final String code;
 
   String message(bool te) => switch (code) {
-        'sign_in' => te ? 'పరికరాలను సేవ్ చేయడానికి సైన్ ఇన్ చేయండి.' : 'Sign in to save devices to your account.',
-        'network' => te ? 'ఇంటర్నెట్ కనెక్షన్ చూడండి.' : 'Check your internet connection.',
-        _ => te ? 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.',
+        'sign_in' => askodoxWords(te, 'పరికరాలను సేవ్ చేయడానికి సైన్ ఇన్ చేయండి.', 'Sign in to save devices to your account.'),
+        'network' => askodoxWords(te, 'ఇంటర్నెట్ కనెక్షన్ చూడండి.', 'Check your internet connection.'),
+        _ => askodoxWords(te, 'ఇప్పుడు కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.'),
       };
 }
 

@@ -32,7 +32,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
@@ -439,8 +439,11 @@ def study_native_video(video_id: str, body: StudyBody, request: Request) -> dict
         if cached:
             return _study_reply(ref, cached, body.language, cached=True)
         name = str(d.get("url") or "").rsplit("/", 1)[-1]
+        from app.services import media_store
+
         path = os.path.join(_folder(request), name)
-        if not _NAME.fullmatch(name) or not os.path.exists(path):
+        if not _NAME.fullmatch(name) or not media_store.ensure_local(
+                request.app.state.container.settings.database_path, path):
             return {"ref": ref, "status": "unavailable", "message": "The video file is not available."}
         with open(path, "rb") as handle:
             data = handle.read()
@@ -539,12 +542,18 @@ def _may_preview(request: Request, url_name: str) -> bool:
 
 
 @router.get("/media/videos/{name}")
-def video_media(name: str, request: Request) -> FileResponse:
+def video_media(name: str, request: Request) -> Response:
     if not _NAME.fullmatch(name):
         raise HTTPException(status_code=404, detail="Not found")
+    from app.services import media_store
+
     path = os.path.join(_folder(request), name)
-    if not os.path.exists(path) or not _may_preview(request, name):
+    db = request.app.state.container.settings.database_path
+    if not media_store.exists(db, path) or not _may_preview(request, name):
         raise HTTPException(status_code=404, detail="Not found")
     media = {"mp4": "video/mp4", "webm": "video/webm", "jpg": "image/jpeg", "png": "image/png"}[name.rsplit(".", 1)[1]]
-    return FileResponse(path, media_type=media, headers={"Cache-Control": "public, max-age=3600",
-                                                         "X-Content-Type-Options": "nosniff"})
+    answer = media_store.response(db, path, media_type=media, headers={"Cache-Control": "public, max-age=3600",
+                                                                       "X-Content-Type-Options": "nosniff"})
+    if answer is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return answer

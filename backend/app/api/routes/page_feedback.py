@@ -1,7 +1,7 @@
 """Page feedback + tester groups routes (see ``app/services/page_feedback.py``).
 
 Customer (signed in):
-  GET    /api/me/page-feedback/seen ........... pages already asked / "ఆపు" pages + the person's tester group
+  GET    /api/me/page-feedback/seen ........... pages already asked / "ఈ పేజీలో మళ్ళీ అడగొద్దు" (never) pages + the person's tester group
   POST   /api/me/page-feedback/seen ........... {page, never}
   POST   /api/me/page-feedback ................ {page, understood, text, lang, build, consent:true}
   POST   /api/me/page-feedback/{id}/media ..... multipart file + kind photo|video (<= 700 KB / 8 MB)

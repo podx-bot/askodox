@@ -40,7 +40,18 @@ AskodoxBuddyMiss _missOf(ApiFailure failure) {
 List<double> _levels(Object? raw) =>
     raw is List ? [for (final v in raw) (v is num ? v.toDouble() : 0.0).clamp(0.0, 1.0)] : const <double>[];
 
-/// The three server jobs (backend/app/api/routes/buddy.py). Signed in; free.
+/// What the friend answers: always the words, the voice when there is one. [serious] = a help line, never in the funny voice.
+class AskodoxBuddyAnswer {
+  const AskodoxBuddyAnswer(this.text, this.audio, {this.serious = false, this.act = ''});
+  final String text;
+  final AskodoxBuddyAudio? audio;
+  final bool serious;
+
+  /// What it does while it says it ('' = only talks): a Brownie clip, or `own_pet` (backend buddy_acts.py).
+  final String act;
+}
+
+/// The server jobs (backend/app/api/routes/buddy.py). Signed in; free.
 class AskodoxBuddyApi {
   AskodoxBuddyApi(this._api);
   final SignedApiClient _api;
@@ -59,6 +70,24 @@ class AskodoxBuddyApi {
           levelMs: (data['level_ms'] as num?)?.toInt() ?? 60));
     }
     return AskodoxBuddyResult.miss(_missOf((out as ApiError<Map<String, Object?>>).failure));
+  }
+
+  /// The friend's answer to the recording, or why there is none (the page then lets it say the words back).
+  Future<AskodoxBuddyResult<AskodoxBuddyAnswer>> answer(Uint8List recording, String animal, String mode,
+      {required String name, required String lang}) async {
+    final out = await _api.post<Map<String, Object?>>('/api/buddy/answer',
+        body: {'audio_b64': base64Encode(recording), 'character': animal, 'mode': mode, 'name': name, 'lang': lang, 'can': const ['my_music']},
+        options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
+    if (out is! ApiSuccess<Map<String, Object?>>) {
+      return AskodoxBuddyResult.miss(_missOf((out as ApiError<Map<String, Object?>>).failure));
+    }
+    final data = out.data;
+    final text = '${data['text'] ?? ''}'.trim();
+    if (text.isEmpty) return const AskodoxBuddyResult.miss(AskodoxBuddyMiss.busy);
+    final bytes = base64Decode('${data['audio_b64'] ?? ''}');
+    return AskodoxBuddyResult.ok(AskodoxBuddyAnswer(text,
+        bytes.isEmpty ? null : AskodoxBuddyAudio(bytes, _levels(data['levels']), levelMs: (data['level_ms'] as num?)?.toInt() ?? 60),
+        serious: data['serious'] == true, act: '${data['act'] ?? ''}'));
   }
 
   /// A fixed line (hello, yum, giggle ...), said once by the app voice and kept on the server.

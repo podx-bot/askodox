@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat_pins.dart';
 import 'page_layout.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One tile of the shared tile grid (the POS dashboard look): icon + bold
 /// title (+ optional small subtitle / status label).
@@ -99,12 +101,12 @@ class AskodoxTileGrid extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: TextButton.icon(
           key: ValueKey('askodoxArrange-$section'),
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF5A4530)),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: AskodoxLook.adapt(const Color(0xFF5A4530))),
           onPressed: () => askodoxArrangeSection(context, section, layoutTitle ?? '', [
             for (final t in this.tiles) AskodoxLayoutItem(id: t.id, title: t.title, icon: t.icon),
           ]),
           icon: const Icon(Icons.tune_rounded, size: 16),
-          label: Text(te ? 'క్రమం మార్చు' : 'Arrange', style: const TextStyle(fontSize: 12)),
+          label: Text(askodoxWords(te, 'క్రమం మార్చు', 'Arrange'), style: const TextStyle(fontSize: 12)),
         ),
       ),
       grid,
@@ -131,7 +133,7 @@ class AskodoxTileGrid extends StatelessWidget {
           duration: const Duration(milliseconds: 120),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: candidate.isEmpty ? null : Border.all(color: const Color(0xFF0F5E63), width: 2),
+            border: candidate.isEmpty ? null : Border.all(color: AskodoxLook.adapt(const Color(0xFF0F5E63)), width: 2),
           ),
           child: card,
         ),
@@ -211,10 +213,10 @@ class _TileCard extends StatelessWidget {
                       margin: const EdgeInsets.only(top: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1E9E0),
+                        color: AskodoxLook.adapt(const Color(0xFFF1E9E0)),
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: Text(tile.badge!, style: const TextStyle(fontSize: 10.5, color: Color(0xFFCF4017))),
+                      child: Text(tile.badge!, style: TextStyle(fontSize: 10.5, color: AskodoxLook.adapt(const Color(0xFFCF4017)))),
                     ),
                 ]),
               ),
@@ -241,8 +243,8 @@ class _PinButton extends ConsumerWidget {
     return IconButton(
       key: ValueKey('askodoxPin-${tile.id}'),
       iconSize: 18,
-      tooltip: pinned ? (te ? 'చాట్ పైనుంచి తీసేయి' : 'Remove from above the chat') : (te ? 'చాట్ పైన పిన్ చేయి' : 'Pin above the chat'),
-      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? const Color(0xFF0F5E63) : const Color(0xFF7A5E42)),
+      tooltip: pinned ? (askodoxWords(te, 'చాట్ పైనుంచి తీసేయి', 'Remove from above the chat')) : (askodoxWords(te, 'చాట్ పైన పిన్ చేయి', 'Pin above the chat')),
+      icon: Icon(pinned ? Icons.push_pin : Icons.push_pin_outlined, color: pinned ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : AskodoxLook.adapt(const Color(0xFF7A5E42))),
       onPressed: () => askodoxOfferChatPin(context, mine),
     );
   }

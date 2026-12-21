@@ -229,6 +229,20 @@ object AskodoxPaymentAlerts {
                         val since = (call.argument<Number>("sinceMs") ?: 0).toLong()
                         moveAccountRows(app, tail, since) { n -> main.post { result.success(n) } }
                     }
+                    // Owner 2026-12-14: share a new bank-SMS wording one phone learned with every phone (shapes only).
+                    "pendingShapes" -> result.success(prefs(app).getString("share_out", "[]") ?: "[]")
+                    "clearShapes" -> {
+                        val sent = call.argument<List<String>>("keys")?.toSet() ?: emptySet()
+                        val list = try { JSONArray(prefs(app).getString("share_out", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+                        val keep = JSONArray()
+                        for (i in 0 until list.length()) {
+                            val o = list.optJSONObject(i) ?: continue
+                            if ("${o.optString("s")}|${o.optString("k")}" !in sent) keep.put(o)
+                        }
+                        prefs(app).edit().putString("share_out", keep.toString()).apply()
+                        result.success(keep.length())
+                    }
+                    "setSharedKinds" -> result.success(setSharedKinds(app, call.argument<String>("shapes") ?: "[]"))
                     "installedApps" -> result.success(installedApps(app))
                     "unknowns" -> result.success(unknowns(app).toString())
                     "learnUnknown" -> result.success(learnUnknown(app, call.argument<String>("id") ?: "",
@@ -494,6 +508,7 @@ object AskodoxPaymentAlerts {
             "shopBusinessId" to (if (cfg.optBoolean("enabled", false)) cfg.optString("business_id") else ""),
             "autostartPage" to (autostartIntent(context) != null),
             "smsApp" to defaultSmsPackage(context),
+            "mailLast" to mailLast(context),
             "connectedAt" to prefs(context).getLong("listener_connected_at", 0L),
             "disconnectedAt" to prefs(context).getLong("listener_disconnected_at", 0L),
             "ttsReady" to (if (Speaker.initDone) Speaker.ready else null),
@@ -912,6 +927,12 @@ object AskodoxPaymentAlerts {
     private const val OPERATOR_SMS = "operator_sms"
     private const val OPERATOR_SMS_KEEP_MS = 40L * 24 * 3600 * 1000
 
+    /**
+     * One message at a time (owner 2026-12-16): the mail that comes by push (a worker thread) and the SMS / notification
+     * (the listener) may arrive in the same instant; "is it already here?" and "write it" must never interleave, or
+     * one payment is said twice. Nothing in here waits for the network or the voice.
+     */
+    @Synchronized
     fun handle(context: Context, pkg: String, title: String?, text: String?, notificationKey: String, whenMillis: Long,
                test: Boolean = false, cfgIn: JSONObject? = null, messageTime: Long = 0L,
                summaryKey: String? = null, summaryTaken: MutableSet<String>? = null,
@@ -925,7 +946,9 @@ object AskodoxPaymentAlerts {
         // receipt mail ("payment of Rs 499 successful") is never money.
         val mail = kindOf(cfg, pkg) == "email"
         val paymail = pkg == MAIL_PKG
-        if (mail && !PaymentAlertParser.bankMail(title)) return mapOf("result" to "ignored")
+        if (mail && !PaymentAlertParser.bankMail(title) && !trustedMailSender(context, title)) {
+            return unnamedMail(context, cfg, pkg, title, text, notificationKey, whenMillis)
+        }
         // Owner 2026-11-23 (PhonePe "2 new completed transaction updates · A has sent ₹3,000 to your bank account ·
         // ₹3,360 has been sent to B" was read as ONE message and said as "₹3,000 went to B", 9 h after that money
         // had come IN): a payment app's SUMMARY is several EARLIER transactions. Each line is read alone
@@ -970,10 +993,23 @@ object AskodoxPaymentAlerts {
         }
         // TRAI: a sender id ending in -P is an advertisement -- never a payment or a notice.
         if (PaymentAlertParser.isPromoSender(title)) return mapOf("result" to "ignored")
+        // Owner 2026-12-17: "Balance in your Axis Bank A/c ... is Rs 19,706" is clear -- said as the balance, never asked
+        // about, never counted. A shop phone never says (or keeps) anyone's bank balance; an account that is OFF is silent.
+        if (!test && !summary) {
+            PaymentAlertParser.balanceOnly(title, text)?.let { n ->
+                val to = routeByAccount(context, cfg, pkg, PaymentAlertParser.accountTail(text ?: "")) ?: return mapOf("result" to "account_off")
+                if (to.optString("business_id").isNotEmpty()) return mapOf("result" to "ignored")
+                return saveNotice(context, to, pkg, n, title, text, notificationKey, whenMillis, label = PaymentAlertParser.bankNameIn(text))
+            }
+        }
         val phrases = cfg.optJSONObject("phrases")
-        val parsed = PaymentAlertParser.parse(title, text, strings(phrases?.optJSONArray("incoming")),
-            strings(phrases?.optJSONArray("reject")), learned(context, "learned_in"), learned(context, "learned_out"),
-            learnedKinds(context))
+        val more = strings(phrases?.optJSONArray("incoming"))
+        val never = strings(phrases?.optJSONArray("reject"))
+        val kinds = kindsFor(context, title, text, withNone = false)
+        // Owner 2026-12-16: a bank's mail = adverts around one money sentence; that sentence is read on its own.
+        val parsed = if (mail || paymail) PaymentAlertParser.parseBankMail(title, text, more, never,
+            learned(context, "learned_in"), learned(context, "learned_out"), kinds)
+        else PaymentAlertParser.parse(title, text, more, never, learned(context, "learned_in"), learned(context, "learned_out"), kinds)
         if (parsed is PaymentAlertParser.Result.Unknown) {
             // Owner 2026-11-25 (the ❓ net): a registered bank's SMS is asked about in the history itself, with its
             // amount and time (came in / went out / not a payment), instead of the small "new wording" card.
@@ -1046,7 +1082,7 @@ object AskodoxPaymentAlerts {
         val amount = (parsed as? PaymentAlertParser.Result.Accepted)?.amountPaise
         val reference = (parsed as? PaymentAlertParser.Result.Accepted)?.reference
         // Spoken in the thank-you only; never put in the event, the log or the upload.
-        val payer = (parsed as? PaymentAlertParser.Result.Accepted)?.payer
+        var payer = (parsed as? PaymentAlertParser.Result.Accepted)?.payer
         val account = (parsed as? PaymentAlertParser.Result.Accepted)?.account
         // Owner 2026-11-17 (Rs 1,000 twice at 09:55): an app RE-POSTS its own notification with a new time. The message's
         // own time (chat-style notifications) is the identity; without it, the same notification + amount within 3 min.
@@ -1093,12 +1129,17 @@ object AskodoxPaymentAlerts {
         if (!test && amount != null && personal && bankSms) setAsideOpposite(context, cfg, pkg, "in", amount, posted)
         val bankDisagrees = !test && !summary && amount != null && personal && !bankSms &&
             bankSaysOpposite(context, pkg, "in", amount, posted)
+        val asked = if (!test && !summary && personal && amount != null && !bankDisagrees)
+            takeAskedMail(context, cfg, pkg, "in", amount, account, reference, payer, handle, posted, bankSms, text) else null
         if (!test && amount != null && !bankDisagrees) {
             mergeSameMoney(context, cfg, pkg, "in", amount, account, reference, payer, posted, bankSms, handle, notificationKey,
                 balance, raw = rawOf(title, text), summary = summary, skipIds = summaryTaken, text = text)?.let {
                 summaryTaken?.add(it)
                 return mapOf("result" to "merged", "localId" to it, "amountPaise" to amount, "spoken" to false)
             }
+        }
+        if (asked != null && payer.isNullOrEmpty()) {
+            payer = PaymentAlertParser.payerOf(asked.optString("raw_title"), asked.optString("raw_text"))
         }
         val localId = "pa-$now-${(Math.random() * 1e6).toInt()}"
         val event = JSONObject()
@@ -1115,6 +1156,7 @@ object AskodoxPaymentAlerts {
             .put("test", test)
         if (bankSms) event.put("bank_confirmed", true).put("bank_sms_from", title?.trim()?.take(20) ?: "")
         putRaw(event, title, text) // this phone only; never uploaded (the row's "what we read")
+        asked?.let { withAskedMail(event, it) }
         if (summary) event.put("from_summary", true) // heard of only in an app's summary: an earlier payment
         if (bankDisagrees) event.put("excluded", true).put("doubt", "bank_opposite")
         if (paymail) event.put("mail_confirmed", true)
@@ -1172,9 +1214,6 @@ object AskodoxPaymentAlerts {
     private const val LATE_MS = 60 * 60_000L
     /** Owner 2026-11-25: "not understood" questions about bank SMS, at most this many a day. */
     private const val ASK_PER_DAY = 3
-
-    /** How long a debit from an APP notification waits for the bank's SMS before it is spoken (owner 2026-11-21). */
-    private const val DEBIT_WAIT_MS = 60_000L
 
     /** An app row and the bank's opposite SMS of the same amount within this time = one payment, read wrongly by the app. */
     private const val BANK_OPPOSITE_MS = 10 * 60_000L
@@ -1256,6 +1295,58 @@ object AskodoxPaymentAlerts {
         return false
     }
 
+    /**
+     * Owner 2026-12-14 (share a new wording with all phones): what OTHER phones taught, as the server sent it --
+     * sender base -> (shape -> in | out | none). Only shapes (fixed telling words, ₹# for the amount) ever travel.
+     */
+    fun sharedKinds(context: Context): Map<String, Map<String, String>> = try {
+        val o = JSONObject(prefs(context).getString("shared_kinds", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { s ->
+            val m = o.optJSONObject(s) ?: JSONObject()
+            m.keys().asSequence().associateWith { m.optString(it) }
+        }
+    } catch (_: Exception) { emptyMap() }
+
+    fun kindsFor(context: Context, title: String?, text: String?, withNone: Boolean): Map<String, String> =
+        PaymentAlertParser.kindsFor(learnedKinds(context), sharedKinds(context), title, text, withNone)
+
+    /** The server's agreed shapes -> this phone ([{s, k, c}], at most 2000). Returns how many were kept. */
+    private fun setSharedKinds(context: Context, json: String): Int {
+        val list = try { JSONArray(json) } catch (_: Exception) { return -1 }
+        val out = JSONObject()
+        var n = 0
+        for (i in 0 until minOf(list.length(), 2000)) {
+            val o = list.optJSONObject(i) ?: continue
+            val base = o.optString("s").uppercase(Locale.ROOT)
+            val shape = o.optString("k")
+            val choice = o.optString("c")
+            if (!Regex("^[A-Z0-9]{3,9}$").matches(base) || choice !in setOf("in", "out", "none")) continue
+            if (!PaymentAlertParser.shareableShape(shape)) continue
+            val forSender = out.optJSONObject(base) ?: JSONObject().also { out.put(base, it) }
+            forSender.put(shape, choice)
+            n++
+        }
+        prefs(context).edit().putString("shared_kinds", out.toString()).apply()
+        return n
+    }
+
+    /** A learned bank-SMS shape waiting to be shared ({s, k, c}); only fixed words leave the phone, never the message. */
+    private fun queueShare(context: Context, title: String?, shape: String, choice: String) {
+        val base = PaymentAlertParser.senderBase(title) ?: return
+        if (!PaymentAlertParser.shareableShape(shape)) return
+        val p = prefs(context)
+        val list = try { JSONArray(p.getString("share_out", "[]") ?: "[]") } catch (_: Exception) { JSONArray() }
+        val keep = JSONArray()
+        for (i in 0 until list.length()) {
+            val o = list.optJSONObject(i) ?: continue
+            if (o.optString("s") == base && o.optString("k") == shape) continue
+            keep.put(o)
+        }
+        keep.put(JSONObject().put("s", base).put("k", shape).put("c", choice))
+        while (keep.length() > 40) keep.remove(0)
+        p.edit().putString("share_out", keep.toString()).apply()
+    }
+
     /** The person's corrections: message kind (see [PaymentAlertParser.skeleton]) -> "in" | "out" | "none". */
     fun learnedKinds(context: Context): Map<String, String> = try {
         val o = JSONObject(prefs(context).getString("learned_kinds", "{}") ?: "{}")
@@ -1265,7 +1356,8 @@ object AskodoxPaymentAlerts {
     /**
      * Owner 2026-11-21: "wrong" on a history row -- "this came in" / "this went out" / "not a payment". The row is fixed
      * at once, and when the message it was read from is still on the row, that KIND of message (any person, any
-     * amount) is read the same way from now on. Nothing leaves the phone.
+     * amount) is read the same way from now on. Only for a registered bank SMS, the SHAPE (fixed telling words, ₹# for
+     * the amount -- never a name, number or the message) waits to be shared so every phone learns it (owner 2026-12-14).
      */
     @Synchronized
     private fun correctEvent(context: Context, localId: String, choice: String): Map<String, Any?> {
@@ -1276,6 +1368,9 @@ object AskodoxPaymentAlerts {
         val e = row ?: return mapOf("ok" to false)
         // Owner 2026-11-25: a ❓ "not understood" row becomes a real payment row on "came in" / "went out".
         val asked = e.optString("info") == "ask"
+        if (choice != "none" && e.optString("doubt") == "mail_sender") {
+            trustMailSender(context, e.optString("raw_title"))
+        }
         when (choice) {
             "none" -> e.put("excluded", true).put("doubt", "not_payment")
             else -> {
@@ -1296,6 +1391,7 @@ object AskodoxPaymentAlerts {
             while (kinds.length() > 60) kinds.remove(kinds.keys().next())
             prefs(context).edit().putString("learned_kinds", kinds.toString()).apply()
             learned = true
+            queueShare(context, e.optString("raw_title"), sk, choice)
         }
         main.post { channel?.invokeMethod("paymentEvent", "{}") }
         return mapOf("ok" to true, "learned" to learned)
@@ -1454,6 +1550,8 @@ object AskodoxPaymentAlerts {
         // Bank SMS wins (owner 2026-11-21): see the incoming side in [handle].
         if (!test && bankSms) setAsideOpposite(context, cfg, pkg, "out", o.amountPaise, posted)
         val bankDisagrees = !test && !summary && !bankSms && bankSaysOpposite(context, pkg, "out", o.amountPaise, posted)
+        val asked = if (!test && !summary && !bankDisagrees)
+            takeAskedMail(context, cfg, pkg, "out", o.amountPaise, o.account, outRef, o.party, null, posted, bankSms, text, kind) else null
         if (!test && !bankDisagrees) {
             mergeSameMoney(context, cfg, pkg, "out", o.amountPaise, o.account, outRef, o.party, posted, bankSms = bankSms,
                 notificationKey = notificationKey, balance = balance, emi = emi, raw = rawOf(title, text), asKind = kind,
@@ -1484,6 +1582,7 @@ object AskodoxPaymentAlerts {
         if (o.bill) event.put("bill", true)
         if (bankSms) event.put("bank_confirmed", true).put("bank_sms_from", title?.trim()?.take(20) ?: "")
         putRaw(event, title, text)
+        asked?.let { withAskedMail(event, it) }
         if (summary) event.put("from_summary", true) // heard of only in an app's summary: an earlier payment
         // Owner 2026-11-23 ("₹3,000 went to X" said for money that had come IN): a debit the phone is NOT SURE about
         // (the message also says money came in, with no strong debit word) is not money that went out until the bank's
@@ -1505,9 +1604,10 @@ object AskodoxPaymentAlerts {
         // (unless the bank's SMS settled it meanwhile -- then it is said, or dropped, like any other debit).
         val sayCheck = unsure && !quiet && !late && voiceOn(context, cfg, PaymentAlertParser.voiceKindOf("unsure"))
         val say = sayDebit || sayCheck
-        // Owner 2026-11-21: a debit read from an APP notification waits ~60 s -- if the bank's SMS says the money came
-        // IN, the row is set aside and nothing "went out" is spoken. The bank's own debit SMS speaks at once.
-        val wait = say && !bankSms && !test
+        // Owner 2026-11-21: a debit the phone is not sure about waits ~60 s -- if the bank's SMS says the money came IN,
+        // the row is set aside and nothing "went out" is spoken. Owner 2026-12-16: every clear one is said at once.
+        val waitMs = if (test) 0L else PaymentAlertParser.debitWaitMs(bankSms, unsure)
+        val wait = say && waitMs > 0L
         event.put("spoken", if (bankDisagrees) "skipped_bank" else if (wait) "waiting" else if (say) "pending"
             else if (quiet) "quiet_hours" else if (late) "late" else "seen")
         synchronized(this) { val list = events(context); list.put(event); saveEvents(context, list) }
@@ -1553,7 +1653,7 @@ object AskodoxPaymentAlerts {
                     }
                 }
             }
-            if (wait) main.postDelayed({ speakNow() }, DEBIT_WAIT_MS) else speakNow()
+            if (wait) main.postDelayed({ speakNow() }, waitMs) else speakNow()
         } else if (summary && !test && !unsure && !bankDisagrees) {
             // Owner 2026-11-23: a debit the phone hears of only in a summary is said ONCE, as an earlier payment.
             if (speakNotice(context, cfg, PaymentAlertParser.Notice("late_out", o.amountPaise), name, whenMillis)) {
@@ -1708,7 +1808,7 @@ object AskodoxPaymentAlerts {
      */
     private fun askAbout(context: Context, cfg: JSONObject, pkg: String, title: String?, text: String?,
                          notificationKey: String, whenMillis: Long): Map<String, Any?>? {
-        val amount = PaymentAlertParser.unreadBankMoney(title, text, learnedKinds(context)) ?: return null
+        val amount = PaymentAlertParser.unreadBankMoney(title, text, kindsFor(context, title, text, withNone = true)) ?: return null
         val now = System.currentTimeMillis()
         val day = dayNumber(Calendar.getInstance())
         val p = prefs(context)
@@ -1734,25 +1834,25 @@ object AskodoxPaymentAlerts {
      */
     private fun saveMailDoubt(context: Context, cfg: JSONObject, direction: String, amount: Long?, account: String?,
                               doubt: String, title: String?, text: String?, notificationKey: String,
-                              whenMillis: Long): Map<String, Any?> {
+                              whenMillis: Long, pkg: String = MAIL_PKG): Map<String, Any?> {
         val now = System.currentTimeMillis()
-        val key = "$MAIL_PKG|doubt|$notificationKey"
+        val key = "$pkg|doubt|$notificationKey" + (if (pkg == MAIL_PKG) "" else "|$whenMillis")
         if (!firstTime(context, key, now)) return mapOf("result" to "duplicate")
         val localId = "pa-$now-${(Math.random() * 1e6).toInt()}"
         val event = JSONObject()
             .put("local_id", localId)
             .put("client_event_id", key.take(110).replace(Regex("[^A-Za-z0-9_.:|-]"), "_"))
-            .put("source_app", MAIL_PKG)
+            .put("source_app", pkg)
             .put("notification_key", notificationKey.take(120))
-            .put("source_label", "ASKODOX mail")
+            .put("source_label", labelOf(cfg, pkg))
             .put("detected_at", isoUtc(now))
             .put("at_ms", paymentTime(whenMillis, now))
-            .put("kind", "paymail")
+            .put("kind", kindOf(cfg, pkg))
             .put("status", "notification_unverified")
             .put("direction", direction)
             .put("excluded", true)
             .put("doubt", doubt)
-            .put("mail_confirmed", true)
+            .put("mail_confirmed", pkg == MAIL_PKG)
             .put("spoken", "seen")
             .put("test", false)
         if (amount != null) event.put("amount_paise", amount)
@@ -1761,6 +1861,112 @@ object AskodoxPaymentAlerts {
         synchronized(this) { val list = events(context); list.put(event); saveEvents(context, list) }
         main.post { channel?.invokeMethod("paymentEvent", event.toString()) }
         return mapOf("result" to "doubt", "localId" to localId, "spoken" to false)
+    }
+
+    /**
+     * Owner's phone 2026-12-16: some mail apps show a bank's alert address only as "alerts". Such a mail that names a bank and
+     * an account this phone ALREADY knows becomes a ❓ row (not counted, never spoken): the person says once if the money
+     * came, and that sender is read from then on ([trustedMailSender]). Anything else from an unnamed sender is ignored.
+     */
+    private fun unnamedMail(context: Context, cfg: JSONObject, pkg: String, title: String?, text: String?,
+                            notificationKey: String, whenMillis: Long): Map<String, Any?> {
+        val ignored = mapOf<String, Any?>("result" to "ignored")
+        if (title.isNullOrBlank() || cfg.optString("business_id").isNotEmpty() ||
+            !PaymentAlertParser.namesOwnBankAccount(text)) return ignored
+        val p = PaymentAlertParser.parseBankMail(title, text)
+        val acct = (p as? PaymentAlertParser.Result.Accepted)?.account ?: (p as? PaymentAlertParser.Result.Outgoing)?.account
+        if (acct == null || !PaymentAlertParser.mailAccountKnown(acct, knownAccounts(context))) return ignored
+        val amount = (p as? PaymentAlertParser.Result.Accepted)?.amountPaise ?: (p as? PaymentAlertParser.Result.Outgoing)?.amountPaise
+        val direction = if (p is PaymentAlertParser.Result.Outgoing) "out" else "in"
+        // Owner 2026-12-16: the SMS / app already told this payment -> the mail joins it silently, nothing to ask. The same
+        // UPI reference proves the sender: read from now on without asking.
+        if (amount != null) {
+            if (!firstTime(context, "$pkg|mailjoin|$notificationKey|$amount|$whenMillis", System.currentTimeMillis())) return mapOf("result" to "duplicate")
+            val ref = PaymentAlertParser.rrn(text)
+            val proven = ref != null && events(context).let { l ->
+                (0 until l.length()).any { l.getJSONObject(it).let { e -> !e.optBoolean("excluded") && e.optString("reference") == ref } }
+            }
+            val party = (p as? PaymentAlertParser.Result.Accepted)?.payer ?: (p as? PaymentAlertParser.Result.Outgoing)?.party
+            mergeSameMoney(context, cfg, pkg, direction, amount, acct, ref, party, paymentTime(whenMillis, System.currentTimeMillis()),
+                handle = if (direction == "in") PaymentAlertParser.upiHandleTail(text ?: "") else null, notificationKey = notificationKey,
+                raw = rawOf(title, text), text = text)?.let {
+                if (proven) trustMailSender(context, title)
+                return mapOf("result" to "merged", "localId" to it, "amountPaise" to amount, "spoken" to false)
+            }
+        }
+        return saveMailDoubt(context, cfg, direction, amount, acct,
+            "mail_sender", title, text, notificationKey, whenMillis, pkg)
+    }
+
+    /**
+     * The ❓ row of a mail ([PaymentAlertParser.ASKED_MAIL_DOUBTS]) that tells the SAME money as this message, taken out of
+     * the history: this message writes the row again and says it. Null when there is none. The same UPI reference on
+     * both proves the mail's sender, so it is read from now on without asking.
+     */
+    @Synchronized
+    private fun takeAskedMail(context: Context, cfg: JSONObject, pkg: String, direction: String, amount: Long, account: String?,
+                              reference: String?, party: String?, handle: String?, at: Long, bankSms: Boolean, text: String?,
+                              asKind: String? = null): JSONObject? {
+        val list = events(context)
+        val rows = ArrayList<PaymentAlertParser.Row>()
+        for (i in 0 until list.length()) {
+            val e = list.getJSONObject(i)
+            if (!e.optBoolean("excluded") || e.optString("spoken") != "seen" || e.optString("doubt") !in PaymentAlertParser.ASKED_MAIL_DOUBTS) continue
+            val raw = e.optString("raw_text")
+            rows.add(PaymentAlertParser.Row(i, e.optLong("at_ms", 0L), e.optString("source_app"), e.optString("kind"),
+                listOf(e.optString("kind")), e.optString("direction").ifEmpty { "in" }, e.optLong("amount_paise", -1L),
+                e.optString("account").ifEmpty { null }, PaymentAlertParser.rrn(raw), PaymentAlertParser.upiHandleTail(raw),
+                PaymentAlertParser.payerOf(e.optString("raw_title"), raw), textKeys = listOfNotNull(PaymentAlertParser.messageKey(raw))))
+        }
+        if (rows.isEmpty()) return null
+        val picked = PaymentAlertParser.pickSamePayment(rows, PaymentAlertParser.Msg(pkg, asKind ?: kindOf(cfg, pkg), direction, amount, at,
+            account, reference, handle, party, bankSms, textKey = PaymentAlertParser.messageKey(text))) ?: return null
+        val row = list.getJSONObject(picked)
+        val mailRef = PaymentAlertParser.rrn(row.optString("raw_text"))
+        if (row.optString("doubt") == "mail_sender" && mailRef != null && mailRef == reference) trustMailSender(context, row.optString("raw_title"))
+        list.remove(picked)
+        saveEvents(context, list)
+        return row
+    }
+
+    /** The mail's part of one payment, written into the new row of the message that proved it. */
+    private fun withAskedMail(event: JSONObject, mail: JSONObject) {
+        val kind = mail.optString("kind")
+        event.put("merged_kinds", JSONArray(listOf(event.optString("kind"), kind).distinct()))
+        event.put("also_from", mail.optString("source_label"))
+        event.put("merged_keys", JSONArray().put("${mail.optString("source_app")}|${mail.optString("notification_key")}"))
+        event.put("raw_also", JSONArray().put(rawOf(mail.optString("raw_title"), mail.optString("raw_text"))))
+        PaymentAlertParser.messageKey(mail.optString("raw_text"))?.let { event.put("text_keys", JSONArray().put(it)) }
+        if (!event.has("reference")) PaymentAlertParser.rrn(mail.optString("raw_text"))?.let { event.put("reference", it) }
+    }
+
+    private fun trustMailSender(context: Context, title: String?) {
+        val who = senderKey(title)
+        if (who.isEmpty()) return
+        val known = prefs(context).getStringSet("mail_senders", emptySet()) ?: emptySet()
+        prefs(context).edit().putStringSet("mail_senders", (known + who).toSet()).apply()
+    }
+
+    private fun senderKey(title: String?): String = title?.trim()?.lowercase(Locale.ROOT)?.take(80).orEmpty()
+
+    /** A mail sender the person confirmed on a ❓ row ("the money came in / went out"). */
+    private fun trustedMailSender(context: Context, title: String?): Boolean =
+        senderKey(title).let { it.isNotEmpty() && it in (prefs(context).getStringSet("mail_senders", emptySet()) ?: emptySet()) }
+
+    /** The last BANK mail that reached this phone and what became of it (this phone only): the bank mail card tells it. */
+    fun noteMail(context: Context, title: String?, text: String?, whenMillis: Long, result: String) {
+        if (!PaymentAlertParser.mailAboutBankAccount(title, text)) return
+        val note = JSONObject().put("at", if (whenMillis > 0) whenMillis else System.currentTimeMillis())
+            .put("title", title?.trim()?.take(80) ?: "").put("text", text?.trim()?.take(400) ?: "").put("result", result)
+        prefs(context).edit().putString("mail_last", note.toString()).apply()
+    }
+
+    private fun mailLast(context: Context): Map<String, Any?>? = try {
+        prefs(context).getString("mail_last", null)?.let { JSONObject(it) }?.let { o ->
+            mapOf("at" to o.optLong("at"), "title" to o.optString("title"), "text" to o.optString("text"), "result" to o.optString("result"))
+        }
+    } catch (_: Exception) {
+        null
     }
 
     /**
@@ -1830,7 +2036,8 @@ object AskodoxPaymentAlerts {
             ?: PaymentAlertParser.billerName(title)?.takeIf { !PaymentAlertParser.looksLikePersonNumber(title) }
         party?.let { event.put("party", it) }
         putRaw(event, title, text)
-        // Owner 2026-12-13: a company the person said "stop" to (ఆపు on its bill row) is kept quiet: row only.
+        // Owner 2026-12-13: a company the person said "stop" to (కాదు on its bill row; owner 2026-12-20: no ఆపు) is
+        // kept quiet: row only.
         val stopped = n.kind == "bill" && billStopped(cfg, party)
         if (stopped) event.put("bill_answer", "stop")
         // Owner 2026-11-22: said aloud when the person keeps this kind ON (Payment voice folder) -- never as "received".
@@ -1882,7 +2089,7 @@ object AskodoxPaymentAlerts {
      * A money message that is not a payment, SAID (never "received"): refund started / pending, failed / cancelled, a bill
      * that came, AutoPay set / stopped, someone asking for money, a fake message. Quiet hours and late messages stay silent.
      */
-    /** Owner 2026-12-13: the companies whose bills the person stopped (ఆపు): the app sends them as "bill_stop". */
+    /** Owner 2026-12-13: the companies whose bills the person stopped (కాదు): the app sends them as "bill_stop". */
     private fun billStopped(cfg: JSONObject, party: String?): Boolean {
         val name = party?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return false
         val list = cfg.optJSONArray("bill_stop") ?: return false
@@ -1929,6 +2136,7 @@ object AskodoxPaymentAlerts {
             "failed" -> PaymentAlertParser.noticeParts("failed", 30000, language)
             "due" -> PaymentAlertParser.noticeParts("bill", 96200, language, if (te) "కరెంట్" else "Electricity", 5)
             "autopay" -> PaymentAlertParser.noticeParts("autopay", 49900, language, "Netflix")
+            "balance" -> PaymentAlertParser.noticeParts("balance", 1000000, language, "Axis Bank")
             "request" -> PaymentAlertParser.noticeParts("request", 200000, language)
             "fake" -> PaymentAlertParser.noticeParts("suspect", null, language)
             // Owner 2026-11-23 (ASKODOX lines): the tune plays before the money line; hello / customer line around it.
@@ -2198,8 +2406,7 @@ object AskodoxPaymentAlerts {
         // Owner 2026-11-21 ("ElevenLabs voice does not come, another voice comes"): 3.5 s for the parts one after
         // another was too short for a NEW name / amount, so most payments fell back to the phone's own voice. Parts
         // are now fetched AT THE SAME TIME (the server keeps every part it made, for every phone) and waited up to
-        // 6.5 s; common amounts are fetched ahead of time ([prefetch]).
-        private const val TOTAL_BUDGET_MS = 6500L
+        // 6.5 s (1.8 s when the phone can say it from what it keeps, PaymentVoicePack.partsBudgetMs); common amounts are fetched ahead of time ([prefetch]).
         private val voiceIo = Executors.newSingleThreadExecutor() // never waits behind uploads
         private val partIo = Executors.newFixedThreadPool(4)       // one payment's parts in parallel
         private val warmIo = Executors.newSingleThreadExecutor()   // ahead-of-time parts; never delays a payment
@@ -2236,11 +2443,18 @@ object AskodoxPaymentAlerts {
             val text = parts.joinToString(" ")
             val fallback = { Speaker.say(app, text, language, cfg, done) }
             if (!enabled(cfg) || parts.isEmpty()) { fallback(); return }
+            // Owner 2026-12-16 ("the sound must come at once"): the payment takes its place in the player NOW, so the ASKODOX
+            // tune starts in the same moment; the voice follows as soon as its parts are ready.
+            val slot = Player.reserve(app, cfg)
+            // no voice could be made: the phone's own voice, without a second tune
+            val plain = JSONObject(cfg.toString()).put("chime", false)
+            val late = { Speaker.say(app, text, language, plain, done) }
             voiceIo.execute {
                 // Owner 2026-11-17 ("sound came with the net off, then sometimes not"): a slow / failing network never
                 // keeps a payment silent -- the phone's own voice speaks if the cloud voice is not ready in time,
                 // and also when the cloud file fails to play.
-                val deadline = System.currentTimeMillis() + TOTAL_BUDGET_MS
+                val kept = try { offlineFiles(app, parts, language, cfg) ?: alt?.let { offlineFiles(app, it, language, cfg) } } catch (_: Exception) { null }
+                val deadline = System.currentTimeMillis() + PaymentVoicePack.partsBudgetMs(kept != null)
                 val files = try {
                     val jobs = parts.map { p -> partIo.submit(java.util.concurrent.Callable { fetch(app, p, language, cfg, deadline) }) }
                     jobs.map { j ->
@@ -2253,18 +2467,18 @@ object AskodoxPaymentAlerts {
                     // Owner 2026-11-23 (no net / slow net): the SAME voice, put together from the parts and the voice
                     // pack kept on this phone; the name-less sentence when a new name cannot be had; else the phone's voice.
                     val offline = offlineFiles(app, parts, language, cfg) ?: alt?.let { offlineFiles(app, it, language, cfg) }
-                    if (offline != null) playJoined(app, offline, cfg, done, fallback)
-                    else AskodoxPaymentAlerts.main.post { fallback() }
+                    if (offline != null) playJoined(app, offline, slot, done, late)
+                    else { slot.fail(); AskodoxPaymentAlerts.main.post { late() } }
                     // keep fetching the missing parts in the background: the next payment gets the cloud voice
                     warmIo.execute { for (p in parts) try { fetch(app, p, language, cfg) } catch (_: Exception) { return@execute } }
                     return@execute
                 }
-                playJoined(app, files.map { it!! }, cfg, done, fallback)
+                playJoined(app, files.map { it!! }, slot, done, late)
             }
         }
 
         /** The parts joined into one MP3 (one format, one voice) and played; any failure -> the phone's own voice. */
-        private fun playJoined(app: Context, files: List<java.io.File>, cfg: JSONObject, done: (Boolean) -> Unit,
+        private fun playJoined(app: Context, files: List<java.io.File>, slot: Player.Slot, done: (Boolean) -> Unit,
                                fallback: () -> Unit) {
             try {
                 val dir = java.io.File(app.cacheDir, "payalert").apply { mkdirs() }
@@ -2275,13 +2489,14 @@ object AskodoxPaymentAlerts {
                 val joined = PaymentVoicePack.joinMp3(files.map { it.readBytes() })
                 out.writeBytes(joined)
                 val expected = PaymentVoicePack.mp3DurationMs(joined)
-                Player.enqueue(app, out, cfg, expected) { ok ->
+                slot.give(out, expected) { ok ->
                     if (ok) done(true)
                     // already heard (cut near the end): never a second voice for the same payment
                     else if (!PaymentVoicePack.sayAgainAfterFailure(Player.lastPlayedMs, expected)) done(true)
                     else AskodoxPaymentAlerts.main.post { fallback() }
                 }
             } catch (_: Exception) {
+                slot.fail()
                 AskodoxPaymentAlerts.main.post { fallback() }
             }
         }
@@ -2602,8 +2817,37 @@ object AskodoxPaymentAlerts {
      * audio, so a connected Bluetooth speaker plays it.
      */
     object Player {
-        private data class Item(val file: java.io.File, val cfg: JSONObject, val done: ((Boolean) -> Unit)?,
-                                val expectedMs: Long = 0L) {
+        /**
+         * One payment's place in the player, taken before its voice is ready (owner 2026-12-16). [give] the file, or [fail]
+         * (the place is closed, the caller speaks another way). Never answered within [SLOT_MS] = closed, so the next
+         * payment is never held behind it; a file that comes after that is played as a new clip.
+         */
+        class Slot(private val app: Context, val cfg: JSONObject) {
+            var file: java.io.File? = null
+                private set
+            var expectedMs: Long = 0L
+                private set
+            var done: ((Boolean) -> Unit)? = null
+                private set
+            var failed = false
+                private set
+            var closed = false // the player gave up waiting (main thread only, like everything here)
+            val since = System.currentTimeMillis()
+            fun give(f: java.io.File, expected: Long, finished: ((Boolean) -> Unit)?) {
+                AskodoxPaymentAlerts.main.post {
+                    if (closed) enqueue(app, f, cfg, expected, finished)
+                    else { file = f; expectedMs = expected; done = finished }
+                }
+            }
+            fun fail() { AskodoxPaymentAlerts.main.post { failed = true } }
+        }
+        private const val SLOT_MS = 8_000L
+
+        private class Item(val slot: Slot) {
+            val cfg: JSONObject get() = slot.cfg
+            val file: java.io.File? get() = slot.file
+            val done: ((Boolean) -> Unit)? get() = slot.done
+            val expectedMs: Long get() = slot.expectedMs
             /** Owner 2026-12-11: played softly because the person is on a call. */
             @Volatile var soft: Boolean = false
         }
@@ -2636,8 +2880,17 @@ object AskodoxPaymentAlerts {
 
         /** [expectedMs] = the clip's real length when known (a joined MP3 states only its first part's length). */
         fun enqueue(context: Context, file: java.io.File, cfg: JSONObject, expectedMs: Long, done: ((Boolean) -> Unit)?) {
+            val slot = Slot(context.applicationContext, cfg)
+            slot.give(file, expectedMs, done)
+            add(context, slot)
+        }
+
+        /** Takes the payment's place at once (the tune starts now); the voice is given later. */
+        fun reserve(context: Context, cfg: JSONObject): Slot = Slot(context.applicationContext, cfg).also { add(context, it) }
+
+        private fun add(context: Context, slot: Slot) {
             AskodoxPaymentAlerts.main.post {
-                queue.addLast(Item(file, cfg, done, expectedMs))
+                queue.addLast(Item(slot))
                 // Owner 2026-11-20 (every payment since 08:08 stuck on "Speaking..."): a clip that never finished kept
                 // the queue busy for ever. A queue busy for more than 40 s is started again.
                 if (busy && System.currentTimeMillis() - busySince > 70_000L) busy = false
@@ -2754,6 +3007,14 @@ object AskodoxPaymentAlerts {
         }
 
         private fun play(context: Context, item: Item) {
+            val clip = item.file
+            if (clip == null) { // the voice is still being put together: looked at again every 30 ms
+                if (item.slot.failed || System.currentTimeMillis() - item.slot.since > SLOT_MS) {
+                    item.slot.closed = true
+                    next(context)
+                } else AskodoxPaymentAlerts.main.postDelayed({ play(context, item) }, 30L)
+                return
+            }
             var enhancer: android.media.audiofx.LoudnessEnhancer? = null
             var finished = false
             var startedAt = 0L
@@ -2771,7 +3032,7 @@ object AskodoxPaymentAlerts {
                     lastPlayedMs = if (startedAt > 0) System.currentTimeMillis() - startedAt else 0L
                     try { enhancer?.release() } catch (_: Exception) {}
                     try { mp?.release() } catch (_: Exception) {}
-                    item.file.delete()
+                    clip.delete()
                     item.done?.invoke(ok)
                     next(context)
                 }
@@ -2781,7 +3042,7 @@ object AskodoxPaymentAlerts {
                 mp.setAudioAttributes(AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                mp.setDataSource(item.file.path)
+                mp.setDataSource(clip.path)
                 mp.prepare()
                 val v = item.cfg.optInt("volume_pct", 100).coerceIn(10, 100) / 100f
                 mp.setVolume(v, v)
@@ -2849,7 +3110,12 @@ class AskodoxPaymentAlertListener : NotificationListenerService() {
             AskodoxPaymentAlerts.prefs(this).edit().putLong("seen:${n.packageName}", System.currentTimeMillis()).apply()
             if (n.isOngoing) return
             val notification = n.notification ?: return
-            if (notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0) return
+            // Owner's phone 2026-12-16: a mail app may show a new mail ONLY as its group's head. That head is read a few
+            // seconds later, and never on a phone where this app shows mails by themselves (30 days): Gmail posts the
+            // head again when a mail is swiped away, and that must not speak the payment a second time.
+            val mailApp = AskodoxPaymentAlerts.kindOf(cfg, n.packageName) == "email"
+            val head = notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0
+            if (head && !mailApp) return
             val extras = notification.extras ?: return
             val title = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString()
             // Messaging apps (Google Messages, Samsung Messages ...) use a MessagingStyle notification: the new
@@ -2876,8 +3142,31 @@ class AskodoxPaymentAlertListener : NotificationListenerService() {
             val whenMillis = if (notification.`when` > 0) notification.`when` else n.postTime
             // Owner 2026-11-23: an app's SUMMARY of several transactions is read line by line (see handle); it gets
             // every piece of the notification on its own, all the lines included.
+            val parts = (pieces + allLines).distinct()
+            if (mailApp) {
+                val pkg = n.packageName
+                val now = System.currentTimeMillis()
+                val read = {
+                    try {
+                        val r = AskodoxPaymentAlerts.handle(this, pkg, title, text, n.key ?: "${n.id}", whenMillis, cfgIn = cfg,
+                            messageTime = messageTime, parts = parts)
+                        AskodoxPaymentAlerts.noteMail(this, title, text, whenMillis, r["result"]?.toString() ?: "")
+                    } catch (_: Exception) {
+                    }
+                }
+                if (!head) {
+                    AskodoxPaymentAlerts.prefs(this).edit().putLong("mail_child:$pkg", now).apply()
+                    read()
+                } else {
+                    AskodoxPaymentAlerts.main.postDelayed({
+                        val child = AskodoxPaymentAlerts.prefs(this).getLong("mail_child:$pkg", 0L)
+                        if (child < now - 30 * 24 * 3600 * 1000L) read()
+                    }, 4_000L)
+                }
+                return
+            }
             AskodoxPaymentAlerts.handle(this, n.packageName, title, text, n.key ?: "${n.id}", whenMillis, cfgIn = cfg,
-                messageTime = messageTime, parts = (pieces + allLines).distinct())
+                messageTime = messageTime, parts = parts)
         } catch (_: Exception) {
             // a malformed notification never crashes the listener
         }
@@ -2898,7 +3187,7 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
             // Owner 2026-11-17: a new order / a table asking for water is SAID on the staff phone, even with the app closed.
             val ctx = applicationContext
             val key = data["title"].orEmpty() + "|" + data["text"].orEmpty()
-            try { showPaymentNotification(ctx, key, data["title"] ?: "ASKODOX", data["text"] ?: "") } catch (_: Exception) {}
+            try { showPaymentNotification(ctx, key, data["title"] ?: "ASKODOX", data["text"] ?: "", data["business_id"] ?: "", data["route"] ?: "") } catch (_: Exception) {}
             val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
             val fresh = sentAt <= 0 || System.currentTimeMillis() - sentAt < 3 * 60_000L
             val cfg = AskodoxPaymentAlerts.config(ctx)
@@ -2919,7 +3208,7 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
         if (data["type"] == "alarm") {
             // Camera eyes (owner 2026-12-10): movement at the shop at night. A LOUD alarm on the owner's phone (its own
             // channel with the alarm sound, never a call), then the line is said aloud. A late copy (> 10 min) is only
-            // shown. The server caps it at 6 a night and stops after "ఈ రాత్రికి ఆపు".
+            // shown. The server caps it at 6 a night and stops after "ఈ రాత్రికి వద్దు".
             val ctx = applicationContext
             val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
             val fresh = sentAt <= 0 || System.currentTimeMillis() - sentAt < 10 * 60_000L
@@ -2977,14 +3266,14 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
         // second, new payment). The server keeps it alive 10 minutes so a sleeping phone still gets it.
         val sentAt = data["sent_at"]?.toLongOrNull() ?: 0L
         if (sentAt > 0 && System.currentTimeMillis() - sentAt > 3 * 60_000L) {
-            try { showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "") } catch (_: Exception) {}
+            try { showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "", businessId ?: "") } catch (_: Exception) {}
             if (businessId != null && eventId.isNotEmpty()) AskodoxPaymentAlerts.ack(ctx, businessId, eventId, "seen")
             return
         }
         // A visible, high-importance notification: Android keeps high-priority delivery (and wakes a locked
         // phone) only for messages that show something to the user. Silent: the voice is the sound.
         try {
-            showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "")
+            showPaymentNotification(ctx, eventId, data["title"] ?: "ASKODOX", data["text"] ?: "", businessId ?: "")
         } catch (_: Exception) {
         }
         try {
@@ -2999,7 +3288,20 @@ class AskodoxMessagingService : io.flutter.plugins.firebase.messaging.FlutterFir
 
 private const val PAYMENT_CHANNEL = "askodox_payments"
 
-private fun showPaymentNotification(context: Context, eventId: String, title: String, text: String) {
+/**
+ * Where a tap on a payment notification goes (owner 2026-12-16, asked twice: "a tap must open THAT notification, not
+ * just the app"): the notice page with its words and the row it is about. A push that names its own page opens that.
+ */
+private fun noticeRoute(eventId: String, title: String, text: String, businessId: String): String =
+    android.net.Uri.Builder().path("/me/payments/notice")
+        .appendQueryParameter("id", eventId.take(200))
+        .appendQueryParameter("title", title.take(200))
+        .appendQueryParameter("text", text.take(600))
+        .apply { if (businessId.isNotEmpty()) appendQueryParameter("shop", businessId) }
+        .build().toString()
+
+private fun showPaymentNotification(context: Context, eventId: String, title: String, text: String,
+                                    businessId: String = "", route: String = "") {
     if (text.isBlank()) return
     val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(PAYMENT_CHANNEL) == null) {
@@ -3011,6 +3313,7 @@ private fun showPaymentNotification(context: Context, eventId: String, title: St
         })
     }
     val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        ?.putExtra("askodox_route", route.takeIf { it.startsWith("/") } ?: noticeRoute(eventId, title, text, businessId))
     val pending = open?.let {
         android.app.PendingIntent.getActivity(context, eventId.hashCode(), it,
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)

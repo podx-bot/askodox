@@ -8,6 +8,7 @@ import 'package:sensors_plus/sensors_plus.dart';
 import '../domain/sensor_math.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Raw phone sensor streams, injectable so widget tests run without a phone.
 abstract interface class AskodoxMotionSensors {
@@ -41,7 +42,7 @@ class _Unavailable extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            te ? 'ఈ ఫోన్‌లో అవసరమైన సెన్సార్ దొరకలేదు.' : 'This phone did not report the sensor this tool needs.',
+            askodoxWords(te, 'ఈ ఫోన్‌లో అవసరమైన సెన్సార్ దొరకలేదు.', 'This phone did not report the sensor this tool needs.'),
             textAlign: TextAlign.center,
           ),
         ),
@@ -119,7 +120,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
             key: const Key('askodoxLevelReading'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         Text(te ? 'మొత్తం వాలు ${askodoxInclination(g).toStringAsFixed(1)}°'
             : 'Overall tilt ${askodoxInclination(g).toStringAsFixed(1)}°'),
-        if (level) Text(te ? 'సమతలం ✓' : 'Level ✓', style: const TextStyle(color: Color(0xFF75D48B), fontWeight: FontWeight.w800)),
+        if (level) Text(askodoxWords(te, 'సమతలం ✓', 'Level ✓'), style: const TextStyle(color: Color(0xFF75D48B), fontWeight: FontWeight.w800)),
       ]);
     } else {
       final e = askodoxEdgeAngle(g);
@@ -137,15 +138,15 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
       ]);
     }
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'లెవెల్ & వాలు కొలత' : 'Level & inclinometer')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'లెవెల్ & వాలు కొలత', 'Level & inclinometer'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(children: [
           const AskodoxToolSafetyNote('level'),
           SegmentedButton<_LevelMode>(
             segments: [
-              ButtonSegment(value: _LevelMode.flat, label: Text(te ? 'ఫోన్ ఫ్లాట్‌గా' : 'Phone flat')),
-              ButtonSegment(value: _LevelMode.edge, label: Text(te ? 'అంచుపై / ప్లంబ్' : 'On edge / plumb')),
+              ButtonSegment(value: _LevelMode.flat, label: Text(askodoxWords(te, 'ఫోన్ ఫ్లాట్‌గా', 'Phone flat'))),
+              ButtonSegment(value: _LevelMode.edge, label: Text(askodoxWords(te, 'అంచుపై / ప్లంబ్', 'On edge / plumb'))),
             ],
             selected: {_mode},
             onSelectionChanged: (s) => setState(() => _mode = s.first),
@@ -155,7 +156,7 @@ class _AskodoxLevelScreenState extends ConsumerState<AskodoxLevelScreen> {
             key: const Key('askodoxLevelCalibrate'),
             onPressed: g == null ? null : _calibrate,
             icon: const Icon(Icons.tune_rounded),
-            label: Text(te ? 'ఇక్కడ సున్నా చేయి (తెలిసిన సమతల ఉపరితలంపై)' : 'Set zero here (on a known level surface)'),
+            label: Text(askodoxWords(te, 'ఇక్కడ సున్నా చేయి (తెలిసిన సమతల ఉపరితలంపై)', 'Set zero here (on a known level surface)')),
           ),
         ]),
       ),
@@ -265,13 +266,12 @@ class _AskodoxCompassScreenState extends ConsumerState<AskodoxCompassScreen> {
         const SizedBox(height: 16),
         Text('${heading.toStringAsFixed(0)}° ${askodoxCardinal(heading, te: te)}',
             key: const Key('askodoxCompassReading'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
-        Text(te ? 'అయస్కాంత ఉత్తరం (నిజ ఉత్తరం కాదు)' : 'Magnetic north (not true north)'),
+        Text(askodoxWords(te, 'అయస్కాంత ఉత్తరం (నిజ ఉత్తరం కాదు)', 'Magnetic north (not true north)')),
         if (disturbed)
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
-              te ? 'దగ్గరలో లోహం/ఎలక్ట్రానిక్స్ వల్ల రీడింగ్ తప్పు కావచ్చు. ఫోన్‌ను 8 ఆకారంలో తిప్పండి.'
-                  : 'Nearby metal or electronics may be disturbing the reading. Move the phone in a figure-8.',
+              askodoxWords(te, 'దగ్గరలో లోహం/ఎలక్ట్రానిక్స్ వల్ల రీడింగ్ తప్పు కావచ్చు. ఫోన్‌ను 8 ఆకారంలో తిప్పండి.', 'Nearby metal or electronics may be disturbing the reading. Move the phone in a figure-8.'),
               key: const Key('askodoxCompassInterference'),
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.w700),
@@ -280,7 +280,7 @@ class _AskodoxCompassScreenState extends ConsumerState<AskodoxCompassScreen> {
       ]);
     }
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'దిక్సూచి' : 'Compass')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'దిక్సూచి', 'Compass'))),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(children: [const AskodoxToolSafetyNote('compass'), Expanded(child: body)]),

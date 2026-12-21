@@ -131,9 +131,10 @@ class PlansRepository {
   }
 
   /// Starts a server-priced checkout (only the plan code is sent).
-  Future<AskodoxCheckoutStart> startCheckout(String code) async {
+  Future<AskodoxCheckoutStart> startCheckout(String code, {String businessId = ''}) async {
     final result = await _client.post<Map<String, Object?>>('/api/billing/checkout',
-        body: {'plan_code': code}, options: ApiRequestOptions(authToken: authToken));
+        body: {'plan_code': code, if (businessId.isNotEmpty) 'business_id': businessId},
+        options: ApiRequestOptions(authToken: authToken));
     return switch (result) {
       ApiSuccess<Map<String, Object?>>(:final data) => AskodoxCheckoutStart(
           purchaseId: data['purchase_id'] as String?, payUrl: data['pay_url'] as String?,

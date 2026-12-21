@@ -16,6 +16,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../guide/screen_help.dart';
 import '../page_feedback/page_feedback.dart';
 import 'ready_for_you.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The route pattern of a real path from the screen-help table (`/pos/b1/dues` -> `/pos/:id/dues`); the path itself
 /// when no help entry matches.
@@ -74,7 +75,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
   String get _pattern => askodoxSoonPattern(widget.to);
   AskodoxScreenHelp? get _help => askodoxScreenHelpFor(_pattern);
 
-  String _title(bool te) => _help?.title(te) ?? (te ? 'ఈ పేజీ' : 'This page');
+  String _title(bool te) => _help?.title(te) ?? (askodoxWords(te, 'ఈ పేజీ', 'This page'));
 
   @override
   void initState() {
@@ -160,7 +161,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
     } catch (_) {}
     if (!mounted) return;
     if (reply.isEmpty) {
-      reply = _te ? 'బాగుంది, రాసుకున్నాను. ఇంకా ఏమైనా చెప్పండి.' : 'Noted. Tell me anything more.';
+      reply = askodoxWords(_te, 'బాగుంది, రాసుకున్నాను. ఇంకా ఏమైనా చెప్పండి.', 'Noted. Tell me anything more.');
     }
     setState(() {
       _talk.add((me: false, text: reply));
@@ -220,25 +221,23 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   border: Border.all(color: AskodoxLook.line)),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accent),
+                  Icon(Icons.construction_rounded, size: 40, color: AskodoxLook.accentInk),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(te ? 'తయారవుతోంది — త్వరలో వస్తుంది' : 'Being built — coming soon',
+                    child: Text(askodoxWords(te, 'తయారవుతోంది — త్వరలో వస్తుంది', 'Being built — coming soon'),
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   ),
                 ]),
                 if (steps.isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  Text(te ? 'ఈ పేజీ చేసేది:' : 'What this page will do:',
+                  Text(askodoxWords(te, 'ఈ పేజీ చేసేది:', 'What this page will do:'),
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   for (final s in steps.take(3)) Text('• $s', style: const TextStyle(fontSize: 13.5)),
                 ],
                 const SizedBox(height: 8),
                 Text(
-                    te
-                        ? 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.'
-                        : 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.',
-                    style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                    askodoxWords(te, 'పేమెంట్ వాయిస్ ఇప్పుడే వాడొచ్చు. ఈ పేజీ మీకు ఎలా కావాలో కింద చెప్పండి — మాటతో, టైప్‌తో, ఫొటో / వీడియోతో.', 'Payment voice works today. Tell us below how you want this page — by voice, typing, photo or video.'),
+                    style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 // A page the interview opened for this person and they said "later" to: open it again in one tap.
                 if (askodoxEarlyAccessRowFor(widget.to) case final row?) ...[
                   const SizedBox(height: 10),
@@ -248,7 +247,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                       await askodoxAnswerEarlyAccessPage(ref.read(askodoxSignedApiProvider), row['id'], 'yes');
                       if (context.mounted) context.replace(widget.to);
                     },
-                    child: Text(te ? 'మీకోసం రెడీ చేశాం — తెరువు' : 'Made ready for you — open it'),
+                    child: Text(askodoxWords(te, 'మీకోసం రెడీ చేశాం — తెరువు', 'Made ready for you — open it')),
                   ),
                 ],
               ]),
@@ -274,12 +273,12 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                   key: const Key('askodoxSoonPhoto'),
                   onPressed: () => _pick(false),
                   icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(te ? 'ఫొటో' : 'Photo')),
+                  label: Text(askodoxWords(te, 'ఫొటో', 'Photo'))),
               OutlinedButton.icon(
                   key: const Key('askodoxSoonVideo'),
                   onPressed: () => _pick(true),
                   icon: const Icon(Icons.videocam_outlined),
-                  label: Text(te ? 'వీడియో' : 'Video')),
+                  label: Text(askodoxWords(te, 'వీడియో', 'Video'))),
               if (_media.isNotEmpty) Chip(label: Text(te ? '${_media.length} జత చేశారు' : '${_media.length} added')),
             ]),
           ]),
@@ -296,7 +295,7 @@ class _AskodoxSoonScreenState extends ConsumerState<AskodoxSoonScreen> {
                 sendKey: const Key('askodoxSoonSend'),
                 controller: _box,
                 lang: te ? 'te' : 'en',
-                hint: te ? 'మీకు ఎలా కావాలో చెప్పండి...' : 'Tell us how you want it...',
+                hint: askodoxWords(te, 'మీకు ఎలా కావాలో చెప్పండి...', 'Tell us how you want it...'),
                 talk: false,
                 multiline: true,
                 clearOnSend: false,

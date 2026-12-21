@@ -8,6 +8,7 @@ import '../../pos/data/pos_printer.dart';
 import '../../pos/domain/escpos.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 17): the bill printer `/pos/:id/printer`. Top = the printer in use (or none),
 /// bottom = ONE big button (Test print, or Find a printer when none). Finding one is 3 steps: how it connects (Bluetooth
@@ -46,7 +47,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
   }
 
   String _linkName(String id) => switch (askodoxPrinterLink(id)) {
-        'classic' => _te ? 'క్లాసిక్ బ్లూటూత్' : 'Classic Bluetooth',
+        'classic' => askodoxWords(_te, 'క్లాసిక్ బ్లూటూత్', 'Classic Bluetooth'),
         'usb' => 'USB',
         _ => 'Bluetooth LE',
       };
@@ -63,15 +64,15 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
       final rows = await ble.scan(const Duration(seconds: 8));
       if (!mounted) return;
       setState(() {
-        _found = [for (final d in rows) _Found(d.id, d.name.isEmpty ? (te ? 'పేరు లేని పరికరం' : 'Unnamed device') : d.name, 'RSSI ${d.rssi}')];
+        _found = [for (final d in rows) _Found(d.id, d.name.isEmpty ? (askodoxWords(te, 'పేరు లేని పరికరం', 'Unnamed device')) : d.name, 'RSSI ${d.rssi}')];
         _step = 2;
-        if (_found.isEmpty) _message = te ? 'ఏ ప్రింటర్ కనిపించలేదు. ప్రింటర్ ఆన్ చేసి దగ్గరగా ఉంచండి.' : 'No printer found. Switch it on and keep it close.';
+        if (_found.isEmpty) _message = askodoxWords(te, 'ఏ ప్రింటర్ కనిపించలేదు. ప్రింటర్ ఆన్ చేసి దగ్గరగా ఉంచండి.', 'No printer found. Switch it on and keep it close.');
       });
     } on AskodoxBleException catch (e) {
       if (mounted) {
         setState(() => _message = e.code == 'permission_denied'
-            ? (te ? 'బ్లూటూత్ అనుమతి ఇవ్వలేదు.' : 'Bluetooth permission was not given.')
-            : (te ? 'స్కాన్ విఫలమైంది.' : 'The scan failed.'));
+            ? (askodoxWords(te, 'బ్లూటూత్ అనుమతి ఇవ్వలేదు.', 'Bluetooth permission was not given.'))
+            : (askodoxWords(te, 'స్కాన్ విఫలమైంది.', 'The scan failed.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -91,13 +92,13 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
       setState(() {
         _found = [
           for (final d in rows)
-            _Found(d.id, d.name, d.hint ? (te ? 'ప్రింటర్‌లా కనిపిస్తోంది' : 'Looks like a printer') : d.id.split(':').skip(1).join(':'))
+            _Found(d.id, d.name, d.hint ? (askodoxWords(te, 'ప్రింటర్‌లా కనిపిస్తోంది', 'Looks like a printer')) : d.id.split(':').skip(1).join(':'))
         ];
         _step = 2;
         if (rows.isEmpty) {
           _message = usb
-              ? (te ? 'USB ప్రింటర్ కనిపించలేదు (OTG కేబుల్‌తో కనెక్ట్ చేయండి).' : 'No USB printer found (connect it with an OTG cable).')
-              : (te ? 'జత చేసిన పరికరాలు లేవు. ఫోన్ బ్లూటూత్ సెట్టింగ్స్‌లో ప్రింటర్‌ని జత చేయండి.' : 'No paired devices. Pair the printer in the phone\'s Bluetooth settings.');
+              ? (askodoxWords(te, 'USB ప్రింటర్ కనిపించలేదు (OTG కేబుల్‌తో కనెక్ట్ చేయండి).', 'No USB printer found (connect it with an OTG cable).'))
+              : (askodoxWords(te, 'జత చేసిన పరికరాలు లేవు. ఫోన్ బ్లూటూత్ సెట్టింగ్స్‌లో ప్రింటర్‌ని జత చేయండి.', 'No paired devices. Pair the printer in the phone\'s Bluetooth settings.'));
         }
       });
     } on AskodoxPrinterException catch (e) {
@@ -140,7 +141,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(askodoxPrinterTransportProvider).write(p.id, bytes);
-      if (mounted) setState(() => _testNote = te ? 'పంపాం — పేపర్ మీద వచ్చిందా చూడండి.' : 'Sent — check that it printed.');
+      if (mounted) setState(() => _testNote = askodoxWords(te, 'పంపాం — పేపర్ మీద వచ్చిందా చూడండి.', 'Sent — check that it printed.'));
     } on AskodoxPrinterException catch (e) {
       if (mounted) setState(() => _testNote = e.message(te));
     } finally {
@@ -151,14 +152,14 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
   List<AskodoxStepMore> _more() {
     final te = _te;
     return [
-      AskodoxStepMore('askodoxPrinterStepsFind', te ? 'వేరే ప్రింటర్ వెతుకు' : 'Find another printer', Icons.bluetooth_searching,
+      AskodoxStepMore('askodoxPrinterStepsFind', askodoxWords(te, 'వేరే ప్రింటర్ వెతుకు', 'Find another printer'), Icons.bluetooth_searching,
           () => setState(() {
                 _step = 1;
                 _message = null;
               })),
       AskodoxStepMore(
           'askodoxPrinterStepsPaper',
-          _paper == 58 ? (te ? 'పేపర్ 80 mm కి మార్చు' : 'Switch paper to 80 mm') : (te ? 'పేపర్ 58 mm కి మార్చు' : 'Switch paper to 58 mm'),
+          _paper == 58 ? (askodoxWords(te, 'పేపర్ 80 mm కి మార్చు', 'Switch paper to 80 mm')) : (askodoxWords(te, 'పేపర్ 58 mm కి మార్చు', 'Switch paper to 58 mm')),
           Icons.straighten,
           () => unawaited(_setPaper(_paper == 58 ? 80 : 58))),
     ];
@@ -167,15 +168,15 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final te = _te;
-    final title = te ? 'ప్రింటర్' : 'Printer';
+    final title = askodoxWords(te, 'ప్రింటర్', 'Printer');
     if (_step == 1) {
       return AskodoxStepScaffold(
         key: const Key('askodoxPrinterSteps1'),
         title: title,
         step: 1,
         total: 3,
-        question: te ? 'ప్రింటర్ ఎలా కనెక్ట్ అయింది?' : 'How is the printer connected?',
-        hint: te ? 'ESC/POS థర్మల్ ప్రింటర్లు. Wi-Fi ప్రింటర్లు ఇంకా లేవు.' : 'ESC/POS thermal printers. Wi-Fi printers are not supported yet.',
+        question: askodoxWords(te, 'ప్రింటర్ ఎలా కనెక్ట్ అయింది?', 'How is the printer connected?'),
+        hint: askodoxWords(te, 'ESC/POS థర్మల్ ప్రింటర్లు. Wi-Fi ప్రింటర్లు ఇంకా లేవు.', 'ESC/POS thermal printers. Wi-Fi printers are not supported yet.'),
         onBack: () => setState(() => _step = 0),
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
@@ -189,8 +190,8 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
             key: const Key('askodoxPrinterStepsScan'),
             icon: Icons.bluetooth_searching,
             color: askodoxStepGreen,
-            title: te ? 'బ్లూటూత్ (వెతుకు)' : 'Bluetooth (search)',
-            sub: te ? 'కొత్త BLE ప్రింటర్' : 'A new BLE printer',
+            title: askodoxWords(te, 'బ్లూటూత్ (వెతుకు)', 'Bluetooth (search)'),
+            sub: askodoxWords(te, 'కొత్త BLE ప్రింటర్', 'A new BLE printer'),
             onTap: _busy ? null : _scan,
           ),
           const SizedBox(height: 10),
@@ -198,8 +199,8 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
             key: const Key('askodoxPrinterStepsPaired'),
             icon: Icons.bluetooth_connected,
             color: askodoxStepGreen,
-            title: te ? 'జత చేసినవి' : 'Paired',
-            sub: te ? 'ఫోన్ సెట్టింగ్స్‌లో జత చేసిన ప్రింటర్' : 'Paired in the phone settings',
+            title: askodoxWords(te, 'జత చేసినవి', 'Paired'),
+            sub: askodoxWords(te, 'ఫోన్ సెట్టింగ్స్‌లో జత చేసిన ప్రింటర్', 'Paired in the phone settings'),
             onTap: _busy ? null : () => _listNative(false),
           ),
           const SizedBox(height: 10),
@@ -208,7 +209,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
             icon: Icons.usb,
             color: askodoxStepGreen,
             title: 'USB',
-            sub: te ? 'OTG కేబుల్‌తో' : 'With an OTG cable',
+            sub: askodoxWords(te, 'OTG కేబుల్‌తో', 'With an OTG cable'),
             onTap: _busy ? null : () => _listNative(true),
           ),
           if (_message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_message!, key: const Key('askodoxPrinterStepsMessage'))),
@@ -221,7 +222,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
         title: title,
         step: 2,
         total: 3,
-        question: te ? 'ఏది మీ ప్రింటర్?' : 'Which one is your printer?',
+        question: askodoxWords(te, 'ఏది మీ ప్రింటర్?', 'Which one is your printer?'),
         hint: _message,
         onBack: () => setState(() => _step = 1),
         more: _more(),
@@ -231,7 +232,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
               key: ValueKey('askodoxPrinterStepsFound-${d.id}'),
               name: d.name,
               sub: d.sub,
-              amount: te ? 'ఎంచు' : 'Pick',
+              amount: askodoxWords(te, 'ఎంచు', 'Pick'),
               onTap: () => _choose(d),
             ),
         ]),
@@ -253,7 +254,7 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
         ]),
         bottom: AskodoxStepBottom(
           buttonKey: const Key('askodoxPrinterStepsTest3'),
-          label: te ? 'టెస్ట్ ప్రింట్' : 'Test print',
+          label: askodoxWords(te, 'టెస్ట్ ప్రింట్', 'Test print'),
           icon: Icons.print,
           busy: _busy,
           onPressed: _test,
@@ -270,8 +271,8 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
           : ListView(padding: const EdgeInsets.fromLTRB(16, 28, 16, 16), children: [
               Icon(Icons.print, size: 72, color: p == null ? askodoxStepMuted : askodoxStepGreen),
               const SizedBox(height: 14),
-              AskodoxStepBigNumber(p?.name ?? (te ? 'ప్రింటర్ లేదు' : 'No printer'),
-                  label: p == null ? (te ? 'బిల్లు ప్రింట్ కోసం ప్రింటర్ ఎంచుకోండి' : 'Choose a printer to print bills') : '${p.paperMm} mm · ${_linkName(p.id)}',
+              AskodoxStepBigNumber(p?.name ?? (askodoxWords(te, 'ప్రింటర్ లేదు', 'No printer')),
+                  label: p == null ? (askodoxWords(te, 'బిల్లు ప్రింట్ కోసం ప్రింటర్ ఎంచుకోండి', 'Choose a printer to print bills')) : '${p.paperMm} mm · ${_linkName(p.id)}',
                   size: 30),
               if (_testNote != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_testNote!, key: const Key('askodoxPrinterStepsNote'), textAlign: TextAlign.center)),
             ]),
@@ -280,13 +281,13 @@ class _PrinterState extends ConsumerState<AskodoxPrinterStepsScreen> {
           : p == null
               ? AskodoxStepBottom(
                   buttonKey: const Key('askodoxPrinterStepsStart'),
-                  label: te ? 'ప్రింటర్ వెతుకు' : 'Find a printer',
+                  label: askodoxWords(te, 'ప్రింటర్ వెతుకు', 'Find a printer'),
                   icon: Icons.bluetooth_searching,
                   onPressed: () => setState(() => _step = 1),
                 )
               : AskodoxStepBottom(
                   buttonKey: const Key('askodoxPrinterStepsTest'),
-                  label: te ? 'టెస్ట్ ప్రింట్' : 'Test print',
+                  label: askodoxWords(te, 'టెస్ట్ ప్రింట్', 'Test print'),
                   icon: Icons.print,
                   busy: _busy,
                   onPressed: _test,

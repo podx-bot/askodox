@@ -16,6 +16,8 @@ import json
 import re
 import secrets
 import sqlite3
+import threading
+import time
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
@@ -116,6 +118,62 @@ def play_link(slug: str, source: str = "shop_link") -> str:
     """The Play Store page with the shop in the install referrer (read by the app in phase 2)."""
     return PLAY_URL + "&referrer=" + quote(f"utm_source={source}&utm_campaign={slug}", safe="")
 
+
+
+# ---- page-view counts kept in memory, written in sums (see ShopLinks.count)
+_COUNTS_LOCK = threading.Lock()
+_COUNTS: Dict[tuple, int] = {}
+_COUNTS_FLUSHER: Optional[threading.Thread] = None
+COUNTS_FLUSH_SECONDS = 5.0
+
+
+def _counts_add(db_path: str, business_id: str, day: str, kind: str) -> None:
+    global _COUNTS_FLUSHER
+    with _COUNTS_LOCK:
+        key = (db_path, business_id, day, kind)
+        _COUNTS[key] = _COUNTS.get(key, 0) + 1
+        if _COUNTS_FLUSHER is None or not _COUNTS_FLUSHER.is_alive():
+            _COUNTS_FLUSHER = threading.Thread(target=_counts_loop, name="shop-link-counts", daemon=True)
+            _COUNTS_FLUSHER.start()
+
+
+def _counts_pending(db_path: str, business_id: str) -> List[tuple]:
+    with _COUNTS_LOCK:
+        return [(day, kind, n) for (path, biz, day, kind), n in _COUNTS.items() if path == db_path and biz == business_id]
+
+
+def counts_flush() -> int:
+    """Write the sums now (also called by the flusher thread). A failed write keeps the sums for the next try."""
+    with _COUNTS_LOCK:
+        batch = dict(_COUNTS)
+        _COUNTS.clear()
+    written = 0
+    by_path: Dict[str, List[tuple]] = {}
+    for (path, biz, day, kind), n in batch.items():
+        by_path.setdefault(path, []).append((biz, day, kind, n))
+    for path, rows in by_path.items():
+        try:
+            with closing(sqlite3.connect(path, timeout=10, isolation_level=None)) as conn:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.executemany("INSERT INTO shop_link_counts (business_id, day, kind, n) VALUES (?, ?, ?, ?)"
+                                 " ON CONFLICT(business_id, day, kind) DO UPDATE SET n = n + excluded.n", rows)
+                conn.execute("COMMIT")
+                written += len(rows)
+        except sqlite3.Error:
+            with _COUNTS_LOCK:  # keep them for the next try (a count never fails a page)
+                for biz, day, kind, n in rows:
+                    key = (path, biz, day, kind)
+                    _COUNTS[key] = _COUNTS.get(key, 0) + n
+    return written
+
+
+def _counts_loop() -> None:
+    while True:
+        time.sleep(COUNTS_FLUSH_SECONDS)
+        try:
+            counts_flush()
+        except Exception:  # noqa: BLE001 -- the flusher never dies on one bad write
+            pass
 
 class ShopLinks:
     def __init__(self, store: PosStore, *,
@@ -277,11 +335,15 @@ class ShopLinks:
     def _stats(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, Any]:
         today, week, month = self._day(), self._day(-6), self._day(-29)
         out: Dict[str, Dict[str, int]] = {"today": {}, "week": {}, "month": {}}
-        for r in conn.execute("SELECT day, kind, n FROM shop_link_counts WHERE business_id = ? AND day >= ?",
-                              (business_id, month)):
+        rows = [(r["day"], r["kind"], int(r["n"])) for r in conn.execute(
+            "SELECT day, kind, n FROM shop_link_counts WHERE business_id = ? AND day >= ?", (business_id, month))]
+        rows += _counts_pending(self.store.db_path, business_id)
+        for day, kind, n in rows:
+            if day < month:
+                continue
             for span, since in (("today", today), ("week", week), ("month", month)):
-                if r["day"] >= since:
-                    out[span][r["kind"]] = out[span].get(r["kind"], 0) + int(r["n"])
+                if day >= since:
+                    out[span][kind] = out[span].get(kind, 0) + n
         return out
 
     def stats(self, business_id: str, user: str) -> Dict[str, Any]:
@@ -345,14 +407,12 @@ class ShopLinks:
         return {"business_id": found["business_id"], "slug": found["slug"], "name": name}
 
     def count(self, business_id: str, kind: str) -> None:
+        """Adds 1 in memory; a background thread writes the sums every few seconds (load test 2026-12-19: one write per
+        page view put every shop page in the queue behind order writes). The owner's numbers include what is not
+        written yet (``_stats``)."""
         if kind not in COUNT_KINDS:
             return
-        try:
-            with closing(self.store._connect()) as conn:
-                conn.execute("INSERT INTO shop_link_counts (business_id, day, kind, n) VALUES (?, ?, ?, 1)"
-                             " ON CONFLICT(business_id, day, kind) DO UPDATE SET n = n + 1", (business_id, self._day(), kind))
-        except sqlite3.Error:
-            pass  # a count never fails a page
+        _counts_add(self.store.db_path, business_id, self._day(), kind)
 
     def public(self, slug: str) -> Optional[Dict[str, Any]]:
         found = self.resolve(slug)
@@ -483,8 +543,14 @@ class ShopLinks:
             txn = secrets.token_hex(8)
         business_id = page["business_id"]
         with closing(self.store._connect()) as conn:
-            today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?",
-                                     (business_id, self._day())).fetchone()["n"])
+            # print orders (QR print) have their own cap (pos_print.PRINT_ORDERS_PER_DAY), never these 150
+            try:
+                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?"
+                                         " AND order_id NOT IN (SELECT order_id FROM pos_print_jobs)",
+                                         (business_id, self._day())).fetchone()["n"])
+            except sqlite3.OperationalError:  # no print table yet = no print orders
+                today = int(conn.execute("SELECT COUNT(*) AS n FROM shop_link_orders WHERE business_id = ? AND day = ?",
+                                         (business_id, self._day())).fetchone()["n"])
         if today >= MAX_LINK_ORDERS_PER_DAY:
             raise PosError(429, "busy", "ఈ రోజు ఈ షాప్‌కి లింక్ ఆర్డర్లు చాలా వచ్చాయి — షాప్‌కి కాల్ చేయండి.")
         note = re.sub(r"\s+", " ", str(form.get("note") or "")).strip()[:120]
@@ -492,15 +558,22 @@ class ShopLinks:
                    "notes": ("🔗 లింక్ ఆర్డర్ · ఫోన్ OTP తో నిర్ధారించలేదు. " + note).strip(),
                    "items": [{"product_id": line["id"], "qty": line["qty"]} for line in lines]}
         view = self.desk().place(WEB_CUSTOMER_PREFIX + phone, business_id, payload, source="shop_link")
+        token, fresh = self.link_token(business_id, view["id"])
+        if fresh:
+            self.count(business_id, "order_shop")
+        return {"token": token, "order": view}
+
+    def link_token(self, business_id: str, order_id: str) -> tuple:
+        """The random token of an order's public page (``/s/<slug>/o/<token>``): (token, made now). The same order sent
+        twice keeps its first token."""
         with closing(self.store._connect()) as conn:
-            row = conn.execute("SELECT token FROM shop_link_orders WHERE order_id = ?", (view["id"],)).fetchone()
-            if row:  # the same form sent twice
-                return {"token": row["token"], "order": view}
+            row = conn.execute("SELECT token FROM shop_link_orders WHERE order_id = ?", (order_id,)).fetchone()
+            if row:
+                return row["token"], False
             token = secrets.token_urlsafe(16)
             conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at) VALUES (?, ?, ?, ?, ?)",
-                         (token, view["id"], business_id, self._day(), self._now()))
-        self.count(business_id, "order_shop")
-        return {"token": token, "order": view}
+                         (token, order_id, business_id, self._day(), self._now()))
+        return token, True
 
     def _link_order(self, page: Dict[str, Any], token: str) -> Optional[sqlite3.Row]:
         with closing(self.store._connect()) as conn:

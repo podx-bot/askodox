@@ -7,7 +7,7 @@
 2. The shop's PHARMACIST reads it and replies: the items + prices (or "not available"). Replying needs the pharmacist
    to tick "I checked the prescription" -- the shop's pharmacist is responsible, not ASKODOX.
 3. The buyer sees every reply with the line "the shop's pharmacist checks the prescription" and says
-   అవును / కాదు / ఆపు on one shop. అవును makes a normal desk order at that shop (``PosFrontDesk.place``): the shop
+   అవును / సరిచెయ్యి / కాదు on one shop (owner 2026-12-20: no ఆపు; API yes / no / stop kept). అవును makes a normal desk order at that shop (``PosFrontDesk.place``): the shop
    accepts, bills and hands over as with any order. ASKODOX never takes the money.
 4. Schedule H / X (the pharmacist marks it): the order is pickup in person only, with the ORIGINAL prescription.
 
@@ -195,7 +195,7 @@ class RxOrders:
                 if t["schedule_hx"]:
                     item["hx_line"] = HX_LINE
                 if t["status"] == "replied" and req["status"] == "open":
-                    item["question"] = f"{t['shop']} నుండి {_rupees(t['total_paise'])} కి తీసుకోనా? అవును / కాదు / ఆపు"
+                    item["question"] = f"{t['shop']} నుండి {_rupees(t['total_paise'])} కి తీసుకోనా? అవును / సరిచెయ్యి / కాదు"
                     item["choices"] = ["yes", "no", "stop"]
             replies.append(item)
         return {"id": req["id"], "status": req["status"], "area": req["area"], "note": req["note"],
@@ -231,7 +231,7 @@ class RxOrders:
             raise PosError(404, "shop", "That shop did not get this prescription.")
         if answer == "stop":
             out = self.view(user, rid)
-            out["reply"] = "సరే, ఆపాను. తర్వాత నిర్ణయించుకోండి."
+            out["reply"] = "సరే, ఇప్పటికి ఏమీ మార్చలేదు. తర్వాత నిర్ణయించుకోండి."
             return out
         if req["status"] != "open":
             raise PosError(409, "closed", "This prescription request is already closed.")
@@ -376,7 +376,7 @@ class RxOrders:
                           business_id))
             shop = conn.execute("SELECT name FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["name"]
         self.notify(t["user_id"], f"{shop}: prescription ధర", f"{len(lines)} మందులు, మొత్తం {_rupees(total)}."
-                    " తీసుకోనా? అవును / కాదు / ఆపు", "/me/prescriptions", f"rx-reply:{rid}:{business_id}")
+                    " తీసుకోనా? అవును / సరిచెయ్యి / కాదు", "/me/prescriptions", f"rx-reply:{rid}:{business_id}")
         return {"id": rid, "status": "replied", "items": lines, "total_paise": total, "schedule_hx": hx}
 
     def _product(self, business_id: str, user: str, pid: str, line: Dict[str, Any]) -> Dict[str, Any]:

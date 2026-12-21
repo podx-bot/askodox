@@ -217,7 +217,7 @@ def _ai_cost_guard(container: Any) -> Any:
             if person.get("active") and person.get("app_user_id") and gov.has_permission(
                     person.get("permissions") or [], "growth:view"):
                 pushed += int(push_service(container).notify(
-                    person["app_user_id"], title="ASKODOX: AI ఖర్చు హెచ్చరిక", body=title[:170], route="/admin",
+                    person["app_user_id"], title="ASKODOX: AI ఖర్చు హెచ్చరిక", body=title[:170], route="/admin/command-center",
                     event_key=f"ai_cost:{guard['state']}:{automations(container)._today().isoformat()}") or 0)
     except Exception:
         pass
@@ -284,6 +284,20 @@ def _db_backup(container: Any) -> Any:
     return auto_backup.run(container.settings.database_path)
 
 
+def _tts_cache_trim(container: Any) -> Any:
+    """Owner 2026-12-19: the ElevenLabs voice cache on the volume gets a ceiling (oldest-heard lines go first)."""
+    import os
+
+    from app.services import elevenlabs_tts
+
+    folder = os.path.join(os.path.dirname(os.path.abspath(container.settings.database_path)), "tts_cache")
+    result = elevenlabs_tts.trim_disk_cache(folder)
+    if result["removed"]:
+        print(f"ASKODOX VOICE CACHE trimmed removed={result['removed']} freed={result['freed']} "
+              f"left_bytes={result['bytes']} limit={result['limit']}", flush=True)
+    return result
+
+
 def _field_seal(container: Any) -> Any:
     """Seal personal columns written before encryption existed (a few hundred rows a run)."""
     from app.services import field_crypt
@@ -342,6 +356,15 @@ def _site_sync(container: Any) -> Any:
     return PosSiteImport(store, desk).sync_due()
 
 
+def _desk_escalate(container: Any) -> Any:
+    """Load test 2026-12-19: orders nobody accepted in a minute -> the owner is told; safe-pay orders whose money never
+    came lapse; steps that move by time move -- for EVERY shop, here, instead of inside each buyer's tracking read."""
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None:
+        return {"skipped": "no order desk yet"}
+    return {"owners_told": desk.escalate_due()}
+
+
 def _service_requests(container: Any) -> Any:
     """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
     from app.api.routes.assisted_services import services
@@ -389,6 +412,20 @@ def _outbound_purge(container: Any) -> Any:
     from app.api.routes.outbound_clicks import service
 
     return service(container).purge()
+
+
+def _camera_trial_tick(container: Any) -> Any:
+    """Camera trial (owner 2026-12-18): clock starts at the first data; report + one push at the end; 30 days -> expired."""
+    from app.api.routes.camera_trial import trial_tick
+
+    return trial_tick(container)
+
+
+def _camera_jobs_tick(container: Any) -> Any:
+    """Camera jobs (owner 2026-12-18): close stale work (20 min phone, 60 min going, quiet DVR); 30 days kept."""
+    from app.api.routes.camera_jobs import jobs_tick
+
+    return jobs_tick(container)
 
 
 def _camera_eyes_watch(container: Any) -> Any:
@@ -442,24 +479,108 @@ def _people_market(container: Any) -> Any:
     return {"rx_photos_pruned": RxOrders(store).prune(), "posts_expired": Classifieds(store, notify=notify).expire()}
 
 
+def _print_purge(container: Any) -> Any:
+    """QR print: files go on time (draft 1 h, reject / cancel at once, 2 h after handing over, 24 h at most), auto-claimed
+    jobs turn ready after 2 minutes, paid-but-not-printed warnings (pos_print.py)."""
+    from app.services import pos_print
+
+    return pos_print.tick(container)
+
+
+def _media_store(container: Any) -> Any:
+    """Owner 2026-12-19: videos move from the server disk to the bucket (disk copy removed only once it opens there)."""
+    from app.services import media_store
+
+    return media_store.run_soon(container.settings.database_path)
+
+
+def _usage_flush(container: Any) -> Any:
+    """Usage report (owner 2026-12-16): the counts of the last minute go to the database."""
+    from app.services.usage_report import usage_report
+
+    return usage_report(container).flush()
+
+
+def _usage_purge(container: Any) -> Any:
+    from app.services.usage_report import usage_report
+
+    return {"rows": usage_report(container).purge()}
+
+
+def _ops_alerts(container: Any) -> Any:
+    """Quota, keys, builds, affiliate items, errors, backup, our own bills -> one alert each (owner 2026-12-16)."""
+    from app.services import ops_alerts
+
+    return ops_alerts.run_soon(container)
+
+
+def _ondc_tick(container: Any) -> Any:
+    """ONDC orders the seller never confirmed: ask, then cancel 999 + tell the buyer; purge old catalog rows."""
+    from app.services.ondc.config import config
+
+    if not config().on:
+        return {"off": True}
+    from app.services.ondc.service import ondc_buyer
+
+    return ondc_buyer(container).tick()
+
+
+def _staff_calls(container: Any) -> Any:
+    """Shops staff marked "joined" before they had signed in: send the buyer's request once they have."""
+    from app.services import staff_calls
+    from app.services.push_service import push_service
+
+    def notify(user_id: str, **kwargs: Any) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    return staff_calls.tick(container, notify=notify)
+
+
+def _flow_watch(container: Any) -> Any:
+    """Manager agent: the first unfinished setup step of each new shop, asked by itself (flow_watch.py)."""
+    from app.services import staff_calls
+    from app.services.flow_watch import FlowWatch
+    from app.services.push_service import push_service
+
+    def notify(user_id: str, **kwargs: Any) -> None:
+        push_service(container).notify_async(user_id, **kwargs)
+
+    def escalate(data: Dict[str, Any]) -> Any:
+        from app.api.routes.platform import platform
+        from app.api.routes.staff_workspace import create_task_once
+
+        data = dict(data, assignee_role=staff_calls._role(container))
+        record, _new = create_task_once(platform(container), data, actor="system:flow_watch")
+        return record
+
+    return FlowWatch(container.settings.database_path, notify=notify, escalate=escalate,
+                     skip_user=lambda user: staff_calls._staff_or_tester(container, user)).run()
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
-    return [("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
+    return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
+            ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
             ("crm_reminders", 300.0, _crm_reminders), ("availability", 600.0, _availability),
-            ("owner_alerts", 900.0, _owner_alerts), ("night_reports", 600.0, _night_reports),
+            ("owner_alerts", 900.0, _owner_alerts), ("ops_alerts", 900.0, _ops_alerts), ("night_reports", 600.0, _night_reports),
             ("payalert_missed", 60.0, _payalert_missed), ("dues_followup", 3600.0, _dues_followup),
             ("expiry_alerts", 3600.0, _expiry_alerts), ("studio_reminders", 1800.0, _studio_reminders),
             ("shop_activity", 21600.0, _shop_activity), ("ai_cost_guard", 1800.0, _ai_cost_guard),
             ("table_watch", 60.0, _table_watch), ("closing_reminder", 60.0, _closing_reminder),
             ("correction_agent", 21600.0, _correction_agent), ("db_backup", 1800.0, _db_backup),
+            ("tts_cache_trim", 3600.0, _tts_cache_trim), ("media_store", 300.0, _media_store),
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
-            ("service_requests", 30.0, _service_requests),
+            ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
             ("page_feedback_purge", 21600.0, _page_feedback_purge),
             ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
+            ("camera_trial_tick", 300.0, _camera_trial_tick),
+            ("camera_jobs_tick", 60.0, _camera_jobs_tick),
             ("due_reminders", 3600.0, _due_reminders),
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
-            ("people_market", 3600.0, _people_market)]
+            ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
+            ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
+            ("flow_watch", 600.0, _flow_watch)]

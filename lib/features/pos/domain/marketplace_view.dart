@@ -10,7 +10,7 @@ class AskodoxShort {
   final double left;
   final String name;
 
-  /// "N మాత్రమే ఉంది, N తీసుకోనా?" -- the one question, answered అవును / కాదు / ఆపు.
+  /// "N మాత్రమే ఉంది, N తీసుకోనా?" -- the one question, answered అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు).
   String question() {
     final n = askodoxQtyText(left);
     final who = name.isEmpty ? '' : '$name: ';

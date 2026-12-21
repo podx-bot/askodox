@@ -65,7 +65,7 @@ WEB_PREFIX = "billlink-"
 
 WHEN = {"now": (0, ""), "evening": (18, "today"), "night": (21, "today"), "morning": (8, "tomorrow"),
         "tomorrow_evening": (18, "tomorrow")}
-_NO = r"వద్దు|లేదు|తీసుకోము|తీసుకోను|no|not|don'?t|nahi|नहीं|off|ఆపు|ఆపేయి|band|बंद"
+_NO = r"వద్దు|లేదు|తీసుకోము|తీసుకోను|no|not|don'?t|nahi|नहीं|off|ఆపు|ఆపేయి|band|बंद"  # heard-word: people may still say ఆపు (= కాదు)
 _RET = r"రిటర్న్|return|వాపస్|తిరిగి|vapas|वापस|exchange|ఎక్స్చేంజ్"
 
 

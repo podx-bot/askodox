@@ -7,6 +7,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../matching/data/universal_match_repository.dart';
 import '../domain/reply_links.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Tiny link chips at the start of a reply that names shown results (see
 /// reply_links.dart). A tap opens the result the same way its card does:
@@ -44,7 +45,7 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
     }
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'లింక్ తెరవడం సాధ్యం కాలేదు.' : 'This link could not be opened.')));
+          content: Text(askodoxWords(te, 'లింక్ తెరవడం సాధ్యం కాలేదు.', 'This link could not be opened.'))));
     }
   }
 
@@ -58,7 +59,7 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
         for (var i = 0; i < matches.length; i++)
           Semantics(
             button: true,
-            label: '${te ? 'తెరవండి' : 'Open'} ${askodoxReplyLinkLabel(matches[i])}',
+            label: '${askodoxWords(te, 'తెరవండి', 'Open')} ${askodoxReplyLinkLabel(matches[i])}',
             child: InkWell(
               key: ValueKey('askodoxReplyLink-$turn-$i'),
               borderRadius: BorderRadius.circular(14),
@@ -71,14 +72,14 @@ class AskodoxReplyLinkChips extends ConsumerWidget {
                   border: Border.all(color: AskodoxLook.line),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.open_in_new_rounded, size: 13, color: AskodoxLook.accentText),
+                  Icon(Icons.open_in_new_rounded, size: 13, color: AskodoxLook.accentText),
                   const SizedBox(width: 4),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 140),
                     child: Text(askodoxReplyLinkLabel(matches[i]),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.text, height: 1.1)),
                   ),
                 ]),

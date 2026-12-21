@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../features/home/presentation/question_mic.dart';
 import '../../features/pos/data/pos_repository.dart';
+import '../../core/i18n/app_words.dart';
 
 /// One box of a page that the fill mic may fill. A text box passes its [controller]; a choice / switch the page keeps
 /// in its own state passes [apply] (called with the checked value).
@@ -45,7 +46,7 @@ class _AskodoxFillBarState extends ConsumerState<AskodoxFillBar> {
     final fields = widget.fields();
     setState(() {
       _working = true;
-      _status = _te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…';
+      _status = askodoxWords(_te, 'అర్థం చేసుకుంటున్నాను…', 'Understanding…');
     });
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).formFill([
@@ -66,7 +67,7 @@ class _AskodoxFillBarState extends ConsumerState<AskodoxFillBar> {
       }
       if (!mounted) return;
       setState(() => _status = filled == 0
-          ? (_te ? 'ఏమి నింపాలో అర్థం కాలేదు. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.' : 'I could not tell what to fill. Say it again or type.')
+          ? (askodoxWords(_te, 'ఏమి నింపాలో అర్థం కాలేదు. మళ్ళీ చెప్పండి లేదా టైప్ చేయండి.', 'I could not tell what to fill. Say it again or type.'))
           : (_te ? '$filled ఖాళీలు నింపాను — సరిచూసుకోండి.' : 'Filled $filled boxes — please check them.'));
       if (filled > 0) widget.onFilled?.call();
     } on AskodoxPosException catch (e) {
@@ -93,7 +94,7 @@ class _AskodoxFillBarState extends ConsumerState<AskodoxFillBar> {
                 child: Text(_status, key: const Key('askodoxFillStatus'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
               ),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(_te ? 'నొక్కి చెప్పండి, ఖాళీలు నిండుతాయి' : 'Tap and speak: the boxes fill'),
+              Text(askodoxWords(_te, 'నొక్కి చెప్పండి, ఖాళీలు నిండుతాయి', 'Tap and speak: the boxes fill')),
               const SizedBox(width: 8),
               DecoratedBox(
                 decoration: BoxDecoration(color: scheme.primaryContainer, shape: BoxShape.circle),

@@ -16,7 +16,9 @@ import '../../core/providers/app_settings_provider.dart';
 import '../../services/reply_speech_service.dart';
 import '../../services/voice_endpointing.dart' show askodoxSpeechChunks, askodoxFirstSpeechMax;
 import '../../shared/widgets/askodox_mascot.dart';
+import 'guide_help.dart' show askodoxGuideHelpProvider;
 import 'guide_switch.dart';
+import '../../core/i18n/app_words.dart';
 
 /// ASKODOX Screen Guide INSIDE the app: it points at the real button on the
 /// real screen (dim + spotlight + pulse + arrow), says what to do in Telugu
@@ -208,10 +210,14 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
   AskodoxGuideFlow('bill_tour', 'Make a bill', 'బిల్ వేయడం', [], [
     AskodoxGuideStep('askodoxBillStepsSearch', 'Tap an item once for 1, again for more. Many items? Search by name or number here.',
         'ఐటమ్ ఒకసారి నొక్కితే 1, మళ్ళీ నొక్కితే ఇంకొకటి. ఐటమ్స్ ఎక్కువైతే ఇక్కడ పేరు / నంబర్ తో వెతకండి.', info: true),
-    AskodoxGuideStep('askodoxStepMic', 'Or tap the mic and just say it: "2 tea, 1 dosa".',
-        'లేదా మైక్ నొక్కి చెప్పండి: "రెండు టీ, ఒక దోశ".', info: true),
-    AskodoxGuideStep('askodoxBillStepsNext', 'Then tap this big button and choose cash, online or baaki. The bill goes to WhatsApp in one tap.',
-        'తర్వాత ఈ పెద్ద బటన్ నొక్కి క్యాష్, ఆన్‌లైన్ లేదా బాకీ ఎంచుకోండి. బిల్ ఒక్క నొక్కుతో WhatsApp కి వెళ్తుంది.', info: true),
+    AskodoxGuideStep('askodoxBillPad', 'Tap an item, then how many: coffee, 2. No keyboard needed. Only the amount? Type 55 and tap Cash.',
+        'ఐటమ్ నొక్కి, ఎన్నో నొక్కండి: కాఫీ, 2. కీబోర్డ్ అక్కర్లేదు. మొత్తం మాత్రమే అయితే 55 నొక్కి క్యాష్ నొక్కండి.', info: true),
+    AskodoxGuideStep('askodoxBillShow', 'Show the goods to the camera: the items come on the bill by themselves. Check them, then tap Cash.',
+        'ఇచ్చిన వస్తువులు కెమెరాకి చూపించండి: ఐటమ్స్ బిల్లులో వస్తాయి. చూసుకుని క్యాష్ నొక్కండి.', info: true),
+    AskodoxGuideStep('askodoxStepMic', 'Fastest: hold this mic, say "2 tea, 1 dosa, cash" and let go. The bill is made.',
+        'అన్నిటికన్నా వేగం: ఈ మైక్ పట్టుకుని "రెండు టీ, ఒక దోశ, క్యాష్" అని వేలు తీయండి. బిల్లు అయిపోతుంది.', info: true),
+    AskodoxGuideStep('askodoxBillStepsNext', 'Or tap Cash, UPI or Due after the items. This button has the other ways: part cash, which app.',
+        'లేదా ఐటమ్స్ నొక్కాక క్యాష్, UPI, బాకీ నొక్కండి. వేరే పద్ధతులు (కొంత క్యాష్, ఏ యాప్) ఈ బటన్‌లో ఉన్నాయి.', info: true),
   ], listed: false),
   AskodoxGuideFlow('dues_tour', 'Collect baaki', 'బాకీ వసూలు', [], [
     AskodoxGuideStep('askodoxDuesStepsSearch', 'Someone paid their baaki? Find the name here and tap it, then type how much came.',
@@ -437,6 +443,18 @@ final askodoxGuideSpeakerProvider = Provider<AskodoxGuideSpeaker>((ref) => (text
 
 /// Bumped by every guide line; a line whose turn is old never plays.
 int askodoxGuideSpeechTurn = 0;
+
+/// The turn the voice was last silenced at: equal to [askodoxGuideSpeechTurn] = nothing was said since.
+int askodoxGuideHushedTurn = 0;
+
+/// Owner 2026-12-16 ("I press X or Stop and the voice goes on to the end"): X, Stop and every answer to a spoken line
+/// silence it AT ONCE -- the line being heard, its later parts, and a line whose audio is still on its way.
+void askodoxHushGuide() {
+  askodoxGuideHushedTurn = ++askodoxGuideSpeechTurn;
+  unawaited(const MethodChannel('com.askodox.app/device')
+      .invokeMethod<bool>('stopSpeaking')
+      .then<void>((_) {}, onError: (Object _) {}));
+}
 
 /// Speaks an ANSWER (free words for this person, not a fixed guide line) the way Main Chat speaks: in parts, with the
 /// fast live voice, the first part short and the next part asked for while the one before plays. The returned future
@@ -678,11 +696,12 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
   void _speak(AskodoxGuideState s) {
     if (_pausedFor(s)) return;
     final line = s.done
-        ? (_te ? 'పూర్తయింది!' : 'Done!')
+        ? (askodoxWords(_te, 'పూర్తయింది!', 'Done!'))
         : (_te ? s.step.te : s.step.en);
     final key = '${s.flow.id}:${s.index}:${s.done}';
     if (_spoken == key) return;
     _spoken = key;
+    if (!ref.read(askodoxGuideHelpProvider).voice) return; // shown, not spoken (help modes)
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, _te ? 'te' : 'en'));
   }
 
@@ -801,15 +820,13 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
           top: MediaQuery.paddingOf(context).top + 8,
           child: Material(
             key: const Key('askodoxGuidePaused'),
-            color: const Color(0xFF2B1A0B),
+            color: AskodoxLook.adapt(const Color(0xFF2B1A0B)),
             borderRadius: BorderRadius.circular(12),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Text(
-                  _te
-                      ? 'ఇది ప్రైవేట్ స్క్రీన్ -- గైడ్ ఆగింది. ఇక్కడి వివరాలు చదవదు.'
-                      : 'Private screen -- the guide is paused and reads nothing here.',
-                  style: const TextStyle(color: AskodoxLook.sheet)),
+                  askodoxWords(_te, 'ఇది ప్రైవేట్ స్క్రీన్ -- గైడ్ ఆగింది. ఇక్కడి వివరాలు చదవదు.', 'Private screen -- the guide is paused and reads nothing here.'),
+                  style: TextStyle(color: AskodoxLook.sheet)),
             ),
           ),
         )
@@ -838,7 +855,7 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
       top: below ? r.bottom + 4 : r.top - 40,
       child: IgnorePointer(
         child: Icon(below ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-            key: const Key('askodoxGuideArrow'), size: 36, color: const Color(0xFFF8EFD7)),
+            key: const Key('askodoxGuideArrow'), size: 36, color: AskodoxLook.adapt(const Color(0xFFF8EFD7))),
       ),
     );
   }
@@ -850,9 +867,9 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
     final step = s.step;
     final lost = !s.done && r == null && _missing >= 6;
     final text = s.done
-        ? (_te ? 'పూర్తయింది! 🎉' : 'Done! 🎉')
+        ? (askodoxWords(_te, 'పూర్తయింది! 🎉', 'Done! 🎉'))
         : lost
-            ? (_te ? 'ఈ బటన్ ఈ స్క్రీన్‌లో లేదు.' : 'That button is not on this screen.')
+            ? (askodoxWords(_te, 'ఈ బటన్ ఈ స్క్రీన్‌లో లేదు.', 'That button is not on this screen.'))
             : (_te ? step.te : step.en);
     return Positioned(
       left: 12,
@@ -887,29 +904,32 @@ class _AskodoxGuideOverlayState extends ConsumerState<AskodoxGuideOverlay> with 
             ),
             Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${s.flow.title(_te)} · ${s.index + 1}/${s.flow.steps.length}',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF0F5E63)), fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
             Text(text, key: const Key('askodoxGuideText'),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xFF2B1A0B))),
-            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+            Wrap(alignment: WrapAlignment.end, children: [
               if (lost && step.route != null)
                 TextButton(
                     key: const Key('askodoxGuideTakeMe'),
                     onPressed: () => _takeMeThere(step.route!),
-                    child: Text(_te ? 'అక్కడికి తీసుకెళ్లు' : 'Take me there')),
+                    child: Text(askodoxWords(_te, 'అక్కడికి తీసుకెళ్లు', 'Take me there'))),
               if (!s.done && (!s.last || step.fill || step.info))
                 TextButton(
                     key: const Key('askodoxGuideSkip'),
                     onPressed: () => ref.read(askodoxGuideProvider.notifier).advance(),
                     child: Text(step.fill
-                        ? (_te ? 'రాశాను, తర్వాత' : 'Done, next')
+                        ? (askodoxWords(_te, 'రాశాను, తర్వాత', 'Done, next'))
                         : step.info
-                            ? (_te ? 'తర్వాత' : 'Next')
-                            : (_te ? 'తర్వాతి దశ' : 'Skip step'))),
+                            ? (askodoxWords(_te, 'తర్వాత', 'Next'))
+                            : (askodoxWords(_te, 'తర్వాతి దశ', 'Skip step')))),
               TextButton(
                   key: const Key('askodoxGuideStop'),
-                  onPressed: () => ref.read(askodoxGuideProvider.notifier).stop(),
-                  child: Text(s.done ? (_te ? 'మూసివేయండి' : 'Close') : (_te ? 'ఆపండి' : 'Stop'))),
+                  onPressed: () {
+                    askodoxHushGuide();
+                    ref.read(askodoxGuideProvider.notifier).stop();
+                  },
+                  child: Text(s.done ? (askodoxWords(_te, 'మూసివేయండి', 'Close')) : (askodoxWords(_te, 'టూర్ వదిలేయి', 'Skip the tour')))),
             ]),
           ])),
           ]),
@@ -935,25 +955,25 @@ class AskodoxGuideFacePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final r = size.shortestSide / 2;
-    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF0F5E63));
-    canvas.drawCircle(c, r * .86, Paint()..color = const Color(0xFFEBD9BF));
+    canvas.drawCircle(c, r, Paint()..color = AskodoxLook.adapt(const Color(0xFF0F5E63)));
+    canvas.drawCircle(c, r * .86, Paint()..color = AskodoxLook.adapt(const Color(0xFFEBD9BF)));
     for (final dx in [-r * .34, r * .34]) {
       final eye = c + Offset(dx, -r * .18);
       if (blink) {
         canvas.drawLine(eye - Offset(r * .14, 0), eye + Offset(r * .14, 0),
             Paint()
-              ..color = const Color(0xFF2B1A0B)
+              ..color = AskodoxLook.adapt(const Color(0xFF2B1A0B))
               ..strokeWidth = 2.2
               ..strokeCap = StrokeCap.round);
       } else {
         canvas.drawCircle(eye, r * .17, Paint()..color = AskodoxLook.sheet);
-        canvas.drawCircle(eye + look * (r * .07), r * .095, Paint()..color = const Color(0xFF2B1A0B));
+        canvas.drawCircle(eye + look * (r * .07), r * .095, Paint()..color = AskodoxLook.adapt(const Color(0xFF2B1A0B)));
       }
     }
     final open = mouth.clamp(0.0, 1.0);
     final mouthRect = Rect.fromCenter(center: c + Offset(0, r * .36), width: r * .62, height: r * (.06 + .32 * open));
     canvas.drawRRect(RRect.fromRectAndRadius(mouthRect, Radius.circular(r * .2)),
-        Paint()..color = const Color(0xFF2B1A0B));
+        Paint()..color = AskodoxLook.adapt(const Color(0xFF2B1A0B)));
   }
 
   @override
@@ -978,7 +998,7 @@ class _SpotlightPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = Color.lerp(const Color(0xFFF8EFD7), const Color(0x00936B10), t * .7)!);
+          ..color = Color.lerp(AskodoxLook.adapt(const Color(0xFFF8EFD7)), AskodoxLook.adapt(const Color(0x00936B10)), t * .7)!);
   }
 
   @override

@@ -394,3 +394,19 @@ def test_romanised_indian_language_gets_the_reasoning_model():
     assert not _needs_strong_model("ఈ షాప్ లింక్ ఎలా షేర్ చేయాలి", "te")
     assert not _needs_strong_model("ok", "te")
     assert not _needs_strong_model("hi there", "te")
+
+
+@pytest.mark.parametrize("code,name", [("te", "Telugu"), ("hi", "Hindi"), ("ta", "Tamil")])
+def test_a_photo_sent_without_words_is_answered_in_the_persons_language(code, name):
+    """Phone test 2026-12-16: an oil packet photo on a Telugu phone was answered in English -- the app's own English
+    instruction and the English label were read as the person's words."""
+    service = svc.UniversalAIAssistantService
+    wordless = ("The customer sent this attachment without a question. Explain what it is.\n"
+                "Attachment facts: FIRST KLASS refined palm oil, 1 L, MRP Rs 175")
+    assert service.own_words(wordless) == ""
+    rule = svc._reply_language_rule(code, service.own_words(wordless))
+    assert name in rule and "native script" in rule and "typed NO words" in rule
+    assert "typed NO words" not in svc._reply_language_rule("en", "")
+    # their own words still decide: English letters -> English letters, native script -> native script
+    asked = svc._reply_language_rule("te", service.own_words("ఇది ఏమిటి? ధర ఎంత?\nAttachment facts: MRP Rs 175"))
+    assert "even when a photo label" in asked and "typed NO words" not in asked

@@ -163,6 +163,10 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
         acts.append(f'<a class="act" href="{esc(page["upi_link"], quote=True)}" ping="/s/{slug}/c/pay"><i>₹</i>UPI కట్టు</a>')
     if acts:
         parts.append(f'<div class="acts">{"".join(acts)}</div>')
+    if page.get("print_ok"):  # QR print: files to print, straight to the shop's own UPI
+        from app.services.print_web_pages import shop_button
+
+        parts.append(shop_button(page))
     if page["status"] != "open":
         parts.append('<div class="closed">ఈ షాప్ ఇప్పుడు ఆర్డర్లు తీసుకోవడం లేదు · Not taking orders now</div>')
     if s.get("offer"):
@@ -188,7 +192,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
                 f'<label class="pick"><input type="radio" name="kind" value="takeaway"{parcel}> పార్సిల్ — నేను వచ్చి తీసుకుంటా</label>'
                 f'<label class="pick"><input type="radio" name="kind" value="delivery"{delivery}> డెలివరీ — ఇంటికి</label>'
                 f'<textarea name="address" maxlength="240" rows="2" placeholder="డెలివరీ అయితే చిరునామా">{v["address"]}</textarea>'
-                f'<textarea name="note" maxlength="120" rows="2" placeholder="గమనిక (ఐచ్ఛికం): సమయం / కారం తక్కువ">{note}</textarea>'
+                f'<textarea name="note" maxlength="120" rows="2" placeholder="గమనిక (కావాలంటే): సమయం / కారం తక్కువ">{note}</textarea>'
                 # a box people never see; simple bots fill every box
                 '<input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-5000px" aria-hidden="true">'
                 f'<input type="hidden" name="txn" value="{secrets.token_hex(8)}">'

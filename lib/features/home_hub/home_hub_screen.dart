@@ -9,6 +9,7 @@ import '../kitchen/kitchen_store.dart';
 import '../vault/vault_logic.dart';
 import '../vault/vault_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// "My home" (owner 2026-11-27, design "నా ఇల్లు"): one page for the home -- the kitchen stock, bills & warranty, what
 /// this month's groceries came to, and what to remember this week. It only READS what the person already keeps on
@@ -31,7 +32,7 @@ List<AskodoxHomeReminder> askodoxHomeReminders(
       AskodoxHomeReminder(
           te ? '${p.item} వారంటీ' : '${p.item} warranty', askodoxVaultStateText(p, today, te), true, '/me/vault'),
     for (final i in askodoxKitchenBuyList(items))
-      AskodoxHomeReminder(te ? '${i.name} తక్కువ' : '${i.name} is low', te ? 'కొనాలి' : 'To buy', false, '/me/kitchen'),
+      AskodoxHomeReminder(te ? '${i.name} తక్కువ' : '${i.name} is low', askodoxWords(te, 'కొనాలి', 'To buy'), false, '/me/kitchen'),
   ];
   return out.length > max ? out.sublist(0, max) : out;
 }
@@ -51,7 +52,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
     final reminders = askodoxHomeReminders(papers, kitchen.items, today, te);
     return Scaffold(
       key: const Key('askodoxHomeHub'),
-      appBar: AskodoxAppBar(title: Text(te ? 'నా ఇల్లు' : 'My home')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా ఇల్లు', 'My home'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           FilledButton.icon(
@@ -59,7 +60,7 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             onPressed: () => context.push('/me/vault?photo=camera'),
             icon: const Icon(Icons.photo_camera_outlined),
-            label: Text(te ? 'బిల్ ఫోటో తీయండి' : 'Photograph a bill'),
+            label: Text(askodoxWords(te, 'బిల్ ఫోటో తీయండి', 'Photograph a bill')),
           ),
           const SizedBox(height: 12),
           GridView.count(
@@ -70,15 +71,15 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             crossAxisSpacing: 10,
             childAspectRatio: 1.35,
             children: [
-              _tile(context, 'askodoxHomeHubKitchen', te ? 'వంటగది స్టాక్' : 'Kitchen stock',
-                  low > 0 ? (te ? '$low కొనాలి' : '$low to buy') : (te ? 'బియ్యం, పప్పులు, నూనె…' : 'Rice, dal, oil…'), low > 0, '/me/kitchen'),
-              _tile(context, 'askodoxHomeHubVault', te ? 'బిల్స్ & వారంటీ' : 'Bills & warranty',
-                  ending > 0 ? (te ? '$ending ముగుస్తున్నాయి' : '$ending ending') : (te ? 'మీ ఫోన్‌లోనే' : 'On your phone'), ending > 0, '/me/vault'),
-              _tile(context, 'askodoxHomeHubSpend', te ? 'ఇంటి ఖర్చులు' : 'Home spending',
+              _tile(context, 'askodoxHomeHubKitchen', askodoxWords(te, 'వంటగది స్టాక్', 'Kitchen stock'),
+                  low > 0 ? (te ? '$low కొనాలి' : '$low to buy') : (askodoxWords(te, 'బియ్యం, పప్పులు, నూనె…', 'Rice, dal, oil…')), low > 0, '/me/kitchen'),
+              _tile(context, 'askodoxHomeHubVault', askodoxWords(te, 'బిల్స్ & వారంటీ', 'Bills & warranty'),
+                  ending > 0 ? (te ? '$ending ముగుస్తున్నాయి' : '$ending ending') : (askodoxWords(te, 'మీ ఫోన్‌లోనే', 'On your phone')), ending > 0, '/me/vault'),
+              _tile(context, 'askodoxHomeHubSpend', askodoxWords(te, 'ఇంటి ఖర్చులు', 'Home spending'),
                   spent > 0 ? (te ? 'ఈ నెల కిరాణా ${askodoxKitchenRupees(spent)}' : 'Groceries this month ${askodoxKitchenRupees(spent)}')
-                      : (te ? 'ఈ నెల కిరాణా రాయండి' : 'Note this month\'s groceries'), false, '/me/kitchen'),
-              _tile(context, 'askodoxHomeHubFamily', te ? 'కుటుంబ లిస్ట్' : 'Family list',
-                  te ? 'అందరూ కలిసి కొనుగోలు జాబితా' : 'One shopping list for the home', false, '/me/family-list'),
+                      : (askodoxWords(te, 'ఈ నెల కిరాణా రాయండి', 'Note this month\'s groceries')), false, '/me/kitchen'),
+              _tile(context, 'askodoxHomeHubFamily', askodoxWords(te, 'కుటుంబ లిస్ట్', 'Family list'),
+                  askodoxWords(te, 'అందరూ కలిసి కొనుగోలు జాబితా', 'One shopping list for the home'), false, '/me/family-list'),
             ],
           ),
           const SizedBox(height: 12),
@@ -86,12 +87,12 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(te ? 'ఈ వారం గుర్తు చేయాల్సినవి' : 'To remember this week', style: const TextStyle(fontWeight: FontWeight.w800)),
+                Text(askodoxWords(te, 'ఈ వారం గుర్తు చేయాల్సినవి', 'To remember this week'), style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (reminders.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(te ? 'ఇప్పుడు ఏమీ ముగుస్తున్నది కనిపించడం లేదు.' : 'Nothing is running out or ending right now.',
-                        key: const Key('askodoxHomeHubNothing'), style: const TextStyle(color: AskodoxLook.muted)),
+                    child: Text(askodoxWords(te, 'ఇప్పుడు ఏమీ ముగుస్తున్నది కనిపించడం లేదు.', 'Nothing is running out or ending right now.'),
+                        key: const Key('askodoxHomeHubNothing'), style: TextStyle(color: AskodoxLook.muted)),
                   ),
                 for (var i = 0; i < reminders.length; i++)
                   ListTile(
@@ -108,11 +109,9 @@ class AskodoxHomeHubScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-              te
-                  ? 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లోనే ఉంటాయి. కుటుంబంతో ఏది పంచుకోవాలో మీరే ఎంచుకుంటారు.'
-                  : 'Your bills and photos stay on this phone. You choose what to share with the family.',
+              askodoxWords(te, 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లోనే ఉంటాయి. కుటుంబంతో ఏది పంచుకోవాలో మీరే ఎంచుకుంటారు.', 'Your bills and photos stay on this phone. You choose what to share with the family.'),
               key: const Key('askodoxHomeHubPrivacy'),
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           const AskodoxEstimateNote(),
         ]),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'server_restart.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-23 (ASKODOX Lite step 2): where 4G is weak or the net is slow the app turns to "Lite mode" by itself --
 /// the reply text comes at once and its voice plays after it has downloaded, result photos wait for a tap -- and goes
@@ -35,8 +36,19 @@ const askodoxNetGoodRun = 2;
   return (state: now == AskodoxNet.offline ? AskodoxNet.slow : now, goodRun: 0);
 }
 
+/// The watcher's clock (see [askodoxNetCheckDue]).
+const askodoxNetTick = Duration(seconds: 5);
+
+/// Is a reading due on this [tick] of the 5 s clock? No net = every tick (nothing is spent, and the strip must go as soon
+/// as the net is back), slow net = every 10 s, good net = every 2 minutes. Pure.
+bool askodoxNetCheckDue(AskodoxNet now, int tick) => switch (now) {
+      AskodoxNet.offline => true,
+      AskodoxNet.slow => tick % 2 == 0,
+      AskodoxNet.good => tick % 24 == 0,
+    };
+
 /// The app's one net watcher. Off until [start] (only `main()` starts it, so tests and previews never probe).
-class AskodoxNetQuality {
+class AskodoxNetQuality with WidgetsBindingObserver {
   AskodoxNetQuality._();
   static final AskodoxNetQuality instance = AskodoxNetQuality._();
 
@@ -47,15 +59,20 @@ class AskodoxNetQuality {
   Timer? _timer;
   int _goodRun = 0;
   bool _busy = false;
+  bool _observing = false;
 
   /// Starts watching with [probe] (ms of one tiny request, null on failure).
   void start(Future<int?> Function() probe) {
     _probe = probe;
     _timer?.cancel();
     // Slow / offline is re-checked often (to leave Lite mode soon); good net only now and then.
-    _timer = Timer.periodic(const Duration(seconds: 20), (t) {
-      if (lite || t.tick % 6 == 0) unawaited(check());
+    _timer = Timer.periodic(askodoxNetTick, (t) {
+      if (askodoxNetCheckDue(state.value, t.tick)) unawaited(check());
     });
+    if (!_observing) {
+      WidgetsBinding.instance.addObserver(this);
+      _observing = true;
+    }
     unawaited(check());
   }
 
@@ -63,6 +80,16 @@ class AskodoxNetQuality {
     _timer?.cancel();
     _timer = null;
     _probe = null;
+    if (_observing) {
+      WidgetsBinding.instance.removeObserver(this);
+      _observing = false;
+    }
+  }
+
+  /// Back from the phone's settings or another app (the clock may have slept there): look at once, not at the next tick.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && lite) unawaited(check());
   }
 
   /// One reading now (also called when a question is sent and when a request fails).
@@ -71,15 +98,27 @@ class AskodoxNetQuality {
     if (probe == null || _busy) return;
     _busy = true;
     try {
-      int? ms;
-      try {
-        ms = await probe();
-      } catch (_) {
-        ms = null;
+      final ms = await _read(probe);
+      // Owner 2026-12-15 (his phone): the net was switched on again and the strip went from "No internet" to "Slow
+      // internet" and stayed there, only because the second fast reading was a whole tick away. After "no net" a fast
+      // answer is confirmed at once, so a good net never shows as slow.
+      if (state.value == AskodoxNet.offline && ms != null && ms < askodoxNetGoodMs) {
+        final again = await _read(probe);
+        if (again != null) take(ms);
+        take(again);
+        return;
       }
       take(ms);
     } finally {
       _busy = false;
+    }
+  }
+
+  Future<int?> _read(Future<int?> Function() probe) async {
+    try {
+      return await probe();
+    } catch (_) {
+      return null;
     }
   }
 
@@ -131,12 +170,8 @@ class AskodoxLiteBanner extends StatelessWidget {
           if (net == AskodoxNet.good) return const SizedBox.shrink();
           final off = net == AskodoxNet.offline;
           final text = off
-              ? (te
-                  ? 'Net లేదు · Lite mode — payment sound, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి'
-                  : 'No internet · Lite mode — payment sound and bills work on the phone')
-              : (te
-                  ? 'Net slow · Lite mode — ముందు text, voice తర్వాత వస్తుంది'
-                  : 'Slow internet · Lite mode — text first, the voice follows');
+              ? (askodoxWords(te, 'Net లేదు · Lite mode — payment sound, బిల్లు ఫోన్‌లోనే పనిచేస్తాయి', 'No internet · Lite mode — payment sound and bills work on the phone'))
+              : (askodoxWords(te, 'Net slow · Lite mode — ముందు text, voice తర్వాత వస్తుంది', 'Slow internet · Lite mode — text first, the voice follows'));
           return Semantics(
             liveRegion: true,
             child: Container(

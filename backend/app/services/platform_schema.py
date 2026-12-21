@@ -855,8 +855,8 @@ _register(Resource(
     ),
 ))
 
-_RESULT_SECTIONS = ("local", "deals", "online", "affiliate", "partner", "content", "videos", "shorts", "jobs",
-                    "sponsored")
+_RESULT_SECTIONS = ("local", "ondc", "deals", "online", "affiliate", "partner", "content", "videos", "shorts",
+                    "jobs", "sponsored")
 
 _register(Resource(
     name="result_orchestration", label="Result order", group="Catalog", prefix="ro",
@@ -878,7 +878,7 @@ _register(Resource(
     ),
 ))
 
-TASK_KINDS = ("demand_opportunity", "add_products", "review_items", "support", "content", "qa", "other")
+TASK_KINDS = ("demand_opportunity", "add_products", "review_items", "support", "content", "qa", "seller_call", "other")
 STAFF_ROLES = ("affiliate_staff", "source_staff", "offers_staff", "content_staff", "video_staff",
                "seller_support", "customer_support", "demand_staff", "qa_staff", "supervisor", "admin", "any")
 
@@ -1386,6 +1386,20 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # Camera trial (owner 2026-12-18, docs/designs/camera-trial): money is NOT decided -- 0 = "not decided yet" in the app.
+    "trial.fees_decided": (0, 1, 0),  # 1 = the monthly fee below is real
+    "trial.fee_base_inr": (0, 1000000, 0),  # monthly base fee a shop
+    "trial.fee_per_camera_inr": (0, 100000, 0),  # monthly fee a camera
+    "trial.prices_decided": (0, 1, 0),  # 1 = the camera price range below is real
+    "trial.cam_price_low_inr": (0, 1000000, 0),
+    "trial.cam_price_high_inr": (0, 1000000, 0),
+    "trial.free_reads_day": (0, 5000, 300),  # DVR readings a shop a day on ASKODOX during a trial
+    # Camera alerts (docs/designs/camera-alerts): minutes before a DVR item nobody took goes on to the next person.
+    "jobs.pass_min_bill": (1, 240, 10),
+    "jobs.pass_min_goods_in": (1, 240, 15),
+    "jobs.pass_min_stock": (1, 480, 30),
+    "jobs.pass_min_floor": (1, 240, 15),
+    "team.goods_wait_min": (0, 1440, 180),  # minutes after camera-seen goods before "no supplier bill yet?"
     # Assisted service requests (recharge / bills by shops): timers + trust numbers (assisted_services.SETTINGS).
     "svc.accept_seconds": (30, 900, 120),
     "svc.complete_minutes": (2, 120, 10),
@@ -1399,12 +1413,20 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # Store compare (owner 2026-12-10): stores searched for one product ask, web-search calls for one ask.
     "compare.max_stores": (1, 10, 6),
     "compare.max_calls": (1, 8, 5),
+    # ONDC buyer app (owner 2026-12-19): how long the chat waits for ONDC shops, rows shown, our finder fee %.
+    "ondc.wait_ms": (500, 6000, 2500),
+    "ondc.max_rows": (3, 30, 12),
     # Automations (owner 2026-11-25 / 26): every number here, never in the app.
     "automation.habit_times": (2, 12, 3),  # same shop, same weekday, this many times = a habit
     "automation.winback_days": (3, 120, 15),  # a regular with no bill for this many days
     "automation.stopped_push_gap_days": (1, 90, 7),  # one help push per shop in this many days
     "automation.ai_cost_daily_inr": (0, 1000000, 0),  # AI cost guard: the day's budget in rupees (0 = off)
     "automation.ai_cost_user_daily_inr": (0, 100000, 0),  # one person's AI cost in a day worth a look (0 = off)
+    # Stock loop (owner 2026-12-18, counter camera P8): speed from the shop's own sales, never a fixed list.
+    "automation.stock_speed_days": (7, 120, 28),  # sales speed is measured over this many days
+    "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
+    "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
+    "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
     # Workers' independent (స్వతంత్రుడు) badge (owner plan 2026-11-24 rule 9).
     "workforce.badge_days": (0, 730, 90),
     "workforce.badge_jobs": (0, 1000, 50),
@@ -1414,7 +1436,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "workforce.first_jobs_cap_rupees": (100, 100000, 2000),
     "image_edit.daily_per_user": (0, 50, 5),
     # Paid notifications (owner 2026-11-24): paise per person reached, limits per sender / per receiver per day.
-    "notices.rate_paise": (0, 100, 5),
+    "notices.rate_paise": (0, 100, 10),
     # Baaki reminders sent by ASKODOX's own WhatsApp number (owner 2026-11-25): 0 = off (the owner taps each one).
     "dues.auto_whatsapp": (0, 1, 0),
     "dues.auto_whatsapp_daily_per_shop": (0, 200, 30),

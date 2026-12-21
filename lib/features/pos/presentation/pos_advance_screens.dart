@@ -5,6 +5,7 @@ import '../data/pos_repository.dart';
 import '../domain/pos_money.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Shop advance (store credit). ASKODOX only keeps the record: the money is
 /// with the shop. Every deposit, deduction and refund waits for the
@@ -12,34 +13,32 @@ import 'package:podx/shared/widgets/askodox_app_bar.dart';
 /// the balance by itself. The terms text always comes from the server.
 
 String askodoxAdvanceErrorText(Object e, bool te) {
-  if (e is! AskodoxPosException) return te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.';
+  if (e is! AskodoxPosException) return askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.');
   return switch (e.code) {
-    'advance_off' => te ? 'ఈ షాప్‌లో షాప్ అడ్వాన్స్ ఆన్‌లో లేదు.' : 'Shop advance is not turned on for this shop.',
-    'terms' => te ? 'ముందు నిబంధనలు చదివి అంగీకరించండి.' : 'Read and accept the terms first.',
-    'max_balance' => te ? 'ఇది షాప్ పెట్టిన గరిష్ఠ పరిమితి దాటుతుంది.' : 'This would go over the shop\'s limit.',
-    'insufficient' => te ? 'అడ్వాన్స్ బ్యాలెన్స్ ఈ మొత్తం కంటే తక్కువ.' : 'The advance balance is less than this amount.',
-    'more_than_due' => te ? 'బాకీ ఉన్నంత వరకే అడ్వాన్స్ నుంచి కట్టవచ్చు.' : 'Only what is owed can be paid from the advance.',
-    'customer_phone' => te
-        ? 'కస్టమర్ మొబైల్ నంబర్ చేర్చండి — వారు తమ ASKODOX యాప్‌లో ఆమోదిస్తారు.'
-        : 'Add the customer\'s mobile number — they approve in their own ASKODOX app.',
-    'status' => te ? 'ఈ అభ్యర్థన ఇప్పటికే ముగిసింది.' : 'This request is already closed.',
+    'advance_off' => askodoxWords(te, 'ఈ షాప్‌లో షాప్ అడ్వాన్స్ ఆన్‌లో లేదు.', 'Shop advance is not turned on for this shop.'),
+    'terms' => askodoxWords(te, 'ముందు నిబంధనలు చదివి అంగీకరించండి.', 'Read and accept the terms first.'),
+    'max_balance' => askodoxWords(te, 'ఇది షాప్ పెట్టిన గరిష్ఠ పరిమితి దాటుతుంది.', 'This would go over the shop\'s limit.'),
+    'insufficient' => askodoxWords(te, 'అడ్వాన్స్ బ్యాలెన్స్ ఈ మొత్తం కంటే తక్కువ.', 'The advance balance is less than this amount.'),
+    'more_than_due' => askodoxWords(te, 'బాకీ ఉన్నంత వరకే అడ్వాన్స్ నుంచి కట్టవచ్చు.', 'Only what is owed can be paid from the advance.'),
+    'customer_phone' => askodoxWords(te, 'కస్టమర్ మొబైల్ నంబర్ చేర్చండి — వారు తమ ASKODOX యాప్‌లో ఆమోదిస్తారు.', 'Add the customer\'s mobile number — they approve in their own ASKODOX app.'),
+    'status' => askodoxWords(te, 'ఈ అభ్యర్థన ఇప్పటికే ముగిసింది.', 'This request is already closed.'),
     _ => e.message(te),
   };
 }
 
 String askodoxAdvanceKindText(String kind, bool te) => switch (kind) {
-      'deposit' => te ? 'అడ్వాన్స్ జమ' : 'Advance paid',
-      'redeem' => te ? 'బిల్లుకు వాడకం' : 'Used for a bill',
-      'refund' => te ? 'తిరిగి ఇచ్చింది' : 'Refunded',
+      'deposit' => askodoxWords(te, 'అడ్వాన్స్ జమ', 'Advance paid'),
+      'redeem' => askodoxWords(te, 'బిల్లుకు వాడకం', 'Used for a bill'),
+      'refund' => askodoxWords(te, 'తిరిగి ఇచ్చింది', 'Refunded'),
       _ => kind,
     };
 
 String askodoxAdvanceStatusText(String status, bool te) => switch (status) {
-      'pending' => te ? 'కస్టమర్ ఆమోదం కోసం' : 'Waiting for the customer',
-      'approved' => te ? 'ఆమోదించారు' : 'Approved',
-      'rejected' => te ? 'తిరస్కరించారు' : 'Rejected',
-      'withdrawn' => te ? 'షాప్ వెనక్కి తీసుకుంది' : 'Withdrawn by the shop',
-      'expired' => te ? 'గడువు ముగిసింది' : 'Expired',
+      'pending' => askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం', 'Waiting for the customer'),
+      'approved' => askodoxWords(te, 'ఆమోదించారు', 'Approved'),
+      'rejected' => askodoxWords(te, 'తిరస్కరించారు', 'Rejected'),
+      'withdrawn' => askodoxWords(te, 'షాప్ వెనక్కి తీసుకుంది', 'Withdrawn by the shop'),
+      'expired' => askodoxWords(te, 'గడువు ముగిసింది', 'Expired'),
       _ => status,
     };
 
@@ -132,16 +131,14 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
     final te = askodoxPosTe(context);
     final d = _data;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అడ్వాన్స్' : 'Shop advance')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ అడ్వాన్స్', 'Shop advance'))),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(key: const Key('askodoxAdvanceSettings'), padding: const EdgeInsets.all(12), children: [
                   Text(
-                    te
-                        ? 'కస్టమర్లు ముందుగా డబ్బు ఇస్తే, అది వారి పేరు మీద నమోదు అవుతుంది; తర్వాత బిల్లులకు వాడుకోవచ్చు. ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి — మీరు సొంతంగా బ్యాలెన్స్ తగ్గించలేరు.'
-                        : 'When customers pay in advance it is recorded in their name and used for later bills. The customer approves every change in their own app — you can never lower the balance by yourself.',
+                    askodoxWords(te, 'కస్టమర్లు ముందుగా డబ్బు ఇస్తే, అది వారి పేరు మీద నమోదు అవుతుంది; తర్వాత బిల్లులకు వాడుకోవచ్చు. ప్రతి మార్పుకీ కస్టమర్ తమ యాప్‌లో ఆమోదించాలి — మీరు సొంతంగా బ్యాలెన్స్ తగ్గించలేరు.', 'When customers pay in advance it is recorded in their name and used for later bills. The customer approves every change in their own app — you can never lower the balance by yourself.'),
                     style: const TextStyle(fontSize: 13),
                   ),
                   const SizedBox(height: 10),
@@ -150,22 +147,22 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
                   AskodoxPosField(
                     controller: _limit,
                     number: true,
-                    label: te ? 'ఒక్కో కస్టమర్ గరిష్ఠ అడ్వాన్స్ (₹)' : 'Most advance per customer (₹)',
-                    hint: '${te ? 'గరిష్ఠం' : 'at most'} ${askodoxPaise(askodoxPosInt(d['hard_max_paise']))}',
+                    label: askodoxWords(te, 'ఒక్కో కస్టమర్ గరిష్ఠ అడ్వాన్స్ (₹)', 'Most advance per customer (₹)'),
+                    hint: '${askodoxWords(te, 'గరిష్ఠం', 'at most')} ${askodoxPaise(askodoxPosInt(d['hard_max_paise']))}',
                   ),
                   if (d['enabled'] == true) ...[
                     ListTile(
                       key: const Key('askodoxAdvanceOn'),
                       leading: const Icon(Icons.check_circle, color: Color(0xFF2B823E)),
-                      title: Text(te ? 'ఆన్‌లో ఉంది' : 'Turned on'),
+                      title: Text(askodoxWords(te, 'ఆన్‌లో ఉంది', 'Turned on')),
                     ),
                     Row(children: [
-                      FilledButton(onPressed: _busy ? null : () => _save(true), child: Text(te ? 'పరిమితి సేవ్' : 'Save limit')),
+                      FilledButton(onPressed: _busy ? null : () => _save(true), child: Text(askodoxWords(te, 'పరిమితి సేవ్', 'Save limit'))),
                       const SizedBox(width: 8),
                       OutlinedButton(
                           key: const Key('askodoxAdvanceTurnOff'),
                           onPressed: _busy ? null : () => _save(false),
-                          child: Text(te ? 'ఆఫ్ చేయి' : 'Turn off')),
+                          child: Text(askodoxWords(te, 'ఆఫ్ చేయి', 'Turn off'))),
                     ]),
                   ] else ...[
                     CheckboxListTile(
@@ -173,12 +170,12 @@ class _AskodoxPosAdvanceSettingsScreenState extends ConsumerState<AskodoxPosAdva
                       value: _accepted,
                       onChanged: (v) => setState(() => _accepted = v ?? false),
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: Text(te ? 'పై నిబంధనలు చదివాను, అంగీకరిస్తున్నాను' : 'I have read and accept the terms above'),
+                      title: Text(askodoxWords(te, 'పై నిబంధనలు చదివాను, అంగీకరిస్తున్నాను', 'I have read and accept the terms above')),
                     ),
                     FilledButton(
                       key: const Key('askodoxAdvanceTurnOn'),
                       onPressed: _accepted && !_busy ? () => _save(true) : null,
-                      child: Text(te ? 'ఆన్ చేయి' : 'Turn on'),
+                      child: Text(askodoxWords(te, 'ఆన్ చేయి', 'Turn on')),
                     ),
                   ],
                 ]),
@@ -242,9 +239,9 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(switch (kind) {
-            'deposit' => te ? 'అడ్వాన్స్ తీసుకున్నాం' : 'Advance received',
-            'redeem' => te ? 'బాకీ అడ్వాన్స్ నుంచి కట్టు' : 'Pay dues from advance',
-            _ => te ? 'అడ్వాన్స్ తిరిగి ఇవ్వు' : 'Refund advance',
+            'deposit' => askodoxWords(te, 'అడ్వాన్స్ తీసుకున్నాం', 'Advance received'),
+            'redeem' => askodoxWords(te, 'బాకీ అడ్వాన్స్ నుంచి కట్టు', 'Pay dues from advance'),
+            _ => askodoxWords(te, 'అడ్వాన్స్ తిరిగి ఇవ్వు', 'Refund advance'),
           }),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             if (kind != 'redeem')
@@ -256,18 +253,18 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
                       selected: method == m,
                       onSelected: (_) => setLocal(() => method = m)),
               ]),
-            AskodoxPosField(controller: amount, number: true, label: te ? 'మొత్తం (₹)' : 'Amount (₹)'),
+            AskodoxPosField(controller: amount, number: true, label: askodoxWords(te, 'మొత్తం (₹)', 'Amount (₹)')),
             Text(
-              te ? 'కస్టమర్ తమ ASKODOX యాప్‌లో ఆమోదించిన తర్వాతే ఇది లెక్కలోకి వస్తుంది.' : 'This counts only after the customer approves it in their ASKODOX app.',
+              askodoxWords(te, 'కస్టమర్ తమ ASKODOX యాప్‌లో ఆమోదించిన తర్వాతే ఇది లెక్కలోకి వస్తుంది.', 'This counts only after the customer approves it in their ASKODOX app.'),
               style: const TextStyle(fontSize: 12),
             ),
           ]),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
             FilledButton(
                 key: const Key('askodoxAdvanceSend'),
                 onPressed: () => Navigator.pop(ctx, true),
-                child: Text(te ? 'ఆమోదానికి పంపు' : 'Send for approval')),
+                child: Text(askodoxWords(te, 'ఆమోదానికి పంపు', 'Send for approval'))),
           ],
         ),
       ),
@@ -281,7 +278,7 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
         'client_txn_id': askodoxNewTxnId(),
       });
       if (mounted) {
-        askodoxPosSnack(context, te ? 'కస్టమర్ ఆమోదం కోసం పంపాం.' : 'Sent to the customer for approval.');
+        askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్ ఆమోదం కోసం పంపాం.', 'Sent to the customer for approval.'));
         await _load();
       }
     } catch (e) {
@@ -313,11 +310,11 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(
-              child: Text(te ? 'షాప్ అడ్వాన్స్' : 'Shop advance', style: const TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(askodoxWords(te, 'షాప్ అడ్వాన్స్', 'Shop advance'), style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
             Text(askodoxPaise(askodoxPosInt(view['balance_paise'])),
                 key: const Key('askodoxPosAdvanceBalance'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-            IconButton(tooltip: te ? 'రిఫ్రెష్' : 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
+            IconButton(tooltip: askodoxWords(te, 'రిఫ్రెష్', 'Refresh'), onPressed: _load, icon: const Icon(Icons.refresh)),
           ]),
           for (final e in pending)
             ListTile(
@@ -326,23 +323,23 @@ class _AskodoxPosCustomerAdvanceCardState extends ConsumerState<AskodoxPosCustom
               leading: const Icon(Icons.hourglass_top_rounded, color: Color(0xFFC15315)),
               title: Text('${askodoxAdvanceKindText('${e['kind']}', te)} · ${askodoxPaise(askodoxPosInt(e['amount_paise']))}'),
               subtitle: Text(askodoxAdvanceStatusText('pending', te)),
-              trailing: TextButton(onPressed: () => _withdraw('${e['id']}'), child: Text(te ? 'వెనక్కి' : 'Withdraw')),
+              trailing: TextButton(onPressed: () => _withdraw('${e['id']}'), child: Text(askodoxWords(te, 'వెనక్కి', 'Withdraw'))),
             ),
           Wrap(spacing: 6, runSpacing: 6, children: [
             OutlinedButton(
                 key: const Key('askodoxPosAdvanceDeposit'),
                 onPressed: () => _request('deposit'),
-                child: Text(te ? '+ అడ్వాన్స్' : '+ Advance')),
+                child: Text(askodoxWords(te, '+ అడ్వాన్స్', '+ Advance'))),
             if (askodoxPosInt(view['balance_paise']) > 0 && askodoxPosInt(view['due_paise']) > 0)
               OutlinedButton(
                   key: const Key('askodoxPosAdvanceRedeem'),
                   onPressed: () => _request('redeem'),
-                  child: Text(te ? 'బాకీ అడ్వాన్స్‌తో కట్టు' : 'Pay dues from advance')),
+                  child: Text(askodoxWords(te, 'బాకీ అడ్వాన్స్‌తో కట్టు', 'Pay dues from advance'))),
             if (askodoxPosInt(view['balance_paise']) > 0)
               TextButton(
                   key: const Key('askodoxPosAdvanceRefund'),
                   onPressed: () => _request('refund'),
-                  child: Text(te ? 'తిరిగి ఇవ్వు' : 'Refund')),
+                  child: Text(askodoxWords(te, 'తిరిగి ఇవ్వు', 'Refund'))),
           ]),
         ]),
       ),
@@ -400,16 +397,16 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                 onChanged: (v) => setLocal(() => accepted = v ?? false),
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: EdgeInsets.zero,
-                title: Text(te ? 'చదివాను, అర్థమైంది, అంగీకరిస్తున్నాను' : 'I have read, understood and accept this'),
+                title: Text(askodoxWords(te, 'చదివాను, అర్థమైంది, అంగీకరిస్తున్నాను', 'I have read, understood and accept this')),
               ),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(te ? 'రద్దు' : 'Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
             FilledButton(
                 key: const Key('askodoxMyAdvanceAcceptOk'),
                 onPressed: accepted ? () => Navigator.pop(ctx, true) : null,
-                child: Text(te ? 'కొనసాగు' : 'Continue')),
+                child: Text(askodoxWords(te, 'కొనసాగు', 'Continue'))),
           ],
         ),
       ),
@@ -429,7 +426,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
     try {
       await ref.read(askodoxPosRepositoryProvider).decideAdvance(id, approve: approve, acceptTermsVersion: terms);
       if (mounted) {
-        askodoxPosSnack(context, approve ? (te ? 'ఆమోదించారు.' : 'Approved.') : (te ? 'తిరస్కరించారు.' : 'Rejected.'));
+        askodoxPosSnack(context, approve ? (askodoxWords(te, 'ఆమోదించారు.', 'Approved.')) : (askodoxWords(te, 'తిరస్కరించారు.', 'Rejected.')));
       }
     } catch (e) {
       if (mounted) askodoxPosSnack(context, askodoxAdvanceErrorText(e, te));
@@ -454,7 +451,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
     final d = _data;
     final shops = d == null ? const <AskodoxJson>[] : askodoxPosList(d['shops']);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షాప్ అడ్వాన్సులు' : 'Shop advances')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షాప్ అడ్వాన్సులు', 'Shop advances'))),
       body: _error != null
           ? AskodoxPosError(error: _error!, onRetry: _load)
           : d == null
@@ -467,7 +464,7 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                     if (shops.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(te ? 'ఏ షాప్‌లోనూ అడ్వాన్స్ లేదు.' : 'No shop advances yet.', key: const Key('askodoxMyAdvancesEmpty')),
+                        child: Text(askodoxWords(te, 'ఏ షాప్‌లోనూ అడ్వాన్స్ లేదు.', 'No shop advances yet.'), key: const Key('askodoxMyAdvancesEmpty')),
                       ),
                     for (final shop in shops)
                       Card(
@@ -495,13 +492,13 @@ class _AskodoxMyShopAdvancesScreenState extends ConsumerState<AskodoxMyShopAdvan
                                     FilledButton(
                                       key: ValueKey('askodoxMyAdvanceApprove-${e['id']}'),
                                       onPressed: _busy.contains('${e['id']}') ? null : () => _decide(shop, e, true),
-                                      child: Text(te ? 'అవును, ఆమోదిస్తున్నా' : 'Yes, approve'),
+                                      child: Text(askodoxWords(te, 'అవును, ఆమోదిస్తున్నా', 'Yes, approve')),
                                     ),
                                     const SizedBox(width: 8),
                                     OutlinedButton(
                                       key: ValueKey('askodoxMyAdvanceReject-${e['id']}'),
                                       onPressed: _busy.contains('${e['id']}') ? null : () => _decide(shop, e, false),
-                                      child: Text(te ? 'కాదు' : 'No'),
+                                      child: Text(askodoxWords(te, 'కాదు', 'No')),
                                     ),
                                   ]),
                                 ]),

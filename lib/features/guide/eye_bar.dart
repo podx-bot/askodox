@@ -11,6 +11,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
+import '../../shared/widgets/focused_page_box.dart';
 import 'in_app_guide.dart';
 import 'screen_help.dart';
 
@@ -31,6 +32,9 @@ const askodoxEyeBarHeight = 64.0;
 /// Pages that keep their own bottom box: Home IS the chat.
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
+
+/// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
+const askodoxEyeQuietOn = {'/me/practice', '/pos/:id/desk-phone'};
 
 /// How long an empty box the person is on waits before the eye says what to write in it and shows ready choices
 /// (owner 2026-12-08: at once, not after the person is already stuck).
@@ -92,6 +96,30 @@ class AskodoxEyeBarWords {
 
   /// The page's own handler for the page now in front, or null (= the help sheet answers).
   static ValueChanged<String>? forPattern(String pattern) => _byPattern[pattern];
+
+  static final Map<String, Future<String?> Function(String)> _askers = {};
+
+  /// A page that can DO things by words (a shop's pages). Asked after the page's empty boxes and before the page help.
+  /// Answer: null = not for this page (the help answers), '' = done, words = said in the line above the bar.
+  static void takeAsks(String pattern, Future<String?> Function(String) asker) => _askers[pattern] = asker;
+
+  static void releaseAsks(String pattern, Future<String?> Function(String) asker) {
+    if (_askers[pattern] == asker) _askers.remove(pattern);
+  }
+
+  static final Map<String, bool Function(String)> _quick = {};
+
+  /// A page whose one job is done by words (a bill page, owner 2026-12-16): asked FIRST and at once, with no server
+  /// call. true = taken (the page showed the result itself); false = not for it, the normal help answers.
+  static void takeQuick(String pattern, bool Function(String) take) => _quick[pattern] = take;
+
+  static void releaseQuick(String pattern, bool Function(String) take) {
+    if (_quick[pattern] == take) _quick.remove(pattern);
+  }
+
+  static bool Function(String)? quickFor(String pattern) => _quick[pattern];
+
+  static Future<String?> Function(String)? askerFor(String pattern) => _askers[pattern];
 }
 
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
@@ -240,12 +268,20 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
     required this.onSend,
     required this.onPlus,
     required this.onEye,
+    this.onEyeLong,
+    this.onFirst,
   });
+
+  /// Spoken words the page itself takes first (a bill page), before the cursor box and the help. true = taken.
+  final bool Function(String words)? onFirst;
 
   final FocusNode focusNode;
   final ValueChanged<String> onSend;
   final VoidCallback onPlus;
   final ValueChanged<bool> onEye;
+
+  /// Press and hold the eye: the guide's quick sheet.
+  final VoidCallback? onEyeLong;
 
   @override
   ConsumerState<AskodoxEyeBar> createState() => _AskodoxEyeBarState();
@@ -253,6 +289,19 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
 
 class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   final _box = TextEditingController();
+
+  /// The page box that held the cursor when the mic was tapped (owner 2026-12-16: spoken words go to the cursor).
+  AskodoxFocusedPageBox? _target;
+
+  bool _toCursor(String words) {
+    if (widget.onFirst?.call(words) ?? false) {
+      _target = null;
+      return true;
+    }
+    final box = AskodoxFocusedPageBox.now() ?? _target;
+    _target = null;
+    return box?.put(words) ?? false;
+  }
 
   @override
   void dispose() {
@@ -270,7 +319,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
       color: AskodoxLook.sheet,
       child: Container(
         constraints: const BoxConstraints(minHeight: askodoxEyeBarHeight),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
         child: AskodoxPageChatBar(
           keyPrefix: 'askodoxEyeBar',
@@ -285,6 +334,11 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
           onEye: widget.onEye,
+          onEyeLong: widget.onEyeLong,
+          onPhase: (phase) {
+            if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
+          },
+          onWords: _toCursor,
           onSend: widget.onSend,
         ),
       ),
@@ -295,6 +349,14 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
 /// The line the eye just said, written above the bar (so a person who could not hear it can read it).
 /// One button on the eye line (owner 2026-12-08: a place box offers "current place" / "pick on the map", the page-open
 /// prefill offers yes / no / stop).
+/// Small buttons for the eye line: the three answers sit in one row on a phone and still give a 40 px tap height.
+final ButtonStyle _compact = ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(0, 40)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+  visualDensity: VisualDensity.compact,
+  tapTargetSize: MaterialTapTargetSize.padded,
+);
+
 class AskodoxEyeButton {
   const AskodoxEyeButton(this.key, this.label, this.onTap, {this.icon, this.main = false});
   final String key;
@@ -361,7 +423,7 @@ class AskodoxEyeLine extends StatelessWidget {
                     width: 48,
                     height: 48,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                           center: Alignment(-0.4, -0.4),
@@ -373,14 +435,14 @@ class AskodoxEyeLine extends StatelessWidget {
                 ),
               )
             else
-              const Padding(
+              Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(text,
-                  style: const TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
+                  style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
                   maxLines: 9,
                   overflow: TextOverflow.ellipsis),
               if (chips.isNotEmpty && onChip != null)
@@ -395,15 +457,18 @@ class AskodoxEyeLine extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Wrap(spacing: 6, runSpacing: 6, children: [
+                    // Compact (demo test 2026-12-22: three full-size buttons stacked took half the screen).
                     for (final b in buttons)
                       b.main
                           ? FilledButton.icon(
                               key: Key(b.key),
+                              style: _compact,
                               onPressed: b.onTap,
                               icon: Icon(b.icon ?? Icons.check_rounded, size: 18),
                               label: Text(b.label))
                           : OutlinedButton.icon(
                               key: Key(b.key),
+                              style: _compact,
                               onPressed: b.onTap,
                               icon: Icon(b.icon ?? Icons.arrow_forward_rounded, size: 18),
                               label: Text(b.label)),
@@ -414,13 +479,13 @@ class AskodoxEyeLine extends StatelessWidget {
               key: const Key('askodoxEyeLineHear'),
               tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
               onPressed: onHear,
-              icon: const Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
             ),
             IconButton(
               key: const Key('askodoxEyeLineClose'),
               tooltip: te ? 'మూసేయి' : 'Close',
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded, color: AskodoxLook.muted),
+              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
             ),
           ]),
         ),

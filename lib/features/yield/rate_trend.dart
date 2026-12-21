@@ -7,6 +7,7 @@ import 'weekly_report.dart' show askodoxWeekDays, askodoxWeekdayName;
 import 'yield_math.dart';
 import 'yield_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Rate trend (owner 2026-11-27, design "రేటు ట్రెండ్ · 7 రోజులు"): for one item, the real cost of a kg against the
 /// selling rate over the last seven days, from the owner's OWN day ends on this phone, and the days the profit of a kg
@@ -115,16 +116,14 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
     final below = askodoxTrendBelow(days, min);
     return Scaffold(
       key: const Key('askodoxRateTrend'),
-      appBar: AskodoxAppBar(title: Text(te ? 'రేటు ట్రెండ్ · 7 రోజులు' : 'Rate trend · 7 days')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'రేటు ట్రెండ్ · 7 రోజులు', 'Rate trend · 7 days'))),
       body: SafeArea(
         child: !state.loaded
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (items.isEmpty)
                   Text(
-                      te
-                          ? 'రోజు ముగింపు రాస్తే, కిలో అసలు ఖర్చు, అమ్మే రేటు ఇక్కడ గీతలుగా కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.'
-                          : 'Once you save day ends, the cost of a kg and your selling rate show here as lines. Every number is your own.',
+                      askodoxWords(te, 'రోజు ముగింపు రాస్తే, కిలో అసలు ఖర్చు, అమ్మే రేటు ఇక్కడ గీతలుగా కనిపిస్తాయి. సంఖ్యలన్నీ మీవే.', 'Once you save day ends, the cost of a kg and your selling rate show here as lines. Every number is your own.'),
                       key: const Key('askodoxTrendEmpty'))
                 else ...[
                   Wrap(spacing: 8, children: [
@@ -140,26 +139,26 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                     child: Padding(
                       padding: const EdgeInsets.all(14),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(te ? 'అసలు ఖర్చు vs అమ్మే రేటు (₹/kg)' : 'Cost vs selling rate (₹/kg)', style: const TextStyle(fontWeight: FontWeight.w800)),
+                        Text(askodoxWords(te, 'అసలు ఖర్చు vs అమ్మే రేటు (₹/kg)', 'Cost vs selling rate (₹/kg)'), style: const TextStyle(fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         SizedBox(
                           height: 150,
                           width: double.infinity,
                           child: days.isEmpty
-                              ? Center(child: Text(te ? 'ఈ వారం రేట్లతో డే ఎండ్ రాలేదు.' : 'No day end with rates this week.', key: const Key('askodoxTrendNoDays')))
+                              ? Center(child: Text(askodoxWords(te, 'ఈ వారం రేట్లతో డే ఎండ్ రాలేదు.', 'No day end with rates this week.'), key: const Key('askodoxTrendNoDays')))
                               : CustomPaint(
                                   key: const Key('askodoxTrendChart'),
                                   painter: _TrendPainter(days, keys, AskodoxLook.accentText, AskodoxLook.good, AskodoxLook.line)),
                         ),
                         const SizedBox(height: 4),
                         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: const TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                          for (final k in keys) Text(askodoxWeekdayName(k, te), style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
                         ]),
                         const SizedBox(height: 6),
                         Row(children: [
-                          Text('━ ${te ? 'అమ్మే రేటు' : 'Selling rate'}', style: const TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+                          Text('━ ${askodoxWords(te, 'అమ్మే రేటు', 'Selling rate')}', style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
                           const SizedBox(width: 16),
-                          Text('━ ${te ? 'అసలు ఖర్చు' : 'Real cost'}', style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                          Text('━ ${askodoxWords(te, 'అసలు ఖర్చు', 'Real cost')}', style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
                         ]),
                       ]),
                     ),
@@ -170,7 +169,7 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                       child: Column(children: [
                         Row(children: [
                           for (final h in te ? ['రోజు', 'ఖర్చు', 'అమ్మే', 'లాభం'] : ['Day', 'Cost', 'Sell', 'Profit'])
-                            Expanded(child: Text(h, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.muted))),
+                            Expanded(child: Text(h, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.muted))),
                         ]),
                         for (final d in days.reversed.take(5))
                           Padding(
@@ -205,8 +204,8 @@ class _AskodoxRateTrendScreenState extends ConsumerState<AskodoxRateTrendScreen>
                       ),
                     ),
                   if (min <= 0)
-                    Text(te ? 'కనిష్ట లాభం యీల్డ్ పేజీలో మీరే పెట్టండి. అప్పుడు తగ్గిన రోజులు ఇక్కడ చెబుతాం.' : 'Set your minimum profit on the Yield page and the days under it show here.',
-                        key: const Key('askodoxTrendNoMin'), style: const TextStyle(color: AskodoxLook.muted)),
+                    Text(askodoxWords(te, 'కనిష్ట లాభం యీల్డ్ పేజీలో మీరే పెట్టండి. అప్పుడు తగ్గిన రోజులు ఇక్కడ చెబుతాం.', 'Set your minimum profit on the Yield page and the days under it show here.'),
+                        key: const Key('askodoxTrendNoMin'), style: TextStyle(color: AskodoxLook.muted)),
                 ],
                 const SizedBox(height: 12),
                 const AskodoxEstimateNote(),

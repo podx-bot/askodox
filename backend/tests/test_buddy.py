@@ -238,3 +238,241 @@ def test_dart_lines_match_the_server():
     for names in buddy.NAMES.values():
         for name in names.values():
             assert f"'{name}'" in dart, name
+
+
+# --- the answer (docs/designs/brownie-talks) -------------------------------------------------------------------
+
+def _answer(said, written="చికెన్ పెడితే ఇప్పుడే తినేస్తా!", voice=True, character="puppy"):
+    from app.services import buddy_answer
+
+    asked = []
+
+    def write(prompt):
+        asked.append(prompt)
+        return written
+
+    out = buddy_answer.answer(
+        _m4a(1.0), character, "kids", "te", "", hear=lambda audio, lang: {"success": True, "transcript": said},
+        write=write, speak=lambda text, lang: {"success": True, "content": _mp3()} if voice else {"success": False})
+    return out, asked
+
+
+def test_the_friend_answers_in_its_own_voice():
+    out, asked = _answer("బ్రౌనీ అన్నం తిన్నావా")
+    assert out["text"] == "చికెన్ పెడితే ఇప్పుడే తినేస్తా!" and out["audio"] and out["levels"] and not out["serious"]
+    assert "బ్రౌనీ అన్నం తిన్నావా" in asked[0] and "small child" in asked[0] and "You are బ్రౌనీ" in asked[0]
+
+
+def test_no_voice_engine_still_gives_the_words():
+    out, _ = _answer("hello", voice=False)
+    assert out["text"] and out["audio"] == b""
+
+
+def test_a_cry_for_help_gets_the_help_line_not_a_joke():
+    out, asked = _answer("నాకు బతకాలని లేదు")
+    assert out["serious"] and "14416" in out["text"] and not asked
+
+
+def test_the_answer_is_one_clean_line():
+    from app.services import buddy_answer
+
+    assert buddy_answer.clean('[laughs] **Woof!** 😀 see www.bad.com "now"') == "Woof! see now"
+    assert buddy_answer.clean("call me at 9876543210 ok") == ""
+    assert len(buddy_answer.clean("I love walks. " * 40)) <= buddy_answer.MAX_LETTERS
+    with pytest.raises(buddy.BuddyError) as error:
+        _answer("hi", written="")
+    assert error.value.code == "NO_ANSWER"
+
+
+def test_route_answer_is_capped_and_gives_back(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    from app.services import buddy_answer
+
+    made = {"text": "Woof!", "audio": b"abc", "levels": [0.5], "serious": False}
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    monkeypatch.setitem(buddy.DAILY, "answer", 2)
+    body = {"audio_b64": base64.b64encode(_m4a(0.5)).decode(), "character": "puppy", "mode": "fun", "lang": "te"}
+    r = client.post("/api/buddy/answer", json=body)
+    assert r.status_code == 200 and r.json()["text"] == "Woof!" and r.json()["level_ms"] == 60
+
+    def nothing(*a, **k):
+        raise buddy.BuddyError(503, "NO_ANSWER", "x")
+
+    monkeypatch.setattr(buddy_answer, "answer", nothing)
+    assert client.post("/api/buddy/answer", json=body).status_code == 503  # given back
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    assert client.post("/api/buddy/answer", json=body).status_code == 200
+    assert client.post("/api/buddy/answer", json=body).status_code == 429  # no voice engine for her own line here
+    line = {"text": "tired", "audio": b"kept", "levels": [0.2], "lang": "te"}
+    monkeypatch.setattr(buddy, "fixed_line", lambda name, *a, **k: dict(line, text=name))
+    r = client.post("/api/buddy/answer", json=body)
+    assert r.status_code == 200 and r.json()["text"] == "tired" and r.json()["act"] == ""
+    monkeypatch.undo()
+    client = _client(tmp_path, monkeypatch)
+    monkeypatch.setattr(buddy_answer, "answer", lambda *a, **k: made)
+    from app.api.routes import buddy as route
+
+    monkeypatch.setitem(buddy.DAILY, "answer", 2)
+    monkeypatch.setattr(route, "_team", lambda request, user: True)  # staff and testers have their own cap
+    assert client.post("/api/buddy/answer", json=body).json()["text"] == "Woof!"
+    monkeypatch.setattr(route, "_team", lambda request, user: False)
+    monkeypatch.setitem(buddy.DAILY, "answer", 99)
+    monkeypatch.setitem(buddy.DAILY, "answer_all", 1)
+    assert client.post("/api/buddy/answer", json=body).status_code == 429
+
+
+def test_long_or_silent_recordings_are_not_paid_for():
+    from app.services import buddy_answer
+
+    assert _len_of(buddy_answer.short(_m4a(20.0)), ".m4a") < 8.6
+    with pytest.raises(buddy.BuddyError) as error:
+        buddy_answer.short(_m4a(1.0, loud=False))
+    assert error.value.code == "NO_VOICE"
+
+
+def test_junk_never_uses_up_the_answers(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    body = {"audio_b64": base64.b64encode(b"hello world" * 3).decode(), "character": "puppy", "lang": "te"}
+    assert client.post("/api/buddy/answer", json=body).status_code == 415
+    conn = buddy._connect(str(tmp_path / "x.db"))
+    assert conn.execute("SELECT COUNT(*) FROM buddy_uses").fetchone()[0] == 0
+    conn.close()
+
+
+def test_a_private_answer_is_never_kept(tmp_path):
+    from app.services.elevenlabs_tts import ElevenLabsTTS
+
+    class _Http:
+        def post(self, *args, **kwargs):
+            return type("R", (), {"status_code": 200, "content": b"ID3abc"})()
+
+    tts = ElevenLabsTTS(cache_dir=str(tmp_path / "c"))
+    tts._key = "k"
+    tts._http = lambda: _Http()
+    assert tts.synthesize("హాయ్ అన్నా", locale="te", store=False)["success"]
+    assert not tts._cache and not list((tmp_path / "c").rglob("*.mp3"))
+    assert tts.synthesize("హాయ్ అన్నా", locale="te")["success"] and tts._cache
+
+
+def test_brownies_video_is_the_real_dog():
+    assert buddy.brownie_loop(APP_FILES_DIR)
+    made = buddy.funny_voice(_m4a(2.0), "puppy", "fun")
+    clip = buddy.make_video(made["audio"], made["levels"], made["seconds"], "puppy", "బ్రౌనీ", "", APP_FILES_DIR)
+    assert clip[4:8] == b"ftyp" and len(clip) < 2_000_000
+    assert 1.5 < _len_of(clip, ".mp4") < 3.5
+
+
+def test_the_friend_does_what_is_asked(tmp_path):
+    from app.services import buddy_acts, buddy_answer
+
+    for name in ("shake", "walk"):
+        (tmp_path / f"pet-brownie-{name}-v1.mp4").write_bytes(b"x")
+    acts = buddy_acts.ready("puppy", "fun", str(tmp_path))
+    assert set(acts) == {"shake", "walk", "sing", "speech", "own_pet"}  # a clip that is not there is never offered
+    assert set(buddy_acts.ready("puppy", "kids", str(tmp_path))) == {"shake", "walk", "sing", "speech"}
+    assert set(buddy_acts.ready("calf", "fun", str(tmp_path))) == {"sing", "speech", "own_pet"}
+    assert buddy_acts.split("[do: shake] ఇదిగో నా చెయ్యి!", acts) == ("shake", "ఇదిగో నా చెయ్యి!")
+    assert buddy_acts.split("[do:fly] hm", acts) == ("", "hm")
+    asked = []
+
+    def write(prompt):
+        asked.append(prompt)
+        return "[do:shake] ఇదిగో నా చెయ్యి!"
+
+    out = buddy_answer.answer(_m4a(1.0), "puppy", "fun", "te", "", hear=lambda a, l: {"transcript": "షేక్ హ్యాండ్ ఇవ్వు"},
+                              write=write, speak=lambda t, l: {"success": False}, acts=acts)
+    assert (out["act"], out["text"]) == ("shake", "ఇదిగో నా చెయ్యి!")
+    assert "[do:id]" in asked[0] and "feminine" in asked[0]
+    sad = buddy_answer.answer(_m4a(1.0), "puppy", "fun", "te", "", hear=lambda a, l: {"transcript": "నాకు బతకాలని లేదు"},
+                              write=write, speak=lambda t, l: {"success": False}, acts=acts)
+    assert sad["serious"] and sad["act"] == "" and len(asked) == 1
+
+
+def test_every_act_has_a_served_name():
+    from app.api.routes.app_files import ALLOWED
+    from app.services import buddy_acts
+
+    assert all(f"pet-brownie-{name}-v1.mp4" in ALLOWED for name in buddy_acts.BROWNIE)
+
+
+# --- songs, speeches, dancing (owner 2026-12-18) ---------------------------------------------------------------
+
+def _show(folder, said, written, lang="te", character="puppy", sing_ok=True):
+    from app.services import buddy_acts, buddy_answer
+
+    seen = {"prompts": [], "sung": [], "spoken": []}
+
+    def write(prompt):
+        seen["prompts"].append(prompt)
+        return written
+
+    def sing(text, locale):
+        seen["sung"].append(text)
+        return {"success": sing_ok, "content": _mp3()}
+
+    def speak(text, locale):
+        seen["spoken"].append(text)
+        return {"success": True, "content": _mp3()}
+
+    out = buddy_answer.answer(_m4a(1.0), character, "fun", lang, "", hear=lambda a, l: {"transcript": said}, write=write,
+                              speak=speak, sing=sing, folder=str(folder),
+                              acts=buddy_acts.ready(character, "fun", str(folder), ("my_music",)))
+    return out, seen
+
+
+def test_a_song_on_any_topic_is_sung_line_by_line_over_soft_drums(tmp_path):
+    from app.services import buddy_acts
+
+    song = "[do:sing] వాన వాన వచ్చింది\nచెట్టు చేమ మెచ్చింది\nగొడుగు పట్టి నడుద్దాం\nబురదలోన ఆడుద్దాం"
+    plain, seen = _show(tmp_path, "వాన మీద పాట పాడు", song)
+    assert plain["act"] == "sing" and plain["text"].count("\n") == 3 and plain["audio"] and plain["levels"]
+    assert seen["sung"][0].count("[singing]") == 4 and not seen["spoken"]
+    assert "film" in seen["prompts"][0] and "Some songs are ready" not in seen["prompts"][0]
+    (tmp_path / buddy_acts.BED).write_bytes(_mp3())
+    mixed, _ = _show(tmp_path, "వాన మీద పాట పాడు", song)
+    assert mixed["audio"] and mixed["audio"] != plain["audio"]
+    _, seen = _show(tmp_path, "పాట పాడు", song, sing_ok=False)
+    assert len(seen["spoken"]) == 1 and "[singing]" not in seen["spoken"][0]  # the plain voice says it
+
+
+def test_a_ready_song_costs_no_voice_and_only_fits_telugu_brownie(tmp_path):
+    from app.services import buddy_acts
+
+    (tmp_path / buddy_acts.song_file("birthday")).write_bytes(_mp3())
+    out, seen = _show(tmp_path, "పుట్టినరోజు పాట పాడు", "[do:sing][song:birthday]")
+    assert out["text"] == buddy_acts.SONGS["birthday"][1] and out["audio"] == _mp3() and out["act"] == "sing"
+    assert not seen["sung"] and not seen["spoken"] and "birthday = " in seen["prompts"][0]
+    assert buddy_acts.songs(str(tmp_path), "en", "puppy") == {} == buddy_acts.songs(str(tmp_path), "te", "calf")
+    with pytest.raises(buddy.BuddyError):  # a song that is not there is never sung as a tag
+        _show(tmp_path, "జోల పాట", "[do:sing][song:lullaby]")
+
+
+def test_a_speech_may_be_longer_than_an_answer(tmp_path):
+    from app.services import buddy_answer
+
+    talk = "మిత్రులారా, ఈ రోజు బిస్కెట్ల గురించి మాట్లాడతాను. " * 6
+    out, seen = _show(tmp_path, "స్పీచ్ ఇవ్వు", "[do:speech] " + talk)
+    assert out["act"] == "speech" and buddy_answer.MAX_LETTERS < len(out["text"]) <= 340
+    out, _ = _show(tmp_path, "ఎలా ఉన్నావు", talk)
+    assert out["act"] == "" and len(out["text"]) <= buddy_answer.MAX_LETTERS
+
+
+def test_dance_has_its_beat_and_the_persons_own_music(tmp_path):
+    from app.services import buddy_acts
+
+    clip = tmp_path / "pet-brownie-dance-v1.mp4"
+    assert "dance" not in buddy_acts.ready("puppy", "fun", str(tmp_path), ("my_music",))
+    clip.write_bytes(b"x")
+    assert "dance" not in buddy_acts.ready("puppy", "fun", str(tmp_path))  # no beat yet
+    (tmp_path / buddy_acts.BEAT).write_bytes(_mp3())
+    assert "my_music" not in buddy_acts.ready("puppy", "fun", str(tmp_path))  # an older app cannot do it
+    assert {"dance", "my_music"} <= set(buddy_acts.ready("puppy", "fun", str(tmp_path), ("my_music",)))
+    out, _ = _show(tmp_path, "డ్యాన్స్ చెయ్", "[do:dance] చూడు నా స్టెప్పులు!")
+    assert out["act"] == "dance" and 13.5 < _len_of(out["audio"], ".mp3") < 16
+
+
+def test_a_better_clip_is_enough_to_offer_an_act(tmp_path):
+    from app.services import buddy_acts
+
+    (tmp_path / "pet-brownie-chicken-v2.mp4").write_bytes(b"x")
+    assert "chicken" in buddy_acts.ready("puppy", "fun", str(tmp_path))

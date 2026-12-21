@@ -10,6 +10,7 @@ import '../money_home/money_home_store.dart';
 import '../pos/data/pos_repository.dart';
 import 'morning_brief_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// The chip above the Home chat. On only in `main()`; tests keep it off.
 bool askodoxMorningBriefChip = false;
@@ -51,7 +52,7 @@ class AskodoxMorningBriefChipStrip extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: ActionChip(
           key: const Key('askodoxMorningBriefChip'),
-          avatar: const Icon(Icons.wb_sunny_outlined, size: 16, color: AskodoxLook.accentText),
+          avatar: Icon(Icons.wb_sunny_outlined, size: 16, color: AskodoxLook.accentText),
           label: Text(askodoxBriefHeadline(tasks.length, te), style: const TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () => context.push(shop.isEmpty ? '/brief' : '/pos/$shop/brief'),
         ),
@@ -71,29 +72,29 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     final brief = ref.watch(askodoxMorningBriefProvider(businessId));
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ఈ రోజు' : 'Today')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఈ రోజు', 'Today'))),
       body: SafeArea(
         child: brief.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(te ? 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.' : 'Could not show this now. Please try again.',
+              Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం. మళ్ళీ ప్రయత్నించండి.', 'Could not show this now. Please try again.'),
                   textAlign: TextAlign.center),
               const SizedBox(height: 12),
               FilledButton(
                 key: const Key('askodoxBriefRetry'),
                 onPressed: () => ref.invalidate(askodoxMorningBriefProvider(businessId)),
-                child: Text(te ? 'మళ్ళీ' : 'Try again'),
+                child: Text(askodoxWords(te, 'మళ్ళీ', 'Try again')),
               ),
             ]),
           ),
-          data: (data) => _body(context, data, te),
+          data: (data) => _body(context, ref, data, te),
         ),
       ),
     );
   }
 
-  Widget _body(BuildContext context, AskodoxJson data, bool te) {
+  Widget _body(BuildContext context, WidgetRef ref, AskodoxJson data, bool te) {
     final tasks = askodoxBriefTasks(data['tasks']);
     final handled = askodoxBriefHandled(data['handled'], te);
     final weekday = data['weekday'] is num ? (data['weekday'] as num).toInt() : DateTime.now().weekday - 1;
@@ -102,16 +103,16 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 22),
       children: [
         Text(askodoxBriefGreeting(weekday, DateTime.now().hour, te),
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AskodoxLook.muted)),
         Text(askodoxBriefHeadline(tasks.length, te),
             key: const Key('askodoxBriefHeadline'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 12),
         for (var i = 0; i < tasks.length; i++) _task(context, i + 1, tasks[i], te),
-        if (data['tip'] case final Map tip) _tip(context, tip, te),
+        if (data['tip'] case final Map tip) _tip(context, ref, tip, te),
         if (handled.isNotEmpty) ...[
           const SizedBox(height: 14),
-          Text(te ? 'నిన్న ASKODOX చూసుకున్నవి' : 'What ASKODOX took care of yesterday',
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AskodoxLook.muted)),
+          Text(askodoxWords(te, 'నిన్న ASKODOX చూసుకున్నవి', 'What ASKODOX took care of yesterday'),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AskodoxLook.muted)),
           const SizedBox(height: 8),
           Row(children: [
             for (var i = 0; i < handled.length; i++) ...[
@@ -122,12 +123,10 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         ],
         const SizedBox(height: 20),
         Text(
-            te
-                ? 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది'
-                : 'ASKODOX drafts · it is sent only when you approve',
+            askodoxWords(te, 'ASKODOX డ్రాఫ్ట్ చేస్తుంది · మీరు ఆమోదిస్తేనే పంపుతుంది', 'ASKODOX drafts · it is sent only when you approve'),
             key: const Key('askodoxBriefApproveNote'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
         if (askodoxBriefShowsMoney(tasks)) ...[
           const SizedBox(height: 8),
           const AskodoxEstimateNote(),
@@ -136,26 +135,68 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
     );
   }
 
-  /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; the button opens its ready setup.
-  Widget _tip(BuildContext context, Map tip, bool te) {
+  /// ASKODOX సలహా (owner 2026-11-30): one tip for how this business works; its setup is ready behind అవును.
+  /// Owner 2026-12-17: three answers only -- అవును opens the setup, సరిచెయ్యి brings another tip, కాదు = no tips for a
+  /// while (owner 2026-12-20: no ఆపు). The server keeps its words: సరిచెయ్యి sends 'no', కాదు sends 'stop'.
+  Widget _tip(BuildContext context, WidgetRef ref, Map tip, bool te) {
     final route = '${tip['route'] ?? ''}';
+    final id = '${tip['id'] ?? ''}';
+    Future<void> answer(String choice) async {
+      try {
+        await ref.read(askodoxPosRepositoryProvider).briefTipChoice(businessId, id, choice);
+      } catch (_) {
+        // The answer is only a memory for tomorrow's tip; the page still opens / the card still refreshes.
+      }
+      if (choice == 'yes' && route.startsWith('/') && context.mounted) _open(context, route);
+      ref.invalidate(askodoxMorningBriefProvider(businessId));
+    }
+
     return Card(
       key: const Key('askodoxBriefTip'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(te ? 'ఈ రోజు సలహా' : "Today's tip",
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+          Text(askodoxWords(te, 'ఈ రోజు సలహా', "Today's tip"),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           const SizedBox(height: 4),
           Text('${te ? tip['te'] : tip['en']}', style: const TextStyle(fontSize: 14.5, height: 1.45)),
-          if (route.startsWith('/')) ...[
-            const SizedBox(height: 10),
-            FilledButton(
-              key: const Key('askodoxBriefTipGo'),
-              onPressed: () => context.push(route),
-              child: Text('${te ? tip['button_te'] : tip['button_en']}'),
+          if (route.startsWith('/'))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(askodoxBriefTipAsk(tip, te),
+                  key: const Key('askodoxBriefTipAsk'),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.muted)),
             ),
-          ],
+          const SizedBox(height: 10),
+          Row(children: [
+            if (route.startsWith('/')) ...[
+              Expanded(
+                child: FilledButton(
+                  key: const Key('askodoxBriefTipGo'),
+                  onPressed: () => answer('yes'),
+                  child: Text(askodoxWords(te, 'అవును', 'Yes')),
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
+            // సరిచెయ్యి (registry key 'askodoxBriefTipNo' kept: its job, another tip, is this button's).
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('askodoxBriefTipNo'),
+                onPressed: () => answer('no'),
+                child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // కాదు (registry key 'askodoxBriefTipStop' moved here): no tips for a while.
+            Expanded(
+              child: TextButton(
+                key: const Key('askodoxBriefTipStop'),
+                onPressed: () => answer('stop'),
+                child: Text(askodoxWords(te, 'కాదు', 'No')),
+              ),
+            ),
+          ]),
         ]),
       ),
     );
@@ -173,13 +214,13 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 shape: BoxShape.circle, color: AskodoxLook.bg, border: Border.all(color: AskodoxLook.accent, width: 1.5)),
-            child: Text('$number', style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+            child: Text('$number', style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(askodoxBriefTitle(task, te), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-              Text(askodoxBriefSub(task, te), style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+              Text(askodoxBriefSub(task, te), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
           ),
           const SizedBox(width: 8),
@@ -200,9 +241,9 @@ class AskodoxMorningBriefScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(10),
         child: Column(children: [
           Text('$value',
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 26, fontWeight: FontWeight.w800, color: AskodoxLook.good, fontFeatures: AskodoxLook.figures)),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
         ]),
       ),
     );

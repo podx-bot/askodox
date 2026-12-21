@@ -107,7 +107,15 @@ def needs_live_verification(text: str) -> bool:
     lowered = str(text or "").casefold()
     if not lowered.strip() or any(re.search(m, lowered) for m in _COMMERCE_MARKERS):
         return False
+    if _ELECTRIC.search(lowered):
+        # Phone test 2026-12-19: "ఎంత current ప్రవహిస్తుంది" (5 V across 10 Ω) is electric current, not "now".
+        lowered = re.sub(r"\bcurrent\b", " ", lowered)
     return any(re.search(m, lowered) for m in _LIVE_MARKERS)
+
+
+# Words of an electric circuit: "current" next to them is the electric current (a STOP list, never a start).
+_ELECTRIC = re.compile(r"\b(?:ohms?|volts?|voltage|amps?|ampere|resistor|resistance|circuit|wire|battery)\b|"
+                       r"ఓమ్|వోల్ట|రెసిస్టర్|నిరోధ|ఆంపియర్|సర్క్యూట్|బ్యాటరీ|ప్రవహ|ओम|वोल्ट|प्रतिरोध|बैटरी")
 
 
 def grounded_search_query(text: str, clock: Clock | None = None, tz_name: str | None = None) -> str:

@@ -121,8 +121,6 @@ class MorningBrief:
         out["scope"] = "shop"
         out["business_id"] = business_id
         try:  # ASKODOX సలహాలు (owner 2026-11-30): one tip a day for how this business works, with its setup button.
-            from app.services.business_tips import tip_for
-
             kit = (store.business(business_id, user) or {}).get("kit") or {}
             said: List[str] = []
             try:  # the person's OWN recent chats (after any "clear my personalization") decide which tip fits.
@@ -132,7 +130,7 @@ class MorningBrief:
                     store.db_path, user, 8, since=profile_memory.cleared_at(store.db_path, user))
             except Exception:
                 said = []
-            tip = tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day(), said=said)
+            tip = self.tip(store.db_path, business_id, kit, said)
             if tip:
                 out["tip"] = tip
         except PosError as error:
@@ -152,6 +150,17 @@ class MorningBrief:
         if handled is not None:
             out["handled"] = handled
         return out
+
+    def tip(self, db_path: str, business_id: str, kit: Dict[str, Any], said: List[str]) -> Optional[Dict[str, Any]]:
+        """Today's tip, leaving out the tips this shop answered (yes / no) and none at all while it said the
+        long quiet (API value "stop", ``STOP_DAYS``)."""
+        from app.services import business_tips
+
+        done, stopped = business_tips.choices(db_path, business_id, self.clock())
+        if stopped:
+            return None
+        return business_tips.tip_for(business_id, kit.get("flows") or [], kit.get("subs") or [], self._day(),
+                                     skip=done, said=said)
 
     def _shop_handled(self, store: Any, business_id: str, user: str, day: str) -> Optional[Dict[str, Any]]:
         """Yesterday's real counts, for a person who may read the shop's reports. A table that is not there yet is

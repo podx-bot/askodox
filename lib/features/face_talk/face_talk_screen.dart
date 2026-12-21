@@ -11,6 +11,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/application/conversation_archive.dart';
 import '../home/presentation/question_mic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Languages offered for the other person (the phone's own language is always one of the two sides).
 const askodoxFaceTalkLanguages = <String, String>{
@@ -39,7 +40,7 @@ class AskodoxFaceLine {
 /// The text the chat gets when the talk ends: every line in order, then what to pull out of it (owner 2026-12-01:
 /// order / money / due / time / next work, ask only what is missing, then "save?"). Any topic, any business.
 String askodoxFaceTalkSummaryAsk(List<AskodoxFaceLine> lines, {required bool te}) {
-  final talk = lines.map((l) => '${l.mine ? (te ? 'నేను' : 'Me') : (te ? 'ఎదుటివారు' : 'Them')}: ${l.said}').join('\n');
+  final talk = lines.map((l) => '${l.mine ? (askodoxWords(te, 'నేను', 'Me')) : (askodoxWords(te, 'ఎదుటివారు', 'Them'))}: ${l.said}').join('\n');
   return te
       ? 'ఇప్పుడే ఫేస్ టు ఫేస్ మాట్లాడుకున్నాం. ఈ మాటల్లో తేలినవి (order, డబ్బు, అప్పు, టైం, తర్వాత చేయాల్సిన పని) '
           'చిన్న summary గా చెప్పు; లేని వివరం ఒక్కటే అడుగు; తర్వాత save చేయనా అని అడుగు.\n$talk'
@@ -123,7 +124,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
           border: Border.all(color: AskodoxLook.line),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: Text(text, style: const TextStyle(fontSize: 16, color: AskodoxLook.text)),
+        child: Text(text, style: TextStyle(fontSize: 16, color: AskodoxLook.text)),
       );
 
   /// One half: [mine] = the phone owner's half (bottom), else the other person's half (top, turned round).
@@ -145,11 +146,11 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
                   mine
                       ? _t('మీరు · ${askodoxFaceTalkLanguages[lang]}', 'You · ${askodoxFaceTalkLanguages[lang]}')
                       : '${askodoxFaceTalkLanguages[lang]}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
             ),
             if (_agreed)
               DecoratedBox(
-                decoration: const BoxDecoration(color: AskodoxLook.sheet, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AskodoxLook.sheet, shape: BoxShape.circle),
                 child: AskodoxQuestionMic(
                   key: Key(mine ? 'askodoxFaceTalkMicMine' : 'askodoxFaceTalkMicOther'),
                   lang: lang,
@@ -185,7 +186,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
           Text(
               _t('ఫోన్ ఇద్దరి మధ్య పెట్టండి. పై భాగం ఎదుటివారి వైపు తిరిగి ఉంటుంది. ఒక్కొక్కరు తమ మైక్ నొక్కి మాట్లాడండి.',
                   'Put the phone between you. The top half faces the other person. Each taps their own mic and speaks.'),
-              style: const TextStyle(color: AskodoxLook.muted)),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 16),
           Text(
               _t('మాటలు రాసుకుంటాం. ఇద్దరూ ఒప్పుకుంటేనే మొదలుపెట్టండి.',
@@ -213,14 +214,14 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
                 color: AskodoxLook.accentText,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(children: [
-                  const Icon(Icons.translate_rounded, color: AskodoxLook.sheet),
+                  Icon(Icons.translate_rounded, color: AskodoxLook.sheet),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                         _busy
                             ? _t('అనువాదం చేస్తోంది…', 'Translating…')
                             : _t('ASKODOX మధ్యలో · రాసుకుంటోంది', 'ASKODOX in the middle · writing it down'),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
+                        style: TextStyle(color: AskodoxLook.sheet, fontSize: 13)),
                   ),
                   FilledButton.tonal(
                     key: const Key('askodoxFaceTalkEnd'),

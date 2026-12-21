@@ -9,6 +9,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../pos/data/pos_payment_alerts.dart';
 import '../domain/service_logic.dart';
 import 'proof_picker.dart';
+import '../../../core/i18n/app_words.dart';
 
 typedef AskodoxServiceAction = Future<Map<String, Object?>?> Function(String action, Map<String, Object?> data);
 
@@ -116,13 +117,11 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         padding: const EdgeInsets.only(top: 6),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              te
-                  ? 'మీ ఫోన్ లోని ఆపరేటర్ SMS చూసి ప్రస్తుత ప్లాన్, రీఛార్జ్ వచ్చిందో నేనే చెక్ చేయనా? (SMS ఫోన్ లోనే ఉంటుంది)'
-                  : 'Shall I check the operator SMS on this phone for your plan and the recharge? (the SMS stays on the phone)',
-              style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              askodoxWords(te, 'మీ ఫోన్ లోని ఆపరేటర్ SMS చూసి ప్రస్తుత ప్లాన్, రీఛార్జ్ వచ్చిందో నేనే చెక్ చేయనా? (SMS ఫోన్ లోనే ఉంటుంది)', 'Shall I check the operator SMS on this phone for your plan and the recharge? (the SMS stays on the phone)'),
+              style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
           Wrap(children: [
-            _chip('askodoxServiceSmsYes', te ? 'సరే' : 'Yes', () => unawaited(_setSmsOk(true))),
-            _chip('askodoxServiceSmsNo', te ? 'వద్దు' : 'No', () => unawaited(_setSmsOk(false))),
+            _chip('askodoxServiceSmsYes', askodoxWords(te, 'సరే', 'Yes'), () => unawaited(_setSmsOk(true))),
+            _chip('askodoxServiceSmsNo', askodoxWords(te, 'వద్దు', 'No'), () => unawaited(_setSmsOk(false))),
           ]),
         ]),
       );
@@ -170,7 +169,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
       _startPoll();
       if (action != 'got_it') unawaited(_useSms());
     } catch (error) {
-      if (mounted && !quiet) setState(() => _error = te ? 'కుదరలేదు, మళ్లీ ప్రయత్నించండి' : 'Could not do that, try again');
+      if (mounted && !quiet) setState(() => _error = askodoxWords(te, 'కుదరలేదు, మళ్లీ ప్రయత్నించండి', 'Could not do that, try again'));
     } finally {
       if (mounted && !quiet) setState(() => _busy = false);
     }
@@ -188,7 +187,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
             if (op.isNotEmpty) op,
             if ((_card['amount_paise'] as num? ?? 0) > 0) '${_card['amount']}',
           ].join(' · '),
-          style: const TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text),
+          style: TextStyle(fontWeight: FontWeight.w800, color: AskodoxLook.text),
         ),
       ),
       if ('${_card['label'] ?? ''}'.isNotEmpty)
@@ -238,20 +237,20 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         key: const Key('askodoxServiceNumber'),
         controller: _number,
         keyboardType: TextInputType.phone,
-        decoration: InputDecoration(labelText: '${_card['field_label'] ?? (te ? 'నంబర్' : 'Number')}'),
+        decoration: InputDecoration(labelText: '${_card['field_label'] ?? (askodoxWords(te, 'నంబర్', 'Number'))}'),
       ),
       Row(children: [
         Expanded(
           child: TextField(
             controller: _label,
-            decoration: InputDecoration(labelText: te ? 'పేరు (ఉదా: అమ్మ)' : 'Name (e.g. Amma)'),
+            decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (ఉదా: అమ్మ)', 'Name (e.g. Amma)')),
           ),
         ),
         Checkbox(value: _save, onChanged: (v) => setState(() => _save = v ?? false)),
-        Text(te ? 'సేవ్' : 'Save'),
+        Text(askodoxWords(te, 'సేవ్', 'Save')),
       ]),
       const SizedBox(height: 6),
-      _bigButton('askodoxServiceNumberGo', te ? 'సరే' : 'OK',
+      _bigButton('askodoxServiceNumberGo', askodoxWords(te, 'సరే', 'OK'),
           () => _do('number', {'number': _number.text, 'label': _label.text.trim(), 'save': _save})),
     ];
   }
@@ -263,11 +262,11 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
     return [
       if (confirm) Text('${_card['ask'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
       if (confirm && '${_card['guess_note'] ?? ''}'.isNotEmpty)
-        Text('${_card['guess_note']}', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+        Text('${_card['guess_note']}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       const SizedBox(height: 6),
       Wrap(children: [
         if (confirm && current.isNotEmpty)
-          _chip('askodoxServiceConfirmYes', te ? 'సరే' : 'Yes', () => _do('operator', {'operator': current, 'circle': circle}),
+          _chip('askodoxServiceConfirmYes', askodoxWords(te, 'సరే', 'Yes'), () => _do('operator', {'operator': current, 'circle': circle}),
               strong: true),
         for (final o in ops)
           if (o['key'] != current || !confirm)
@@ -287,7 +286,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
               key: const Key('askodoxServiceCurrentLine'), style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
       if ('${_card['note'] ?? ''}'.isNotEmpty)
-        Text('${_card['note']}', style: const TextStyle(fontSize: 12.5, color: AskodoxLook.warnText)),
+        Text('${_card['note']}', style: TextStyle(fontSize: 12.5, color: AskodoxLook.warnText)),
       for (final p in plans)
         Card(
           key: ValueKey('askodoxServicePlan-${p['id']}'),
@@ -310,10 +309,10 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: const Key('askodoxServiceAmount'),
           controller: _amount,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: te ? 'మొత్తం ₹' : 'Amount ₹'),
+          decoration: InputDecoration(labelText: askodoxWords(te, 'మొత్తం ₹', 'Amount ₹')),
         ),
         const SizedBox(height: 6),
-        _bigButton('askodoxServiceAmountGo', te ? 'సరే' : 'OK', () {
+        _bigButton('askodoxServiceAmountGo', askodoxWords(te, 'సరే', 'OK'), () {
           final rupees = int.tryParse(_amount.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
           unawaited(_do('amount', {'amount_paise': rupees * 100}));
         }),
@@ -324,8 +323,8 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
     final checks = verify is Map ? (verify['checks'] as List? ?? const []).whereType<Map>().toList() : <Map>[];
     final ok = askodoxServiceChecksPass(_card) && _card['can_send'] == true;
     return [
-      Text(te ? 'పే చేసే ముందు చెక్ చేశాం' : 'Checked before you pay',
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
+      Text(askodoxWords(te, 'పే చేసే ముందు చెక్ చేశాం', 'Checked before you pay'),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.accentText)),
       const SizedBox(height: 6),
       for (final c in checks)
         Padding(
@@ -339,7 +338,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         ),
       const SizedBox(height: 6),
       if (ok)
-        _bigButton('askodoxServiceSend', te ? 'దగ్గర్లో షాప్‌కి పంపు' : 'Send to a nearby shop', () {
+        _bigButton('askodoxServiceSend', askodoxWords(te, 'దగ్గర్లో షాప్‌కి పంపు', 'Send to a nearby shop'), () {
           final loc = widget.location;
           unawaited(_do('send', {if (loc != null) 'lat': loc.lat, if (loc != null) 'lon': loc.lon}));
         })
@@ -348,9 +347,8 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           key: const Key('askodoxServiceVerifyFailed'),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(10)),
-          child: Text(te ? 'ఒక చెక్ సరిపోలేదు — పే బటన్ ఉండదు. పైన చెప్పింది సరిచేయండి.'
-              : 'A check failed -- no pay button. Fix what is marked above.',
-              style: const TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
+          child: Text(askodoxWords(te, 'ఒక చెక్ సరిపోలేదు — పే బటన్ ఉండదు. పైన చెప్పింది సరిచేయండి.', 'A check failed -- no pay button. Fix what is marked above.'),
+              style: TextStyle(color: AskodoxLook.warnText, fontWeight: FontWeight.w700)),
         ),
       if (_card['plans'] is List && (_card['plans'] as List).length > 1)
         Wrap(children: [
@@ -368,7 +366,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
     final ok = await launchUrl(Uri.parse('${pay['upi']}'), mode: LaunchMode.externalApplication);
     if (!mounted) return;
     if (!ok) {
-      setState(() => _error = te ? 'UPI యాప్ తెరుచుకోలేదు' : 'No UPI app opened');
+      setState(() => _error = askodoxWords(te, 'UPI యాప్ తెరుచుకోలేదు', 'No UPI app opened'));
       return;
     }
     // Back from the UPI app: one tap says it was sent (the shop still checks its own UPI).
@@ -377,8 +375,8 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
       builder: (context) => AlertDialog(
         content: Text(te ? '${_card['amount']} పంపారా?' : 'Did you send ${_card['amount']}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(te ? 'లేదు' : 'No')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(te ? 'పంపాను' : 'Yes, sent')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(askodoxWords(te, 'లేదు', 'No'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'పంపాను', 'Yes, sent'))),
         ],
       ),
     );
@@ -407,7 +405,7 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(10)),
           child: Row(children: [
-            Expanded(child: Text('${te ? 'రీఛార్జ్ చేసేది' : 'Done by'}: ${shop['name']}',
+            Expanded(child: Text('${askodoxWords(te, 'రీఛార్జ్ చేసేది', 'Done by')}: ${shop['name']}',
                 style: const TextStyle(fontWeight: FontWeight.w700))),
             Text('${shop['completed']} ✓', key: const Key('askodoxServiceShopDone')),
           ]),
@@ -423,24 +421,24 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
             label: Text('${noShop['link_label']}'),
           ),
       ] else ...[
-        step(reached >= 1, te ? 'షాప్‌కి పంపాం' : 'Sent to the shop'),
-        if (_card['team'] != true) step(reached >= 2, te ? 'షాప్ ఒప్పుకుంది' : 'Shop accepted'),
+        step(reached >= 1, askodoxWords(te, 'షాప్‌కి పంపాం', 'Sent to the shop')),
+        if (_card['team'] != true) step(reached >= 2, askodoxWords(te, 'షాప్ ఒప్పుకుంది', 'Shop accepted')),
         step(reached >= 3, _card['money_seen'] == true
             ? (te ? 'షాప్‌కి ${_card['amount']} చేరింది' : '${_card['amount']} reached the shop')
-            : (te ? 'మీరు పే చేశారు' : 'You paid')),
-        step(state == 'done', te ? 'షాప్ రీఛార్జ్ చేసింది' : 'Shop recharged'),
+            : (askodoxWords(te, 'మీరు పే చేశారు', 'You paid'))),
+        step(state == 'done', askodoxWords(te, 'షాప్ రీఛార్జ్ చేసింది', 'Shop recharged')),
       ],
       if (askodoxServiceCanPay(_card)) ...[
         const SizedBox(height: 6),
         _bigButton('askodoxServicePay', te ? 'షాప్ UPI కి ${_card['amount']} పే చేయండి' : 'Pay ${_card['amount']} to the shop UPI',
             () => unawaited(_pay())),
         const SizedBox(height: 4),
-        Text('${(_card['pay'] as Map)['line']}', style: const TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+        Text('${(_card['pay'] as Map)['line']}', style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       ],
       if (state == 'done') ...[
         Wrap(children: [
-          _chip('askodoxServiceGotIt', te ? 'రీఛార్జ్ వచ్చింది ✓' : 'Recharge received ✓', () => _do('got_it', const {})),
-          _chip('askodoxServiceRemind', te ? 'గడువు ముందు గుర్తు చేయి' : 'Remind me before expiry',
+          _chip('askodoxServiceGotIt', askodoxWords(te, 'రీఛార్జ్ వచ్చింది ✓', 'Recharge received ✓'), () => _do('got_it', const {})),
+          _chip('askodoxServiceRemind', askodoxWords(te, 'గడువు ముందు గుర్తు చేయి', 'Remind me before expiry'),
               () => _do('reminder', {'on': true})),
         ]),
       ],
@@ -448,13 +446,12 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
         TextButton(
           key: const Key('askodoxServiceNotReceived'),
           onPressed: _busy ? null : () => _do('not_received', const {}),
-          child: Text(te ? 'రీఛార్జ్ రాలేదా? ఇక్కడ చెప్పండి' : 'Recharge not received? Tell us',
-              style: const TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+          child: Text(askodoxWords(te, 'రీఛార్జ్ రాలేదా? ఇక్కడ చెప్పండి', 'Recharge not received? Tell us'),
+              style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
         ),
       if (state == 'disputed')
-        Text(te ? 'షాప్ కి గట్టిగా చెప్పాం. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి.'
-            : 'The shop is alerted: the money must come back to the same UPI within 24 hours.',
-            style: const TextStyle(color: AskodoxLook.warnText)),
+        Text(askodoxWords(te, 'షాప్ కి గట్టిగా చెప్పాం. 24 గంటల్లో అదే UPI కి డబ్బు వెనక్కి రావాలి.', 'The shop is alerted: the money must come back to the same UPI within 24 hours.'),
+            style: TextStyle(color: AskodoxLook.warnText)),
       if (state == 'disputed' && askodoxProofCount(_card['proofs'], 'user') < 3)
         TextButton.icon(
           key: const Key('askodoxServiceUserProof'),
@@ -466,11 +463,11 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
                 },
           icon: const Icon(Icons.image_outlined),
           label: Text(askodoxProofCount(_card['proofs'], 'user') > 0
-              ? (te ? 'స్క్రీన్‌షాట్ పంపారు ✓ · ఇంకోటి' : 'Screenshot sent ✓ · add another')
-              : (te ? 'స్క్రీన్‌షాట్ ఉంటే పంపండి (ఐచ్ఛికం)' : 'Have a screenshot? Send it (optional)')),
+              ? (askodoxWords(te, 'స్క్రీన్‌షాట్ పంపారు ✓ · ఇంకోటి', 'Screenshot sent ✓ · add another'))
+              : (askodoxWords(te, 'స్క్రీన్‌షాట్ ఉంటే పంపండి (కావాలంటే)', 'Have a screenshot? Send it (optional)'))),
         ),
       if (const {'offered', 'accepted'}.contains(state))
-        TextButton(onPressed: _busy ? null : () => _do('cancel', const {}), child: Text(te ? 'క్యాన్సిల్' : 'Cancel')),
+        TextButton(onPressed: _busy ? null : () => _do('cancel', const {}), child: Text(askodoxWords(te, 'క్యాన్సిల్', 'Cancel'))),
     ];
   }
 
@@ -503,14 +500,14 @@ class _ServiceCardState extends State<AskodoxServiceCard> {
           if (_card['sms_confirmed'] == true)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(te ? 'ఆపరేటర్ SMS వచ్చింది — పూర్తయింది ✓' : 'Operator SMS came -- done ✓',
+              child: Text(askodoxWords(te, 'ఆపరేటర్ SMS వచ్చింది — పూర్తయింది ✓', 'Operator SMS came -- done ✓'),
                   key: const Key('askodoxServiceSmsConfirmed'),
-                  style: const TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
             ),
           if (_error.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(_error, style: const TextStyle(color: AskodoxLook.warnStrong)),
+              child: Text(_error, style: TextStyle(color: AskodoxLook.warnStrong)),
             ),
         ]),
       ),

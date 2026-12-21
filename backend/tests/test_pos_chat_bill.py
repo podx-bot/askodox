@@ -20,6 +20,10 @@ STRANGER = "app-phone-9400000499"
     ("1 2, 3 1", [(1, 2), (3, 1)]),
     ("నంబర్ 7 మూడు ప్లేట్లు", [(7, 3)]),
     ("बिल 2 दो और 5", [(2, 2), (5, 1)]),
+    ("బిల్లు 5", [(5, 1)]),
+    ("బిల్లు చెయ్యి 1 2, 3 1", [(1, 2), (3, 1)]),
+    ("bill cheyyi #4 x3", [(4, 3)]),
+    ("please make bill 1x2 and 3", [(1, 2), (3, 1)]),
 ])
 def test_parse_reads_item_numbers_and_counts(text, expected):
     assert parse(text) == expected
@@ -27,6 +31,10 @@ def test_parse_reads_item_numbers_and_counts(text, expected):
 
 @pytest.mark.parametrize("text", [
     "5", "I need 2 kg rice", "price of iphone 17", "call me at 5 pm", "", "hello", "my bill is wrong",
+    # tester 2026-12-16: a bill to PAY is not a bill by item numbers
+    "రేపు ఉదయం 7 గంటలకి కరెంట్ బిల్లు కట్టమని నాకు గుర్తు చెయ్యి", "నా కరెంట్ బిల్లు 2500 వచ్చింది, ఎందుకు ఎక్కువ?",
+    "remind me at 7 am to pay the phone bill", "phone bill 299 pay cheyali", "मेरा बिजली बिल 1200 आया",
+    "gas bill 2 months nunchi kattaledu", "హాస్పిటల్ బిల్లు 15000 అయ్యింది",
 ])
 def test_parse_leaves_ordinary_chat_alone(text):
     assert parse(text) == []

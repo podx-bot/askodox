@@ -12,10 +12,16 @@ import 'my_business_screens.dart';
 import 'shop_follow_screens.dart';
 import 'shop_post_screens.dart';
 import '../../service_orders/service_steps_screens.dart';
+import '../../ondc/ondc_orders_screen.dart';
 import '../../service_orders/shop_extras_screens.dart';
 import '../../followups/followups_screens.dart';
 import '../../hospital/hospital_screens.dart';
 import '../../buddy/buddy_screen.dart';
+import '../../guide/guide_help_screen.dart';
+import '../../guide/practice_screen.dart';
+import '../../settings/theme_screen.dart';
+import '../../guide/picture_guide_screen.dart';
+import '../../pos/data/pos_payment_alerts.dart' show askodoxBankMailOn;
 import '../../camera_ai/camera_ai_screen.dart';
 import '../../memberships/memberships_screens.dart';
 import '../../business_story/business_story.dart';
@@ -35,6 +41,7 @@ import '../../face_talk/face_talk_screen.dart';
 import '../../people_market/directory_screen.dart';
 import '../../people_market/posts_screens.dart';
 import '../../people_market/rx_screens.dart';
+import '../../../config/router/old_shop_pages.dart';
 
 /// Shop follows and shop updates (any signed-in person). `/shop/:id` is a legacy redirect in app_router,
 /// so the shop screen uses `/shops/:id`.
@@ -76,6 +83,8 @@ final askodoxShopFollowRoutes = <GoRoute>[
       builder: (context, state) => AskodoxServiceAskStepsScreen(
           businessId: state.pathParameters['id']!, kind: state.uri.queryParameters['kind'] ?? '')),
   GoRoute(path: '/me/service-orders', builder: (context, state) => const AskodoxMyServiceOrdersScreen()),
+  // ONDC network orders (owner 2026-12-19; backend /api/ondc/orders).
+  GoRoute(path: '/me/ondc-orders', builder: (context, state) => const AskodoxOndcOrdersScreen()),
   GoRoute(path: '/me/measurements', builder: (context, state) => const AskodoxMeasurementsScreen()),
   GoRoute(
       path: '/shops/:id/products/:pid/size',
@@ -100,6 +109,33 @@ final askodoxShopFollowRoutes = <GoRoute>[
   // Owner 2026-12-11: Camera AI for everyone (farm gate count, ripe / raw, road, home, birth, exercise), on the phone.
   // Owner 2026-12-12: the talking friend (docs/designs/askodox-buddy).
   GoRoute(path: '/me/buddy', builder: (context, state) => AskodoxBuddyScreen(start: state.uri.queryParameters['start'] ?? '')),
+  // Owner 2026-12-14: ONE switch for all guide help + picture guides for steps outside ASKODOX.
+  GoRoute(
+      path: '/me/guide-help',
+      builder: (context, state) => AskodoxGuideHelpScreen(from: state.uri.queryParameters['from'] ?? '')),
+  GoRoute(path: '/me/practice', builder: (context, state) => const AskodoxPracticeScreen()),
+  // Owner 2026-12-19: light / dark / same as phone; the chat opens '/me/theme/<choice>' and it is set at once.
+  GoRoute(path: '/me/theme', builder: (context, state) => const AskodoxThemeScreen()),
+  GoRoute(path: '/me/theme/:set', builder: (context, state) => AskodoxThemeScreen(set: state.pathParameters['set'] ?? '')),
+  GoRoute(path: '/me/guide/phone-settings', builder: (context, state) => const AskodoxPictureGuideScreen(kind: 'phone')),
+  // Owner 2026-12-20: bank mails hidden (askodoxBankMailOn): an old link to a Gmail guide opens My phone payments.
+  GoRoute(
+      path: '/me/guide/gmail-app',
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
+      builder: (context, state) =>
+          AskodoxPictureGuideScreen(kind: 'gmailapp', part: int.tryParse(state.uri.queryParameters['part'] ?? '') ?? 1)),
+  GoRoute(
+      path: '/me/guide/gmail-forward',
+      redirect: (context, state) => askodoxBankMailOn ? null : '/me/payments/phone',
+      builder: (context, state) {
+        final extra = state.extra is Map ? state.extra! as Map : const {};
+        return AskodoxPictureGuideScreen(
+          kind: 'gmail',
+          part: int.tryParse(state.uri.queryParameters['part'] ?? '') ?? 1,
+          address: '${extra['address'] ?? ''}',
+          filter: '${extra['filter'] ?? ''}',
+        );
+      }),
   GoRoute(path: '/me/camera-ai', builder: (context, state) => AskodoxCameraAiScreen(job: state.uri.queryParameters['job'] ?? '')),
   // Owner 2026-12-04: the shop's name (or its board photo) alone -> the whole setup, ONE preview, yes.
   GoRoute(path: '/me/auto-setup', builder: (context, state) => const AskodoxAutoSetupScreen()),
@@ -143,8 +179,13 @@ final askodoxShopFollowRoutes = <GoRoute>[
       path: '/shops/:id/post',
       builder: (context, state) => AskodoxShopPostScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/me/shop-feed', builder: (context, state) => const AskodoxShopFeedScreen()),
-  // My business (Phase 1): the simple desk -- details, calculator bill + QR, today's post.
-  GoRoute(path: '/me/business', builder: (context, state) => const AskodoxMyBusinessScreen()),
+  // A new shop (`?new=1`). The old "My business" hub is gone (owner 2026-12-18): without `new=1` this lands on the
+  // shop side page.
+  GoRoute(
+      path: '/me/business',
+      builder: (context, state) => state.uri.queryParameters['new'] == '1'
+          ? const AskodoxMyBusinessScreen(startNew: true)
+          : const AskodoxOldShopPageHop(to: '/mode?seller=1')),
   GoRoute(
       path: '/me/business/:id/profile',
       // ?qa=1 (owner push "A customer asked"): the customer questions open at once.

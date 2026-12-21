@@ -139,6 +139,64 @@ void main() {
       }
     });
 
+    test('one person far away (a small patch, under 6% of the picture) walking for 3 looks = one alert', () {
+      // camera demo 2026-12-19: a person with a torch in a closed shop's wide CCTV view moved only 3-5% of the cells
+      final g = AskodoxEyesNightGuard();
+      List<int> person(int x) => [
+            for (var i = 0; i < 384; i++) (i % 24 >= x && i % 24 < x + 2 && i ~/ 24 >= 6 && i ~/ 24 < 10) ? 150 : 40
+          ];
+      final t = DateTime(2026, 12, 11, 2);
+      expect(g.feed(List<int>.filled(384, 40), t), isFalse);
+      expect(g.feed(person(4), t), isFalse);
+      expect(g.feed(person(8), t), isFalse);
+      expect(g.feed(person(12), t), isTrue);
+    });
+
+    test('camera rush: a man who walks in and then stands still = one alert (looks compare with the still shop)', () {
+      final g = AskodoxEyesNightGuard();
+      List<int> person(int x) =>
+          [for (var i = 0; i < 384; i++) (i % 24 >= x && i % 24 < x + 3 && i ~/ 24 >= 5 && i ~/ 24 < 12) ? 150 : 40];
+      final t = DateTime(2026, 12, 20, 2);
+      expect(g.feed(List<int>.filled(384, 40), t), isFalse);
+      expect(g.feed(person(4), t), isFalse);
+      expect(g.feed(person(6), t), isFalse);
+      // he stops: two looks of a still man are the same, but he is not in the still shop
+      expect(g.feed(person(6), t), isTrue);
+    });
+
+    test('camera rush: quicker looks while something moves; a moved box settles into the scene', () {
+      final g = AskodoxEyesNightGuard();
+      List<int> box() =>
+          [for (var i = 0; i < 384; i++) (i % 24 >= 10 && i % 24 < 13 && i ~/ 24 >= 8 && i ~/ 24 < 11) ? 130 : 40];
+      final t = DateTime(2026, 12, 20, 3);
+      g.feed(List<int>.filled(384, 40), t);
+      expect(g.nextLook, const Duration(seconds: askodoxNightLookSeconds));
+      expect(g.feed(box(), t), isFalse);
+      expect(g.nextLook, const Duration(seconds: askodoxNightBurstSeconds));
+      expect(g.feed(box(), t), isFalse);
+      expect(g.feed(box(), t), isTrue); // something new in the shut shop rings once
+      for (var k = 0; k < askodoxNightSettleLooks + 2; k++) {
+        g.feed(box(), t.add(Duration(minutes: 1, seconds: k)));
+      }
+      // after the quiet 10 minutes the box is part of the shop: no second alarm
+      for (var k = 0; k < 5; k++) {
+        expect(g.feed(box(), t.add(Duration(minutes: 12, seconds: k))), isFalse);
+      }
+      expect(g.nextLook, const Duration(seconds: askodoxNightLookSeconds));
+    });
+
+    test('scattered noise (many single cells, no patch) is not a person', () {
+      final g = AskodoxEyesNightGuard();
+      // 14 lone cells (3.6%) flicker on every look, none touching another
+      List<int> noisy(int k) => [for (var i = 0; i < 384; i++) (i % 27 == k && (i ~/ 24).isEven) ? 120 : 40];
+      final t = DateTime(2026, 12, 11, 2);
+      g.feed(List<int>.filled(384, 40), t);
+      for (var k = 0; k < 6; k++) {
+        expect(g.feed(noisy(k), t), isFalse);
+      }
+      expect(askodoxEyesBiggestPatch([true, true, false, false, false, true], 3), 3);
+    });
+
     test('an IR switch (whole picture brighter) is not movement; unloading mutes it', () {
       final g = AskodoxEyesNightGuard();
       final t = DateTime(2026, 12, 11, 5);

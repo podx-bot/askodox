@@ -82,6 +82,12 @@ def buy_target(item: Dict[str, Any]) -> str:
     return ""
 
 
+def affiliate_tag(item: Dict[str, Any]) -> str:
+    """Owner 2026-12-15: the one word "Affiliate" beside an item whose buy button is a commission link."""
+    earns = str(item.get("affiliate_url") or "").startswith("https://")
+    return "<span class=\"ad\">Affiliate</span>" if earns else ""
+
+
 _STYLE = """*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,'Noto Sans Telugu',Roboto,sans-serif;
 background:#f4f5fb;color:#14161f}header{background:#141b4d;color:#fff;padding:12px 16px;display:flex;align-items:center;
 gap:10px}header b{font-size:20px;letter-spacing:.5px}header span{opacity:.8;font-size:13px}main{max-width:560px;margin:0 auto;
@@ -103,7 +109,7 @@ def _page(title: str, body: str) -> str:
             f"content=\"width=device-width,initial-scale=1\"><title>{html.escape(title)} | ASKODOX</title>"
             f"<meta property=\"og:title\" content=\"{html.escape(title)}\"><style>{_STYLE}</style></head><body>"
             f"<header><b>ASKODOX</b><span>Picks</span></header><main>{body}</main>"
-            # Owner 2026-11-21: the disclosure lives in the Terms, linked once at the foot of every page.
+            # The full disclosure lives in the Terms, linked once at the foot of every page.
             f"<p class=\"mut\" style=\"text-align:center;font-size:12px\"><a href=\"{TERMS_URL}\" rel=\"nofollow\">"
             f"నిబంధనలు</a></p></body></html>")
 
@@ -134,7 +140,7 @@ def product_html(item: Dict[str, Any], video: Optional[Dict[str, Any]], source: 
     faq = "".join(f"<details><summary>{esc(f['q'])}</summary><p>{esc(f['a'])}</p></details>"
                   for f in reel.get("faq") or [] if isinstance(f, dict) and f.get("q"))
     store_label = f"{store} లో కొనండి" if store and store != "ASKODOX" else "ఇక్కడ కొనండి"
-    body = (f"<div class=\"card\">{media}<h1>{esc(title)}</h1>{price}{rating}"
+    body = (f"<div class=\"card\">{media}{affiliate_tag(item)}<h1>{esc(title)}</h1>{price}{rating}"
             f"<a class=\"btn buy\" href=\"/p/{int(item['id'])}/buy?from={esc(source)}\" rel=\"nofollow sponsored\">"
             f"🛒 {esc(store_label)}</a><a class=\"btn app\" href=\"{PLAY_URL}\">ASKODOX యాప్‌లో మరిన్ని చూడండి</a>"
             f"<span class=\"mut\">కొనుగోలు, డెలివరీ, రిటర్న్ అన్నీ స్టోర్‌లోనే.</span></div>")
@@ -152,7 +158,7 @@ def shop_html(items: List[Dict[str, Any]]) -> str:
     esc = html.escape
     cards = "".join(
         f"<a href=\"/p/{int(i['id'])}\"><img src=\"{esc(str(i.get('image_url') or ''))}\" alt=\"\" loading=\"lazy\">"
-        f"<div>{esc(str(i.get('title') or '')[:60])}"
+        f"<div>{affiliate_tag(i)}{'<br>' if affiliate_tag(i) else ''}{esc(str(i.get('title') or '')[:60])}"
         + (f"<br><b>₹{float(i['price']):,.0f}</b>" if _num(i.get("price")) else "") + "</div></a>"
         for i in items)
     body = ("<p><b>ASKODOX Picks</b><br><span class=\"mut\">మేము చూసి ఎంచుకున్న "

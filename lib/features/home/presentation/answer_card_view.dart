@@ -52,10 +52,10 @@ class AskodoxAnswerCardView extends StatefulWidget {
   State<AskodoxAnswerCardView> createState() => _AskodoxAnswerCardViewState();
 }
 
-const _ink = Color(0xFF2B1A0B);
-const _muted = Color(0xFF4E3C2A);
-const _blue = Color(0xFF0F5E63);
-const _night = Color(0xFF2B1A0B);
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
+Color get _muted => AskodoxLook.adapt(const Color(0xFF4E3C2A));
+Color get _blue => AskodoxLook.adapt(const Color(0xFF0F5E63));
+Color get _night => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 
 String askodoxCardText(String key, String language) {
   const te = <String, String>{
@@ -67,7 +67,7 @@ String askodoxCardText(String key, String language) {
     'sender': 'పంపినవారు',
     'link': 'Link – ప్రమాదం',
     'listen': 'వినండి',
-    'stop': 'ఆపండి',
+    'stop': 'ముగించు',
     'speak': 'మాట్లాడండి',
     'have_all': 'అన్నీ ఉన్నాయి',
     'still_need': 'ఇంకా కావాలి',
@@ -159,23 +159,23 @@ IconData askodoxCardDontIcon(String icon) => switch (icon) {
     };
 
 /// Background colours of the swipe cards, in turn.
-const _cardColors = [Color(0xFFDFF3EC), Color(0xFFEBD9BF), Color(0xFFFDF3E5), Color(0xFFF1E9E0)];
-const _cardInks = [Color(0xFF29843E), Color(0xFF0F5E63), Color(0xFF0F5E63), Color(0xFFCF4417)];
+List<Color> get _cardColors => [AskodoxLook.adapt(const Color(0xFFDFF3EC)), AskodoxLook.adapt(const Color(0xFFEBD9BF)), AskodoxLook.adapt(const Color(0xFFFDF3E5)), AskodoxLook.adapt(const Color(0xFFF1E9E0))];
+List<Color> get _cardInks => [AskodoxLook.adapt(const Color(0xFF29843E)), AskodoxLook.adapt(const Color(0xFF0F5E63)), AskodoxLook.adapt(const Color(0xFF0F5E63)), AskodoxLook.adapt(const Color(0xFFCF4417))];
 
 ({Color bg, Color fg, Color border}) _toneColors(String tone) => switch (tone) {
-      'ok' => (bg: const Color(0xFFDFF3EC), fg: const Color(0xFF2B8243), border: const Color(0xFF2B823E)),
-      'warn' => (bg: const Color(0xFFF1E9E0), fg: const Color(0xFFCF4017), border: const Color(0xFFB35C14)),
-      'danger' => (bg: const Color(0xFFFDF3E6), fg: const Color(0xFFCF2B17), border: const Color(0xFFCF2A17)),
-      _ => (bg: const Color(0xFFEBD9BF), fg: const Color(0xFF0F5E63), border: const Color(0xFFEBD9BF)),
+      'ok' => (bg: AskodoxLook.adapt(const Color(0xFFDFF3EC)), fg: AskodoxLook.adapt(const Color(0xFF2B8243)), border: AskodoxLook.adapt(const Color(0xFF2B823E))),
+      'warn' => (bg: AskodoxLook.adapt(const Color(0xFFF1E9E0)), fg: AskodoxLook.adapt(const Color(0xFFCF4017)), border: AskodoxLook.adapt(const Color(0xFFB35C14))),
+      'danger' => (bg: AskodoxLook.adapt(const Color(0xFFFDF3E6)), fg: AskodoxLook.adapt(const Color(0xFFCF2B17)), border: AskodoxLook.adapt(const Color(0xFFCF2A17))),
+      _ => (bg: AskodoxLook.adapt(const Color(0xFFEBD9BF)), fg: AskodoxLook.adapt(const Color(0xFF0F5E63)), border: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
     };
 
 ({Color bg, Color fg}) _markColors(String? kind) => switch (kind) {
-      'money' => (bg: const Color(0xFFEBD9BF), fg: const Color(0xFF0F5E63)),
-      'sender' => (bg: const Color(0xFFFCEDD7), fg: const Color(0xFF0F5E63)),
-      'link' => (bg: const Color(0xFFEADEDE), fg: const Color(0xFFCF2B17)),
-      'date' => (bg: const Color(0xFFF9F3DB), fg: const Color(0xFFC54F16)),
-      'number' => (bg: const Color(0xFFBFE9E4), fg: const Color(0xFF0F5E63)),
-      _ => (bg: Colors.transparent, fg: const Color(0xFF463626)),
+      'money' => (bg: AskodoxLook.adapt(const Color(0xFFEBD9BF)), fg: AskodoxLook.adapt(const Color(0xFF0F5E63))),
+      'sender' => (bg: AskodoxLook.adapt(const Color(0xFFFCEDD7)), fg: AskodoxLook.adapt(const Color(0xFF0F5E63))),
+      'link' => (bg: AskodoxLook.adapt(const Color(0xFFEADEDE)), fg: AskodoxLook.adapt(const Color(0xFFCF2B17))),
+      'date' => (bg: AskodoxLook.adapt(const Color(0xFFF9F3DB)), fg: AskodoxLook.adapt(const Color(0xFFC54F16))),
+      'number' => (bg: AskodoxLook.adapt(const Color(0xFFBFE9E4)), fg: AskodoxLook.adapt(const Color(0xFF0F5E63))),
+      _ => (bg: Colors.transparent, fg: AskodoxLook.adapt(const Color(0xFF463626))),
     };
 
 class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
@@ -275,7 +275,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                   child: Text(card.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF29843E))),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AskodoxLook.adapt(const Color(0xFF29843E)))),
                 ),
               Text(card.headline,
                   key: const Key('askodoxAnswerCardHeadline'),
@@ -288,7 +288,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                   child: Text(widget.extra,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14, height: 1.4, color: _muted, fontWeight: FontWeight.w600)),
+                      style: TextStyle(fontSize: 14, height: 1.4, color: _muted, fontWeight: FontWeight.w600)),
                 ),
               // The lesson picture of this answer (flow / bars), drawn under the headline.
               if (card.pictures.isNotEmpty)
@@ -296,7 +296,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                   key: const Key('askodoxAnswerCardPictures'),
                   padding: const EdgeInsets.only(top: 10),
                   child: AskodoxRichReply(card.pictures.join('\n'),
-                      style: const TextStyle(fontSize: 14, height: 1.4, color: _ink)),
+                      style: TextStyle(fontSize: 14, height: 1.4, color: _ink)),
                 ),
             ]),
           ),
@@ -305,7 +305,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
             button: true,
             label: widget.speaking ? _t('stop') : _t('listen'),
             child: Material(
-              color: widget.speaking ? const Color(0xFF0F5E63) : _night,
+              color: widget.speaking ? AskodoxLook.adapt(const Color(0xFF0F5E63)) : _night,
               shape: const CircleBorder(),
               child: InkWell(
                 key: const Key('askodoxAnswerCardVoice'),
@@ -327,11 +327,11 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
 
   Widget _riskRow(String risk) {
     final (label, fg, bg, filled) = switch (risk) {
-      'safe' => (_t('safe'), const Color(0xFF2B8241), const Color(0xFFDCF6E8), 1),
-      'danger' => (_t('danger'), const Color(0xFFCF2B17), const Color(0xFFEADEDE), 3),
-      _ => (_t('careful'), const Color(0xFFC54F16), const Color(0xFFF7ECDA), 2),
+      'safe' => (_t('safe'), AskodoxLook.adapt(const Color(0xFF2B8241)), AskodoxLook.adapt(const Color(0xFFDCF6E8)), 1),
+      'danger' => (_t('danger'), AskodoxLook.adapt(const Color(0xFFCF2B17)), AskodoxLook.adapt(const Color(0xFFEADEDE)), 3),
+      _ => (_t('careful'), AskodoxLook.adapt(const Color(0xFFC54F16)), AskodoxLook.adapt(const Color(0xFFF7ECDA)), 2),
     };
-    const segment = [Color(0xFF2B823E), Color(0xFF9C6811), Color(0xFFCF2A17)];
+    final segment = [AskodoxLook.adapt(const Color(0xFF2B823E)), AskodoxLook.adapt(const Color(0xFF9C6811)), AskodoxLook.adapt(const Color(0xFFCF2A17))];
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(
@@ -349,7 +349,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               child: Container(
                 height: 6,
                 decoration: BoxDecoration(
-                    color: i < filled ? segment[i] : const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(3)),
+                    color: i < filled ? segment[i] : AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(3)),
               ),
             ),
             if (i < 2) const SizedBox(width: 4),
@@ -368,12 +368,12 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-          color: const Color(0xFFFFF6E8),
-          border: Border.all(color: const Color(0xFFEBD9BF)),
+          color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+          border: Border.all(color: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
           borderRadius: BorderRadius.circular(16)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (card.seenTitle.isNotEmpty)
-          Text(card.seenTitle, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _muted)),
+          Text(card.seenTitle, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _muted)),
         const SizedBox(height: 4),
         Text.rich(
           TextSpan(children: [
@@ -387,12 +387,12 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                         color: _markColors(piece.kind).fg,
                         backgroundColor: _markColors(piece.kind).bg,
                         decoration: piece.kind == 'link' ? TextDecoration.underline : null,
-                        decorationColor: const Color(0xFFCF2A17)),
+                        decorationColor: AskodoxLook.adapt(const Color(0xFFCF2A17))),
               ),
           ]),
           maxLines: _compact ? 2 : 3,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14, height: 1.6, color: Color(0xFF463626)),
+          style: TextStyle(fontSize: 14, height: 1.6, color: AskodoxLook.adapt(const Color(0xFF463626))),
         ),
         if (kinds.isNotEmpty && !_compact)
           Padding(
@@ -410,7 +410,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                     Text(_t(kind),
                         style: TextStyle(
                             fontSize: 12,
-                            color: kind == 'link' ? const Color(0xFFCF2B17) : _muted,
+                            color: kind == 'link' ? AskodoxLook.adapt(const Color(0xFFCF2B17)) : _muted,
                             fontWeight: kind == 'link' ? FontWeight.w700 : FontWeight.w500)),
                   ]),
             ]),
@@ -431,7 +431,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               selected: i == _tab,
               button: true,
               child: Material(
-                color: i == _tab ? _blue : const Color(0xFFFFF6E8),
+                color: i == _tab ? _blue : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
                 borderRadius: BorderRadius.circular(16),
                 child: InkWell(
                   key: ValueKey('askodoxAnswerCardTab-$i'),
@@ -454,7 +454,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                             color: i == _tab ? AskodoxLook.sheet.withValues(alpha: 0.2) : AskodoxLook.sheet,
                             borderRadius: BorderRadius.circular(11)),
                         child: Icon(askodoxCardTabIcon(tab.icon),
-                            size: 18, color: i == _tab ? AskodoxLook.sheet : const Color(0xFF463626)),
+                            size: 18, color: i == _tab ? AskodoxLook.sheet : AskodoxLook.adapt(const Color(0xFF463626))),
                       ),
                       const SizedBox(height: 5),
                       Padding(
@@ -466,7 +466,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                               style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  color: i == _tab ? AskodoxLook.sheet : const Color(0xFF463626))),
+                                  color: i == _tab ? AskodoxLook.sheet : AskodoxLook.adapt(const Color(0xFF463626)))),
                         ),
                       ),
                     ]),
@@ -500,7 +500,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
       if (height < 60) return const SizedBox.shrink();
       return Container(
         height: height,
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
         padding: const EdgeInsets.only(top: 10),
         child: picked != null
             ? _followUp(picked)
@@ -526,11 +526,11 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
           TextSpan(children: [
             TextSpan(text: text),
             if (hint.isNotEmpty)
-              TextSpan(text: ' · $hint', style: const TextStyle(fontWeight: FontWeight.w400, color: Color(0xFF594430))),
+              TextSpan(text: ' · $hint', style: TextStyle(fontWeight: FontWeight.w400, color: AskodoxLook.adapt(const Color(0xFF594430)))),
           ]),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink),
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink),
         ),
       );
 
@@ -562,7 +562,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                     width: i == _page ? 18 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                        color: i == _page ? _blue : const Color(0xFFEBD9BF), borderRadius: BorderRadius.circular(3)),
+                        color: i == _page ? _blue : AskodoxLook.adapt(const Color(0xFFEBD9BF)), borderRadius: BorderRadius.circular(3)),
                   ),
               ]),
             ),
@@ -579,7 +579,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 return Container(
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFFF6E8)), borderRadius: BorderRadius.circular(14)),
                   // Owner phone 2026-11-25: "Roads, bridges and …" -- tile words were cut at two lines; three lines and
                   // a size that shrinks to fit keep the whole tile text.
                   child: LayoutBuilder(
@@ -591,7 +591,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink, height: 1.15)),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _ink, height: 1.15)),
                       ),
                     ),
                   ),
@@ -611,10 +611,10 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               child: _rows(tab.items.length, 2, (i) {
                 final on = _ticked.contains(i);
                 return Material(
-                  color: on ? const Color(0xFFDFF3EC) : AskodoxLook.sheet,
+                  color: on ? AskodoxLook.adapt(const Color(0xFFDFF3EC)) : AskodoxLook.sheet,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: BorderSide(color: on ? const Color(0xFF2B823E) : const Color(0xFFEBD9BF), width: 1.5)),
+                      side: BorderSide(color: on ? AskodoxLook.adapt(const Color(0xFF2B823E)) : AskodoxLook.adapt(const Color(0xFFEBD9BF)), width: 1.5)),
                   child: InkWell(
                     key: ValueKey('askodoxAnswerCardCheck-$i'),
                     borderRadius: BorderRadius.circular(14),
@@ -623,13 +623,13 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Row(children: [
                         Icon(on ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                            size: 20, color: on ? const Color(0xFF2B823E) : const Color(0xFFFBEAD2)),
+                            size: 20, color: on ? AskodoxLook.adapt(const Color(0xFF2B823E)) : AskodoxLook.adapt(const Color(0xFFFBEAD2))),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(tab.items[i].title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _ink)),
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _ink)),
                         ),
                       ]),
                     ),
@@ -642,7 +642,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: Text(missing <= 0 ? '✓ ${_t('have_all')}' : '$missing ${_t('still_need')}',
                 key: const Key('askodoxAnswerCardChecklistCount'),
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _muted)),
           ),
         ]);
       default:
@@ -663,7 +663,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
           // reach it. It scrolls now, and a small arrow says there is more below.
           child: AskodoxMoreBelow(
               key: ValueKey('askodoxAnswerCardNote-${tab.id}'),
-              child: Text(text, style: const TextStyle(fontSize: 15, height: 1.5, color: Color(0xFF463626)))),
+              child: Text(text, style: TextStyle(fontSize: 15, height: 1.5, color: AskodoxLook.adapt(const Color(0xFF463626))))),
         ),
       ),
     ]);
@@ -692,7 +692,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
     final steps = tab.style == 'steps';
     final last = steps && i == tab.items.length - 1;
     final bg = steps ? (last ? _cardColors[0] : _cardColors[1]) : _cardColors[i % _cardColors.length];
-    final ink = steps ? (last ? const Color(0xFF2B823E) : _blue) : _cardInks[i % _cardInks.length];
+    final ink = steps ? (last ? AskodoxLook.adapt(const Color(0xFF2B823E)) : _blue) : _cardInks[i % _cardInks.length];
     return Padding(
       padding: EdgeInsets.only(left: i == 0 ? 16 : 5, right: 5),
       child: Container(
@@ -706,7 +706,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               height: 32,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: ink, shape: BoxShape.circle),
-              child: Text('${i + 1}', style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+              child: Text('${i + 1}', style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
             )
           else if (item.title.isNotEmpty && item.value.isNotEmpty)
             Text('${i + 1} · ${item.title}',
@@ -718,15 +718,15 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(item.value, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: _ink)),
+              child: Text(item.value, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: _ink)),
             )
           else if (item.title.isNotEmpty)
             Text(item.title,
-                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: _ink, height: 1.3)),
-          if (item.sub.isNotEmpty) Text(item.sub, style: const TextStyle(fontSize: 13, color: _muted)),
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: _ink, height: 1.3)),
+          if (item.sub.isNotEmpty) Text(item.sub, style: TextStyle(fontSize: 13, color: _muted)),
           if (item.body.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(item.body, style: const TextStyle(fontSize: 14.5, height: 1.45, color: Color(0xFF463626))),
+            Text(item.body, style: TextStyle(fontSize: 14.5, height: 1.45, color: AskodoxLook.adapt(const Color(0xFF463626)))),
           ],
         ])),
       ),
@@ -744,16 +744,16 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                   child: Container(
                     key: ValueKey('askodoxAnswerCardDont-$i'),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(color: const Color(0xFFFDF3E6), borderRadius: BorderRadius.circular(14)),
+                    decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFFFDF3E6)), borderRadius: BorderRadius.circular(14)),
                     child: _fit(
                         Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(askodoxCardDontIcon(d.icon), size: 22, color: const Color(0xFFCF2C17)),
+                          Icon(askodoxCardDontIcon(d.icon), size: 22, color: AskodoxLook.adapt(const Color(0xFFCF2C17))),
                           const SizedBox(height: 4),
                           Text(d.text,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFCF2917))),
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFFCF2917)))),
                         ]),
                         alignment: Alignment.center),
                   ),
@@ -804,7 +804,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                         ? FilledButton(
                             key: ValueKey('askodoxAnswerCardFollowAction-$i'),
                             style: FilledButton.styleFrom(
-                                backgroundColor: look.border == const Color(0xFFEBD9BF) ? _blue : look.border,
+                                backgroundColor: look.border == AskodoxLook.adapt(const Color(0xFFEBD9BF)) ? _blue : look.border, foregroundColor: AskodoxLook.sheet,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 padding: const EdgeInsets.symmetric(horizontal: 6)),
                             onPressed: () => _run(action),
@@ -842,13 +842,13 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
   Widget _replies() {
     final card = _card;
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (card.isCheck)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(_t('situation'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink)),
+            child: Text(_t('situation'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink)),
           ),
         // One row of equal big buttons (never a wrap of small chips): the card keeps one height in every language.
         Row(children: [
@@ -868,7 +868,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
     return SizedBox(
       height: 50,
       child: Material(
-        color: on ? (danger ? const Color(0xFFCF2C17) : _blue) : AskodoxLook.sheet,
+        color: on ? (danger ? AskodoxLook.adapt(const Color(0xFFCF2C17)) : _blue) : AskodoxLook.sheet,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16), side: BorderSide(color: look.border, width: 1.5)),
         child: InkWell(
@@ -891,7 +891,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: on ? AskodoxLook.sheet : (danger ? const Color(0xFFCF2B17) : const Color(0xFF0F5E63)))),
+                    color: on ? AskodoxLook.sheet : (danger ? AskodoxLook.adapt(const Color(0xFFCF2B17)) : AskodoxLook.adapt(const Color(0xFF0F5E63))))),
             ),
           ),
         ),
@@ -934,7 +934,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               child: FilledButton(
                 key: const Key('askodoxAnswerCardPrimary'),
                 style: FilledButton.styleFrom(
-                    backgroundColor: _blue,
+                    backgroundColor: _blue, foregroundColor: AskodoxLook.inkOn(_blue),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     padding: const EdgeInsets.symmetric(horizontal: 10)),
                 onPressed: () => _run(primary),
@@ -955,7 +955,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
               key: const Key('askodoxAnswerCardMic'),
               customBorder: const CircleBorder(),
               onTap: widget.onMic,
-              child: const SizedBox(width: 54, height: 54, child: Icon(Icons.mic_rounded, color: AskodoxLook.sheet)),
+              child: SizedBox(width: 54, height: 54, child: Icon(Icons.mic_rounded, color: AskodoxLook.sheet)),
             ),
           ),
         ),
@@ -966,18 +966,18 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
   Widget _footer() {
     final card = _card;
     return Container(
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFFFF6E8)))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.adapt(const Color(0xFFFFF6E8))))),
       padding: const EdgeInsets.fromLTRB(10, 2, 10, 2),
       child: Row(children: [
         Flexible(
           child: Text(_feedback == null ? _t('useful') : _t('thanks'),
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFF594430))),
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF594430)))),
         ),
         IconButton(
           key: const Key('askodoxAnswerCardUseful'),
           tooltip: _t('useful'),
           icon: Icon(_feedback == true ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
-              size: 18, color: _feedback == true ? _blue : const Color(0xFF594430)),
+              size: 18, color: _feedback == true ? _blue : AskodoxLook.adapt(const Color(0xFF594430))),
           onPressed: _feedback != null
               ? null
               : () {
@@ -988,7 +988,7 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
         IconButton(tooltip: askodoxIconTip(Icons.thumb_down_alt_rounded), 
           key: const Key('askodoxAnswerCardNotUseful'),
           icon: Icon(_feedback == false ? Icons.thumb_down_alt_rounded : Icons.thumb_down_alt_outlined,
-              size: 18, color: const Color(0xFF594430)),
+              size: 18, color: AskodoxLook.adapt(const Color(0xFF594430))),
           onPressed: _feedback != null
               ? null
               : () {
@@ -1005,8 +1005,8 @@ class _AskodoxAnswerCardViewState extends State<AskodoxAnswerCardView> {
                 child: TextButton.icon(
             key: const Key('askodoxAnswerCardShare'),
             style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF463626),
-                backgroundColor: const Color(0xFFFFF6E8),
+                foregroundColor: AskodoxLook.adapt(const Color(0xFF463626)),
+                backgroundColor: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
                 shape: const StadiumBorder(),
                 minimumSize: const Size(0, 40)),
             onPressed: () => _run(AskodoxCardAction(kind: 'share', label: _t('family'))),
@@ -1223,7 +1223,7 @@ class _AskodoxMoreBelowState extends State<AskodoxMoreBelow> {
           child: SingleChildScrollView(controller: _scroll, primary: false, child: widget.child),
         ),
         if (_more)
-          const Positioned(
+          Positioned(
             right: 0,
             bottom: 0,
             child: IgnorePointer(
@@ -1246,11 +1246,11 @@ class AskodoxAnswerCardPending extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(text, style: const TextStyle(fontSize: 18, height: 1.45, fontWeight: FontWeight.w800, color: _ink)),
+          Text(text, style: TextStyle(fontSize: 18, height: 1.45, fontWeight: FontWeight.w800, color: _ink)),
           const SizedBox(height: 10),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: const LinearProgressIndicator(minHeight: 4, color: _blue, backgroundColor: Color(0xFFEBD9BF)),
+            child: LinearProgressIndicator(minHeight: 4, color: _blue, backgroundColor: AskodoxLook.adapt(const Color(0xFFEBD9BF))),
           ),
         ],
       );

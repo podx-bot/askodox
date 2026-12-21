@@ -15,6 +15,7 @@ import '../pos/data/pos_repository.dart';
 import 'vault_logic.dart';
 import 'vault_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// On only in `main()`: the "warranty ending" chip above the Home chat.
 bool askodoxVaultChip = false;
@@ -37,7 +38,7 @@ class AskodoxVaultChipStrip extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 4),
         child: ActionChip(
           key: const Key('askodoxVaultChip'),
-          avatar: const Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.accentText),
+          avatar: Icon(Icons.verified_user_outlined, size: 16, color: AskodoxLook.accentText),
           label: Text('${first.item} · ${askodoxVaultStateText(first, today, te)}',
               overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
           onPressed: () => context.push('/me/vault'),
@@ -124,7 +125,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
     final photo = picked.first;
     if (photo.bytes.length > 4400000) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(te ? 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.' : 'That photo is too large. Use a smaller one.')));
+          .showSnackBar(SnackBar(content: Text(askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'))));
       return;
     }
     _open(null);
@@ -132,7 +133,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
       _photo = photo.bytes;
       _reading = true;
     });
-    var note = te ? 'AI చదివింది. తేదీలు, వివరాలు ఒకసారి సరిచూడండి.' : 'Read by AI. Check the dates and details once.';
+    var note = askodoxWords(te, 'AI చదివింది. తేదీలు, వివరాలు ఒకసారి సరిచూడండి.', 'Read by AI. Check the dates and details once.');
     try {
       final out = await ref.read(askodoxPosRepositoryProvider).vaultRead([
         {'data': base64Encode(photo.bytes), 'mime': photo.mimeType},
@@ -147,14 +148,14 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         _until = askodoxVaultDay('${out['warranty_until'] ?? ''}');
         _amount = out['amount_paise'] is num ? (out['amount_paise'] as num).toInt() : 0;
       } else {
-        note = te ? 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి, లేదా మరో స్పష్టమైన ఫోటో తీయండి.' : 'The photo is kept. Type the details, or take a clearer photo.';
+        note = askodoxWords(te, 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి, లేదా మరో స్పష్టమైన ఫోటో తీయండి.', 'The photo is kept. Type the details, or take a clearer photo.');
       }
     } on AskodoxPosException catch (e) {
       note = e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
-          ? (te ? 'AI Credits అయిపోయాయి. ఫోటో సేవ్ అవుతుంది, వివరాలు మీరే రాయండి.' : 'AI Credits are used up. The photo is kept; type the details.')
-          : (te ? 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి.' : 'The photo is kept. Type the details yourself.');
+          ? (askodoxWords(te, 'AI Credits అయిపోయాయి. ఫోటో సేవ్ అవుతుంది, వివరాలు మీరే రాయండి.', 'AI Credits are used up. The photo is kept; type the details.'))
+          : (askodoxWords(te, 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి.', 'The photo is kept. Type the details yourself.'));
     } catch (_) {
-      note = te ? 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి.' : 'The photo is kept. Type the details yourself.';
+      note = askodoxWords(te, 'ఫోటో సేవ్ అవుతుంది. వివరాలు మీరే రాయండి.', 'The photo is kept. Type the details yourself.');
     }
     if (mounted) {
       setState(() {
@@ -213,7 +214,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
       },
       child: Scaffold(
         key: const Key('askodoxVault'),
-        appBar: AskodoxAppBar(title: Text(_editing ? (te ? 'బిల్ + వారంటీ వివరాలు' : 'Bill + warranty details') : (te ? 'బిల్స్ & వారంటీ' : 'Bills & warranty'))),
+        appBar: AskodoxAppBar(title: Text(_editing ? (askodoxWords(te, 'బిల్ + వారంటీ వివరాలు', 'Bill + warranty details')) : (askodoxWords(te, 'బిల్స్ & వారంటీ', 'Bills & warranty')))),
         body: SafeArea(
           child: !state.loaded
               ? const Center(child: CircularProgressIndicator())
@@ -238,7 +239,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         controller: _search,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search_rounded), hintText: te ? 'వస్తువు పేరు లేదా షాప్ వెతకండి' : 'Search an item or a shop'),
+            prefixIcon: const Icon(Icons.search_rounded), hintText: askodoxWords(te, 'వస్తువు పేరు లేదా షాప్ వెతకండి', 'Search an item or a shop')),
       ),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
@@ -256,10 +257,8 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-                te
-                    ? 'బిల్ లేదా వారంటీ కార్డ్ ఫోటో తీయండి. ఎప్పుడు కొన్నారు, వారంటీ ఎప్పటి వరకు, సీరియల్ నంబర్ ఇక్కడే దొరుకుతాయి.'
-                    : 'Take a photo of a bill or a warranty card. When you bought it, how long the warranty runs and the serial '
-                        'number will be found here.',
+                askodoxWords(te, 'బిల్ లేదా వారంటీ కార్డ్ ఫోటో తీయండి. ఎప్పుడు కొన్నారు, వారంటీ ఎప్పటి వరకు, సీరియల్ నంబర్ ఇక్కడే దొరుకుతాయి.', 'Take a photo of a bill or a warranty card. When you bought it, how long the warranty runs and the serial '
+                        'number will be found here.'),
                 key: const Key('askodoxVaultEmpty')),
           ),
         ),
@@ -290,7 +289,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         key: const Key('askodoxVaultCamera'),
         onPressed: () => _fromPhoto('scan'),
         icon: const Icon(Icons.photo_camera_outlined),
-        label: Text(te ? 'బిల్ / వారంటీ కార్డ్ ఫోటో తీయండి' : 'Photo of a bill / warranty card'),
+        label: Text(askodoxWords(te, 'బిల్ / వారంటీ కార్డ్ ఫోటో తీయండి', 'Photo of a bill / warranty card')),
       ),
       const SizedBox(height: 8),
       Row(children: [
@@ -298,21 +297,19 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           child: OutlinedButton(
               key: const Key('askodoxVaultGallery'),
               onPressed: () => _fromPhoto('gallery'),
-              child: Text(te ? 'గ్యాలరీ నుంచి' : 'From the gallery')),
+              child: Text(askodoxWords(te, 'గ్యాలరీ నుంచి', 'From the gallery'))),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: OutlinedButton(
-              key: const Key('askodoxVaultType'), onPressed: () => _open(null), child: Text(te ? 'నేనే రాస్తా' : 'I will type it')),
+              key: const Key('askodoxVaultType'), onPressed: () => _open(null), child: Text(askodoxWords(te, 'నేనే రాస్తా', 'I will type it'))),
         ),
       ]),
       const SizedBox(height: 16),
       Text(
-          te
-              ? 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటాయి. ఫోటో చదవడానికి మాత్రమే AI కి వెళ్తుంది; అక్కడ సేవ్ అవ్వదు.'
-              : 'Your bills and photos stay on this phone, in your account only. A photo goes to AI only to be read; it is not kept there.',
+          askodoxWords(te, 'మీ బిల్స్, ఫోటోలు ఈ ఫోన్‌లో మీ ఖాతాలో మాత్రమే ఉంటాయి. ఫోటో చదవడానికి మాత్రమే AI కి వెళ్తుంది; అక్కడ సేవ్ అవ్వదు.', 'Your bills and photos stay on this phone, in your account only. A photo goes to AI only to be read; it is not kept there.'),
           key: const Key('askodoxVaultPrivacy'),
-          style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
     ];
   }
 
@@ -344,12 +341,12 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         // A fixed place for the note (an empty line until there is one): the boxes under it never move.
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(_note, key: const Key('askodoxVaultNote'), style: const TextStyle(color: AskodoxLook.accentText)),
+          child: Text(_note, key: const Key('askodoxVaultNote'), style: TextStyle(color: AskodoxLook.accentText)),
         ),
-        _box('askodoxVaultItem', _item, te ? 'వస్తువు' : 'Item'),
-        _box('askodoxVaultShop', _shop, te ? 'షాప్' : 'Shop'),
-        _day('askodoxVaultBought', te ? 'కొన్న తేదీ' : 'Bought on', _bought, () => _pickDay(true)),
-        _day('askodoxVaultUntil', te ? 'వారంటీ ముగింపు (సరిచూడండి)' : 'Warranty till (check it)', _until, () => _pickDay(false)),
+        _box('askodoxVaultItem', _item, askodoxWords(te, 'వస్తువు', 'Item')),
+        _box('askodoxVaultShop', _shop, askodoxWords(te, 'షాప్', 'Shop')),
+        _day('askodoxVaultBought', askodoxWords(te, 'కొన్న తేదీ', 'Bought on'), _bought, () => _pickDay(true)),
+        _day('askodoxVaultUntil', askodoxWords(te, 'వారంటీ ముగింపు (సరిచూడండి)', 'Warranty till (check it)'), _until, () => _pickDay(false)),
         Wrap(spacing: 8, children: [
           for (final m in const [6, 12, 24, 36])
             ActionChip(
@@ -359,23 +356,21 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
             ),
         ]),
         const SizedBox(height: 10),
-        _box('askodoxVaultSerial', _serial, te ? 'సీరియల్ నంబర్' : 'Serial number'),
-        _box('askodoxVaultService', _service, te ? 'సర్వీస్ నంబర్' : 'Service number', keyboard: TextInputType.phone),
+        _box('askodoxVaultSerial', _serial, askodoxWords(te, 'సీరియల్ నంబర్', 'Serial number')),
+        _box('askodoxVaultService', _service, askodoxWords(te, 'సర్వీస్ నంబర్', 'Service number'), keyboard: TextInputType.phone),
         SwitchListTile(
           key: const Key('askodoxVaultRemind'),
           contentPadding: EdgeInsets.zero,
           value: _remind,
           onChanged: (v) => setState(() => _remind = v),
-          title: Text(te ? 'ముగియడానికి 30 రోజుల ముందు గుర్తు చేయి' : 'Remind me 30 days before it ends'),
+          title: Text(askodoxWords(te, 'ముగియడానికి 30 రోజుల ముందు గుర్తు చేయి', 'Remind me 30 days before it ends')),
         ),
         const SizedBox(height: 8),
-        FilledButton(key: const Key('askodoxVaultSave'), onPressed: _reading ? null : _save, child: Text(te ? 'సేవ్ చేయి' : 'Save')),
+        FilledButton(key: const Key('askodoxVaultSave'), onPressed: _reading ? null : _save, child: Text(askodoxWords(te, 'సేవ్ చేయి', 'Save'))),
         const SizedBox(height: 12),
         Text(
-            te
-                ? 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీ నిబంధనలు తయారీదారు కార్డ్‌లో ఉన్నవే సరైనవి.'
-                : 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.',
-            style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+            askodoxWords(te, 'గమనిక: తేదీలు బిల్ / కార్డ్ నుంచి చదివినవి, తప్పులు ఉండొచ్చు. వారంటీ నిబంధనలు తయారీదారు కార్డ్‌లో ఉన్నవే సరైనవి.', 'Note: the dates are read from the bill / card and can be wrong. The maker’s own card decides the warranty.'),
+            style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
       ];
 
   // ------------------------------------------------------------------------------------------------ one paper
@@ -386,7 +381,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
         : Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(children: [
-              Expanded(child: Text(label, style: const TextStyle(color: AskodoxLook.muted))),
+              Expanded(child: Text(label, style: TextStyle(color: AskodoxLook.muted))),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
           );
@@ -398,7 +393,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(p.item, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            Text(askodoxVaultStateText(p, _today, te), style: const TextStyle(color: AskodoxLook.accentText)),
+            Text(askodoxVaultStateText(p, _today, te), style: TextStyle(color: AskodoxLook.accentText)),
             if (p.photo.isNotEmpty)
               FutureBuilder<Uint8List?>(
                 future: files.read(p.photo),
@@ -411,17 +406,17 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
                             child: Image.memory(snap.data!, height: 220, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox(height: 8))),
                       ),
               ),
-            row(te ? 'షాప్' : 'Shop', p.shop),
-            row(te ? 'కొన్న తేదీ' : 'Bought on', askodoxVaultShown(p.boughtOn)),
-            row(te ? 'వారంటీ ముగింపు' : 'Warranty till', askodoxVaultShown(p.warrantyUntil)),
-            row(te ? 'సీరియల్ నంబర్' : 'Serial number', p.serial),
-            row(te ? 'సర్వీస్ నంబర్' : 'Service number', p.servicePhone),
+            row(askodoxWords(te, 'షాప్', 'Shop'), p.shop),
+            row(askodoxWords(te, 'కొన్న తేదీ', 'Bought on'), askodoxVaultShown(p.boughtOn)),
+            row(askodoxWords(te, 'వారంటీ ముగింపు', 'Warranty till'), askodoxVaultShown(p.warrantyUntil)),
+            row(askodoxWords(te, 'సీరియల్ నంబర్', 'Serial number'), p.serial),
+            row(askodoxWords(te, 'సర్వీస్ నంబర్', 'Service number'), p.servicePhone),
             const SizedBox(height: 12),
             FilledButton.icon(
               key: const Key('askodoxVaultShare'),
               onPressed: () => ref.read(askodoxShareTextProvider)(askodoxVaultServiceText(p, te), subject: p.item),
               icon: const Icon(Icons.share_rounded),
-              label: Text(te ? 'సర్వీస్ కోసం షేర్' : 'Share for service'),
+              label: Text(askodoxWords(te, 'సర్వీస్ కోసం షేర్', 'Share for service')),
             ),
             Row(children: [
               Expanded(
@@ -431,7 +426,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
                     Navigator.of(sheet).pop();
                     _open(p);
                   },
-                  child: Text(te ? 'మార్చు' : 'Change'),
+                  child: Text(askodoxWords(te, 'మార్చు', 'Change')),
                 ),
               ),
               Expanded(
@@ -441,7 +436,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
                     Navigator.of(sheet).pop();
                     ref.read(askodoxVaultProvider.notifier).remove(p.id);
                   },
-                  child: Text(te ? 'తీసేయి' : 'Remove'),
+                  child: Text(askodoxWords(te, 'తీసేయి', 'Remove')),
                 ),
               ),
             ]),

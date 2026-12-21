@@ -272,6 +272,54 @@ object PaymentAlertParser {
     }
 
     /**
+     * Owner's phone 2026-12-16 (HDFC "Rs.1.00 has been successfully credited to your HDFC Bank account ending in 4321"
+     * under a "Get rewarded / Monthly Cashback" banner: no voice, no row): a bank's MAIL carries adverts, help lines and
+     * fraud tips around ONE sentence about the money. That sentence is read on its own; the reference and the payer come
+     * from the whole mail. Only for a sender the caller already proved to be a bank ([bankMail]); the sentence must
+     * name the person's own account. A mail that says failed / reversed / pending anywhere, or looks fake, is read whole
+     * (and so stays not-money), and the person's own correction of that kind of mail always wins.
+     */
+    fun parseBankMail(
+        title: String?,
+        text: String?,
+        moreIncoming: Collection<String> = emptyList(),
+        moreReject: Collection<String> = emptyList(),
+        learnedIn: Collection<String> = emptyList(),
+        learnedOut: Collection<String> = emptyList(),
+        learnedKinds: Map<String, String> = emptyMap(),
+    ): Result {
+        val whole = parse(title, text, moreIncoming, moreReject, learnedIn, learnedOut, learnedKinds)
+        val body = text?.replace('\n', ' ')?.replace(Regex("""\s+"""), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return whole
+        if (learnedKinds.containsKey(skeleton(withoutBoilerplate(body))) || mailNotDone.containsMatchIn(body) ||
+            fakeSigns(body).isNotEmpty()) return whole
+        for (sentence in mailSentence.split(body)) {
+            if (paymentAmounts(sentence).isEmpty()) continue
+            val acct = accountTail(sentence) ?: continue
+            when (val one = parse(null, sentence)) {
+                is Result.Accepted -> return one.copy(reference = rrn(body) ?: one.reference, payer = one.payer ?: payerOf(title, body),
+                    account = acct)
+                is Result.Outgoing -> return one.copy(party = one.party ?: payeeName(body), account = acct)
+                else -> {}
+            }
+        }
+        return whole
+    }
+
+    /** A new sentence: after . ! ? : or >> and before a capital letter / a greeting ("Rs.1.00" and "A/c no. XX1" stay whole). */
+    private val mailSentence = Regex("""(?:(?<=[.!?]|>>)\s+(?=[A-Z])|\s+(?=Dear\s+(?:Customer|Sir|Madam)\b))(?<!\bno\.\s)(?<!\bRs\.\s)""")
+    private val mailNotDone = Regex(
+        """(?i)\b(?:failed|declined|unsuccessful|reversed|pending|not\s+(?:been\s+)?(?:processed|completed|credited|debited))\b""")
+
+    /** Words about a bank ACCOUNT (an alert, even when only its subject reached the phone); a card / loan advert is not. */
+    fun mailAboutBankAccount(title: String?, text: String?): Boolean =
+        text != null && Regex("""(?i)\b(?:a/c|acct|account)(?![a-z])""").containsMatchIn(text) &&
+            (bankMail(title) || Regex("""(?i)\bbank\b""").containsMatchIn(text))
+
+    /** A mail whose words name a bank next to an own account ("your HDFC Bank account ending 4321"). Never enough alone. */
+    fun namesOwnBankAccount(text: String?): Boolean =
+        text != null && Regex("""(?i)\bbank\b""").containsMatchIn(text) && accountTail(text.replace('\n', ' ')) != null
+
+    /**
      * The payer's name from a notification's title AND text (owner 2026-11-22: the name was on the notification but
      * never spoken). Apps split one sentence over the two: title "₹300 received" + text "from RAMESH KUMAR", or
      * title "RAMESH KUMAR" + text "sent you ₹300". The text alone first, then the title alone, then both together.
@@ -414,6 +462,32 @@ object PaymentAlertParser {
         if (kind.split(' ').size < 3 || learnedKinds.containsKey(kind)) return null
         return paymentAmounts(withoutBoilerplate(body)).firstOrNull()
     }
+
+    /**
+     * Owner 2026-12-17 (AX-AXISBK-S "Balance in your Axis Bank A/c no. XX1234 as on 17-12-26 is Rs 19706.00." was said as
+     * "I could not tell if money came or went"): a registered bank's SMS that ONLY tells the account balance. It is
+     * clear, so it is said as the balance and never asked about, never counted. Null when any money word (credited,
+     * debited, paid ...), a limit / due / minimum-balance / failed word, a second amount or a fake sign is there.
+     */
+    fun balanceOnly(title: String?, text: String?): Notice? {
+        if (!isBankSender(title) || isPromoSender(title)) return null
+        val body = text?.replace('\n', ' ')?.replace(spaces, " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (fakeSigns(body).isNotEmpty() || !ownAccountHint.containsMatchIn(body) || notBalanceOnly.containsMatchIn(body)) return null
+        val amount = amountRegex.findAll(body).toList().singleOrNull() ?: return null
+        if (!balanceWord.containsMatchIn(body.substring(0, amount.range.first))) return null
+        return toPaise(amount.groupValues[1])?.let { Notice("balance", it) }
+    }
+
+    /** "Axis Bank" / "State Bank of India" named in the message (to say whose balance it is), or null. */
+    fun bankNameIn(text: String?): String? =
+        Regex("""\b(State Bank of India|Bank of [A-Z][a-z]+|(?!Your\b|The\b|Our\b)[A-Z][A-Za-z]{1,14} Bank)\b""").find(text ?: "")?.value
+
+    private val balanceWord = Regex("""(?i)\b(?:balance|bal)\b""")
+    private val notBalanceOnly = Regex(
+        """(?i)\b(?:credited|debited|credit|debit|received|sent|paid|pay|payment|withdrawn|withdrawal|spent|deposit(?:ed)?|""" +
+            """transfer(?:red)?|trf|txn|transaction|refund(?:ed)?|purchase|cashback|reward|charges?|fee|penalty|limit|due|overdue|""" +
+            """outstanding|minimum|min|mab|amb|low|below|maintain|insufficient|failed|declined|otp|offer|loan|emi|mandate|""" +
+            """lien|hold|blocked|kyc|card|wallet|fastag|click)\b|\b(?:dr|cr)\b\.?\s*(?:by|for|with|of)?\s*(?:₹|rs|inr)""")
 
     private val askNever = Regex(
         """(?i)\botp\b|one[\s-]?time|password|\bpin\b|do\s+not\s+share|never\s+share|log(?:ged)?\s*in|\blimit\b|statement|""" +
@@ -909,6 +983,8 @@ object PaymentAlertParser {
         Regex("""received\s+$AMT\s+from\s+(.{2,60}?)(?:\s+(?:on|via|in|to|at)\b|[.,!]|$)""", RegexOption.IGNORE_CASE), // Paytm
         Regex("""upi/p2[am]/\d+/([A-Za-z][A-Za-z .]{1,40}?)(?:/|$END)""", RegexOption.IGNORE_CASE),     // Axis
         Regex("""$AMT\s+received\s+from\s+(.{2,60}?)(?:\s+(?:on|via|in|to|at)\b|[.,!]|$)""", RegexOption.IGNORE_CASE),
+        // HDFC credit e-mail (owner 2026-12-16): "b. Sender: RAVI TEJA (VPA: ******teja@ybl)".
+        Regex("""\bsender\s*(?:name)?\s*:\s*([A-Za-z][A-Za-z .]{1,40}?)\s*(?:\(|,|\bc\.|$)""", RegexOption.IGNORE_CASE),
         // MUST stay last (payerName applies it only to the text after the credit word).
         // Bank SMS: "... by|from NAME" anywhere AFTER the credit word (payerName passes only that part).
         Regex("""(?:^|\s)(?:by|from)\s+(?:upi\s*[-/:]?\s*|(?:a/c\s+linked\s+to\s+)?vpa\s+)?([A-Za-z][A-Za-z0-9 .@_-]{1,50}?)$END""", RegexOption.IGNORE_CASE),
@@ -1090,6 +1166,12 @@ object PaymentAlertParser {
                 te -> "$m బ్యాంక్ మెసేజ్ వచ్చింది. డబ్బు వచ్చిందో వెళ్ళిందో అర్థం కాలేదు. యాప్‌లో ఒకసారి చెప్పండి."
                 hi -> "$m का बैंक मैसेज आया है। पैसे आए या गए, समझ नहीं आया। ऐप में एक बार बता दें।"
                 else -> "A bank message" + (if (money != null) " about $money" else "") + " came. I could not tell if money came in or went out. Please tell me once in the app."
+            }
+            // Owner 2026-12-17: a bank's balance SMS is clear -- said as the balance, never as came / went, never asked.
+            "balance" -> when {
+                te -> "${who ?: "బ్యాంక్"} ఖాతాలో $m బ్యాలెన్స్ ఉంది."
+                hi -> "${who ?: "बैंक"} खाते में $m बैलेंस है।"
+                else -> "${who ?: "Bank"} account balance is ${money ?: "in the message"}."
             }
             "autopay" -> when {
                 te -> "${who ?: ""} ఆటోపే $m సెట్ అయింది."
@@ -1293,6 +1375,42 @@ object PaymentAlertParser {
      * a dash, the registered name, and (TRAI 2025) -S service / -T transactional / -G government. A person's number or a
      * promotional (-P) sender is never a bank confirmation.
      */
+    /** A registered SMS sender's middle part ("AD-HDFCBK-S" -> "HDFCBK"); null for adverts (-P) and anything else. */
+    fun senderBase(title: String?): String? {
+        val t = title?.trim()?.uppercase(Locale.ROOT) ?: return null
+        if (!isBankSender(t) || isPromoSender(t)) return null
+        return t.split('-').getOrNull(1)?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Owner 2026-11-23 / 2026-12-14 (share a new wording one phone learns with ALL phones): the kinds a message is read
+     * by. The person's own answers always win. Other phones' answers ([shared]: sender base -> shape -> in | out | none,
+     * sent by the server only after several people agreed) count only for a REGISTERED bank SMS from that same sender
+     * that shows no fake sign -- never for an app notification, an advert or a fake-looking text. A shared "none" only
+     * stops the "came in / went out?" question ([withNone]); it never silences a message the parser itself reads.
+     */
+    fun kindsFor(
+        own: Map<String, String>,
+        shared: Map<String, Map<String, String>>,
+        title: String?,
+        text: String?,
+        withNone: Boolean,
+    ): Map<String, String> {
+        val base = senderBase(title) ?: return own
+        if (fakeSigns(text?.replace('\n', ' ')).isNotEmpty()) return own
+        val forSender = shared[base] ?: return own
+        val out = HashMap<String, String>()
+        for ((k, c) in forSender) if (c == "in" || c == "out" || (withNone && c == "none")) out[k] = c
+        out.putAll(own)
+        return out
+    }
+
+    /** A shape is safe to share only when every word is one of the fixed telling words (no names, no numbers). */
+    fun shareableShape(shape: String): Boolean {
+        val words = shape.split(' ').filter { it.isNotEmpty() }
+        return words.size >= 3 && words.all { it == "₹#" || it in SKELETON_WORDS }
+    }
+
     fun isBankSender(title: String?): Boolean {
         val t = title?.trim()?.uppercase(Locale.ROOT) ?: return false
         return Regex("""^[A-Z]{2}-[A-Z0-9]{3,9}(-[STG])?$""").matches(t)
@@ -1324,7 +1442,7 @@ object PaymentAlertParser {
         "sbi", "hdfc", "hdfcbank", "icici", "icicibank", "axis", "axisbank", "kotak", "kotak811", "pnb", "bob", "idfc",
         "idfcfirst", "idfcfirstbank", "indusind", "aubank", "rbl", "idbi", "uco", "iob", "unionbank", "dbs", "hsbc",
         "equitas", "ujjivan", "kvb", "tmb", "dcb", "jkbank", "southindian", "bandhan", "apgvb", "tsgb", "paytmbank",
-        "ippb", "canarabank", "federalbank", "yesbank", "bankofbaroda", "sbicard",
+        "ippb", "canara", "saraswat", "esaf", "canarabank", "federalbank", "yesbank", "bankofbaroda", "sbicard",
     )
 
     /**
@@ -1588,6 +1706,20 @@ object PaymentAlertParser {
         val rrnB = y.length == 12 && y.all(Char::isDigit)
         return if (rrnA && rrnB) RefMatch.DIFFERENT else RefMatch.UNKNOWN
     }
+
+    /**
+     * Owner 2026-12-16: rows the phone only ASKED about because of the MAIL they came from (❓, never said). When the
+     * payment app or the bank's SMS tells the same money, that message takes the row's place and is SAID -- it used to
+     * join the ❓ row silently, so the payment was never heard.
+     */
+    val ASKED_MAIL_DOUBTS = setOf("mail_sender", "mail_account", "mail_late")
+
+    /**
+     * Owner 2026-11-21 / 2026-12-16 ("say it as fast as possible"): how long a debit waits before it is said. The bank's
+     * own word, and an app's clear "Paid Rs 10 to X", are said at once; only a message the phone is NOT sure about
+     * waits for the bank's SMS. (A clear one the bank contradicts later is set aside and the voice says sorry.)
+     */
+    fun debitWaitMs(bankSms: Boolean, unsure: Boolean): Long = if (unsure && !bankSms) 60_000L else 0L
 
     /** Two account tails (last digits of the bank account) that cannot be the same account. */
     fun accountsDiffer(a: String?, b: String?): Boolean {

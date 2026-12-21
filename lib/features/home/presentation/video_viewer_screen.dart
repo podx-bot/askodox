@@ -11,6 +11,7 @@ import '../data/askodox_video_service.dart';
 import 'video_study_panel.dart';
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// What the viewer returns when the user wants to discuss the video.
 const askodoxVideoAskResult = 'ask';
@@ -129,8 +130,8 @@ const askodoxVideoFollowUpPrefix = 'follow:';
 /// the English wording; Telugu is shown for the ones ASKODOX writes).
 String askodoxVideoDisclosure(String? disclosure, {bool telugu = false}) {
   final text = disclosure?.trim() ?? '';
-  // Owner 2026-11-10: a commission link is called a "Shop link" (a friendlier word), and it still says
-  // plainly that ASKODOX may earn a commission -- the disclosure is never hidden.
+  // Owner 2026-12-15: a commission link carries the one word "Affiliate" on the card and "Affiliate link" in
+  // Details; the full explanation is on the website's affiliate-disclosure page.
   if (askodoxAffiliateDisclosures.contains(text)) return askodoxShopLinkNote(telugu: telugu);
   if (!telugu) return text;
   return switch (text) {
@@ -144,16 +145,25 @@ String askodoxVideoDisclosure(String? disclosure, {bool telugu = false}) {
   };
 }
 
-/// The backend's wordings for a commission link (shown as one friendly "Shop link" note).
+/// The backend's wordings for a commission link (the card shows only the "Affiliate" badge for them).
 const askodoxAffiliateDisclosures = {
   'Affiliate link',
   'Affiliate -- ASKODOX may earn a commission',
   'Affiliate link -- ASKODOX may earn a commission if you buy.',
 };
 
-/// "Shop link" + the plain commission disclosure, in the conversation language.
+/// True when the "Affiliate" badge already says it all: no second line under the card. Partner campaigns
+/// (finance, app install, referral) and videos keep their own longer notice.
+bool askodoxAffiliateBadgeIsEnough(String? disclosure) {
+  final text = disclosure?.trim() ?? '';
+  return text.isEmpty || askodoxAffiliateDisclosures.contains(text) ||
+      text.startsWith('Partner link -- ASKODOX may earn a commission.');
+}
+
+/// The Details line of a commission link. Owner 2026-12-15: the app says only "Affiliate link"; how it works and who
+/// earns is explained on the website (Terms + askodox.com/affiliate-disclosure). The word itself always stays.
 String askodoxShopLinkNote({bool telugu = false}) =>
-    telugu ? 'షాప్ లింక్ · ఇక్కడ కొంటే ASKODOX కి చిన్న కమిషన్ వస్తుంది' : 'Shop link · ASKODOX may earn a small commission';
+    telugu ? 'Affiliate లింక్' : 'Affiliate link';
 
 String _serviceAsk(String service) =>
     service.trim().toLowerCase().endsWith('service') ? service.trim() : '${service.trim()} service';
@@ -281,7 +291,9 @@ class _AskodoxVideoViewerScreenState extends ConsumerState<AskodoxVideoViewerScr
     final url = video.destinationUrl ?? '';
     final embed = _withStart(_embed);
     final label = video.paidPlacementLabel;
-    final disclosure = askodoxVideoDisclosure(video.disclosure, telugu: telugu);
+    final disclosure = label == 'Affiliate' && askodoxAffiliateBadgeIsEnough(video.disclosure)
+        ? ''
+        : askodoxVideoDisclosure(video.disclosure, telugu: telugu);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AskodoxAppBar(
@@ -533,7 +545,7 @@ class _AskodoxVideoChatBarState extends State<_AskodoxVideoChatBar> {
           lang: te ? 'te' : 'en',
           talk: false,
           clearOnSend: false,
-          hint: te ? 'ఈ వీడియో గురించి అడగండి…' : 'Ask about this video…',
+          hint: askodoxWords(te, 'ఈ వీడియో గురించి అడగండి…', 'Ask about this video…'),
           onPlus: _attach,
           onMic: () => Navigator.of(context).pop(askodoxVideoVoiceResult),
           onSend: (_) => _send(),

@@ -8,6 +8,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../guide/guide_watch.dart';
+import '../../../core/i18n/app_words.dart';
 
 typedef AskodoxJson = Map<String, Object?>;
 
@@ -31,18 +32,16 @@ class AskodoxPosException implements Exception {
   bool get retryable => kind == 'network' || kind == 'failed';
 
   String message(bool te) => switch (kind) {
-        'sign_in' => te ? 'సైన్ ఇన్ చేయండి.' : 'Sign in first.',
+        'sign_in' => askodoxWords(te, 'సైన్ ఇన్ చేయండి.', 'Sign in first.'),
         // Owner 2026-11-20: this text shows on EVERY page (items, settings, quick bill), so it never claims a bill was
         // kept -- only the sale screen's own offline queue says that, after it really queued the bill.
-        'network' => te
-            ? 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.'
-            : 'Could not reach ASKODOX (no or slow internet). Please tap again.',
-        'permission' => te ? 'మీ పాత్రకు ఈ అనుమతి లేదు.' : 'Your role cannot do this.',
-        'not_found' => te ? 'కనబడలేదు.' : 'Not found.',
+        'network' => askodoxWords(te, 'ASKODOX సర్వర్ అందలేదు (ఇంటర్నెట్ లేదు లేదా నెమ్మదిగా ఉంది). మళ్ళీ నొక్కండి.', 'Could not reach ASKODOX (no or slow internet). Please tap again.'),
+        'permission' => askodoxWords(te, 'మీ పాత్రకు ఈ అనుమతి లేదు.', 'Your role cannot do this.'),
+        'not_found' => askodoxWords(te, 'కనబడలేదు.', 'Not found.'),
         // Owner 2026-12-04 (app audit): server words shown in English on a Telugu screen. Known codes get their own
         // words here; others still show the server's sentence.
         _ when te && code == 'code' => 'ఇది షాప్ ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీద ఉన్న QR ఫోటో తీయండి.',
-        _ => detail.isNotEmpty ? detail : (te ? 'కాలేదు. మళ్ళీ ప్రయత్నించండి.' : 'That did not work. Please try again.'),
+        _ => detail.isNotEmpty ? detail : (askodoxWords(te, 'కాలేదు. మళ్ళీ ప్రయత్నించండి.', 'That did not work. Please try again.')),
       };
 }
 
@@ -85,6 +84,7 @@ class AskodoxPosRepository {
           403 => 'permission',
           404 => 'not_found',
           409 => 'conflict',
+          402 => 'limit', // the plan's share or the credits are used up: sending it again does not help
           null => 'network',
           400 || 413 || 422 => 'rejected',
           _ => 'failed',
@@ -121,6 +121,28 @@ class AskodoxPosRepository {
   String _b(String id) => '/api/pos/businesses/$id';
 
   // ---- One cart from many shops + safe pay (buyer_cart.py / escrow.py, owner 2026-12-11).
+  /// Shop plans (owner 2026-12-16).
+  Future<AskodoxJson> shopPlan(String id) => _send('GET', '${_b(id)}/shop-plan');
+  Future<AskodoxJson> shopPlanUsed(String id, String kind, String ref) =>
+      _send('POST', '${_b(id)}/shop-plan/used', body: {'kind': kind, 'ref': ref});
+  Future<AskodoxJson> shopPlanGoOn(String id, bool on) => _send('PUT', '${_b(id)}/shop-plan/go-on', body: {'on': on});
+
+  // ---- ONDC network shops (owner 2026-12-19; backend app/api/routes/ondc.py, design docs/designs/ondc-buyer/).
+  Future<AskodoxJson> ondcMe() => _send('GET', '/api/ondc/me');
+
+  /// The shop's real price for these items (nothing about the buyer is sent).
+  Future<AskodoxJson> ondcQuote(AskodoxJson body) =>
+      _send('POST', '/api/ondc/quote', body: body, timeout: const Duration(seconds: 25));
+
+  /// The ONE yes. A different total from the shop = 409 `changed` with the new order view in the exception's extra.
+  Future<AskodoxJson> ondcConfirm(String orderId, AskodoxJson body) =>
+      _send('POST', '/api/ondc/orders/$orderId/confirm', body: body, timeout: const Duration(seconds: 45));
+  Future<List<AskodoxJson>> ondcOrders() async => askodoxPosList((await _send('GET', '/api/ondc/orders'))['orders']);
+  Future<AskodoxJson> ondcOrder(String orderId, {bool ask = true}) =>
+      _send('GET', '/api/ondc/orders/$orderId', query: {'ask': ask}, timeout: const Duration(seconds: 20));
+  Future<AskodoxJson> ondcCancel(String orderId, String reasonId) => _send('POST', '/api/ondc/orders/$orderId/cancel',
+      body: {'reason_id': reasonId}, timeout: const Duration(seconds: 25));
+
   Future<AskodoxJson> cartView() => _send('GET', '/api/me/cart');
   Future<AskodoxJson> cartSet(String businessId, String productId, double qty, {String note = ''}) =>
       _send('POST', '/api/me/cart/items', body: {'business_id': businessId, 'product_id': productId, 'qty': qty, 'note': note});
@@ -321,6 +343,9 @@ class AskodoxPosRepository {
   /// Morning brief (owner 2026-11-27): at most three things for today; read only.
   Future<AskodoxJson> myBrief() => _send('GET', '/api/me/morning-brief');
   Future<AskodoxJson> shopBrief(String biz) => _send('GET', '${_b(biz)}/morning-brief');
+  /// Today's tip answer (owner 2026-12-17): 'yes' / 'no' / 'stop'; a no returns the next tip.
+  Future<AskodoxJson> briefTipChoice(String biz, String tipId, String choice) =>
+      _send('POST', '${_b(biz)}/morning-brief/tip', body: {'tip_id': tipId, 'choice': choice});
   /// Shop auto-setup (owner 2026-12-04): name (+ area) -> the whole setup as a preview; board photo -> its name;
   /// create = the shop + its details in one go, only after the person said yes.
   Future<AskodoxJson> autoSetupGuess(String name, {String place = '', String words = ''}) =>
@@ -421,6 +446,19 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskOrders(String biz, {String lane = 'active'}) =>
       _send('GET', '${_b(biz)}/desk/orders', query: {'lane': lane});
   Future<AskodoxJson> deskStaffPlace(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/orders', body: body);
+  /// One tap = the whole counter order (fast_order.py) -> {order, token, job, riders, place_known, problems}.
+  Future<AskodoxJson> deskFast(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/desk/fast-order', body: body);
+  /// The delivery person + tracking link of any delivery order; [rider] null = ASKODOX asks the shop's own people.
+  Future<AskodoxJson> deskRide(String biz, String id, {String? rider}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider});
+  /// The deliveries going on now, for the counter page -> {deliveries: [...]}.
+  Future<AskodoxJson> deskDeliveries(String biz) => _send('GET', '${_b(biz)}/desk/deliveries');
+  /// Where the delivery goes, said after it was sent; [phone] when a number was said too.
+  Future<AskodoxJson> deskSayPlace(String biz, String id, String text, {String phone = ''}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/place', body: {'text': text, if (phone.isNotEmpty) 'phone': phone});
+  /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
+  Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
+      _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});
   Future<AskodoxJson> deskConfirm(String biz, String id, Map<String, bool> decisions) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/confirm', body: {'decisions': decisions});
   Future<AskodoxJson> deskReject(String biz, String id, String reason) =>
@@ -468,9 +506,9 @@ class AskodoxPosRepository {
   /// The courier + AWB typed (or fixed) after the parcel left; a packed order goes out with it.
   Future<AskodoxJson> deskCourier(String biz, String id, String courier, String awb) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/courier', body: {'courier': courier, 'awb': awb});
-  Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId}) =>
+  Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId, String payFull = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/bill',
-          body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId});
+          body: {'payments': payments, 'client_txn_id': askodoxNewTxnId(), 'customer_id': customerId, if (payFull.isNotEmpty) 'pay_full': payFull});
   Future<AskodoxJson> deskAssign(String biz, String id, String who, {String userId = ''}) =>
       _send('POST', '${_b(biz)}/desk/orders/$id/assign', body: {'assignee': who, 'assignee_user': userId});
   /// The staff an order can be assigned to ({id, label, role, you}).
@@ -485,6 +523,12 @@ class AskodoxPosRepository {
   Future<AskodoxJson> deskCounterAssist(String biz, String text, List<AskodoxJson> cart, {bool te = true}) =>
       _send('POST', '${_b(biz)}/desk/assist', body: {'text': text, 'cart': cart, 'te': te});
   Future<AskodoxJson> deskMenu(String biz) => _send('GET', '${_b(biz)}/desk/menu');
+  /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): what the said words mean on THIS shop's menu (ids only from the menu).
+  Future<AskodoxJson> itemNameMeaning(String biz, List<String> phrases) =>
+      _send('POST', '${_b(biz)}/names/meaning', body: {'phrases': phrases});
+  /// The shop's own way of saying an item, learned from the person's pick (next time it is found at once).
+  Future<AskodoxJson> itemNameLearn(String biz, String said, String productId) =>
+      _send('POST', '${_b(biz)}/names/learn', body: {'said': said, 'product_id': productId});
   Future<AskodoxJson> deskMenuParse(String biz, String text) => _send('POST', '${_b(biz)}/desk/menu/parse', body: {'text': text});
   /// Menu photo(s) -> a PREVIEW (items + printed prices, nothing saved). [images]: {data: base64, mime}.
   /// Reading takes the AI 10-40 s, so this call waits 90 s (owner 2026-11-16: at 20 s the phone gave up while the
@@ -525,6 +569,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cameraWorkRead(String biz, List<AskodoxJson> images, {String hint = ''}) =>
       _send('POST', '${_b(biz)}/camera-work/read', body: {'images': images, 'hint': hint},
           timeout: const Duration(seconds: 120));
+  /// One customer's goods in front of the camera -> this shop's items + counts for the bill page (nothing saved).
+  Future<AskodoxJson> cameraWorkGoods(String biz, List<AskodoxJson> images) =>
+      _send('POST', '${_b(biz)}/camera-work/goods', body: {'images': images}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> cameraWorkSale(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/camera-work/sale', body: body);
   Future<AskodoxJson> cameraWorkReturn(String biz, AskodoxJson body) =>
       _send('POST', '${_b(biz)}/camera-work/return', body: body);
@@ -752,6 +799,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> menuSortState(String biz) => _send('GET', '${_b(biz)}/desk/menu/sort');
   /// Today's numbers for the business hub and its 6 group pages.
   Future<AskodoxJson> hub(String biz) => _send('GET', '${_b(biz)}/hub');
+  /// This month's sales by day + last month's total (today board, owner 2026-12-19). Reports people only.
+  Future<AskodoxJson> hubMonth(String biz) => _send('GET', '${_b(biz)}/hub/month');
   /// The ASK bar: one sentence -> {reply, open?, confirm?}. A change runs only through [askConfirm].
   Future<AskodoxJson> ask(String biz, String text, {String page = 'hub', String lang = 'te'}) =>
       _send('POST', '${_b(biz)}/ask', body: {'text': text, 'page': page, 'lang': lang}, timeout: const Duration(seconds: 40));
@@ -1070,11 +1119,61 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cancel(String id, String invoiceId, String reason) =>
       _send('POST', '${_b(id)}/invoices/$invoiceId/cancel', body: {'reason': reason});
   Future<AskodoxJson> day(String id, String date) => _send('GET', '${_b(id)}/day/$date');
+  /// Seconds a bill took over the last [days] days, by way (owner 2026-12-18: measured before the counter camera).
+  Future<AskodoxJson> billSpeed(String id, {int days = 7}) => _send('GET', '${_b(id)}/bill-speed', query: {'days': '$days'});
   Future<AskodoxJson> closeDay(String id, AskodoxJson body) => _send('POST', '${_b(id)}/day-close', body: body);
   // ---- Shop link (shop_links.py): askodox.com/s/<slug>; only the owner saves, managers read it + its counts.
   Future<AskodoxJson> shopLink(String id) => _send('GET', '${_b(id)}/link');
   Future<AskodoxJson> checkShopLink(String id, String slug) => _send('GET', '${_b(id)}/link/check', query: {'slug': slug});
   Future<AskodoxJson> saveShopLink(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/link', body: body);
+  // ---- QR print (pos_print.py, owner 2026-12-13): customer files -> quote -> desk order; the shop prints. Every total
+  // comes from the server's quote; the app never adds prices.
+  Future<AskodoxJson> printInfoBySlug(String slug) => _send('GET', '/api/pos/shop-links/$slug/print-info');
+  Future<AskodoxJson> printInfo(String biz) => _send('GET', '/api/pos/order-desk/$biz/print');
+
+  /// ONE file per call (the server reads it as a stream). Answers {token, pages, kind} from the server's `url`.
+  Future<AskodoxJson> printUpload(String biz, List<int> bytes, String name, {String draft = ''}) async {
+    if (authToken == null) throw const AskodoxPosException('sign_in');
+    final result = await _client.upload('/api/pos/order-desk/$biz/print/files',
+        bytes: bytes,
+        fileName: name,
+        options: _opts({if (draft.isNotEmpty) 'draft': draft}, const Duration(seconds: 120)));
+    if (result is ApiError<Uri>) _fail(result);
+    final url = (result as ApiSuccess<Uri>).data;
+    final segments = url.pathSegments.where((s) => s.isNotEmpty).toList();
+    return {
+      'token': segments.isEmpty ? '' : segments.last,
+      'pages': int.tryParse(url.queryParameters['pages'] ?? '') ?? 0,
+      'kind': url.queryParameters['kind'] ?? 'pdf',
+    };
+  }
+
+  Future<AskodoxJson> printFile(String biz, String token) => _send('GET', '/api/pos/order-desk/$biz/print/files/$token');
+  Future<AskodoxJson> printDropDraft(String biz, String draft) => _send('DELETE', '/api/pos/order-desk/$biz/print/drafts/$draft');
+  Future<AskodoxJson> printQuote(String biz, AskodoxJson block) =>
+      _send('POST', '/api/pos/order-desk/$biz/print/quote', body: block, timeout: const Duration(seconds: 40));
+  Future<AskodoxJson> printPay(String orderId) => _send('POST', '/api/pos/order-desk/mine/$orderId/print/pay');
+  Future<AskodoxJson> printSaidPaid(String orderId) => _send('POST', '/api/pos/order-desk/mine/$orderId/print/paid');
+  Future<AskodoxJson> printRates(String id) => _send('GET', '${_b(id)}/print/rates');
+  Future<AskodoxJson> printRatesPreview(String id, String text) =>
+      _send('POST', '${_b(id)}/print/rates/preview', body: {'text': text});
+  Future<AskodoxJson> printRatesSave(String id, List<AskodoxJson> rows,
+          {String answer = 'yes', int? gstBp, bool withGst = false}) =>
+      _send('PUT', '${_b(id)}/print/rates',
+          body: {'rows': rows, 'answer': answer, if (gstBp != null) 'gst_bp': gstBp, 'with_gst': withGst});
+  Future<AskodoxJson> printOk(String id, String orderId) => _send('POST', '${_b(id)}/desk/orders/$orderId/print/ok');
+  Future<AskodoxJson> printClaim(String id, String orderId) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/claim', timeout: const Duration(seconds: 40));
+  Future<AskodoxJson> printLink(String id, String orderId, {String fileId = ''}) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/link', body: {'file_id': fileId});
+  Future<AskodoxJson> printPrinted(String id, String orderId) => _send('POST', '${_b(id)}/desk/orders/$orderId/print/printed');
+  Future<AskodoxJson> printMoney(String id, String orderId, String method) =>
+      _send('POST', '${_b(id)}/desk/orders/$orderId/print/money', body: {'method': method});
+  Future<AskodoxJson> printDevices(String id) => _send('GET', '${_b(id)}/print/devices');
+  Future<AskodoxJson> printDevicePreview(String id, String code) =>
+      _send('POST', '${_b(id)}/print/devices/preview', body: {'code': code});
+  Future<AskodoxJson> printDevicePair(String id, String code) => _send('POST', '${_b(id)}/print/devices', body: {'code': code});
+  Future<AskodoxJson> printDeviceRemove(String id, String deviceId) => _send('DELETE', '${_b(id)}/print/devices/$deviceId');
   Future<AskodoxJson> gstReport(String id, String from, String to) =>
       _send('GET', '${_b(id)}/reports/gst', query: {'date_from': from, 'date_to': to});
   Future<List<AskodoxJson>> members(String id) async => askodoxPosList((await _send('GET', '${_b(id)}/members'))['members']);
@@ -1203,9 +1302,54 @@ class AskodoxPosRepository {
   /// Shop CCTV + AI (owner 2026-12-01): setup, one picture -> numbers, today's counts beside the bills.
   Future<AskodoxJson> shopCameras(String id) => _send('GET', '${_b(id)}/cameras');
   Future<AskodoxJson> saveShopCameras(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/cameras', body: body);
+
+  /// Rack areas at setup (owner 2026-12-20): ONE camera picture -> where each rack is ({racks: [{name, box}]}).
+  /// Nothing is saved until the owner says yes; the picture is not kept.
+  Future<AskodoxJson> findCameraRacks(String id, List<int> picture, String mime, List<String> names) =>
+      _send('POST', '${_b(id)}/cameras/find-racks',
+          body: {'data': base64Encode(picture), 'mime': mime, 'names': names});
   Future<AskodoxJson> shopCameraRead(String id, int cam, AskodoxJson picture) =>
       _send('POST', '${_b(id)}/cameras/$cam/read', body: picture, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> shopCamerasToday(String id) => _send('GET', '${_b(id)}/cameras/today');
+  /// Camera trial (owner 2026-12-18): the shop's own yes, a 2-3 day look, report + estimate, yes / no / stop.
+  Future<AskodoxJson> cameraTrial(String id) => _send('GET', '${_b(id)}/camera-trial');
+  Future<AskodoxJson> cameraTrialConsent(String id, String version, {bool pictures = false}) =>
+      _send('POST', '${_b(id)}/camera-trial/consent', body: {'version': version, 'pictures': pictures});
+  Future<AskodoxJson> cameraTrialNotNow(String id) => _send('POST', '${_b(id)}/camera-trial/not-now');
+  Future<AskodoxJson> cameraTrialReport(String id) => _send('GET', '${_b(id)}/camera-trial/report');
+  /// Trial moment picture (slice 1b): the phone's blurred small JPEG for one token the server asked for.
+  Future<AskodoxJson> cameraTrialMoment(String id, String token, String data) =>
+      _send('POST', '${_b(id)}/camera-trial/moment', body: {'token': token, 'data': data});
+  Future<AskodoxJson> cameraTrialMomentPicture(String id, int momentId) =>
+      _send('GET', '${_b(id)}/camera-trial/moment/$momentId');
+  Future<AskodoxJson> cameraTrialAnswer(String id, String answer, {int plan = 0}) =>
+      _send('POST', '${_b(id)}/camera-trial/answer', body: {'answer': answer, 'plan': plan});
+  /// Camera jobs (owner 2026-12-18): who gets which camera job (yes / no / stop) and the work the cameras send.
+  Future<AskodoxJson> cameraJobs(String id) => _send('GET', '${_b(id)}/camera-jobs');
+  Future<AskodoxJson> cameraJobsAssign(String id, String answer, Map<String, List<String>> members) =>
+      _send('POST', '${_b(id)}/camera-jobs/assign', body: {'answer': answer, 'members': members});
+  Future<AskodoxJson> cameraJobsNight(String id, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/night', body: {'answer': answer});
+  Future<AskodoxJson> cameraJobsMark(String id, String item, String what) =>
+      _send('POST', '${_b(id)}/camera-jobs/$item/${what == 'going' ? 'going' : 'done'}');
+  /// Team report (boards 18/19): a boss's yes / no (later) / stop / on to one cross-check question.
+  Future<AskodoxJson> cameraJobsTeam(String id, String q, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/team', body: {'q': q, 'answer': answer});
+  /// Camera team slice 4: a boss's smoke / night / long-line switches, and the answer to a red alarm (no / stop).
+  Future<AskodoxJson> cameraJobsChecks(String id, Map<String, Object?> body) =>
+      _send('POST', '${_b(id)}/camera-jobs/checks', body: body);
+  Future<AskodoxJson> cameraJobsRed(String id, String item, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/$item/red', body: {'answer': answer});
+  /// Camera team slice 5: any member's "where is X?" -> stock + the camera racks that carry that word.
+  Future<AskodoxJson> cameraJobsWhere(String id, String q) =>
+      _send('POST', '${_b(id)}/camera-jobs/where', body: {'q': q});
+  /// Gate check: ONE photo of the cart and the bill (faces already blurred on this phone); the guard's fine / different.
+  Future<AskodoxJson> cameraJobsGate(String id, String b64) =>
+      _send('POST', '${_b(id)}/camera-jobs/gate', body: {'data': b64, 'mime': 'image/jpeg'});
+  Future<AskodoxJson> cameraJobsGateAnswer(String id, String token, String answer) =>
+      _send('POST', '${_b(id)}/camera-jobs/gate/${Uri.encodeComponent(token)}', body: {'answer': answer});
+  /// Camera team slice 6 (board 30): every shop where the person may read reports, today's camera work.
+  Future<AskodoxJson> cameraChain() => _send('GET', '/api/pos/camera-chain');
   /// Camera eyes (owner 2026-12-10): plan, the camera phone's own calls (secret header), sealed boxes, night alarm.
   Future<AskodoxJson> eyesPlan(String id) => _send('GET', '${_b(id)}/camera-eyes/plan');
   Future<AskodoxJson> eyesDevice(String id, {String pushToken = '', String kid = ''}) =>
@@ -1232,6 +1376,10 @@ class AskodoxPosRepository {
       _send('GET', '${_b(id)}/camera-eyes/relay', query: {'after': after});
   Future<AskodoxJson> eyesAlert(String id, String secret, String camName) =>
       _send('POST', '${_b(id)}/camera-eyes/alert', body: {'cam_name': camName}, headers: _eyes(secret));
+  /// Owner 2026-12-20: the person's own phone, while it records, saw a rush -> one loud ASKODOX alarm on the owner's
+  /// phone (never WhatsApp); [pushToken] = this phone, which is skipped.
+  Future<AskodoxJson> eyesOwnAlert(String id, {String kind = 'rush', required int people, String pushToken = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/own-alert', body: {'kind': kind, 'people': people, 'push_token': pushToken});
   Future<AskodoxJson> eyesAlerts(String id) => _send('GET', '${_b(id)}/camera-eyes/alerts');
   Future<AskodoxJson> eyesListen(String id, bool on) => _send('POST', '${_b(id)}/camera-eyes/listen', body: {'on': on});
   Future<AskodoxJson> eyesQuiet(String id) => _send('POST', '${_b(id)}/camera-eyes/quiet');
@@ -1239,6 +1387,32 @@ class AskodoxPosRepository {
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/ask',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
+  // Counter camera (design counter-camera): on / off, the camera phone's one hand-over picture, the asks on the counter
+  // page, the price check before a yes, and the answer (yes / no / stop).
+  Future<AskodoxJson> counterState(String id) => _send('GET', '${_b(id)}/counter-camera/state');
+  Future<AskodoxJson> setCounterState(String id, bool on) =>
+      _send('POST', '${_b(id)}/counter-camera/state', body: {'on': on});
+  Future<AskodoxJson> counterSee(String id, String secret, String base64Jpeg, int seq,
+          {List<String> barcodes = const [], int crossed = 0}) =>
+      _send('POST', '${_b(id)}/counter-camera/see', body: {
+        'data': base64Jpeg,
+        'mime': 'image/jpeg',
+        'seq': seq,
+        if (barcodes.isNotEmpty) 'barcodes': barcodes,
+        if (crossed > 0) 'crossed': crossed,
+      },
+          headers: _eyes(secret),
+          timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> counterAsks(String id, {String ask = ''}) =>
+      _send('GET', '${_b(id)}/counter-asks', query: {if (ask.isNotEmpty) 'ask': ask});
+  Future<AskodoxJson> counterPrice(String id, String askId, List<AskodoxJson> lines) =>
+      _send('POST', '${_b(id)}/counter-asks/$askId/price', body: {'lines': lines});
+  Future<AskodoxJson> counterAnswer(String id, String askId, AskodoxJson body) =>
+      _send('POST', '${_b(id)}/counter-asks/$askId/answer', body: body);
+  /// Board 12: "looks like onion, remember it at Rs 40 a kilo?" -> said 'yes' (with the price the owner said) / 'no'.
+  Future<AskodoxJson> counterNewItem(String id, String askId, String name, String said, {int? pricePaise}) =>
+      _send('POST', '${_b(id)}/counter-asks/$askId/new-item',
+          body: {'name': name, 'said': said, if (pricePaise != null) 'price_paise': pricePaise});
   Future<AskodoxJson> cameraStudies(String id) => _send('GET', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyStart(String id) => _send('POST', '${_b(id)}/camera-study');
   Future<AskodoxJson> cameraStudyDecide(String id, String sid, bool yes) =>
@@ -1487,29 +1661,51 @@ class AskodoxPosOfflineQueue {
     return '${local['prefix']}/$fy/${n.toString().padLeft(6, '0')}';
   }
 
-  Future<void> add(String businessId, AskodoxJson body) async {
-    final items = await pending();
-    items.add({'business_id': businessId, 'body': body, 'status': 'pending', 'error': ''});
-    await _save(items);
+  Future<void> _turn = Future.value();
+
+  /// One change of the kept list at a time, always on the list as it is NOW: a sale kept while others are being sent
+  /// is never overwritten (owner 2026-12-16, bills made seconds apart).
+  Future<void> _change(void Function(List<AskodoxJson> items) edit) {
+    final done = _turn.then((_) async {
+      final items = await pending();
+      edit(items);
+      await _save(items);
+    });
+    _turn = done.then((_) {}, onError: (_) {});
+    return done;
   }
 
-  /// Sends every pending sale; returns (sent, stillPending, rejected).
-  Future<({int sent, int pending, int rejected})> sync() async {
-    final items = await pending();
+  static String _txnOf(AskodoxJson item) => '${askodoxPosMap(item['body'])['client_txn_id']}';
+
+  Future<void> add(String businessId, AskodoxJson body) =>
+      _change((items) => items.add({'business_id': businessId, 'body': body, 'status': 'pending', 'error': ''}));
+
+  Future<({int sent, int pending, int rejected})>? _syncing;
+
+  /// Sends every pending sale; returns (sent, stillPending, rejected). A second call while one runs gets its answer.
+  Future<({int sent, int pending, int rejected})> sync() =>
+      _syncing ??= _sync().whenComplete(() => _syncing = null);
+
+  Future<({int sent, int pending, int rejected})> _sync() async {
     var sent = 0;
-    for (final item in items.toList()) {
+    for (final item in await pending()) {
       if (item['status'] == 'rejected') continue;
+      final txn = _txnOf(item);
       try {
         await _repo.createInvoice('${item['business_id']}', askodoxPosMap(item['body']));
-        items.remove(item);
+        await _change((items) => items.removeWhere((i) => _txnOf(i) == txn));
         sent += 1;
       } on AskodoxPosException catch (e) {
         if (e.retryable || e.kind == 'sign_in') break;
-        item['status'] = 'rejected';
-        item['error'] = e.detail;
+        await _change((items) {
+          for (final i in items.where((i) => _txnOf(i) == txn)) {
+            i['status'] = 'rejected';
+            i['error'] = e.detail;
+          }
+        });
       }
     }
-    await _save(items);
+    final items = await pending();
     return (
       sent: sent,
       pending: items.where((i) => i['status'] == 'pending').length,

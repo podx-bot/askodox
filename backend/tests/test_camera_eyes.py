@@ -54,7 +54,7 @@ def shop(tmp_path, monkeypatch):
 def test_every_template_has_its_own_plan_and_unknown_is_general():
     assert set(TEMPLATES) <= set(ce.PLANS)
     meat = ce.plan_for("meat_fish")
-    assert [p["key"] for p in meat["places"]] == ["unload", "counter_scale", "cut", "door", "staff", "drawer", "night"]
+    assert [p["key"] for p in meat["places"]] == ["unload", "counter_scale", "cut", "door", "staff", "drawer", "counter_bill", "night"]
     assert meat["places"][0]["pieces"] == ["line", "display"]
     assert ce.plan_for("petrol")["kind"] == "general"
     assert any(not p["ready"] for p in meat["pieces"]), "person counting is shown as soon, never pretended"
@@ -179,10 +179,12 @@ def test_guess_is_clamped_capped_and_needs_reports(shop, monkeypatch):
     images = FakeImages({"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b",
                          "display": [0.6, 0.1, 0.8, 0.2], "who": "a man"})
     out = eyes.guess(biz, MANAGER, b"jpeg", "image/jpeg", images)
-    assert out == {"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b", "display": [0.6, 0.1, 0.8, 0.2]}
+    assert out == {"place": "unload", "line": [0.1, 0.5, 0.9, 0.5], "inside": "b", "display": [0.6, 0.1, 0.8, 0.2],
+                   "handover": None, "pin": None}
     assert "Never describe, name or identify" in images.prompts[0] and "unload" in images.prompts[0]
     assert ce.clean_guess({"place": "vault", "line": [0, 0, 0.01, 0], "display": [0.5, 0.5, 0.4, 0.6]},
-                          ["door"]) == {"place": None, "line": None, "inside": None, "display": None}
+                          ["door"]) == {"place": None, "line": None, "inside": None, "display": None,
+                                        "handover": None, "pin": None}
     with pytest.raises(PosError):
         eyes.guess(biz, CASHIER, b"j", "", images)
     monkeypatch.setattr(ce, "GUESSES_A_SHOP_DAY", 1)
@@ -247,3 +249,27 @@ def test_camera_ai_alarm_kinds_have_their_own_words_caps_and_ignore_quiet_tonigh
     assert eyes.alert(biz, OWNER, secret, "Shop", push, kind="nonsense")["reason"] == "quiet"  # unknown -> motion
     kinds = {a["kind"] for a in eyes.alerts(biz, OWNER)["alerts"]}
     assert kinds == {"birth", "herd_missing", "sound"}
+
+
+def test_own_phone_rush_alert_is_an_app_alarm_capped_and_skips_the_recording_phone(shop):
+    # Owner 2026-12-20: a rush seen by his own phone while it records -> ONE loud ASKODOX alarm (never WhatsApp), any
+    # shop member may send it (no camera-phone secret), fixed words, spaced and capped per day.
+    eyes, biz, _, clock = shop
+    push = FakePush()
+    out = eyes.own_alert(biz, CASHIER, "rush", 7, push, "recording-phone-token")
+    assert out["reason"] == "sent" and out["kind"] == "rush"
+    user, data, key, skip = push.data[-1]
+    assert user == OWNER and data["type"] == "alarm" and data["route"] == f"/pos/{biz}/camera-eyes"
+    assert "7 మంది" in data["text"] and "Camera eyes: a rush" in data["text"] and skip == ["recording-phone-token"]
+    assert key.startswith("camera_alarm:")
+    assert eyes.own_alert(biz, OWNER, "rush", 9, push)["reason"] == "too_soon"
+    for _ in range(5):
+        clock["now"] += timedelta(minutes=31)
+        assert eyes.own_alert(biz, OWNER, "rush", 6, push)["reason"] == "sent"
+    clock["now"] += timedelta(minutes=31)
+    assert eyes.own_alert(biz, OWNER, "rush", 6, push)["reason"] == "day_cap"
+    assert {a["kind"] for a in eyes.alerts(biz, OWNER)["alerts"]} == {"rush"}
+    with pytest.raises(ce.EyesError):
+        eyes.own_alert(biz, OWNER, "motion", 3, push)
+    with pytest.raises(Exception):
+        eyes.own_alert(biz, "stranger-9", "rush", 3, push)

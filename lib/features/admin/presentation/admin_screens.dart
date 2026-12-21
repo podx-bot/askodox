@@ -7,6 +7,7 @@ import '../domain/admin_models.dart';
 import '../../communication/application/communication_controller.dart';
 import '../../communication/domain/communication_models.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 class AdminLoginScreen extends ConsumerStatefulWidget { const AdminLoginScreen({super.key}); @override ConsumerState<AdminLoginScreen> createState() => _AdminLoginScreenState(); }
 class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
@@ -64,14 +65,14 @@ class AnnouncementScreen extends ConsumerWidget {
     final state = ref.watch(communicationControllerProvider);
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'ప్రకటనలు' : 'Announcements')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ప్రకటనలు', 'Announcements'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _publish(context, ref, te),
         icon: const Icon(Icons.campaign_outlined),
-        label: Text(te ? 'కొత్త ప్రకటన' : 'New announcement'),
+        label: Text(askodoxWords(te, 'కొత్త ప్రకటన', 'New announcement')),
       ),
       body: state.announcements.isEmpty
-          ? Center(child: Text(te ? 'ఇంకా ప్రకటనలు లేవు' : 'No announcements yet'))
+          ? Center(child: Text(askodoxWords(te, 'ఇంకా ప్రకటనలు లేవు', 'No announcements yet')))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -97,18 +98,18 @@ class AnnouncementScreen extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: Text(te ? 'ప్రకటన ప్రచురించండి' : 'Publish announcement'),
+          title: Text(askodoxWords(te, 'ప్రకటన ప్రచురించండి', 'Publish announcement')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: title, decoration: InputDecoration(labelText: te ? 'శీర్షిక' : 'Title')),
+                TextField(controller: title, decoration: InputDecoration(labelText: askodoxWords(te, 'శీర్షిక', 'Title'))),
                 const SizedBox(height: 12),
-                TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: te ? 'సందేశం' : 'Message')),
+                TextField(controller: body, maxLines: 4, decoration: InputDecoration(labelText: askodoxWords(te, 'సందేశం', 'Message'))),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<AnnouncementType>(isExpanded: true, 
                   initialValue: type,
-                  decoration: InputDecoration(labelText: te ? 'రకం' : 'Type'),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'రకం', 'Type')),
                   items: [for (final value in AnnouncementType.values) DropdownMenuItem(value: value, child: Text(value.name))],
                   onChanged: (value) { if (value != null) setState(() => type = value); },
                 ),
@@ -116,8 +117,8 @@ class AnnouncementScreen extends ConsumerWidget {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(te ? 'రద్దు' : 'Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(te ? 'ప్రచురించండి' : 'Publish')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(askodoxWords(te, 'రద్దు', 'Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(askodoxWords(te, 'ప్రచురించండి', 'Publish'))),
           ],
         ),
       ),

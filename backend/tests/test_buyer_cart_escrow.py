@@ -55,7 +55,7 @@ def test_one_cart_two_shops_one_yes(env):
     assert view["total_paise"] == 2 * 15000 + 40000 + 25000
     assert view["shops"][1]["lines"][0]["only_left"] == 2  # 2 left of a tracked item -> "only 2 left"
     pre = e["cart"].checkout_preview(BUYER, {"kind": "takeaway"})
-    assert pre["orders"] == 2 and pre["reply"].endswith("అవును / కాదు / ఆపు")
+    assert pre["orders"] == 2 and pre["reply"].endswith("అవును / సరిచెయ్యి / కాదు")
     with pytest.raises(PosError) as err:  # an old preview is never charged silently
         e["cart"].checkout(BUYER, {"kind": "takeaway", "client_txn_id": "bsk-txn-0001", "totals_hash": "old"})
     assert err.value.code == "changed" and err.value.extra["preview"]["totals_hash"] == pre["totals_hash"]

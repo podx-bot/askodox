@@ -9,6 +9,7 @@ import '../business_story/business_story.dart';
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../money_home/money_home_store.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Problem -> solution cards (owner 2026-11-27, "explainer models" for the Business Kit): one card names a common
 /// trouble, then shows the steps ASKODOX gives to solve it, each step opening the page that does it. One engine for
@@ -253,7 +254,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
     final shopId = picked == null ? null : '${picked['id']}';
     return Scaffold(
       key: const Key('askodoxExplainers'),
-      appBar: AskodoxAppBar(title: Text(te ? 'సమస్య → పరిష్కారం' : 'Problem → solution')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సమస్య → పరిష్కారం', 'Problem → solution'))),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Wrap(spacing: 8, children: [
@@ -267,33 +268,29 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           ]),
           const SizedBox(height: 8),
           if (fit.isNotEmpty) ...[
-            Text(te ? 'మీరు చెప్పిన దానికి సరిపోయేవి' : 'Fits what you told us', style: const TextStyle(fontWeight: FontWeight.w800)),
+            Text(askodoxWords(te, 'మీరు చెప్పిన దానికి సరిపోయేవి', 'Fits what you told us'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             for (final e in fit) _card(context, ref, e, te, shopId, open: e.id == only || e == fit.first),
             const SizedBox(height: 10),
           ],
-          Text(te ? 'అన్ని పరిష్కారాలు' : 'All solutions', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Text(askodoxWords(te, 'అన్ని పరిష్కారాలు', 'All solutions'), style: const TextStyle(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           for (final e in rest) _card(context, ref, e, te, shopId, open: e.id == only),
           const SizedBox(height: 8),
           OutlinedButton(
             key: const Key('askodoxExplainersMine'),
             onPressed: () {
-              ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(te
-                  ? 'నా బిజినెస్‌లో వేరే సమస్య ఉంది. దానికి దారి చెప్పండి.'
-                  : 'I have a different business problem. Please guide me.');
+              ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxWords(te, 'నా బిజినెస్‌లో వేరే సమస్య ఉంది. దానికి దారి చెప్పండి.', 'I have a different business problem. Please guide me.'));
               context.go('/');
             },
-            child: Text(te ? 'నా సమస్య వేరే. అడగండి' : 'My trouble is different. Ask'),
+            child: Text(askodoxWords(te, 'నా సమస్య వేరే. అడగండి', 'My trouble is different. Ask')),
           ),
           const SizedBox(height: 6),
           Text(
-              te
-                  ? 'మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి ఇస్తాం.'
-                  : 'We note your request, will get back to you soon and update the app for it.',
-              style: const TextStyle(color: AskodoxLook.muted)),
+              askodoxWords(te, 'మీ అభ్యర్థన నోట్ చేసుకుంటాం, త్వరలోనే మిమ్మల్ని సంప్రదిస్తాం, అప్‌డేట్ చేసి ఇస్తాం.', 'We note your request, will get back to you soon and update the app for it.'),
+              style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 8),
-          Text(te ? 'మిమ్మల్ని ఎలా సంప్రదించాలి?' : 'How should we reach you?', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(askodoxWords(te, 'మిమ్మల్ని ఎలా సంప్రదించాలి?', 'How should we reach you?'), style: const TextStyle(fontWeight: FontWeight.w700)),
           Wrap(spacing: 8, children: [
             for (final c in [('whatsapp', 'WhatsApp', 'WhatsApp'), ('call', 'Phone call', 'ఫోన్ కాల్'), ('app', 'In the app', 'యాప్‌లో')])
               ChoiceChip(
@@ -318,7 +315,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(te ? e.problemTe : e.problemEn, style: const TextStyle(color: AskodoxLook.muted)),
+            Text(te ? e.problemTe : e.problemEn, style: TextStyle(color: AskodoxLook.muted)),
             const SizedBox(height: 8),
             for (var i = 0; i < e.steps.length; i++) _step(context, e, i, te, shopId),
           ],
@@ -335,7 +332,7 @@ class AskodoxExplainersScreen extends ConsumerWidget {
       leading: CircleAvatar(radius: 13, child: Text('${i + 1}')),
       title: Text(te ? s.te : s.en),
       trailing: route == null ? null : const Icon(Icons.chevron_right),
-      subtitle: route == null ? Text(te ? 'ముందు మీ షాప్ సెటప్ చేయండి' : 'Set up your shop first') : null,
+      subtitle: route == null ? Text(askodoxWords(te, 'ముందు మీ షాప్ సెటప్ చేయండి', 'Set up your shop first')) : null,
       onTap: route == null ? null : () => context.push(route),
     );
   }

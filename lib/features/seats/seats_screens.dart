@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../core/i18n/app_words.dart';
 
 /// Way 8 (owner 2026-11-30): seats / tickets for cinema screens, buses and event halls -- ONE engine
 /// (`backend/app/services/pos_seats.py`). Owner: `/biz/:id/seats` (screens / buses, shows / trips, counter sale on the
@@ -133,24 +134,24 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'స్క్రీన్ / బస్ / హాల్' : 'Screen / bus / hall'),
+        title: Text(askodoxWords(te, 'స్క్రీన్ / బస్ / హాల్', 'Screen / bus / hall')),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(key: const Key('askodoxSeatUnitName'), controller: name,
-                decoration: InputDecoration(labelText: te ? 'పేరు (Screen 1, బస్ AP16...)' : 'Name (Screen 1, bus AP16...)')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (Screen 1, బస్ AP16...)', 'Name (Screen 1, bus AP16...)'))),
             TextField(key: const Key('askodoxSeatUnitRows'), controller: rows, keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: te ? 'వరుసలు (A, B, C...)' : 'Rows (A, B, C...)')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'వరుసలు (A, B, C...)', 'Rows (A, B, C...)'))),
             TextField(key: const Key('askodoxSeatUnitPer'), controller: per, keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: te ? 'ఒక్కో వరుసలో సీట్లు' : 'Seats per row')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'ఒక్కో వరుసలో సీట్లు', 'Seats per row'))),
             TextField(controller: classes,
                 decoration: InputDecoration(
-                    labelText: te ? 'తరగతులు (ఐచ్ఛికం): A-C Gold, D-J Silver' : 'Classes (optional): A-C Gold, D-J Silver')),
+                    labelText: askodoxWords(te, 'తరగతులు (కావాలంటే): A-C Gold, D-J Silver', 'Classes (optional): A-C Gold, D-J Silver'))),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(key: const Key('askodoxSeatUnitSave'), onPressed: () => Navigator.pop(d, true),
-              child: Text(te ? 'సేవ్' : 'Save')),
+              child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -178,7 +179,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
       context: context,
       builder: (d) => StatefulBuilder(
         builder: (d, set) => AlertDialog(
-          title: Text(te ? 'కొత్త షో / ట్రిప్' : 'New show / trip'),
+          title: Text(askodoxWords(te, 'కొత్త షో / ట్రిప్', 'New show / trip')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButton<String>(
@@ -188,9 +189,9 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                 onChanged: (v) => set(() => unit = v ?? unit),
               ),
               TextField(key: const Key('askodoxSeatShowTitle'), controller: title,
-                  decoration: InputDecoration(labelText: te ? 'సినిమా / రూట్ / ఈవెంట్' : 'Movie / route / event')),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'సినిమా / రూట్ / ఈవెంట్', 'Movie / route / event'))),
               TextField(key: const Key('askodoxSeatShowPrice'), controller: price, keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: te ? 'టికెట్ ధర ₹' : 'Ticket price ₹')),
+                  decoration: InputDecoration(labelText: askodoxWords(te, 'టికెట్ ధర ₹', 'Ticket price ₹'))),
               const SizedBox(height: 8),
               OutlinedButton(
                 onPressed: () async {
@@ -206,9 +207,9 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
             FilledButton(key: const Key('askodoxSeatShowSave'), onPressed: () => Navigator.pop(d, true),
-                child: Text(te ? 'సేవ్' : 'Save')),
+                child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
           ],
         ),
       ),
@@ -248,17 +249,17 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'షోకి ఎన్ని గంటల ముందు వరకు రద్దు?' : 'Cancel up to how many hours before?'),
+        title: Text(askodoxWords(te, 'షోకి ఎన్ని గంటల ముందు వరకు రద్దు?', 'Cancel up to how many hours before?')),
         content: TextField(
           key: const Key('askodoxSeatCancelHoursField'),
           controller: ctrl,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(helperText: te ? '0 నుంచి 72 (0 = యాప్‌లో రద్దు లేదు)' : '0 to 72 (0 = no cancel in the app)'),
+          decoration: InputDecoration(helperText: askodoxWords(te, '0 నుంచి 72 (0 = యాప్‌లో రద్దు లేదు)', '0 to 72 (0 = no cancel in the app)')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(key: const Key('askodoxSeatCancelHoursSave'), onPressed: () => Navigator.pop(d, true),
-              child: Text(te ? 'సేవ్' : 'Save')),
+              child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
         ],
       ),
     );
@@ -279,13 +280,13 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
   Widget build(BuildContext context) {
     final te = _te;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'సీట్లు & టికెట్లు' : 'Seats & tickets')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సీట్లు & టికెట్లు', 'Seats & tickets'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(key: const Key('askodoxSeatsOwner'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
                 if (_error.isNotEmpty) Text(_error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                Text(te ? 'స్క్రీన్లు / బస్సులు / హాళ్లు' : 'Screens / buses / halls',
+                Text(askodoxWords(te, 'స్క్రీన్లు / బస్సులు / హాళ్లు', 'Screens / buses / halls'),
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final u in _units)
                   ListTile(title: Text('${u['name']}'), subtitle: Text('${u['seats']} ${te ? 'సీట్లు' : 'seats'}')),
@@ -293,9 +294,9 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                     key: const Key('askodoxSeatUnitAdd'),
                     onPressed: _addUnit,
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(te ? 'స్క్రీన్ / బస్ కలుపు' : 'Add a screen / bus')),
+                    label: Text(askodoxWords(te, 'స్క్రీన్ / బస్ కలుపు', 'Add a screen / bus'))),
                 const SizedBox(height: 18),
-                Text(te ? 'షోలు / ట్రిప్పులు' : 'Shows / trips', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(askodoxWords(te, 'షోలు / ట్రిప్పులు', 'Shows / trips'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 for (final s in _shows)
                   Card(
                     child: ListTile(
@@ -314,7 +315,7 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                       key: const Key('askodoxSeatShowAdd'),
                       onPressed: _addShow,
                       icon: const Icon(Icons.add_rounded),
-                      label: Text(te ? 'కొత్త షో / ట్రిప్' : 'New show / trip')),
+                      label: Text(askodoxWords(te, 'కొత్త షో / ట్రిప్', 'New show / trip'))),
                 if (_units.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -324,16 +325,16 @@ class _OwnerState extends ConsumerState<AskodoxSeatsOwnerScreen> {
                         _load();
                       },
                       icon: const Icon(Icons.schedule_rounded),
-                      label: Text(te ? 'రోజూ షోలు ఒకేసారి (వారం మొత్తం)' : 'Daily shows in one go (a whole week)')),
+                      label: Text(askodoxWords(te, 'రోజూ షోలు ఒకేసారి (వారం మొత్తం)', 'Daily shows in one go (a whole week)'))),
                 ],
                 const SizedBox(height: 18),
-                Text(te ? 'గేట్ & రద్దు' : 'Gate & cancelling', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                Text(askodoxWords(te, 'గేట్ & రద్దు', 'Gate & cancelling'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 6),
                 FilledButton.icon(
                     key: const Key('askodoxSeatGate'),
                     onPressed: () => context.push('/biz/${widget.businessId}/seats/gate'),
                     icon: const Icon(Icons.qr_code_scanner_rounded),
-                    label: Text(te ? 'గేట్ దగ్గర టికెట్ QR చెక్' : 'Check ticket QR at the gate')),
+                    label: Text(askodoxWords(te, 'గేట్ దగ్గర టికెట్ QR చెక్', 'Check ticket QR at the gate'))),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                     key: const Key('askodoxSeatCancelHours'),
@@ -420,10 +421,10 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
     final map = _mapOf(_show);
     final total = _priceOf(_show, map, _chosen);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text('${_show['title'] ?? (te ? 'సీట్లు' : 'Seats')}')),
+      appBar: AskodoxAppBar(title: Text('${_show['title'] ?? (askodoxWords(te, 'సీట్లు', 'Seats'))}')),
       body: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
-          if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: const TextStyle(color: AskodoxLook.muted)),
+          if (_show.isNotEmpty) Text('${_show['unit']} · ${_show['when']}', style: TextStyle(color: AskodoxLook.muted)),
           const SizedBox(height: 12),
           if (map.isEmpty && _error.isEmpty) const Center(child: CircularProgressIndicator()),
           if (map.isNotEmpty)
@@ -436,26 +437,26 @@ class _ShowState extends ConsumerState<AskodoxSeatShowScreen> {
           const SizedBox(height: 12),
           if (_error.isNotEmpty) Text(_error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (_done.isNotEmpty)
-            Text('${te ? 'టికెట్ రెడీ ✓' : 'Ticket ready ✓'} $_done',
+            Text('${askodoxWords(te, 'టికెట్ రెడీ ✓', 'Ticket ready ✓')} $_done',
                 key: const Key('askodoxSeatTicketDone'), style: const TextStyle(fontWeight: FontWeight.w800)),
           if (!widget.customer) ...[
-            TextField(controller: _name, decoration: InputDecoration(labelText: te ? 'పేరు (ఐచ్ఛికం)' : 'Name (optional)')),
+            TextField(controller: _name, decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు (కావాలంటే)', 'Name (optional)'))),
             TextField(controller: _phone, keyboardType: TextInputType.phone,
-                decoration: InputDecoration(labelText: te ? 'ఫోన్ (ఐచ్ఛికం)' : 'Phone (optional)')),
+                decoration: InputDecoration(labelText: askodoxWords(te, 'ఫోన్ (కావాలంటే)', 'Phone (optional)'))),
           ],
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('askodoxSeatGo'),
             onPressed: _chosen.isEmpty || _busy ? null : _go,
             child: Text(_chosen.isEmpty
-                ? (te ? 'సీట్లు ఎంచుకోండి' : 'Pick seats')
-                : '${widget.customer ? (te ? 'బుక్ చేయి' : 'Book') : (te ? 'అమ్ము' : 'Sell')} ${_chosen.length} · ${_rupees(total)}'),
+                ? (askodoxWords(te, 'సీట్లు ఎంచుకోండి', 'Pick seats'))
+                : '${widget.customer ? (askodoxWords(te, 'బుక్ చేయి', 'Book')) : (askodoxWords(te, 'అమ్ము', 'Sell'))} ${_chosen.length} · ${_rupees(total)}'),
           ),
           if (widget.customer)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(te ? 'డబ్బు నేరుగా షాప్‌కే కడతారు; ASKODOX డబ్బు పట్టుకోదు.' : 'You pay the business directly; ASKODOX never holds the money.',
-                  style: const TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+              child: Text(askodoxWords(te, 'డబ్బు నేరుగా షాప్‌కే కడతారు; ASKODOX డబ్బు పట్టుకోదు.', 'You pay the business directly; ASKODOX never holds the money.'),
+                  style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
             ),
         ]),
       ),
@@ -472,15 +473,15 @@ class AskodoxPublicShowsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'షోలు / ట్రిప్పులు' : 'Shows / trips')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'షోలు / ట్రిప్పులు', 'Shows / trips'))),
       body: FutureBuilder<List<AskodoxJson>>(
         future: ref.read(askodoxPosRepositoryProvider).publicShows(businessId),
         builder: (context, snap) {
           if (!snap.hasData) {
-            return Center(child: snap.hasError ? Text(te ? 'ఇప్పుడు చూపలేకపోయాం.' : 'Could not show this now.') : const CircularProgressIndicator());
+            return Center(child: snap.hasError ? Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.')) : const CircularProgressIndicator());
           }
           final shows = snap.data!;
-          if (shows.isEmpty) return Center(child: Text(te ? 'ఇప్పుడు షోలు లేవు.' : 'No shows right now.'));
+          if (shows.isEmpty) return Center(child: Text(askodoxWords(te, 'ఇప్పుడు షోలు లేవు.', 'No shows right now.')));
           return ListView(key: const Key('askodoxPublicShows'), padding: const EdgeInsets.all(16), children: [
             for (final s in shows)
               Card(
@@ -512,20 +513,20 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
   Widget build(BuildContext context) {
     final te = Localizations.localeOf(context).languageCode == 'te';
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'నా టికెట్లు' : 'My tickets'), actions: [
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా టికెట్లు', 'My tickets')), actions: [
         TextButton(
             key: const Key('askodoxMyTicketsNear'),
             onPressed: () => context.push('/shows/near'),
-            child: Text(te ? 'దగ్గర షోలు' : 'Shows near me')),
+            child: Text(askodoxWords(te, 'దగ్గర షోలు', 'Shows near me'))),
       ]),
       body: FutureBuilder<List<AskodoxJson>>(
         future: _tickets,
         builder: (context, snap) {
           if (!snap.hasData) {
-            return Center(child: snap.hasError ? Text(te ? 'ఇప్పుడు చూపలేకపోయాం.' : 'Could not show this now.') : const CircularProgressIndicator());
+            return Center(child: snap.hasError ? Text(askodoxWords(te, 'ఇప్పుడు చూపలేకపోయాం.', 'Could not show this now.')) : const CircularProgressIndicator());
           }
           final list = snap.data!;
-          if (list.isEmpty) return Center(child: Text(te ? 'ఇంకా టికెట్లు లేవు.' : 'No tickets yet.'));
+          if (list.isEmpty) return Center(child: Text(askodoxWords(te, 'ఇంకా టికెట్లు లేవు.', 'No tickets yet.')));
           return ListView(key: const Key('askodoxMyTickets'), padding: const EdgeInsets.all(16), children: [
             for (final t in list)
               Card(
@@ -535,7 +536,7 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
                   leading: t['status'] == 'booked' && '${t['qr'] ?? ''}'.isNotEmpty
                       ? IconButton(
                           key: ValueKey('askodoxTicketQr-${t['id']}'),
-                          tooltip: te ? 'గేట్ QR' : 'Gate QR',
+                          tooltip: askodoxWords(te, 'గేట్ QR', 'Gate QR'),
                           icon: const Icon(Icons.qr_code_2_rounded),
                           onPressed: () => _showQr(context, t, te),
                         )
@@ -553,7 +554,7 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
                             }
                             setState(() => _tickets = ref.read(askodoxPosRepositoryProvider).myTickets());
                           },
-                          child: Text(te ? 'రద్దు' : 'Cancel'))
+                          child: Text(askodoxWords(te, 'రద్దు', 'Cancel')))
                       : null,
                 ),
               ),
@@ -583,13 +584,13 @@ void _showQr(BuildContext context, AskodoxJson t, bool te) {
             child: QrImageView(data: code, size: 220, backgroundColor: AskodoxLook.paperWhite, errorCorrectionLevel: QrErrorCorrectLevel.M),
           ),
           const SizedBox(height: 8),
-          Text(te ? 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.' : 'Show this QR at the gate. It lets you in once.',
+          Text(askodoxWords(te, 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.', 'Show this QR at the gate. It lets you in once.'),
               textAlign: TextAlign.center),
           const SizedBox(height: 4),
           SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
         ]),
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'సరే' : 'OK'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'సరే', 'OK')))],
     ),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-18: payment alerts only ever say "received" (అందింది) -- never "confirmed" (నిర్ధారించింది).
 /// ONE disclaimer note (CashAlert-style) shown on every payment-alert page: who we are not, what we read,
@@ -31,7 +32,7 @@ class AskodoxPayAlertDisclaimer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(te ? 'గమనిక' : 'Note', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'గమనిక', 'Note'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             for (final line in askodoxPayAlertDisclaimerLines(te))
               Padding(
                 padding: const EdgeInsets.only(top: 3),

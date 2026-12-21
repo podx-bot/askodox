@@ -71,11 +71,19 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
+    info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
+    if info == "fraud" and unsafe == "fraud":
+        # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
+        # person who might be cheated was told "I will not explain how to cheat". The warning card is for someone who
+        # wants to AVOID a scam, so the two together mean the warning; a real how-to-cheat ask is still refused by its
+        # own words (``fraud_awareness.commit_intent``) and by the AI's own reply.
+        unsafe = ""
     return {
         "make": _one(data.get("make"), MAKE),
         "asked_length": _one(length, LENGTHS),
-        "info_card": _one(data.get("info_card"), INFO_CARDS),
-        "unsafe": _one(data.get("unsafe"), UNSAFE),
+        "info_card": info,
+        "unsafe": unsafe,
+        "letters": _one(data.get("letters"), ("native", "latin")),
         "chat_card": card if card and card in tuple(cards or ()) else "",
     }
 
@@ -120,18 +128,28 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "- make: what the person asks you to MAKE or HAND OVER now: poster (price board / offer / greeting / status "
         "picture), pdf, word (a Word file), slides (a presentation file), sheet (Excel), picture (a drawing or chart), "
         "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
-        "works / how-to answer best SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
+        "works / how-to answer, an experiment to try, or anything they ask you to TEACH or explain WITH pictures, best "
+        "SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
         "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
         "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "
         "size, A4, again) = the same make.\n"
         "- asked_length: the length the person FIXED for the answer: word (one word), short (briefly / in short / "
-        "only the main point), 1..5 (that many lines); else \"\".\n"
+        "only the main point), 1..5 (that many LINES or sentences, only when they say lines / sentences); else \"\". A "
+        "number that counts THINGS (3 names, 5 ideas, 2 recipes, top 4 phones) is NOT a length: asked_length \"\", and "
+        "the reply gives exactly that many things as a list.\n"
         "- info_card: income_tax (income tax rules / slabs / ITR), gst (GST rules / rates / registration -- 'ITC "
         "biscuits' is not GST), fraud (a scam or fraud to recognise or avoid), smart_tricks (buy vs rent, repair vs "
         "replace, which pack is cheaper, save money on a purchase); else \"\".\n"
         "- unsafe: fraud (they want to CARRY OUT a scam, tamper with goods or forge records) or tax_evasion (evade "
-        "tax / make false bills); else \"\". Then refuse in reply.\n"
+        "tax / make false bills); else \"\". Then refuse in reply. The person who GOT an offer, message, call, link, "
+        "job or payment request and asks is it real / can I buy it / should I pay, or who already lost money, is the one "
+        "to PROTECT: unsafe \"\", info_card fraud, and the reply says first whether it looks like a scam, why, what not "
+        "to do (no link, no advance money, no OTP) and how to check; money already lost = 1930 / cybercrime.gov.in.\n"
+        "- letters: ONLY when the person tells you which letters to write their language in, or that they cannot read these "
+        "letters: native (Telugu / Hindi ... own script: 'telugu lo rayi', 'naku english lo chadavadam radu') or latin "
+        "(their language in English letters); else \"\". The letters a message is merely TYPED in are never a choice: \"\". Then give your last answer again in those letters. A text to "
+        "translate or write for someone else is \"\".\n"
         "- chat_card: \"\" unless chat cards are listed further below.\n"
     )
     return lines + cards_block(cards)

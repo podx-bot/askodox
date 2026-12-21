@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// One staff-approved news / content item (LIVE rows from `/api/content`).
 class AskodoxNewsItem {
@@ -42,7 +43,7 @@ class AskodoxNewsSection extends ConsumerWidget {
     return Column(key: const Key('askodoxNews'), crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 4),
-        child: Text(te ? 'వార్తలు & అప్‌డేట్స్' : 'News & updates',
+        child: Text(askodoxWords(te, 'వార్తలు & అప్‌డేట్స్', 'News & updates'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       ),
       for (final n in items)

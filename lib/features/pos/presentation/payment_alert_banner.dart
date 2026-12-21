@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Why this phone would stay silent for a payment (owner 2026-11-16: the app must SAY it, not stay quiet).
 enum AskodoxAlertHealth { unknown, ok, off, needsAccess, noListener, noApps, noVoice }
@@ -52,21 +53,11 @@ String askodoxAlertHealthWire(AskodoxAlertHealth h) => switch (h) {
 Duration askodoxAlertSnooze(AskodoxAlertHealth h) => h == AskodoxAlertHealth.off ? const Duration(days: 7) : const Duration(days: 1);
 
 String askodoxAlertHealthText(AskodoxAlertHealth h, bool te) => switch (h) {
-      AskodoxAlertHealth.off => te
-          ? 'ఈ ఫోన్ లో పేమెంట్ శబ్దం ఆఫ్ లో ఉంది. ఒక్క నొక్కుతో ఆన్ చేయండి.'
-          : 'Payment voice is off on this phone. Turn it on in one tap.',
-      AskodoxAlertHealth.needsAccess => te
-          ? 'పేమెంట్ శబ్దం రావడానికి నోటిఫికేషన్ యాక్సెస్ ఇవ్వాలి. ఇప్పుడు ఇవ్వండి.'
-          : 'Payment voice needs notification access. Allow it now.',
-      AskodoxAlertHealth.noListener => te
-          ? 'ఈ యాప్ వెర్షన్ నోటిఫికేషన్లు చదవలేదు. Play Store నుంచి అప్‌డేట్ చేయండి.'
-          : 'This app version cannot read payment notifications. Update it from Play Store.',
-      AskodoxAlertHealth.noApps => te
-          ? 'చదవడానికి ఏ పేమెంట్ / SMS యాప్ ఎంచుకోలేదు. ఎంచుకోండి.'
-          : 'No payment / SMS app is chosen to listen to. Choose them.',
-      AskodoxAlertHealth.noVoice => te
-          ? 'ఈ ఫోన్ లో మాట్లాడే వాయిస్ (Text-to-speech) సిద్ధంగా లేదు. సరిచేయండి.'
-          : 'The phone voice (text-to-speech) is not ready. Fix it.',
+      AskodoxAlertHealth.off => askodoxWords(te, 'ఈ ఫోన్ లో పేమెంట్ శబ్దం ఆఫ్ లో ఉంది. ఒక్క నొక్కుతో ఆన్ చేయండి.', 'Payment voice is off on this phone. Turn it on in one tap.'),
+      AskodoxAlertHealth.needsAccess => askodoxWords(te, 'పేమెంట్ శబ్దం రావడానికి నోటిఫికేషన్ యాక్సెస్ ఇవ్వాలి. ఇప్పుడు ఇవ్వండి.', 'Payment voice needs notification access. Allow it now.'),
+      AskodoxAlertHealth.noListener => askodoxWords(te, 'ఈ యాప్ వెర్షన్ నోటిఫికేషన్లు చదవలేదు. Play Store నుంచి అప్‌డేట్ చేయండి.', 'This app version cannot read payment notifications. Update it from Play Store.'),
+      AskodoxAlertHealth.noApps => askodoxWords(te, 'చదవడానికి ఏ పేమెంట్ / SMS యాప్ ఎంచుకోలేదు. ఎంచుకోండి.', 'No payment / SMS app is chosen to listen to. Choose them.'),
+      AskodoxAlertHealth.noVoice => askodoxWords(te, 'ఈ ఫోన్ లో మాట్లాడే వాయిస్ (Text-to-speech) సిద్ధంగా లేదు. సరిచేయండి.', 'The phone voice (text-to-speech) is not ready. Fix it.'),
       _ => '',
     };
 
@@ -168,10 +159,10 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
             TextButton(
                 key: const Key('askodoxPaymentAlertBannerFix'),
                 onPressed: () => context.push('/me/payments/phone'),
-                child: Text(te ? 'సరిచేయి' : 'Fix')),
+                child: Text(askodoxWords(te, 'సరిచేయి', 'Fix'))),
             IconButton(
                 key: const Key('askodoxPaymentAlertBannerClose'),
-                tooltip: te ? 'తర్వాత' : 'Later',
+                tooltip: askodoxWords(te, 'తర్వాత', 'Later'),
                 icon: const Icon(Icons.close_rounded, size: 18),
                 onPressed: () => _dismiss(health)),
           ]),

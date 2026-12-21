@@ -5,12 +5,21 @@ working and kinds), and every tip comes WITH its setup -- the button opens the p
   a tip whose ``words`` appear in their own recent chats comes first; otherwise the day's rotation.
 * Same tip all day (by day + shop), a different one tomorrow; a tip is never invented per call (no AI).
 * Add a tip = add one entry here; ``for_flows`` / ``for_subs`` decide who sees it (empty = everyone).
+* Owner 2026-12-17 ("Fix"): every tip takes three answers; owner 2026-12-20: they are అవును / సరిచెయ్యి / కాదు (no ఆపు
+  word anywhere). API values (kept for older phones): ``yes`` (opens its setup; that tip is not shown again for the
+  shop), ``no`` (that tip is not shown again; the next one comes), ``stop`` (no tips for ``STOP_DAYS``; the old long
+  quiet, still accepted). ``choices`` keeps them per shop (``business_tip_choices``).
 """
 from __future__ import annotations
 
 import hashlib
-from datetime import date
-from typing import Any, Dict, Iterable, List, Optional
+import sqlite3
+from contextlib import closing
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+
+CHOICES = ("yes", "no", "stop")
+STOP_DAYS = 30
 
 TIPS: List[Dict[str, Any]] = [
     {"id": "dues_date", "words": ('baaki', 'బాకీ', 'dues', 'credit', 'అప్పు', 'appu', 'బకాయి', 'udhaar', 'उधार'), "for_flows": (), "for_subs": (),
@@ -92,3 +101,44 @@ def tip_for(business_id: str, flows: Iterable[str], subs: Iterable[str], day: da
         t = fitting[pick]
     return {"id": t["id"], "te": t["te"], "en": t["en"], "button_te": t["button_te"], "button_en": t["button_en"],
             "route": t["route"].replace("{id}", business_id)}
+
+
+# ------------------------------------------------------------- the person's answers --
+def _connect(db_path: str) -> sqlite3.Connection:
+    conn = sqlite3.connect(db_path, timeout=10)
+    conn.execute("CREATE TABLE IF NOT EXISTS business_tip_choices (business_id TEXT NOT NULL, tip_id TEXT NOT NULL,"
+                 " choice TEXT NOT NULL, user_id TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (business_id, tip_id))")
+    return conn
+
+
+def record(db_path: str, business_id: str, user: str, tip_id: str, choice: str,
+           now: Optional[datetime] = None) -> None:
+    """Keep the shop's answer to a tip (the last answer per tip wins). Unknown tip / choice = ValueError."""
+    if choice not in CHOICES:
+        raise ValueError("choice")
+    if choice != "stop" and tip_id not in {t["id"] for t in TIPS}:
+        raise ValueError("tip")
+    at = (now or datetime.now(timezone.utc)).isoformat()
+    key = "*stop*" if choice == "stop" else tip_id
+    with closing(_connect(db_path)) as conn, conn:
+        conn.execute("INSERT OR REPLACE INTO business_tip_choices (business_id, tip_id, choice, user_id, at)"
+                     " VALUES (?, ?, ?, ?, ?)", (business_id, key, choice, user, at))
+
+
+def choices(db_path: str, business_id: str, now: Optional[datetime] = None) -> Tuple[Set[str], bool]:
+    """(tips this shop already answered yes / no to, whether tips are stopped right now)."""
+    now = now or datetime.now(timezone.utc)
+    with closing(_connect(db_path)) as conn:
+        rows = conn.execute("SELECT tip_id, choice, at FROM business_tip_choices WHERE business_id = ?",
+                            (business_id,)).fetchall()
+    done: Set[str] = set()
+    stopped = False
+    for tip_id, choice, at in rows:
+        if choice == "stop":
+            try:
+                stopped = datetime.fromisoformat(at) > now - timedelta(days=STOP_DAYS)
+            except ValueError:
+                stopped = False
+        else:
+            done.add(tip_id)
+    return done, stopped

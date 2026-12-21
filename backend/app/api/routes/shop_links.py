@@ -130,6 +130,10 @@ def shop_page(slug: str, request: Request):
     if other is not None:
         return other
     links(request).count(page["business_id"], "view")
+    from app.api.routes.pos_print_web import ready as print_ready
+
+    # QR print (owner 2026-12-13): a print shop (rates + the owner's UPI, flag on) gets the big "send a file" button
+    page["print_ok"] = page["status"] == "open" and print_ready(request, page["business_id"])
     return HTMLResponse(pages.shop_html(page), headers=HEADERS)
 
 
@@ -199,6 +203,12 @@ def shop_order_status(slug: str, token: str, request: Request):
     view = links(request).order_status(page, token)
     if view is None:
         return HTMLResponse(pages.missing_html(), status_code=404, headers=HEADERS)
+    if view.get("print"):  # QR print: the pay box needs the owner-UPI request with the exact paise
+        from app.api.routes.pos_print_web import with_pay
+        from app.services.print_web_pages import lang_of, order_html
+
+        view = with_pay(request, page, token, view)
+        return HTMLResponse(order_html(page, view, token, lang_of(request)), headers=HEADERS)
     return HTMLResponse(pages.status_html(page, view, token), headers=HEADERS)
 
 

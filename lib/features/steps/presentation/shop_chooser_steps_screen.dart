@@ -9,6 +9,7 @@ import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_home_screen.dart' show AskodoxPosSetupForm;
 import 'step_kit.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 34): "which shop?" pages — `/pos` (shop billing) and `/crm` (Business CRM).
 /// Top = ONE question (which shop?), middle = ONE list of my shops (tap = open it), bottom = ONE big button (add a shop).
@@ -69,7 +70,7 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
     final te = _te;
     final created = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
       builder: (page) => Scaffold(
-        appBar: AskodoxAppBar(title: Text(te ? 'కొత్త షాపు' : 'New shop')),
+        appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కొత్త షాపు', 'New shop'))),
         body: AskodoxPosSetupForm(onCreated: (id) => Navigator.of(page).pop(id)),
       ),
     ));
@@ -89,9 +90,9 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
     return AskodoxStepScaffold(
       key: const Key('askodoxShopChooserSteps'),
       title: title,
-      question: shops.isEmpty ? (te ? 'మీ షాపు ఇంకా లేదు' : 'No shop yet') : (te ? 'ఏ షాపు?' : 'Which shop?'),
+      question: shops.isEmpty ? (askodoxWords(te, 'మీ షాపు ఇంకా లేదు', 'No shop yet')) : (askodoxWords(te, 'ఏ షాపు?', 'Which shop?')),
       hint: shops.isEmpty
-          ? (te ? 'కింద బటన్ నొక్కి పేరు, రాష్ట్రం ఇవ్వండి' : 'Tap the button below and give the name and state')
+          ? (askodoxWords(te, 'కింద బటన్ నొక్కి పేరు, రాష్ట్రం ఇవ్వండి', 'Tap the button below and give the name and state'))
           : null,
       more: more,
       body: RefreshIndicator(
@@ -110,7 +111,7 @@ class _ShopChooserStepsState extends ConsumerState<AskodoxShopChooserStepsScreen
       ),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxShopChooserStepsAdd'),
-        label: shops.isEmpty ? (te ? 'నా షాపు చేర్చు' : 'Add my shop') : (te ? 'ఇంకో షాపు చేర్చు' : 'Add another shop'),
+        label: shops.isEmpty ? (askodoxWords(te, 'నా షాపు చేర్చు', 'Add my shop')) : (askodoxWords(te, 'ఇంకో షాపు చేర్చు', 'Add another shop')),
         icon: Icons.add_business_outlined,
         outline: shops.isNotEmpty,
         onPressed: _addShop,

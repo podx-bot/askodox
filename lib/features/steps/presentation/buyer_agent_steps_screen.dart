@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 29): the buyer's own helper `/me/agent`.
 /// Top = ONE question box, middle = the answer (from the person's own shop records: bills, dues, shop advances),
@@ -69,11 +70,11 @@ class _BuyerAgentStepsState extends ConsumerState<AskodoxBuyerAgentStepsScreen> 
     final answer = _answer;
     return AskodoxStepScaffold(
       key: const Key('askodoxBuyerAgentSteps'),
-      title: te ? 'నా సహాయకుడు' : 'My helper',
-      question: te ? 'ఏం అడగాలి?' : 'What do you want to ask?',
-      hint: te ? 'ఉదా: ఏ షాప్‌కి ఎంత బాకీ ఉన్నాను?' : 'e.g. how much do I owe which shop?',
+      title: askodoxWords(te, 'నా సహాయకుడు', 'My helper'),
+      question: askodoxWords(te, 'ఏం అడగాలి?', 'What do you want to ask?'),
+      hint: askodoxWords(te, 'ఉదా: ఏ షాప్‌కి ఎంత బాకీ ఉన్నాను?', 'e.g. how much do I owe which shop?'),
       more: [
-        AskodoxStepMore('askodoxBuyerAgentStepsAdvances', te ? 'షాప్ అడ్వాన్సులు' : 'Shop advances', Icons.savings_outlined,
+        AskodoxStepMore('askodoxBuyerAgentStepsAdvances', askodoxWords(te, 'షాప్ అడ్వాన్సులు', 'Shop advances'), Icons.savings_outlined,
             () => context.push('/me/shop-advances')),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
@@ -83,7 +84,7 @@ class _BuyerAgentStepsState extends ConsumerState<AskodoxBuyerAgentStepsScreen> 
           onSubmitted: (_) => _ask(),
           style: const TextStyle(fontSize: 18),
           decoration: InputDecoration(
-              border: const OutlineInputBorder(), hintText: te ? 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి' : 'Type here or tap the mic'),
+              border: const OutlineInputBorder(), hintText: askodoxWords(te, 'ఇక్కడ రాయండి లేదా మైక్ నొక్కండి', 'Type here or tap the mic')),
         ),
         const SizedBox(height: 12),
         if (_busy) const LinearProgressIndicator(),
@@ -96,14 +97,14 @@ class _BuyerAgentStepsState extends ConsumerState<AskodoxBuyerAgentStepsScreen> 
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${answer['answer'] ?? ''}', style: const TextStyle(fontSize: 17, height: 1.4)),
               const SizedBox(height: 6),
-              Text(te ? 'మీ సొంత షాప్ రికార్డుల నుండి. ఇది ఏదీ కట్టదు, ఎవరికీ పంపదు.' : 'From your own shop records. It never pays or sends anything.',
-                  style: const TextStyle(fontSize: 12, color: askodoxStepMuted)),
+              Text(askodoxWords(te, 'మీ సొంత షాప్ రికార్డుల నుండి. ఇది ఏదీ కట్టదు, ఎవరికీ పంపదు.', 'From your own shop records. It never pays or sends anything.'),
+                  style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
             ]),
           ),
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxBuyerAgentStepsAsk'),
-        label: te ? 'అడుగు' : 'Ask',
+        label: askodoxWords(te, 'అడుగు', 'Ask'),
         icon: Icons.send_rounded,
         busy: _busy,
         onPressed: _ask,

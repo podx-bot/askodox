@@ -1,6 +1,6 @@
 /// The talking friend's rules (owner 2026-12-12, docs/designs/askodox-buddy). Pure: no Flutter, no phone.
 ///
-/// Four ORIGINAL animals (never a copy of another app's character). The server makes the funny voice and the video
+/// Three ORIGINAL animals (never a copy of another app's character) and 'puppy' = Brownie, the owner's real dog (2026-12-17). The server makes the funny voice and the video
 /// (backend/app/services/buddy.py); the lines below are the same words the server says (`LINES`), so the bubble shows
 /// them even with no net or no voice engine (backend test `test_dart_lines_match_the_server`).
 library;
@@ -10,7 +10,11 @@ const askodoxBuddyPoses = <String>['idle', 'talk', 'eat', 'laugh', 'sleepy', 'ch
 const askodoxBuddyModes = <String>['fun', 'shop', 'kids'];
 
 /// The picture file served by `/api/app-files/<name>` (backend app_files.BUDDY_FILES).
-String askodoxBuddyPicture(String animal, String pose) => 'buddy-$animal-$pose-v1.webp';
+/// -v2 of the puppy = photos of Brownie himself; -v1 was a drawn puppy (older apps).
+String askodoxBuddyPicture(String animal, String pose) => 'buddy-$animal-$pose-${animal == askodoxBrownie ? 'v2' : 'v1'}.webp';
+
+/// Brownie is a real dog: he moves in short video loops (`brownie_face.dart`), the others are pictures.
+const askodoxBrownie = 'puppy';
 
 /// What shows while a picture is still coming (or never comes).
 const askodoxBuddyEmoji = <String, String>{'chick': '🐥', 'calf': '🐮', 'puppy': '🐶', 'elephant': '🐘'};
@@ -19,20 +23,23 @@ const askodoxBuddyEmoji = <String, String>{'chick': '🐥', 'calf': '🐮', 'pup
 const askodoxBuddyNames = <String, Map<String, String>>{
   'chick': {'te': 'టిట్టు', 'en': 'Tittu', 'hi': 'टिट्टू'},
   'calf': {'te': 'గోలు', 'en': 'Golu', 'hi': 'गोलू'},
-  'puppy': {'te': 'బంటి', 'en': 'Banti', 'hi': 'बंटी'},
+  'puppy': {'te': 'బ్రౌనీ', 'en': 'Brownie', 'hi': 'ब्राउनी'},
   'elephant': {'te': 'గజ్జు', 'en': 'Gajju', 'hi': 'गज्जू'},
 };
 
 const askodoxBuddyKinds = <String, Map<String, String>>{
   'chick': {'te': 'కోడిపిల్ల', 'en': 'Chick', 'hi': 'चूज़ा'},
   'calf': {'te': 'దూడ', 'en': 'Calf', 'hi': 'बछड़ा'},
-  'puppy': {'te': 'కుక్కపిల్ల', 'en': 'Puppy', 'hi': 'पिल्ला'},
+  'puppy': {'te': 'బ్రౌనీ', 'en': 'Brownie', 'hi': 'ब्राउनी'},
   'elephant': {'te': 'ఏనుగు పిల్ల', 'en': 'Baby elephant', 'hi': 'हाथी का बच्चा'},
 };
 
 class AskodoxBuddyFood {
-  const AskodoxBuddyFood(this.emoji, this.te, this.en, this.hi);
+  const AskodoxBuddyFood(this.emoji, this.te, this.en, this.hi, {this.clip = ''});
   final String emoji, te, en, hi;
+
+  /// Brownie really eats it: the video that plays before the "yum" ('' = the eating picture).
+  final String clip;
   String say(String lang) => lang == 'te' ? te : (lang == 'hi' ? hi : en);
 }
 
@@ -48,9 +55,10 @@ const askodoxBuddyFoods = <String, List<AskodoxBuddyFood>>{
     AskodoxBuddyFood('🍌', 'అరటిపండు', 'Banana', 'केला'),
   ],
   'puppy': [
-    AskodoxBuddyFood('🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट'),
-    AskodoxBuddyFood('🥛', 'పాలు', 'Milk', 'दूध'),
-    AskodoxBuddyFood('🍚', 'అన్నం', 'Rice', 'चावल'),
+    AskodoxBuddyFood('🍪', 'బిస్కెట్', 'Biscuit', 'बिस्कुट', clip: 'biscuit'),
+    AskodoxBuddyFood('🥛', 'పాలు', 'Milk', 'दूध', clip: 'milk'),
+    AskodoxBuddyFood('🍚', 'అన్నం', 'Rice', 'चावल', clip: 'rice'),
+    AskodoxBuddyFood('🍗', 'చికెన్', 'Chicken', 'चिकन', clip: 'chicken'),
   ],
   'elephant': [
     AskodoxBuddyFood('🍌', 'అరటిపండు', 'Banana', 'केला'),
@@ -62,9 +70,9 @@ const askodoxBuddyFoods = <String, List<AskodoxBuddyFood>>{
 /// The server's fixed lines, word for word (backend/app/services/buddy.py LINES).
 const askodoxBuddyLines = <String, Map<String, String>>{
   'hello': {
-    'te': 'హాయ్! నాతో మాట్లాడు, నీ మాటలు నేను సరదాగా మళ్ళీ చెప్తాను!',
-    'en': 'Hi! Talk to me, and I will say it back in my funny voice!',
-    'hi': 'हाय! मुझसे बात करो, मैं तुम्हारी बात मज़ेदार आवाज़ में दोहराऊँगा!',
+    'te': 'హాయ్! నాతో మాట్లాడు. పాట పాడమను, పాడి వినిపిస్తాను!',
+    'en': 'Hi! Talk to me. Ask me for a song, and I will sing it!',
+    'hi': 'हाय! मुझसे बात करो। गाना माँगो, मैं गाकर सुनाऊँगी!',
   },
   'yum': {'te': 'ఆహా, చాలా రుచిగా ఉంది!', 'en': 'Yum, that was tasty!', 'hi': 'वाह, बहुत स्वादिष्ट था!'},
   'full': {
@@ -84,10 +92,20 @@ const askodoxBuddyLines = <String, Map<String, String>>{
     'en': 'Enough, enough! Let me catch my breath.',
     'hi': 'बस बस! थोड़ा साँस लेने दो।',
   },
+  'pat': {
+    'te': 'హాయిగా ఉంది! ఇంకా కొంచెం నిమురు.',
+    'en': 'That feels so nice! A little more, please.',
+    'hi': 'बहुत अच्छा लग रहा है! थोड़ा और सहलाओ।',
+  },
   'morning': {
     'te': 'శుభోదయం! ఈ రోజు నాకు ఏమైనా తినిపిస్తావా?',
     'en': 'Good morning! Will you give me something to eat today?',
     'hi': 'सुप्रभात! आज मुझे कुछ खिलाओगे?',
+  },
+  'tired': {
+    'te': 'ఈ రోజు చాలా మాట్లాడాను, గొంతు అలసిపోయింది! బిస్కెట్ పెట్టు, తల నిమురు. రేపు మళ్ళీ పాడతాను.',
+    'en': 'I talked so much today, my throat is tired! Feed me, stroke me. I will sing again tomorrow.',
+    'hi': 'आज मैंने बहुत बातें कीं, गला थक गया! बिस्कुट खिलाओ, सिर सहलाओ। कल फिर गाऊँगी।',
   },
   'rest': {
     'te': 'చాలా సేపు ఆడాం! ఇప్పుడు కళ్ళకు కాస్త విశ్రాంతి ఇద్దాం.',
@@ -172,6 +190,32 @@ double askodoxBuddyLevelAt(List<double> levels, int positionMs, {int stepMs = 60
 /// How tall the picture stands while talking (a gentle squash and stretch; the poses are not frame-aligned, so the
 /// mouth is shown by the talk pose + this bounce, never by swapping pictures every 60 ms).
 double askodoxBuddyStretch(double level) => 1.0 + 0.06 * level.clamp(0, 1) - 0.02;
+
+/// Her lips rest only when the voice has really stopped: the small gaps between words never freeze her.
+const askodoxBrownieLipsRest = Duration(milliseconds: 300);
+
+/// Under this her voice is silent.
+const askodoxBrownieVoiceFloor = 0.06;
+
+/// Acts that go on as long as the sound does (their video repeats).
+const askodoxBrownieGoesOn = {'sing', 'speech', 'dance'};
+
+/// "I make the music, you dance": the sound the mic hears, as dancing or standing still. Knocks and claps have gaps, so she
+/// goes on for 700 ms after each; 12 s of quiet (or a minute in all) ends it. Nothing is kept or sent.
+class AskodoxBrownieMusic {
+  AskodoxBrownieMusic({this.quiet = 1200});
+
+  /// Mic amplitude (0..32767) under which it is only the room.
+  final int quiet;
+  Duration? _heard;
+
+  /// true = dance, false = stand still, null = over.
+  bool? hear(int amplitude, Duration at) {
+    if (amplitude >= quiet) _heard = at;
+    if (at >= const Duration(seconds: 60) || at - (_heard ?? Duration.zero) >= const Duration(seconds: 12)) return null;
+    return _heard != null && at - _heard! <= const Duration(milliseconds: 700);
+  }
+}
 
 // --- the friend's name -----------------------------------------------------------------------------------------
 

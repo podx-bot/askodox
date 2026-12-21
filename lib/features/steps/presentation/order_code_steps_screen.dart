@@ -9,6 +9,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_collect_screens.dart' show askodoxQrReaderProvider;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 32): order at a shop / table `/order-desk/enter`.
 /// Top = ONE question (which shop?) with the search box, middle = ONE list (shops found, else my orders: running ones
@@ -94,17 +95,17 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
       if (text == null || !mounted) return;
       if (!text.toUpperCase().startsWith('ASKODOX-ORDER:')) {
         askodoxPosSnack(context,
-            te ? 'ఇది ASKODOX ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీది QR తీయండి.' : 'That is not an ASKODOX order QR. Photograph the one on the shop / table.');
+            askodoxWords(te, 'ఇది ASKODOX ఆర్డర్ QR కాదు. షాప్ / టేబుల్ మీది QR తీయండి.', 'That is not an ASKODOX order QR. Photograph the one on the shop / table.'));
         return;
       }
       _open(text);
     } on AskodoxScanException {
       if (mounted) {
         askodoxPosSnack(context,
-            te ? 'QR కనబడలేదు. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి — లేదా షాప్ పేరు వెతకండి.' : 'No QR found. Try closer, in good light — or search the shop by name.');
+            askodoxWords(te, 'QR కనబడలేదు. దగ్గరగా, వెలుతురులో మళ్ళీ తీయండి — లేదా షాప్ పేరు వెతకండి.', 'No QR found. Try closer, in good light — or search the shop by name.'));
       }
     } catch (_) {
-      if (mounted) askodoxPosSnack(context, te ? 'ఫోటో తెరవలేకపోయాను.' : 'Could not open the photo.');
+      if (mounted) askodoxPosSnack(context, askodoxWords(te, 'ఫోటో తెరవలేకపోయాను.', 'Could not open the photo.'));
     }
   }
 
@@ -114,19 +115,19 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
     final code = await showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(te ? 'ఆర్డర్ కోడ్' : 'Order code'),
+        title: Text(askodoxWords(te, 'ఆర్డర్ కోడ్', 'Order code')),
         content: TextField(
           key: const Key('askodoxOrderCodeStepsCode'),
           controller: _code,
           decoration: InputDecoration(
-              border: const OutlineInputBorder(), helperText: te ? 'QR కింద ఉంటుంది (ASKODOX-ORDER:…)' : 'Printed under the QR (ASKODOX-ORDER:…)'),
+              border: const OutlineInputBorder(), helperText: askodoxWords(te, 'QR కింద ఉంటుంది (ASKODOX-ORDER:…)', 'Printed under the QR (ASKODOX-ORDER:…)')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: Text(te ? 'వద్దు' : 'Cancel')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
           FilledButton(
               key: const Key('askodoxOrderCodeStepsCodeGo'),
               onPressed: () => Navigator.pop(d, _code.text.trim()),
-              child: Text(te ? 'తెరువు' : 'Open')),
+              child: Text(askodoxWords(te, 'తెరువు', 'Open'))),
         ],
       ),
     );
@@ -134,9 +135,9 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
   }
 
   String _kind(String kind, bool te) => switch (kind) {
-        'dine_in' => te ? 'ఇక్కడ తింటాను' : 'Dine in',
-        'delivery' => te ? 'డెలివరీ' : 'Delivery',
-        _ => te ? 'పార్సిల్' : 'Takeaway',
+        'dine_in' => askodoxWords(te, 'ఇక్కడ తింటాను', 'Dine in'),
+        'delivery' => askodoxWords(te, 'డెలివరీ', 'Delivery'),
+        _ => askodoxWords(te, 'పార్సిల్', 'Takeaway'),
       };
 
   @override
@@ -145,19 +146,19 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
     final searching = _shop.text.trim().length >= 2;
     return AskodoxStepScaffold(
       key: const Key('askodoxOrderCodeSteps'),
-      title: te ? 'షాప్ / టేబుల్ ఆర్డర్' : 'Order at a shop / table',
-      question: te ? 'ఏ షాప్?' : 'Which shop?',
-      hint: te ? 'పేరు వెతకండి లేదా షాప్ / టేబుల్ మీది QR ఫోటో తీయండి' : 'Search the name or photograph the QR on the shop / table',
+      title: askodoxWords(te, 'షాప్ / టేబుల్ ఆర్డర్', 'Order at a shop / table'),
+      question: askodoxWords(te, 'ఏ షాప్?', 'Which shop?'),
+      hint: askodoxWords(te, 'పేరు వెతకండి లేదా షాప్ / టేబుల్ మీది QR ఫోటో తీయండి', 'Search the name or photograph the QR on the shop / table'),
       more: [
-        AskodoxStepMore('askodoxOrderCodeStepsGallery', te ? 'గ్యాలరీ నుంచి QR' : 'QR from the gallery', Icons.photo_library_outlined,
+        AskodoxStepMore('askodoxOrderCodeStepsGallery', askodoxWords(te, 'గ్యాలరీ నుంచి QR', 'QR from the gallery'), Icons.photo_library_outlined,
             () => _scan('photos')),
-        AskodoxStepMore('askodoxOrderCodeStepsType', te ? 'కోడ్ టైప్ చేయి' : 'Type the code', Icons.keyboard_rounded, _typeCode),
+        AskodoxStepMore('askodoxOrderCodeStepsType', askodoxWords(te, 'కోడ్ టైప్ చేయి', 'Type the code'), Icons.keyboard_rounded, _typeCode),
       ],
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         AskodoxStepSearch(
           fieldKey: const Key('askodoxOrderCodeStepsSearch'),
           controller: _shop,
-          hint: te ? 'షాప్ పేరు లేదా వస్తువు' : 'Shop name or an item',
+          hint: askodoxWords(te, 'షాప్ పేరు లేదా వస్తువు', 'Shop name or an item'),
           onChanged: (t) {
             setState(() {});
             _searchSoon(t);
@@ -170,7 +171,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
               key: ValueKey('askodoxOrderCodeStepsShop-${s['id']}'),
               name: '${s['name'] ?? ''}',
               sub: [
-                s['open'] == true ? (te ? 'తెరిచి ఉంది' : 'Open') : (te ? 'ఇప్పుడు మూసి ఉంది' : 'Closed now'),
+                s['open'] == true ? (askodoxWords(te, 'తెరిచి ఉంది', 'Open')) : (askodoxWords(te, 'ఇప్పుడు మూసి ఉంది', 'Closed now')),
                 if (s['matched'] is List && (s['matched'] as List).isNotEmpty) (s['matched'] as List).join(', '),
               ].join(' · '),
               amount: '›',
@@ -180,12 +181,12 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
           if (_searched && _shops.isEmpty)
             Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(te ? 'ఈ పేరుతో ASKODOX లో షాప్ గానీ వస్తువు గానీ కనబడలేదు.' : 'No shop or item with this name on ASKODOX.')),
+                child: Text(askodoxWords(te, 'ఈ పేరుతో ASKODOX లో షాప్ గానీ వస్తువు గానీ కనబడలేదు.', 'No shop or item with this name on ASKODOX.'))),
         ] else ...[
           if (_mine.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 4),
-              child: Text(te ? 'నా ఆర్డర్లు' : 'My orders', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              child: Text(askodoxWords(te, 'నా ఆర్డర్లు', 'My orders'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
             ),
           for (final o in _mine)
             AskodoxStepPersonRow(
@@ -199,7 +200,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
                   ? TextButton(
                       key: ValueKey('askodoxOrderAgain-${o['id']}'),
                       onPressed: () => _open('ASKODOX-ORDER:${o['business_id']}'),
-                      child: Text(te ? 'మళ్ళీ' : 'Again'),
+                      child: Text(askodoxWords(te, 'మళ్ళీ', 'Again')),
                     )
                   : null,
               onTap: () => context.push('/order-desk/track/${o['id']}'),
@@ -208,7 +209,7 @@ class _OrderCodeStepsState extends ConsumerState<AskodoxOrderCodeStepsScreen> {
       ]),
       bottom: AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderCodeStepsScan'),
-        label: te ? 'QR ఫోటో తీయి' : 'Photograph the QR',
+        label: askodoxWords(te, 'QR ఫోటో తీయి', 'Photograph the QR'),
         icon: Icons.qr_code_scanner_rounded,
         onPressed: () => _scan('camera'),
       ),

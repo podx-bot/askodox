@@ -50,6 +50,15 @@ def mismatch(user_words: str, reply: str) -> bool:
     return native >= 4  # mostly native OR a Latin answer with native words mixed in: both break the person's script
 
 
+def stray_native(user_words: str, reply: str) -> bool:
+    """An answer in English letters with a few native words left in it ("జాగ్రత్తలు:", "app ఆ slot" -- owner phone test
+    2026-12-16). Wrong whatever language the person locked: two kinds of letters in one answer."""
+    if not mismatch(user_words, reply):
+        return False
+    latin = sum(len(w) for w in _WORDS.findall(_URL.sub(" ", str(reply or ""))))
+    return latin >= 4 * _native_letters(reply)
+
+
 def _prompt(user_words: str, reply: str) -> str:
     return (
         "The person typed their message in ENGLISH LETTERS:\n"

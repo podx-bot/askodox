@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import '../../config/theme/askodox_look.dart';
 import 'eyes_logic.dart';
 import 'eyes_spots.dart';
+import '../../core/i18n/app_words.dart';
 
-/// One question card that ends in అవును / కాదు / ఆపు (owner's rule 2026-12-04). [chips] sit between the line and
-/// the buttons (the next guesses); [no] null hides కాదు.
+/// One question card that ends in at most three answers: అవును / సరిచెయ్యి / కాదు (owner's rule 2026-12-04, made
+/// three on 2026-12-20: no ఆపు -- కాదు already means stop, nothing lost). [chips] sit between the line and the
+/// buttons (the next guesses); a null [yes] / [edit] / [no] hides that answer. [edit] must make a real change
+/// (another guess, the editable count, the setting it would use), never a dead button.
 class AskodoxEyesAsk extends StatelessWidget {
   const AskodoxEyesAsk({
     super.key,
@@ -16,20 +19,27 @@ class AskodoxEyesAsk extends StatelessWidget {
     required this.line,
     required this.te,
     this.yes,
+    this.edit,
     this.no,
-    this.stop,
     this.chips = const [],
     this.child,
     this.yesLabel,
+    this.noLabel,
     this.busy = false,
   });
 
   final String title, line;
   final bool te, busy;
-  final VoidCallback? yes, no, stop;
+  final VoidCallback? yes, no;
+
+  /// "సరిచెయ్యి": change what yes would do (owner 2026-12-20: the three answers are అవును / సరిచెయ్యి / కాదు).
+  final VoidCallback? edit;
   final List<Widget> chips;
   final Widget? child;
   final String? yesLabel;
+
+  /// Only for a control that ends a RUNNING thing (e.g. 'ముగించు' while the camera watches); a choice stays కాదు.
+  final String? noLabel;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -54,9 +64,21 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: FilledButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-yes'),
                           onPressed: yes,
-                          child: Text(yesLabel ?? (te ? 'అవును' : 'Yes'))),
+                          child: Text(yesLabel ?? (askodoxWords(te, 'అవును', 'Yes')))),
                     ),
                   ),
+                if (edit != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 50,
+                      child: OutlinedButton(
+                          key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-edit'),
+                          onPressed: edit,
+                          child: FittedBox(child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
+                    ),
+                  ),
+                ],
                 if (no != null) ...[
                   const SizedBox(width: 8),
                   Expanded(
@@ -65,18 +87,8 @@ class AskodoxEyesAsk extends StatelessWidget {
                       child: OutlinedButton(
                           key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-no'),
                           onPressed: no,
-                          child: Text(te ? 'కాదు' : 'No')),
+                          child: Text(noLabel ?? (askodoxWords(te, 'కాదు', 'No')))),
                     ),
-                  ),
-                ],
-                if (stop != null) ...[
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    height: 50,
-                    child: TextButton(
-                        key: ValueKey('${key is ValueKey ? (key as ValueKey).value : title}-stop'),
-                        onPressed: stop,
-                        child: Text(te ? 'ఆపు' : 'Stop')),
                   ),
                 ],
               ]),

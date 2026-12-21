@@ -5,6 +5,7 @@ import '../../../shared/widgets/askodox_tile_grid.dart';
 import '../domain/smart_tool_catalog.dart';
 import 'smart_tool_widgets.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Smart Tools hub: every tool from the ONE registry, grouped, each with an
 /// honest readiness label. Only built tools open; the rest explain what they
@@ -13,19 +14,19 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
   const AskodoxSmartToolsHubScreen({super.key});
 
   static String groupLabel(AskodoxToolGroup group, bool te) => switch (group) {
-        AskodoxToolGroup.measure => te ? 'కొలతలు & ప్లానింగ్' : 'Measure & plan',
-        AskodoxToolGroup.construction => te ? 'నిర్మాణ మెటీరియల్ లెక్కలు' : 'Construction materials',
-        AskodoxToolGroup.inspect => te ? 'ఫోటో పరిశీలన' : 'Photo inspection',
-        AskodoxToolGroup.money => te ? 'డబ్బు, పన్ను & మోసాల జాగ్రత్త' : 'Money, tax & scam safety',
-        AskodoxToolGroup.sensors => te ? 'ఫోన్ సెన్సార్లు' : 'Phone sensors',
-        AskodoxToolGroup.devices => te ? 'బయటి పరికరాలు' : 'External devices',
+        AskodoxToolGroup.measure => askodoxWords(te, 'కొలతలు & ప్లానింగ్', 'Measure & plan'),
+        AskodoxToolGroup.construction => askodoxWords(te, 'నిర్మాణ మెటీరియల్ లెక్కలు', 'Construction materials'),
+        AskodoxToolGroup.inspect => askodoxWords(te, 'ఫోటో పరిశీలన', 'Photo inspection'),
+        AskodoxToolGroup.money => askodoxWords(te, 'డబ్బు, పన్ను & మోసాల జాగ్రత్త', 'Money, tax & scam safety'),
+        AskodoxToolGroup.sensors => askodoxWords(te, 'ఫోన్ సెన్సార్లు', 'Phone sensors'),
+        AskodoxToolGroup.devices => askodoxWords(te, 'బయటి పరికరాలు', 'External devices'),
       };
 
   @override
   Widget build(BuildContext context) {
     final te = askodoxToolsTe(context);
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(te ? 'స్మార్ట్ టూల్స్' : 'Smart Tools')),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'స్మార్ట్ టూల్స్', 'Smart Tools'))),
       body: ListView(
         key: const Key('askodoxSmartToolsHub'),
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
@@ -33,9 +34,7 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
             child: Text(
-              te
-                  ? 'అంచనాలు మాత్రమే — సర్టిఫైడ్ కొలత పరికరాలు లేదా ఇంజనీర్ / నిపుణుల స్థానాన్ని భర్తీ చేయవు.'
-                  : 'Estimates only — they never replace certified instruments, an engineer or an expert.',
+              askodoxWords(te, 'అంచనాలు మాత్రమే — సర్టిఫైడ్ కొలత పరికరాలు లేదా ఇంజనీర్ / నిపుణుల స్థానాన్ని భర్తీ చేయవు.', 'Estimates only — they never replace certified instruments, an engineer or an expert.'),
               style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12.5),
             ),
           ),
@@ -54,7 +53,7 @@ class AskodoxSmartToolsHubScreen extends StatelessWidget {
                   AskodoxTile(
                     id: 'personal_finance',
                     icon: Icons.account_balance_outlined,
-                    title: te ? 'Personal Finance లో ఉన్నాయి (Tax, GST, మోసాల checks)' : 'Now in Personal Finance (tax, GST, scam checks)',
+                    title: askodoxWords(te, 'Personal Finance లో ఉన్నాయి (Tax, GST, మోసాల checks)', 'Now in Personal Finance (tax, GST, scam checks)'),
                     onTap: () => context.push('/me/finance'),
                   ),
                 for (final tool in askodoxSmartTools.where((t) => t.group == group && t.group != AskodoxToolGroup.money))
@@ -142,12 +141,10 @@ void _explain(BuildContext context, AskodoxSmartTool tool, bool te) {
         const SizedBox(height: 6),
         Text(askodoxReadinessLabel(tool.readiness, te)),
         const SizedBox(height: 10),
-        Text(te ? 'దీనికి కావలసినవి:' : 'What it needs:', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(askodoxWords(te, 'దీనికి కావలసినవి:', 'What it needs:'), style: const TextStyle(fontWeight: FontWeight.w700)),
         for (final need in tool.needs) Text('• ${askodoxNeedLabel(need, te)}'),
         const SizedBox(height: 10),
-        Text(te
-            ? 'ఇది ఇంకా ఈ యాప్‌లో పని చేయదు. పని చేస్తున్నట్లు చూపించము.'
-            : 'This does not work in the app yet; ASKODOX will not pretend it does.'),
+        Text(askodoxWords(te, 'ఇది ఇంకా ఈ యాప్‌లో పని చేయదు. పని చేస్తున్నట్లు చూపించము.', 'This does not work in the app yet; ASKODOX will not pretend it does.')),
       ]),
     ),
   );

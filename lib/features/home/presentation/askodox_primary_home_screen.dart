@@ -4,10 +4,13 @@ import '../../../config/theme/askodox_look.dart';
 import '../../finance/finance_item_screen.dart';
 import '../../../core/flags/askodox_remote_flags.dart';
 import '../../../core/net/net_quality.dart';
+import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
+import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
@@ -15,6 +18,7 @@ import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -53,6 +57,7 @@ import '../../phone_os/phone_os.dart'
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -150,7 +155,7 @@ import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 
-const _ink = Color(0xFF2B1A0B);
+Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
 bool askodoxSpeakTypedReplies = false;
 
@@ -176,8 +181,8 @@ String askodoxAppActionRoute(String route, String said) {
   return Uri(path: route, queryParameters: {'say': said.trim()}).toString();
 }
 
-const _muted = Color(0xFF57432F);
-const _blue = Color(0xFF0F5E63);
+Color get _muted => AskodoxLook.adapt(const Color(0xFF57432F));
+Color get _blue => AskodoxLook.adapt(const Color(0xFF0F5E63));
 
 String askodoxAttachmentMimeType(String filename) {
   final extension = filename.toLowerCase().split('.').last;
@@ -193,30 +198,6 @@ String askodoxAttachmentMimeType(String filename) {
     _ => 'application/octet-stream',
   };
 }
-
-String askodoxContinuationReply({
-  required String previousUserTurn,
-  required bool telugu,
-}) {
-  final context = previousUserTurn.trim().replaceAll(RegExp(r'\s+'), ' ');
-  final shortContext = context.length <= 72
-      ? context
-      : '${context.substring(0, 69)}…';
-  return telugu
-      ? 'మనం “$shortContext” నుంచి కొనసాగిద్దాం. ఇప్పుడు మొదటి పని: ఆ ప్లాన్‌లో ఇంకా పూర్తికాని మొదటి అంశాన్ని ఎంచుకుని దానికి కావాల్సిన ఒక చిన్న చర్యను పూర్తి చేద్దాం. అది పూర్తయ్యాక తదుపరి అంశానికి వెళ్దాం.'
-      : 'Let’s continue from “$shortContext”. Next step: choose the first unfinished item in that plan and complete one small action for it. Then we’ll move to the next item.';
-}
-
-    bool askodoxIsGenericAssistantReply(String reply) {
-      final normalized = reply.trim().toLowerCase();
-      return normalized.isEmpty ||
-      normalized == 'understood' ||
-      normalized == 'got it' ||
-      normalized == 'okay' ||
-      normalized == 'ok' ||
-      normalized == 'continuing your request.' ||
-      normalized == 'understood. continuing your request.';
-    }
 
 // Injectable so widget tests can drive the whole chat → matching → results
 // flow without the network. Production uses the same default instances the
@@ -249,6 +230,9 @@ class _AskodoxPrimaryHomeScreenState
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
   final _scrollController = ScrollController();
+
+  /// Where the latest question starts in the chat (see [_scrollBottom]).
+  final _exchangeTop = GlobalKey();
   final _store = ConversationTurnStore();
   final List<ConversationTurnRecord> _turns = [];
 
@@ -261,6 +245,17 @@ class _AskodoxPrimaryHomeScreenState
   /// already explained (key / summary / severity), sent back every turn.
   List<Map<String, Object?>> _adviceLedger = const [];
   final Map<int, UniversalDeal> _dealByTurn = {};
+
+  /// Names searched from the nothing-found card's step-1 yes: their own results never suggest again (no loop).
+  final Set<String> _similarAsked = {};
+
+  /// What the buyer asked for on this turn, for the nothing-found card (buy asks only).
+  String? _wantSubjectFor(int index) {
+    final deal = _dealByTurn[index];
+    if (deal == null || deal.intent != DealIntent.buy) return null;
+    final subject = (deal.subject ?? '').trim();
+    return subject.isEmpty ? null : subject;
+  }
   final Map<int, String> _roleNoticeByTurn = {};
   // A ready-made seller catalogue open in the conversation.
   AskodoxCatalogueTemplate? _catalogue;
@@ -277,7 +272,7 @@ class _AskodoxPrimaryHomeScreenState
   int? _cartAskTurn;
   /// This turn's answer came from the AI (its card replaces the streamed line).
   bool _turnAiDecided = false;
-  /// The open yes / no / stop row, by ASSISTANT turn (ONE at a time; not kept in History).
+  /// The open అవును / సరిచెయ్యి / కాదు row, by ASSISTANT turn (ONE at a time; not kept in History).
   final Map<int, _ChatConfirm> _confirmByTurn = {};
   /// "Send to (the shop)" under the AI's answer to a message meant for the open order's shop (design §4.1 C7).
   final Map<int, ({String orderId, String text, String shop})> _relayByTurn = {};
@@ -506,6 +501,13 @@ class _AskodoxPrimaryHomeScreenState
   /// The ONE conversation language (Preferred Language, else what the
   /// customer is speaking) -- replies, headings and actions all follow it.
   String get _lang => ref.read(askodoxReplyLanguageProvider);
+
+  /// The language of the answer at [index]: its own question's, never a mix (owner's phone test 2026-12-15).
+  String _answerLang(int index) => askodoxAnswerLanguage(
+        [for (final (i, t) in _turns.indexed) if (i <= index && t.isUser) t.text],
+        current: _lang,
+        locked: (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty,
+      );
   bool get _te => _lang == 'te';
 
   static const _device = MethodChannel('com.askodox.app/device');
@@ -562,6 +564,9 @@ class _AskodoxPrimaryHomeScreenState
   // Owner phone 2026-12-03: Stop during a spoken answer must END it. Stop cut the part playing, that looked like a
   // failed part, and the final answer then spoke everything again from the start (text hidden and re-shown).
   bool _liveStopped = false;
+
+  /// The app really went to the background (`paused`), not just lost focus for a moment.
+  bool _leftApp = false;
   bool _liveTextDone = false; // the server said the streamed text is complete
   String _liveText = '';
   String _liveLanguage = 'en';
@@ -681,7 +686,7 @@ class _AskodoxPrimaryHomeScreenState
               ? 'మైక్రోఫోన్ అనుమతి లేదు. Settings లో అనుమతించి మళ్లీ ప్రయత్నించండి.'
               : 'Microphone permission is off. Allow it in Settings and try again.',
           'voice_unavailable' => te
-              ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది ఆపి మళ్లీ నొక్కండి.'
+              ? 'మైక్ ఇంకో యాప్ / కాల్ వాడుతోంది. అది మూసేసి మళ్లీ నొక్కండి.'
               : 'Another app or call is using the mic. Close it and tap again.',
           _ => te
               ? 'వాయిస్ ప్రారంభం కాలేదు. మళ్లీ ప్రయత్నించండి.'
@@ -1040,15 +1045,21 @@ class _AskodoxPrimaryHomeScreenState
   /// recorder natively; the chat must not stay in "recording" or
   /// "transcribing" when the user comes back -- the mic and the keyboard
   /// are usable again at once.
+  ///
+  /// Owner phone 2026-12-15 ("it read only the first part"): a screenshot, the notification shade or a pop-up only
+  /// makes the app `inactive` and then `resumed`. That is NOT leaving the app: a reply being spoken goes on to its end.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!mounted) return;
+    final leftApp = _leftApp;
+    if (state == AppLifecycleState.paused) _leftApp = true;
+    if (state == AppLifecycleState.resumed) _leftApp = false;
     if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.recording) {
       unawaited(_cancelVoice());
     } else if (state == AppLifecycleState.paused && _voicePhase == _VoicePhase.speaking) {
       unawaited(_stopSpeaking()); // the app left the screen: the reply voice stops with it
     } else if (state == AppLifecycleState.resumed) {
-      if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.speaking) {
+      if (_voicePhase == _VoicePhase.recording || (leftApp && _voicePhase == _VoicePhase.speaking)) {
         _voiceTimer?.cancel();
         _voiceTimer = null;
         unawaited(_endLiveMic());
@@ -1326,6 +1337,8 @@ class _AskodoxPrimaryHomeScreenState
       if (mounted && session.user != null) {
         unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
             baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: session.tokenPlaceholder ?? ''));
+        // Owner 2026-12-14: a bank-SMS wording any phone learned is shared with every phone (shapes only).
+        unawaited(askodoxSyncPaymentShapes(ref.read(askodoxSignedApiProvider), ref.read(askodoxPaymentAlertsBridgeProvider)));
       }
     });
     // Native speech events (device TTS word ranges) drive the friend's
@@ -1703,6 +1716,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// "New ask": a clean conversation. The previous one stays in History.
   Future<void> _startNewConversation() async {
+    _showNewChatCue(already: !_active && _turns.isEmpty);
     await _saveSnapshot();
     if (!mounted) return;
     setState(() {
@@ -1713,6 +1727,46 @@ class _AskodoxPrimaryHomeScreenState
     ref.read(universalDealControllerProvider.notifier).reset();
     await _store.clear();
     await ref.read(askodoxConversationArchiveProvider.notifier).setCurrent(null);
+  }
+
+  /// What the last tap on + did, said for a moment above the greeting. [taps] restarts the blink on every tap.
+  ({bool already, int taps})? _newChatCue;
+  Timer? _newChatCueTimer;
+
+  /// Tester 2026-12-16 pressed + four times and said it does not work: the new chat WAS open, it just looked the same.
+  void _showNewChatCue({required bool already}) {
+    _newChatCueTimer?.cancel();
+    setState(() => _newChatCue = (already: already, taps: (_newChatCue?.taps ?? 0) + 1));
+    unawaited(HapticFeedback.selectionClick());
+    _newChatCueTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _newChatCue = null);
+    });
+  }
+
+  Widget _newChatCueLine(({bool already, int taps}) cue) {
+    final text = switch (_lang) {
+      'te' => cue.already ? 'ఇది కొత్త చాటే. కింద అడగండి' : 'కొత్త చాట్ తెరిచాను. కింద అడగండి',
+      'hi' => cue.already ? 'यह नई चैट ही है। नीचे पूछिए' : 'नई चैट खुल गई। नीचे पूछिए',
+      _ => cue.already ? 'This is already a new chat. Ask below' : 'New chat opened. Ask below',
+    };
+    final pill = Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('askodoxNewChatCue'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(14)),
+        child: Text(text, style: TextStyle(color: AskodoxLook.sheet, fontSize: 15, fontWeight: FontWeight.w800, height: 1.3)),
+      ),
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return pill;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('askodoxNewChatCue-${cue.taps}'),
+      tween: Tween(begin: 0, end: 3),
+      duration: const Duration(milliseconds: 1500),
+      builder: (context, t, child) => Opacity(opacity: t % 1 < 0.5 || t == 3 ? 1 : 0.35, child: child),
+      child: pill,
+    );
   }
 
   /// Reopens a History conversation exactly: turns, results, deals, role,
@@ -2127,6 +2181,7 @@ class _AskodoxPrimaryHomeScreenState
         searched: true,
         broadcastSent: result.broadcastSent,
         scopeMessage: result.scopeMessage,
+        scopeMessageTe: result.scopeMessageTe,
         advice: result.advice,
         nextActions: result.nextActions,
         traceKey: result.traceKey,
@@ -2462,7 +2517,7 @@ class _AskodoxPrimaryHomeScreenState
     unawaited(_saveSnapshot());
     // The phone's own voice: the server voice needs the net.
     if (speakResponse) unawaited(_speakReply(reply, userText: typed, deviceOnly: true));
-    // The net may be back already (the watcher looks every 20 s): look now, so a kept question does not wait.
+    // The net may be back already (the watcher looks every 5 s): look now, so a kept question does not wait.
     unawaited(AskodoxNetQuality.instance.check());
   }
 
@@ -2555,7 +2610,7 @@ class _AskodoxPrimaryHomeScreenState
     // Owner 2026-12-11 (design ai-decides-actions §4.1 A): before the AI only the allowed list runs -- the answer to
     // ASKODOX's OWN open card or question, and the shop's free core. Every other card waits for the AI's choice.
     _turnAiDecided = false;
-    // A bare yes / no / stop answers the open confirm row (the shop cart's "send it?" first).
+    // A bare yes / change / no answers the open confirm row (the shop cart's "send it?" first).
     if (attachments.isEmpty && typed.isNotEmpty) {
       final bare = askodoxBareConfirmAnswer(typed);
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
@@ -2571,7 +2626,7 @@ class _AskodoxPrimaryHomeScreenState
           _active = true;
           _turns.add(ConversationTurnRecord(text: typed, isUser: true));
           _turns.add(ConversationTurnRecord(text: heard, isUser: false));
-          // "అంతే" -> the cart asks "send it?": a bare yes / no / stop next answers it (owner 2026-12-11).
+          // "అంతే" -> the cart asks "send it?": a bare yes / change / no next answers it (owner 2026-12-11).
           _cartAskTurn = ref.read(askodoxChatShopCartProvider)?.confirmOpen == true ? _turns.length - 1 : null;
         });
         if (preset == null) _controller.clear();
@@ -3571,12 +3626,6 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
-    final previous = _previousUserTurn();
-    final isGeneralContinuation = !aiUsable &&
-      !transactional &&
-      previous != null &&
-      (_isContinuation(text.toLowerCase()) ||
-        _looksLikeGeneralFollowUp(text.toLowerCase()));
     var reply = needClarification != null
       ? (_te ? needClarification.teluguQuestion : needClarification.question)
       // A video ask answers from the REAL results (or the next detail it
@@ -3585,9 +3634,7 @@ class _AskodoxPrimaryHomeScreenState
         ? askodoxResultsReply(results, telugu: _te)
       : videoAsk && detailQuestion != null && detailQuestion.trim().isNotEmpty
         ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
-      : aiUsable &&
-        !(isGeneralContinuation &&
-          askodoxIsGenericAssistantReply(decision!.reply))
+      : aiUsable
       ? decision!.reply.trim()
       : wantsHuman
         ? askodoxHumanActionReply(telugu: _te)
@@ -3597,16 +3644,11 @@ class _AskodoxPrimaryHomeScreenState
             moneyEvents, DateTime.now(), _lang)
       : discussOnly && askodoxOptionFactsOf(explicitContext) != null
         ? askodoxOptionReply(askodoxOptionFactsOf(explicitContext)!, telugu: _te)
-      : isGeneralContinuation
-        ? askodoxContinuationReply(
-          previousUserTurn: previous,
-          telugu: _te,
-          )
-        : detailQuestion != null && detailQuestion.trim().isNotEmpty
+      : detailQuestion != null && detailQuestion.trim().isNotEmpty
           ? askodoxDetailQuestionReply(detailQuestion, telugu: _te)
           : results != null
             ? askodoxResultsReply(results, telugu: _te)
-            : _fallbackAssistantReply(text, _te);
+            : _fallbackAssistantReply(_te);
 
     // No false success: without cards on screen this turn the reply never
     // claims "showing / finding options" (APK 1292), and it never restates
@@ -3791,7 +3833,7 @@ class _AskodoxPrimaryHomeScreenState
     });
     await _store.save(_turns);
     await _saveSnapshot();
-    _scrollBottom();
+    _scrollBottom(answered: true);
     if (speakResponse) await _speakReply(askodoxCardSpokenReply(reply), userText: text);
   }
 
@@ -3827,21 +3869,48 @@ class _AskodoxPrimaryHomeScreenState
     if (speakResponse && reply.trim().isNotEmpty && reply != '…') unawaited(_speakCardReply(reply, userText));
   }
 
-  /// ONE open yes / no / stop row: a newer one replaces the older ones.
+  /// ONE open అవును / సరిచెయ్యి / కాదు row: a newer one replaces the older ones (owner 2026-12-20: no ఆపు).
   void _setConfirm(int assistantIndex, String kind, Future<String> Function(AskodoxConfirmAnswer answer) run) {
     _confirmByTurn
       ..clear()
       ..[assistantIndex] = _ChatConfirm(kind, run);
   }
 
-  /// A bare yes / no / stop typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
+  /// సరిచెయ్యి on a row: the proposal goes back into the chat box for the person's change (nothing is sent), and
+  /// the reply asks what to change.
+  String _confirmEditReply(String putBack) {
+    final words = putBack.trim();
+    if (words.isNotEmpty) {
+      _controller.text = words;
+      _controller.selection = TextSelection.collapsed(offset: words.length);
+    }
+    return switch (_lang) {
+      'te' => words.isEmpty
+          ? 'సరే, ఏం మార్చాలో చెప్పండి.'
+          : 'సరే, మీ మాటలు కింద బాక్స్‌లో పెట్టాను. మార్చి పంపండి, లేదా ఏం మార్చాలో చెప్పండి.',
+      'hi' => words.isEmpty
+          ? 'ठीक है, बताइए क्या बदलना है।'
+          : 'ठीक है, आपकी बात नीचे बॉक्स में रख दी है। बदलकर भेजिए, या बताइए क्या बदलना है।',
+      _ => words.isEmpty
+          ? 'Okay, tell me what to change.'
+          : 'Okay, your words are back in the box below. Change them and send, or tell me what to change.',
+    };
+  }
+
+  /// A bare yes / change / no typed or said while ASKODOX's own row waits on the LAST message: it answers that row.
   Future<bool> _answerOpenConfirm(AskodoxConfirmAnswer answer, String typed, bool speakResponse,
       {required bool clearComposer}) async {
     final cart = ref.read(askodoxChatShopCartProvider);
     final cartAsk = cart?.answer;
     if (cart != null && cart.confirmOpen && cartAsk != null && _cartAskTurn == _turns.length - 1) {
       setState(() => _sending = true);
-      final reply = await cartAsk(answer);
+      // సరిచెయ్యి on the cart: the cart's own "send it?" closes as a కాదు (nothing sent, the list stays open on
+      // screen for the change) -- the cart never sees an edit, which an older cart could read as a yes.
+      final reply = answer == AskodoxConfirmAnswer.edit
+          ? await cartAsk(AskodoxConfirmAnswer.no).then((_) => _te
+              ? 'సరే, పైన ఉన్న లిస్ట్‌లో మార్చండి, లేదా ఏం మార్చాలో చెప్పండి.'
+              : 'Okay, change the list above, or tell me what to change.')
+          : await cartAsk(answer);
       if (!mounted) return true;
       _cartAskTurn = null;
       _addCardTurns(typed, reply);
@@ -3894,7 +3963,7 @@ class _AskodoxPrimaryHomeScreenState
     return match != null && deck.local.contains(match) ? match : null;
   }
 
-  /// "(shop) కి పంపాలా?" with the yes / no / stop row under it (design §4.1 C2).
+  /// "(shop) కి పంపాలా?" with the అవును / సరిచెయ్యి / కాదు row under it (design §4.1 C2).
   String _askToSendOption(AskodoxChatResults deck, UniversalMatch target, String text) {
     final ask = switch (_lang) {
       'te' => '"${target.title}" కి అభ్యర్థన పంపాలా?',
@@ -3902,6 +3971,8 @@ class _AskodoxPrimaryHomeScreenState
       _ => 'Send the request to "${target.title}"?',
     };
     _addCardTurns(null, ask, (i) => _setConfirm(i, 'option', (answer) async {
+          // సరిచెయ్యి: the request goes back into the box (another option / another word), nothing is sent.
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(text);
           if (answer != AskodoxConfirmAnswer.yes) {
             return _te ? 'సరే, పంపలేదు.' : 'Okay, not sent.';
           }
@@ -3926,6 +3997,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// The sell listing waits for this yes (design §4.1 C6).
   Future<String> _listingAnswer(AskodoxConfirmAnswer answer, UniversalDeal deal) async {
+    if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(deal.rawText);
     if (answer != AskodoxConfirmAnswer.yes) {
       return _te ? 'సరే, లిస్టింగ్ పెట్టలేదు.' : 'Okay, the listing was not put up.';
     }
@@ -4120,6 +4192,7 @@ class _AskodoxPrimaryHomeScreenState
     _addCardTurns(null, reply, (i) {
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(typed);
           if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
           final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
@@ -4496,6 +4569,14 @@ class _AskodoxPrimaryHomeScreenState
     String reply;
     if (target == null) {
       reply = _te ? 'పంపడానికి ASKODOX ఎంపిక ఏదీ లేదు.' : 'There is no ASKODOX option to send a request to.';
+    } else if (chatResultActionFor(target) == ChatResultAction.ondcCart) {
+      // ONDC shop (owner 2026-12-19): a typed "yes / order it" opens the same order sheet as the card's Cart button;
+      // the order itself waits for the yes inside it (the shop's real price first).
+      _focusedMatch = target;
+      unawaited(askodoxOpenOndcSheet(context, target, te: _te));
+      reply = _te
+          ? '"${target.title}" కి షాప్ అసలు ధర అడుగుతున్నాను. చూసి అవును అనండి.'
+          : 'Asking the shop for the real price of "${target.title}". Check it and say yes.';
     } else if (_requestSentMatchKeys.contains(_matchKey(results.dealId, target))) {
       final orderId = _orderByMatchKey[_matchKey(results.dealId, target)];
       reply = _te
@@ -4758,15 +4839,15 @@ class _AskodoxPrimaryHomeScreenState
     return ask;
   }
 
-  /// The seller's yes publishes the draft through the SAME listing creation as "list my product"; no keeps the
-  /// draft for another price, stop throws it away.
+  /// The seller's yes publishes the draft through the SAME listing creation as "list my product"; సరిచెయ్యి keeps
+  /// the draft for another price, కాదు throws it away (owner 2026-12-20).
   Future<String> _publishDraftAnswer(AskodoxConfirmAnswer answer, AskodoxCatalogDraft draft, Map<String, Object?> fields) async {
-    if (answer == AskodoxConfirmAnswer.stop) {
-      _pendingDraft = null;
-      return _te ? 'సరే, ఆపాను. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, stopped. Draft discarded.';
+    if (answer == AskodoxConfirmAnswer.edit) {
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి.' : 'Okay, not listed. Tell me another price.';
     }
-    if (answer == AskodoxConfirmAnswer.no) {
-      return _te ? 'సరే, లిస్ట్ చేయలేదు. వేరే ధర చెప్పండి, లేదా "వద్దు" అనండి.' : 'Okay, not listed. Tell me another price, or say "cancel".';
+    if (answer != AskodoxConfirmAnswer.yes) {
+      _pendingDraft = null;
+      return _te ? 'సరే, లిస్ట్ చేయలేదు. డ్రాఫ్ట్ తీసేశాను.' : 'Okay, not listed. Draft discarded.';
     }
     final price = (fields['price'] as num).toDouble();
     final listingId = await ref.read(growthRepositoryProvider).publishDraft(draft.id, fields);
@@ -5333,110 +5414,14 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  String _fallbackAssistantReply(String text, bool te) {
-    final q = text.toLowerCase();
-    if (_has(q, ['job', 'jobs', 'ఉద్యోగం', 'జాబ్', 'computer operator'])) {
-      return te
-          ? 'మీరు ఉద్యోగం కోసం చూస్తున్నారు. మీ అవసరానికి సరిపోయే స్థానిక ఉద్యోగ అవకాశాలను చూపిస్తున్నాను.'
-          : 'You’re looking for a job. I’m showing local openings that match your request.';
-    }
-    if (_has(q, [
-      'ac repair',
-      'repair',
-      'service provider',
-      'plumber',
-      'electrician',
-      'మెకానిక్',
-      'రిపేర్',
-      'సర్వీస్ కావాలి'
-    ])) {
-      return te
-          ? 'మీకు సర్వీస్ ప్రొవైడర్ కావాలి. దగ్గరలో అందుబాటులో ఉన్న సరైన ప్రొవైడర్లను చూపిస్తున్నాను.'
-          : 'You need a service provider. Here are relevant nearby providers available to help.';
-    }
-    if (_has(q, ['ride', 'carpool', 'driver', 'passenger', 'రైడ్'])) {
-      return te
-          ? 'మీ రైడ్ అవసరాన్ని అర్థం చేసుకున్నాను. సరిపోయే డ్రైవర్ లేదా రైడ్ ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'I understand your ride request. Here are matching driver and ride options.';
-    }
-    if (_has(q, ['parcel', 'delivery', 'courier', 'పార్సెల్', 'డెలివరీ'])) {
-      return te
-          ? 'మీ పార్సెల్ లేదా డెలివరీ అవసరానికి సరిపోయే ఆప్షన్లను చూపిస్తున్నాను.'
-          : 'Here are delivery and courier options that match your request.';
-    }
-    if (_has(q, ['chicken', 'చికెన్', 'కోడి', 'mutton', 'మటన్', 'meat'])) {
-      return te
-          ? 'మీకు చికెన్ లేదా మాంసం కావాలి. దగ్గరలో ఉన్న సంబంధిత విక్రేతలను మాత్రమే చూపిస్తున్నాను.'
-          : 'You’re looking for chicken or meat. I’m showing only relevant nearby sellers.';
-    }
-    if (AskodoxHomeRequestRouting.isTransactional(text)) {
-      return te
-          ? 'మీ లావాదేవీ అవసరాన్ని అర్థం చేసుకున్నాను. దానికి సంబంధించిన ఎంపికలను మాత్రమే చూపిస్తున్నాను.'
-          : 'I understand your transactional request. I’m showing only relevant options.';
-    }
-
-    final previous = _previousUserTurn();
-    if (previous != null &&
-        previous.trim().isNotEmpty &&
-        (_isContinuation(q) || _looksLikeGeneralFollowUp(q))) {
-      return askodoxContinuationReply(
-        previousUserTurn: previous,
-        telugu: te,
-      );
-    }
-
+  String _fallbackAssistantReply(bool te) {
+    // The server was changing to a new version and the question never reached it: say that, not a filler sentence.
+    if (AskodoxServerRestart.instance.waiting.value) return askodoxRestartWords(te ? 'te' : 'en');
+    // Owner 2026-12-16 ("remove all the bot words"): no word rule ever writes a ready-made answer here again.
     return te
-        ? 'సరే. దీనిలో నేను మీకు సహాయం చేస్తాను. ముందుగా మీకు ముఖ్యమైన లక్ష్యం లేదా చేయాల్సిన పనులు ఏమిటో చెప్పండి; తెలిసిన విషయాలను మళ్లీ అడగకుండా కలిసి ప్లాన్ చేద్దాం.'
-        : 'Sure. I can help with that. Tell me the main goal or tasks you want to handle, and we’ll plan it together without forcing a shopping or local-matching flow.';
+        ? 'క్షమించండి, ఈ ప్రశ్నకి ఇప్పుడు జవాబు రాలేదు. ఒక్క నిమిషం ఆగి మళ్ళీ పంపండి.'
+        : 'Sorry, no answer came for this just now. Please wait a minute and send it again.';
   }
-
-  bool _isContinuation(String text) => _has(text, [
-        'continue',
-        'continue it',
-        'next',
-        'same plan',
-        'అదే',
-        'కొనసాగించు',
-        'కొనసాగిద్దాం',
-        'తర్వాత',
-        'తదుపరి',
-      ]);
-
-  bool _looksLikeGeneralFollowUp(String text) {
-    final compact = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (compact.isEmpty || compact.length > 140) return false;
-    return _has(compact, [
-      'now',
-      'what next',
-      'what should i do',
-      'then',
-      'after that',
-      'ఇప్పుడు',
-      'ఏం చేయాలి',
-      'ఏమి చేయాలి',
-      'తర్వాత ఏం',
-      'మరి',
-      'అప్పుడు',
-      'ఎలా',
-    ]);
-  }
-
-  String? _previousUserTurn() {
-    var currentUserSeen = false;
-    for (var i = _turns.length - 1; i >= 0; i--) {
-      final turn = _turns[i];
-      if (!turn.isUser) continue;
-      if (!currentUserSeen) {
-        currentUserSeen = true;
-        continue;
-      }
-      return turn.text;
-    }
-    return null;
-  }
-
-
-  bool _has(String text, List<String> words) => words.any(text.contains);
 
   void _showStreamingReply(String textSoFar) {
     if (!mounted || !_sending) return;
@@ -5787,11 +5772,20 @@ class _AskodoxPrimaryHomeScreenState
     }
   }
 
-  void _scrollBottom() {
+  /// To the end of the chat -- but when the latest answer has cards under its words, only as far as its question, so
+  /// the words are read first and the cards follow (owner 2026-12-16). [answered] = this answer just arrived: a
+  /// question already far above means a long answer is being read, and the chat stays where the person is.
+  void _scrollBottom({bool answered = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
-      _scrollController.animateTo(_scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      final position = _scrollController.position;
+      var target = position.maxScrollExtent;
+      if (askodoxResultsInAnswer && _turns.isNotEmpty && _resultsByTurn[_turns.length - 1] != null) {
+        final top = _exchangeTop.currentContext?.findRenderObject();
+        if (top == null && answered) return;
+        if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
+      }
+      _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
     });
   }
 
@@ -5820,7 +5814,7 @@ class _AskodoxPrimaryHomeScreenState
         overlayChildBuilder: (_) => ValueListenableBuilder<int>(
             valueListenable: _voiceTick, builder: (_, __, ___) => _talkOverlay(te)),
         child: ColoredBox(
-        color: const Color(0xFFFFF6E8),
+        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         child: Stack(children: [
           // ONE conversational page: the active results stay above, the
           // conversation about them scrolls below, then the input -- the
@@ -5860,7 +5854,9 @@ class _AskodoxPrimaryHomeScreenState
               Expanded(child: _active ? _chat(te) : _home(te)),
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
-              if (!keyboard) const AskodoxChatPinStrip(),
+              // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
+              if (!keyboard)
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip()),
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
               AskodoxOfflineAskStrip(lang: _lang, onAsk: (q) => unawaited(_send(q))),
@@ -5956,7 +5952,7 @@ class _AskodoxPrimaryHomeScreenState
               key: const Key('askodoxShoppingModeBanner'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.w800, color: on ? const Color(0xFF2B824C) : const Color(0xFF0F5E63))),
+              style: TextStyle(fontWeight: FontWeight.w800, color: on ? AskodoxLook.adapt(const Color(0xFF2B824C)) : AskodoxLook.adapt(const Color(0xFF0F5E63)))),
         ),
       ),
     );
@@ -5985,21 +5981,21 @@ class _AskodoxPrimaryHomeScreenState
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             key: const Key('askodoxVoiceMode-talk'),
-            leading: const Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
+            leading: Icon(Icons.graphic_eq_rounded, color: AskodoxLook.accentText),
             title: Text(te ? 'AI తో మాట్లాడు' : 'Talk with AI'),
             subtitle: Text(te ? 'Type లేకుండా, మనిషితో లాగా' : 'Hands-free, like talking to a person'),
             onTap: () => Navigator.of(sheet).pop('talk'),
           ),
           ListTile(
             key: const Key('askodoxVoiceMode-face'),
-            leading: const Icon(Icons.people_alt_rounded, color: AskodoxLook.accentText),
+            leading: Icon(Icons.people_alt_rounded, color: AskodoxLook.accentText),
             title: Text(te ? 'ఫేస్ టు ఫేస్' : 'Face to face'),
             subtitle: Text(te ? 'ఇద్దరు మాట్లాడుకోండి, ASKODOX మధ్యలో translate' : 'Two people talk, ASKODOX translates'),
             onTap: () => Navigator.of(sheet).pop('face'),
           ),
           ListTile(
             key: const Key('askodoxVoiceMode-link'),
-            leading: const Icon(Icons.add_link_rounded, color: AskodoxLook.accentText),
+            leading: Icon(Icons.add_link_rounded, color: AskodoxLook.accentText),
             title: Text(te ? 'AI లింక్ పంపు' : 'Send an AI link'),
             subtitle: Text(te ? 'కాల్ బదులు: ASKODOX లేని వాళ్ళకీ, AI జవాబిస్తుంది' : 'Instead of a call: AI answers, no app needed'),
             onTap: () => Navigator.of(sheet).pop('link'),
@@ -6134,7 +6130,7 @@ class _AskodoxPrimaryHomeScreenState
       _VoicePhase.recording => (te ? 'వింటున్నాను…' : 'Listening…', AskodoxLook.accentText),
       // Owner 2026-11-19: no "Thinking…" wait text -- the orb moves and the answer's words appear as they come.
       _VoicePhase.transcribing || _VoicePhase.thinking => ('', AskodoxLook.accentText),
-      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ఆపడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
+      _VoicePhase.speaking => (te ? 'మాట్లాడుతున్నాను… (ముగించడానికి గోళం నొక్కండి)' : 'Speaking… (tap the orb to interrupt)', AskodoxLook.good),
       _VoicePhase.idle when _sending || _analyzingAttachments => ('', AskodoxLook.accentText),
       _VoicePhase.idle => (te ? 'మైక్ సిద్ధం చేస్తున్నాను…' : 'Getting the mic ready…', AskodoxLook.muted),
     };
@@ -6158,7 +6154,7 @@ class _AskodoxPrimaryHomeScreenState
               child: Row(children: [
                 const AskodoxBrand(size: 28),
                 const Spacer(),
-                Text(te ? 'మాట్లాడండి' : 'Talk', style: const TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+                Text(te ? 'మాట్లాడండి' : 'Talk', style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
               ]),
             ),
             Expanded(
@@ -6190,18 +6186,18 @@ class _AskodoxPrimaryHomeScreenState
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 6, 24, 0),
                 child: Text(_talkTiming!, key: const Key('askodoxTalkTiming'), textAlign: TextAlign.center,
-                    style: const TextStyle(color: AskodoxLook.muted, fontSize: 11.5)),
+                    style: TextStyle(color: AskodoxLook.muted, fontSize: 11.5)),
               ),
             if (_talkNote != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                 child: Text(_talkNote!, key: const Key('askodoxTalkNote'), textAlign: TextAlign.center,
-                    style: const TextStyle(color: AskodoxLook.text, fontSize: 13.5, height: 1.3)),
+                    style: TextStyle(color: AskodoxLook.text, fontSize: 13.5, height: 1.3)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 8),
               child: Text(lastUser.text, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-                  style: const TextStyle(color: AskodoxLook.text, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
+                  style: TextStyle(color: AskodoxLook.text, fontSize: 20, fontWeight: FontWeight.w700, height: 1.4)),
             ),
             if (answer.isNotEmpty)
               Container(
@@ -6213,7 +6209,7 @@ class _AskodoxPrimaryHomeScreenState
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
                 child: Text(answer, maxLines: 4, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.5)),
+                    style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.5)),
               ),
             Padding(
               padding: const EdgeInsets.only(bottom: 22),
@@ -6225,8 +6221,8 @@ class _AskodoxPrimaryHomeScreenState
                       backgroundColor: AskodoxLook.raised,
                       foregroundColor: AskodoxLook.text,
                       minimumSize: const Size(60, 60),
-                      side: const BorderSide(color: AskodoxLook.line)),
-                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆపు' : 'Mute'),
+                      side: BorderSide(color: AskodoxLook.line)),
+                  tooltip: _talkPaused ? (te ? 'మళ్ళీ వినండి' : 'Listen again') : (te ? 'మైక్ ఆఫ్' : 'Mute'),
                   onPressed: () => unawaited(_toggleTalkMute()),
                   icon: Icon(_talkPaused ? Icons.mic_off_rounded : Icons.mic_rounded),
                 ),
@@ -6237,7 +6233,7 @@ class _AskodoxPrimaryHomeScreenState
                       backgroundColor: AskodoxLook.raised,
                       foregroundColor: AskodoxLook.text,
                       minimumSize: const Size(60, 60),
-                      side: const BorderSide(color: AskodoxLook.line)),
+                      side: BorderSide(color: AskodoxLook.line)),
                   tooltip: te ? 'మూసివేయి' : 'Close',
                   onPressed: () => unawaited(_exitTalkMode()),
                   icon: const Icon(Icons.close_rounded),
@@ -6297,11 +6293,8 @@ class _AskodoxPrimaryHomeScreenState
     String pick({required String en, required String te, required String hi}) =>
         switch (_lang) { 'te' => te, 'hi' => hi, _ => en };
     if (_voicePhase == _VoicePhase.recording) {
-      if (!askodoxCompanionInChatOn) {
-        return pick(en: 'Listening… tap the mic to stop.', te: 'వింటున్నాను… ఆపడానికి మైక్ నొక్కండి.',
-            hi: 'सुन रहे हैं… रोकने के लिए माइक दबाएँ।');
-      }
-      return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ఆపడానికి నన్ను మళ్లీ నొక్కండి.',
+      if (!askodoxCompanionInChatOn) return null; // owner 2026-12-15: the bar's wave is the one listening cue
+      return pick(en: 'Listening… tap me again to stop.', te: 'వింటున్నాను… ముగించడానికి నన్ను మళ్లీ నొక్కండి.',
           hi: 'सुन रहे हैं… रोकने के लिए मुझे फिर से दबाएँ।');
     }
     if (_sending || _analyzingAttachments || _voicePhase != _VoicePhase.idle) return null;
@@ -6424,6 +6417,7 @@ class _AskodoxPrimaryHomeScreenState
               child: AskodoxCompanion(
                   key: const Key('askodoxHomeOrb'), mood: _companionMood, size: 96, onTap: _onCompanionTap),
             ),
+          if (_newChatCue case final cue?) Align(alignment: Alignment.centerLeft, child: _newChatCueLine(cue)),
           Align(alignment: Alignment.centerLeft, child: Container(
                 key: const Key('askodoxHomeGreeting'),
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -6435,7 +6429,9 @@ class _AskodoxPrimaryHomeScreenState
                     bottomRight: Radius.circular(18),
                     bottomLeft: Radius.circular(4),
                   ),
-                  border: Border.all(color: AskodoxLook.line),
+                  // The greeting is the sign of a new chat: its edge lights up with the cue.
+                  border: Border.all(
+                      color: _newChatCue == null ? AskodoxLook.line : AskodoxLook.accent, width: _newChatCue == null ? 1 : 3),
                   boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 4))],
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -6455,7 +6451,7 @@ class _AskodoxPrimaryHomeScreenState
                             'hi' => 'नमस्ते! बताइए, क्या चाहिए?',
                             _ => 'Hi! How can I help you today?',
                           },
-                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _ink, height: 1.25)),
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _ink, height: 1.25)),
                   // Owner 2026-12-10 ("neat, like Claude"): the how-to line only while the tiles are shown (tests / old look).
                   if (askodoxHomeTilesOn) const SizedBox(height: 6),
                   if (askodoxHomeTilesOn) Text(
@@ -6464,13 +6460,13 @@ class _AskodoxPrimaryHomeScreenState
                         'hi' => 'माइक दबाकर बोलें, या नीचे लिखें। फ़ोटो / फ़ाइल के लिए + दबाएँ।',
                         _ => 'Tap the mic and talk, or type below. Photos and files: tap +.',
                       },
-                      style: const TextStyle(color: _muted, fontSize: 13, height: 1.35, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: _muted, fontSize: 13, height: 1.35, fontWeight: FontWeight.w600)),
                 ]),
               )),
           const SizedBox(height: 16),
           if (askodoxHomeTilesOn) ...[_homeTiles(te), const SizedBox(height: 18)],
           Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
-              style: const TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
+              style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           _homeAskChips(te),
           // Demo profiles are fake local businesses: only ever shown in the
@@ -6480,7 +6476,7 @@ class _AskodoxPrimaryHomeScreenState
           const SizedBox(height: 24),
           Row(children: [
             Text(te ? 'డెమో లోకల్ ప్రొఫైల్స్' : 'Demo local profiles',
-                style: const TextStyle(
+                style: TextStyle(
                     color: _ink, fontSize: 17, fontWeight: FontWeight.w900)),
             const Spacer(),
             Container(
@@ -6488,9 +6484,9 @@ class _AskodoxPrimaryHomeScreenState
                 decoration: BoxDecoration(
                     color: AskodoxLook.line,
                     borderRadius: BorderRadius.circular(12)),
-                child: const Text('DEMO',
+                child: Text('DEMO',
                     style: TextStyle(
-                        color: Color(0xFF0F5E63),
+                        color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
                         fontSize: 10,
                         fontWeight: FontWeight.w900))),
           ]),
@@ -6570,8 +6566,8 @@ class _AskodoxPrimaryHomeScreenState
     return Container(
       key: const Key('askodoxResultContext'),
       constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFF6E8),
+      decoration: BoxDecoration(
+        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         border: Border(bottom: BorderSide(color: AskodoxLook.line)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -6629,7 +6625,7 @@ class _AskodoxPrimaryHomeScreenState
               Expanded(
                 child: Text(
                     te ? '$_resultsStaleFor కోసం ఫలితాలు నవీకరిస్తున్నాను…' : 'Updating results for $_resultsStaleFor…',
-                    style: const TextStyle(fontSize: 11.5, color: _muted)),
+                    style: TextStyle(fontSize: 11.5, color: _muted)),
               ),
             ]),
           ),
@@ -6641,7 +6637,7 @@ class _AskodoxPrimaryHomeScreenState
                 te
                     ? 'ఇవి మీ పాత వివరాలకు ఫలితాలు -- కొత్త వివరాలతో త్వరలో నవీకరిస్తాను.'
                     : 'These are for your earlier details -- I will update them for the new ones.',
-                style: const TextStyle(fontSize: 11.5, color: _muted)),
+                style: TextStyle(fontSize: 11.5, color: _muted)),
           ),
         Flexible(
           child: Opacity(
@@ -6658,7 +6654,7 @@ class _AskodoxPrimaryHomeScreenState
                           key: ValueKey('askodoxBoardTabEmpty-${tab.name}'),
                           padding: const EdgeInsets.fromLTRB(2, 8, 8, 10),
                           child: Text(askodoxBoardTabEmptyText(tab, _lang),
-                              style: const TextStyle(color: _muted, fontSize: 12.5, height: 1.35)),
+                              style: TextStyle(color: _muted, fontSize: 12.5, height: 1.35)),
                         ),
                       ]
                     : _turnResults(index, _turns[index], te, workspace: true, tab: tab),
@@ -6709,8 +6705,8 @@ class _AskodoxPrimaryHomeScreenState
     return Container(
       key: const Key('askodoxResultPill'),
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFF6E8),
+      decoration: BoxDecoration(
+        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         border: Border(bottom: BorderSide(color: AskodoxLook.line)),
       ),
       child: Row(children: [
@@ -6729,7 +6725,7 @@ class _AskodoxPrimaryHomeScreenState
                     child: Text('$label ▲',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _ink)),
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _ink)),
                   ),
                 ]),
               ),
@@ -6798,7 +6794,7 @@ class _AskodoxPrimaryHomeScreenState
       child: Text(line,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600, height: 1.3)),
+          style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w600, height: 1.3)),
     );
   }
 
@@ -6952,7 +6948,7 @@ class _AskodoxPrimaryHomeScreenState
         onLongPress: () => _messageActions(turn, te, index: index),
         child: AskodoxAnswerCardView(
           card: card,
-          language: _lang,
+          language: _answerLang(index),
           // The chat area below the header and above the composer.
           maxHeight: (screen - 230).clamp(380.0, 760.0),
           extra: _cardExtraByTurn[index] ?? '',
@@ -7031,7 +7027,7 @@ class _AskodoxPrimaryHomeScreenState
                                 cacheWidth: 360,
                                 semanticLabel: attachment['name'],
                                 errorBuilder: (_, __, ___) => Text(attachment['name'] ?? '',
-                                    style: const TextStyle(color: AskodoxLook.sheet, fontSize: 12))),
+                                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 12))),
                           ),
                         )
                       else
@@ -7065,7 +7061,7 @@ class _AskodoxPrimaryHomeScreenState
                           child: ActionChip(
                             key: ValueKey('askodoxUploadStudy-$studyRef'),
                             avatar: const Icon(Icons.auto_awesome_motion_rounded, size: 16),
-                            label: Text(askodoxChatLabel('video_study_ask', _lang)),
+                            label: Text(askodoxChatLabel('video_study_ask', _answerLang(index))),
                             onPressed: () => _openUploadStudy(studyRef),
                           ),
                         )
@@ -7085,17 +7081,17 @@ class _AskodoxPrimaryHomeScreenState
                       // points, bold, tables, links) -- never raw "**".
                       turn.isUser
                           ? Text(turn.text,
-                              style: const TextStyle(color: AskodoxLook.sheet, height: 1.35, fontWeight: FontWeight.w500))
+                              style: TextStyle(color: AskodoxLook.sheet, height: 1.35, fontWeight: FontWeight.w500))
                           : _revealTurn == index
                               ? ValueListenableBuilder<int?>(
                                   valueListenable: _revealNote,
                                   // Being read aloud: the text appears as it is spoken.
                                   builder: (_, end, __) => AskodoxRichReply(
                                       end != null ? askodoxRevealPrefix(turn.text, end) : turn.text,
-                                      style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
                                 )
                               : AskodoxRichReply(turn.text,
-                                  style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                  style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
                     if (!turn.isUser && _voiceComingTurn == index)
                       Padding(
                         key: const Key('askodoxVoiceComing'),
@@ -7104,7 +7100,7 @@ class _AskodoxPrimaryHomeScreenState
                           const SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2)),
                           const SizedBox(width: 8),
                           Text(te ? 'voice వస్తోంది…' : 'voice is coming…',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0F5E63))),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AskodoxLook.adapt(const Color(0xFF0F5E63)))),
                         ]),
                       ),
                   ],
@@ -7151,7 +7147,7 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxCatalogueCard(
                 template: _catalogue!,
                 selected: _catalogueSelected,
-                lang: _lang,
+                lang: _answerLang(index),
                 onToggle: (key) => setState(() =>
                     _catalogueSelected.contains(key) ? _catalogueSelected.remove(key) : _catalogueSelected.add(key)),
                 onSelectAll: () => setState(() => _catalogueSelected
@@ -7169,7 +7165,7 @@ class _AskodoxPrimaryHomeScreenState
                 mega: _boardMegaFor == index,
                 results: askodoxResultsForAttributes(askodoxResultsForTab(results, tab), _boardAttrsFor[index] ?? const {}),
                 te: te,
-                lang: _lang,
+                lang: _answerLang(index),
                 retrying: _sending,
                 onRetry: _dealByTurn.containsKey(index)
                     ? () => _retryMatching(index)
@@ -7196,6 +7192,15 @@ class _AskodoxPrimaryHomeScreenState
                 onRefer: _sending || !_growthPromptAllowed(index) ? null : () => _referProvider(index, results),
                 onJoin: _sending || !_growthPromptAllowed(index) ? null : () => _joinAsProvider(index, results),
                 onNotifyMe: _sending ? null : () => _notifyWhenAvailable(index, results),
+                wantSubject: _wantSubjectFor(index),
+                fromSimilar: _similarAsked.contains((_dealByTurn[index]?.subject ?? '').trim().toLowerCase()),
+                signedIn: ref.read(authSessionProvider).user != null,
+                onSearchFor: _sending
+                    ? null
+                    : (name) {
+                        _similarAsked.add(name.trim().toLowerCase());
+                        unawaited(_send(name));
+                      },
               ),
       ];
 
@@ -7309,21 +7314,23 @@ class _AskodoxPrimaryHomeScreenState
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
-            // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for yes / no / stop here.
+            // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
                 kind: confirm.kind,
-                lang: _lang,
+                lang: _answerLang(index),
                 enabled: !_sending,
                 onAnswer: (answer) => unawaited(_answerConfirmAt(
                     index,
                     answer,
                     switch (answer) {
-                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_lang).yes,
-                      AskodoxConfirmAnswer.no => askodoxConfirmWords(_lang).no,
-                      AskodoxConfirmAnswer.stop => askodoxConfirmWords(_lang).stop,
+                      AskodoxConfirmAnswer.yes => askodoxConfirmWords(_answerLang(index)).yes,
+                      AskodoxConfirmAnswer.edit => askodoxConfirmWords(_answerLang(index)).edit,
+                      AskodoxConfirmAnswer.no || AskodoxConfirmAnswer.stop => askodoxConfirmWords(_answerLang(index)).no,
                     },
                     false)),
+                onEdit: () => unawaited(_answerConfirmAt(
+                    index, AskodoxConfirmAnswer.edit, askodoxConfirmWords(_answerLang(index)).edit, false)),
               ),
             if (_relayByTurn[index] case final relay? when !turn.isUser)
               Padding(
@@ -7372,14 +7379,14 @@ class _AskodoxPrimaryHomeScreenState
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.apps_rounded, color: AskodoxLook.accentText),
+                    child: Icon(Icons.apps_rounded, color: AskodoxLook.accentText),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                       child: Text(appAction.label,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w800))),
+                          style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w800))),
                   const SizedBox(width: 10),
                   FilledButton(
                     key: ValueKey('askodoxAppAction-${appAction.key}'),
@@ -7482,26 +7489,27 @@ class _AskodoxPrimaryHomeScreenState
           // Earlier exchanges (their results + messages) scroll up...
           for (final (index, turn) in _turns.indexed)
             if (index < _currentExchangeStart) ...[
-              // Owner 2026-12-10: the answer's cards on top of its words (one swipe row), not in the middle.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
               // The active results are shown once, above the conversation.
-              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (index != _pinnedResultsTurn && !askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           // ...then the CURRENT exchange: its results first, the companion
           // in the middle, and the conversation itself at the bottom next to
           // the input -- however many results there are.
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart && index != _pinnedResultsTurn && !askodoxResultsInAnswer)
-              ..._turnResults(index, turn, te),
+              ..._turnResults(index, turn, _answerLang(index) == 'te'),
           _companionStage(te),
           for (final (index, turn) in _turns.indexed)
             if (index >= _currentExchangeStart) ...[
-              // Owner 2026-12-10 (was words first, 2026-12-02): the answer's cards on top, then its words.
-              if (askodoxResultsInAnswer) ..._turnResults(index, turn, te),
-              ..._turnHead(index, turn, te),
-              ..._turnFollowUps(index, turn, te),
+              if (askodoxResultsInAnswer && index == _currentExchangeStart) SizedBox.shrink(key: _exchangeTop),
+              // Owner 2026-12-16 (was cards on top, 2026-12-10): the answer's words first, its cards right under them.
+              ..._turnHead(index, turn, _answerLang(index) == 'te'),
+              if (askodoxResultsInAnswer) ..._turnResults(index, turn, _answerLang(index) == 'te'),
+              ..._turnFollowUps(index, turn, _answerLang(index) == 'te'),
             ],
           if (_sending && _streamingReply != null)
             Align(
@@ -7518,7 +7526,7 @@ class _AskodoxPrimaryHomeScreenState
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _streamNote,
                   builder: (_, text, __) => AskodoxRichReply(text ?? '',
-                      style: const TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
                 ),
               ),
             ),
@@ -7573,7 +7581,7 @@ class _AskodoxPrimaryHomeScreenState
       return askodoxShopTileAnswer(tile, hub, te: te);
     }
 
-    const peach = Color(0xFFFFD9A8), mint = Color(0xFFBFE9E4), rose = Color(0xFFFFC9C0);
+    final peach = AskodoxLook.adapt(const Color(0xFFFFD9A8)), mint = AskodoxLook.adapt(const Color(0xFFBFE9E4)), rose = AskodoxLook.adapt(const Color(0xFFFFC9C0));
     final items = <(String, String, Color, IconData, VoidCallback)>[
       if (seller) ...[
         ('askodoxHomeTile-sales', te ? 'అమ్మకం' : 'Sales', peach, Icons.storefront_outlined,
@@ -7615,7 +7623,7 @@ class _AskodoxPrimaryHomeScreenState
                   Text(label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: _ink, fontSize: 15, fontWeight: FontWeight.w800)),
                 ]),
               ),
             ),
@@ -7639,9 +7647,9 @@ class _AskodoxPrimaryHomeScreenState
       for (final (i, q) in asks.indexed)
         ActionChip(
           key: Key('askodoxHomeAsk-$i'),
-          label: Text(q, style: const TextStyle(color: _ink, fontWeight: FontWeight.w600)),
+          label: Text(q, style: TextStyle(color: _ink, fontWeight: FontWeight.w600)),
           backgroundColor: AskodoxLook.sheet,
-          side: const BorderSide(color: AskodoxLook.line),
+          side: BorderSide(color: AskodoxLook.line),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
           onPressed: _sending ? null : () => unawaited(_send(q)),
@@ -7658,13 +7666,13 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxChatCartBar'),
       margin: const EdgeInsets.fromLTRB(10, 4, 10, 4),
       padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-      decoration: BoxDecoration(color: const Color(0xFF0F5E63), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: AskodoxLook.adapt(const Color(0xFF0F5E63)), borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('${cart.count} ${te ? 'ఐటమ్స్' : 'items'} · ${cart.kindLabel} · ${cart.shopName}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AskodoxLook.sheet70, fontSize: 12)),
-            Text(money, style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 17)),
+            Text(money, style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800, fontSize: 17)),
           ]),
         ),
         TextButton(
@@ -7678,7 +7686,7 @@ class _AskodoxPrimaryHomeScreenState
           key: const Key('askodoxChatCartSend'),
           onPressed: () => unawaited(cart.send()),
           style: FilledButton.styleFrom(
-              backgroundColor: AskodoxLook.sheet, foregroundColor: const Color(0xFF0F5E63), minimumSize: const Size(44, 44)),
+              backgroundColor: AskodoxLook.sheet, foregroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)), minimumSize: const Size(44, 44)),
           child: Text(te ? 'ఆర్డర్ పెట్టు' : 'Place order', style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
       ]),
@@ -7688,12 +7696,12 @@ class _AskodoxPrimaryHomeScreenState
   Widget _composer(bool te) => Container(
         padding: EdgeInsets.fromLTRB(
             10, 8, 10, 8 + MediaQuery.paddingOf(context).bottom),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        // Owner 2026-12-12 (Claude-style bar): while the mic listens, the words being heard show in a separate
-        // reading box above the bar.
+        // Owner 2026-12-15: the bar's own wave already says the mic is listening -- no second box above it. The box
+        // comes only when there are words heard to read (live mic).
         if (_voicePhase == _VoicePhase.recording || _voicePhase == _VoicePhase.transcribing)
           ValueListenableBuilder<int>(valueListenable: _voiceTick, builder: (_, __, ___) => _readingBox(te))
         // Owner 2026-12-01: while a reply is spoken, its controls are small icons UNDER that reply, not a big bar.
@@ -7767,16 +7775,17 @@ class _AskodoxPrimaryHomeScreenState
                 _ => 'ASKODOX can make mistakes. Check important details.',
               },
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF795D41), fontSize: 10.5),
+              style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF795D41)), fontSize: 10.5),
             ),
           ),
       ]),
       );
 
-  /// While the mic listens (owner 2026-12-12, like Claude): a separate reading box above the bar with what is being
-  /// heard, word by word, and the time spoken. The bar itself shows the live wave, X, Stop and Send.
+  /// While the mic listens: the words being heard (live mic), above the bar. No words = no box (owner 2026-12-15): the
+  /// bar itself shows the live wave, X, Stop and Send, and waits with its own spinner while the recording is read.
   Widget _readingBox(bool te) {
-    final listening = _voicePhase == _VoicePhase.recording;
+    final words = _voicePhase == _VoicePhase.recording ? (_micLive?.text ?? '').trim() : '';
+    if (words.isEmpty) return const SizedBox.shrink();
     final elapsed = _voiceSampleInterval * _voiceTicks;
     final mm = elapsed.inMinutes.toString().padLeft(2, '0');
     final ss = (elapsed.inSeconds % 60).toString().padLeft(2, '0');
@@ -7784,16 +7793,13 @@ class _AskodoxPrimaryHomeScreenState
       key: const Key('askodoxVoicePanel'),
       child: AskodoxChatBarReading(
         key: const Key('askodoxComposerReading'),
-        status: listening ? (te ? 'వింటున్నాను…' : 'Listening…') : (te ? 'అర్థం చేసుకుంటున్నాను…' : 'Understanding…'),
+        status: te ? 'వింటున్నాను…' : 'Listening…',
         statusKey: const Key('askodoxVoiceStatus'),
         // Live mic (speed fix 4): the words appear while the person speaks.
-        words: listening ? (_micLive?.text ?? '') : '',
+        words: words,
         wordsKey: const Key('askodoxVoiceLiveWords'),
-        elapsed: listening ? '$mm:$ss' : '',
+        elapsed: '$mm:$ss',
         elapsedKey: const Key('askodoxVoiceElapsed'),
-        hint: listening
-            ? (te ? 'ఆపు = మాటలు బాక్స్‌లోకి · పంపు = వెంటనే పంపు' : 'Stop = words into the box · Send = send now')
-            : '',
       ),
     );
   }
@@ -7830,7 +7836,7 @@ class _AskodoxPrimaryHomeScreenState
         CircleAvatar(
           key: const Key('askodoxVoicePulse'),
           radius: 14,
-          backgroundColor: const Color(0xFF0F5E63),
+          backgroundColor: AskodoxLook.adapt(const Color(0xFF0F5E63)),
           child: Icon(_voicePhase == _VoicePhase.speaking ? Icons.volume_up_rounded : Icons.mic_rounded,
               color: AskodoxLook.sheet, size: 16),
         ),
@@ -7838,13 +7844,13 @@ class _AskodoxPrimaryHomeScreenState
         Expanded(
           child: Text(status,
               key: const Key('askodoxVoiceStatus'),
-              style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
+              style: TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w800)),
         ),
         const SizedBox(width: 6),
         if (_voicePhase == _VoicePhase.speaking) ...[
           IconButton(
             key: Key(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking'),
-            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),
+            tooltip: _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
             visualDensity: VisualDensity.compact,
             onPressed: _speechPaused ? _resumeSpeaking : _pauseSpeaking,
             icon: Icon(_speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded),
@@ -7859,7 +7865,7 @@ class _AskodoxPrimaryHomeScreenState
           TextButton(
             key: const Key('askodoxStopSpeaking'),
             onPressed: _stopSpeaking,
-            child: Text(te ? 'ఆపండి' : 'Stop'),
+            child: Text(te ? 'ముగించు' : 'Stop'),
           ),
         ],
       ]),
@@ -7899,10 +7905,10 @@ class _AskodoxPrimaryHomeScreenState
         if (speakingHere) ...[
           icon(_speechPaused ? 'askodoxResumeSpeaking' : 'askodoxPauseSpeaking',
               _speechPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'ఆపి ఉంచు' : 'Pause'),
+              _speechPaused ? (te ? 'కొనసాగించు' : 'Resume') : (te ? 'పాజ్' : 'Pause'),
               _speechPaused ? _resumeSpeaking : _pauseSpeaking,
               color: AskodoxLook.accentText),
-          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ఆపండి' : 'Stop', () => unawaited(_stopSpeaking()),
+          icon('askodoxStopSpeaking', Icons.stop_rounded, te ? 'ముగించు' : 'Stop', () => unawaited(_stopSpeaking()),
               color: AskodoxLook.accentText),
           icon('askodoxMuteSpeaking', Icons.volume_off_rounded, te ? 'వాయిస్ జవాబులు మ్యూట్' : 'Mute voice replies',
               _toggleMute),
@@ -7972,7 +7978,7 @@ class _AskodoxPrimaryHomeScreenState
             // follows it from then on.
             ListTile(
               key: const Key('askodoxMessageWrong'),
-              leading: const Icon(Icons.report_gmailerrorred_rounded, color: Color(0xFFCF3117)),
+              leading: Icon(Icons.report_gmailerrorred_rounded, color: AskodoxLook.adapt(const Color(0xFFCF3117))),
               title: Text(te ? 'ఈ జవాబు తప్పు' : 'This answer is wrong'),
               onTap: () => Navigator.pop(sheet, 'wrong'),
             ),
@@ -8051,7 +8057,7 @@ class _AskodoxPrimaryHomeScreenState
                 controller: note,
                 maxLength: 300,
                 decoration: InputDecoration(
-                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (ఐచ్ఛికం)' : 'The right answer, if you know it (optional)'),
+                    hintText: te ? 'సరైనది తెలిస్తే రాయండి (కావాలంటే)' : 'The right answer, if you know it (optional)'),
               ),
             ),
             for (final r in reasons)
@@ -8103,7 +8109,7 @@ class _AskodoxPrimaryHomeScreenState
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
         decoration: BoxDecoration(
-            color: const Color(0xFFFDF3E6),
+            color: AskodoxLook.adapt(const Color(0xFFFDF3E6)),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AskodoxLook.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -8135,7 +8141,7 @@ class _AskodoxPrimaryHomeScreenState
                           child: Text(attachment.name,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                              style: TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                       ]),
                     ),
@@ -8147,7 +8153,7 @@ class _AskodoxPrimaryHomeScreenState
                         onTap: _sending || _analyzingAttachments
                             ? null
                             : () => setState(() => _attachments.removeAt(index)),
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(2),
                           child: Icon(Icons.close_rounded, size: 16, color: _muted),
                         ),
@@ -8195,6 +8201,7 @@ class _AskodoxPrimaryHomeScreenState
     _router?.routerDelegate.removeListener(_routeMoved);
     AskodoxNetQuality.instance.state.removeListener(_onNetChanged);
     _device.setMethodCallHandler(null);
+    _newChatCueTimer?.cancel();
     _modeBannerTimer?.cancel();
     askodoxShoppingMode = false;
     _lipSyncTimer?.cancel();
@@ -8241,7 +8248,7 @@ class _DemoProfileCard extends StatelessWidget {
         decoration: BoxDecoration(
             color: AskodoxLook.sheet,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFFCEEDA))),
+            border: Border.all(color: AskodoxLook.adapt(const Color(0xFFFCEEDA)))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             CircleAvatar(
@@ -8254,9 +8261,9 @@ class _DemoProfileCard extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: AskodoxLook.line,
                     borderRadius: BorderRadius.circular(10)),
-                child: const Text('DEMO',
+                child: Text('DEMO',
                     style: TextStyle(
-                        color: Color(0xFF0F5E63),
+                        color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
                         fontSize: 9,
                         fontWeight: FontWeight.w900))),
           ]),
@@ -8264,17 +8271,17 @@ class _DemoProfileCard extends StatelessWidget {
           Text(name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                   color: _ink, fontSize: 15, fontWeight: FontWeight.w900)),
           const SizedBox(height: 3),
           Text(category,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                   color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
           const Spacer(),
           Text(meta,
-              style: const TextStyle(
+              style: TextStyle(
                   color: _ink, fontSize: 11, fontWeight: FontWeight.w700)),
         ]),
       ),
@@ -8291,9 +8298,9 @@ class _ListingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? const Color(0xFFCF2F17) : const Color(0xFF2B8239);
+    final color = isError ? AskodoxLook.adapt(const Color(0xFFCF2F17)) : AskodoxLook.adapt(const Color(0xFF2B8239));
     final background =
-        isError ? const Color(0xFFEEE2E0) : const Color(0xFFE1F0E8);
+        isError ? AskodoxLook.adapt(const Color(0xFFEEE2E0)) : AskodoxLook.adapt(const Color(0xFFE1F0E8));
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -8335,13 +8342,13 @@ class _RoleNotice extends StatelessWidget {
               color: AskodoxLook.line,
               borderRadius: BorderRadius.circular(14)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.swap_horiz_rounded,
-                size: 16, color: Color(0xFF0F5E63)),
+            Icon(Icons.swap_horiz_rounded,
+                size: 16, color: AskodoxLook.adapt(const Color(0xFF0F5E63))),
             const SizedBox(width: 6),
             Flexible(
               child: Text(text,
-                  style: const TextStyle(
-                      color: Color(0xFF0F5E63),
+                  style: TextStyle(
+                      color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
                       fontSize: 12,
                       fontWeight: FontWeight.w800)),
             ),
@@ -8382,8 +8389,8 @@ class _RoleQuestion extends StatelessWidget {
             spacing: 6,
             children: [
               Text(question,
-                  style: const TextStyle(
-                      color: Color(0xFF0F5E63), fontWeight: FontWeight.w800)),
+                  style: TextStyle(
+                      color: AskodoxLook.adapt(const Color(0xFF0F5E63)), fontWeight: FontWeight.w800)),
               TextButton(onPressed: onSwitch, child: Text(switchLabel)),
               TextButton(onPressed: onKeep, child: Text(keepLabel)),
             ],
@@ -8491,19 +8498,19 @@ class _SupportCardState extends State<_SupportCard> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-          color: widget.critical ? const Color(0xFFEDE2E2) : const Color(0xFFFDF3E6),
+          color: widget.critical ? AskodoxLook.adapt(const Color(0xFFEDE2E2)) : AskodoxLook.adapt(const Color(0xFFFDF3E6)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-              color: widget.critical ? const Color(0xFFEEDBDA) : AskodoxLook.line)),
+              color: widget.critical ? AskodoxLook.adapt(const Color(0xFFEEDBDA)) : AskodoxLook.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.support_agent_rounded, color: _blue),
+          Icon(Icons.support_agent_rounded, color: _blue),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
                 te ? 'ఇంకా పరిష్కారం కాలేదా? ASKODOX టీమ్‌కి పంపండి'
                     : 'Still not solved? Send it to the ASKODOX team',
-                style: const TextStyle(color: _ink, fontWeight: FontWeight.w900)),
+                style: TextStyle(color: _ink, fontWeight: FontWeight.w900)),
           ),
         ]),
         const SizedBox(height: 8),
@@ -8526,7 +8533,7 @@ class _SupportCardState extends State<_SupportCard> {
                 ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). సమాధానం ఇక్కడే వస్తుంది.'
                 : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). The answer comes back here.',
             key: const Key('askodoxSupportCaseCreated'),
-            style: const TextStyle(color: Color(0xFF2B8239), fontWeight: FontWeight.w700),
+            style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8239)), fontWeight: FontWeight.w700),
           ),
           // No live chat / call with staff (owner 2026-11-15, pani D): the team answers the ticket here.
           Wrap(spacing: 8, children: [
@@ -8539,13 +8546,13 @@ class _SupportCardState extends State<_SupportCard> {
               ),
           ]),
           if (_reply != null)
-            Text(_reply!, key: const Key('askodoxSupportReply'), style: const TextStyle(color: _ink)),
+            Text(_reply!, key: const Key('askodoxSupportReply'), style: TextStyle(color: _ink)),
           if (_staffMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text((te ? 'సపోర్ట్: ' : 'Support: ') + _staffMessage!,
                   key: const Key('askodoxSupportStaffMessage'),
-                  style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: _ink, fontWeight: FontWeight.w700)),
             ),
           if (_canReply && widget.onSendReply != null)
             Row(children: [
@@ -8566,7 +8573,7 @@ class _SupportCardState extends State<_SupportCard> {
                 key: const Key('askodoxSupportSend'),
                 tooltip: te ? 'పంపు' : 'Send',
                 onPressed: _busy ? null : () => _send(supportCase.caseId),
-                icon: const Icon(Icons.send_rounded, color: _blue),
+                icon: Icon(Icons.send_rounded, color: _blue),
               ),
             ]),
         ],
@@ -8600,6 +8607,10 @@ class _ChatResultsView extends StatelessWidget {
     this.refreshTick = 0,
     this.onAlternatives,
     this.onSupport,
+    this.wantSubject,
+    this.fromSimilar = false,
+    this.signedIn = true,
+    this.onSearchFor,
     this.workspace = false,
     this.inline = false,
     this.positions,
@@ -8642,6 +8653,13 @@ class _ChatResultsView extends StatelessWidget {
   final int refreshTick;
   final void Function(List<Map<String, Object?>> rows)? onAlternatives;
   final Future<void> Function()? onSupport;
+
+  /// Nothing to buy came back (owner 2026-12-20): what the buyer asked for, so the card can offer a closest item
+  /// and ask nearby ASKODOX shops. Null = no card (sell asks, jobs, no subject).
+  final String? wantSubject;
+  final bool fromSimilar;
+  final bool signedIn;
+  final void Function(String name)? onSearchFor;
 
   /// "Know someone who does this? Refer them to ASKODOX."
   final VoidCallback? onRefer;
@@ -8710,11 +8728,11 @@ class _ChatResultsView extends StatelessWidget {
               ),
             ]),
           ),
-        if (results.scopeMessage != null)
+        if ((te ? results.scopeMessageTe : results.scopeMessage) case final scope?)
           _notice(
             key: const Key('askodoxResultsScope'),
             icon: Icons.travel_explore_rounded,
-            text: results.scopeMessage!,
+            text: scope,
           ),
         // A provider problem (quota / rate limit / key / outage) is said as
         // that -- never dressed up as "nothing found".
@@ -8726,6 +8744,16 @@ class _ChatResultsView extends StatelessWidget {
             key: const Key('askodoxResultsProviderError'),
             icon: Icons.cloud_off_rounded,
             text: problem,
+          ),
+        if (onSearchFor != null && (wantSubject ?? '').trim().isNotEmpty && askodoxNothingBuyable(results))
+          AskodoxNothingFoundCard(
+            key: ValueKey('askodoxNothingFound-${results.dealId ?? wantSubject}'),
+            subject: wantSubject!.trim(),
+            dealId: results.dealId,
+            lang: lang,
+            fromSimilar: fromSimilar,
+            signedIn: signedIn,
+            onSearchFor: onSearchFor!,
           ),
         if (results.searched && results.matches.isEmpty)
           _notice(
@@ -8773,7 +8801,7 @@ class _ChatResultsView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (segment, rows) in askodoxGroupResults(results.matches))
+                for (final (segment, rows) in askodoxGroupResults(results.matches, asRanked: true))
                   for (final match in rows)
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -8785,7 +8813,7 @@ class _ChatResultsView extends StatelessWidget {
                             Icon(_segmentIcon(segment), size: 14, color: _muted),
                             const SizedBox(width: 4),
                             Text(askodoxSegmentTitle(segment, telugu: te, hasLocal: hasLocal, lang: lang),
-                                style: const TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700)),
+                                style: TextStyle(color: _muted, fontSize: 12, fontWeight: FontWeight.w700)),
                           ]),
                         ),
                         _card(match, compact: true),
@@ -8819,7 +8847,7 @@ class _ChatResultsView extends StatelessWidget {
             padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
               Text(te ? 'దగ్గరలోని షాపుల కోసం మీ ప్రాంతం చెప్పండి.' : 'Set your location to see nearby shops.',
-                  style: const TextStyle(color: _muted, fontSize: 12)),
+                  style: TextStyle(color: _muted, fontSize: 12)),
               TextButton(
                 key: const Key('askodoxSetLocation'),
                 onPressed: () => context.push('/location'),
@@ -8832,7 +8860,7 @@ class _ChatResultsView extends StatelessWidget {
             key: const Key('askodoxSourceStatus'),
             padding: const EdgeInsets.only(top: 2, bottom: 4),
             child: Text(note,
-                style: const TextStyle(color: _muted, fontSize: 12, height: 1.3)),
+                style: TextStyle(color: _muted, fontSize: 12, height: 1.3)),
           ),
         // Below the cards: never takes the top space the cards move into.
         if (results.searched && !results.hasLocal && onNotifyMe != null)
@@ -8870,6 +8898,7 @@ class _ChatResultsView extends StatelessWidget {
             : const [],
         dealId: results.dealId,
         te: te,
+        lang: lang,
         actionable: isActionable(match),
         alreadySent: wasRequested(match),
         onAsk: onAsk == null ? null : () => onAsk!(match),
@@ -8901,8 +8930,12 @@ class _ChatResultsView extends StatelessWidget {
         ? <String>[]
         : results.sourcesWith('unavailable').map(label).toList();
     if (none.isEmpty && down.isEmpty) return null;
+    // Phone test 2026-12-19: "ఫలితాలు లేవు: ASKODOX విక్రేతలు" meant nothing to the reader. A plain sentence.
+    final mine = te ? 'ASKODOX విక్రేతలు' : 'ASKODOX sellers';
+    final others = none.where((n) => n != mine).toList();
     final parts = [
-      if (none.isNotEmpty) (te ? 'ఫలితాలు లేవు: ' : 'No results from: ') + none.join(', '),
+      if (none.contains(mine)) te ? 'ASKODOX లో దీనికి ఇంకా ఎవరూ చేరలేదు' : 'No one on ASKODOX offers this yet',
+      if (others.isNotEmpty) (te ? '${others.join(', ')} దొరకలేదు' : 'No results from: ${others.join(', ')}'),
       if (down.isNotEmpty) (te ? 'ప్రస్తుతం అందుబాటులో లేదు: ' : 'Not available right now: ') + down.join(', '),
     ];
     return parts.join(' · ');
@@ -8913,6 +8946,7 @@ class _ChatResultsView extends StatelessWidget {
         AskodoxResultSegment.registered =>
           Icons.verified_rounded,
         AskodoxResultSegment.individual => Icons.person_rounded,
+        AskodoxResultSegment.ondc => Icons.storefront_rounded,
         AskodoxResultSegment.used => Icons.recycling_rounded,
         AskodoxResultSegment.surplus => Icons.inventory_2_rounded,
         AskodoxResultSegment.deals => Icons.local_offer_rounded,
@@ -8941,7 +8975,7 @@ class _ChatResultsView extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.near_me_rounded, size: 14, color: _blue),
+          Icon(Icons.near_me_rounded, size: 14, color: _blue),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -8950,12 +8984,12 @@ class _ChatResultsView extends StatelessWidget {
               key: const Key('askodoxCompareLocal'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ),
         ]),
         Row(children: [
-          const Icon(Icons.public_rounded, size: 14, color: _blue),
+          Icon(Icons.public_rounded, size: 14, color: _blue),
           const SizedBox(width: 6),
           Expanded(
             child: Text(
@@ -8965,7 +8999,7 @@ class _ChatResultsView extends StatelessWidget {
               key: const Key('askodoxCompareOnline'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w600),
+              style: TextStyle(color: _ink, fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ),
         ]),
@@ -8980,7 +9014,7 @@ class _ChatResultsView extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(text,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 15, fontWeight: FontWeight.w900, color: _ink)),
           ),
         ]),
@@ -8997,16 +9031,16 @@ class _ChatResultsView extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
         decoration: BoxDecoration(
-            color: const Color(0xFFF7ECDA),
+            color: AskodoxLook.adapt(const Color(0xFFF7ECDA)),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFF8EBD6))),
+            border: Border.all(color: AskodoxLook.adapt(const Color(0xFFF8EBD6)))),
         child: Row(children: [
-          Icon(icon, size: 18, color: const Color(0xFFAE6113)),
+          Icon(icon, size: 18, color: AskodoxLook.adapt(const Color(0xFFAE6113))),
           const SizedBox(width: 8),
           Expanded(
             child: Text(text,
-                style: const TextStyle(
-                    color: Color(0xFFA76216), fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    color: AskodoxLook.adapt(const Color(0xFFA76216)), fontWeight: FontWeight.w700)),
           ),
           if (action != null) action,
         ]),
@@ -9014,17 +9048,17 @@ class _ChatResultsView extends StatelessWidget {
 }
 
 Color _kindColor(AskodoxCompareKind kind) => switch (kind) {
-      AskodoxCompareKind.local => const Color(0xFF298444),
-      AskodoxCompareKind.jobs => const Color(0xFF0F5E63),
-      AskodoxCompareKind.deals => const Color(0xFFCF1720),
-      AskodoxCompareKind.sponsored => const Color(0xFF906C23),
-      AskodoxCompareKind.online => const Color(0xFF0F5E63),
-      AskodoxCompareKind.affiliate => const Color(0xFF0F5E63),
-      AskodoxCompareKind.used => const Color(0xFFA2681A),
-      AskodoxCompareKind.surplus => const Color(0xFF297F72),
-      AskodoxCompareKind.videos => const Color(0xFFCF1720),
-      AskodoxCompareKind.shorts => const Color(0xFFCF1759),
-      AskodoxCompareKind.news => const Color(0xFF0F5E63),
+      AskodoxCompareKind.local => AskodoxLook.adapt(const Color(0xFF298444)),
+      AskodoxCompareKind.jobs => AskodoxLook.adapt(const Color(0xFF0F5E63)),
+      AskodoxCompareKind.deals => AskodoxLook.adapt(const Color(0xFFCF1720)),
+      AskodoxCompareKind.sponsored => AskodoxLook.adapt(const Color(0xFF906C23)),
+      AskodoxCompareKind.online => AskodoxLook.adapt(const Color(0xFF0F5E63)),
+      AskodoxCompareKind.affiliate => AskodoxLook.adapt(const Color(0xFF0F5E63)),
+      AskodoxCompareKind.used => AskodoxLook.adapt(const Color(0xFFA2681A)),
+      AskodoxCompareKind.surplus => AskodoxLook.adapt(const Color(0xFF297F72)),
+      AskodoxCompareKind.videos => AskodoxLook.adapt(const Color(0xFFCF1720)),
+      AskodoxCompareKind.shorts => AskodoxLook.adapt(const Color(0xFFCF1759)),
+      AskodoxCompareKind.news => AskodoxLook.adapt(const Color(0xFF0F5E63)),
     };
 
 /// The compact comparison after a request: a row of kind tabs (only the
@@ -9099,7 +9133,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           onPressed: enabled ? () => _move(kind, rows.length, delta) : null,
-          icon: Icon(icon, color: enabled ? color : const Color(0xFF795D41)),
+          icon: Icon(icon, color: enabled ? color : AskodoxLook.adapt(const Color(0xFF795D41))),
         );
     return Padding(
       key: ValueKey('askodoxCategoryBox-${kind.name}'),
@@ -9112,7 +9146,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
             const SizedBox(width: 6),
             Text('${at + 1}/${rows.length}',
                 key: ValueKey('askodoxCategoryCounter-${kind.name}'),
-                style: const TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: 11.5)),
+                style: TextStyle(color: _muted, fontWeight: FontWeight.w700, fontSize: 11.5)),
             arrow('Prev', Icons.keyboard_arrow_up_rounded, -1, at > 0,
                 switch (widget.lang) { 'te' => 'ముందుది', 'hi' => 'पिछला', _ => 'Previous' }),
             arrow('Next', Icons.keyboard_arrow_down_rounded, 1, at < rows.length - 1,
@@ -9172,7 +9206,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          tab('all', all, total, const Color(0xFF2B1A0B), _only == null, () => setState(() => _only = null)),
+          tab('all', all, total, AskodoxLook.adapt(const Color(0xFF2B1A0B)), _only == null, () => setState(() => _only = null)),
           for (final (kind, rows) in widget.groups)
             tab(kind.name, askodoxCompareLabel(kind, widget.lang), rows.length, _kindColor(kind), _only == kind,
                 () => setState(() => _only = _only == kind ? null : kind)),
@@ -9227,7 +9261,7 @@ class _ComparisonBoardState extends State<_ComparisonBoard> {
             Text('${askodoxCompareLabel(kind, widget.lang)} · $count',
                 textAlign: TextAlign.center,
                 softWrap: true,
-                style: const TextStyle(color: _muted, fontSize: 10.5, height: 1.25)),
+                style: TextStyle(color: _muted, fontSize: 10.5, height: 1.25)),
           ]),
         ),
       ),
@@ -9239,6 +9273,7 @@ class _MatchCard extends ConsumerStatefulWidget {
   const _MatchCard({
     required this.match,
     required this.te,
+    required this.lang,
     required this.onRequestSent,
     this.dealId,
     this.actionable = false,
@@ -9264,6 +9299,9 @@ class _MatchCard extends ConsumerStatefulWidget {
   final AskodoxCompareKind? kind;
   final String? dealId;
   final bool te;
+
+  /// The language of the answer this card belongs to.
+  final String lang;
 
   /// A card inside a horizontal rail: fixed width, short title, only the
   /// essential facts (price/salary, distance/place, source) -- the rest is
@@ -9349,7 +9387,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
   bool get _requestableCard => _action == ChatResultAction.connect || _action == ChatResultAction.sendRequest;
 
   String _l(String key, String telugu, String english) {
-    final lang = ref.watch(askodoxReplyLanguageProvider);
+    final lang = widget.lang;
     return lang == 'te' || lang == 'en' ? (_te ? telugu : english) : askodoxChatLabel(key, lang);
   }
 
@@ -9366,7 +9404,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         builder: (_) => AskodoxVideoViewerScreen(
           video: _match,
           telugu: _te,
-          lang: ref.read(askodoxReplyLanguageProvider),
+          lang: widget.lang,
           related: widget.relatedVideos,
         ),
       ));
@@ -9549,8 +9587,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     Image.network(match.imageUrl!,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) =>
-                            const ColoredBox(color: Color(0xFF2B1A0B))),
-                    const Center(
+                            ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+                    Center(
                       child: Icon(Icons.play_circle_fill_rounded,
                           size: 28, color: AskodoxLook.sheet),
                     ),
@@ -9574,8 +9612,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   child: Stack(fit: StackFit.expand, children: [
                     Image.network(match.imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF2B1A0B))),
-                    const Center(child: Icon(Icons.play_circle_fill_rounded, size: 24, color: AskodoxLook.sheet)),
+                        errorBuilder: (_, __, ___) => ColoredBox(color: AskodoxLook.adapt(const Color(0xFF2B1A0B)))),
+                    Center(child: Icon(Icons.play_circle_fill_rounded, size: 24, color: AskodoxLook.sheet)),
                   ]),
                 ),
               ),
@@ -9603,18 +9641,18 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     margin: const EdgeInsets.only(bottom: 4),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF9F2DB),
+                      color: AskodoxLook.adapt(const Color(0xFFF9F2DB)),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF906E19)),
+                      border: Border.all(color: AskodoxLook.adapt(const Color(0xFF906E19))),
                     ),
                     child: Text(
                         paid == 'Promoted'
                             ? (te ? 'ప్రమోట్ చేయబడింది' : 'Promoted')
                             : paid == 'Affiliate'
-                                ? (te ? 'షాప్ లింక్' : 'Shop link')
+                                ? 'Affiliate'
                                 : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
-                        style: const TextStyle(
-                            color: Color(0xFF906C23), fontSize: 11, fontWeight: FontWeight.w800)),
+                        style: TextStyle(
+                            color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 11, fontWeight: FontWeight.w800)),
                   ),
                 Text(match.title,
                     maxLines: compact ? 2 : 3,
@@ -9646,8 +9684,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
                           color: match.fitStatus == 'fits'
-                              ? const Color(0xFF2B833C)
-                              : (match.fitStatus == 'mismatch' ? const Color(0xFFCF2F17) : const Color(0xFFA2681A)))),
+                              ? AskodoxLook.adapt(const Color(0xFF2B833C))
+                              : (match.fitStatus == 'mismatch' ? AskodoxLook.adapt(const Color(0xFFCF2F17)) : AskodoxLook.adapt(const Color(0xFFA2681A))))),
                 ],
                 SizedBox(height: compact ? 4 : 8),
                 Wrap(spacing: compact ? 5 : 8, runSpacing: compact ? 4 : 6, children: [
@@ -9679,7 +9717,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                     _meta(te ? 'జీతం (పేజీ ప్రకారం): ${match.salaryText}' : 'Salary (as listed): ${match.salaryText}'),
                   if (match.offerTitle?.trim().isNotEmpty == true) _meta('🏷 ${match.offerTitle!.trim()}'),
                   if (match.benefits != null)
-                    AskodoxBenefitsChip(match: match, lang: ref.watch(askodoxReplyLanguageProvider)),
+                    AskodoxBenefitsChip(match: match, lang: widget.lang),
                   if (match.locationLabel?.trim().isNotEmpty == true &&
                       !(compact && (match.subtitle ?? '').contains(match.locationLabel!.trim())))
                     _meta(match.locationLabel!),
@@ -9702,8 +9740,8 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             _orderStatusMessage!,
             style: TextStyle(
                 color: _orderFailed
-                    ? const Color(0xFFCF2F17)
-                    : const Color(0xFF2B8239),
+                    ? AskodoxLook.adapt(const Color(0xFFCF2F17))
+                    : AskodoxLook.adapt(const Color(0xFF2B8239)),
                 fontWeight: FontWeight.w700,
                 fontSize: 13),
           ),
@@ -9753,9 +9791,9 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             if (showRequest)
               FilledButton(
                 onPressed: (_placing || placed) ? null : _sendRequest,
-                style: _compact.merge(FilledButton.styleFrom(backgroundColor: _blue)),
+                style: _compact.merge(FilledButton.styleFrom(backgroundColor: _blue, foregroundColor: AskodoxLook.inkOn(_blue))),
                 child: _placing
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2, color: AskodoxLook.sheet))
@@ -9767,8 +9805,17 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                                 : action == ChatResultAction.connect
                                     ? (te ? 'కనెక్ట్ అభ్యర్థన పంపండి' : 'Connect')
                                     : _l('send_request', 'అభ్యర్థన పంపండి', 'Send request'),
-                        style: const TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
+                        style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800),
                       ),
+              ),
+            // ONDC network shop (owner 2026-12-19): the shop's real price + one yes in the ONDC order sheet.
+            if (action == ChatResultAction.ondcCart)
+              FilledButton.icon(
+                key: ValueKey('askodoxOndcCart-${match.id}'),
+                onPressed: () => askodoxOpenOndcSheet(context, match, te: te),
+                style: _compact,
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 16),
+                label: Text(te ? 'కార్ట్' : 'Cart'),
               ),
             if (match.destinationUrl?.trim().isNotEmpty == true)
               OutlinedButton.icon(
@@ -9807,6 +9854,25 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 style: _compactText,
                 icon: const Icon(Icons.compare_arrows_rounded, size: 16),
                 label: Text(_l('compare', 'పోల్చండి', 'Compare')),
+              ),
+            // A nearby shop's public number from Google Places (owner 2026-12-20): call it straight away.
+            if (compact && match.source == 'external' && (match.phone ?? '').isNotEmpty)
+              IconButton(
+                key: ValueKey('askodoxCall-${match.id}'),
+                tooltip: _l('call', 'కాల్', 'Call'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => askodoxOpenOutside(context, Uri(scheme: 'tel', path: match.phone),
+                    source: 'nearby_call'),
+                icon: const Icon(Icons.call_rounded, size: 20),
+              ),
+            if (!compact && match.source == 'external' && (match.phone ?? '').isNotEmpty)
+              TextButton.icon(
+                key: ValueKey('askodoxCall-${match.id}'),
+                onPressed: () => askodoxOpenOutside(context, Uri(scheme: 'tel', path: match.phone),
+                    source: 'nearby_call'),
+                style: _compactText,
+                icon: const Icon(Icons.call_rounded, size: 16),
+                label: Text(_l('call', 'కాల్', 'Call')),
               ),
             if (compact && action != ChatResultAction.watchVideo && match.source != 'online' && !match.affiliate)
               if (askodoxDirectionsUri(match) case final directions?)
@@ -9898,14 +9964,14 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Row(children: [
-              const Icon(Icons.lock_outline_rounded, size: 14, color: _muted),
+              Icon(Icons.lock_outline_rounded, size: 14, color: _muted),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
                   te
                       ? 'వారు అంగీకరించే వరకు ఫోన్/కాంటాక్ట్ దాచబడి ఉంటుంది.'
                       : 'Phone/contact stays hidden until they accept.',
-                  style: const TextStyle(color: _muted, fontSize: 11),
+                  style: TextStyle(color: _muted, fontSize: 11),
                 ),
               ),
             ]),
@@ -9919,16 +9985,14 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
             onSupport: widget.onSupport,
           ),
         if (match.destinationUrl?.trim().isNotEmpty == true) ...[
-          if (match.disclosure?.trim().isNotEmpty == true || match.affiliate)
+          if (!askodoxAffiliateBadgeIsEnough(match.disclosure))
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                  match.disclosure?.trim().isNotEmpty == true
-                      ? askodoxVideoDisclosure(match.disclosure, telugu: _te)
-                      : askodoxShopLinkNote(telugu: _te),
+                  askodoxVideoDisclosure(match.disclosure, telugu: _te),
                   maxLines: compact ? 1 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
-                  style: const TextStyle(color: _muted, fontSize: 11)),
+                  style: TextStyle(color: _muted, fontSize: 11)),
             ),
         ],
       ]),
@@ -10000,7 +10064,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 te
                     ? 'స్టాక్, ఫైనల్ ధర, డెలివరీని విక్రేత మాత్రమే నిర్ధారించగలరు.'
                     : 'Stock, final price and delivery are confirmed only by the seller/provider.',
-                style: const TextStyle(color: _muted, fontSize: 12),
+                style: TextStyle(color: _muted, fontSize: 12),
               ),
             ),
           ],
@@ -10021,7 +10085,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                 ? Icons.near_me_rounded
                 : Icons.storefront_rounded,
           },
-          color: const Color(0xFF0F5E63)));
+          color: AskodoxLook.adapt(const Color(0xFF0F5E63))));
 
   String _sourceLabel(String source) => switch (source.toLowerCase()) {
         'online' => _te ? 'ఆన్‌లైన్' : 'Online',
@@ -10029,6 +10093,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
         'external' => _te ? 'దగ్గరలోని షాప్' : 'Nearby shop',
         'nearby' => _te ? 'దగ్గరలో' : 'Nearby',
         'demo_discovery' => _te ? 'డెమో' : 'Demo',
+        'ondc' => 'ONDC',
         _ => _te ? 'లోకల్' : 'Local',
       };
 
@@ -10037,7 +10102,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
           ? const EdgeInsets.symmetric(horizontal: 7, vertical: 3)
           : const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-          color: const Color(0xFFFFF6E8),
+          color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
           borderRadius: BorderRadius.circular(20)),
       child: Text(text,
           style: TextStyle(
@@ -10062,7 +10127,7 @@ String askodoxStoreName(UniversalMatch match) {
   return host.startsWith('www.') ? host.substring(4) : (host.isEmpty ? 'store' : host);
 }
 
-/// An open yes / no / stop row in the chat (owner 2026-12-11): what it is about and what each answer does.
+/// An open అవును / సరిచెయ్యి / కాదు row in the chat (owner 2026-12-11): what it is about and what each answer does.
 class _ChatConfirm {
   const _ChatConfirm(this.kind, this.run);
   final String kind;
