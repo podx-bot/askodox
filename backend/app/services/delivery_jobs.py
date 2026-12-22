@@ -543,6 +543,33 @@ class DeliveryJobs:
             raise DeliveryError("bad_step", "Cannot cancel after pickup")
         return self._save(job, CANCELLED, requester, reason[:200])
 
+    def set_details(self, job_id: str, **values: Any) -> Dict[str, Any]:
+        """Merge a few keys into the job's details (heat, first ETA ...) without a status change."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT details_json FROM delivery_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise DeliveryError("not_found", "Delivery not found")
+            details = {**json.loads(row["details_json"] or "{}"), **values}
+            conn.execute("UPDATE delivery_jobs SET details_json=? WHERE id=?", (json.dumps(details), job_id))
+        return self.get(job_id) or {}
+
+    def cancel_as(self, job_id: str, *, actor: str, note: str, allowed: Iterable[str]) -> Dict[str, Any]:
+        """Cancel in ONE write only if the job is still in one of ``allowed`` states (never races a booking)."""
+        states = tuple(allowed)
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM delivery_jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise DeliveryError("not_found", "Delivery not found")
+            job = self._row(row)
+            if job["status"] not in states:
+                raise DeliveryError("bad_step", "This trip already moved on")
+            history = list(job.get("history") or []) + [{"status": CANCELLED, "by": actor, "at": _now(), "note": note[:200]}]
+            conn.execute("UPDATE delivery_jobs SET status=?, history_json=?, updated_at=? WHERE id=?",
+                         (CANCELLED, json.dumps(history), _now(), job_id))
+        return self.get(job_id) or {}
+
     def _require(self, job_id: str) -> Dict[str, Any]:
         job = self.get(job_id)
         if job is None:

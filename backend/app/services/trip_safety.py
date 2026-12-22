@@ -1,0 +1,246 @@
+"""Rides & deliveries: heat, no double booking, fair cancelling (owner 2026-12-22; design docs/designs/rides-safety/,
+section V2 binding).
+
+* HEAT = distinct people asking near this pickup in the last 15 min (same family: passenger ride / goods / parcel)
+  against free partners whose base point is near it. Worked out ONCE when a job is made and kept on the job, so the
+  offer, the accept and the booking all see the same three numbers (fare_estimate.heat_prices).
+* BUSY = a partner with a LIVE network job or a running shop delivery (one database, both engines). A busy partner is
+  never asked, cannot answer, and a win that arrives while busy is dropped (checked again right before booking).
+* CANCEL FEE = a RECORD of a small amount the customer owes the partner (ASKODOX never holds money). Free before
+  accept, within ``FREE_SECONDS`` after it, when the partner made no real progress, or when the partner is late.
+"""
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from app.services import delivery_jobs as dj
+from app.services.trip_live import metres
+
+HEAT_MINUTES = 15
+HEAT_KM = 3.0
+QUICK_CANCEL_SECONDS = 60  # a request cancelled this soon is not counted as demand
+FREE_SECONDS = 120
+PROGRESS_METRES = 200
+LATE_GRACE_MINUTES = 10
+NO_SHOW_MINUTES = 5
+UNPAID_ALERT = 3
+LIVE = {dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP, dj.PICKED_UP, dj.IN_TRANSIT, dj.ARRIVED_DROP}
+OPEN_FOR_CUSTOMER = {dj.REQUESTED, dj.PARTNER_SEARCH} | LIVE
+FEE_STATES = ("due", "paid", "waived")
+
+SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS trip_cancel_fees (id TEXT PRIMARY KEY, job_id TEXT NOT NULL UNIQUE, customer TEXT NOT"
+    " NULL, partner_user TEXT NOT NULL, amount INTEGER NOT NULL, why TEXT NOT NULL DEFAULT 'late_cancel', state TEXT"
+    " NOT NULL DEFAULT 'due', shown_at TEXT, created_at TEXT NOT NULL, settled_at TEXT)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_cancel_fees_customer ON trip_cancel_fees(customer, state)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_cancel_fees_partner ON trip_cancel_fees(partner_user, state)",
+]
+
+
+def family(kind: str) -> str:
+    if kind in dj.RIDE_KINDS:
+        return "ride"
+    return "goods" if kind in dj.GOODS_KINDS else "parcel"
+
+
+def is_passenger(kind: str) -> bool:
+    return kind in dj.RIDE_KINDS
+
+
+def _point(p: Dict[str, Any]) -> Optional[Tuple[float, float]]:
+    try:
+        return float(p["latitude"]), float(p["longitude"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+class TripSafety:
+    def __init__(self, db_path: str) -> None:
+        self.db_path = db_path
+        with self._connect() as conn:
+            for statement in SCHEMA:
+                conn.execute(statement)
+
+    @contextmanager
+    def _connect(self):
+        conn = sqlite3.connect(self.db_path, timeout=10)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    # ------------------------------------------------------------------ heat
+    def demand_near(self, kind: str, pickup: Dict[str, Any], requester: str,
+                    now: Optional[datetime] = None) -> int:
+        """Distinct OTHER people who asked for the same family near this pickup in the last 15 min (a request cancelled
+        within a minute is not demand)."""
+        here = _point(pickup)
+        if here is None:
+            return 0
+        now = now or datetime.now(timezone.utc)
+        since = (now - timedelta(minutes=HEAT_MINUTES)).isoformat()
+        fam = family(kind)
+        people = set()
+        import json
+
+        with self._connect() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='delivery_jobs'").fetchone():
+                return 0
+            rows = conn.execute("SELECT requester, kind, pickup_json, status, created_at, updated_at FROM delivery_jobs"
+                                " WHERE created_at >= ?", (since,)).fetchall()
+        for r in rows:
+            if r["requester"] == requester or family(r["kind"]) != fam:
+                continue
+            if r["status"] == dj.CANCELLED:
+                try:
+                    quick = (datetime.fromisoformat(r["updated_at"]) - datetime.fromisoformat(r["created_at"])
+                             ).total_seconds() < QUICK_CANCEL_SECONDS
+                except ValueError:
+                    quick = True
+                if quick:
+                    continue
+            there = _point(json.loads(r["pickup_json"] or "{}"))
+            if there is not None and metres(here, there) <= HEAT_KM * 1000:
+                people.add(r["requester"])
+        return len(people)
+
+    def free_near(self, partners: Iterable[Dict[str, Any]], pickup: Dict[str, Any]) -> int:
+        """Partners (already filtered: ACTIVE, docs complete, serve this) whose base point is near and who are free."""
+        here = _point(pickup)
+        if here is None:
+            return 0
+        count = 0
+        for p in partners:
+            d = p.get("data") or {}
+            there = _point(d)
+            if there is None or not d.get("available") or metres(here, there) > HEAT_KM * 1000:
+                continue
+            if not self.busy_partner(p["id"], self.partner_user_of(p["id"])):
+                count += 1
+        return count
+
+    # ------------------------------------------------------------------ busy
+    def partner_user_of(self, partner_id: str) -> str:
+        with self._connect() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_partner_users'"
+                                ).fetchone():
+                return ""
+            row = conn.execute("SELECT user_id FROM dispatch_partner_users WHERE partner_id = ?", (partner_id,)).fetchone()
+        return row["user_id"] if row else ""
+
+    def busy_partner(self, partner_id: str = "", user: str = "", *, skip_job: str = "") -> bool:
+        """A LIVE network job as this partner / user, or a running shop delivery for this user (both engines)."""
+        live = tuple(sorted(LIVE))
+        marks = ",".join("?" * len(live))
+        with self._connect() as conn:
+            names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if "delivery_jobs" in names and (partner_id or user):
+                row = conn.execute(f"SELECT 1 FROM delivery_jobs WHERE status IN ({marks}) AND id != ? AND"
+                                   " ((partner_id = ? AND ? != '') OR (partner_user = ? AND ? != '')) LIMIT 1",
+                                   (*live, skip_job, partner_id, partner_id, user, user)).fetchone()
+                if row:
+                    return True
+            if "pos_dlv_jobs" in names and user:
+                row = conn.execute("SELECT 1 FROM pos_dlv_jobs WHERE assignee_user = ? AND status IN ('given','picked')"
+                                   " LIMIT 1", (user,)).fetchone()
+                if row:
+                    return True
+        return False
+
+    def open_ride_of(self, customer: str) -> Optional[str]:
+        """The customer's passenger ride that is still open (asking / coming / on the way), if any."""
+        states = tuple(sorted(OPEN_FOR_CUSTOMER))
+        kinds = tuple(dj.RIDE_KINDS)
+        with self._connect() as conn:
+            if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='delivery_jobs'").fetchone():
+                return None
+            row = conn.execute(f"SELECT id FROM delivery_jobs WHERE requester = ? AND status IN ({','.join('?' * len(states))})"
+                               f" AND kind IN ({','.join('?' * len(kinds))}) ORDER BY created_at DESC LIMIT 1",
+                               (customer, *states, *kinds)).fetchone()
+        return row["id"] if row else None
+
+    # ------------------------------------------------------------------ cancel fee
+    @staticmethod
+    def fee_due(job: Dict[str, Any], *, fee: int, first_metres: Optional[float], last_metres: Optional[float],
+                now: Optional[datetime] = None) -> int:
+        """The fee this cancel costs the customer (0 = free). Pure; the route gives the distances to the pickup of the
+        first and the latest trip point after accept."""
+        if fee <= 0 or job.get("status") not in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP):
+            return 0
+        if not job.get("partner_user") or not job.get("accepted_at"):
+            return 0
+        now = now or datetime.now(timezone.utc)
+        try:
+            accepted = datetime.fromisoformat(job["accepted_at"])
+        except ValueError:
+            return 0
+        if (now - accepted).total_seconds() < FREE_SECONDS:
+            return 0
+        eta = (job.get("details") or {}).get("eta_first")
+        if isinstance(eta, (int, float)) and job.get("status") != dj.ARRIVED_PICKUP:
+            if now > accepted + timedelta(minutes=float(eta) + LATE_GRACE_MINUTES):
+                return 0  # the partner is late: the customer may cancel free
+        if job.get("status") == dj.ARRIVED_PICKUP:
+            return fee  # the partner is at the door
+        if first_metres is None or last_metres is None or first_metres - last_metres < PROGRESS_METRES:
+            return 0  # no real progress toward the pickup
+        return fee
+
+    def record_fee(self, job: Dict[str, Any], amount: int, why: str = "late_cancel") -> Dict[str, Any]:
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            conn.execute("INSERT OR IGNORE INTO trip_cancel_fees (id, job_id, customer, partner_user, amount, why,"
+                         " created_at) VALUES (?,?,?,?,?,?,?)",
+                         ("fee_" + uuid.uuid4().hex[:16], job["id"], job["requester"], job.get("partner_user") or "",
+                          int(amount), why, now))
+            row = conn.execute("SELECT * FROM trip_cancel_fees WHERE job_id = ?", (job["id"],)).fetchone()
+        return dict(row)
+
+    def fees_of(self, *, customer: str = "", partner_user: str = "", state: str = "due") -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            if customer:
+                rows = conn.execute("SELECT * FROM trip_cancel_fees WHERE customer = ? AND state = ? ORDER BY"
+                                    " created_at DESC LIMIT 20", (customer, state)).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM trip_cancel_fees WHERE partner_user = ? AND state = ? ORDER BY"
+                                    " created_at DESC LIMIT 20", (partner_user, state)).fetchall()
+        return [dict(r) for r in rows]
+
+    def settle(self, fee_id: str, partner_user: str, state: str) -> Dict[str, Any]:
+        if state not in ("paid", "waived"):
+            raise ValueError("state")
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_cancel_fees WHERE id = ?", (fee_id,)).fetchone()
+            if row is None or row["partner_user"] != partner_user:
+                raise LookupError("fee")
+            conn.execute("UPDATE trip_cancel_fees SET state = ?, settled_at = ? WHERE id = ? AND state = 'due'",
+                         (state, datetime.now(timezone.utc).isoformat(), fee_id))
+            row = conn.execute("SELECT * FROM trip_cancel_fees WHERE id = ?", (fee_id,)).fetchone()
+        return dict(row)
+
+    def unpaid_once(self, customer: str) -> Optional[Dict[str, Any]]:
+        """The customer's oldest unpaid fee, shown ONCE (then only in their history)."""
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_cancel_fees WHERE customer = ? AND state = 'due' AND shown_at IS NULL"
+                               " ORDER BY created_at LIMIT 1", (customer,)).fetchone()
+            if row is None:
+                return None
+            conn.execute("UPDATE trip_cancel_fees SET shown_at = ? WHERE id = ?",
+                         (datetime.now(timezone.utc).isoformat(), row["id"]))
+        return dict(row)
+
+    def unpaid_count(self, customer: str) -> int:
+        with self._connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM trip_cancel_fees WHERE customer = ? AND state = 'due'",
+                                    (customer,)).fetchone()[0])
+
+    def forget(self, user: str) -> None:
+        """Account deletion: the person's fee records go (both sides)."""
+        with self._connect() as conn:
+            conn.execute("DELETE FROM trip_cancel_fees WHERE customer = ? OR partner_user = ?", (user, user))

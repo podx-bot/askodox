@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
@@ -12,6 +14,7 @@ import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
 import 'trip_card.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../steps/presentation/marketplace_widgets.dart';
 
 /// Top of Home (owner 2026-12-01, chat-only): the "3 min" pill of MY live trip (tap = the live card), the offers
 /// waiting for MY answer as a driver / delivery person (20 s, both engines) and the trip I am driving (steps, OTP,
@@ -107,7 +110,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     for (final d in sharing) {
       try {
         await repo
-            .dispatchLocation('${d['engine']}', '${d['job_id']}', point.latitude, point.longitude);
+            .dispatchLocation('${d['engine']}', '${d['job_id']}', point.latitude, point.longitude, mocked: point.mocked);
       } catch (_) {}
     }
   }
@@ -130,9 +133,10 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final trip = _me['trip'] is Map ? Map<String, Object?>.from(_me['trip'] as Map) : null;
     final offers = _list('offers');
     final driving = _list('driving');
+    final owed = _list('fees_owed');
     final consent = (_me['consent'] as Map?) ?? const {};
     final needConsent = consent['agreed'] != true && (offers.isNotEmpty || _me['partner'] != null);
-    if (trip == null && offers.isEmpty && driving.isEmpty && !needConsent) return const SizedBox.shrink();
+    if (trip == null && offers.isEmpty && driving.isEmpty && owed.isEmpty && !needConsent) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -140,6 +144,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         if (needConsent) _consent(consent),
         for (final o in offers) _offer(o),
         for (final d in driving) _driving(d),
+        for (final f in owed) _feeOwed(f),
       ]),
     );
   }
@@ -214,14 +219,19 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final reasons = [for (final r in (o['reasons'] as List? ?? const [])) if (r is Map) r];
     final rate = _rates.putIfAbsent(key, TextEditingController.new);
-    Widget priceChip(String label, Object? value, String answer) => Padding(
+    // Owner 2026-12-22: numbers only (no "fair / medium / high" words); the server's advised one is outlined.
+    final pick = (prices?['pick'] as num?)?.toInt() ?? 0;
+    final hint = '${o['hint'] ?? ''}';
+    final heat = '${o['heat'] ?? 'calm'}';
+    Widget priceChip(int i, Object? value) => Padding(
           padding: const EdgeInsets.only(right: 6),
           child: ActionChip(
-            key: ValueKey('askodoxOfferPrice-$answer-$id'),
-            label: Text('$label ₹$value', style: const TextStyle(fontWeight: FontWeight.w800)),
+            key: ValueKey('askodoxOfferPrice-$i-$id'),
+            side: i == pick ? BorderSide(color: AskodoxLook.accent, width: 2) : null,
+            label: Text('₹$value', style: const TextStyle(fontWeight: FontWeight.w800)),
             onPressed: _busy || left == 0
                 ? null
-                : () => _act(() => repo.dispatchAnswer(engine, id, answer,
+                : () => _act(() => repo.dispatchAnswer(engine, id, i == 0 ? 'accept' : 'quote',
                     amount: (value as num?)?.toDouble(), te: te)),
           ),
         );
@@ -247,14 +257,24 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         Text(te ? 'మీకు ₹${(o['fee_paise'] as num) ~/ 100}' : 'You get ₹${(o['fee_paise'] as num) ~/ 100}'),
       const SizedBox(height: 6),
       if (engine == 'network' && prices != null) ...[
-        Text(askodoxWords(te, 'ASKODOX సూచించిన ధరలు (అంచనా) — నొక్కితే ఒప్పుకున్నట్టే', 'ASKODOX suggested prices (estimate) — tap to take it'),
-            style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+        if (o['pickup'] is Map && (o['pickup'] as Map)['latitude'] is num)
+          askodoxOfferHeatMap(id, Map<String, Object?>.from(o['pickup'] as Map), heat),
+        if (hint.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(hint,
+                key: ValueKey('askodoxOfferHint-$id'),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          ),
         const SizedBox(height: 4),
         Wrap(children: [
-          priceChip(askodoxWords(te, 'సరైన', 'Fair'), prices['fair'], 'accept'),
-          priceChip(askodoxWords(te, 'మధ్యస్థ', 'Medium'), prices['medium'], 'quote'),
-          priceChip(askodoxWords(te, 'ఎక్కువ', 'High'), prices['high'], 'quote'),
+          priceChip(0, prices['p1'] ?? prices['fair']),
+          priceChip(1, prices['p2'] ?? prices['medium']),
+          priceChip(2, prices['p3'] ?? prices['high']),
         ]),
+        Text(te ? '₹${prices['minimum']} నుంచి ₹${prices['max']} వరకు ఏదైనా పెట్టుకోవచ్చు (అంచనా)'
+                : 'Any rate from ₹${prices['minimum']} to ₹${prices['max']} (estimate)',
+            style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
         Row(children: [
           Expanded(
             child: TextField(
@@ -311,6 +331,26 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 : () => _act(() => repo.dispatchAnswer(engine, id, 'decline', reason: '${r['id']}', te: te)),
           ),
       ]),
+    ]);
+  }
+
+  /// A customer cancelled late / did not come: did they give the small fee? (ASKODOX never holds it.)
+  Widget _feeOwed(Map<String, Object?> f) {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final id = '${f['id']}';
+    return _box(key: ValueKey('askodoxTripFeeOwed-$id'), children: [
+      Text(te ? 'రద్దు ఫీజు ₹${f['amount']} కస్టమర్ ఇచ్చారా?' : 'Did the customer give the ₹${f['amount']} cancel fee?',
+          style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(askodoxWords(te, 'సరిచెయ్యి = ఫీజు వదిలేస్తా', 'Change = let the fee go'),
+          style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
+      const SizedBox(height: 6),
+      AskodoxYesNoStop(
+        keyPrefix: 'askodoxTripFee-$id',
+        busy: _busy,
+        onYes: () => _act(() => repo.dispatchSettleFee(id, 'paid')),
+        onEdit: () => _act(() => repo.dispatchSettleFee(id, 'waived')),
+        onNo: () => setState(() => (_me['fees_owed'] as List?)?.removeWhere((x) => x is Map && '${x['id']}' == id)),
+      ),
     ]);
   }
 
@@ -382,6 +422,21 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           ),
         ]),
       ],
+      if (engine == 'network' && (d['can_release'] == true || d['can_no_show'] == true))
+        Wrap(spacing: 6, children: [
+          if (d['can_no_show'] == true)
+            TextButton(
+              key: ValueKey('askodoxTripNoShow-$id'),
+              onPressed: _busy ? null : () => _act(() => repo.dispatchNoShow(id)),
+              child: Text(askodoxWords(te, 'కస్టమర్ రాలేదు', 'Customer did not come')),
+            ),
+          if (d['can_release'] == true)
+            TextButton(
+              key: ValueKey('askodoxTripRelease-$id'),
+              onPressed: _busy ? null : () => _act(() => repo.dispatchRelease(id, te: te)),
+              child: Text(askodoxWords(te, 'నేను రాలేను', 'I cannot come')),
+            ),
+        ]),
       if (word != null && needs.isEmpty)
         SizedBox(
           height: 56,
@@ -449,4 +504,37 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     await _act(() => ref.read(askodoxPosRepositoryProvider)
         .dispatchProof(id, step, photoB64: base64Encode(picked.first.bytes), te: te));
   }
+}
+
+
+/// The pickup on a small map with the rush around it (owner 2026-12-22): no colour when calm, amber when busy, red
+/// when very busy. The colour comes from the server's real counts, never from the app.
+Widget askodoxOfferHeatMap(String id, Map<String, Object?> pickup, String heat) {
+  final at = LatLng((pickup['latitude'] as num).toDouble(), (pickup['longitude'] as num).toDouble());
+  final ring = switch (heat) {
+    'heavy' => AskodoxLook.bad.withValues(alpha: 0.3),
+    'busy' => AskodoxLook.warnStrong.withValues(alpha: 0.3),
+    _ => AskodoxLook.bad.withValues(alpha: 0),
+  };
+  return Padding(
+    key: ValueKey('askodoxOfferMap-$id'),
+    padding: const EdgeInsets.only(top: 6),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 110,
+        child: FlutterMap(
+          options: MapOptions(initialCenter: at, initialZoom: 13.5,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
+            CircleLayer(circles: [
+              CircleMarker(point: at, radius: 1500, useRadiusInMeter: true, color: ring),
+              CircleMarker(point: at, radius: 7, color: AskodoxLook.accentText),
+            ]),
+          ],
+        ),
+      ),
+    ),
+  );
 }
