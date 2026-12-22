@@ -345,11 +345,7 @@ class _InvoicesState extends ConsumerState<AskodoxInvoicesStepsScreen> {
                       onChanged: (v) => setState(() => _q = v),
                     ),
                     if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'బిల్లులు ఇంకా లేవు.', 'No bills yet.'),
-                            key: const Key('askodoxInvoicesStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'బిల్లులు ఇంకా లేవు', 'No bills yet'), titleKey: const Key('askodoxInvoicesStepsNone'), why: askodoxWords(te, 'కింద "కొత్త బిల్లు" నొక్కి మొదటి బిల్లు వేయండి. వేసిన బిల్లులు అన్నీ ఇక్కడ ఉంటాయి.', 'Tap "New bill" below for your first bill. Every bill stays here.')),
                     for (final i in shown)
                       AskodoxStepPersonRow(
                         key: Key('askodoxInvoicesStepsRow-${i['id']}'),
@@ -668,11 +664,7 @@ class _CashbookState extends ConsumerState<AskodoxCashbookStepsScreen> {
                     ),
                     const SizedBox(height: 10),
                     if (entries.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'ఈ నెల ఇంకా ఏమీ లేదు.', 'Nothing this month yet.'),
-                            key: const Key('askodoxCashbookStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'ఈ నెల ఇంకా ఏమీ లేదు', 'Nothing this month yet'), titleKey: const Key('askodoxCashbookStepsNone'), why: askodoxWords(te, 'బిల్లులు, ఖర్చులు ఇక్కడ వాటంతట అవే పడతాయి. బయటి ఖర్చు ఉంటే కింద "ఎంట్రీ రాయి" నొక్కండి.', 'Bills and costs land here by themselves. For an outside cost tap "Write an entry" below.')),
                     for (final e in entries)
                       AskodoxStepPersonRow(
                         key: Key('askodoxCashbookStepsRow-${e['id']}'),
