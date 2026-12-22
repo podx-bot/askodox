@@ -266,7 +266,13 @@ SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without 
 9. No new icons (Shorebird patch): reuse icons the release draws; const_finder check before the patch.
 10. కాదు says "సరే, ఏమీ మార్చలేదు" only when nothing was saved; after a saved bill it says "బిల్లు రద్దు చేశాను".
 
-### 13.6 Money and Orders groups (built 2026-12-22)
+### 13.6 Purchase bill card (2026-12-22, owner's own chat)
+Key `shop_purchase_bill`. The photo already in the chat is read by the Purchases page's reader; card = shop, supplier,
+rows, total, అవును / సరిచెయ్యి (every value in the card) / కాదు; missing values are asked in their boxes; "పెద్దగా చూడు" =
+the full review page filled. Unlike the other cards it also opens on the Me side (through the app action), because a
+person who asks to enter a shop bill has said which side he means. Nothing is saved before అవును; ASKODOX pays no one.
+
+### 13.7 Money and Orders groups (built 2026-12-22)
 - Money: `shop_dues` (permission collect), `shop_day` (day_close). Orders: `shop_orders` (any of tables / kitchen / sell /
   deliver), `shop_send` (sell; new chat key, page `/pos/<id>/deliveries`).
 - Orders card = ONE order, ONE question (`askodoxOrderStep`); a new order is refused only after a reason is picked; print

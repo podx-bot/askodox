@@ -54,6 +54,7 @@ const _directLaunchers = {
   'lib/features/steps/presentation/shop_link_steps_screen.dart',
   'lib/features/steps/presentation/work_steps_screens.dart',
   'lib/features/table_watch/table_watch_screen.dart',
+  'lib/features/trips/presentation/ride_safety.dart', // SOS: opens the dialer with 112
   'lib/features/trips/presentation/trip_card.dart',
   'lib/features/trips/presentation/trip_strip.dart',
   'lib/shared/widgets/header_menu.dart',

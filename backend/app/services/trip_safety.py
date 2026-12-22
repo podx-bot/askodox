@@ -28,6 +28,13 @@ PROGRESS_METRES = 200
 LATE_GRACE_MINUTES = 10
 NO_SHOW_MINUTES = 5
 UNPAID_ALERT = 3
+SOS_GAP_SECONDS = 120
+SOS_KEEP_DAYS = 7
+CHECK_GAP_MINUTES = 15
+CHECK_ANSWER_MINUTES = 3
+STOPPED_MINUTES = 5
+STOPPED_METRES = 50
+OFF_POINTS = 2
 LIVE = {dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP, dj.PICKED_UP, dj.IN_TRANSIT, dj.ARRIVED_DROP}
 OPEN_FOR_CUSTOMER = {dj.REQUESTED, dj.PARTNER_SEARCH} | LIVE
 FEE_STATES = ("due", "paid", "waived")
@@ -38,6 +45,18 @@ SCHEMA = [
     " NOT NULL DEFAULT 'due', shown_at TEXT, created_at TEXT NOT NULL, settled_at TEXT)",
     "CREATE INDEX IF NOT EXISTS idx_trip_cancel_fees_customer ON trip_cancel_fees(customer, state)",
     "CREATE INDEX IF NOT EXISTS idx_trip_cancel_fees_partner ON trip_cancel_fees(partner_user, state)",
+    # SOS (rides only): who pressed it, where the ride was. Kept SOS_KEEP_DAYS days with the trip's points.
+    "CREATE TABLE IF NOT EXISTS trip_sos (id TEXT PRIMARY KEY, job_id TEXT NOT NULL, by_user TEXT NOT NULL, side TEXT"
+    " NOT NULL, lat REAL, lng REAL, at TEXT NOT NULL, handled_at TEXT)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_sos_job ON trip_sos(job_id, at)",
+    # Share my ride: an unguessable token the customer sends to family; dies at the trip end or when stopped.
+    "CREATE TABLE IF NOT EXISTS trip_shares (token TEXT PRIMARY KEY, job_id TEXT NOT NULL, customer TEXT NOT NULL,"
+    " created_at TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0)",
+    "CREATE INDEX IF NOT EXISTS idx_trip_shares_job ON trip_shares(job_id)",
+    # "అంతా బాగుందా?": one row per ride; asked at most once per CHECK_GAP_MINUTES.
+    "CREATE TABLE IF NOT EXISTS trip_checks (job_id TEXT PRIMARY KEY, customer TEXT NOT NULL DEFAULT '', off_count"
+    " INTEGER NOT NULL DEFAULT 0, asked_at TEXT, reason TEXT NOT NULL DEFAULT '', answer TEXT NOT NULL DEFAULT '',"
+    " alerted_at TEXT)",
 ]
 
 
@@ -244,3 +263,166 @@ class TripSafety:
         """Account deletion: the person's fee records go (both sides)."""
         with self._connect() as conn:
             conn.execute("DELETE FROM trip_cancel_fees WHERE customer = ? OR partner_user = ?", (user, user))
+
+
+    # ------------------------------------------------------------------ SOS
+    def sos(self, job_id: str, by_user: str, side: str, point: Optional[Dict[str, Any]]) -> Tuple[Dict[str, Any], bool]:
+        """One SOS row per ride per SOS_GAP_SECONDS (a second press inside the gap is the same SOS). (row, new)."""
+        now = datetime.now(timezone.utc)
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM trip_sos WHERE job_id = ? ORDER BY at DESC LIMIT 1", (job_id,)).fetchone()
+            if row and (now - datetime.fromisoformat(row["at"])).total_seconds() < SOS_GAP_SECONDS:
+                return dict(row), False
+            sid = "sos_" + uuid.uuid4().hex[:16]
+            conn.execute("INSERT INTO trip_sos (id, job_id, by_user, side, lat, lng, at) VALUES (?,?,?,?,?,?,?)",
+                         (sid, job_id, by_user, side, (point or {}).get("lat"), (point or {}).get("lng"), now.isoformat()))
+            row = conn.execute("SELECT * FROM trip_sos WHERE id = ?", (sid,)).fetchone()
+        return dict(row), True
+
+    def sos_trips(self, days: int = SOS_KEEP_DAYS) -> List[str]:
+        """Trip keys with an SOS in the last ``days`` days: their points are kept that long."""
+        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+        with self._connect() as conn:
+            rows = conn.execute("SELECT DISTINCT job_id FROM trip_sos WHERE at >= ?", (since,)).fetchall()
+        return [f"network:{r['job_id']}" for r in rows]
+
+    def open_sos(self, hours: int = 6) -> List[Dict[str, Any]]:
+        since = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM trip_sos WHERE at >= ? AND handled_at IS NULL ORDER BY at DESC",
+                                (since,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def sos_of(self, job_id: str) -> bool:
+        with self._connect() as conn:
+            return conn.execute("SELECT 1 FROM trip_sos WHERE job_id = ? LIMIT 1", (job_id,)).fetchone() is not None
+
+    # ------------------------------------------------------------------ share my ride
+    def share(self, job_id: str, customer: str) -> str:
+        with self._connect() as conn:
+            row = conn.execute("SELECT token FROM trip_shares WHERE job_id = ? AND customer = ? AND revoked = 0",
+                               (job_id, customer)).fetchone()
+            if row:
+                return row["token"]
+            import secrets
+
+            token = secrets.token_urlsafe(16)[:22]
+            conn.execute("INSERT INTO trip_shares (token, job_id, customer, created_at) VALUES (?,?,?,?)",
+                         (token, job_id, customer, datetime.now(timezone.utc).isoformat()))
+        return token
+
+    def stop_share(self, job_id: str, customer: str) -> int:
+        with self._connect() as conn:
+            return conn.execute("UPDATE trip_shares SET revoked = 1 WHERE job_id = ? AND customer = ?",
+                                (job_id, customer)).rowcount
+
+    def shared_job(self, token: str) -> Optional[str]:
+        if not token or len(token) > 40:
+            return None
+        with self._connect() as conn:
+            row = conn.execute("SELECT job_id FROM trip_shares WHERE token = ? AND revoked = 0", (token,)).fetchone()
+        return row["job_id"] if row else None
+
+    def sharing(self, job_id: str, customer: str) -> bool:
+        with self._connect() as conn:
+            return conn.execute("SELECT 1 FROM trip_shares WHERE job_id = ? AND customer = ? AND revoked = 0",
+                                (job_id, customer)).fetchone() is not None
+
+    # ------------------------------------------------------------------ "అంతా బాగుందా?"
+    @staticmethod
+    def ride_signal(points: List[Dict[str, Any]], pickup: Optional[Tuple[float, float]],
+                    drop: Optional[Tuple[float, float]], trip_km: Optional[float], now: datetime) -> str:
+        """'' = fine; 'off_route' = the last OFF_POINTS points far from the straight pickup->drop line; 'stopped' = no
+        move over STOPPED_METRES for STOPPED_MINUTES; 'silent' = no point at all for STOPPED_MINUTES. Pure."""
+        from app.services.trip_live import from_segment, off_route_limit
+
+        if not points or (now - datetime.fromisoformat(points[-1]["at"])).total_seconds() >= STOPPED_MINUTES * 60:
+            return "silent"
+        if pickup and drop and len(points) >= OFF_POINTS:
+            limit = max(2000.0, 0.35 * 1000.0 * float(trip_km or 0), off_route_limit(trip_km))
+            if all(from_segment((p["lat"], p["lng"]), pickup, drop) > limit for p in points[-OFF_POINTS:]):
+                return "off_route"
+        window = [p for p in points if (now - datetime.fromisoformat(p["at"])).total_seconds() <= STOPPED_MINUTES * 60]
+        first_in = (now - datetime.fromisoformat(points[0]["at"])).total_seconds() >= STOPPED_MINUTES * 60
+        if first_in and window and all(metres((p["lat"], p["lng"]), (window[-1]["lat"], window[-1]["lng"]))
+                                       <= STOPPED_METRES for p in window):
+            return "stopped"
+        return ""
+
+    def check_row(self, job_id: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            row = conn.execute("SELECT * FROM trip_checks WHERE job_id = ?", (job_id,)).fetchone()
+        return dict(row) if row else {}
+
+    def ask_check(self, job_id: str, customer: str, reason: str) -> bool:
+        """True = ask now (nothing asked in the last CHECK_GAP_MINUTES)."""
+        now = datetime.now(timezone.utc)
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT asked_at FROM trip_checks WHERE job_id = ?", (job_id,)).fetchone()
+            if row and row["asked_at"] and (now - datetime.fromisoformat(row["asked_at"])).total_seconds() \
+                    < CHECK_GAP_MINUTES * 60:
+                return False
+            conn.execute("INSERT INTO trip_checks (job_id, customer, asked_at, reason, answer, alerted_at) VALUES"
+                         " (?,?,?,?,'',NULL) ON CONFLICT(job_id) DO UPDATE SET asked_at = excluded.asked_at,"
+                         " reason = excluded.reason, answer = '', alerted_at = NULL",
+                         (job_id, customer, now.isoformat(), reason))
+        return True
+
+    def answer_check(self, job_id: str, customer: str, answer: str) -> Dict[str, Any]:
+        with self._connect() as conn:
+            conn.execute("UPDATE trip_checks SET answer = ? WHERE job_id = ? AND customer = ?",
+                         (answer, job_id, customer))
+        return self.check_row(job_id)
+
+    def unanswered_checks(self) -> List[Dict[str, Any]]:
+        """Asked more than CHECK_ANSWER_MINUTES ago, no answer, staff not yet told."""
+        before = (datetime.now(timezone.utc) - timedelta(minutes=CHECK_ANSWER_MINUTES)).isoformat()
+        since = (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat()
+        with self._connect() as conn:
+            rows = conn.execute("SELECT * FROM trip_checks WHERE answer = '' AND asked_at <= ? AND asked_at >= ?",
+                                (before, since)).fetchall()
+        return [dict(r) for r in rows]
+
+    def mark_alerted(self, job_id: str) -> None:
+        with self._connect() as conn:
+            conn.execute("UPDATE trip_checks SET alerted_at = ? WHERE job_id = ?",
+                         (datetime.now(timezone.utc).isoformat(), job_id))
+
+    def many_unpaid(self) -> List[Tuple[str, int]]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT customer, COUNT(*) AS n FROM trip_cancel_fees WHERE state = 'due' GROUP BY"
+                                " customer HAVING n >= ?", (UNPAID_ALERT,)).fetchall()
+        return [(r["customer"], r["n"]) for r in rows]
+
+    def forget_all(self, user: str) -> None:
+        """Account deletion: fees, SOS rows, shares and checks of this person."""
+        self.forget(user)
+        with self._connect() as conn:
+            conn.execute("DELETE FROM trip_sos WHERE by_user = ?", (user,))
+            conn.execute("DELETE FROM trip_shares WHERE customer = ?", (user,))
+            conn.execute("DELETE FROM trip_checks WHERE customer = ?", (user,))
+
+
+def check_trips(db_path: str):
+    """For ops_alerts: open SOS (red), a ride check nobody answered, a customer with many unpaid fees. Ride / customer
+    ids only, never names or numbers."""
+    from app.services.ops_alerts import Found
+
+    s = TripSafety(db_path)
+    found = []
+    for row in s.open_sos():
+        found.append(Found(f"sos:{row['job_id']}", "red", "SOS: ఒక రైడ్‌లో SOS నొక్కారు",
+                           f"రైడ్ {row['job_id']} · {row['side']} నొక్కారు · 112 కి కాల్ వెళ్ళింది. ట్రిప్ చూడండి.",
+                           view="mobility"))
+    for row in s.unanswered_checks():
+        found.append(Found(f"ride_check:{row['job_id']}", "red", "రైడ్‌లో జవాబు లేదు",
+                           f"రైడ్ {row['job_id']}: 'అంతా బాగుందా?' కి 3 నిమిషాలు జవాబు లేదు ({row['reason']}).",
+                           view="mobility"))
+        s.mark_alerted(row["job_id"])
+    for customer, n in s.many_unpaid():
+        found.append(Found(f"fees:{customer}", "orange", "రద్దు ఫీజులు ఇవ్వలేదు",
+                           f"ఒక కస్టమర్ {n} రద్దు ఫీజులు ఇవ్వలేదు.", view="mobility", looks=1))
+    keys = {f.key for f in found}
+    return found, (lambda key: key.split(":")[0] in ("sos", "ride_check", "fees") and key not in keys)

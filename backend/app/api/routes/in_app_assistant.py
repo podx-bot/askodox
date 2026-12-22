@@ -904,12 +904,52 @@ def _reminder_by_action(decision: dict, payload: Any, user_words: str, locale: A
     return {**decision, "app_action": target}
 
 
+# Owner 2026-12-22: his bill photo + "enter it in my chicken shop" came back as talk; the brain had named the job itself
+# ("record_stock_in") with no card and no page. The brain's OWN action name (never the person's words) opens the job.
+_PURCHASE_ACTION = re.compile(r"(?:record|enter|add|upload|save|create|log|import)_(?:new_|the_|shop_|goods_)?"
+                              r"(?:purchase|supplier|stock)(?:_(?:in|bill|invoice|entry|photo))*")
+_BILL_FACTS = re.compile(r"\bbill\b|invoice|receipt|DOCUMENT|బిల్లు|రసీదు|बिल", re.IGNORECASE)
+
+
+def _purchase_by_action(decision: dict, payload: Any, user_words: str, locale: Any) -> dict:
+    caps = [str(c)[:30] for c in (getattr(payload, "capabilities", None) or [])]
+    te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or "")) or str(locale or "").startswith("te")
+    if (decision.get("chat_card") == "skill" and "purchase_bill_card" not in caps
+            and str((decision.get("entities") or {}).get("skill") or "") == "shop_purchase_bill"):
+        # An app from before this card: its camera page reads the same photo.
+        from app.services import chat_actions
+
+        target = chat_actions.resolve("shop_purchase_bill", te, chat_actions.keys_for(caps) or False)
+        return {**decision, "chat_card": "", **({"app_action": target} if target else {})}
+    if decision.get("app_action") or decision.get("chat_card") or decision.get("transactional"):
+        return decision
+    name = str(decision.get("action") or "").strip().lower()
+    if not _PURCHASE_ACTION.fullmatch(name):
+        return decision
+    from app.services import chat_actions
+
+    if chat_actions.CAPABILITY not in caps:
+        return decision
+    told = [str(getattr(payload, "message", "") or "")]
+    told += [str(getattr(t, "text", "") or "") for t in list(getattr(payload, "history", None) or [])[-6:]]
+    # A photo that looks like a bill (this message or just before it); a selfie sent earlier is not one.
+    facts = [text.split("Attachment facts:", 1)[1] for text in told if "Attachment facts:" in text]
+    photo = any(_BILL_FACTS.search(fact) for fact in facts)
+    key = "shop_purchase_bill" if photo or "stock" not in name else "shop_stock_in"
+    target = chat_actions.resolve(key, te, chat_actions.keys_for(caps) or False)
+    if not target:
+        return decision
+    print(f"ASKODOX PURCHASE BY ACTION action={name[:40]} key={key}", flush=True)
+    return {**decision, "app_action": target}
+
+
 def _with_skill(request: Request, container: Any, service: Any, decision: dict, user_words: str,
                 locale: Any, payload: Any) -> dict:
     """Owner 2026-12-04 (Skill Engine): the brain picked ``skill_make`` / ``kit_make`` = no page does this -> ONE
     draft skill is made now (ASKODOX pays the build) and the button opens its preview, where the person only says
     అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). Nothing runs before that yes."""
     decision = _reminder_by_action(decision, payload, user_words, locale)
+    decision = _purchase_by_action(decision, payload, user_words, locale)
     action = decision.get("app_action") if isinstance(decision.get("app_action"), dict) else None
     if not action or action.get("key") not in ("skill_make", "kit_make"):
         return decision
@@ -1755,7 +1795,10 @@ def _guide_pages_block(pages: list[GuidePageIn]) -> str:
         + (shop_first if shop and own else "")
         + "If they ask to open, go to, or be SHOWN a page, or to be shown how / where to do a job that is done on one "
         "of these pages, the app opens it by itself: say in one short line that you are opening that page, then (if "
-        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. If they "
+        "they asked how) the first thing to tap there, and write as the very LAST line exactly [page:KEY:open]. The same "
+        "when they ASK YOU TO DO a job that is done on another page of this list ('upload this purchase bill', 'enter "
+        "the stock', 'add a customer'): open that job's own page, never the shop details page, and do not explain it "
+        "first. If they "
         "only ask a question and one of these pages is where it is done, answer it and end with the last line "
         "[page:KEY:button]. Use only a key from this list; none fits = no such line. Never tell them to look for a page "
         "of this list in Profile, a menu or the three lines: you open it for them. Say the page's name exactly "

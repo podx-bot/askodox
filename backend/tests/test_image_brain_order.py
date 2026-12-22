@@ -180,3 +180,32 @@ def test_a_gemini_document_read_is_used_when_openai_fails(monkeypatch):
     payload = service(SlowHttp(openai_delay=0.3, openai_payload=weak), gemini)._analyze_multi_ai(
         b"\xff\xd8jpeg", "image/jpeg", None)
     assert payload["subject"] == "bill"
+
+
+def test_haiku_reads_a_bill_without_thinking_and_retries_plain_when_refused():
+    """Production 2026-12-22: thinking used up the 1024 tokens of a bill photo -> empty answer, "no json"."""
+    import httpx
+
+    from app.services.universal_image_service import UniversalImageService
+
+    sent = []
+
+    class Http:
+        def __init__(self, refuse):
+            self.refuse = refuse
+
+        def post(self, url, headers=None, json=None, **_):
+            sent.append(json)
+            request = httpx.Request("POST", url)
+            if self.refuse and "thinking" in json:
+                return httpx.Response(400, json={"error": {"message": "thinking is not supported"}}, request=request)
+            return httpx.Response(200, json={"content": [{"type": "text", "text": '{"domain": "DOCUMENT"}'}]},
+                                  request=request)
+
+    for refuse in (False, True):
+        sent.clear()
+        service = UniversalImageService.__new__(UniversalImageService)
+        service.http, service.anthropic_api_key, service.anthropic_model = Http(refuse), "k", "m"
+        assert service._analyze_claude("p", b"x", "image/jpeg") == {"domain": "DOCUMENT"}
+        assert sent[0]["thinking"] == {"type": "disabled"} and sent[0]["max_tokens"] == 4096
+        assert len(sent) == (2 if refuse else 1)
