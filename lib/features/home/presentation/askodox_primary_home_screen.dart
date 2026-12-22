@@ -1,3 +1,4 @@
+import '../../../core/navigation/back_goes_home.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/ui/mode_names.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -155,6 +156,7 @@ import '../../../core/async/within.dart';
 import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'skill_cards.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -1321,6 +1323,11 @@ class _AskodoxPrimaryHomeScreenState
         (previous, next) {
       if (next != null) unawaited(_handleChatRequest(next));
     }, fireImmediately: true);
+    ref.listenManual<AskodoxSkillCardRequest?>(askodoxSkillCardRequestProvider, (previous, next) {
+      if (next == null) return;
+      ref.read(askodoxSkillCardRequestProvider.notifier).state = null;
+      unawaited(_skillCardTurn(next.key, said: next.said));
+    }, fireImmediately: true);
     // Glasses Mode: a press on Bluetooth glasses / earbuds = the listen button.
     ref.listenManual<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) unawaited(_glassesPress());
@@ -1644,6 +1651,9 @@ class _AskodoxPrimaryHomeScreenState
   // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
   final Map<int, AskodoxJson> _tripByTurn = {};
   final Map<int, AskodoxJson> _joinByTurn = {};
+
+  /// Agents instead of pages (design section 13): the skill card drawn under an assistant turn.
+  final Map<int, AskodoxSkillCardSpec> _skillCardByTurn = {};
   bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
@@ -1673,6 +1683,7 @@ class _AskodoxPrimaryHomeScreenState
     _serviceByTurn.clear();
     _tripByTurn.clear();
     _joinByTurn.clear();
+    _skillCardByTurn.clear();
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -1715,9 +1726,26 @@ class _AskodoxPrimaryHomeScreenState
     _listingBannerIsError = false;
   }
 
+  /// Phone Back closes the open chat before it closes the app (owner 2026-12-22). Not while an answer is coming: then the
+  /// app only goes to the background, and the answer waits in this chat.
+  void _tellBackAboutChat() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AskodoxBackGoesHome.homeChat.value = _active || _talkMode ? _closeChatOnBack : null;
+      });
+
+  /// While an answer is coming, Back does nothing (it never closes the app, and the answer is not thrown away).
+  void _closeChatOnBack() {
+    if (_talkMode) {
+      unawaited(_exitTalkMode()); // the talk page first; the chat under it stays
+      return;
+    }
+    if (_sending) return;
+    if (_voicePhase == _VoicePhase.speaking || _speechPaused) unawaited(_stopSpeaking());
+    unawaited(_startNewConversation(quiet: true));
+  }
+
   /// "New ask": a clean conversation. The previous one stays in History.
-  Future<void> _startNewConversation() async {
-    _showNewChatCue(already: !_active && _turns.isEmpty);
+  Future<void> _startNewConversation({bool quiet = false}) async {
+    if (!quiet) _showNewChatCue(already: !_active && _turns.isEmpty);
     await _saveSnapshot();
     if (!mounted) return;
     setState(() {
@@ -2955,7 +2983,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     // The options on screen go to the AI in `searched_for` (owner 2026-12-11, design §4.1 B), never as words
     // added to the person's message.
-    final aiMessage = explicitContext != null ? '$text\n$explicitContext' : text;
+    final aiMessage = askodoxAiMessage(text, explicitContext);
 
     // First-line support: count problem messages (Customer Care's input; an offer only when the AI is silent).
     final support = askodoxAssessSupport(text, previousIssueTurns: _issueTurns);
@@ -4038,6 +4066,10 @@ class _AskodoxPrimaryHomeScreenState
       case 'sell_listing':
         if (mediaImage == null && mediaVideo == null) return null; // the sell deal flow asks its yes (C6)
         return _cardDraftFromMedia(typed, imageAnalysis: mediaImage, videoAnalysis: mediaVideo);
+      case 'skill':
+        final key = decision.entityText('skill') ?? '';
+        if (!askodoxSkillCardKeys.contains(key)) return null;
+        return _skillCardTurn(key, said: typed, alreadyShown: true);
       case 'several_needs':
         final needs = askodoxSplitNeeds(typed);
         if (needs.length < 2) return null;
@@ -4212,6 +4244,27 @@ class _AskodoxPrimaryHomeScreenState
     if (!mounted || answer == null) return null;
     _addCardTurns(null, answer);
     return answer;
+  }
+
+  /// A Shop skill as a card in the chat, tied to the shop in view (design section 13). No shop / signed out = null
+  /// (the AI's words stand, nothing breaks). [alreadyShown]: the person's words are already a chat turn.
+  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false}) async {
+    if (ref.read(authSessionProvider).user == null) return null;
+    List<AskodoxJson> shops;
+    try {
+      shops = await ref.read(askodoxMyShopsProvider.future);
+    } catch (_) {
+      return null;
+    }
+    final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+    if (!mounted || shop == null) return null;
+    final line = askodoxSkillCardLine(key, te: _te);
+    _addCardTurns(null, line, (i) => _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said));
+    if (!alreadyShown) {
+      await _store.save(_turns);
+      _scrollBottom();
+    }
+    return line;
   }
 
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
@@ -5805,6 +5858,7 @@ class _AskodoxPrimaryHomeScreenState
     ref.listen<bool>(askodoxSellerModeProvider, (previous, seller) {
       if (previous != seller) _onShoppingMode(seller, _te);
     });
+    _tellBackAboutChat();
     final te = _te;
     _publishCompanion();
     // The centre mic / companion opens on Main Chat: a video, details or
@@ -5866,7 +5920,8 @@ class _AskodoxPrimaryHomeScreenState
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
               if (!keyboard)
-                const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip()),
+                Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip(chatOpen: _active)),
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
               AskodoxOfflineAskStrip(lang: _lang, onAsk: (q) => unawaited(_send(q))),
@@ -7321,6 +7376,8 @@ class _AskodoxPrimaryHomeScreenState
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
+            if (_skillCardByTurn[index] case final skill? when !turn.isUser)
+              askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns))),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
@@ -8213,6 +8270,7 @@ class _AskodoxPrimaryHomeScreenState
 
   @override
   void dispose() {
+    if (AskodoxBackGoesHome.homeChat.value == _closeChatOnBack) AskodoxBackGoesHome.homeChat.value = null;
     _statusSlowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeMoved);

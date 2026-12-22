@@ -1385,6 +1385,42 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఒక్కసారి పెట్టి వదిలేసేవి: మీ వివరాలు, మీ షాప్, పేమెంట్ సౌండ్, నోటిఫికేషన్లు, భాష, వైట్ లేదా డార్క్. వరుస నొక్కితే తెరుచుకుంటుంది.',
     'రోజూ చేసే పనులు ఇక్కడ ఉండవు: చాట్ బాక్స్‌లోని పని బటన్ నొక్కండి, లేదా చాట్‌లో చెప్పండి.',
   ]),
+  '/me/setup/help': _H('Help', 'సహాయం', [
+    'Something went wrong? Tap Tell a problem: the chat answers at once.',
+    'No sound or no notification: tap Phone health, it checks this phone and says what to switch on.',
+  ], [
+    'ఏదైనా ఇబ్బందా? సమస్య చెప్పండి నొక్కండి: చాట్ వెంటనే జవాబిస్తుంది.',
+    'సౌండ్ లేదా నోటిఫికేషన్ రావట్లేదా? ఫోన్ ఆరోగ్యం నొక్కండి: ఏది ఆన్ చేయాలో చెబుతుంది.',
+  ]),
+  '/me/setup/shop': _H('My shop setup', 'నా షాప్ సెటప్', [
+    'Things a shop sets once: details, printer, attendance, reports. Tap a line to open it.',
+  ], [
+    'షాప్‌కి ఒక్కసారి పెట్టేవి: వివరాలు, ప్రింటర్, హాజరు, రిపోర్ట్స్. వరుస నొక్కితే తెరుచుకుంటుంది.',
+  ]),
+  '/message': _H('Notification', 'నోటిఫికేషన్', [
+    'The words of the notification you tapped. Press Back to return.',
+  ], [
+    'మీరు నొక్కిన నోటిఫికేషన్‌లోని మాటలు. వెనక్కి వెళ్ళడానికి Back నొక్కండి.',
+  ]),
+  '/me/account': _H('Account & privacy', 'ఖాతా & ప్రైవసీ', [
+    'Your data: see, download or delete it, what ASKODOX remembers about you, and whether every answer is spoken.',
+    'Tap a line to open it. Nothing is deleted before you say yes.',
+  ], [
+    'మీ డేటా: చూడటం, డౌన్‌లోడ్ లేదా తొలగించడం, ASKODOX మీ గురించి గుర్తుపెట్టుకున్నవి, ప్రతి జవాబు వాయిస్‌లో చెప్పాలా.',
+    'వరుస నొక్కితే తెరుచుకుంటుంది. మీరు అవును అనకుండా ఏదీ తొలగించదు.',
+  ]),
+  '/me/saved': _H('Saved', 'దాచినవి', [
+    'Things you saved from answers. Tap one to open it, tap the bin to remove it.',
+  ], [
+    'జవాబుల నుంచి మీరు దాచుకున్నవి. నొక్కితే తెరుచుకుంటుంది, డబ్బా గుర్తు నొక్కితే పోతుంది.',
+  ]),
+  '/me/join-partner': _H('Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి', [
+    'Your name and town are filled in. Choose your vehicle and the work you take, agree to share location during trips only, then tap Send application.',
+    'ASKODOX staff check your papers. The answer shows on this page.',
+  ], [
+    'మీ పేరు, ఊరు ముందే నింపి ఉంటాయి. వాహనం, తీసుకునే పనులు ఎంచుకోండి, ట్రిప్ సమయంలో మాత్రమే లొకేషన్ షేర్ అవ్వడానికి ఒప్పుకోండి, దరఖాస్తు పంపు నొక్కండి.',
+    'ASKODOX సిబ్బంది మీ పత్రాలు చూస్తారు. జవాబు ఈ పేజీలోనే కనిపిస్తుంది.',
+  ]),
   '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
     'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
     'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',

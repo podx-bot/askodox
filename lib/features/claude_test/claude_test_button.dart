@@ -60,7 +60,7 @@ String askodoxClaudeTestReport({
 class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer> {
   final _shot = GlobalKey();
   final _pages = <String>[];
-  Offset? _pos;
+  double? _top;
   bool _busy = false;
 
   @override
@@ -136,26 +136,28 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
     if (!staff || !askodoxClaudeTestShownOn(path)) return body;
     return LayoutBuilder(builder: (context, box) {
       final size = Size(box.maxWidth, box.maxHeight);
-      final pos = _pos ?? Offset(size.width - 64, size.height * 0.42);
+      // Owner phone 2026-12-22: the round button lay on switches, stars and words. Now a thin tab in the page's empty
+      // right margin; it slides up and down.
+      final top = _top ?? size.height * 0.42;
       return Stack(children: [
         body,
         Positioned(
-          left: pos.dx.clamp(0, size.width - 52),
-          top: pos.dy.clamp(40, size.height - 120),
+          right: 0,
+          top: top.clamp(40, size.height - 160),
           child: GestureDetector(
-            onPanUpdate: (d) => setState(() => _pos = (_pos ?? pos) + d.delta),
+            onVerticalDragUpdate: (d) => setState(() => _top = (_top ?? top) + d.delta.dy),
             child: Material(
               key: const ValueKey('askodoxClaudeTestButton'),
               color: AskodoxLook.accent,
-              shape: const CircleBorder(),
-              elevation: 6,
+              borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
+              elevation: 2,
               child: InkWell(
-                customBorder: const CircleBorder(),
+                borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
                 onTap: _busy ? null : _press,
                 child: const SizedBox(
-                  width: 52,
-                  height: 52,
-                  child: Center(child: Text('C', style: TextStyle(color: AskodoxLook.onAccent, fontSize: 22,
+                  width: 18,
+                  height: 60,
+                  child: Center(child: Text('C', style: TextStyle(color: AskodoxLook.onAccent, fontSize: 14,
                       fontWeight: FontWeight.w800))),
                 ),
               ),

@@ -73,6 +73,10 @@ bool askodoxMoneySaidOn = false;
 /// the icon grids (`/mode`, `/money-home`) are only doors to it. Off in tests (old look); on in [askodoxApplyOwnerUi].
 bool askodoxOneSetupOn = false;
 
+/// AGENTS: a Shop skill opens as a CARD in the chat (design `docs/designs/agents-chat-first/` section 13). Off until each
+/// card passed the demo test; the AI path opens a card as soon as the card exists.
+bool askodoxSkillCardsOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;

@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/agents/agent_pages.dart';
 import 'package:podx/features/agents/agent_picker.dart';
+import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
+import 'package:podx/features/profile/presentation/profile_screen.dart';
 import 'package:podx/features/settings/one_settings_screen.dart';
+import 'package:podx/features/trips/presentation/join_card.dart';
+import 'package:podx/features/trips/presentation/join_partner_screen.dart';
 import 'package:podx/shared/widgets/askodox_chat_bar.dart';
 import 'package:podx/shared/widgets/header_menu.dart';
 import 'package:podx/shared/widgets/one_menu.dart';
@@ -55,6 +59,53 @@ void main() {
     expect(box.read(askodoxAgentProvider), askodoxAutoAgent);
     await tester.tap(find.byKey(const ValueKey('askodoxMenu-settings')));
     expect(picked, [askodoxOneSettingsRoute]);
+  });
+
+  testWidgets('old chats: the newest three, half a page; the arrow shows the rest', (tester) async {
+    final box = await _pump(tester, const AskodoxMenuBox(te: false));
+    final archive = box.read(askodoxConversationArchiveProvider.notifier);
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(() => archive.save(AskodoxConversationSnapshot(
+          id: 'c$i',
+          title: 'chat number $i',
+          updatedAt: DateTime(2026, 12, 1, 10, i),
+          status: AskodoxConversationStatus.active,
+          data: const {})));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxMenuRecent-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMenuRecent-3')), findsNothing);
+    expect(find.text('chat number 11'), findsOneWidget, reason: 'the newest first');
+    expect(tester.getSize(find.byKey(const Key('askodoxMenuBox'))).height, lessThan(520), reason: 'about half a phone');
+    await tester.tap(find.byKey(const Key('askodoxMenuAllChats')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('askodoxMenuRecent-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMenu-saved')), findsNothing, reason: 'nothing saved, no button');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('delivery partner: the form itself, never only words', (tester) async {
+    await _pump(
+        tester,
+        ListView(children: const [AskodoxJoinCard(te: false, open: true, name: 'Ravi', town: 'Vuyyuru')]));
+    expect(find.byKey(const Key('askodoxJoinApply')), findsOneWidget);
+    expect(find.text('Ravi'), findsOneWidget);
+    expect(find.text('Vuyyuru'), findsOneWidget);
+    expect(askodoxTownOf('12-3, Main road, Vuyyuru, Andhra Pradesh'), 'Vuyyuru');
+    expect(askodoxTownOf(null), '');
+  });
+
+  testWidgets('account page: what Settings already lists is not repeated', (tester) async {
+    await _pump(tester, const ProfileScreen(view: 'settings', alone: true));
+    expect(find.byKey(const Key('askodoxAccountPage')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-privacy')), findsOneWidget);
+    for (final twice in ['profile-pos', 'profile-crm', 'profile-location', 'profile-notifications', 'profile-ai-credits']) {
+      expect(find.byKey(ValueKey(twice)), findsNothing, reason: twice);
+    }
+    // Only what a person needs (owner 2026-12-22): no staff test tools here.
+    expect(find.byKey(const Key('askodoxVoiceModeSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTestModeSwitch')), findsNothing);
+    expect(find.byKey(const Key('askodoxTestGuideEntry')), findsNothing);
   });
 
   testWidgets('the chat box button: a chosen agent shows its pages in the list when a chat is open', (tester) async {
@@ -123,11 +174,30 @@ void main() {
         reason: 'the words get the whole line');
   });
 
-  testWidgets('settings: set-once things only', (tester) async {
+  testWidgets('settings: one line per thing, no work, no thing twice', (tester) async {
     await _pump(tester, const AskodoxOneSettingsScreen());
     expect(find.byKey(const Key('askodoxOneSettings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('askodoxSetup-b.voice')), findsOneWidget);
+    for (final id in ['me', 'voice', 'notifications', 'language', 'location', 'credits', 'help', 'account']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsOneWidget, reason: id);
+    }
+    for (final id in ['b.voice', 'b.apps', 'b.language', 'partner', 'phone', 'glasses', 'ideas', 'terms', 'shop']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsNothing, reason: id);
+    }
+    expect(find.text('English'), findsOneWidget, reason: 'the line says what it is set to');
     expect(find.byKey(const ValueKey('askodoxSetup-b.bills')), findsNothing, reason: 'daily work is not a setting');
+  });
+
+  testWidgets('help: every way out of a problem on one page', (tester) async {
+    await _pump(tester, const AskodoxSetupHelpScreen(), width: 320, scale: 1.3);
+    for (final id in ['care', 'phone', 'modes', 'ideas', 'glasses']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsOneWidget, reason: id);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  test('becoming a driver is work: under Staff & jobs, on the Me side', () {
+    expect(askodoxAgentSections('people', seller: false).expand((s) => s.pages), contains('b.partner'));
+    expect(askodoxAgentExtraPages().map((p) => p.id), contains('b.partner'));
   });
 
   testWidgets('an old address opens Home with that work, every time', (tester) async {

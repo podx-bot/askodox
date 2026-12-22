@@ -301,7 +301,7 @@ class Messenger:
         if channel == "push":
             if self.push is None or not getattr(self.push, "configured", False):
                 return False, "", "push sender not configured"
-            sent = self.push.notify(user_ref or to, title=title, body=body, route="/notifications",
+            sent = self.push.notify(user_ref or to, title=title, body=body, route="/updates",
                                     event_key=f"outbox:{uuid.uuid4().hex[:12]}")
             return (sent > 0, "", "" if sent > 0 else "no registered device token for this user")
         return False, "", f"unknown channel {channel}"

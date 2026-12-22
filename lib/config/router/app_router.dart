@@ -24,6 +24,7 @@ import '../../features/smart_tools/presentation/smart_tools_routes.dart';
 import '../../features/talk/presentation/talk_routes.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../features/selling/presentation/my_listings_screen.dart';
+import '../../features/notifications/presentation/message_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/updates_screen.dart';
 import '../../features/business/presentation/business_center_screen.dart';
@@ -72,11 +73,15 @@ import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
 import '../../features/web_app/web_app_routes.dart';
 import '../../features/agents/agent_picker.dart' show AskodoxOneSetupHop;
+import '../../features/home/presentation/saved_screen.dart';
 import '../../features/settings/one_settings_screen.dart';
+import '../../features/trips/presentation/join_partner_screen.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(authSessionProvider);
+  // Only what the guard below reads: a renewed token used to build a new router and throw the open page away.
+  ref.watch(authSessionProvider.select((s) => (s.status, s.user?.id, s.role)));
+  final session = ref.read(authSessionProvider);
   return GoRouter(
     errorBuilder: (context, state) => AuthMessageScreen(
         title: 'Page not found',
@@ -194,6 +199,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/profile',
+                  // One setup (owner 2026-12-22): this page only repeated other pages; old links open Settings.
+                  redirect: (context, state) => !askodoxOneSetupOn || askodoxPhase2
+                      ? null
+                      : state.uri.queryParameters['view'] == 'settings'
+                          ? '/me/account'
+                          : '/me/setup',
                   builder: (context, state) => ProfileScreen(view: state.uri.queryParameters['view']))
             ]),
           ]),
@@ -201,6 +212,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // / preferences screens are merged into Updates + Notifications.
       GoRoute(path: '/shopping', redirect: (context, state) => '/'),
       GoRoute(path: '/me/setup', builder: (context, state) => const AskodoxOneSettingsScreen()),
+      GoRoute(path: '/me/setup/help', builder: (context, state) => const AskodoxSetupHelpScreen()),
+      GoRoute(path: '/me/setup/shop', builder: (context, state) => const AskodoxSetupShopScreen()),
+      GoRoute(
+          path: '/message',
+          builder: (context, state) => AskodoxMessageScreen(
+              title: state.uri.queryParameters['title'] ?? '', body: state.uri.queryParameters['body'] ?? '')),
+      GoRoute(path: '/me/account', builder: (context, state) => const ProfileScreen(view: 'settings', alone: true)),
+      GoRoute(path: '/me/saved', builder: (context, state) => const AskodoxSavedScreen()),
+      GoRoute(path: '/me/join-partner', builder: (context, state) => const AskodoxJoinPartnerScreen()),
       GoRoute(path: '/watchlist', builder: (context, state) => const WatchlistScreen()),
       GoRoute(path: '/alerts', redirect: (context, state) => '/updates'),
       GoRoute(path: '/explore', redirect: (context, state) => '/'),

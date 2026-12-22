@@ -2,7 +2,6 @@ import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
-import '../../core/navigation/open_route.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../config/theme/askodox_look.dart';
@@ -102,7 +101,6 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   @override
   void dispose() {
-    _pushRoutes?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _updatesTimer?.cancel();
     super.dispose();
@@ -127,18 +125,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   Future<void> _onForeground() async {
     unawaited(_earlyAccessWho());
-    // A tapped notification opens the screen it is about.
-    final route = await ref.read(askodoxDeviceNotificationsProvider).consumeLaunchRoute();
-    if (mounted && route != null && route.startsWith('/')) {
-      // A bottom-bar page (or one the router sends there) opens with go: pushed, it put a second shell on the stack.
-      askodoxOpenRoute(context, route);
-    }
     await _handleSharedText();
     await _checkUpdates();
     await _syncPush();
   }
-
-  StreamSubscription<String>? _pushRoutes;
 
   /// Early Access (owner 2026-12-09): ASKODOX staff numbers (the owner) see every page; everyone else sees 🚧 pages.
   Future<void> _earlyAccessWho() async {
@@ -153,15 +143,12 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     await askodoxRefreshFlowAsks(ref.read(askodoxSignedApiProvider));
   }
 
-  /// FCM: register this phone's token (idempotent) and open the screen a
-  /// tapped notification is about. Without Firebase values in the build this
+  /// FCM: register this phone's token (idempotent). A tapped notification is opened by AskodoxNotificationOpener.
+  /// Without Firebase values in the build this
   /// is a no-op and the app keeps its local notifications.
   Future<void> _syncPush() async {
     try {
       final push = ref.read(askodoxPushRegistrationProvider);
-      _pushRoutes ??= push.openedRoutes.listen((route) {
-        if (mounted) askodoxOpenRoute(context, route);
-      });
       await push.sync();
     } catch (_) {
       // Push is best effort; the app never depends on it.

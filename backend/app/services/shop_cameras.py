@@ -448,7 +448,7 @@ class ShopCameras:
         top = max(empties.items(), key=lambda kv: kv[1]) if empties else None
         return {"busy_hour": out["busy_hour"], "peak_people": out["peak_people"], "bills": out["bills"],
                 "rack": top[0] if top else "", "rack_empty_times": top[1] if top else 0,
-                "route": f"/pos/{business_id}/cameras/today"}
+                "route": f"/pos/{business_id}/cameras"}
 
     # ---- learning across shops (consented, kind-level, staff-approved) ----
     def draft_lessons(self, kit_of: Callable[[str], str], days: int = 28) -> int:
@@ -492,7 +492,7 @@ class ShopCameras:
                             f" ర్యాక్స్ నింపి, కౌంటర్ దగ్గర ఇంకొకరిని ఉంచితే అమ్మకం తగ్గదు.",
                             f"In this kind of business the rush usually comes between {hour}:00 and {end}:00. Fill the"
                             f" racks before it and keep one more person at the counter so no sale is lost."),
-                            "/pos/{id}/cameras/today", f"peak:{kind}:{hour}", now)
+                            "/pos/{id}/cameras", f"peak:{kind}:{hour}", now)
                 if racky[kind] * 2 >= count:
                     added += self._add(conn, kind, (
                         "రద్దీకి ముందే ర్యాక్ ఖాళీ అవుతోంది — ఆ ర్యాక్ వస్తువులకు తక్కువ స్టాక్ గుర్తు పెడితే ముందే ఆర్డర్ వేయవచ్చు.",

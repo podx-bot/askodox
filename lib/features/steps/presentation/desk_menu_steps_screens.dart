@@ -565,6 +565,7 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     try {
       final m = await _repo.deskMenu(widget.businessId);
       if (mounted) {
@@ -654,14 +655,20 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
       await _do(() => _repo.updateProduct(widget.businessId, id, {'active': false}));
       await _load();
       if (!mounted) return;
+      // The Undo button can be tapped after the page is closed (8 s): keep the repository, never `ref` then.
+      final repo = _repo;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 8),
         content: Text(te ? '"${m['name']}" తీసేశాం' : '"${m['name']}" removed'),
         action: SnackBarAction(
           label: askodoxWords(te, 'తిరిగి తెచ్చు', 'Undo'),
           onPressed: () => unawaited(() async {
-            await _do(() => _repo.updateProduct(widget.businessId, id, {'active': true}));
-            await _load();
+            try {
+              await repo.updateProduct(widget.businessId, id, {'active': true});
+            } on AskodoxPosException catch (_) {
+              return;
+            }
+            if (mounted) await _load();
           }()),
         ),
       ));

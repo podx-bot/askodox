@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../shared/widgets/more_note.dart';
 import 'glasses_mode.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
@@ -137,14 +138,17 @@ class _AskodoxGlassesScreenState extends ConsumerState<AskodoxGlassesScreen> {
             ),
         ])),
         const SizedBox(height: 14),
-        Text(
-          askodoxWords(te, '• ASKODOX స్క్రీన్ మీద తెరిచి ఉన్నప్పుడే పని చేస్తుంది. బయటకు వెళ్తే అదే బటన్ మళ్ళీ పాటలకు పని చేస్తుంది.\n'
-                  '• గ్లాసెస్ సొంత AI బటన్ (ఉదా. "Hey Milo") వాటి యాప్‌దే; Play / Pause లేదా టచ్ ఏరియా వాడండి.\n'
-                  '• గ్లాసెస్‌తో తీసిన ఫోటో: వాటి యాప్‌లో ఫోన్‌కి తెచ్చి, చాట్‌లో + నొక్కి పంపండి.', '• Works while ASKODOX is open on screen. Leave it and the same button plays music again.\n'
-                  '• The glasses\' own AI button (e.g. "Hey Milo") stays with their app; use play / pause or the touch area.\n'
-                  '• Photos from the glasses: bring them to the phone in their app, then send with + in the chat.'),
-          style: TextStyle(color: AskodoxLook.muted, height: 1.45),
-        ),
+        AskodoxMoreNote(te: te, lines: te
+            ? const [
+                '• ASKODOX స్క్రీన్ మీద తెరిచి ఉన్నప్పుడే పని చేస్తుంది. బయటకు వెళ్తే అదే బటన్ మళ్ళీ పాటలకు పని చేస్తుంది.',
+                '• గ్లాసెస్ సొంత AI బటన్ (ఉదా. "Hey Milo") వాటి యాప్‌దే; Play / Pause లేదా టచ్ ఏరియా వాడండి.',
+                '• గ్లాసెస్‌తో తీసిన ఫోటో: వాటి యాప్‌లో ఫోన్‌కి తెచ్చి, చాట్‌లో + నొక్కి పంపండి.',
+              ]
+            : const [
+                '• Works while ASKODOX is open on screen. Leave it and the same button plays music again.',
+                '• The glasses\' own AI button (e.g. "Hey Milo") stays with their app; use play / pause or the touch area.',
+                '• Photos from the glasses: bring them to the phone in their app, then send with + in the chat.',
+              ]),
       ]),
     );
   }
