@@ -17,6 +17,7 @@ import '../../features/pos/domain/shop_page_names.dart';
 import '../../features/vault/vault_screen.dart';
 import '../../features/yield/closing_alert.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 /// Chat shortcut strip (owner 2026-11-19): at most FIVE buttons the person pinned themselves, shown just above the
 /// chat box. Long-press a tile / row anywhere (the ☰ menu, every Buyer and Seller page on the Money screen) -> "Pin
@@ -333,13 +334,19 @@ Future<void> _showReservation(BuildContext context, WidgetRef ref, AskodoxJson r
 /// The strip above the chat box: the person's pins (a tap opens the page; long-press offers removal) and an arrow
 /// that folds it to a thin handle. Nothing is drawn when nothing is pinned.
 class AskodoxChatPinStrip extends ConsumerWidget {
-  const AskodoxChatPinStrip({super.key});
+  const AskodoxChatPinStrip({super.key, this.chatOpen = false});
+
+  /// Words are on screen: only the running orders stay above the chat box (owner phone 2026-12-22: three rows of chips
+  /// covered the answer). The other chips wait on the empty Home.
+  final bool chatOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Owner 2026-11-28 (chat-first): pins live only in the ☰ menu (top 3); above the chat only live orders + chips.
     const state = AskodoxChatPinsState();
     final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
+    final quiet = chatOpen && askodoxOneSetupOn;
+    if (quiet && live.isEmpty) return const SizedBox.shrink();
     if (state.pins.isEmpty && live.isEmpty) {
       return const Column(
           mainAxisSize: MainAxisSize.min,
@@ -373,15 +380,17 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       );
     }
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      const AskodoxPlaceMovedCard(),
-      const AskodoxFlowAskCard(),
-      const AskodoxFlowChecklistCard(),
-      const AskodoxReadyForYouCard(),
-      const AskodoxAboutYouChipStrip(),
-      const AskodoxMorningBriefChipStrip(),
-      const AskodoxVaultChipStrip(),
-      const AskodoxClosingChipStrip(),
-      const AskodoxGuideReminderChips(),
+      if (!quiet) ...const [
+        AskodoxPlaceMovedCard(),
+        AskodoxFlowAskCard(),
+        AskodoxFlowChecklistCard(),
+        AskodoxReadyForYouCard(),
+        AskodoxAboutYouChipStrip(),
+        AskodoxMorningBriefChipStrip(),
+        AskodoxVaultChipStrip(),
+        AskodoxClosingChipStrip(),
+        AskodoxGuideReminderChips(),
+      ],
       Padding(
       key: const Key('askodoxChatPins'),
       padding: const EdgeInsets.only(bottom: 4),

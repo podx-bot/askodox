@@ -71,7 +71,9 @@ import '../../features/services/presentation/service_shop_screen.dart';
 import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
 import '../../features/agents/agent_picker.dart' show AskodoxOneSetupHop;
+import '../../features/home/presentation/saved_screen.dart';
 import '../../features/settings/one_settings_screen.dart';
+import '../../features/trips/presentation/join_partner_screen.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -193,6 +195,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/profile',
+                  // One setup (owner 2026-12-22): this page only repeated other pages; old links open Settings.
+                  redirect: (context, state) => !askodoxOneSetupOn || askodoxPhase2
+                      ? null
+                      : state.uri.queryParameters['view'] == 'settings'
+                          ? '/me/account'
+                          : '/me/setup',
                   builder: (context, state) => ProfileScreen(view: state.uri.queryParameters['view']))
             ]),
           ]),
@@ -200,6 +208,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // / preferences screens are merged into Updates + Notifications.
       GoRoute(path: '/shopping', redirect: (context, state) => '/'),
       GoRoute(path: '/me/setup', builder: (context, state) => const AskodoxOneSettingsScreen()),
+      GoRoute(path: '/me/account', builder: (context, state) => const ProfileScreen(view: 'settings', alone: true)),
+      GoRoute(path: '/me/saved', builder: (context, state) => const AskodoxSavedScreen()),
+      GoRoute(path: '/me/join-partner', builder: (context, state) => const AskodoxJoinPartnerScreen()),
       GoRoute(path: '/watchlist', builder: (context, state) => const WatchlistScreen()),
       GoRoute(path: '/alerts', redirect: (context, state) => '/updates'),
       GoRoute(path: '/explore', redirect: (context, state) => '/'),

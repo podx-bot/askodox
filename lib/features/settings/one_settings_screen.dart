@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/flags/askodox_release_phase.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/update/patch_status.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../../shared/widgets/back_arrow.dart';
 import '../../shared/widgets/header_menu.dart';
 import '../agents/agent_pages.dart';
 import '../agents/agent_picker.dart';
@@ -67,7 +69,7 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
     return Scaffold(
       key: const Key('askodoxOneSettings'),
       backgroundColor: AskodoxLook.bgTop,
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సెట్టింగ్స్', 'Settings'))),
+      appBar: AskodoxAppBar(leading: const AskodoxBackArrow(), title: Text(askodoxWords(te, 'సెట్టింగ్స్', 'Settings'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -77,7 +79,8 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
                 line: signedIn
                     ? (name.isEmpty ? null : askodoxWords(te, 'నా వివరాలు మార్చు', 'Change my details'))
                     : askodoxWords(te, 'సైన్ ఇన్ చేయండి', 'Sign in')),
-            row('more', Icons.badge_outlined, askodoxWords(te, 'నా పాత్రలు, వీడియోలు, లిస్టింగ్‌లు', 'My roles, videos, listings'),
+            // Owner 2026-12-22: this page repeated the shop's own pages; it opens only when it holds more (phase 2).
+            if (askodoxPhase2) row('more', Icons.badge_outlined, askodoxWords(te, 'నా పాత్రలు, వీడియోలు, లిస్టింగ్‌లు', 'My roles, videos, listings'),
                 () => go('/profile')),
             if (seller)
               group(askodoxWords(te, 'నా షాప్', 'My shop'), [

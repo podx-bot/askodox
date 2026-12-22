@@ -31,21 +31,29 @@ const _serviceWords = <String, (String, String)>{
 /// "Become a driver / delivery partner — 0% commission": the general join card (chat, ☰ menu). Joining happens ON the
 /// card: name, vehicle, what you take, your town and the location agreement (required -- the owner's rule).
 class AskodoxJoinCard extends ConsumerStatefulWidget {
-  const AskodoxJoinCard({super.key, required this.te, this.invite = const {}});
+  const AskodoxJoinCard({super.key, required this.te, this.invite = const {}, this.open = false, this.again = false, this.name = '', this.town = ''});
 
   final bool te;
   final Map<String, Object?> invite;
+
+  /// The page `/me/join-partner`: the form is open at once, with the person's own name and town already in it.
+  final bool open;
+
+  /// Staff asked for a correction: the same application is sent again, never a second one.
+  final bool again;
+  final String name, town;
 
   @override
   ConsumerState<AskodoxJoinCard> createState() => _JoinCardState();
 }
 
 class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
-  final _name = TextEditingController();
-  final _town = TextEditingController();
+  late final _name = TextEditingController(text: widget.name);
+  late final _town = TextEditingController(text: widget.town);
   String _vehicle = 'two_wheeler';
   late Set<String> _services = {...askodoxJoinVehicles['two_wheeler']!.$3};
-  bool _agree = false, _open = false, _busy = false;
+  late bool _open = widget.open;
+  bool _agree = false, _busy = false;
   String _done = '';
 
   bool get te => widget.te;
@@ -65,7 +73,8 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
     }
     setState(() => _busy = true);
     try {
-      await ref.read(askodoxPosRepositoryProvider).partnerApply({
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      await (widget.again ? repo.partnerAgain : repo.partnerApply)({
         'name': _name.text.trim(),
         'services': _services.toList(),
         'vehicle': _vehicle,

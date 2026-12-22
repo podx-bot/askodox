@@ -12,7 +12,8 @@ import '../ui/ui_switches.dart';
 const askodoxEarlyAccessOpen = <String>[
   '/onboarding', '/auth', '/account-status', '/forbidden', '/soon',
   // the chat + the side pages (their tiles carry the 🚧 badge)
-  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/notification-preferences',
+  '/money-home', '/mode', '/updates', '/profile', '/location', '/settings', '/me/setup', '/me/account', '/me/join-partner', '/me/saved',
+  '/notification-preferences',
   // the headline feature: payment voice (personal + shop), its mail backup and phone setup
   '/me/payment-alerts', '/me/payment-methods', '/me/payments', '/my-shop/payment-alerts', '/payment-voice',
   '/phone-health', '/phone-os', '/launcher', '/write-for-app',
