@@ -24,6 +24,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
+from app.services import openai_models
 
 logger = logging.getLogger(__name__)
 
@@ -1048,7 +1049,7 @@ class UniversalAIAssistantService:
         model: str,
         client: Any | None = None,
         openai_api_key: str = "",
-        openai_model: str = "gpt-5",
+        openai_model: str = openai_models.TEXT_MODEL,
         http_client: Any | None = None,
         research_service: Any | None = None,
         clock: Any | None = None,
@@ -1075,7 +1076,7 @@ class UniversalAIAssistantService:
         self.model = str(model or "gemini-3.6-flash").strip()
         self.client = client or (genai.Client(api_key=self.api_key) if self.api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
-        self.openai_model = str(openai_model or "gpt-5").strip()
+        self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
         self.http = http_client or httpx.Client(timeout=20.0)
         # APK 1305: deterministic conversation-relation layer. Corrects the
         # model's probabilistic new_need judgment and anchors result-deck

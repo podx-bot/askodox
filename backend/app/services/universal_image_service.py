@@ -12,6 +12,7 @@ from google import genai
 from google.genai import types
 
 from app.services.image_normalization_service import ImageNormalizationService
+from app.services import openai_models
 
 
 
@@ -73,7 +74,7 @@ class UniversalImageService:
         live_capture_service,
         client: Any | None = None,
         openai_api_key: str = "",
-        openai_model: str = "gpt-5",
+        openai_model: str = openai_models.TEXT_MODEL,
         min_confidence: float = 0.65,
         http_client: Any | None = None,
         image_normalizer: ImageNormalizationService | None = None,
@@ -84,7 +85,7 @@ class UniversalImageService:
         self.live = live_capture_service
         self.client = client or (genai.Client(api_key=api_key) if api_key else None)
         self.openai_api_key = str(openai_api_key or "").strip()
-        self.openai_model = str(openai_model or "gpt-5").strip()
+        self.openai_model = str(openai_model or openai_models.TEXT_MODEL).strip()
         # Owner 2026-11-29: the photo reader asks Claude FIRST, then OpenAI, then Gemini.
         self.anthropic_api_key = str(anthropic_api_key or "").strip()
         self.anthropic_model = str(anthropic_model or "claude-haiku-5-5").strip()
