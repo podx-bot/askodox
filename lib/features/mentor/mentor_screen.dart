@@ -15,6 +15,7 @@ import 'mentor_logic.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/more_note.dart';
 
 /// ASKODOX Mentor (owner 2026-12-07, after the Founder OS plugin): a mentor for a shop owner, someone starting a
 /// business, a job seeker / giver, and anyone's own money. The server reads the person's REAL facts (the shop's week,
@@ -237,10 +238,9 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
     final shops = (overview['shops'] as List?)?.whereType<Map>().toList() ?? const [];
     final follow = overview['follow_up'];
     return ListView(padding: const EdgeInsets.fromLTRB(14, 8, 14, 20), children: [
-      Text(
-        askodoxWords(te, 'మీ నిజమైన లెక్కలు చూసి సలహా ఇస్తాను, దానికి సెటప్ కూడా రెడీ చేస్తాను. మీరు అవును / సరిచెయ్యి / కాదు చెప్తే చాలు. కింద బార్‌లో అడగండి లేదా మైక్ నొక్కి చెప్పండి.', 'I read your real numbers, give advice and get its setup ready. You only say yes / change / no. Ask in the bar below or tap the mic.'),
-        style: TextStyle(fontSize: 14, height: 1.45, color: AskodoxLook.muted),
-      ),
+      AskodoxMoreNote(te: te, title: askodoxWords(te, 'మెంటార్ ఎలా సహాయం చేస్తుంది', 'What the mentor does'), lines: [
+            askodoxWords(te, 'మీ నిజమైన లెక్కలు చూసి సలహా ఇస్తాను, దానికి సెటప్ కూడా రెడీ చేస్తాను. మీరు అవును / సరిచెయ్యి / కాదు చెప్తే చాలు. కింద బార్‌లో అడగండి లేదా మైక్ నొక్కి చెప్పండి.', 'I read your real numbers, give advice and get its setup ready. You only say yes / change / no. Ask in the bar below or tap the mic.'),
+          ]),
       const SizedBox(height: 10),
       if (follow is Map)
         Container(
