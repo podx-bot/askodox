@@ -6625,16 +6625,19 @@
       "flags": {},
       "tests": {
         "backend": [
-          "tests/test_support_alerts.py"
+          "tests/test_support_alerts.py",
+          "tests/test_chat_message_size.py"
         ],
         "flutter": [
-          "test/features/home/chat_result_policy_test.dart"
+          "test/features/home/chat_result_policy_test.dart",
+          "test/features/home/app_care_test.dart"
         ]
       },
       "dependencies": [],
       "status": "approved",
       "history": [
-        "2026-11-15: owner approved"
+        "2026-11-15: owner approved",
+        "2026-12-22: the care message was longer than the server took (422, no answer); bigger limit, shorter list"
       ]
     },
     {
