@@ -240,6 +240,44 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
     return out
 
 
+class EventLookIn(PictureIn):
+    place: str = Field(default="", max_length=40)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/event-look")
+def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
+    """Event clips (owner 2026-12-22, design event-clips): ONE blurred picture of a clip -> a short line on what
+    happened. Camera phone only; one AI Credits photo read, given back when the AI says nothing. Picture dropped."""
+    user = _user(request)
+    data = _picture(body.data)
+    container: Any = request.app.state.container
+    images = getattr(container, "universal_image_service", None)
+    from app.api.routes.ai_credits import ai_credits
+    from app.services.ai_credits import CreditsError
+
+    service = _service(request)
+    _run(service._device, business_id, user, _secret(request))  # never charge a call that is not the camera phone
+    plan = service._plan(business_id)
+    if plan["no_guess"] or plan.get("private_rooms"):
+        raise HTTPException(status_code=403, detail={"code": "no_guess", "message": "No camera picture goes to an AI here."})
+    credits = ai_credits(container)
+    ref = f"eyes-event:{uuid.uuid4().hex}"
+    try:
+        credits.reserve(user, "photo_read", ref, business_id=business_id)
+    except CreditsError as error:
+        if error.code == "insufficient":
+            raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
+        raise
+    try:
+        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place)
+    except Exception:
+        credits.release(user, ref)
+        raise
+    if not out.get("te") and not out.get("en"):
+        credits.release(user, ref)
+    return out
+
+
 # ---- Counter camera (owner 2026-12-18, docs/designs/counter-camera): the camera asks "bill it?", a person says yes.
 def _counter(request: Request) -> Any:
     from app.services import counter_camera
