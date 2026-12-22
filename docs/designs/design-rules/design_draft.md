@@ -18,7 +18,9 @@ button hierarchy and dark mode. Below is what each rule means for ASKODOX and wh
      button and a "go back" button.
    - A new shop sees the setup checklist (`AskodoxFlowChecklistCard`) during its first 14 days: each step with a
      ✓, a progress line, one gold "next" button, and కాదు to hide it for today.
-   - Not done yet: the other ~109 list-empty lines that show only text.
+   - `AskodoxStepEmpty` (step kit): picture + what is empty + WHY + one outlined next step. Used on customers, items
+     (+ Add items), orders (+ shop link), kitchen, attendance and salary (+ Add staff), bills, cashbook, suppliers.
+   - Not done yet: the smaller empty lines on other pages (one line each, no next step).
 5. **60-30-10 colour.**
    - Gold is for actions only; this was already done in #1100.
 6. **Button hierarchy.**

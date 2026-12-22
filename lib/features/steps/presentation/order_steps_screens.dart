@@ -843,11 +843,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                         onTap: () => unawaited(_openAsks()),
                       ),
                     if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'ఇప్పుడు ఆర్డర్లు లేవు.', 'No orders right now.'),
-                            key: const Key('askodoxOrdersStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'ఇప్పుడు ఆర్డర్లు లేవు', 'No orders right now'), titleKey: const Key('askodoxOrdersStepsNone'), why: askodoxWords(te, 'కొత్త ఆర్డర్ రాగానే ఇక్కడ కనిపిస్తుంది, ఫోన్ మోగుతుంది. షాప్ లింక్ కస్టమర్లకు పంపితే ఆర్డర్లు వస్తాయి.', 'A new order shows here and the phone rings. Send customers your shop link to get orders.'), actionLabel: askodoxWords(te, 'షాప్ లింక్ పంపు', 'Send shop link'), actionKey: const Key('askodoxOrdersStepsNoneLink'), onAction: () => context.push('/pos/${widget.businessId}/link')),
                     for (final o in shown)
                       if (o['print'] is Map)
                         AskodoxPrintOrderCard(
@@ -1032,11 +1028,7 @@ class _KitchenStepsState extends ConsumerState<AskodoxKitchenStepsScreen> {
                     AskodoxStepBigNumber('$newOnes', label: askodoxWords(te, 'కొత్త టికెట్లు', 'New tickets'), size: 44),
                     const SizedBox(height: 10),
                     if (kots.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'పెండింగ్ ఆర్డర్లు లేవు.', 'No pending tickets.'),
-                            key: const Key('askodoxKitchenStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'పెండింగ్ ఆర్డర్లు లేవు', 'No pending tickets'), titleKey: const Key('askodoxKitchenStepsNone'), why: askodoxWords(te, 'టేబుల్ / పార్సెల్ ఆర్డర్ వస్తే ఇక్కడ వంట టికెట్ వస్తుంది.', 'A table or parcel order brings a kitchen ticket here.')),
                     for (final k in kots)
                       AskodoxStepPersonRow(
                         key: Key('askodoxKitchenStepsRow-${k['number']}'),
@@ -1340,11 +1332,7 @@ class _SuppliersStepsState extends ConsumerState<AskodoxSuppliersStepsScreen> {
                       ),
                     ),
                     if (list.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'ముందు సప్లయర్‌ని చేర్చండి (పైన "కొత్త సప్లయర్").', 'Add a supplier first ("New supplier" above).'),
-                            key: const Key('askodoxSuppliersStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'సప్లయర్లు లేరు', 'No suppliers yet'), titleKey: const Key('askodoxSuppliersStepsNone'), why: askodoxWords(te, 'సరుకు ఇచ్చేవాళ్లను చేర్చితే కొన్న బిల్లు ఫోటో తీస్తే చాలు, స్టాక్ + బాకీ ASKODOX రాస్తుంది. పైన "కొత్త సప్లయర్" నొక్కండి.', 'Add who supplies you; then a bill photo is enough and ASKODOX writes stock and dues. Tap "New supplier" above.')),
                     for (final s in list)
                       AskodoxStepPersonRow(
                         key: Key('askodoxSuppliersStepsRow-${s['id']}'),
