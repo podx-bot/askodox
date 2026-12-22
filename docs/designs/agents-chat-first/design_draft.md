@@ -271,3 +271,10 @@ Key `shop_purchase_bill`. The photo already in the chat is read by the Purchases
 rows, total, అవును / సరిచెయ్యి (every value in the card) / కాదు; missing values are asked in their boxes; "పెద్దగా చూడు" =
 the full review page filled. Unlike the other cards it also opens on the Me side (through the app action), because a
 person who asks to enter a shop bill has said which side he means. Nothing is saved before అవును; ASKODOX pays no one.
+
+### 13.7 Money and Orders groups (built 2026-12-22)
+- Money: `shop_dues` (permission collect), `shop_day` (day_close). Orders: `shop_orders` (any of tables / kitchen / sell /
+  deliver), `shop_send` (sell; new chat key, page `/pos/<id>/deliveries`).
+- Orders card = ONE order, ONE question (`askodoxOrderStep`); a new order is refused only after a reason is picked; print
+  orders and "nobody said yes to the delivery" go to the page. The card does not poll: "Look again" reads it anew.
+- A name said in one script finds a name saved in another (`askodoxNameHits`); two equal fits = the list, never a guess.

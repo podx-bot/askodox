@@ -21,15 +21,17 @@ import '../../pos/application/catalog_video_handoff.dart';
 import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart' show askodoxPosToday;
+import '../../pos/domain/pos_name_sound.dart' show askodoxLatin, askodoxLatinDigits, askodoxSameSound, askodoxSound, askodoxSoundWords;
 import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/domain/pos_money.dart' show askodoxParseMilli, askodoxParsePaise;
-import '../../pos/domain/pos_name_sound.dart' show askodoxSameSound, askodoxSoundWords;
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
+
+part 'skill_cards_orders.dart';
 
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
 /// the chat -- question, the values ASKODOX filled, అవును / సరిచెయ్యి / కాదు. One entry per card; a key that is not
@@ -44,6 +46,8 @@ const askodoxSkillCardKeys = <String>{
   'shop_purchase_bill',
   'shop_dues',
   'shop_day',
+  'shop_orders',
+  'shop_send',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -54,9 +58,11 @@ const askodoxSkillOfPage = <String, String>{
   's.stock': 'shop_stock_in',
   's.dues': 'shop_dues',
   's.day': 'shop_day',
+  's.orders': 'shop_orders',
+  's.send': 'shop_send',
 };
 
-/// What each card needs on the shop (staff see only the cards their role allows).
+/// What each card needs on the shop, any one of a `|` list (staff see only the cards their role allows).
 const _permOf = {
   'shop_new_bill': 'sell',
   'shop_items': 'products',
@@ -67,6 +73,8 @@ const _permOf = {
   'shop_purchase_bill': 'purchases',
   'shop_dues': 'collect',
   'shop_day': 'day_close',
+  'shop_orders': 'tables|kitchen|sell|deliver',
+  'shop_send': 'sell',
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -101,12 +109,14 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_purchase_bill' => askodoxWords(te, 'బిల్లు చదివి మీ షాప్‌లో ఎక్కిస్తాను.', 'I will read the bill and enter it in your shop.'),
       'shop_dues' => askodoxWords(te, 'బాకీ ఇక్కడే రాసుకుందాం.', "Let's take the due money right here."),
       'shop_day' => askodoxWords(te, 'ఈ రోజు లెక్క ఇక్కడే చూద్దాం.', "Let's close today's count right here."),
+      'shop_orders' => askodoxWords(te, 'ఆర్డర్లు ఇక్కడే చూద్దాం.', "Let's go through the orders right here."),
+      'shop_send' => askodoxWords(te, 'డెలివరీ ఇక్కడి నుంచే పంపుదాం.', "Let's send the delivery right here."),
       _ => '',
     };
 
 /// The card for [spec]; a person without the permission gets one honest line.
 Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChanged<String>? onDone, ValueChanged<String>? onSay}) {
-  if (!askodoxBizAllowed(_permOf[spec.key], spec.business)) {
+  if (!(_permOf[spec.key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, spec.business))) {
     return _Note(askodoxWords(te, 'ఇది చేయడానికి మీ ఓనర్ అనుమతి కావాలి.', "This needs your owner's permission."),
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
   }
@@ -121,6 +131,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
       AskodoxPurchaseBillSkillCard(business: spec.business, slot: spec.slot, onDone: onDone, onSay: onSay),
     'shop_dues' => AskodoxDuesSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_day' => AskodoxDaySkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_orders' => AskodoxOrdersSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_send' => AskodoxSendSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }
@@ -1426,18 +1438,46 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
 
 // ============================================================================================ money: dues
 
-/// Who the said words name among the people who owe ("రాజు 500 ఇచ్చాడు" -> Raju, ₹500). One clear name only; an amount
-/// over that person's due is dropped (never guessed). Null = nobody, or more than one name fits.
+/// How many words of [name] were said in [words], in any script ("రాజు" = "Raju"). A short ending is allowed
+/// ("రాజుకి"); a one-letter initial never counts.
+int askodoxNameHits(String name, String words) {
+  List<String> split(String t) =>
+      // "వెంకట్" is written vemkat, Venkat with an n: the nasal before a consonant is one sound.
+      askodoxLatin(t.toLowerCase())
+          .replaceAll(RegExp('m(?=[bcdfgjklnpqrstvwxz])'), 'n')
+          .split(RegExp(r'[^a-z]+'))
+          .where((w) => w.length > 1)
+          .toList();
+  // Seetha / Sita / సీత, Swamy / స్వామి.
+  String flat(String w) => w
+      .replaceAll('oo', 'u')
+      .replaceAll('ee', 'i')
+      .replaceAll('th', 't')
+      .replaceAll('dh', 'd')
+      .replaceAll(RegExp(r'y$'), 'i')
+      .replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
+  final said = split(words);
+  return split(name).where((n) {
+    final nf = flat(n), ns = askodoxSound(n);
+    return said.any((w) {
+      final wf = flat(w);
+      if (nf == wf || (nf.length >= 4 && wf.startsWith(nf) && wf.length - nf.length <= 3)) return true;
+      // The consonants alone are too thin for a short name (Raju / Raja): the vowels above must agree there.
+      return ns.length >= 3 && askodoxSameSound(ns, askodoxSound(w));
+    });
+  }).length;
+}
+
+/// Who the said words name among the people who owe ("రాజు 500 ఇచ్చాడు" -> Raju, ₹500), whatever script the name was
+/// saved in. One clear name only; an amount over that person's due is dropped (never guessed). Null = nobody, or more
+/// than one name fits as well.
 ({AskodoxJson person, int? paise})? askodoxDuePick(List<AskodoxJson> people, String words) {
-  final w = words.toLowerCase().replaceAll(RegExp(r'[.,!?]'), ' ');
-  final parts = w.split(RegExp(r'\s+')).where((p) => p.length > 1 && !RegExp(r'^\d+$').hasMatch(p)).toList();
-  if (parts.isEmpty) return null;
-  final hit = people.where((p) {
-    final n = '${p['name']}'.toLowerCase().trim();
-    return n.isNotEmpty && parts.any((part) => n.split(RegExp(r'\s+')).any((word) => word.startsWith(part) || part.startsWith(word)));
-  }).toList();
+  final hits = [for (final p in people) (p, askodoxNameHits('${p['name']}', words))];
+  final best = hits.fold(0, (m, h) => h.$2 > m ? h.$2 : m);
+  if (best == 0) return null;
+  final hit = [for (final h in hits) if (h.$2 == best) h.$1];
   if (hit.length != 1) return null;
-  final paise = askodoxSpokenRupees(words);
+  final paise = askodoxSpokenRupees(askodoxLatinDigits(words));
   final due = askodoxPosInt(hit.single['due_paise']);
   return (person: hit.single, paise: paise != null && paise > 0 && paise <= due ? paise : null);
 }
