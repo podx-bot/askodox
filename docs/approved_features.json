@@ -10701,18 +10701,11 @@
       ],
       "ui": {
         "keys": [
-          "askodoxOfferHint",
-          "askodoxOfferMap",
           "askodoxFareHint",
-          "askodoxTripUnpaidFee",
-          "askodoxTripNoShow",
-          "askodoxTripRelease",
-          "askodoxTripFeeOwed"
+          "askodoxTripUnpaidFee"
         ],
         "symbols": [
-          "askodoxOfferHeatMap",
-          "TripSafety",
-          "heat_prices"
+          "askodoxOfferHeatMap"
         ]
       },
       "flags": {},
