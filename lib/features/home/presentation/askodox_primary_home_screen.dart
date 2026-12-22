@@ -8,6 +8,7 @@ import '../../../core/net/net_quality.dart';
 import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
+import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
@@ -1658,6 +1659,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Agents instead of pages (design section 13): the skill card drawn under an assistant turn.
   final Map<int, AskodoxSkillCardSpec> _skillCardByTurn = {};
+  ({int turn, AskodoxSkillCardSlot slot})? _openSkillSlot;
   bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
@@ -1689,6 +1691,7 @@ class _AskodoxPrimaryHomeScreenState
     _rideWhereByTurn.clear();
     _joinByTurn.clear();
     _skillCardByTurn.clear();
+    _openSkillSlot = null;
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -2618,9 +2621,11 @@ class _AskodoxPrimaryHomeScreenState
     }
     // Owner 2026-12-11: a photo sent here (a bill, a packet, a returned bill) is kept in memory so "do it with the
     // camera" (`/my-shop/camera-work`) reads the SAME photo when the reply opens it.
-    for (final a in attachments.where((a) => a.isImage).take(1)) {
-      ref.read(askodoxCameraWorkPhotoProvider.notifier).state =
-          AskodoxCameraWorkPhoto(bytes: a.bytes, mimeType: a.mimeType, at: DateTime.now());
+    final sentPhotos = attachments.where((a) => a.isImage).take(4).toList();
+    if (sentPhotos.isNotEmpty) {
+      ref.read(askodoxCameraWorkPhotoProvider.notifier).state = AskodoxCameraWorkPhoto(
+          bytes: sentPhotos.first.bytes, mimeType: sentPhotos.first.mimeType, at: DateTime.now(),
+          more: [for (final a in sentPhotos.skip(1)) (bytes: a.bytes, mimeType: a.mimeType)]);
     }
     // The running-order chips above the chat follow what is happening (a new order, a finished one).
     if (askodoxLiveOrderChip) unawaited(ref.read(askodoxLiveOrdersProvider.notifier).refresh());
@@ -2851,12 +2856,12 @@ class _AskodoxPrimaryHomeScreenState
       // cards or referral prompts.
       if (!askodoxAttachmentWantsAction(typed)) {
         _pendingAiContext = askodoxAttachmentGuidance(
-            lowConfidence: lowConfidence, failed: [for (final f in failed) f.name]);
+            lowConfidence: lowConfidence, failed: [for (final f in failed) f.name], said: typed.isNotEmpty);
         _pendingDiscussOnly = true;
         ref.read(selfHealReporterProvider).report('attachment_intent_mismatch',
             turnKind: sentAttachments.isEmpty ? '' : sentAttachments.first['kind'] ?? '', language: _lang);
       } else if (lowConfidence) {
-        _pendingAiContext = askodoxAttachmentGuidance(lowConfidence: true);
+        _pendingAiContext = askodoxAttachmentGuidance(lowConfidence: true, said: typed.isNotEmpty);
       }
       text = askodoxAttachmentRequest(typed.isEmpty ? askodoxAttachmentOnlyAsk : typed, facts.join('\n'));
     }
@@ -3063,7 +3068,7 @@ class _AskodoxPrimaryHomeScreenState
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
-      if (askodoxAutoOpenAppActions && decision.shopMenu == null && !decision.transactional &&
+      if (askodoxAutoOpenAppActions && decision.appAction!.key != 'shop_purchase_bill' && decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3128,6 +3133,17 @@ class _AskodoxPrimaryHomeScreenState
         if (chosenCard == 'message_seller' && openOrderId != null) {
           discussOnly = true;
           relayOffer = (orderId: openOrderId, text: text, shop: _openOrderShop() ?? '');
+        }
+      }
+      // A bill the person bought goods with is entered in the chat on BOTH sides (Me too): the AI's own app action opens
+      // the card; no shop yet = the page button under the answer stays.
+      if (chosenCard.isEmpty && decision.appAction?.key == 'shop_purchase_bill') {
+        final line = await _skillCardTurn('shop_purchase_bill', said: typed, alreadyShown: true);
+        if (!mounted) return;
+        if (line != null) {
+          _appActionByTurn.remove(userTurnIndex);
+          await _finishCardTurn(line, text, speakResponse);
+          return;
         }
       }
       // C2: order / book / contact ONE of the options on screen -- the option the AI named, never "the first".
@@ -3953,6 +3969,16 @@ class _AskodoxPrimaryHomeScreenState
       return true;
     }
     final open = _turns.length - 1;
+    // The open purchase bill card (nothing else was said since): a said అవును enters it.
+    if (_openSkillSlot case final skill? when skill.turn == open && skill.slot.answer != null) {
+      setState(() => _sending = true);
+      if (clearComposer) _controller.clear();
+      final reply = await skill.slot.answer!(answer);
+      if (!mounted) return true;
+      _addCardTurns(typed, reply, (i) => _openSkillSlot = (turn: i, slot: skill.slot));
+      await _finishCardTurn(reply, typed, speakResponse);
+      return true;
+    }
     if (!_confirmByTurn.containsKey(open)) return false;
     if (clearComposer) _controller.clear();
     await _answerConfirmAt(open, answer, typed, speakResponse);
@@ -4264,10 +4290,24 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {
       return null;
     }
-    final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+    if (key == 'shop_purchase_bill') {
+      final may = shops.where((s) => askodoxBizAllowed('purchases', s)).toList();
+      if (may.isNotEmpty) shops = may;
+    }
+    // The shop they NAMED for this bill (this message, else the one before it) wins over the shop in view.
+    AskodoxJson? named;
+    if (key == 'shop_purchase_bill' && shops.length > 1) {
+      final before = _turns.reversed.where((t) => t.isUser && t.text != said).take(1).map((t) => t.text).join();
+      named = askodoxShopNamed(shops, said) ?? askodoxShopNamed(shops, before);
+    }
+    final shop = named ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
     if (!mounted || shop == null) return null;
     final line = askodoxSkillCardLine(key, te: _te);
-    _addCardTurns(null, line, (i) => _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said));
+    final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
+    _addCardTurns(null, line, (i) {
+      _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
+      if (slot != null) _openSkillSlot = (turn: i, slot: slot);
+    });
     if (!alreadyShown) {
       await _store.save(_turns);
       _scrollBottom();
@@ -7407,7 +7447,13 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
             if (_skillCardByTurn[index] case final skill? when !turn.isUser)
-              askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns))),
+              // Keyed as the list's own child: a new message moves the cards, and a card must keep what it holds.
+              KeyedSubtree(
+                key: ObjectKey(skill),
+                child: askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns)), onSay: (line) {
+                  if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
+                }),
+              ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(
