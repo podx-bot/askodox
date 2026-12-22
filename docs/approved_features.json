@@ -10677,6 +10677,60 @@
       ]
     },
     {
+      "id": "rides_safety_heat_fair_cancel",
+      "name": "Rides: prices move with the rush (numbers only), no double bookings, fair cancel fee",
+      "purpose": "Owner 2026-12-22: every vehicle gets 3 ASKODOX numbers that move with the rush near the pickup, the partner sees numbers only with a map and a 'suggestion only' line; nobody is booked twice; a customer who cancels after the driver started gives the driver a small amount.",
+      "expected_behavior": "trip_safety.py: heat = distinct OTHER people asking for the same family within 3 km in 15 min vs free partners near (fewer than 3 = calm, no hint); kept on the job (details.heat) so offer, accept and booking see the same numbers; fare_estimate.heat_prices p1 < p2 < p3 <= max = floor5(2 x base). Accept = p1 always; other amounts are quotes. Customer: one passenger ride open at a time (409 one_ride); partner busy (LIVE network job or running shop delivery) is never asked, cannot answer (409 busy_trip), and a win while busy is dropped before booking. Cancel: free before accept / first 120 s / no real progress (200 m nearer) / partner late; else POST cancel answers 409 fee {amount, message_te} until accept_fee true, then a trip_cancel_fees record (never money held); older apps (no accept_fee) cancel free. Partner: release (no fee, others asked again), no-show after 5 min at the pickup (fee), fee paid / waived. Fake-GPS points refused (mocked). App: offer chips askodoxOfferPrice-0|1|2 numbers only, advised one outlined, askodoxOfferHint, askodoxOfferMap heat ring; fare card numbers only + hint + max; cancel asks అవును / సరిచెయ్యి / కాదు with the fee.",
+      "roles": [
+        "buyer",
+        "driver",
+        "delivery_partner"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/dispatch/fees",
+          "response_keys": [
+            "owe",
+            "owed"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxFareHint",
+          "askodoxTripUnpaidFee"
+        ],
+        "symbols": [
+          "askodoxOfferHeatMap"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_rides_safety.py",
+          "tests/test_dispatch_http.py"
+        ],
+        "flutter": [
+          "test/features/home/fare_card_test.dart"
+        ]
+      },
+      "dependencies": [
+        "auto_delivery_rides_dispatch"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-22 (3 numbers, rush hint, fee to the driver = yes, SOS = 112); design docs/designs/rides-safety V2 after 2 fresh reviews",
+          "date": "2026-12-22"
+        }
+      ]
+    },
+    {
       "id": "followup_plans_every_business",
       "name": "Follow-up plans: after a sale / treatment, ASKODOX keeps asking (every business)",
       "purpose": "Owner 2026-12-01: doctors give tablets and stop following up; the same for any product (usage per its guidelines, servicing). ONE engine for every Business Kit, plans as data.",
