@@ -77,6 +77,11 @@ def settle(store: Any, business_id: str, request_row: Any, notify: Optional[Call
 
         pos_print.settle_request(store, business_id, request_row)
         return
+    if kind == "order":  # a desk order's own bill (pay first, or UPI at the door): opens its own transactions
+        from app.services import pay_when
+
+        pay_when.settle(store, business_id, request_row)
+        return
     amount = int(request_row["amount_paise"])
     now = datetime.now(timezone.utc).isoformat()
     with store._tx() as conn:

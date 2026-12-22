@@ -111,6 +111,32 @@ def _partner_user(container: Any, partner_id: str) -> str:
     return row["user_id"] if row else ""
 
 
+_PAY_WHEN = ("CREATE TABLE IF NOT EXISTS partner_pay_when (user_id TEXT PRIMARY KEY, pay_when TEXT NOT NULL,"
+             " updated_at TEXT NOT NULL)")
+
+
+def partner_pay_when(container: Any, user: str) -> str:
+    """Owner 2026-12-22: the driver decides when the fare is paid: "after" getting down (default) or "before" boarding."""
+    conn = _db(container)
+    try:
+        conn.execute(_PAY_WHEN)
+        row = conn.execute("SELECT pay_when FROM partner_pay_when WHERE user_id = ?", (user,)).fetchone()
+    finally:
+        conn.close()
+    return row["pay_when"] if row else "after"
+
+
+def _pay_words(job: Dict[str, Any], when: str, te: bool, *, driver: bool = False) -> str:
+    fare = job.get("agreed_fare")
+    money = f"₹{fare:g} " if isinstance(fare, (int, float)) else ""
+    ride = job.get("kind") in dj.RIDE_KINDS
+    if te:
+        at = ("ఎక్కే ముందు" if ride else "పికప్ దగ్గర") if when == "before" else ("దిగిన తర్వాత" if ride else "చేరాక")
+        return f"{at} {money}{'తీసుకోండి' if driver else 'డ్రైవర్‌కి నేరుగా కట్టాలి'}"
+    at = ("before boarding" if ride else "at pickup") if when == "before" else ("after getting down" if ride else "on delivery")
+    return f"{'Take' if driver else 'Pay the driver directly'} {money}{at}"
+
+
 def _push(container: Any, user: str, title: str, body: str, key: str, route: str = "/") -> None:
     if not user:
         return
@@ -193,6 +219,10 @@ def _apply(container: Any, job_id: str, got: Dict[str, Any]) -> None:
             job = js.book(job_id, partner_id=won["id"], partner_user=user, amount=amount, how=won.get("by", "first"))
         except DeliveryError:
             return
+        try:  # frozen on the trip: a later change of the driver's choice never touches it
+            job = js.set_details(job_id, pay_when=partner_pay_when(container, user)) or job
+        except Exception:
+            log.exception("dispatch: pay_when not kept for %s", job_id)
         t = trips(container)
         pick, drop = job.get("pickup") or {}, job.get("drop") or {}
         t.set_targets(f"network:{job_id}",
@@ -290,6 +320,15 @@ def card(container: Any, job: Dict[str, Any], user: str, te: bool = True) -> Dic
         "heat": ((job.get("details") or {}).get("heat") or {}).get("level", "calm"),
         "sos": job["kind"] in dj.RIDE_KINDS and status in LIVE,
     }
+    for q in (view or {}).get("quotes") or []:  # said BEFORE the customer chooses this driver
+        q["pay_when"] = partner_pay_when(container, _partner_user(container, q.get("id") or ""))
+    when = (job.get("details") or {}).get("pay_when") or ""
+    if when and job.get("requester") == user and (status in LIVE or status in (dj.DELIVERED, dj.CONFIRMED)):
+        out["pay_when"], out["pay_text"] = when, _pay_words(job, when, te)
+        fare = job.get("agreed_fare")
+        if isinstance(fare, (int, float)) and fare > 0 and job.get("partner_user") and status != dj.CONFIRMED \
+                and (when == "before" or status in (dj.ARRIVED_DROP, dj.DELIVERED)):
+            out["pay"] = _direct_pay(container, job["partner_user"], fare, "ASKODOX ride", job["id"])
     if out["sos"] and job.get("requester") == user:
         g = safety(container)
         out["sharing"] = g.sharing(job["id"], user)
@@ -359,6 +398,8 @@ def _driver_trip(container: Any, job: Dict[str, Any], te: bool) -> Dict[str, Any
             "can_no_show": status == dj.ARRIVED_PICKUP,
             "sos": job["kind"] in dj.RIDE_KINDS and status in LIVE,
             # Owner 2026-12-22: a partner sees the customer's stars only AFTER accepting (never to pick and choose).
+            "pay_when": details.get("pay_when") or "after",
+            "pay_text": _pay_words(job, details.get("pay_when") or "after", te, driver=True),
             "customer_rating": _customer_stars(container, job.get("requester") or "")}
 
 
@@ -526,6 +567,38 @@ def fee_for(container: Any, job: Dict[str, Any]) -> int:
     return safety(container).fee_due(job, fee=fares.cancel_fee(vehicle), first_metres=first, last_metres=last)
 
 
+class PayWhenBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    when: str = Field(pattern="^(before|after)$")
+
+
+@router.put("/pay-when")
+def set_pay_when(body: PayWhenBody, request: Request) -> dict:
+    """The driver's own choice, for the NEXT trips. Its own small table: changing it never sends a partner to review."""
+    user = _authenticated_app_user(request)
+    conn = _db(request.app.state.container)
+    try:
+        conn.execute(_PAY_WHEN)
+        conn.execute("INSERT INTO partner_pay_when (user_id, pay_when, updated_at) VALUES (?,?,?) ON CONFLICT(user_id) DO"
+                     " UPDATE SET pay_when = excluded.pay_when, updated_at = excluded.updated_at",
+                     (user, body.when, datetime.now(timezone.utc).isoformat()))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"pay_when": body.when}
+
+
+def _direct_pay(container: Any, receiver: str, amount: float, note: str, ref: str) -> Dict[str, Any]:
+    """The receiver's OWN UPI (when saved); none = cash. ASKODOX never holds it."""
+    try:
+        from app.services.payment_methods import PaymentMethods
+
+        ways = PaymentMethods(container.settings.database_path).pay_to(receiver, amount=float(amount), note=note, reference=ref)
+        return next(({"upi_link": w["upi_link"]} for w in ways if w.get("upi_link")), {})
+    except Exception:
+        return {}
+
+
 def _fee_pay(container: Any, fee: Dict[str, Any]) -> Dict[str, Any]:
     """How the customer pays the partner directly (the partner's own UPI when saved). ASKODOX never holds it."""
     try:
@@ -621,7 +694,7 @@ def me(request: Request, te: bool = True) -> dict:
     if records:
         rec = records[0]
         out["partner"] = {"id": rec["id"], "status": rec["status"], "online": bool((rec.get("data") or {}).get("available")),
-                          "docs_missing": delivery.docs_missing(rec)}
+                          "docs_missing": delivery.docs_missing(rec), "pay_when": partner_pay_when(container, user)}
         if rec["status"] == "ACTIVE":
             remember_partner(container, rec["id"], user)
             d = dispatcher(container)
@@ -800,6 +873,13 @@ def step(engine: str, job_id: str, body: StepBody, request: Request, te: bool = 
         from app.api.routes.pos import _call
 
         out = _call(_shop_jobs(request).step, user, job_id, body.to, body.money, body.code, body.no_code)
+        # Owner 2026-12-22: the same as /api/me/delivery-jobs: the order moves and cash at the door closes its bill.
+        from app.api.routes.pos_frontdesk import _desk
+        from app.services.fast_order import rider_step
+        from app.services.shop_changes import bump
+
+        rider_step(_desk(request), out, body.to, body.money)
+        bump(out.get("business_id"))
         return _shop_driving(out, te) if out.get("status") in ("given", "picked") else out
     js = _delivery().jobs(container)
     job = js.get(job_id)

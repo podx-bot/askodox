@@ -300,7 +300,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     }
   }
 
-  Future<void> _place() async {
+  Future<void> _place({bool payFirstOk = false}) async {
     final te = _te;
     if (_qty.isEmpty) {
       askodoxPosSnack(context, askodoxWords(te, 'ముందు ఐటమ్స్ ఎంచుకోండి.', 'Choose items first.'));
@@ -328,11 +328,27 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         'lng': _lng,
         'notes': _notes.text.trim(),
         'client_txn_id': _txn,
+        'pay_first_ask': true,
+        if (payFirstOk) 'pay_first_ok': true,
       });
       if (mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh();
       if (mounted) context.pushReplacement('/order-desk/track/${order['id']}');
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
+      if (e.code == 'pay_first') {
+        // Owner 2026-12-22: this shop asks for the money first. It is said before anything is sent; nothing is forced.
+        final answer = await askodoxAskYesNoStop(context, keyPrefix: 'askodoxOrderDeskPayFirst', text: askodoxPayFirstAsk(e, te));
+        if (!mounted) return;
+        if (answer == 'yes') {
+          await _place(payFirstOk: true);
+        } else if (answer == 'edit') {
+          setState(() => _step = 2);
+          askodoxPosSnack(context, askodoxWords(te, 'పార్సిల్ / డెలివరీ ఇక్కడ మార్చండి.', 'Change takeaway / delivery here.'));
+        } else if (answer == 'no') {
+          askodoxPosSnack(context, askodoxWords(te, 'ఆర్డర్ పంపలేదు.', 'The order was not sent.'));
+        }
+        return;
+      }
       final short = askodoxShortFrom(e);
       if (short != null && short.productId.isNotEmpty) {
         final answer = await askodoxAskYesNoStop(context, keyPrefix: 'askodoxOrderDeskShort', text: short.question());

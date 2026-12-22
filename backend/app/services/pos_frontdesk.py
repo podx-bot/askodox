@@ -30,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from contextlib import closing
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from app.services import courier_track, pos_bargain, pos_menu_voice, pos_pack_check
+from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -213,8 +213,11 @@ class PosFrontDesk:
             from app.services import pos_print as _pos_print
 
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
+            pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
         self.printer: Any = None
+        # Owner-UPI payment requests (pos_payment_alerts), set by the route layer: a pay-first order asks its exact amount.
+        self.collect: Any = None
         self.requests = PosDeskRequests(self)  # table service requests (water / gravy / onions / bill)
         self._ratings = None
         _ = self.ratings  # ratings / reviews / welcome tables made now, never inside a read
@@ -1380,6 +1383,13 @@ class PosFrontDesk:
             else:
                 items = self._items_from(conn, business_id, payload.get("items") or [], "" if staff_made else user,
                                          check_left=not staff_made, staff=staff_made)
+            # Owner 2026-12-22: the shop decides when it is paid; the buyer hears it BEFORE the order goes and says yes or no.
+            first = (not staff_made and print_block is None and not awaiting_pay and src != "desk_phone"
+                     and self.pays_first(conn, business_id, kind))
+            if first and payload.get("pay_first_ask") and not payload.get("pay_first_ok"):
+                about = self._bill_total(conn, business_id, items) or sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
+                words = pay_when.ask_words(business["name"], about)
+                raise PosError(409, "pay_first", words["en"], amount_paise=about, **words)
             address = _clean(payload.get("address"), 240)
             lat, lng = self._pin(payload.get("lat"), payload.get("lng"))
             # Owner 2026-12-16: at the counter the address may come later -- the customer marks it on the tracking link.
@@ -1411,6 +1421,8 @@ class PosFrontDesk:
                 (order_id, business_id, src, kind, table_id, "" if staff_made else user,
                  _clean(payload.get("name"), 40), phone[-15:], address, _clean(payload.get("landmark"), 80), lat, lng,
                  json.dumps(items), _clean(notes, 160), txn, now, now))
+            if first:
+                conn.execute("UPDATE pos_desk_orders SET pay_when = 'first' WHERE id = ?", (order_id,))
             promise = self._promise_for(conn, business_id, kind, lat, lng, items, at_shop=src in ("counter", "desk_phone"))
             conn.execute("UPDATE pos_desk_orders SET promise_by = ?, promise_how = ?, basket_id = ?, stage = ? WHERE id = ?",
                          (promise.get("by"), promise.get("how") or "", _clean(basket_id, 40),
@@ -1580,7 +1592,21 @@ class PosFrontDesk:
         steps = row["auto_steps"] if "auto_steps" in row.keys() else 1
         return {"auto_accept": bool(row["auto_accept"]), "close_after": row["close_after"], "open_from": row["open_from"],
                 "min_order_paise": row["min_order_paise"], "max_km": row["max_km"],
-                "no_delivery": bool(row["no_delivery"]), "auto_steps": steps is None or bool(steps), "said": row["said"]}
+                "no_delivery": bool(row["no_delivery"]), "auto_steps": steps is None or bool(steps), "said": row["said"],
+                "pay_first": pay_when.clean_kinds(row["pay_first"] if "pay_first" in row.keys() else "[]")}
+
+    def _can_take_upi(self, conn: sqlite3.Connection, business_id: str) -> bool:
+        if self.collect is not None:
+            return bool(self.collect._collect_method(conn, business_id))
+        owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+        try:
+            return any(m.get("upi_link") for m in self.pay_to(owner, 100, "ASKODOX", "check"))
+        except Exception:
+            return False
+
+    def pays_first(self, conn: sqlite3.Connection, business_id: str, kind: str) -> bool:
+        """Does this shop ask for the money first for this kind? A shop with no UPI saved cannot (it is on arrival then)."""
+        return kind in self._rules(conn, business_id)["pay_first"] and self._can_take_upi(conn, business_id)
 
     def order_rules(self, business_id: str, user: str, te: bool = True) -> Dict[str, Any]:
         from app.services.shop_order_rules import describe
@@ -1614,21 +1640,28 @@ class PosFrontDesk:
             for key in ("auto_accept", "no_delivery", "auto_steps"):
                 if key in data:
                     rules[key] = bool(data.get(key))
+            if data.get("pay_first_off"):
+                rules["pay_first"] = [k for k in rules["pay_first"] if k not in data["pay_first_off"]]
+            if "pay_first" in data:
+                rules["pay_first"] = pay_when.clean_kinds(data.get("pay_first"))
+                if rules["pay_first"] and not self._can_take_upi(conn, business_id):
+                    raise PosError(409, "no_upi", "Add your UPI ID first (Payment methods), then ask for payment first.")
             if not save:
                 return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
             conn.execute(
                 "INSERT INTO pos_order_rules (business_id, auto_accept, close_after, open_from, min_order_paise, max_km,"
-                " no_delivery, said, updated_by, updated_at, auto_steps) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO"
-                " UPDATE SET auto_steps = excluded.auto_steps, auto_accept = excluded.auto_accept, close_after = excluded.close_after, open_from ="
+                " no_delivery, said, updated_by, updated_at, auto_steps, pay_first) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(business_id) DO"
+                " UPDATE SET pay_first = excluded.pay_first, auto_steps = excluded.auto_steps, auto_accept = excluded.auto_accept, close_after = excluded.close_after, open_from ="
                 " excluded.open_from, min_order_paise = excluded.min_order_paise, max_km = excluded.max_km, no_delivery ="
                 " excluded.no_delivery, said = CASE WHEN excluded.said != '' THEN excluded.said ELSE pos_order_rules.said"
                 " END, updated_by = excluded.updated_by, updated_at = excluded.updated_at",
                 (business_id, 1 if rules["auto_accept"] else 0, rules["close_after"], rules["open_from"],
                  rules["min_order_paise"], rules["max_km"], 1 if rules["no_delivery"] else 0, _clean(said, 300), user,
-                 self._now().isoformat(), 0 if rules.get("auto_steps") is False else 1))
+                 self._now().isoformat(), 0 if rules.get("auto_steps") is False else 1,
+                 json.dumps(rules.get("pay_first") or [])))
             self.store._audit(conn, business_id, user, "order_rules.set", business_id,
                               {k: rules.get(k) for k in ("auto_accept", "close_after", "open_from", "min_order_paise",
-                                                         "max_km", "no_delivery", "auto_steps")}, self._now().isoformat())
+                                                         "max_km", "no_delivery", "auto_steps", "pay_first")}, self._now().isoformat())
         return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
 
     def say_order_rules(self, business_id: str, user: str, text: str, te: bool = True,
@@ -1664,7 +1697,7 @@ class PosFrontDesk:
         """Owner 2026-12-12: (paid up front, known buyer). Paid = the safe-pay money is held. Known = the buyer is in the
         shop (table QR, the shop's desk phone) or has COLLECTED an order from this shop before (same app account or
         same phone number) -- a buyer who never came before and pays cash is the shop's one-tap decision."""
-        paid = (row.get("pay_choice") or "") == "escrow"
+        paid = (row.get("pay_choice") or "") == "escrow" or pay_when.is_first(row)  # nothing is made before the money
         if row.get("source") in ("table_qr", "desk_phone"):
             return paid, True
         user, phone = row.get("customer_user") or "", row.get("customer_phone") or ""
@@ -1841,6 +1874,7 @@ class PosFrontDesk:
             out["print"] = printed
             out["token"] = printed["token"]
         self._view_extras(conn, row, out)
+        out.update(pay_when.view(conn, row))
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
                                (row["invoice_id"],)).fetchone()
@@ -1856,6 +1890,15 @@ class PosFrontDesk:
                         out["pay"] = self.pay_to(business["owner_user_id"], balance, f"Bill {inv['number']}", row["id"])
                     except Exception:
                         out["pay"] = []
+        if out["pay_when"] == pay_when.FIRST:
+            state = out["pay_first"]["state"]
+            request = pay_when.request_of(conn, row["id"])
+            if state not in ("pay", "said"):
+                out["pay"] = []
+            elif request is not None:
+                out["pay"] = pay_when.pay_list(request)
+            out["can_cancel"] = out["can_cancel"] or (row["stage"] == "accepted" and state == "pay"
+                                                      and not pay_when.received_paise(conn, row["invoice_id"]))
         if not staff and row["customer_user"] == viewer and row["stage"] in ("served", "handed", "delivered", "done"):
             try:
                 welcome = self.ratings.welcome(conn, row["business_id"], viewer)
@@ -1977,9 +2020,9 @@ class PosFrontDesk:
         if not row.get("pos_order_id") or stage not in ("preparing", "ready"):
             return
         for kot in conn.execute("SELECT id, status FROM pos_kots WHERE order_id = ?", (row["pos_order_id"],)).fetchall():
-            if stage == "preparing" and kot["status"] == "new":
+            if stage == "preparing" and kot["status"] in ("new", "held"):
                 conn.execute("UPDATE pos_kots SET status = 'preparing', updated_at = ? WHERE id = ?", (self._now().isoformat(), kot["id"]))
-            if stage == "ready" and kot["status"] in ("new", "preparing"):
+            if stage == "ready" and kot["status"] in ("new", "held", "preparing"):
                 conn.execute("UPDATE pos_kots SET status = 'ready', updated_at = ? WHERE id = ?", (self._now().isoformat(), kot["id"]))
 
     def _paid_up(self, conn: sqlite3.Connection, row: Dict[str, Any]) -> bool:
@@ -2018,6 +2061,8 @@ class PosFrontDesk:
                     self._set_stage(conn, row, "done", "system:auto", "ఆటో: డబ్బు అందింది, పూర్తి (auto, paid)")
                     moved.append((row, "done"))
                 continue
+            if pay_when.unpaid(conn, row):
+                continue  # owner 2026-12-22: a pay-first order waits for the money before anything is made
             if stage == "accepted":
                 new, note = "preparing", "ఆటో: తయారీ మొదలైంది (auto)"
                 fields["ready_by"] = self._ready_by(conn, row)
@@ -2172,6 +2217,7 @@ class PosFrontDesk:
                 return self._view(conn, row, user)
             if row["stage"] not in ("ready", "packed", "out_for_delivery"):
                 raise PosError(409, "stage", "The shop has not made it ready yet.")
+            pay_when.gate(conn, row)
             self._set_stage(conn, row, target, user, "కొనేవారు అందింది అన్నారు (buyer: I got it)",
                             delivered_at=row.get("delivered_at") or self._now().isoformat())
             fresh = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
@@ -2190,6 +2236,7 @@ class PosFrontDesk:
         moved: List[tuple] = []
         due: List[Dict[str, Any]] = []
         owners: Dict[str, Any] = {}
+        waited: List[tuple] = []
         for scope in scopes:
             # Look first WITHOUT the write lock (load test 2026-12-19, 400 people: every buyer's look queued behind the
             # one writer though nearly every look changes nothing). Only when something is due does it lock and redo
@@ -2198,6 +2245,7 @@ class PosFrontDesk:
                 continue
             with self.store._tx() as conn:
                 self.lapse_awaiting(conn, scope)
+                waited += pay_when.lapse(self, conn, scope)
                 moved += self._auto_steps(conn, scope)
                 got = self._escalate(conn, scope)
                 due += got
@@ -2208,6 +2256,7 @@ class PosFrontDesk:
                 self._push([owners[d["id"]]], "ఆర్డర్ వేచి ఉంది · Order waiting", "ఒక నిమిషం అయింది, ఎవరూ అంగీకరించలేదు",
                            f"/desk/{d['business_id']}", f"desk:{d['id']}:late")
         self._after_auto(moved)
+        pay_when.after_lapse(self, waited)
         return len(due)
 
     def _anything_due(self, scope: Optional[str]) -> bool:
@@ -2247,6 +2296,7 @@ class PosFrontDesk:
 
     def view_mine(self, user: str, order_id: str) -> Dict[str, Any]:
         self.escalate_due(self._open_shops(user, order_id))
+        self._ask_first(order_id)
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
             if row is None:
@@ -2262,11 +2312,24 @@ class PosFrontDesk:
 
             job = job_row(conn, order_id)
             open_print = job is not None and row["stage"] == "accepted" and not job["sent_at"] and not job["billed_at"]
-            if row["stage"] not in ("placed", "awaiting_pay") and not open_print:
+            pay = pay_when.request_of(conn, order_id)
+            # a pay-first order nobody paid yet can be left free, any time before the money (owner 2026-12-22)
+            open_first = (row["stage"] == "accepted" and pay_when.unpaid(conn, row) and not row["pay_said_at"]
+                          and not (pay is not None and pay["status"] == "matched")
+                          and not pay_when.received_paise(conn, row["invoice_id"]))
+            if row["stage"] not in ("placed", "awaiting_pay") and not open_print and not open_first:
                 raise PosError(409, "stage", "The shop already accepted this order. Ask the shop to cancel it.")
             conn.execute("UPDATE pos_desk_orders SET stage = 'cancelled', updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))
             self._event(conn, order_id, row["business_id"], "cancelled", user, "cancelled by the customer")
+            if open_first:
+                pay_when.close_request(conn, order_id, self._now().isoformat())
             view = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
+        if open_first:
+            pay_when.void_bill(self, dict(row), "cancelled by the customer before paying")
+            with self.store._connect() as conn:
+                deciders = self._targets(conn, row["business_id"], "new")
+            self._push(deciders, "కస్టమర్ రద్దు చేశారు · Cancelled", f"#{order_id[-5:]} · డబ్బు కట్టలేదు (not paid)",
+                       f"/desk/{row['business_id']}", f"desk:{order_id}:firstcancel")
         if job is not None and self.printer is not None:
             self.printer.on_closed(order_id, "cancelled")
             with self.store._connect() as conn:
@@ -2432,9 +2495,118 @@ class PosFrontDesk:
         with self.store._tx() as conn:
             row = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
             self._set_stage(conn, row, "accepted", user, note, pos_order_id=pos_order["id"])
+            if pay_when.is_first(row):  # the kitchen screen gets the ticket when the money is in
+                conn.execute("UPDATE pos_kots SET status = 'held' WHERE order_id = ? AND status = 'new'", (pos_order["id"],))
         names = ", ".join(i["name"] for i in dropped)
         self._tell_customer(row, "accepted", (f"లేనివి: {names}. " if names else "") + STAGE_TEXT["accepted"][1])
         self._bill_on_accept(business_id, owner, row)
+        if pay_when.is_first(row):
+            self._ask_first(order_id)
+            with self.store._connect() as conn:
+                still = pay_when.is_first(conn.execute("SELECT pay_when FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+            if still:
+                return self.order(business_id, user, order_id)
+            self._release_kot(row)
+        self._tell_kitchen(business_id, user, order_id, kept)
+        return self.order(business_id, user, order_id)
+
+    def _release_kot(self, row: Dict[str, Any]) -> None:
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_kots SET status = 'new', updated_at = ? WHERE order_id = (SELECT pos_order_id FROM"
+                         " pos_desk_orders WHERE id = ?) AND status = 'held'", (self._now().isoformat(), row["id"]))
+
+    def _ask_first(self, order_id: str) -> None:
+        try:
+            pay_when.ask_money(self, order_id)
+        except Exception:
+            logging.getLogger(__name__).exception("desk: pay-first request failed for %s", order_id)
+
+    def money_came(self, business_id: str, order_id: str, amount_paise: int, txn: str = "", user: str = "") -> None:
+        """The shop said the money of this order came by UPI: it goes on the order's own bill, never more than is due."""
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            if row is None:
+                return
+            due = pay_when.due_paise(conn, row["invoice_id"])
+            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+        if due:
+            self.bill(business_id, user or owner, order_id, [{"method": "upi", "amount_paise": min(int(amount_paise), due)}], txn)
+
+    def said_paid(self, user: str, order_id: str) -> Dict[str, Any]:
+        """The buyer's "కట్టాను": the shop is asked once; the order does not lapse while the shop has not answered."""
+        with self.store._tx() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
+            if row is None:
+                raise PosError(404, "order", "Order not found.")
+            if not pay_when.unpaid(conn, row) or row["stage"] in ("placed", "rejected", "cancelled"):
+                raise PosError(409, "stage", "There is nothing to pay on this order now.")
+            again = bool(row["pay_said_at"])
+            conn.execute("UPDATE pos_desk_orders SET pay_said_at = COALESCE(pay_said_at, ?) WHERE id = ?",
+                         (self._now().isoformat(), order_id))
+            amount = pay_when.view(conn, row)["pay_first"]["amount_paise"]
+            people = self._targets(conn, row["business_id"], "new")
+        if not again:
+            self._push(people, f"{pay_when.rupees(amount)} వచ్చిందా? · Did it come?", f"#{order_id[-5:]} కస్టమర్ కట్టానన్నారు. బ్యాంక్‌లో చూసి చెప్పండి",
+                       f"/desk/{row['business_id']}", f"desk:{order_id}:saidpaid:{self._now().isoformat()[:16]}")
+        return self.view_mine(user, order_id)
+
+    def pay_answer(self, business_id: str, user: str, order_id: str, answer: str) -> Dict[str, Any]:
+        """The shop's one tap on a pay-first order: yes (I saw the money) | no (it did not come) | later (send it, money
+        later: a customer the shop trusts) | returned (a turned-down order: the money went back)."""
+        if answer not in ("yes", "no", "later", "returned"):
+            raise PosError(400, "answer", "answer must be yes, no, later or returned.")
+        now = self._now()
+        with self.store._tx() as conn:
+            self.store._require(conn, business_id, user, "collect")
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            if row is None:
+                raise PosError(404, "order", "Order not found.")
+            row = dict(row)
+            if answer == "returned":
+                if row["refund_state"] != "owed":
+                    raise PosError(409, "refund", "Nothing has to go back on this order.")
+                conn.execute("UPDATE pos_desk_orders SET refund_state = 'returned', updated_at = ? WHERE id = ?",
+                             (now.isoformat(), order_id))
+                self._event(conn, order_id, business_id, row["stage"], user, "డబ్బు తిరిగి ఇచ్చాం (money returned)")
+            else:
+                if row["stage"] in ("placed", "rejected", "cancelled", "done"):
+                    raise PosError(409, "stage", "This order is closed.")
+                if not pay_when.unpaid(conn, row):
+                    return self._view(conn, row, user, staff=True)
+                request = pay_when.request_of(conn, order_id)
+                due = int(pay_when.due_paise(conn, row["invoice_id"]) or 0)
+                if answer == "no":
+                    conn.execute("UPDATE pos_desk_orders SET pay_said_at = NULL, pay_by = ? WHERE id = ?",
+                                 ((now + pay_when.PAY_WINDOW).isoformat(), order_id))
+                    if request is not None and request["status"] == "matched":
+                        conn.execute("UPDATE pos_payment_requests SET status = 'pending', matched_event_id = NULL, updated_at = ?"
+                                     " WHERE id = ?", (now.isoformat(), request["id"]))
+                    self._event(conn, order_id, business_id, row["stage"], user, "డబ్బు రాలేదు (money not seen)")
+                elif answer == "later":
+                    conn.execute("UPDATE pos_desk_orders SET pay_when = '', pay_by = NULL, updated_at = ? WHERE id = ?",
+                                 (now.isoformat(), order_id))
+                    pay_when.close_request(conn, order_id, now.isoformat())
+                    self._event(conn, order_id, business_id, row["stage"], user, "డబ్బు తర్వాత, పంపమన్నారు (send it, money later)")
+        track = f"/order-desk/track/{order_id}"
+        if answer == "returned":
+            pay_when.void_bill(self, row, "order turned down, money returned")
+            self._push([row["customer_user"]], f"షాప్ {pay_when.rupees(int(row['refund_paise'] or 0))} తిరిగి ఇచ్చింది · Returned",
+                       "మీ బ్యాంక్‌లో చూసుకోండి.", track, f"desk:{order_id}:returned")
+        elif answer == "no":
+            self._push([row["customer_user"]], "షాప్‌కి డబ్బు ఇంకా రాలేదు · Not received",
+                       "మీ UPI యాప్‌లో చూడండి. కట్టి ఉంటే షాప్‌కి కాల్ చేయండి.", track, f"desk:{order_id}:notcame:{now.isoformat()[:16]}")
+        elif answer == "later":
+            self._release_kot(row)
+            self._push([row["customer_user"]], "డబ్బు తర్వాత కట్టవచ్చు · Pay later", "షాప్ మీ ఆర్డర్ మొదలుపెట్టింది.", track, f"desk:{order_id}:paylater")
+            self._tell_kitchen(business_id, user, order_id, [i for i in json.loads(row["items_json"]) if i.get("status") != "unavailable"])
+        else:
+            if request is not None and self.collect is not None:
+                self.collect.decide_request(business_id, user, request["id"], "confirm", checked_bank=True)
+            self.money_came(business_id, order_id, due, f"orderyes-{order_id}"[:64], user)
+        shop_changed(business_id)
+        return self.order(business_id, user, order_id)
+
+    def _tell_kitchen(self, business_id: str, user: str, order_id: str, kept: List[Dict[str, Any]]) -> None:
         with self.store._connect() as conn:  # the kitchen people the owner chose (or the kitchen role) hear it now
             kitchen = self._targets(conn, business_id, "kitchen")
             biz = conn.execute("SELECT template FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
@@ -2443,7 +2615,6 @@ class PosFrontDesk:
         self._push([u for u in kitchen if u != user],
                    "వంటగదికి ఆర్డర్ · Kitchen order" if cooks else "ఆర్డర్ సిద్ధం చేయండి · Get the order ready",
                    ", ".join(f"{i['name']} ×{i['qty_milli'] // 1000}" for i in kept)[:140], f"/desk/{business_id}", f"desk:{order_id}:kitchen")
-        return self.order(business_id, user, order_id)
 
     def _bill_on_accept(self, business_id: str, owner: str, row: Dict[str, Any]) -> None:
         """Owner 2026-11-16: a parcel / delivery order placed from the customer's app is BILLED the moment the shop accepts
@@ -2475,7 +2646,14 @@ class PosFrontDesk:
             if row["stage"] in CLOSED:
                 raise PosError(409, "stage", "This order is already closed.")
             self._set_stage(conn, row, "rejected", user, reason, reason=_clean(reason, 160))
-        self._tell_customer(row, "rejected", _clean(reason, 120))
+            # Owner 2026-12-22: money already taken must go back, and both sides are told who owes it to whom.
+            back = pay_when.received_paise(conn, row.get("invoice_id"))
+            pay_when.close_request(conn, order_id, self._now().isoformat())
+            if back:
+                conn.execute("UPDATE pos_desk_orders SET refund_state = 'owed', refund_paise = ? WHERE id = ?", (back, order_id))
+        if not back:
+            pay_when.void_bill(self, row, "order turned down")
+        self._tell_customer(row, "rejected", ((f"షాప్ మీకు {pay_when.rupees(back)} తిరిగి ఇవ్వాలి. " if back else "") + _clean(reason, 120)))
         if self.printer is not None:
             self.printer.on_closed(order_id, "rejected")
         return self.order(business_id, user, order_id)
@@ -2522,6 +2700,8 @@ class PosFrontDesk:
                     raise PosError(409, "stage", f"Next step is {expected}.")
                 if stage in pos_pack_check.LEAVING and pos_pack_check.blocked(conn, order_id):
                     raise PosError(409, "pack_no", "The customer said no to the packing photo. Fix it and send a new photo first.")
+                if stage in pay_when.LEAVING:
+                    pay_when.gate(conn, row)
                 if stage == "done" and not row["invoice_id"]:
                     raise PosError(409, "bill", "Make the bill before closing the order.")
                 if stage == "out_for_delivery" and not (_clean(assignee, 40) or row["assignee"]):
@@ -2566,6 +2746,7 @@ class PosFrontDesk:
             if row["stage"] not in ("packed", "ready", "out_for_delivery", "delivered", "done"):
                 raise PosError(409, "stage", "Pack the order first.")
             if row["stage"] in ("packed", "ready"):
+                pay_when.gate(conn, row)
                 self._set_stage(conn, row, "out_for_delivery", user, f"{courier} {awb}", courier=courier, awb=awb,
                                 assignee=row["assignee"] or courier)
             else:
@@ -2672,7 +2853,15 @@ class PosFrontDesk:
             fresh = dict(fresh)
             if fresh["stage"] in ("done", "rejected", "cancelled"):
                 return
-            if fresh["kind"] == "takeaway" and fresh["stage"] in ("ready", "packed") \
+            first = pay_when.is_first(fresh)
+            started = first and bool(fresh["pay_by"]) and not pay_when.unpaid(conn, fresh)
+            if started:  # the money of a pay-first order is in: the work starts, the goods are still in the shop
+                conn.execute("UPDATE pos_desk_orders SET pay_by = NULL, updated_at = ? WHERE id = ?",
+                             (self._now().isoformat(), fresh["id"]))
+                self._event(conn, fresh["id"], business_id, fresh["stage"], user, "ముందే డబ్బు అందింది (paid first)")
+            if first:
+                pass
+            elif fresh["kind"] == "takeaway" and fresh["stage"] in ("ready", "packed") \
                     and not pos_pack_check.blocked(conn, row["id"]):
                 self._set_stage(conn, fresh, "handed", user, "కౌంటర్‌లో డబ్బు తీసుకున్నారు (paid at the counter)",
                                 delivered_at=fresh.get("delivered_at") or self._now().isoformat())
@@ -2686,6 +2875,12 @@ class PosFrontDesk:
                     and self._rules(conn, business_id).get("auto_steps", True) is not False:
                 self._set_stage(conn, fresh, "done", "system:auto", "ఆటో: డబ్బు అందింది, పూర్తి (auto, paid)")
                 moved.append(("done", "system:auto"))
+        if started:
+            self._release_kot(fresh)
+            self._push([fresh["customer_user"]], "డబ్బు అందింది · Paid", "షాప్ మీ ఆర్డర్ మొదలుపెట్టింది.",
+                       f"/order-desk/track/{fresh['id']}", f"desk:{fresh['id']}:paidfirst")
+            self._tell_kitchen(business_id, user, fresh["id"],
+                               [i for i in json.loads(fresh["items_json"]) if i.get("status") != "unavailable"])
         for stage, actor in moved:  # the buyer gets the same "thank you" as a tapped step; staff see the step
             self._tell_customer(fresh, stage)
             self._tell_staff_step(fresh, stage, actor)

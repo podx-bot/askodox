@@ -173,7 +173,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             const SizedBox(height: 12),
             Text(askodoxWords(te, 'డబ్బు ఎలా?', 'How was it paid?'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            for (final m in (collect > 0 ? const ['cash', 'upi', 'prepaid'] : const ['prepaid'])) ...[
+            for (final m in (collect > 0 ? const ['cash', 'upi'] : const ['prepaid'])) ...[
               FilledButton(
                 key: ValueKey('askodoxMyDeliveriesStepsDone-$id-$m'),
                 style: FilledButton.styleFrom(backgroundColor: askodoxStepGreen, foregroundColor: AskodoxLook.inkOn(askodoxStepGreen), minimumSize: const Size.fromHeight(52)),

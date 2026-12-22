@@ -151,6 +151,49 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     } catch (_) {}
   }
 
+  /// Owner 2026-12-22, a shop that asks for the money first: pay to the shop's own UPI (this order's exact amount), then
+  /// "కట్టాను" so the shop checks. ASKODOX never holds it.
+  Future<void> _payShop(String link) async {
+    final uri = Uri.tryParse(link);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  Future<void> _saidPaid() async {
+    try {
+      final out = await _repo.deskSaidPaid(widget.orderId);
+      if (mounted) setState(() => _order = out);
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(_te));
+    }
+  }
+
+  Widget _payFirstCard(AskodoxJson first, bool te) => Container(
+        key: const Key('askodoxOrderTrackStepsPayFirst'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: askodoxStepGreen)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('${first[te ? 'te' : 'en'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+          if (first['state'] == 'pay') ...[
+            const SizedBox(height: 4),
+            Text(
+                askodoxWords(te, 'డబ్బు నేరుగా షాప్‌కి వెళ్తుంది. షాప్ పంపలేకపోతే షాప్ తిరిగి ఇవ్వాలి.',
+                    'The money goes straight to the shop. If the shop cannot send it, the shop must return it.'),
+                style: TextStyle(color: askodoxStepMuted)),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('askodoxOrderTrackStepsSaidPaid'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              onPressed: _saidPaid,
+              child: Text(askodoxWords(te, 'కట్టాను', 'I have paid')),
+            ),
+          ],
+        ]),
+      );
+
   /// Cash or online is the customer's choice; the shop sees it on the order (owner 2026-11-18).
   Future<void> _payChoice(AskodoxJson o, int toPay, bool waiting, String? payLink) async {
     final te = _te;
@@ -237,7 +280,9 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final safePay = o['pay_choice'] == 'escrow';
     // QR print: its own pay box (the exact amount with paise) lives in the print card, never the cash / online sheet.
     final isPrint = o['print'] is Map;
-    final canPay = !isPrint && !safePay && !closed && !(invoice != null && balance == 0) && toPay > 0;
+    final first = askodoxPosMap(o['pay_first']);
+    final refund = askodoxPosMap(o['refund']);
+    final canPay = !isPrint && !safePay && first.isEmpty && !closed && !(invoice != null && balance == 0) && toPay > 0;
     final promise = askodoxPosMap(o['promise']);
     final trackUrl = '${askodoxPosMap(o['track'])['url'] ?? ''}';
     final basketId = '${o['basket_id'] ?? ''}';
@@ -247,6 +292,14 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     if (o['can_rate'] == true) {
       bottom = AskodoxStepBottom(
           buttonKey: const Key('askodoxOrderTrackStepsRate'), label: askodoxWords(te, 'రేటింగ్ ఇవ్వండి', 'Rate it'), icon: Icons.star_rounded, onPressed: _rate);
+    } else if (first['state'] == 'pay' && payLink != null) {
+      final amount = askodoxPaise(askodoxPosInt(first['amount_paise']));
+      bottom = AskodoxStepBottom(
+        buttonKey: const Key('askodoxOrderTrackStepsPayNow'),
+        label: te ? 'షాప్‌కి $amount కట్టండి' : 'Pay $amount to the shop',
+        icon: Icons.payments_outlined,
+        onPressed: () => _payShop(payLink),
+      );
     } else if (canPay) {
       bottom = AskodoxStepBottom(
         buttonKey: const Key('askodoxOrderTrackStepsPay'),
@@ -276,6 +329,14 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
+          if (first.isNotEmpty && '${first['te'] ?? ''}'.isNotEmpty && first['state'] != 'paid') _payFirstCard(first, te),
+          if (refund.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text('${refund[te ? 'te' : 'en'] ?? ''}',
+                  key: const Key('askodoxOrderTrackStepsRefund'),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: askodoxStepBad)),
+            ),
           if ('${o['thanks'] ?? ''}'.isNotEmpty)
             Container(
               key: const Key('askodoxOrderTrackStepsThanks'),
@@ -291,7 +352,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                   key: const Key('askodoxOrderTrackStepsPromise'),
                   style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo)),
             ),
-          if (const ['ready', 'packed', 'out_for_delivery'].contains('${o['stage']}'))
+          if (const ['ready', 'packed', 'out_for_delivery'].contains('${o['stage']}') && (first.isEmpty || first['state'] == 'paid'))
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: FilledButton.tonal(

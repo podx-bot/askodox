@@ -184,7 +184,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "partner_join": "they want to drive or deliver with ASKODOX",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
         "seller_catalogue": "a seller wants a ready item list for their kind of shop",
-        "order_rule": "a seller says when their shop accepts or declines orders",
+        "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
+                       "with or without cash on delivery)"),
         "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
         "sell_listing": "they want to sell / list a thing of their own",
         "several_needs": "one message names several DIFFERENT things to find",

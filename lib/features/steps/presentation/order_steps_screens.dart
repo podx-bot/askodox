@@ -17,6 +17,7 @@ import '../../pos/presentation/pos_reservation_sheets.dart' show askodoxShowShop
 import '../../pack_check/pack_check.dart';
 import '../../print/print_order_card.dart';
 import '../domain/step_logic.dart';
+import 'marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
@@ -242,6 +243,52 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   }
 
   /// Reject with the reason the customer sees.
+  void _payAnswer(BuildContext sheet, AskodoxJson o, String answer) {
+    Navigator.pop(sheet);
+    unawaited(_run(() => _repo.deskPayAnswer(widget.businessId, '${o['id']}', answer)));
+  }
+
+  /// Owner 2026-12-22: this order is paid first. The shop looks in its bank and says yes / no; సరిచెయ్యి = this customer is
+  /// trusted, send it and take the money later. Nothing leaves the shop before one of these.
+  Widget _payFirst(BuildContext sheet, AskodoxJson o, String stage, bool te) {
+    final first = askodoxPosMap(o['pay_first']);
+    final state = '${first['state'] ?? ''}';
+    final amount = askodoxPaise(askodoxPosInt(first['amount_paise']));
+    if (state == 'wait_shop') {
+      return Text(askodoxWords(te, 'ముందే డబ్బు: మీరు ఒప్పుకున్నాక కస్టమర్ కడతారు', 'Paid first: the customer pays after you accept'),
+          style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepInfo));
+    }
+    if (state == 'paid') {
+      return Text(askodoxWords(te, 'ముందే డబ్బు అందింది', 'Paid first: received'),
+          style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepDone));
+    }
+    if (!const ['pay', 'said', 'seen'].contains(state)) return const SizedBox.shrink();
+    final line = switch (state) {
+      'said' => te ? 'కస్టమర్ $amount కట్టానన్నారు' : 'The customer says $amount is paid',
+      'seen' => te ? '$amount వచ్చినట్టు మెసేజ్ వచ్చింది' : 'A message says $amount came',
+      _ => te ? 'కస్టమర్ ఇంకా $amount కట్టాలి' : 'The customer still has to pay $amount',
+    };
+    return Container(
+      key: Key('askodoxOrdersStepsPayFirst-${o['id']}'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: askodoxStepInfo)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(line, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        Text(te ? 'మీ బ్యాంక్‌లో చూసి చెప్పండి: $amount వచ్చిందా?' : 'Look in your bank: did $amount come?'),
+        Text(askodoxWords(te, 'సరిచెయ్యి = డబ్బు తర్వాత, ముందు పంపు', 'Change = send it, money later'),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
+        const SizedBox(height: 8),
+        AskodoxYesNoStop(
+          keyPrefix: 'askodoxOrdersStepsPayFirst',
+          onYes: () => _payAnswer(sheet, o, 'yes'),
+          onEdit: () => _payAnswer(sheet, o, 'later'),
+          onNo: () => _payAnswer(sheet, o, 'no'),
+        ),
+      ]),
+    );
+  }
+
   Future<void> _reject(AskodoxJson o) async {
     final te = _te;
     // The typed words live in a plain variable: no controller to dispose while the dialog is still closing.
@@ -477,6 +524,22 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     label: Text('${o['customer_phone']}'),
                   ),
               ]),
+            if (askodoxPosMap(o['pay_first']).isNotEmpty && stage != 'cancelled') _payFirst(ctx, o, stage, te),
+            if (askodoxPosMap(o['refund'])['state'] == 'owed') ...[
+              const SizedBox(height: 10),
+              Text(
+                  te
+                      ? 'కస్టమర్‌కి ${askodoxPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} తిరిగి ఇవ్వాలి'
+                      : 'Return ${askodoxPaise(askodoxPosInt(askodoxPosMap(o['refund'])['amount_paise']))} to the customer',
+                  style: TextStyle(fontWeight: FontWeight.w900, color: askodoxStepBad)),
+              const SizedBox(height: 6),
+              FilledButton(
+                key: Key('askodoxOrdersStepsReturned-${o['id']}'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                onPressed: () => _payAnswer(ctx, o, 'returned'),
+                child: Text(askodoxWords(te, 'తిరిగి ఇచ్చాను', 'I returned it')),
+              ),
+            ],
             const SizedBox(height: 14),
             Wrap(spacing: 10, runSpacing: 10, children: [
               if (stage == 'placed') ...[
