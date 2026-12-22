@@ -17,7 +17,6 @@ import 'package:podx/services/push_registration.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Device extends AskodoxDeviceNotifications {
-  _Device([this.route]);
   String? route;
 
   @override
