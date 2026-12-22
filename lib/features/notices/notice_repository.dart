@@ -58,6 +58,7 @@ String askodoxNoticeRupees(int paise) => '₹${(paise ~/ 100)}.${(paise % 100).t
 /// One line a person understands for each reason the server gives.
 String askodoxNoticeReason(String code, bool te) => switch (code) {
       'not_owner' => askodoxWords(te, 'ఫాలోవర్స్‌కి షాప్ ఓనర్ మాత్రమే పంపగలరు.', 'Only the shop owner can notify its followers.'),
+      'shop_closed' => askodoxWords(te, 'మీ షాప్ ఇప్పుడు మూసి ఉంది. తెరిచాక ఆఫర్ పంపండి.', 'Your shop is closed now. Open it, then send the offer.'),
       'no_location' => askodoxWords(te, 'దగ్గరలో వాళ్ళకి పంపాలంటే ముందు మీ లొకేషన్ పెట్టండి.', 'Set your location first to reach people nearby.'),
       'nobody' => askodoxWords(te, 'ఇప్పుడు ఎవరికీ చేరదు (ఫాలోవర్స్ లేరు / దగ్గరలో ASKODOX వాడేవాళ్ళు లేరు / ఈరోజు ఇప్పటికే పంపారు).', 'Nobody can be reached now (no followers / nobody nearby / already sent today).'),
       'quiet_hours' => askodoxWords(te, 'ఉదయం 8 నుంచి రాత్రి 9 లోపే పంపుతాం. ఉదయం పంపండి.', 'Notifications go out 8 am – 9 pm. Send in the morning.'),

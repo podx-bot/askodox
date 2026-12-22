@@ -119,12 +119,70 @@ def test_own_words_keep_only_numbers_the_owner_or_the_shop_has(tmp_path):
                     '{"title": "ఆదివారం చికెన్ ₹170", "body": "శ్రీ చికెన్ లో", "item": "Chicken"}'])
     path, _, _, offers = _setup(tmp_path, writer=lambda p: next(answers))
     _item(path)
-    d = offers.draft("owner", "b1", say="ఆదివారం చికెన్ 170 రూపాయలు")
-    assert d["title"] == "ఆదివారం చికెన్ 170 రూపాయలు"  # the made-up 150 / 50% never goes out
+    # the made-up 150 / 50% never goes out: asked once more
     assert offers.draft("owner", "b1", say="ఆదివారం చికెన్ 170 రూపాయలు")["title"] == "ఆదివారం చికెన్ ₹170"
     with pytest.raises(NoticeError) as bad:
         offers.draft("owner", "b1", say="call 9000000001")
     assert bad.value.code == "no_links"
+
+
+def test_another_items_price_is_not_a_discount_and_a_dead_ai_never_sends_the_command(tmp_path):
+    path, _, _, offers = _setup(tmp_path, writer=lambda p: '{"title": "Chicken 50% off", "body": "Chicken ₹50", "item": "Chicken"}')
+    _item(path)
+    _item(path, "p2", "Tea", "టీ", 5000, "")
+    assert offers.draft("owner", "b1", say="chicken offer pampu") == {"want": "unclear", "business_id": "b1"}
+    offers.writer = None
+    assert offers.draft("owner", "b1", say="ఆఫర్ అందరికీ పంపు")["want"] == "unclear"
+
+
+def test_a_corrected_typing_mistake_is_not_a_price_cut(tmp_path):
+    path, _, _, offers = _setup(tmp_path)
+    _item(path, created=(NOON - timedelta(hours=6)).isoformat())
+    _item(path, "p2", "Mutton", "మటన్", 80000)
+    conn = sqlite3.connect(path)
+    for pid, was, now in (("p1", 21000, 20000), ("p2", 800000, 80000)):
+        conn.execute("INSERT INTO pos_product_history (product_id, business_id, changes, at) VALUES (?,'b1',?,?)",
+                     (pid, json.dumps({"before": {"price_paise": was}, "after": {"price_paise": now}}),
+                      (NOON - timedelta(hours=5)).isoformat()))
+    conn.commit()
+    assert offers.draft("owner", "b1", lang="en")["kind"] in ("new", "item")
+
+
+def test_no_pin_means_followers_and_what_is_shown_is_what_is_sent(tmp_path):
+    path, _, cast, offers = _setup(tmp_path)
+    _item(path)
+    sqlite3.connect(path).executescript("DELETE FROM shop_profiles; UPDATE user_profiles SET latitude = 28.6, longitude = 77.2")
+    d = offers.draft("owner", "b1")
+    assert (d["audience"], d["people"], d["no_pin"]) == ("followers", 3, True)
+    assert _send(cast, d)["people"] and _send(cast, d)["id"] == cast.mine("owner")[0]["id"]
+
+
+def test_an_ended_offer_never_goes_again_even_the_third_time(tmp_path):
+    path, clock, cast, offers = _setup(tmp_path)
+    _item(path, offer={"kind": "percent", "bp": 500})
+    first = _send(cast, offers.draft("owner", "b1"))
+    clock.now += timedelta(days=1)
+    second = _send(cast, offers.draft("owner", "b1", again=first["id"]), "t2")
+    clock.now += timedelta(days=1)
+    assert "5%" in offers.draft("owner", "b1", again=second["id"])["title"]
+    sqlite3.connect(path).executescript("UPDATE pos_products SET offer = NULL")
+    assert "5%" not in offers.draft("owner", "b1", again=second["id"])["title"]
+
+
+def test_closed_shop_and_menu_rules_and_link_switches(tmp_path):
+    path, _, _, offers = _setup(tmp_path)
+    _item(path, "a", "Amount 5%", "", 5500, "")
+    assert offers.draft("owner", "b1")["empty"] is True
+    _item(path)
+    conn = sqlite3.connect(path)
+    conn.executescript("CREATE TABLE shop_links (business_id TEXT, settings TEXT);"
+                       "INSERT INTO shop_links VALUES ('b1', '{\"show_call\": false, \"show_map\": false}');")
+    assert set(offers.ways("b1")) == {"order_code"}
+    conn.executescript("UPDATE pos_businesses SET status = 'paused'")
+    assert offers.home("owner", "b1") == {}
+    with pytest.raises(NoticeError) as closed:
+        offers.draft("owner", "b1")
+    assert closed.value.code == "shop_closed"
 
 
 def test_spoken_send_no_or_a_question_is_not_a_new_offer(tmp_path):

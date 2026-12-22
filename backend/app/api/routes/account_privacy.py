@@ -192,6 +192,7 @@ def erase_account(db_path: str, user_id: str) -> dict:
                 conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))
         if "notices" in tables:  # offers the person sent (words + picture)
             conn.execute("DELETE FROM notices WHERE sender=?", (user_id,))
+            conn.execute("DELETE FROM notice_deliveries WHERE sender=?", (user_id,))
         if "pos_service_photos" in tables:  # wave 2: the person's ask photos / print files and old-phone photos go
             conn.execute("DELETE FROM pos_service_photos WHERE (stage IN ('ask', 'file') AND owner_kind = 'job' AND"
                          " owner_id IN (SELECT id FROM pos_jobs WHERE customer_user = ?)) OR (owner_kind = 'exchange'"

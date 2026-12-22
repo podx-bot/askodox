@@ -16,6 +16,8 @@ work; the shop owner says yes / change / no.
    got stay 30 days on Updates.
 7. **Result**: reached / opened / orders placed by people who opened it, after they opened it (cancelled ones out). One push
    after 3 hours. "Send again" from the next day; an ended offer's old words never go out again.
+   A price that stood under a day, or fell by more than half, is a corrected mistake, never "less now". No map pin =
+   followers only. Shop closed on ASKODOX = nothing offered. Call / map switched off on the shop link = off here.
 8. Kept 180 days, removed with the account. The sender sees counts, never names.
 
 Not built: sending by itself on a chosen day, paid boosts, more than one shop in one offer.

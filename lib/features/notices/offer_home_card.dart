@@ -10,7 +10,7 @@ import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOfferCardOn;
 import '../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../home/domain/shopping_mode.dart';
-import '../money_home/money_home_store.dart' show askodoxMoneyShopProvider;
+import '../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import 'notice_repository.dart';
 
 /// OFFER CARD on the shop's Home (owner 2026-12-22, docs/designs/offer-notices/): ASKODOX found an offer worth telling and
@@ -18,10 +18,14 @@ import 'notice_repository.dart';
 /// question. The server decides which one and when it is quiet.
 final askodoxOfferHomeProvider = FutureProvider<Map<String, Object?>>((ref) async {
   if (!askodoxOfferCardOn || !ref.watch(askodoxSellerModeProvider)) return const {};
-  final shop = ref.watch(askodoxMoneyShopProvider) ?? '';
-  if (shop.isEmpty || ref.watch(authSessionProvider.select((s) => s.user)) == null) return const {};
-  final lang = WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-  final answer = await ref.read(askodoxNoticeRepositoryProvider).home(shop, ref.watch(askodoxOfferLanguageProvider) ?? lang);
+  if (ref.watch(authSessionProvider.select((s) => s.user)) == null) return const {};
+  final chosen = ref.watch(askodoxMoneyShopProvider);
+  final lang = ref.watch(askodoxOfferLanguageProvider) ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+  final repo = ref.watch(askodoxNoticeRepositoryProvider);
+  final picked = askodoxPickShop(await ref.watch(askodoxMyShopsProvider.future), chosen);
+  if ('${picked?['role']}' != 'owner') return const {};
+  final shop = '${picked?['id']}';
+  final answer = await repo.home(shop, lang);
   return answer.ok && answer.data.isNotEmpty ? {...answer.data, 'shop': shop} : const {};
 });
 
@@ -38,6 +42,9 @@ class AskodoxOfferHomeCard extends ConsumerStatefulWidget {
 class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> with WidgetsBindingObserver {
   /// Answered here: gone at once, whatever the server says next.
   String _done = '';
+
+  /// A result read today ("OK"); it may still ask "send again?" tomorrow.
+  String _read = '';
 
   @override
   void initState() {
@@ -63,7 +70,9 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (askodoxOfferCardOn && state == AppLifecycleState.resumed) ref.invalidate(askodoxOfferHomeProvider);
+    if (!askodoxOfferCardOn || state != AppLifecycleState.resumed) return;
+    _done = ''; // the server remembers the answers; tomorrow's card for the same item must show
+    ref.invalidate(askodoxOfferHomeProvider);
   }
 
   Future<void> _answer(Map<String, Object?> d, String answer, {String? open}) async {
@@ -82,6 +91,7 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
     if (!askodoxOfferCardOn) return const SizedBox.shrink();
     final d = ref.watch(askodoxOfferHomeProvider).valueOrNull ?? const <String, Object?>{};
     if (d.isEmpty || _done == '${d['card']}:${d['ref']}') return const SizedBox.shrink();
+    if (d['can_again'] != true && d['card'] == 'result' && _read == '${d['ref']}') return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
     final shop = Uri.encodeQueryComponent('${d['shop']}');
     int n(String key) => (d[key] as num?)?.toInt() ?? 0;
@@ -147,7 +157,11 @@ class _AskodoxOfferHomeCardState extends ConsumerState<AskodoxOfferHomeCard> wit
                 () => unawaited(_answer(d, 'yes', open: '/notices/new?shop=$shop&again=${d['ref']}')),
                 () => unawaited(_answer(d, 'edit', open: '/notices/new?shop=$shop&again=${d['ref']}&edit=1')),
                 () => unawaited(_answer(d, 'no'))),
-          ],
+          ] else
+            OutlinedButton(
+                key: const Key('askodoxOfferResultOk'),
+                onPressed: () => setState(() => _read = '${d['ref']}'),
+                child: Text(askodoxWords(te, 'సరే', 'OK'))),
         ];
       case 'grow':
         inside = [

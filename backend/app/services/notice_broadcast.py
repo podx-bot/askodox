@@ -10,12 +10,12 @@ The charge covers only the phones the notification can actually reach; what is n
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
 import sqlite3
 import threading
-import uuid
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
@@ -229,18 +229,22 @@ class NoticeBroadcast:
         people = self.audience(user, audience=audience, business_id=business_id, radius_km=radius_km, lat=lat, lon=lon)
         if not people:
             raise NoticeError(409, "nobody", "Nobody can be reached right now (no followers / nobody nearby with ASKODOX).")
-        notice_id = f"ntc_{uuid.uuid4().hex[:20]}"
+        # The same tap twice at the same instant = the same id = one charge (the credits ledger keeps one row per ref).
+        notice_id = f"ntc_{hashlib.sha256(f'{user}|{txn}'.encode()).hexdigest()[:20]}"
         cost = int(self.setting("notices.rate_paise")) * len(people)
         paid = charge(notice_id, cost)  # raises when the credits are not enough
         now = self.clock().isoformat()
         with closing(self._connect()) as conn:
-            conn.execute("INSERT INTO notices (id, sender, business_id, title, body, image, image_mime, audience,"
-                         " radius_km, reached, cost_paise, status, client_txn_id, created_at, ref, auto, lang) VALUES"
-                         " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                         (notice_id, user, business_id or None, title, body, sqlite3.Binary(image) if image else None,
-                          image_mime if image else "", audience, float(radius_km or 0), 0,
-                          int(paid.get("paise") or 0) if paid.get("charged") else 0, "sending", txn, now,
-                          str(ref or "")[:64], int(bool(auto)), str(lang or "")[:8]))
+            try:
+                conn.execute("INSERT INTO notices (id, sender, business_id, title, body, image, image_mime, audience,"
+                             " radius_km, reached, cost_paise, status, client_txn_id, created_at, ref, auto, lang) VALUES"
+                             " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                             (notice_id, user, business_id or None, title, body, sqlite3.Binary(image) if image else None,
+                              image_mime if image else "", audience, float(radius_km or 0), 0,
+                              int(paid.get("paise") or 0) if paid.get("charged") else 0, "sending", txn, now,
+                              str(ref or "")[:64], int(bool(auto)), str(lang or "")[:8]))
+            except sqlite3.IntegrityError:
+                return self.get_own(notice_id, user)
             day = self._day()
             conn.executemany("INSERT OR IGNORE INTO notice_deliveries (notice_id, user_id, sender, day) VALUES (?,?,?,?)",
                              [(notice_id, p, user, day) for p in people])

@@ -33,7 +33,7 @@ SAME_DAYS = 7          # the same item is not proposed again within a week of be
 ANSWERS = ("yes", "edit", "no")
 CARDS = ("offer", "result", "grow")
 ORDER_PREFIX = "ASKODOX-ORDER:"
-DEAD_ORDER = ("cancelled", "rejected", "declined")
+DEAD_ORDER = ("cancelled", "rejected", "declined", "awaiting_pay")
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS notice_asks (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL,"
@@ -69,6 +69,14 @@ def rupees(paise: int) -> str:
     return f"₹{whole:,}" + (f".{rest:02d}" if rest else "")
 
 
+def _numbers(text: Any) -> set:
+    return {d.replace(",", "") for d in re.findall(r"\d[\d,]*", str(text))}
+
+
+def _percents(text: Any) -> set:
+    return _numbers(" ".join(re.findall(r"\d[\d.,]*(?=\s*%)", str(text))))
+
+
 def _lang(lang: str) -> str:
     return lang if lang in ("te", "hi") else "en"
 
@@ -91,14 +99,23 @@ class NoticeOffers:
             raise NoticeError(403, "not_owner", "Only the shop owner can notify the shop's followers.")
         return row
 
+    @staticmethod
+    def _open(shop: sqlite3.Row) -> bool:
+        return (shop["status"] if "status" in shop.keys() else "") in ("", None, "open")
+
     def _items(self, conn: sqlite3.Connection, business_id: str) -> List[Dict[str, Any]]:
-        """Items a customer can buy today at a known price."""
+        """Items a customer can buy today at a known price: the same things the customer's menu shows."""
         if not self.cast._table(conn, "pos_products"):
             return []
-        today, out = self.cast._day(), []
+        from app.services.pos_print import rate_product_ids
+        from app.services.pos_quick_bill import AMOUNT_ONLY
+
+        today, out, hidden = self.cast._day(), [], rate_product_ids(conn, business_id)
         for r in conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 AND price_paise > 0"
                               " ORDER BY created_at DESC LIMIT 800", (business_id,)):
             p = dict(r)
+            if p["id"] in hidden or AMOUNT_ONLY.match(str(p["name"])):
+                continue
             if p.get("buy_only") or p.get("ask_price") or p.get("sold_out_on") == today:
                 continue
             if p.get("only_on") and p["only_on"] != today:
@@ -109,8 +126,20 @@ class NoticeOffers:
             stock = {r[0]: r[1] or 0 for r in conn.execute(
                 "SELECT product_id, SUM(qty_milli) FROM pos_stock_moves WHERE business_id = ? GROUP BY product_id",
                 (business_id,))}
-            out = [p for p in out if not p.get("track_stock") or stock.get(p["id"], 0) > 0]
+            held = self._held(conn, business_id)
+            out = [p for p in out if not p.get("track_stock") or stock.get(p["id"], 0) - held.get(p["id"], 0) > 0]
         return out
+
+    def _held(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, int]:
+        """What running orders hold: the front desk's own rule."""
+        from types import SimpleNamespace
+
+        from app.services.pos_frontdesk import PosFrontDesk
+
+        try:
+            return PosFrontDesk._held(SimpleNamespace(_now=self.cast.clock), conn, business_id)  # type: ignore[arg-type]
+        except sqlite3.Error:
+            return {}
 
     @staticmethod
     def _shown(p: Dict[str, Any], paise: int) -> int:
@@ -135,17 +164,26 @@ class NoticeOffers:
         since = (now - timedelta(days=3)).isoformat()
         if self.cast._table(conn, "pos_product_history"):
             first: Dict[str, int] = {}
-            for r in conn.execute("SELECT product_id, changes FROM pos_product_history WHERE business_id = ? AND at >= ?"
-                                  " ORDER BY id", (business_id, since)):
+            stood = {p["id"]: str(p.get("created_at") or "") for p in items}  # since when the present price stands
+            for r in conn.execute("SELECT product_id, changes, at FROM pos_product_history WHERE business_id = ?"
+                                  " ORDER BY id", (business_id,)):
                 try:
-                    before = (json.loads(r["changes"]).get("before") or {}).get("price_paise")
+                    changes = json.loads(r["changes"])
+                    before = int((changes.get("before") or {}).get("price_paise") or 0)
+                    after = int((changes.get("after") or {}).get("price_paise") or 0)
+                    day_before = (datetime.fromisoformat(r["at"]) - timedelta(days=1)).isoformat()[:19]
                 except (TypeError, ValueError, AttributeError):
-                    before = None
-                if before and r["product_id"] not in first:
-                    first[r["product_id"]] = int(before)
+                    continue
+                if not before or before == after:
+                    continue
+                # A price that stood less than a day was a typing mistake, never a price customers knew.
+                if r["at"] >= since and r["product_id"] not in first and stood.get(r["product_id"], "~")[:19] <= day_before:
+                    first[r["product_id"]] = before
+                stood[r["product_id"]] = str(r["at"])
             drops = [(self._shown(by_id[i], was) - by_id[i]["price"], i, was) for i, was in first.items() if i in by_id]
             for saved, pid, was in sorted(drops, reverse=True):
-                if saved >= 100:  # a rupee or more
+                was_shown = by_id[pid]["price"] + saved
+                if saved >= 100 and saved * 2 <= was_shown:  # a rupee or more; over half off = a corrected mistake
                     out.append(self._words(shop, by_id[pid], lang, was=self._shown(by_id[pid], was)))
         week = (now - timedelta(days=7)).isoformat()
         old_shop = str(shop["created_at"] if "created_at" in shop.keys() else "") < week
@@ -210,15 +248,14 @@ class NoticeOffers:
 
     def _who(self, user: str, business_id: str) -> Dict[str, Any]:
         """Followers + the smallest circle around the shop that holds enough people."""
+        with closing(self.cast._connect()) as conn:
+            pin = self.cast._shop_pin(conn, business_id)
+        if not pin:  # no map pin = nobody knows what "near the shop" is: followers only, never around the owner
+            people = len(self.cast.audience(user, audience="followers", business_id=business_id))
+            return {"audience": "followers", "radius_km": 0, "people": people, "no_pin": True}
         last: Dict[str, Any] = {}
         for km in RADII:
-            try:
-                people = len(self.cast.audience(user, audience="both", business_id=business_id, radius_km=km))
-            except NoticeError as error:
-                if error.code != "no_location":
-                    raise
-                people = len(self.cast.audience(user, audience="followers", business_id=business_id))
-                return {"audience": "followers", "radius_km": 0, "people": people}
+            people = len(self.cast.audience(user, audience="both", business_id=business_id, radius_km=km))
             last = {"audience": "both", "radius_km": km, "people": people}
             if people >= ENOUGH:
                 break
@@ -230,6 +267,8 @@ class NoticeOffers:
               picture: bool = True) -> Dict[str, Any]:
         with closing(self.cast._connect()) as conn:
             shop = self._shop(conn, business_id, user)
+            if not self._open(shop):
+                raise NoticeError(409, "shop_closed", "The shop is closed on ASKODOX now. Open it, then send the offer.")
             items = self._items(conn, business_id)
             made: Optional[Dict[str, Any]] = None
             if again:
@@ -239,10 +278,16 @@ class NoticeOffers:
                     made = {"kind": "again", "ref": old["ref"], "title": old["title"], "body": old["body"], "item": None,
                             "image": bytes(old["image"]) if old["image"] is not None else b"", "mime": old["image_mime"]}
                     # The old words may name an offer that has ended: only a record that still says the same goes out again.
-                    if old["ref"] and old["auto"]:
-                        same = [c for c in self._candidates(conn, shop, items, old["lang"] or lang)
-                                if c["ref"] == old["ref"] and c["title"] == old["title"] and c["body"] == old["body"]]
-                        made = made if same else None
+                    if old["ref"]:
+                        lang = old["lang"] or lang
+                        now_ = [c for c in self._candidates(conn, shop, items, lang) if c["ref"] == old["ref"]]
+                        if old["auto"]:
+                            still = any((c["title"], c["body"]) == (old["title"], old["body"]) for c in now_)
+                            made["auto"] = True
+                        else:  # changed by hand: every number must still be one the shop's records say
+                            still = bool(now_) and _numbers(f"{old['title']} {old['body']}") <= _numbers(
+                                " ".join(f"{c['title']} {c['body']}" for c in now_))
+                        made = made if still else None
             words = " ".join(str(say or "").split())[:300]
             if made is None and words:
                 made = self._from_words(shop, items, words)
@@ -258,7 +303,7 @@ class NoticeOffers:
         item = made.pop("item", None)
         out = {"kind": made["kind"], "ref": made["ref"] or "", "title": made["title"], "body": made["body"], "image": image,
                "image_mime": mime, "business_id": business_id, "shop": shop["name"],
-               "item": str(item["name"]) if item else "", "lang": _lang(lang), "auto": made["kind"] not in ("words", "again")}
+               "item": str(item["name"]) if item else "", "lang": _lang(lang), "auto": made.get("auto", made["kind"] not in ("words", "again"))}
         return {**out, **self._price(user, business_id)}
 
     def _price(self, user: str, business_id: str) -> Dict[str, Any]:
@@ -276,27 +321,28 @@ class NoticeOffers:
         return next((c for c in found if c["ref"] not in told), found[0] if found else None)
 
     def _from_words(self, shop: sqlite3.Row, items: List[Dict[str, Any]], words: str) -> Dict[str, Any]:
-        """The owner's own words, tidied by the AI; every number must be theirs or a price in the item list."""
+        """The owner's own words, tidied by the AI. {"want": ...} = not an offer: send / no / question, or "unclear" (no
+        usable AI answer: the words may be a command, so they never become the offer by themselves)."""
         plain = clean_text(words, MAX_BODY)  # links / numbers refused with a clear reason
-        fallback = {"kind": "words", "ref": "", "item": None, "title": plain[:MAX_TITLE],
-                    "body": plain[MAX_TITLE:].strip() or str(shop["name"])}
         if self.writer is None:
-            return fallback
+            return {"want": "unclear"}
         listed = [f"- {p['name']}{' / ' + p['name_te'] if p.get('name_te') else ''}: {rupees(p['price'])}" for p in items[:60]]
-        try:
-            raw = str(self.writer(_PROMPT.format(shop=str(shop["name"]), items="\n".join(listed) or "(none)", words=plain)) or "")
-            data = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
-            if data.get("want") in ("send", "no", "question"):
-                return {"want": data["want"]}
-            title, body = clean_text(data.get("title"), MAX_TITLE), clean_text(data.get("body"), MAX_BODY)
-        except Exception:
-            return fallback
-        digits = lambda text: {d.replace(",", "") for d in re.findall(r"\d[\d,]*", str(text))}  # noqa: E731
-        if not title or not (digits(title) | digits(body)) <= (digits(plain) | digits("\n".join(listed)) | digits(shop["name"])):
-            return fallback
-        item = next((p for p in items if str(data.get("item") or "").strip() in (p["name"], p.get("name_te") or "-")), None)
-        return {"kind": "words", "ref": item["id"] if item else "", "item": item, "title": title,
-                "body": body or str(shop["name"])}
+        prompt = _PROMPT.format(shop=str(shop["name"]), items="\n".join(listed) or "(none)", words=plain)
+        for _ in range(2):  # an answer with a number of its own is asked once more, never sent
+            try:
+                raw = str(self.writer(prompt) or "")
+                data = json.loads(raw[raw.index("{"): raw.rindex("}") + 1])
+                if data.get("want") in ("send", "no", "question"):
+                    return {"want": data["want"]}
+                title, body = clean_text(data.get("title"), MAX_TITLE), clean_text(data.get("body"), MAX_BODY)
+            except Exception:
+                continue
+            item = next((p for p in items if str(data.get("item") or "").strip() in (p["name"], p.get("name_te") or "-")), None)
+            known = f"{plain} {shop['name']}" + (f" {item['name']} {item.get('name_te') or ''} {rupees(item['price'])}" if item else "")
+            if title and _numbers(f"{title} {body}") <= _numbers(known) and _percents(f"{title} {body}") <= _numbers(plain):
+                return {"kind": "words", "ref": item["id"] if item else "", "item": item, "title": title,
+                        "body": body or str(shop["name"])}
+        return {"want": "unclear"}
 
     def _picture(self, conn: sqlite3.Connection, shop: sqlite3.Row, made: Dict[str, Any]) -> Tuple[bytes, str]:
         """The item's own photo when the shop has one, else a drawn poster (no AI picture, no cost)."""
@@ -324,8 +370,10 @@ class NoticeOffers:
 
     def home(self, user: str, business_id: str, lang: str = "te") -> Dict[str, Any]:
         with closing(self.cast._connect()) as conn:
-            self._shop(conn, business_id, user)
+            is_open = self._open(self._shop(conn, business_id, user))
         card = self._result_card(user, business_id)
+        if not is_open:
+            return card
         if card or self.cast.quiet_now():
             return card or {}
         if self.cast._sent_today(user) or self._resting(business_id, "offer"):
@@ -429,7 +477,8 @@ class NoticeOffers:
     def purge(self) -> int:
         old = (self.cast.clock() - timedelta(days=KEEP_DAYS)).isoformat()
         with closing(self.cast._connect()) as conn:
-            conn.execute("DELETE FROM notice_deliveries WHERE notice_id IN (SELECT id FROM notices WHERE created_at < ?)", (old,))
+            conn.execute("DELETE FROM notice_deliveries WHERE day < ? OR notice_id IN (SELECT id FROM notices WHERE"
+                         " created_at < ?)", (old[:10], old))
             gone = conn.execute("DELETE FROM notices WHERE created_at < ?", (old,)).rowcount
             conn.execute("DELETE FROM notice_asks WHERE at < ?", (old,))
             conn.commit()
@@ -452,6 +501,17 @@ class NoticeOffers:
                             "created_at": r["created_at"], "seen": r["seen"] is not None})
         return out
 
+    def _link_switches(self, conn: sqlite3.Connection, business_id: str) -> Dict[str, Any]:
+        """The owner's Call / Map switches of the shop link: off there = off here."""
+        if not self.cast._table(conn, "shop_links"):
+            return {}
+        row = conn.execute("SELECT settings FROM shop_links WHERE business_id = ?", (business_id,)).fetchone()
+        try:
+            data = json.loads(row["settings"] or "{}") if row else {}
+        except (TypeError, ValueError):
+            data = {}
+        return data if isinstance(data, dict) else {}
+
     def ways(self, business_id: Optional[str]) -> Dict[str, Any]:
         """What the receiver can do: order (open shop with items), call, directions. Only what the shop itself made public."""
         if not business_id:
@@ -463,13 +523,14 @@ class NoticeOffers:
             if not row:
                 return {}
             shop, out = dict(row), {}
-            if (shop.get("status") or "open") == "open" and self._items(conn, business_id):
+            shown = self._link_switches(conn, business_id)
+            if self._open(row) and self._items(conn, business_id):
                 out["order_code"] = f"{ORDER_PREFIX}{business_id}"
             phone = re.sub(r"\D", "", str(shop.get("phone") or ""))[-10:]
-            if len(phone) == 10:
+            if len(phone) == 10 and shown.get("show_call", True):
                 out["phone"] = phone
             pin = self.cast._shop_pin(conn, business_id)
-            if pin:
+            if pin and shown.get("show_map", True):
                 out["lat"], out["lon"] = pin
         return out
 

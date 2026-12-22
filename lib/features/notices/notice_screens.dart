@@ -47,6 +47,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   final _heading = TextEditingController();
   final _offer = TextEditingController();
   late String _audience = widget.shopId.isEmpty ? 'nearby' : 'followers';
+  bool _noPin = false;
   double _km = 3;
   Uint8List? _image;
   String _imageMime = '';
@@ -95,7 +96,13 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       await ref.read(askodoxMyShopsProvider.future);
     } catch (_) {}
     if (!mounted) return;
-    await _make(say: widget.say, again: widget.again, edit: widget.edit);
+    if (_shop == null) {
+      if (widget.shopId.isNotEmpty) _say(askodoxNoticeReason('not_owner', _te));
+      _audience = 'nearby';
+    }
+    final want = await _make(say: widget.say, again: widget.again, edit: widget.edit);
+    // "ఆఫర్ అందరికీ పంపు" names no offer: the best one from the shop's own records.
+    if (want.isNotEmpty && mounted) await _make(edit: widget.edit);
   }
 
   /// '' = made; otherwise what the words meant instead (send / no / question).
@@ -115,11 +122,11 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     if (!mounted) return '';
     final d = answer.data;
     final want = '${d['want'] ?? ''}';
-    if (answer.ok && want.isNotEmpty && _madeTitle.isNotEmpty) {
+    if (answer.ok && want.isNotEmpty) {
       setState(() => _making = false);
       return want;
     }
-    if (!answer.ok || d['empty'] == true || want.isNotEmpty) {
+    if (!answer.ok || d['empty'] == true) {
       if (say.trim().isNotEmpty) _subject.text = say.trim();
       setState(() => _making = false);
       if (!answer.ok) _say(askodoxNoticeReason(answer.code, _te));
@@ -145,6 +152,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       _audience = '${d['audience'] ?? 'followers'}';
       final km = (d['radius_km'] as num?)?.toDouble() ?? 0;
       if (km > 0) _km = km;
+      _noPin = d['no_pin'] == true;
       _count = answer;
     });
     return '';
@@ -162,6 +170,10 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     if (want == 'no') {
       context.canPop() ? context.pop() : context.go('/');
       return '';
+    }
+    if (want == 'unclear') {
+      return askodoxWords(_te, 'అర్థం కాలేదు. ఐటమ్ పేరు, ధర చెప్పండి, లేదా సరిచెయ్యి నొక్కండి.',
+          'I did not get that. Say the item and the price, or tap Change.');
     }
     return want == 'question' ? null : '';
   }
@@ -186,6 +198,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     for (final s in owned) {
       if ('${s['id']}' == wanted) return s;
     }
+    if (wanted.isNotEmpty) return null; // someone else's shop is in view: never another shop's offer instead
     return owned.first;
   }
 
@@ -261,7 +274,8 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       return;
     }
     setState(() => _sending = true);
-    final (lat, lon) = _where;
+    // The people and the price on the ready page were counted around the shop: nothing else goes with it.
+    final (lat, lon) = _ready ? (null, null) : _where;
     final answer = await ref.read(askodoxNoticeRepositoryProvider).send(
           title: _heading.text.trim(),
           body: _offer.text.trim().isEmpty ? _subject.text.trim() : _offer.text.trim(),
@@ -531,6 +545,12 @@ extension on _AskodoxNoticeCreateScreenState {
           line(askodoxWords(te, 'ఎంతమంది', 'How many'), '$people'),
           line(askodoxWords(te, 'ఖర్చు', 'Price'),
               charging ? askodoxNoticeRupees(cost) : askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్)', 'Free for now (testing)')),
+          if (_noPin)
+            TextButton(
+                key: const Key('askodoxOfferPin'),
+                onPressed: () => context.push('/me/business/${_shop?['id']}/profile'),
+                child: Text(askodoxWords(te, 'షాప్ చోటు మ్యాప్‌లో పెట్టండి: దగ్గర్లో వాళ్ళకీ వెళ్తుంది',
+                    'Set your shop on the map: people nearby get it too'))),
           const SizedBox(height: 8),
           if (stop.isNotEmpty)
             Text(askodoxNoticeReason(stop, te),
