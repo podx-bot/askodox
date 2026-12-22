@@ -35,3 +35,35 @@ otherwise no.
 ## Open checks for the reviewers
 Orders with a due (baaki) customer; part payment; a bill that changes after paying first; shop with no UPI saved
 (pay first cannot be switched on); shop-link orders with no app; ONDC orders (pay on delivery only); old apps.
+
+## V2 -- BINDING (after 2 fresh reviews, 2026-12-22). Wins over everything above.
+1. PAID. On accept, a pay-first order gets a `pos_payment_requests` row `order:<id>` for the INVOICE balance (unique
+   paise, 24 h match, the QR print pattern). Notice matched = one shop card "₹X వచ్చాయా?" yes / change / no; yes records it
+   through `desk.bill(...)`, capped at the due. A match alone never releases goods.
+2. FROZEN. Column `pos_desk_orders.pay_when` ('' = arrival | first) set in `place`; every gate reads it, never the
+   shop's current rule and never `pay_choice`.
+3. ONE GATE `_must_be_paid(conn, row)` in `advance`, `set_courier`, `received_mine`, and `PosDeliveryJobs.step` BEFORE
+   its write. `_auto_steps` holds a pay-first order at `accepted` until paid. Owner / cashier action "డబ్బు తర్వాత, పంపు"
+   turns that order to arrival (audited): credit customers, part payment, a bill that grew.
+4. `_money_in` never moves a pay-first takeaway to handed: only the shop's tap or the buyer's "అందింది".
+5. ENDING. Unpaid: reminder at 15 min, lapses at 60 min; the buyer may cancel free until paid. Cancel / lapse / reject
+   voids the bill (`cancel_invoice`), so it is never chased as a due.
+6. REJECT AFTER PAYMENT: the shop is asked "₹X తిరిగి ఇచ్చారా?" and the buyer is told the shop owes ₹X. (Rule 5's "never
+   needs a refund" is withdrawn.)
+7. OLD APPS / OTHER CALLERS. The 409 `pay_first` only when the client sends header `X-Askodox-Pay-First: 1`; otherwise the
+   order goes in and the track page shows it. Never for staff-made, print or table orders. Cart: `pay_when` per shop in
+   the preview + `totals_hash`. Shop link and prescription pages: the line stands above their send button.
+8. KINDS: delivery and takeaway only (courier is not known at order time; it follows delivery).
+9. SETUP: row "డబ్బు ఎప్పుడు?" on `/desk/:id/settings`; chat sentence too. No UPI saved = cannot switch on; UPI removed
+   later = arrival. `parse_said` reads the pay-first clause first ("5 km దాటితే ముందే కట్టాలి" must not set max_km).
+10. BUYER WORDS before the yes: the shop asks for payment first; you pay the shop directly, only after it accepts;
+    ASKODOX does not hold this money; if the shop cannot send it, the shop must return it. Cash is hidden there.
+11. DOOR: `prepaid` refused while the live balance > 0; the amount to collect is read live, not frozen on the job.
+    `/api/dispatch/trips/shop/{id}/step` must call `rider_step` (bug today: cash taken there never closes the bill).
+    UPI at the door = the shop confirms; the rider sees "waiting for the shop".
+12. RIDES: own small route for the driver's `pay_when`; shown on the offer before the customer chooses, frozen on the job,
+    shown on the trip card. No new free-cancel reason (it would dodge the #1127 fee).
+13. SAFE PAY: hidden and deprecated last, after the owner's explicit yes; old rows keep working. ONDC, recharge, seats,
+    print, bookings, job cards, advance: unchanged in this build.
+
+Build order: A (1-8 server) -> B (9, 10 app) -> C (11 door) -> D (12 rides) -> E (13).
