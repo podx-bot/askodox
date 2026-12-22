@@ -1387,6 +1387,13 @@ class AskodoxPosRepository {
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/ask',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
+  // Event clips (owner 2026-12-22, design event-clips): the ONE blurred picture of a clip -> a short line on what
+  // happened. Camera phone only; AI Credits; the picture is not kept.
+  Future<AskodoxJson> eyesEventLook(String id, String secret, String base64Jpeg, {String place = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/event-look',
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', if (place.isNotEmpty) 'place': place},
+          headers: _eyes(secret),
+          timeout: const Duration(seconds: 60));
   // Counter camera (design counter-camera): on / off, the camera phone's one hand-over picture, the asks on the counter
   // page, the price check before a yes, and the answer (yes / no / stop).
   Future<AskodoxJson> counterState(String id) => _send('GET', '${_b(id)}/counter-camera/state');

@@ -127,7 +127,7 @@ void main() {
     expect(sources.offlineSince.containsKey(21), isFalse);
   });
 
-  test('the recorder keeps a picture a second while moving, one a minute otherwise, and drops old days', () async {
+  test('the recorder keeps a picture a second while moving, a small one every 2 s otherwise, and drops old days', () async {
     final dir = await Directory.systemTemp.createTemp('eyes_rec');
     addTearDown(() => dir.delete(recursive: true));
     var now = DateTime(2026, 12, 11, 14, 0, 0);
@@ -135,7 +135,7 @@ void main() {
     final rec = AskodoxEyesRecorder(
       dir: dir,
       cams: const [0, 21],
-      picture: (cam) async => List<int>.filled(100, cam),
+      picture: (cam, w) async => List<int>.filled(100, cam),
       motionAt: (cam) => cam == 21 ? moved : null,
       clock: () => now,
     );
@@ -149,7 +149,7 @@ void main() {
     final cam21 = hours.firstWhere((h) => h.cam == 21);
     final cam0 = hours.firstWhere((h) => h.cam == 0);
     expect(cam21.frames, 10); // moving: every second
-    expect(cam0.frames, 1); // still: once a minute
+    expect(cam0.frames, 5); // still: every 2 s (owner 2026-12-22, was once a minute)
     final frames = await AskodoxEyesRecorder.frames(dir, cam21);
     expect(askodoxEyesRecTime(frames.first), '14:00:00');
 
@@ -163,7 +163,7 @@ void main() {
 
     // over the space limit: the oldest hour goes first
     final small = AskodoxEyesRecorder(
-        dir: dir, cams: const [0], picture: (cam) async => List<int>.filled(100, 1), motionAt: (_) => null,
+        dir: dir, cams: const [0], picture: (cam, w) async => List<int>.filled(100, 1), motionAt: (_) => null,
         capBytes: 150, clock: () => now);
     now = DateTime(2026, 12, 13, 10);
     await small.tick();
