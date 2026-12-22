@@ -133,4 +133,11 @@ void main() {
         ]).keys,
         ['Biscuits', 'Rice']);
   });
+
+  test('no picture leaves the phone unless its faces were blurred', () async {
+    expect(await askodoxCamSafePicture([1, 2, 3], (p) async => [9]), [9], reason: 'the blurred copy, never the original');
+    expect(await askodoxCamSafePicture([1, 2, 3], (p) async => null), isNull);
+    expect(await askodoxCamSafePicture([1, 2, 3], (p) async => throw StateError('no face check')), isNull);
+    expect(await askodoxCamSafePicture(const [], (p) async => [9]), isNull);
+  });
 }
