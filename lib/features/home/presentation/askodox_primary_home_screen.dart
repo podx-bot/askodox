@@ -1729,12 +1729,18 @@ class _AskodoxPrimaryHomeScreenState
   /// Phone Back closes the open chat before it closes the app (owner 2026-12-22). Not while an answer is coming: then the
   /// app only goes to the background, and the answer waits in this chat.
   void _tellBackAboutChat() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) AskodoxBackGoesHome.homeChat.value = _active ? _closeChatOnBack : null;
+        if (mounted) AskodoxBackGoesHome.homeChat.value = _active || _talkMode ? _closeChatOnBack : null;
       });
 
   /// While an answer is coming, Back does nothing (it never closes the app, and the answer is not thrown away).
   void _closeChatOnBack() {
-    if (!_sending) unawaited(_startNewConversation(quiet: true));
+    if (_talkMode) {
+      unawaited(_exitTalkMode()); // the talk page first; the chat under it stays
+      return;
+    }
+    if (_sending) return;
+    if (_voicePhase == _VoicePhase.speaking || _speechPaused) unawaited(_stopSpeaking());
+    unawaited(_startNewConversation(quiet: true));
   }
 
   /// "New ask": a clean conversation. The previous one stays in History.

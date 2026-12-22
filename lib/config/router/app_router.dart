@@ -78,7 +78,9 @@ import '../../features/trips/presentation/join_partner_screen.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final session = ref.watch(authSessionProvider);
+  // Only what the guard below reads: a renewed token used to build a new router and throw the open page away.
+  ref.watch(authSessionProvider.select((s) => (s.status, s.user?.id, s.role)));
+  final session = ref.read(authSessionProvider);
   return GoRouter(
     errorBuilder: (context, state) => AuthMessageScreen(
         title: 'Page not found',

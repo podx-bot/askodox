@@ -119,6 +119,23 @@ void main() {
     expect(find.text('my bills'), findsOneWidget);
   });
 
+  testWidgets('the app already started on that page: opened once, not twice', (tester) async {
+    final fcm = _Fcm()..first = const AskodoxPushMessage(id: '1', title: 'Bill', body: 'x', route: '/me/bills');
+    final router = _router('/me/bills');
+    await _pump(tester, router, _Device(), fcm);
+    expect(find.text('my bills'), findsOneWidget);
+    expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('the router is built again right after: the page comes back', (tester) async {
+    final fcm = _Fcm()..first = const AskodoxPushMessage(id: '1', title: 'Bill', body: 'x', route: '/me/bills');
+    final device = _Device();
+    await _pump(tester, _router('/'), device, fcm);
+    expect(find.text('my bills'), findsOneWidget);
+    await _pump(tester, _router('/'), device, fcm);
+    expect(find.text('my bills'), findsOneWidget);
+  });
+
   test('every page the server puts in a notification exists in the app', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

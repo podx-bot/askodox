@@ -380,7 +380,18 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
           () => [AskodoxPaymentVoiceSheet(embedded: true, onSaved: () => unawaited(_readMine()))]),
       part('voice', Icons.language_rounded, askodoxWords(te, 'వాయిస్ భాష', 'Voice language'), language, () => [_languageCard(m, te)]),
       part('apps', Icons.apps_rounded, askodoxWords(te, 'ఏ యాప్స్ చదవాలి', 'Which apps to read'), '${m.readApps.length}',
-          () => [_foundCard(m, te), _appsCard(m, te)]),
+          () => [
+                if (m.enabled)
+                  SwitchListTile(
+                    key: const Key('askodoxMineEnabled'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(askodoxWords(te, 'నా ఫోన్ పేమెంట్లు చదువు', 'Read my phone payments')),
+                    value: true,
+                    onChanged: _toggle,
+                  ),
+                _foundCard(m, te),
+                _appsCard(m, te),
+              ]),
       part('accounts', Icons.account_balance_outlined, askodoxWords(te, 'బ్యాంక్ ఖాతాలు', 'Bank accounts'), '',
           () => [_accountsCard(m, te)]),
       part('history', Icons.history, askodoxWords(te, 'చెప్పిన పేమెంట్లు', 'Payments it said'), '', () => [_historyCard(m, te)]),

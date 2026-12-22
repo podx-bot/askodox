@@ -26,6 +26,10 @@ class _AskodoxNotificationOpenerState extends ConsumerState<AskodoxNotificationO
   StreamSubscription<AskodoxPushMessage>? _opened;
   final List<String> _seen = [];
 
+  /// The page opened last, and when: a session change at start builds a new router, which begins at Home.
+  String? _last;
+  DateTime _lastAt = DateTime(2000);
+
   /// Tapped while the person was still signing in: opened when the app itself is reached.
   String? _waiting;
 
@@ -46,6 +50,11 @@ class _AskodoxNotificationOpenerState extends ConsumerState<AskodoxNotificationO
     if (identical(old.router, widget.router)) return;
     old.router.routerDelegate.removeListener(_flush);
     widget.router.routerDelegate.addListener(_flush);
+    if (_last != null && DateTime.now().difference(_lastAt) < const Duration(seconds: 15)) {
+      final now = old.router.routerDelegate.currentConfiguration;
+      if (now.isNotEmpty && now.last.matchedLocation == Uri.parse(_last!).path) _waiting ??= _last;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _flush());
   }
 
   @override
@@ -103,9 +112,16 @@ class _AskodoxNotificationOpenerState extends ConsumerState<AskodoxNotificationO
     final now = widget.router.routerDelegate.currentConfiguration;
     if (now.isEmpty || now.uri.path.startsWith('/onboarding') || now.uri.path.startsWith('/auth')) return;
     _waiting = null;
+    _last = target;
+    _lastAt = DateTime.now();
+    // Android may have started the app on this very page already (its launch intent carries the route).
+    if (now.uri.toString() == target) return;
+    final beingBuilt = now.uri.path == '/soon';
     // Never navigate from inside the router's own change.
     scheduleMicrotask(() {
-      if (mounted) askodoxOpenRouteOn(widget.router, target);
+      if (!mounted) return;
+      if (beingBuilt) widget.router.go('/'); // never leave the 🚧 page under the message
+      askodoxOpenRouteOn(widget.router, target);
     });
   }
 

@@ -195,8 +195,9 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
       return;
     }
     // "Money sent" is also the older switch on My phone payments: keep both the same.
-    final mine = _mine;
-    if (kind.id == 'out' && mine != null) {
+    if (kind.id == 'out' && _mine != null) {
+      // Read again first: the page around this list may have added apps or switched things on since it opened.
+      final mine = _mine = await AskodoxMyPhoneAlerts.load();
       mine.announceDebits = next['out'] ?? false;
       await mine.save();
       try {
