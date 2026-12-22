@@ -26643,6 +26643,44 @@
       "history": [
         "2026-12-22 owner: event clips for cameras with no recording, \"అవును, కట్టు\" on the 5-point design picture (design docs/designs/event-clips)"
       ]
+    },
+    {
+      "id": "camera_kit_tasks",
+      "name": "Camera tasks of every Business Kit (data)",
+      "purpose": "What a camera can do in each of the 213 Business Kits is data staff can change, not code.",
+      "expected_behavior": "GET camera-eyes/plan also returns `tasks` for the shop's kits (main first, each once): name, way, place, what is done with it, ready yes / part / no, lowest plan, where it runs and whether its picture may go to an AI. Places, their order and the privacy flags stay as they were. Command Center resources camera_task_library and camera_kits hold the rows; staff can add, change or switch off rows, but work on bills, stock, job cards or attendance always asks a person first, unbuilt work is never marked ready, and no camera picture goes to an AI in shops with children or patients.",
+      "roles": [
+        "seller",
+        "admin"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/plan"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_camera_tasks.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-22 owner: camera work for every Business Kit as data, from his map of 213 kits (design docs/designs/kit-camera-tasks)"
+      ]
     }
   ]
 }

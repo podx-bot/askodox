@@ -1269,6 +1269,43 @@ _register(Resource(
     actions=ENABLE_DISABLE,
 ))
 
+CAMERA_WAYS = ("line", "scale", "counter", "spot", "people", "night", "load", "rack", "herd", "aid", "label", "count",
+               "paper", "show", "condition", "progress", "pick", "estimate", "machine")
+
+_register(Resource(
+    name="camera_task_library", label="Camera tasks", group="Advisor", prefix="ctk",
+    permission="advisor", name_field="label_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="Every kind of work a camera can do (owner 2026-12-22). One row = one task; kits pick tasks by key. "
+                "'Way' is how ASKODOX looks (only ways it has). Work that touches bills, stock, job cards or "
+                "attendance always asks a person first, whatever is chosen here.",
+    fields=(
+        F("key", "Key (stable id)", required=True, list_column=True, filter=True),
+        F("label_en", "Name (English)", required=True, list_column=True),
+        F("label_te", "Name (Telugu)", list_column=True),
+        F("way", "Way of looking", "enum", options=CAMERA_WAYS, required=True, list_column=True, filter=True),
+        F("place", "Place (camera eyes place key, or photo)", list_column=True),
+        F("look", "What the AI looks for (English; never a person)", "longtext"),
+        F("writes", "What it does with it", "enum", options=("report", "alert", "ask")),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
+_register(Resource(
+    name="camera_kits", label="Camera tasks of each business", group="Advisor", prefix="ckt",
+    permission="advisor", name_field="key", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),
+    description="One row per Business Kit sub-category: its camera tasks in order, and the lowest shop plan that opens "
+                "them (owner's map of 213 kits, 2026-12-22).",
+    fields=(
+        F("key", "Business Kit sub-category key", required=True, list_column=True, filter=True),
+        F("tasks", "Camera task keys, most useful first", "list", list_column=True),
+        F("plan", "Lowest plan", "enum", options=("silver", "gold", "platinum", "diamond"), list_column=True, filter=True),
+        F("first", "Do first", "bool", list_column=True),
+        F("see_te", "What the camera sees (owner's words)", "longtext"),
+        F("do_te", "What the app does (owner's words)", "longtext"),
+    ),
+    actions=ENABLE_DISABLE,
+))
+
 _register(Resource(
     name="advisor_questions", label="Advisor questions", group="Advisor", prefix="adq",
     permission="advisor", name_field="question_en", initial_status="ACTIVE", statuses=("ACTIVE", "DISABLED"),

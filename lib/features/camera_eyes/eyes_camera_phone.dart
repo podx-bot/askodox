@@ -131,7 +131,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           if (c.on && c.place != 'night') c
       ];
 
-  bool get _noGuess => widget.plan['no_guess'] == true;
+  /// Children / patients, or a shop with trial / treatment rooms (owner 2026-12-22): no setup picture goes to an AI.
+  bool get _noGuess => widget.plan['no_guess'] == true || widget.plan['private_rooms'] == true;
 
   String get _nightFrom => '${(widget.plan['night'] as Map?)?['from'] ?? '22:00'}';
   String get _nightTo => '${(widget.plan['night'] as Map?)?['to'] ?? '06:00'}';
@@ -2894,6 +2895,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   ),
           ));
           cards.add(Text(
+              _noGuess ? askodoxWords(te, 'ఫోటో ఈ ఫోన్ లోనే ఉంటుంది. ఇక్కడ ఏఐకి ఏ ఫోటో వెళ్ళదు: చోటు మీరే చెప్పండి.', 'The picture stays on this phone. Here no picture goes to the AI: you tell the place.') :
               askodoxWords(te, 'ఫోటో ఈ ఫోన్ లోనే ఉంటుంది. గుర్తించడానికి ఒక్క ఫోటో AI కి వెళ్తుంది, ముఖాలు ఈ ఫోన్ లోనే మసకబారుస్తాను.', 'The picture stays on this phone. One picture goes to the AI to guess, with faces blurred on this phone first.'),
               style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
         }

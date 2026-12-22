@@ -100,6 +100,10 @@ def test_plan_lists_tables_and_kg_items_and_guess_is_refused_where_no_guess(tmp_
     with pytest.raises(EyesError) as caught:
         eyes.guess(biz, OWNER, b"jpeg", "image/jpeg", object())
     assert caught.value.code == "no_guess"
+    monkeypatch.setattr(CameraEyes, "_plan", lambda self, b: {**ce.plan_for("salon", ["3"], ["salon"])})
+    with pytest.raises(EyesError) as caught:  # trial / treatment rooms (owner 2026-12-22)
+        eyes.guess(biz, OWNER, b"jpeg", "image/jpeg", object())
+    assert caught.value.code == "no_guess"
 
 
 # ------------------------------------------------------------------------------------------------ night window
