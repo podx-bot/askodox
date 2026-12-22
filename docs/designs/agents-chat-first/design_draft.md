@@ -242,3 +242,26 @@ Goal: a Shop skill opens as a CARD inside the chat (question + filled values + �
 13.3 Tests: widget test per card (yes / edit / no, empty shop, no permission, network error), guard test keys ==
 SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without a card opens its page.
 13.4 Release: Dart + one prompt line (server) -> server deploy first, then Shorebird patch on 2016.
+
+### 13.5 After fresh review (BINDING, wins over 13.1-13.4)
+1. Keys: bill = existing `shop_new_bill`. New CATALOG rows (+ AGENT_OF shop, PHASE1_KEYS): `shop_add_items`,
+   `shop_prices`, `shop_stock_in`. Catalogue-in stays on `shop_catalog_video` / `shop_catalog_site` (their importers
+   `deskMenuVideo` / `deskMenuSite`), card later.
+2. Order: PR A = host + bill card + add-items card. PR B = prices + stock-in. PR C = catalogue (photo / video / site).
+3. Host: a card is a widget kept per chat turn (`_skillCardByTurn[turnIndex] = (key, businessId, said)`), drawn under
+   that turn like the order-rule / agent cards; `entities.skill` must be in `askodoxSkillCards` else ignored. The card
+   is tied to the `businessId` it opened with; reopening = fresh load.
+4. AI opens a skill card on the seller side, or on the Me side when the person has a shop (`has_shop` gate in
+   `allowed_cards`, app sends capability `has_shop`).
+5. Bill card reuses the fast-bill logic (`fast_bill_logic.dart`), not raw `askodoxParsePosOrder`: ask_price items ask
+   their price, kg items need a weight, serial / buy_only items go to the full page. Clear CASH bill by voice = saved
+   at once + 5 s సరిచెయ్యి / కాదు (voice-speed rule wins); UPI / బాకీ wait for అవును (బాకీ asks customer + pay date
+   in the card). `client_txn_id` = `chat-<uuid>`. Full page = `/pos/:id/sale`.
+6. Add-items card: `deskMenuParse` rows marked "కొత్త" or "ధర మారుతుంది" (existing name); unit from the parse / kit,
+   never the "plate" default for non-food shops.
+7. Prices (PR B): per-item new prices = one product update each; percent / rupee for a group = `bulkPrice`.
+   Stock-in (PR B): `stock(kind:'purchase')`, needs `purchases` permission; full page `/pos/:id/items`.
+8. A card shows only when the shop's kit has that page (`askodoxKitTools` / page family); service shops get no stock card.
+   Staff: role AND owner ticks (`pos_staff_tools` mirror), else one line "ఓనర్ అనుమతి కావాలి".
+9. No new icons (Shorebird patch): reuse icons the release draws; const_finder check before the patch.
+10. కాదు says "సరే, ఏమీ మార్చలేదు" only when nothing was saved; after a saved bill it says "బిల్లు రద్దు చేశాను".
