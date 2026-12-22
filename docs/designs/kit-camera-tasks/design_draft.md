@@ -241,3 +241,10 @@ Plans and cost
 
 Every PR: registry entry, data notice line, app words, purge / shop-delete for new tables, no new icon.
 Order: A data -> B0 blur / refuse -> B card -> C extra + idea -> D moved -> E engines -> F the 27 one by one + real-AI runs.
+
+Later on 2026-12-22
+24. Step B0 built: rack and rack-finding pictures are blurred on the phone (1280 wide), a failed blur is not sent; the server refuses `read` /
+    `find-racks` in no-guess shops and `guess` in no-guess AND private-room shops (the owner sets those cameras by hand until 13.6 is built).
+    An app without the patch still sends unblurred rack pictures: the page is staff only.
+25. Owner's answer to section 8: "okay" to a daily limit for the camera in Silver / Gold. The number is not decided: it is set from measured
+    cost (13.22), then shown to him before plans are switched on.

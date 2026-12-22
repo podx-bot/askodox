@@ -274,6 +274,18 @@ class ShopCameras:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, permission)
 
+    def _picture_may_go(self, business_id: str) -> None:
+        """No fixed camera's picture goes to an AI where children or patients are (owner 2026-12-22). When the shop's
+        kind cannot be read, nothing goes either."""
+        from app.services.camera_eyes import CameraEyes
+
+        try:
+            closed = CameraEyes(self.db_path, self.store)._plan(business_id)["no_guess"]
+        except Exception:
+            closed = True
+        if closed:
+            raise CameraError(403, "no_guess", "In this business no camera picture goes to an AI.")
+
     # ---- setup (owner / manager) ----
     def setup(self, business_id: str, user: str) -> Dict[str, Any]:
         self._allow(business_id, user, "reports")
@@ -337,6 +349,7 @@ class ShopCameras:
                                 " id DESC LIMIT 1", (business_id, int(cam_no))).fetchone()
         if cam is None:
             raise CameraError(404, "no_camera", "Set this camera up first.")
+        self._picture_may_go(business_id)
         every = int(settings["every_min"]) if settings else DEFAULT_EVERY_MIN
         now = _now()
         trigger = trigger if trigger in TRIGGERS else "timer"
@@ -381,6 +394,7 @@ class ShopCameras:
         self._allow(business_id, user, "settings")
         if not picture or len(picture) > MAX_PICTURE_BYTES:
             raise CameraError(413, "picture_size", "Send one small picture.")
+        self._picture_may_go(business_id)
         names = clean_racks(list(names or []))
         ask = ("Find these racks by what they hold: " + ", ".join(f'"{n}"' for n in names) + ". Use exactly these names."
                if names else "Name each rack by what it holds, in 1-3 English words (e.g. \"Rice bags\", \"Biscuits\").")

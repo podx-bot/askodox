@@ -1009,8 +1009,9 @@ class CameraEyes:
         self._role(business_id, user, "reports")
         self._picture(picture)
         plan = self._plan(business_id)
-        if plan["no_guess"]:
-            # children / patients / private rooms: boxes are drawn by hand, no picture goes to an AI (design 0)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            # children / patients / private rooms: boxes are drawn by hand, no picture goes to an AI (design 0). A shop
+            # with trial or treatment rooms too (owner 2026-12-22), until the owner can pick which cameras may be looked at.
             raise EyesError(403, "no_guess", "In this business the camera boxes are placed by hand.")
         keys = [p["key"] for p in plan["places"]]
         if images is None:
