@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/navigation/open_route.dart';
+import '../../core/ui/ui_switches.dart' show askodoxSkillCardsOn;
+import '../home/presentation/skill_cards.dart' show askodoxSkillOfPage, askodoxSkillCardRequestProvider, AskodoxSkillCardRequest;
 import '../../core/providers/backend_providers.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../home/domain/shopping_mode.dart';
@@ -31,6 +33,14 @@ Color askodoxSideColor(bool seller) =>
 void askodoxOpenAgentPage(BuildContext context, AskodoxLaunchPage page, String? shop) {
   if (page.action == 'voice') {
     unawaited(askodoxOpenPaymentVoice(context, businessId: shop));
+    return;
+  }
+  // Agents instead of pages (design section 13): a skill that has a chat card opens it in the chat.
+  final skill = askodoxSkillOfPage[page.id];
+  if (askodoxSkillCardsOn && skill != null) {
+    ProviderScope.containerOf(context, listen: false).read(askodoxSkillCardRequestProvider.notifier).state =
+        AskodoxSkillCardRequest(skill);
+    context.go('/');
     return;
   }
   final route = page.route;

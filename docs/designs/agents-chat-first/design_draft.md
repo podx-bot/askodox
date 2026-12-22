@@ -244,19 +244,19 @@ SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without 
 13.4 Release: Dart + one prompt line (server) -> server deploy first, then Shorebird patch on 2016.
 
 ### 13.5 After fresh review (BINDING, wins over 13.1-13.4)
-1. Keys: bill = existing `shop_new_bill`. New CATALOG rows (+ AGENT_OF shop, PHASE1_KEYS): `shop_add_items`,
-   `shop_prices`, `shop_stock_in`. Catalogue-in stays on `shop_catalog_video` / `shop_catalog_site` (their importers
+1. Keys: bill = existing `shop_new_bill`, add / change items = existing `shop_items` (built in PR A). New CATALOG rows
+   (+ AGENT_OF shop, PHASE1_KEYS) only in PR B: `shop_prices`, `shop_stock_in`. Catalogue-in stays on `shop_catalog_video` / `shop_catalog_site` (their importers
    `deskMenuVideo` / `deskMenuSite`), card later.
 2. Order: PR A = host + bill card + add-items card. PR B = prices + stock-in. PR C = catalogue (photo / video / site).
 3. Host: a card is a widget kept per chat turn (`_skillCardByTurn[turnIndex] = (key, businessId, said)`), drawn under
    that turn like the order-rule / agent cards; `entities.skill` must be in `askodoxSkillCards` else ignored. The card
    is tied to the `businessId` it opened with; reopening = fresh load.
-4. AI opens a skill card on the seller side, or on the Me side when the person has a shop (`has_shop` gate in
-   `allowed_cards`, app sends capability `has_shop`).
+4. AI opens a skill card on the seller side only (gate `skill_cards` in `allowed_cards`: seller + app capability
+   `skill_cards`); on the Me side the AI keeps its normal answer / page button (a card with no shop would be a dead line).
 5. Bill card reuses the fast-bill logic (`fast_bill_logic.dart`), not raw `askodoxParsePosOrder`: ask_price items ask
    their price, kg items need a weight, serial / buy_only items go to the full page. Clear CASH bill by voice = saved
-   at once + 5 s సరిచెయ్యి / కాదు (voice-speed rule wins); UPI / బాకీ wait for అవును (బాకీ asks customer + pay date
-   in the card). `client_txn_id` = `chat-<uuid>`. Full page = `/pos/:id/sale`.
+   at once + 5 s సరిచెయ్యి / కాదు (voice-speed rule wins); UPI / బాకీ go to the counter page with the words in it
+   (`/pos/:id/sale?say=`, which already has the QR, the due customer + pay date, prices by quantity). `client_txn_id` = `chat-<uuid>`. Full page = `/pos/:id/sale`.
 6. Add-items card: `deskMenuParse` rows marked "కొత్త" or "ధర మారుతుంది" (existing name); unit from the parse / kit,
    never the "plate" default for non-food shops.
 7. Prices (PR B): per-item new prices = one product update each; percent / rupee for a group = `bulkPrice`.
