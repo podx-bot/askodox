@@ -265,3 +265,9 @@ SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without 
    Staff: role AND owner ticks (`pos_staff_tools` mirror), else one line "ఓనర్ అనుమతి కావాలి".
 9. No new icons (Shorebird patch): reuse icons the release draws; const_finder check before the patch.
 10. కాదు says "సరే, ఏమీ మార్చలేదు" only when nothing was saved; after a saved bill it says "బిల్లు రద్దు చేశాను".
+
+### 13.6 Purchase bill card (2026-12-22, owner's own chat)
+Key `shop_purchase_bill`. The photo already in the chat is read by the Purchases page's reader; card = shop, supplier,
+rows, total, అవును / సరిచెయ్యి (every value in the card) / కాదు; missing values are asked in their boxes; "పెద్దగా చూడు" =
+the full review page filled. Unlike the other cards it also opens on the Me side (through the app action), because a
+person who asks to enter a shop bill has said which side he means. Nothing is saved before అవును; ASKODOX pays no one.
