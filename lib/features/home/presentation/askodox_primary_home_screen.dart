@@ -1,3 +1,4 @@
+import '../../../core/navigation/back_goes_home.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/ui/mode_names.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -1725,9 +1726,26 @@ class _AskodoxPrimaryHomeScreenState
     _listingBannerIsError = false;
   }
 
+  /// Phone Back closes the open chat before it closes the app (owner 2026-12-22). Not while an answer is coming: then the
+  /// app only goes to the background, and the answer waits in this chat.
+  void _tellBackAboutChat() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AskodoxBackGoesHome.homeChat.value = _active || _talkMode ? _closeChatOnBack : null;
+      });
+
+  /// While an answer is coming, Back does nothing (it never closes the app, and the answer is not thrown away).
+  void _closeChatOnBack() {
+    if (_talkMode) {
+      unawaited(_exitTalkMode()); // the talk page first; the chat under it stays
+      return;
+    }
+    if (_sending) return;
+    if (_voicePhase == _VoicePhase.speaking || _speechPaused) unawaited(_stopSpeaking());
+    unawaited(_startNewConversation(quiet: true));
+  }
+
   /// "New ask": a clean conversation. The previous one stays in History.
-  Future<void> _startNewConversation() async {
-    _showNewChatCue(already: !_active && _turns.isEmpty);
+  Future<void> _startNewConversation({bool quiet = false}) async {
+    if (!quiet) _showNewChatCue(already: !_active && _turns.isEmpty);
     await _saveSnapshot();
     if (!mounted) return;
     setState(() {
@@ -5840,6 +5858,7 @@ class _AskodoxPrimaryHomeScreenState
     ref.listen<bool>(askodoxSellerModeProvider, (previous, seller) {
       if (previous != seller) _onShoppingMode(seller, _te);
     });
+    _tellBackAboutChat();
     final te = _te;
     _publishCompanion();
     // The centre mic / companion opens on Main Chat: a video, details or
@@ -8251,6 +8270,7 @@ class _AskodoxPrimaryHomeScreenState
 
   @override
   void dispose() {
+    if (AskodoxBackGoesHome.homeChat.value == _closeChatOnBack) AskodoxBackGoesHome.homeChat.value = null;
     _statusSlowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeMoved);

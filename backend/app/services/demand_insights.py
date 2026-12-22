@@ -473,7 +473,7 @@ def send(container, repo, log: DemandAlertLog, opportunity: Dict[str, Any], rule
 
                 text = alert_text(opportunity)
                 push_service(container).notify_async(target["recipient"], title=text["title"], body=text["body"],
-                                                     route="/notifications", event_key=f"demand:{alert_id}")
+                                                     route="/updates", event_key=f"demand:{alert_id}")
             except Exception:
                 pass
         try:

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/shared/widgets/more_note.dart';
 import 'package:podx/features/plans/presentation/ai_credits_screen.dart';
 
 Widget _app(Map<String, Object?> data) => ProviderScope(
@@ -50,6 +51,10 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxAiPack-ai_credits_100')), findsNothing);
     expect(find.textContaining('Not on sale yet'), findsNothing);
     expect(find.byKey(const Key('askodoxAiCreditsTest')), findsNothing);
+    // Long notes are folded (owner 2026-12-22); one tap shows the whole note.
+    await tester.ensureVisible(find.byType(AskodoxMoreNote));
+    await tester.tap(find.byType(AskodoxMoreNote));
+    await tester.pumpAndSettle();
     expect(find.textContaining('never used to pay a seller'), findsOneWidget);
   });
 

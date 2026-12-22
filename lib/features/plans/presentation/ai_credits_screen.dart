@@ -13,6 +13,7 @@ import '../data/plans_repository.dart';
 import 'plans_screen.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/more_note.dart';
 
 /// AI Credits (pay-as-you-go for the AI assistant). The SERVER keeps the balance: credits are added only after the
 /// payment gateway confirms a pack was paid, and each AI use is deducted on the server. This screen only shows them.
@@ -240,7 +241,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
             ],
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
+              child: AskodoxMoreNote(te: te, key: const Key('askodoxAiCreditsNote'), lines: [
                   askodoxPlayStoreBuild
                       ? t('AI Credits are only for ASKODOX AI features: not transferable, not cash, never used to pay a seller. '
                           'Recharge is not available in this version yet.',
@@ -250,8 +251,7 @@ class AskodoxAiCreditsScreen extends ConsumerWidget {
                       'Paid through Razorpay; added only after Razorpay confirms the payment.',
                       'AI Credits ASKODOX AI కోసం మాత్రమే: వేరేవాళ్ళకు పంపలేరు, cash కాదు, seller కి కట్టడానికి వాడరు. '
                           'Razorpay ద్వారా చెల్లింపు; Razorpay confirm చేశాకే చేరతాయి.'),
-                  key: const Key('askodoxAiCreditsNote'),
-                  style: Theme.of(context).textTheme.bodySmall),
+              ]),
             ),
             if (askodoxShopPlansOn) const _ShopPlansButton(),
             Text(t('History', 'చరిత్ర'), style: const TextStyle(fontWeight: FontWeight.w800)),

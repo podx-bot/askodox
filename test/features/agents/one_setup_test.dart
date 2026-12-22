@@ -174,11 +174,30 @@ void main() {
         reason: 'the words get the whole line');
   });
 
-  testWidgets('settings: set-once things only', (tester) async {
+  testWidgets('settings: one line per thing, no work, no thing twice', (tester) async {
     await _pump(tester, const AskodoxOneSettingsScreen());
     expect(find.byKey(const Key('askodoxOneSettings')), findsOneWidget);
-    expect(find.byKey(const ValueKey('askodoxSetup-b.voice')), findsOneWidget);
+    for (final id in ['me', 'voice', 'notifications', 'language', 'location', 'credits', 'help', 'account']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsOneWidget, reason: id);
+    }
+    for (final id in ['b.voice', 'b.apps', 'b.language', 'partner', 'phone', 'glasses', 'ideas', 'terms', 'shop']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsNothing, reason: id);
+    }
+    expect(find.text('English'), findsOneWidget, reason: 'the line says what it is set to');
     expect(find.byKey(const ValueKey('askodoxSetup-b.bills')), findsNothing, reason: 'daily work is not a setting');
+  });
+
+  testWidgets('help: every way out of a problem on one page', (tester) async {
+    await _pump(tester, const AskodoxSetupHelpScreen(), width: 320, scale: 1.3);
+    for (final id in ['care', 'phone', 'modes', 'ideas', 'glasses']) {
+      expect(find.byKey(ValueKey('askodoxSetup-$id')), findsOneWidget, reason: id);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  test('becoming a driver is work: under Staff & jobs, on the Me side', () {
+    expect(askodoxAgentSections('people', seller: false).expand((s) => s.pages), contains('b.partner'));
+    expect(askodoxAgentExtraPages().map((p) => p.id), contains('b.partner'));
   });
 
   testWidgets('an old address opens Home with that work, every time', (tester) async {

@@ -177,7 +177,6 @@ class AskodoxPushRegistration {
   /// Shows a message that arrives while ASKODOX is open (Android does not).
   final Future<void> Function(AskodoxPushMessage message) showForeground;
 
-  final _opened = StreamController<String>.broadcast();
   final List<StreamSubscription<Object?>> _subs = [];
   final List<String> _seen = [];
   String? _lastToken;
@@ -196,9 +195,6 @@ class AskodoxPushRegistration {
     if (_seen.length > 50) _seen.removeAt(0);
     return true;
   }
-
-  /// Routes from tapped notifications (the shell navigates).
-  Stream<String> get openedRoutes => _opened.stream;
 
   ApiRequestOptions get _auth => ApiRequestOptions(authToken: authToken);
 
@@ -230,14 +226,7 @@ class AskodoxPushRegistration {
             if (!_firstTime(m)) return;
             AskodoxShopWatch.pushed(m.route); // a new order / table request: that shop's open pages reload now
             showForeground(m);
-          }))
-          ..add(backend.openedMessages.listen((m) {
-            if (_firstTime(m) && m.route != null && m.route!.startsWith('/')) _opened.add(m.route!);
           }));
-        final first = await backend.initialMessage();
-        if (first != null && _firstTime(first) && first.route != null && first.route!.startsWith('/')) {
-          _opened.add(first.route!);
-        }
       }
       return ok ? AskodoxPushState.registered : AskodoxPushState.failed;
     } catch (_) {
@@ -287,7 +276,6 @@ class AskodoxPushRegistration {
     for (final s in _subs) {
       await s.cancel();
     }
-    await _opened.close();
   }
 }
 

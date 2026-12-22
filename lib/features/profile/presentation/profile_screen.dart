@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../shared/widgets/header_menu.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
@@ -833,7 +834,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         key: const Key('askodoxAccountPage'),
         appBar: AskodoxAppBar(
             leading: const AskodoxBackArrow(),
-            title: Text(askodoxWords(te, 'ఖాతా, ప్రైవసీ & మెమరీ', 'Account, privacy & memory'))),
+            title: Text(askodoxWords(te, 'ఖాతా & ప్రైవసీ', 'Account & privacy'))),
         body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [
           // Owner 2026-12-22 ("keep only what is needed"): voice replies, memory, my data. The staff test tools are on
@@ -865,6 +866,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             trailing: const Icon(Icons.chevron_right_rounded),
             onTap: () => context.push('/privacy'),
           ),
+          Divider(color: AskodoxLook.line),
+          for (final (id, icon, en, tel, url) in askodoxCompanyLinks)
+            if (id != 'contact')
+              ListTile(
+                key: ValueKey('askodoxAccount-$id'),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                leading: Icon(icon, color: AskodoxLook.accentText),
+                title: Text(askodoxWords(te, tel, en)),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => unawaited(askodoxRunMenuChoice(context, ref, url, te: te)),
+              ),
         ]),
       );
     }
