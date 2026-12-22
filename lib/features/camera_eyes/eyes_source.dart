@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 
+import 'eyes_clips.dart' show askodoxEyesShrinkJpeg;
 import 'eyes_dvr.dart';
 import 'eyes_onvif.dart';
 import 'eyes_helper.dart';
@@ -363,6 +364,8 @@ class AskodoxEyesSources {
   final DateTime Function() _clock;
 
   final Map<int, DateTime> motionAt = {}, offlineSince = {};
+  final Map<int, (DateTime, List<int>?)> _ipCache = {};
+  final Map<int, Future<List<int>?>> _ipFetch = {};
   final Map<int, int> _fails = {};
   final Map<int, List<int>> _lastGrid = {};
   final Map<int, DateTime> _lastRefind = {};
@@ -381,19 +384,45 @@ class AskodoxEyesSources {
     final link = helpers[cam];
     if (link != null) return _mark(cam, await _helperClient.picture(link, sub: sub));
     if (askodoxOnvifSplit(cam) case (final i, final ch)) {
-      return i < onvif.length ? await onvif[i].picture(ch, sub: sub) : null;
+      if (i >= onvif.length) return null;
+      // the runner and the recorder may ask at the same moment: one request to the camera, shared (its sign-in state
+      // is shared too, so two at once could look like a wrong password)
+      final key = sub ? cam : -cam;
+      final cached = _ipCache[key];
+      if (cached != null && _clock().difference(cached.$1) < const Duration(milliseconds: 400)) return cached.$2;
+      final running = _ipFetch[key];
+      if (running != null) return await running;
+      final f = onvif[i].picture(ch, sub: sub);
+      _ipFetch[key] = f;
+      try {
+        final got = await f;
+        if (got != null) _ipCache[key] = (_clock(), got);
+        return got;
+      } finally {
+        _ipFetch.remove(key);
+      }
     }
     // RTSP: kept cameras only (the others give grey looks, never a wait)
     if (askodoxEyesIsRtsp(cam)) return await rtsp?.picture(cam);
     return await dvr?.picture(cam, sub: sub);
   }
 
-  /// A small colour picture for the recording (phone cameras only).
-  Future<List<int>?> colorPicture(int cam) async {
-    if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.colorPicture();
+  /// A small colour picture for the recording, at most [outW] wide: phone cameras, old phones, and (event clips,
+  /// owner 2026-12-22) IP cameras with no storage of their own -- ONVIF and the RTSP cameras this phone keeps open.
+  /// DVR channels: null (the DVR records them).
+  Future<List<int>?> colorPicture(int cam, {int outW = 320}) async {
+    if (askodoxEyesIsOwnPhone(cam)) return await _lens(cam)?.colorPicture(outW: outW);
     final link = helpers[cam];
     if (link != null) return _mark(cam, await _helperClient.picture(link, sub: true));
-    return null;
+    List<int>? jpeg;
+    if (askodoxOnvifSplit(cam) != null) {
+      jpeg = await picture(cam, sub: true);
+    } else if (askodoxEyesIsRtsp(cam)) {
+      jpeg = await rtsp?.picture(cam);
+    }
+    if (jpeg == null) return null;
+    // IP pictures can be big (a main stream): never kept or sent at that size
+    return await askodoxEyesShrinkJpeg(jpeg, outW) ?? jpeg;
   }
 
   /// The fast path for phone cameras (a grey grid, no JPEG); null for a DVR camera, whose looks come as JPEGs.

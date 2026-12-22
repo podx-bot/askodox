@@ -121,9 +121,14 @@ class AskodoxEyesCam {
     this.on = true,
     this.spots = const [],
     this.ptz = '',
+    this.recordHere = '',
   });
 
   final int no;
+
+  /// Event clips (owner 2026-12-22): record this IP camera on this phone? '' = ASKODOX's guess (a single camera with
+  /// no recorder behind it: yes; an NVR / DVR: no), 'yes' / 'no' = the owner's answer. Phone cameras always are.
+  final String recordHere;
 
   /// Phase 3 E: a camera that turns (ONVIF PTZ): the token of its saved "ASKODOX" place ('' = none, or the owner
   /// said no). The camera phone turns it back there when someone turns it away.
@@ -207,6 +212,7 @@ class AskodoxEyesCam {
     bool? on,
     List<AskodoxEyesSpot>? spots,
     String? ptz,
+    String? recordHere,
   }) =>
       AskodoxEyesCam(
         no: no,
@@ -220,6 +226,7 @@ class AskodoxEyesCam {
         on: on ?? this.on,
         spots: spots ?? this.spots,
         ptz: ptz ?? this.ptz,
+        recordHere: recordHere ?? this.recordHere,
       );
 
   Map<String, Object?> toJson() => {
@@ -234,6 +241,7 @@ class AskodoxEyesCam {
         'on': on,
         if (spots.isNotEmpty) 'spots': [for (final s in spots) s.toJson()],
         if (ptz.isNotEmpty) 'ptz': ptz,
+        if (recordHere.isNotEmpty) 'record_here': recordHere,
       };
 
   static AskodoxEyesCam? fromJson(Object? raw) {
@@ -259,6 +267,7 @@ class AskodoxEyesCam {
           if (AskodoxEyesSpot.fromJson(s) case final spot?) spot
       ].take(askodoxEyesSpotMax).toList(),
       ptz: askodoxEyesIsOnvif(no) ? '${raw['ptz'] ?? ''}' : '',
+      recordHere: switch ('${raw['record_here'] ?? ''}') { 'yes' => 'yes', 'no' => 'no', _ => '' },
     );
   }
 }

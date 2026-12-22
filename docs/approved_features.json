@@ -26311,6 +26311,62 @@
       },
       "status": "approved",
       "history": []
+    },
+    {
+      "id": "camera_eyes_event_clips",
+      "name": "Camera eyes (event clips for cameras that do not record)",
+      "purpose": "A phone camera, an old phone or an IP camera with no SD card / NVR loses nothing between two looks: the main phone keeps the last 20 s and saves a short clip (10 s before + 10 s after) whenever something changes, with one optional AI line on what happened.",
+      "expected_behavior": "While camera eyes runs, the main (camera) phone records its own cameras, old phones and single IP cameras (ONVIF / kept RTSP with one channel; the owner can change it per camera; DVR / NVR channels never): one picture a second while moving and a small one every 2 s when quiet, kept the chosen days (0/1/2/3/7). Up to 2/4/8 cameras also keep the last 20 s in memory (0.5 s, 1 s for IP cameras, warm phone or low battery; none when hot or battery under 15 % not charging). Movement from the phone's own check on every recorded picture, the runner's looks or the camera's own ONVIF motion event opens an event clip: pictures from 10 s before the first movement until 10 s after the last, at most 60 s (then the next clip starts at once); clips use a quarter of the recording space, oldest first, never the open one. Once a clip is 2 s old ONE picture may go to the AI (faces and writing blurred on the phone, at most one per camera per 30 s, this phone's limit 20/50/100/300 a day, the shop's cap 300 a day, AI Credits photo_read given back when the AI says nothing) only after the owner's yes on the run card (change = the limit, no = off); never in businesses with children / patients / private rooms; the picture is not kept. The recording screen opens on Events (time, camera, what happened, play, 'see before and after' = the hour recording at 10 s before). No push per event. te / hi / en.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/event-look"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxEyesEventAiAsk",
+          "askodoxEyesEventAiLine",
+          "askodoxEyesRecordHereAsk",
+          "askodoxEyesEventsLine",
+          "askodoxEyesRecTabEvents",
+          "askodoxEyesRecTabHours",
+          "askodoxEyesClipTitle",
+          "askodoxEyesClipAround"
+        ],
+        "symbols": [
+          "AskodoxEyesClipBook",
+          "AskodoxEyesRing",
+          "AskodoxEyesClipStore",
+          "askodoxEyesRecordHere",
+          "askodoxEyesRingGap",
+          "askodoxEyesEventAiPrefs"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes_event_clips.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_clips_test.dart",
+          "test/features/camera_eyes/eyes_helper_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-22 owner: event clips for cameras with no recording, \"అవును, కట్టు\" on the 5-point design picture (design docs/designs/event-clips)"
+      ]
     }
   ]
 }
