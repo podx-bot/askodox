@@ -292,11 +292,7 @@ class _CustomersStepsState extends ConsumerState<AskodoxCustomersStepsScreen> {
                     ),
                     const SizedBox(height: 6),
                     if (shown.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'కస్టమర్లు లేరు. కింద "కొత్త కస్టమర్" నొక్కండి.', 'No customers. Tap "New customer" below.'),
-                            key: const Key('askodoxCustomersStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'కస్టమర్లు లేరు', 'No customers'), titleKey: const Key('askodoxCustomersStepsNone'), why: askodoxWords(te, 'బాకీ ఉన్నవాళ్లను, తరచూ వచ్చేవాళ్లను ఇక్కడ చేర్చితే గుర్తు చేయడం సులువు. కింద "కొత్త కస్టమర్" నొక్కండి.', 'Add people who owe you or come often, so reminders are easy. Tap "New customer" below.')),
                     for (final c in shown)
                       AskodoxStepPersonRow(
                         key: Key('askodoxCustomersStepsRow-${c['id']}'),
