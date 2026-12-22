@@ -535,14 +535,23 @@ class NoticeOffers:
         return out
 
 
+# A shop's price never stands on a faith's or the nation's sign.
+NOT_FOR_SALE = {"church", "mosque", "temple", "trident", "folded_hands", "christmas_tree", "santa", "moon", "flag_india", "cow", "music"}
+
+
 def art_for(text: str) -> str:
     """The drawn picture whose name sounds like a word of [text], in any script (చికెన్ = chicken)."""
     from app.services.name_sound import same, sounds
     from app.services.poster_draw import art_keys
 
-    said = [s for s in sounds(text) if len(s) >= 3]
+    # English letters: the word itself ("Misc" is not a mosque, "curd" is not a card). Other scripts: by sound.
+    latin = {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in re.findall(r"[a-z]+", text.lower())}
+    said = [s for w in re.findall(r"[^\sA-Za-z0-9.,:/()%-]+", text) for s in sounds(w) if len(s) >= 3]
     for key in art_keys():
-        if any(same(k, s) for k in sounds(key.split("_")[0]) if len(k) >= 3 for s in said):
+        if key in NOT_FOR_SALE:
+            continue
+        first = key.split("_")[0]
+        if first in latin or any(same(k, s) for k in sounds(first) if len(k) >= 3 for s in said):
             return key
     return ""
 

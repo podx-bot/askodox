@@ -301,8 +301,8 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     final people = answer.data['people'] ?? 0;
     final cost = (answer.data['cost_paise'] as num?)?.toInt() ?? 0;
     _say(_te
-        ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}' : ''}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది.'
-        : '✓ Sending to $people people${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}' : ''}. Not delivered = money back.');
+        ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది' : ''}.'
+        : '✓ Sending to $people people${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. Not delivered = money back' : ''}.');
     setState(() {
       _txn = 'ntc-${DateTime.now().microsecondsSinceEpoch}';
       _subject.clear();

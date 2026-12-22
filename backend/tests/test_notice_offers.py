@@ -270,6 +270,8 @@ def test_the_receiver_finds_it_again_with_real_ways_to_buy(tmp_path):
 def test_words_in_three_languages_and_the_kept_days():
     assert {row["id"]: row.get("days") for row in data_notices.RETENTION}["offer_notices"] == notice_offers.KEEP_DAYS
     assert art_for("చికెన్ కర్రీ") in ("chicken", "curry") and art_for("zzqx") == ""
+    assert [art_for(w) for w in ("Misc", "Mask", "మాస్క్", "Curd", "Church gate")] == [""] * 5
+    assert (art_for("Shirts"), art_for("మటన్")) == ("shirt", "mutton")
 
 
 def test_routes(tmp_path):
