@@ -29,10 +29,13 @@ const _device = MethodChannel('com.askodox.app/device');
 /// A photo the Home chat already has (the person dropped it there and said "bill it" / "add it"): the page reads the
 /// SAME photo without asking for it again. Memory only, used once, never after 15 minutes.
 class AskodoxCameraWorkPhoto {
-  const AskodoxCameraWorkPhoto({required this.bytes, required this.mimeType, required this.at});
+  const AskodoxCameraWorkPhoto({required this.bytes, required this.mimeType, required this.at, this.more = const []});
   final Uint8List bytes;
   final String mimeType;
   final DateTime at;
+
+  /// The other photos of the same message (a long bill in parts), for the purchase bill card in the chat.
+  final List<({Uint8List bytes, String mimeType})> more;
   bool get fresh => DateTime.now().difference(at) < const Duration(minutes: 15);
 }
 
