@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/core/navigation/back_goes_home.dart';
 
 void main() {
@@ -9,5 +13,47 @@ void main() {
     expect(askodoxBackClosesApp('/profile'), isFalse);
     expect(askodoxBackClosesApp('/calls'), isFalse);
     expect(askodoxBackClosesApp('/pos/abc/sale'), isFalse);
+  });
+
+  test('the phone hands Back to the app everywhere but an empty Home', () {
+    expect(askodoxAppHandlesBack('/', canPop: false), isFalse);
+    expect(askodoxAppHandlesBack('/', canPop: true), isTrue, reason: 'a sheet over Home closes first');
+    for (final path in ['/profile', '/me/setup', '/updates', '/pos/a/sale', '/me/bills']) {
+      expect(askodoxAppHandlesBack(path, canPop: false), isTrue, reason: path);
+    }
+  });
+
+  testWidgets('a page opened with nothing under it: the phone is told, and Back shows Home', (tester) async {
+    final told = <bool>[];
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.setFrameworkHandlesBack') told.add(call.arguments as bool);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const Text('home')),
+      GoRoute(path: '/updates', builder: (_, __) => const Text('updates')),
+    ]);
+    addTearDown(router.dispose);
+    final back = AskodoxBackGoesHome.of(router);
+    await tester.pumpWidget(MaterialApp.router(
+      routeInformationProvider: router.routeInformationProvider,
+      routeInformationParser: router.routeInformationParser,
+      routerDelegate: router.routerDelegate,
+      backButtonDispatcher: back,
+      onNavigationNotification: back.navigation,
+    ));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    router.go('/updates');
+    await tester.pumpAndSettle();
+    expect(find.text('updates'), findsOneWidget);
+    expect(told.last, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+    expect(told.last, isFalse, reason: 'Home itself may close the app');
+    debugDefaultTargetPlatformOverride = null;
   });
 }

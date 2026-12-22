@@ -720,6 +720,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> dispatchOutsideTap(String app, {String kind = '', String area = ''}) =>
       _send('POST', '/api/dispatch/outside/tap', body: {'app': app, 'kind': kind, 'area': area.isEmpty ? 'unknown' : area});
   /// Join as a driver / delivery partner from the chat card (the location agreement is part of joining).
+  Future<AskodoxJson> partnerMine() => _send('GET', '/api/delivery/partners/me');
+  Future<AskodoxJson> partnerAgain(AskodoxJson body) => _send('PATCH', '/api/delivery/partners/me', body: body);
   Future<AskodoxJson> partnerApply(AskodoxJson body) => _send('POST', '/api/delivery/partners/apply', body: body);
   /// Owner's order rule said in the chat ("no orders after 10 pm") -> his shop's auto-accept rules.
   /// `dryRun` (owner 2026-12-11): read the rule and say what would change, save nothing -- the owner's yes saves it.

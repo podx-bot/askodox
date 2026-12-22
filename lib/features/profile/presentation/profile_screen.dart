@@ -3,6 +3,8 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'package:flutter/material.dart';
 
+import '../../../shared/widgets/askodox_app_bar.dart';
+import '../../../shared/widgets/back_arrow.dart';
 import '../../../shared/widgets/chat_pins.dart';
 import '../../../shared/widgets/navigator_section.dart';
 import '../../home/application/voice_mode.dart';
@@ -38,10 +40,14 @@ import '../../../core/i18n/app_words.dart';
 final askodoxProfileViewProvider = StateProvider<String>((ref) => 'me');
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key, this.view});
+  const ProfileScreen({super.key, this.view, this.alone = false});
 
   /// `/profile?view=settings|me|business` (a Home chat shortcut to Settings opens that tab).
   final String? view;
+
+  /// One setup (`/me/account`, owner 2026-12-22): account, privacy and memory only, a page of its own on top. What
+  /// Settings already lists (credits, location, notifications, help ...) is not repeated here.
+  final bool alone;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
@@ -472,7 +478,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     // ---- సెట్టింగ్స్ (settings): account, preferences, privacy, help, app, sign out
     final settingsSections = <Widget>[
-      if (signedIn)
+      if (signedIn && (askodoxPhase2 || !widget.alone))
         AskodoxNavSection(
             key: const Key('askodoxProfileSection-account'),
             mascot: AskodoxMascotRole.entro,
@@ -508,7 +514,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           title: t('Settings & Privacy', 'సెట్టింగ్స్ & గోప్యత'),
           icon: Icons.settings_outlined,
           children: [
-            row('profile-location', 'settings', Icons.location_on_outlined, 'Location', 'లొకేషన్', '', '',
+            if (!widget.alone) row('profile-location', 'settings', Icons.location_on_outlined, 'Location', 'లొకేషన్', '', '',
                 () => context.push('/location'), route: '/location', guide: 'screen_location', subtitle: locationLabel, words: ['place', 'city', 'ఊరు', 'ప్రాంతం']),
             SwitchListTile(
               key: const Key('askodoxVoiceModeSwitch'),
@@ -540,7 +546,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   'వాయిస్ టెస్ట్ గైడ్', 'Tests read aloud step by step; notes saved by voice.',
                   'టెస్టులు స్టెప్ బై స్టెప్ చదివి చెబుతుంది; తప్పులు మాటతోనే నోట్ అవుతాయి.', () => context.push('/test-guide'),
                   route: '/test-guide', key: const Key('askodoxTestGuideEntry'), words: ['test', 'టెస్ట్', 'tester']),
-            row('profile-notifications', 'settings', Icons.notifications_none_rounded, 'Notifications', 'నోటిఫికేషన్స్',
+            if (!widget.alone) row('profile-notifications', 'settings', Icons.notifications_none_rounded, 'Notifications', 'నోటిఫికేషన్స్',
                 'Choose what you are told about.', 'ఏ విషయాలు తెలియజేయాలో ఎంచుకోండి.', () => context.push('/settings/notifications'), route: '/settings/notifications',
                 guide: 'screen_notifications', words: ['notification', 'alerts', 'నోటిఫికేషన్']),
             if (signedIn)
@@ -820,6 +826,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ];
     } else {
       shown = [...meSections, ...toolsSections];
+    }
+
+    if (widget.alone) {
+      return Scaffold(
+        key: const Key('askodoxAccountPage'),
+        appBar: AskodoxAppBar(
+            leading: const AskodoxBackArrow(),
+            title: Text(askodoxWords(te, 'ఖాతా, ప్రైవసీ & మెమరీ', 'Account, privacy & memory'))),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: [...settingsSections, ...helpSections.skip(1)]),
+      );
     }
 
     return Scaffold(
