@@ -1252,9 +1252,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
                 ]),
               ]),
             ),
-          Text(
-              askodoxWords(te, 'బ్యాంక్ ఖాతా, UPI ID, వాలెట్, QR — ఏదైనా జోడించండి. హిస్టరీ ఖాతాల వారీగా కనిపిస్తుంది. ఒక యాప్‌ని ఖాతాకి లింక్ చేస్తే (ఉదా. PhonePe = HDFC కరెంట్) ఆ యాప్ పేమెంట్లు ఆ ఖాతాలో పడతాయి.', 'Add any bank account, UPI ID, wallet or QR. The history is shown account by account. Link an app to an account (e.g. PhonePe = HDFC current) and its payments go there.'),
-              style: const TextStyle(fontSize: 12.5)),
+          AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఖాతాలు ఎందుకు', 'Why add accounts'), lines: [
+            askodoxWords(te, 'బ్యాంక్ ఖాతా, UPI ID, వాలెట్, QR — ఏదైనా జోడించండి. హిస్టరీ ఖాతాల వారీగా కనిపిస్తుంది. ఒక యాప్‌ని ఖాతాకి లింక్ చేస్తే (ఉదా. PhonePe = HDFC కరెంట్) ఆ యాప్ పేమెంట్లు ఆ ఖాతాలో పడతాయి.', 'Add any bank account, UPI ID, wallet or QR. The history is shown account by account. Link an app to an account (e.g. PhonePe = HDFC current) and its payments go there.'),
+          ]),
           for (final p in m.places)
             ListTile(
               key: ValueKey('askodoxMineAccount-${p.key}'),
