@@ -161,6 +161,17 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 _runCard(run)
               else
                 _startCard(),
+              // Moved here from the account page (owner 2026-12-22): staff tools live in one place.
+              if (ref.watch(askodoxTestModeProvider).allowed)
+                SwitchListTile(
+                  key: const Key('askodoxTestModeOnTestPage'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(askodoxWords(te, 'టెస్ట్ మోడ్', 'Test Mode')),
+                  subtitle: Text(askodoxWords(te, 'పేజీలు, జవాబులు, తప్పులు టీమ్ కోసం రికార్డ్ అవుతాయి. 7 రోజుల్లో తనే ఆఫ్ అవుతుంది.',
+                      'Pages, replies and errors are recorded for the team. Turns off by itself in 7 days.')),
+                  value: ref.watch(askodoxTestModeProvider).enabled,
+                  onChanged: (on) => ref.read(askodoxTestModeProvider.notifier).setEnabled(on),
+                ),
               if (_who.allowed) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(

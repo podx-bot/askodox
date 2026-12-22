@@ -69,3 +69,4 @@ def test_notices_carry_retention_and_grievance():
     body = data_notices.notices("te")
     assert len(body["retention"]) == len(data_notices.RETENTION)
     assert body["grievance"]["email"] == "admin@askodox.com" and body["grievance"]["note"]
+    assert body["grievance"]["name"] == "ASKODOX"

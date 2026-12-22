@@ -21,7 +21,7 @@ bool askodoxWantsCustomerCare(String text) => _careWords.hasMatch(text);
 
 /// What ASKODOX knows about the app: the screens of THIS build (Phase 2 screens left out) with their steps.
 /// Kept short (the model reads it on every Customer Care turn).
-String askodoxAppKnowledge({int maxChars = 6000}) {
+String askodoxAppKnowledge({int maxChars = 4000}) {
   final out = StringBuffer();
   for (final e in askodoxScreenHelp.entries) {
     final path = e.key;
@@ -43,3 +43,16 @@ String askodoxAppCareGuidance() => 'ASKODOX app help (Customer Care, first line)
     'still not solved, tell them they can tap "Send to ASKODOX team" and the team will look at it. Never invent a '
     'screen or button that is not in this list.\n'
     'ASKODOX screens and what to do on each:\n${askodoxAppKnowledge()}';
+
+
+/// The longest message the server takes is 16000 letters (`MAX_CHAT_MESSAGE`); stay well under it.
+const askodoxAiMessageMax = 12000;
+
+/// The person's words + the facts the app adds. Too long = the FACTS are cut, never the person's words: a refused
+/// message means no answer at all (owner phone 2026-12-22, "talk to Customer Care").
+String askodoxAiMessage(String text, String? context) {
+  if (context == null) return text;
+  final room = askodoxAiMessageMax - text.length - 1;
+  if (room <= 0) return text;
+  return '$text\n${context.length > room ? context.substring(0, room) : context}';
+}

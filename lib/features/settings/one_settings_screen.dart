@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/diagnostics/test_mode.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
@@ -123,8 +125,14 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
             if (AskodoxPatchWatcher.instance.runningPatch != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text('${askodoxWords(te, 'ప్యాచ్', 'Patch')} ${AskodoxPatchWatcher.instance.runningPatch}',
-                    style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                // Staff / testers only: a tap opens the test tools (nobody else sees or needs them).
+                child: GestureDetector(
+                  key: const Key('askodoxSetupPatch'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: ref.watch(askodoxTestModeProvider).allowed ? () => context.push('/test-guide') : null,
+                  child: Text('${askodoxWords(te, 'ప్యాచ్', 'Patch')} ${AskodoxPatchWatcher.instance.runningPatch}',
+                      style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                ),
               ),
             if (signedIn)
               row('signout', Icons.logout_rounded, askodoxWords(te, 'లాగ్ అవుట్', 'Logout'), () => go(askodoxSignOutMenuValue),

@@ -2955,7 +2955,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     // The options on screen go to the AI in `searched_for` (owner 2026-12-11, design §4.1 B), never as words
     // added to the person's message.
-    final aiMessage = explicitContext != null ? '$text\n$explicitContext' : text;
+    final aiMessage = askodoxAiMessage(text, explicitContext);
 
     // First-line support: count problem messages (Customer Care's input; an offer only when the AI is silent).
     final support = askodoxAssessSupport(text, previousIssueTurns: _issueTurns);
