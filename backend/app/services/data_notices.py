@@ -170,6 +170,8 @@ ITEMS: List[Dict[str, Any]] = [
 RETENTION: List[Dict[str, Any]] = [
     {"id": "flow_progress", "days": 180, "en": "Setup reminders (which step is left): 180 days after the setup ends.",
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
+    {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days.",
+     "te": "ఆఫర్ నోటిఫికేషన్లు: ఆఫర్, ఎవరికి చేరింది, తెరిచారా లేదా (పంపినవాళ్ళకి సంఖ్యలు మాత్రమే, పేర్లు కనిపించవు): 180 రోజులు."},
     {"id": "account", "en": "Account, profile, chats, memory: until you delete them or your account.",
      "te": "ఖాతా, ప్రొఫైల్, చాట్‌లు, మెమరీ: మీరు తొలగించే వరకు."},
     {"id": "payment_events", "days": 90, "en": "Shop payment-sound records: 90 days, then deleted.",

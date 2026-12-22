@@ -77,6 +77,9 @@ bool askodoxOneSetupOn = false;
 /// card passed the demo test; the AI path opens a card as soon as the card exists.
 bool askodoxSkillCardsOn = false;
 
+/// The offer card on the shop's Home (owner 2026-12-22, paid notifications). Off in tests; on for the app.
+bool askodoxOfferCardOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -96,4 +99,5 @@ void askodoxApplyOwnerUi() {
   askodoxHomeTilesOn = false;
   askodoxCompanionInChatOn = false;
   askodoxOneSetupOn = true;
+  askodoxOfferCardOn = true;
 }

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from app.api.routes.pos import _store, _user
 from app.services import platform_settings
 from app.services.notice_broadcast import NoticeBroadcast, NoticeError
+from app.services.notice_offers import NoticeOffers
 
 router = APIRouter(tags=["Notices"])
 
@@ -43,7 +44,42 @@ class Audience(BaseModel):
     lon: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
+def _offers(request: Request) -> NoticeOffers:
+    container: Any = request.app.state.container
+    existing = getattr(container, "notice_offers", None)
+    if existing is None:
+        def write(prompt: str) -> str:
+            ai = getattr(container, "universal_ai_assistant_service", None)
+            if not callable(getattr(ai, "write_text", None)):
+                raise RuntimeError("no writer")
+            return ai.write_text(prompt, max_tokens=300)
+
+        existing = NoticeOffers(_service(request), writer=write)
+        try:
+            container.notice_offers = existing
+        except Exception:
+            pass
+    return existing
+
+
+class DraftIn(BaseModel):
+    business_id: str = Field(min_length=1, max_length=64)
+    say: str = Field(default="", max_length=600)
+    again: str = Field(default="", max_length=40)
+    lang: str = Field(default="te", max_length=8)
+
+
+class AnswerIn(BaseModel):
+    business_id: str = Field(min_length=1, max_length=64)
+    card: str = Field(max_length=12)
+    ref: str = Field(default="", max_length=64)
+    answer: str = Field(max_length=6)
+
+
 class NoticeIn(Audience):
+    ref: str = Field(default="", max_length=64)
+    auto: bool = False
+    lang: str = Field(default="", max_length=8)
     title: str = Field(min_length=1, max_length=120)
     body: str = Field(default="", max_length=400)
     image_base64: str = Field(default="", max_length=4_100_000)
@@ -91,7 +127,8 @@ def send(body: NoticeIn, request: Request) -> Dict[str, Any]:
     service = _service(request)
     out = _call(service.create, user, title=body.title, body=body.body, image=image, image_mime=body.image_mime,
                 audience=body.audience, business_id=body.business_id, radius_km=body.radius_km, lat=body.lat,
-                lon=body.lon, client_txn_id=body.client_txn_id, charge=charge)
+                lon=body.lon, client_txn_id=body.client_txn_id, charge=charge, ref=body.ref, auto=body.auto,
+                lang=body.lang)
     people = out.pop("people", None)
     if people is not None:  # a new notification (a repeat of the same tap returns the stored one)
         def unused(paise: int) -> None:
@@ -110,10 +147,54 @@ def mine(request: Request) -> Dict[str, Any]:
     return {"notices": _service(request).mine(user)}
 
 
+def _charging(request: Request, user: str, out: Dict[str, Any]) -> Dict[str, Any]:
+    from app.api.routes.ai_credits import ai_credits
+
+    credits = ai_credits(request.app.state.container)
+    out["charging"] = bool(credits.settings()["charging"])
+    out["balance_paise"] = credits.balance(user).get("live", 0)
+    return out
+
+
+@router.post("/api/notices/draft")
+def draft(body: DraftIn, request: Request) -> Dict[str, Any]:
+    """The whole notification, ready: words, picture, who, how many, price. Nothing is sent, nothing is charged."""
+    user = _user(request, bucket="notices_draft", limit=20)
+    out = _call(_offers(request).draft, user, body.business_id, say=body.say, again=body.again, lang=body.lang)
+    image = out.pop("image", b"")
+    out["image_base64"] = base64.b64encode(image).decode("ascii") if image else ""
+    return _charging(request, user, out)
+
+
+@router.get("/api/notices/home")
+def home(business_id: str, request: Request, lang: str = "te") -> Dict[str, Any]:
+    """The ONE card of the shop's Home ({} = nothing to say now)."""
+    user = _user(request, bucket="notices", limit=120)
+    out = _call(_offers(request).home, user, business_id, lang)
+    return _charging(request, user, out) if out else {}
+
+
+@router.post("/api/notices/home/answer")
+def home_answer(body: AnswerIn, request: Request) -> Dict[str, Any]:
+    user = _user(request, bucket="notices", limit=120)
+    _call(_offers(request).answer, user, body.business_id, body.card, body.ref, body.answer)
+    return {"ok": True}
+
+
+@router.get("/api/notices/received")
+def received(request: Request) -> Dict[str, Any]:
+    user = _user(request, bucket="notices", limit=120)
+    return {"offers": _offers(request).received(user)}
+
+
 @router.get("/api/notices/{notice_id}")
 def open_notice(notice_id: str, request: Request) -> Dict[str, Any]:
     user = _user(request, bucket="notices", limit=240)
-    return _call(_service(request).open, notice_id, user)
+    out = _call(_service(request).open, notice_id, user)
+    offers = _offers(request)
+    if out["mine"]:
+        out["result"] = _call(offers.result, notice_id, user)
+    return {**out, **offers.ways(out.get("business_id"))}
 
 
 @router.get("/api/notices/{notice_id}/image")

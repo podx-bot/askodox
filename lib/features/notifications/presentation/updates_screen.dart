@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../application/askodox_notifications.dart';
+import '../../notices/offer_home_card.dart' show AskodoxReceivedOffers;
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
@@ -39,6 +40,7 @@ class UpdatesScreen extends ConsumerWidget {
             ),
           ]),
           const AskodoxNotificationsOffBanner(),
+          if (signedIn) const AskodoxReceivedOffers(),
           if (signedIn) const AskodoxPromotionsSection(),
           const AskodoxNewsSection(),
           if (!signedIn)

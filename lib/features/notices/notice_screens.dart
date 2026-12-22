@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/providers/backend_providers.dart';
 import '../../services/image_studio_service.dart';
@@ -15,14 +16,27 @@ import '../pos/presentation/pos_common.dart' show askodoxPosTe;
 import 'notice_repository.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
+import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
+import '../home/domain/shopping_mode.dart';
+import 'offer_home_card.dart';
 
 /// "నోటిఫికేషన్ పంపండి" (owner 2026-11-24): subject -> AI designs the picture (or own photo) -> who gets it
 /// (my shop's followers / people nearby / both) -> how many people + price -> Send. One screen, no long scroll.
 class AskodoxNoticeCreateScreen extends ConsumerStatefulWidget {
-  const AskodoxNoticeCreateScreen({super.key, this.shopId = ''});
+  const AskodoxNoticeCreateScreen({super.key, this.shopId = '', this.say = '', this.again = '', this.edit = false});
 
   final String shopId;
+
+  /// The owner's words from the chat ("ఆదివారం చికెన్ ఆఫర్ పంపు").
+  final String say;
+
+  /// An offer sent before, to send once more.
+  final String again;
+
+  /// Came with "Change": the boxes are open at once.
+  final bool edit;
 
   @override
   ConsumerState<AskodoxNoticeCreateScreen> createState() => _AskodoxNoticeCreateScreenState();
@@ -33,6 +47,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   final _heading = TextEditingController();
   final _offer = TextEditingController();
   late String _audience = widget.shopId.isEmpty ? 'nearby' : 'followers';
+  bool _noPin = false;
   double _km = 3;
   Uint8List? _image;
   String _imageMime = '';
@@ -42,16 +57,27 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   String _txn = 'ntc-${DateTime.now().microsecondsSinceEpoch}';
   Timer? _debounce;
 
+  /// A shop's offer is made by ASKODOX and shown as it will arrive; the boxes open only with "Change".
+  bool _making = false;
+  bool _ready = false;
+  bool _sent = false;
+  String _ref = '';
+  bool _auto = false;
+  String _madeTitle = '';
+  String _madeBody = '';
+
   bool get _te => askodoxPosTe(context);
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshCount());
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_start()));
+    AskodoxEyeBarWords.takeAsks('/notices/new', _words);
   }
 
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseAsks('/notices/new', _words);
     _debounce?.cancel();
     _subject.dispose();
     _heading.dispose();
@@ -59,13 +85,120 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     super.dispose();
   }
 
+  /// The shop this page is about: its own address, or the shop in view on the My Business side (opened from the chat).
+  Future<void> _start() async {
+    if (widget.shopId.isEmpty && !ref.read(askodoxSellerModeProvider)) {
+      if (widget.say.trim().isNotEmpty) _subject.text = widget.say.trim();
+      return _refreshCount();
+    }
+    setState(() => _making = true);
+    try {
+      await ref.read(askodoxMyShopsProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    if (_shop == null) {
+      if (widget.shopId.isNotEmpty) _say(askodoxNoticeReason('not_owner', _te));
+      _audience = 'nearby';
+    }
+    final want = await _make(say: widget.say, again: widget.again, edit: widget.edit);
+    // "ఆఫర్ అందరికీ పంపు" names no offer: the best one from the shop's own records.
+    if (want.isNotEmpty && mounted) await _make(edit: widget.edit);
+  }
+
+  /// '' = made; otherwise what the words meant instead (send / no / question).
+  Future<String> _make({String say = '', String again = '', bool edit = false}) async {
+    final shop = '${_shop?['id'] ?? ''}';
+    if (shop.isEmpty) {
+      setState(() => _making = false);
+      await _refreshCount();
+      return '';
+    }
+    setState(() {
+      _making = true;
+      _sent = false;
+    });
+    final answer = await ref.read(askodoxNoticeRepositoryProvider).draft(shop,
+        say: say, again: again, lang: Localizations.localeOf(context).languageCode);
+    if (!mounted) return '';
+    final d = answer.data;
+    final want = '${d['want'] ?? ''}';
+    if (answer.ok && want.isNotEmpty) {
+      setState(() => _making = false);
+      return want;
+    }
+    if (!answer.ok || d['empty'] == true) {
+      if (say.trim().isNotEmpty) _subject.text = say.trim();
+      setState(() => _making = false);
+      if (!answer.ok) _say(askodoxNoticeReason(answer.code, _te));
+      await _refreshCount();
+      return '';
+    }
+    Uint8List? picture;
+    try {
+      final raw = '${d['image_base64'] ?? ''}';
+      if (raw.isNotEmpty) picture = base64Decode(raw);
+    } on FormatException {
+      picture = null;
+    }
+    setState(() {
+      _making = false;
+      _ready = !edit;
+      _heading.text = _madeTitle = '${d['title'] ?? ''}';
+      _offer.text = _madeBody = '${d['body'] ?? ''}';
+      _image = picture;
+      _imageMime = picture == null ? '' : '${d['image_mime'] ?? ''}';
+      _ref = '${d['ref'] ?? ''}';
+      _auto = d['auto'] == true;
+      _audience = '${d['audience'] ?? 'followers'}';
+      final km = (d['radius_km'] as num?)?.toDouble() ?? 0;
+      if (km > 0) _km = km;
+      _noPin = d['no_pin'] == true;
+      _count = answer;
+    });
+    return '';
+  }
+
+  /// Words on the bar: a new offer, "send it", "no", or a question (null = the page help answers it).
+  Future<String?> _words(String words) async {
+    if (words.trim().isEmpty || _making || _sending || _shop == null || !_ready) return null;
+    final want = await _make(say: words);
+    if (!mounted) return '';
+    if (want == 'send') {
+      if (_stopReason(_count).isEmpty) unawaited(_send());
+      return '';
+    }
+    if (want == 'no') {
+      context.canPop() ? context.pop() : context.go('/');
+      return '';
+    }
+    if (want == 'unclear') {
+      return askodoxWords(_te, 'అర్థం కాలేదు. ఐటమ్ పేరు, ధర చెప్పండి, లేదా సరిచెయ్యి నొక్కండి.',
+          'I did not get that. Say the item and the price, or tap Change.');
+    }
+    return want == 'question' ? null : '';
+  }
+
+  /// Why it cannot go now, said on the page instead of after the tap ('' = it can).
+  String _stopReason(AskodoxNoticeAnswer? count) {
+    final d = count?.data ?? const <String, Object?>{};
+    int n(String key, [int none = 0]) => (d[key] as num?)?.toInt() ?? none;
+    if (d['quiet_now'] == true) return 'quiet_hours';
+    if (n('sent_today') >= n('per_day', 99)) return 'daily_limit';
+    if (n('people') == 0) return 'nobody';
+    if (d['charging'] == true && n('balance_paise') < n('cost_paise')) return 'AI_CREDITS_LOW';
+    return '';
+  }
+
   Map<String, Object?>? get _shop {
     final shops = ref.read(askodoxMyShopsProvider).valueOrNull ?? const [];
     final owned = [for (final s in shops) if ('${s['role']}' == 'owner') s];
     if (owned.isEmpty) return null;
+    // Opened from the chat = the shop in view on the My Business side.
+    final wanted = widget.shopId.isNotEmpty ? widget.shopId : ref.read(askodoxMoneyShopProvider) ?? '';
     for (final s in owned) {
-      if ('${s['id']}' == widget.shopId) return s;
+      if ('${s['id']}' == wanted) return s;
     }
+    if (wanted.isNotEmpty) return null; // someone else's shop is in view: never another shop's offer instead
     return owned.first;
   }
 
@@ -141,7 +274,8 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
       return;
     }
     setState(() => _sending = true);
-    final (lat, lon) = _where;
+    // The people and the price on the ready page were counted around the shop: nothing else goes with it.
+    final (lat, lon) = _ready ? (null, null) : _where;
     final answer = await ref.read(askodoxNoticeRepositoryProvider).send(
           title: _heading.text.trim(),
           body: _offer.text.trim().isEmpty ? _subject.text.trim() : _offer.text.trim(),
@@ -153,6 +287,10 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           image: _image,
           imageMime: _imageMime,
           clientTxnId: _txn,
+          ref: _ref,
+          // Changed by hand = the owner's own words now, not ASKODOX's record any more.
+          auto: _auto && _heading.text.trim() == _madeTitle && _offer.text.trim() == _madeBody,
+          lang: _ref.isEmpty ? '' : Localizations.localeOf(context).languageCode,
         );
     if (!mounted) return;
     setState(() => _sending = false);
@@ -163,17 +301,24 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
     final people = answer.data['people'] ?? 0;
     final cost = (answer.data['cost_paise'] as num?)?.toInt() ?? 0;
     _say(_te
-        ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}' : ''}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది.'
-        : '✓ Sending to $people people${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}' : ''}. Not delivered = money back.');
+        ? '✓ $people మందికి పంపుతున్నాం${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది' : ''}.'
+        : '✓ Sending to $people people${cost > 0 ? ' · ${askodoxNoticeRupees(cost)}. Not delivered = money back' : ''}.');
     setState(() {
       _txn = 'ntc-${DateTime.now().microsecondsSinceEpoch}';
       _subject.clear();
       _heading.clear();
       _offer.clear();
       _image = null;
+      _ref = '';
+      _auto = false;
+      _sent = _ready;
+      _ready = false;
     });
+    ref.invalidate(askodoxOfferHomeProvider);
     ref.invalidate(_askodoxMyNoticesProvider);
   }
+
+  void _openBoxes() => setState(() => _ready = false);
 
   void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
@@ -192,6 +337,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
           selected: on,
           onSelected: (_) => tap(),
         );
+    if (_making || _ready || _sent) return _offerPage(te, count, people, cost, charging);
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నోటిఫికేషన్ పంపండి', 'Send a notification'))),
       body: ListView(
@@ -318,22 +464,170 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   }
 }
 
+/// What ASKODOX made, as it will arrive: picture, words, who, how many, price -> send / change / no.
+extension on _AskodoxNoticeCreateScreenState {
+  Widget _offerPage(bool te, AskodoxNoticeAnswer? count, int people, int cost, bool charging) {
+    if (_making) {
+      return Scaffold(
+        appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 14),
+            Text(askodoxWords(te, 'ఆఫర్ తయారు చేస్తున్నాను…', 'Making your offer…'), key: const Key('askodoxOfferMaking')),
+          ]),
+        ),
+      );
+    }
+    if (_sent) {
+      return Scaffold(
+        appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఆఫర్', 'Offer'))),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.check_circle_rounded, size: 64, color: AskodoxLook.good),
+              const SizedBox(height: 12),
+              Text(askodoxWords(te, 'ఆఫర్ వెళ్తోంది', 'Your offer is on its way'),
+                  key: const Key('askodoxOfferSent'), style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 6),
+              Text(
+                  askodoxWords(te, 'ఎంతమంది చూశారు, ఎన్ని ఆర్డర్లు వచ్చాయో 3 గంటల తర్వాత చెబుతాను.',
+                      'After 3 hours I will tell you how many opened it and how many orders came.'),
+                  textAlign: TextAlign.center),
+              const SizedBox(height: 18),
+              FilledButton(
+                key: const Key('askodoxOfferSentOk'),
+                onPressed: () => context.canPop() ? context.pop() : context.go('/'),
+                child: Text(askodoxWords(te, 'సరే', 'OK')),
+              ),
+            ]),
+          ),
+        ),
+      );
+    }
+    final stop = _stopReason(count);
+    final who = [
+      if (_audience != 'followers') te ? '${_km.toInt()} కి.మీ లోపు' : 'within ${_km.toInt()} km',
+      if (_audience != 'nearby') askodoxWords(te, 'ఫాలోవర్స్', 'followers'),
+    ].join(' + ');
+    Widget line(String a, String b) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AskodoxLook.line))),
+          child: Row(children: [
+            Text(a, style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(b,
+                    textAlign: TextAlign.end, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text))),
+          ]),
+        );
+    return Scaffold(
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'ఇలా వెళ్తుంది', 'This is how it goes'))),
+      body: ListView(
+        key: const Key('askodoxOfferPreview'),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          if (_image != null)
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 260, maxWidth: 420),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Image.memory(_image!, key: const Key('askodoxOfferPicture'), fit: BoxFit.contain)),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Text(_heading.text, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+          Text(_offer.text, style: TextStyle(fontSize: 15, height: 1.4, color: AskodoxLook.muted)),
+          const SizedBox(height: 6),
+          line(askodoxWords(te, 'ఎవరికి', 'Who'), who),
+          line(askodoxWords(te, 'ఎంతమంది', 'How many'), '$people'),
+          line(askodoxWords(te, 'ఖర్చు', 'Price'),
+              charging ? askodoxNoticeRupees(cost) : askodoxWords(te, 'ఇప్పుడు ఉచితం (టెస్టింగ్)', 'Free for now (testing)')),
+          if (_noPin)
+            TextButton(
+                key: const Key('askodoxOfferPin'),
+                onPressed: () => context.push('/me/business/${_shop?['id']}/profile'),
+                child: Text(askodoxWords(te, 'షాప్ చోటు మ్యాప్‌లో పెట్టండి: దగ్గర్లో వాళ్ళకీ వెళ్తుంది',
+                    'Set your shop on the map: people nearby get it too'))),
+          const SizedBox(height: 8),
+          if (stop.isNotEmpty)
+            Text(askodoxNoticeReason(stop, te),
+                key: const Key('askodoxOfferStop'), style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.bad))
+          else if (charging)
+            Text(askodoxWords(te, 'చేరనివాళ్ళ డబ్బు తిరిగి వస్తుంది.', 'Not delivered = money back.'),
+                style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          const SizedBox(height: 12),
+          if (stop == 'AI_CREDITS_LOW')
+            FilledButton(
+                key: const Key('askodoxOfferRecharge'),
+                onPressed: () => context.push('/me/ai-credits'),
+                child: Text(askodoxWords(te, 'రీఛార్జ్', 'Recharge')))
+          else if (stop == 'nobody')
+            FilledButton(
+                key: const Key('askodoxOfferShareLink'),
+                onPressed: () => context.push('/pos/${_shop?['id']}/link'),
+                child: Text(askodoxWords(te, 'షాప్ లింక్ పంపు', 'Share my shop link'))),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: FilledButton(
+                  key: const Key('askodoxOfferSend'),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 54), padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  onPressed: _sending || stop.isNotEmpty ? null : _send,
+                  child: _sending
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(askodoxWords(te, 'పంపు', 'Send'))),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                  key: const Key('askodoxOfferEdit'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54), padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  onPressed: _sending ? null : _openBoxes,
+                  child: FittedBox(child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change')))),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                  key: const Key('askodoxOfferNo'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 54), padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  onPressed: _sending ? null : () => context.canPop() ? context.pop() : context.go('/'),
+                  child: Text(askodoxWords(te, 'కాదు', 'No'))),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Text(askodoxWords(te, 'మార్చాలంటే కింద చెప్పండి: “ఆదివారం మటన్ ఆఫర్”', 'To change it, say it below: “Sunday mutton offer”'),
+              style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          const SizedBox(height: 6),
+          const _AskodoxMyNotices(folded: true),
+        ],
+      ),
+    );
+  }
+}
+
 final _askodoxMyNoticesProvider = FutureProvider.autoDispose<List<Map<String, Object?>>>(
     (ref) => ref.watch(askodoxNoticeRepositoryProvider).mine());
 
 class _AskodoxMyNotices extends ConsumerWidget {
-  const _AskodoxMyNotices();
+  const _AskodoxMyNotices({this.folded = false});
+
+  /// Under the ready offer: one line that opens, nothing when nothing was sent.
+  final bool folded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final te = askodoxPosTe(context);
     final rows = ref.watch(_askodoxMyNoticesProvider).valueOrNull ?? const [];
+    if (rows.isEmpty && folded) return const SizedBox.shrink();
     if (rows.isEmpty) {
       return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Text(askodoxWords(te, 'ఇంకా ఏమీ పంపలేదు.', 'Nothing sent yet.')));
     }
-    return Column(children: [
+    final list = Column(children: [
       for (final r in rows)
         ListTile(
           key: Key('askodoxNoticeMine-${r['id']}'),
@@ -343,8 +637,17 @@ class _AskodoxMyNotices extends ConsumerWidget {
           subtitle: Text(te
               ? '${r['reached']} మందికి చేరింది · ${r['opened']} మంది తెరిచారు · ${askodoxNoticeRupees((r['cost_paise'] as num?)?.toInt() ?? 0)}'
               : 'Reached ${r['reached']} · opened ${r['opened']} · ${askodoxNoticeRupees((r['cost_paise'] as num?)?.toInt() ?? 0)}'),
+          onTap: () => context.push('/notice/${r['id']}'),
         ),
     ]);
+    if (!folded) return list;
+    return ExpansionTile(
+      key: const Key('askodoxOfferMine'),
+      shape: const Border(),
+      tilePadding: EdgeInsets.zero,
+      title: Text(askodoxWords(te, 'నేను పంపినవి', 'Sent by me'), style: TextStyle(fontSize: 15, color: AskodoxLook.text)),
+      children: [list],
+    );
   }
 }
 
@@ -386,13 +689,54 @@ class AskodoxNoticeViewScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             Text('${d['body']}'),
             const SizedBox(height: 16),
-            if (shopId.isNotEmpty)
-              FilledButton.icon(
-                key: const Key('askodoxNoticeOpenShop'),
-                onPressed: () => context.push('/shops/$shopId'),
-                icon: const Icon(Icons.storefront_rounded),
-                label: Text(askodoxWords(te, 'షాప్ చూడండి', 'See the shop')),
-              ),
+            if (d['result'] case final Map r)
+              AskodoxOfferNumbers(
+                  te: te,
+                  reached: (r['reached'] as num?)?.toInt() ?? 0,
+                  opened: (r['opened'] as num?)?.toInt() ?? 0,
+                  orders: (r['orders'] as num?)?.toInt() ?? 0)
+            else ...[
+              if ('${d['order_code'] ?? ''}'.isNotEmpty)
+                FilledButton.icon(
+                  key: const Key('askodoxNoticeOrder'),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                  onPressed: () => context.push('/order-desk?code=${Uri.encodeQueryComponent('${d['order_code']}')}'),
+                  icon: const Icon(Icons.shopping_cart_rounded),
+                  label: Text(askodoxWords(te, 'ఆర్డర్', 'Order')),
+                ),
+              const SizedBox(height: 8),
+              Row(children: [
+                if ('${d['phone'] ?? ''}'.isNotEmpty)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('askodoxNoticeCall'),
+                      onPressed: () => unawaited(launchUrl(Uri(scheme: 'tel', path: '+91${d['phone']}'))),
+                      icon: const Icon(Icons.call_rounded),
+                      label: Text(askodoxWords(te, 'కాల్', 'Call')),
+                    ),
+                  ),
+                if ('${d['phone'] ?? ''}'.isNotEmpty && d['lat'] != null) const SizedBox(width: 8),
+                if (d['lat'] != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('askodoxNoticeWay'),
+                      onPressed: () => unawaited(launchUrl(
+                          Uri.parse('https://www.google.com/maps/dir/?api=1&destination=${d['lat']},${d['lon']}'),
+                          mode: LaunchMode.externalApplication)),
+                      icon: const Icon(Icons.directions_rounded),
+                      label: Text(askodoxWords(te, 'దారి', 'Directions')),
+                    ),
+                  ),
+              ]),
+              if (shopId.isNotEmpty)
+                TextButton.icon(
+                  key: const Key('askodoxNoticeOpenShop'),
+                  onPressed: () => context.push('/shops/$shopId'),
+                  icon: const Icon(Icons.storefront_rounded),
+                  label: Text(askodoxWords(te, 'షాప్ చూడండి', 'See the shop')),
+                ),
+            ],
+            if (d['mine'] != true)
             TextButton(
               key: const Key('askodoxNoticeTurnOff'),
               onPressed: () => context.push('/settings/notifications'),

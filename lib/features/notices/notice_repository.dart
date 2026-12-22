@@ -58,6 +58,7 @@ String askodoxNoticeRupees(int paise) => '₹${(paise ~/ 100)}.${(paise % 100).t
 /// One line a person understands for each reason the server gives.
 String askodoxNoticeReason(String code, bool te) => switch (code) {
       'not_owner' => askodoxWords(te, 'ఫాలోవర్స్‌కి షాప్ ఓనర్ మాత్రమే పంపగలరు.', 'Only the shop owner can notify its followers.'),
+      'shop_closed' => askodoxWords(te, 'మీ షాప్ ఇప్పుడు మూసి ఉంది. తెరిచాక ఆఫర్ పంపండి.', 'Your shop is closed now. Open it, then send the offer.'),
       'no_location' => askodoxWords(te, 'దగ్గరలో వాళ్ళకి పంపాలంటే ముందు మీ లొకేషన్ పెట్టండి.', 'Set your location first to reach people nearby.'),
       'nobody' => askodoxWords(te, 'ఇప్పుడు ఎవరికీ చేరదు (ఫాలోవర్స్ లేరు / దగ్గరలో ASKODOX వాడేవాళ్ళు లేరు / ఈరోజు ఇప్పటికే పంపారు).', 'Nobody can be reached now (no followers / nobody nearby / already sent today).'),
       'quiet_hours' => askodoxWords(te, 'ఉదయం 8 నుంచి రాత్రి 9 లోపే పంపుతాం. ఉదయం పంపండి.', 'Notifications go out 8 am – 9 pm. Send in the morning.'),
@@ -123,6 +124,9 @@ class AskodoxNoticeRepository {
     double? lon,
     List<int>? image,
     String imageMime = '',
+    String ref = '',
+    bool auto = false,
+    String lang = '',
   }) async =>
       askodoxNoticeAnswerOf(await _client.post<Map<String, Object?>>('/api/notices',
           body: {
@@ -130,10 +134,37 @@ class AskodoxNoticeRepository {
             'title': title,
             'body': body,
             'client_txn_id': clientTxnId,
+            if (ref.isNotEmpty) 'ref': ref,
+            if (auto) 'auto': true,
+            if (lang.isNotEmpty) 'lang': lang,
             if (image != null && image.isNotEmpty) 'image_base64': base64Encode(image),
             if (image != null && image.isNotEmpty) 'image_mime': imageMime,
           },
           options: ApiRequestOptions(authToken: _token(), timeout: const Duration(seconds: 60))));
+
+  /// The whole notification, made by ASKODOX from the shop's own records, or from [say], or again from an old one.
+  Future<AskodoxNoticeAnswer> draft(String shopId, {String say = '', String again = '', String lang = 'te'}) async =>
+      askodoxNoticeAnswerOf(await _client.post<Map<String, Object?>>('/api/notices/draft',
+          body: {'business_id': shopId, 'say': say, 'again': again, 'lang': lang},
+          options: ApiRequestOptions(authToken: _token(), timeout: const Duration(seconds: 45))));
+
+  /// The one card of the shop's Home (empty = nothing to say now).
+  Future<AskodoxNoticeAnswer> home(String shopId, String lang) async => askodoxNoticeAnswerOf(await _client.get<Map<String, Object?>>(
+      '/api/notices/home?business_id=${Uri.encodeQueryComponent(shopId)}&lang=${Uri.encodeQueryComponent(lang)}',
+      options: _auth));
+
+  Future<void> answerHome(String shopId, String card, String ref, String answer) async {
+    await _client.post<Map<String, Object?>>('/api/notices/home/answer',
+        body: {'business_id': shopId, 'card': card, 'ref': ref, 'answer': answer}, options: _auth);
+  }
+
+  Future<List<Map<String, Object?>>> received() async {
+    final answer = askodoxNoticeAnswerOf(await _client.get<Map<String, Object?>>('/api/notices/received', options: _auth));
+    return [
+      for (final row in (answer.data['offers'] as List? ?? const []))
+        if (row is Map) Map<String, Object?>.from(row),
+    ];
+  }
 
   Future<AskodoxNoticeAnswer> open(String id) async =>
       askodoxNoticeAnswerOf(await _client.get<Map<String, Object?>>('/api/notices/$id', options: _auth));

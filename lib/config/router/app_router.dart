@@ -336,7 +336,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           builder: (context, state) => AskodoxIdeasScreen(about: state.uri.queryParameters['about'] ?? '')),
       GoRoute(
           path: '/notices/new',
-          builder: (context, state) => AskodoxNoticeCreateScreen(shopId: state.uri.queryParameters['shop'] ?? '')),
+          builder: (context, state) => AskodoxNoticeCreateScreen(
+              shopId: state.uri.queryParameters['shop'] ?? '',
+              say: state.uri.queryParameters['say'] ?? '',
+              again: state.uri.queryParameters['again'] ?? '',
+              edit: state.uri.queryParameters['edit'] == '1')),
       GoRoute(
           path: '/notice/:id',
           builder: (context, state) => AskodoxNoticeViewScreen(id: state.pathParameters['id']!)),

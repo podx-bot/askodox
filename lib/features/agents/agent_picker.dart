@@ -69,7 +69,7 @@ final askodoxSidePagesProvider = Provider.autoDispose<AsyncValue<AskodoxSidePage
     final business = ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$1 ?? shop;
     return AskodoxSidePages([
       ...askodoxSellerPages(id, business),
-      ...askodoxAgentExtraPages(shop: id, rechargeWork: ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false),
+      ...askodoxAgentExtraPages(shop: id, owner: '${shop['role']}' == 'owner', rechargeWork: ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false),
     ], shop: id);
   });
 });
