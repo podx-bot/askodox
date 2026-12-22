@@ -29,6 +29,28 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('askodoxFareVehicle-cab')));
     await tester.pump();
     expect(find.text('₹245'), findsOneWidget);
-    expect(find.text('కనీస ధర: ₹125'), findsOneWidget);
+    expect(find.text('కనీసం ₹125'), findsOneWidget);
+    // Owner 2026-12-22: numbers only, never fair / busy / peak words.
+    for (final word in ['సరైన ధర', 'రద్దీలో', 'పీక్ సమయం']) {
+      expect(find.textContaining(word), findsNothing);
+    }
+  });
+
+  testWidgets('a real rush shows the server hint and the max', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AskodoxFareCard(te: true, card: {
+          'km': 8,
+          'hint': 'ఈ చోటు ఇప్పుడు కొంచెం బిజీగా ఉంది, మధ్య రేటు పెట్టుకోవచ్చు. ఇది సలహా మాత్రమే.',
+          'rows': [
+            {'vehicle': 'auto', 'label': 'ఆటో', 'p1': 175, 'p2': 220, 'p3': 265, 'fair': 175, 'medium': 220,
+             'high': 265, 'minimum': 75, 'max': 290, 'pick': 1},
+          ],
+        }),
+      ),
+    ));
+    expect(find.byKey(const Key('askodoxFareHint')), findsOneWidget);
+    expect(find.text('కనీసం ₹75 · గరిష్ఠం ₹290'), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxFarePrice-1')), findsOneWidget);
   });
 }

@@ -4188,7 +4188,10 @@ class _AskodoxPrimaryHomeScreenState
   Future<String?> _cardFare(String typed, {String? user}) async {
     AskodoxJson? fare;
     try {
-      fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te);
+      final here = ref.read(locationControllerProvider).defaultLocation?.point;
+      fare = await ref.read(askodoxPosRepositoryProvider).fareEstimate(typed, te: _te,
+          lat: here == null || (here.latitude == 0 && here.longitude == 0) ? null : here.latitude,
+          lng: here == null || (here.latitude == 0 && here.longitude == 0) ? null : here.longitude);
     } catch (_) {
       fare = null;
     }

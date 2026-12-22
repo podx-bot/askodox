@@ -61,6 +61,42 @@ class _Repo extends AskodoxPosRepository {
     refuse = null;
     if (no != null) throw no;
     return {'created_items': 1};
+  final settled = <(String, String, int)>[];
+  bool closedDay = false;
+  AskodoxJson? closeBody;
+  @override
+  Future<AskodoxJson> dues(String biz) async => {
+        'total_paise': 80000,
+        'people': [
+          {
+            'name': 'Raju', 'last4': '1234', 'due_paise': 50000,
+            'bills': [
+              {'id': 'i2', 'number': 'A2', 'local_date': '2026-12-20', 'due_paise': 30000},
+              {'id': 'i1', 'number': 'A1', 'local_date': '2026-12-10', 'due_paise': 20000},
+            ],
+          },
+          {'name': 'Sita', 'last4': '5678', 'due_paise': 30000, 'bills': [{'id': 'i3', 'number': 'A3', 'local_date': '2026-12-11', 'due_paise': 30000}]},
+        ],
+      };
+  @override
+  Future<AskodoxJson> shopState(String biz) async => {'name': 'Test Shop'};
+  @override
+  Future<AskodoxJson> billSettle(String biz, String invoiceId, String pay, String txn, {int amountPaise = 0}) async {
+    settled.add((invoiceId, pay, amountPaise));
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> day(String id, String date) async => {
+        'sales_paise': 500000, 'invoices': 12,
+        'payments': {'cash': {'net_paise': 300000}, 'upi': {'net_paise': 200000}},
+        if (closedDay) 'closed': {'counted_cash_paise': 290000, 'difference_paise': -10000},
+      };
+  @override
+  Future<AskodoxJson> closeDay(String id, AskodoxJson body) async {
+    closeBody = body;
+    closedDay = true;
+    return day(id, '');
   }
 
   final sites = <String>[];
@@ -184,6 +220,54 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxSkillCatalogSite')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxSkillCatalogLink')), findsOneWidget);
+  });
+
+  test('dues: a said name picks one person; an amount over the due is never guessed', () {
+    final people = [
+      {'name': 'Raju Kumar', 'due_paise': 50000},
+      {'name': 'Sita', 'due_paise': 30000},
+    ];
+    final pick = askodoxDuePick(people, 'రాజు raju 200 ఇచ్చాడు');
+    expect(pick?.person['name'], 'Raju Kumar');
+    expect(pick?.paise, 20000);
+    expect(askodoxDuePick(people, 'sita 900')?.paise, isNull);
+    expect(askodoxDuePick(people, '500 ఇచ్చారు'), isNull);
+  });
+
+  testWidgets('dues: the said person and amount, yes writes it on the oldest bill first', (tester) async {
+    final repo = await _pump(tester, const AskodoxDuesSkillCard(businessId: 'b1', said: 'raju 250 upi'));
+    expect(find.byKey(const Key('askodoxSkillDuesShown')), findsOneWidget);
+    expect(find.text('₹250'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillDuesYes')));
+    await tester.pumpAndSettle();
+    expect(repo.settled, [('i1', 'upi', 20000), ('i2', 'upi', 5000)]);
+    expect(find.byKey(const Key('askodoxSkillDuesDone')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillDuesReceipt')), findsOneWidget);
+  });
+
+  testWidgets('dues: no name = the list of who owes; No writes nothing', (tester) async {
+    final repo = await _pump(tester, const AskodoxDuesSkillCard(businessId: 'b1'));
+    expect(find.byKey(const Key('askodoxSkillDuesTotal')), findsOneWidget);
+    await tester.tap(find.text('Sita  ·  ₹300'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxSkillDuesNo')));
+    await tester.pumpAndSettle();
+    expect(repo.settled, isEmpty);
+  });
+
+  testWidgets('day: the drawer cash is filled from the cash sales; yes closes with that count', (tester) async {
+    final repo = await _pump(tester, const AskodoxDaySkillCard(businessId: 'b1'));
+    expect(find.text('₹3,000'), findsWidgets);
+    expect(find.byKey(const Key('askodoxSkillDayDiff')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSkillDayEdit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSkillDayCounted')), '2900');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSkillDayDiff')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillDayYes')));
+    await tester.pumpAndSettle();
+    expect(repo.closeBody?['counted_cash_paise'], 290000);
+    expect(find.byKey(const Key('askodoxSkillDaySend')), findsOneWidget);
   });
 
   // ---- a bill the shop bought goods with (owner 2026-12-22) ----

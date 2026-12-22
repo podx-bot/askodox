@@ -274,6 +274,33 @@ class FareIn(BaseModel):
     text: str = Field(min_length=1, max_length=300)
     km: Optional[float] = Field(default=None, ge=0, le=2000)
     te: bool = True
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)  # the pickup point, when the app knows it
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+
+def _heat_here(request: Request, text: str, body: "FareIn") -> str:
+    """The rush near this pickup right now (same counts as a real request); no point = calm."""
+    if body.latitude is None or body.longitude is None:
+        return "calm"
+    from app.services import fare_estimate as fares_named
+
+    if fares_named.places(text)[0]:
+        return "calm"  # another pickup was named: the phone's place says nothing about the rush there
+    try:
+        from app.api.routes import delivery as delivery_routes
+        from app.api.routes.dispatch import _busy, safety
+        from app.services import fare_estimate as fares
+
+        container = request.app.state.container
+        vehicles = fares.vehicles_named(text)
+        kind = fares.VEHICLE_KIND.get(vehicles[0] if vehicles else "auto", "ride_auto")
+        pickup = {"latitude": body.latitude, "longitude": body.longitude}
+        ready = [p for p in delivery_routes._partners(container)
+                 if not delivery_routes.docs_missing(p) and not _busy(container, p["id"])]
+        guard = safety(container)
+        return fares.heat_level(guard.demand_near(kind, pickup, ""), guard.free_near(ready, pickup))
+    except Exception:
+        return "calm"
 
 
 @router.post("/api/mobility/estimate")
@@ -289,4 +316,4 @@ def fare_estimate(body: FareIn, request: Request) -> dict:
     if km is None and a and b:
         got = _jobs(request).route(a, b)
         km, minutes = got.get("km"), got.get("minutes")
-    return fares.estimate(text, km, minutes, te=body.te, a=a, b=b)
+    return fares.estimate(text, km, minutes, te=body.te, a=a, b=b, heat=_heat_here(request, text, body))

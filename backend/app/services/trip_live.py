@@ -79,6 +79,22 @@ def _point(lat: Any, lng: Any) -> Tuple[float, float]:
     return la, ln
 
 
+def from_segment(p: Tuple[float, float], a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    """Metres from point ``p`` to the straight segment a -> b (flat-earth near the trip; plenty for 'off the road?')."""
+    lat0 = math.radians((a[0] + b[0]) / 2)
+    def xy(q: Tuple[float, float]) -> Tuple[float, float]:
+        return (math.radians(q[1]) * math.cos(lat0) * 6371000, math.radians(q[0]) * 6371000)
+    (px, py), (ax, ay), (bx, by) = xy(p), xy(a), xy(b)
+    dx, dy = bx - ax, by - ay
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def off_route_limit(trip_km: Optional[float]) -> float:
+    """How far from the straight line still counts as 'on the way': max(1.5 km, 25% of the trip)."""
+    return max(1500.0, 0.25 * 1000.0 * float(trip_km or 0))
+
+
 class TripLive:
     def __init__(self, db_path: str, *, maps: Any = None, clock: Optional[Callable[[], datetime]] = None) -> None:
         self.db_path = db_path
@@ -172,6 +188,13 @@ class TripLive:
             row = conn.execute("SELECT lat, lng, at FROM trip_points WHERE trip_key = ? AND at >= ? ORDER BY id DESC"
                                " LIMIT 1", (trip_key, since)).fetchone()
         return dict(row) if row else None
+
+    def points_since(self, trip_key: str, since_iso: str, limit: int = 500) -> list:
+        """This trip's points from ``since_iso`` on, oldest first (for 'did the partner really come closer?')."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT lat, lng, at FROM trip_points WHERE trip_key = ? AND at >= ? ORDER BY id"
+                                " LIMIT ?", (trip_key, since_iso, limit)).fetchall()
+        return [dict(r) for r in rows]
 
     def end(self, trip_key: str) -> None:
         """Trip over: the ETA row goes; points stay only until the 24 h purge (a complaint can still be checked)."""

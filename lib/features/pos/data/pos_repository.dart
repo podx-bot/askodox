@@ -618,8 +618,15 @@ class AskodoxPosRepository {
   /// The person's saved chat measures -> the recipe of the same-named item in their shops (stock comes down per bill).
   Future<AskodoxJson> recipeFromChat(String name) => _send('POST', '/api/pos/recipes/from-chat', body: {'name': name});
   /// Ride / parcel fare ESTIMATE (owner 2026-12-01): 3 prices + the minimum per vehicle, never a booking.
-  Future<AskodoxJson> fareEstimate(String text, {required bool te, double? km}) =>
-      _send('POST', '/api/mobility/estimate', body: {'text': text, 'te': te, if (km != null) 'km': km});
+  /// lat / lng = where the phone is now: the server counts the rush there only when no other pickup was named.
+  Future<AskodoxJson> fareEstimate(String text, {required bool te, double? km, double? lat, double? lng}) =>
+      _send('POST', '/api/mobility/estimate', body: {
+        'text': text,
+        'te': te,
+        if (km != null) 'km': km,
+        if (lat != null && lng != null) 'latitude': lat,
+        if (lat != null && lng != null) 'longitude': lng,
+      });
 
   // ---- Recharge & bills done by nearby shops (routes/assisted_services.py, owner 2026-12-04): ASKODOX never holds
   // money -- the user pays the SHOP's own UPI. Flag `services.assisted` OFF = only the owner / shops / distributors.
@@ -688,8 +695,18 @@ class AskodoxPosRepository {
       _send('GET', '/api/dispatch/trips/$jobId', query: {'te': '$te'}, timeout: const Duration(seconds: 12));
   Future<AskodoxJson> dispatchChoose(String jobId, String partnerId, {required bool te}) =>
       _send('POST', '/api/dispatch/trips/$jobId/choose', query: {'te': '$te'}, body: {'partner_id': partnerId});
-  Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = ''}) =>
-      _send('POST', '/api/dispatch/trips/$jobId/cancel', query: {'te': '$te'}, body: {'reason': reason});
+  /// acceptFee false = "tell me first": a late cancel answers 409 `fee` with the amount; true = cancel and owe it.
+  Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = '', bool acceptFee = false}) =>
+      _send('POST', '/api/dispatch/trips/$jobId/cancel', query: {'te': '$te'},
+          body: {'reason': reason, 'accept_fee': acceptFee});
+  /// The partner backs out before pickup (no fee to anyone; the others are asked again).
+  Future<AskodoxJson> dispatchRelease(String jobId, {required bool te}) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/release', query: {'te': '$te'}, body: {'reason': ''});
+  /// The partner waited at the pickup and the customer never came.
+  Future<AskodoxJson> dispatchNoShow(String jobId) => _send('POST', '/api/dispatch/trips/network/$jobId/no-show');
+  /// The partner: the customer paid the cancel fee (paid) or let it go (waived).
+  Future<AskodoxJson> dispatchSettleFee(String feeId, String state) =>
+      _send('POST', '/api/dispatch/fees/$feeId', body: {'state': state});
   Future<AskodoxJson> dispatchRate(String jobId, int stars) =>
       _send('POST', '/api/dispatch/trips/$jobId/rate', body: {'stars': stars});
   /// answer: accept | quote | decline (network); shop people: accept (= now) | 10 | 20 | 30 | decline.
@@ -700,9 +717,9 @@ class AskodoxPosRepository {
         if (amount != null) 'amount': amount,
         if (reason.isNotEmpty) 'reason': reason,
       });
-  Future<AskodoxJson> dispatchLocation(String engine, String jobId, double lat, double lng) =>
+  Future<AskodoxJson> dispatchLocation(String engine, String jobId, double lat, double lng, {bool mocked = false}) =>
       _send('POST', '/api/dispatch/trips/$engine/$jobId/location',
-          body: {'latitude': lat, 'longitude': lng}, timeout: const Duration(seconds: 10));
+          body: {'latitude': lat, 'longitude': lng, if (mocked) 'mocked': true}, timeout: const Duration(seconds: 10));
   Future<AskodoxJson> dispatchStep(String engine, String jobId, String to,
           {String money = '', String code = '', String noCode = '', required bool te}) =>
       _send('POST', '/api/dispatch/trips/$engine/$jobId/step',
