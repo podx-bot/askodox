@@ -21,6 +21,7 @@ const _directLaunchers = {
   'lib/features/memberships/memberships_screens.dart',
   'lib/features/mobility/presentation/mobility_screen.dart',
   'lib/features/money_study/money_study_screen.dart',
+  'lib/features/notices/notice_screens.dart', // a call to the shop, directions
   'lib/features/paymail/paymail_screen.dart',
   'lib/features/plans/data/plans_repository.dart',
   'lib/features/print/print_order_card.dart',

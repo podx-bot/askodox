@@ -174,6 +174,7 @@ String askodoxAppActionRoute(String route, String said) {
       route == '/catalog-site' ||
       route == '/mentor' ||
       route == '/reels/auto' ||
+      route == '/notices/new' ||
       route == '/my-shop/split' ||
       RegExp(r'^/biz/[^/]+/staff/(today|split)$').hasMatch(route);
   if (carriesWords && said.trim().isNotEmpty) {
