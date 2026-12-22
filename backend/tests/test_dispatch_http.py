@@ -69,7 +69,7 @@ def test_ride_from_the_chat_quote_booked_live_otp_done_and_rated(env):
     card = client.post("/api/dispatch/request", headers=customer,
                        json={"vehicle": "auto", "pickup": pickup, "drop": drop}).json()
     assert card["status"] == "PARTNER_SEARCH" and card["step"] == 0 and card["dispatch"]["asked_now"] == 1
-    assert card["prices"]["fair"] < card["prices"]["medium"] < card["prices"]["high"] == card["prices"]["max"]
+    assert card["prices"]["fair"] < card["prices"]["medium"] < card["prices"]["high"] <= card["prices"]["max"]
     offers = client.get("/api/dispatch/me", headers=d1).json()["offers"]
     assert len(offers) == 1 and offers[0]["prices"]["minimum"] and offers[0]["seconds_left"] > 10
     assert client.get("/api/dispatch/me", headers=d2).json()["offers"] == [], "the second person waits his turn"

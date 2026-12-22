@@ -13,6 +13,7 @@ import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../steps/presentation/marketplace_widgets.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -106,6 +107,34 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     setState(() => _card = fresh);
     widget.onChanged?.call(fresh);
     if (_finished) _poll?.cancel();
+  }
+
+  /// Cancel: the server says first when the driver already started (a small fee to the driver); the person decides.
+  Future<void> _cancel(String id) async {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      _set(await repo.dispatchCancel(id, te: te));
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      if (e.code != 'fee') {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+        return;
+      }
+      setState(() => _busy = false);
+      final amount = e.extra['amount'];
+      final said = '${(te ? e.extra['message_te'] : e.extra['message']) ?? ''}';
+      final answer = await askodoxAskYesNoStop(context,
+          keyPrefix: 'askodoxTripCancelFee',
+          title: te ? 'రద్దు చేయాలా?' : 'Cancel the trip?',
+          text: te
+              ? '$said\n\nఅవును = రద్దు చేసి ₹$amount డ్రైవర్‌కి ఇస్తా.\nసరిచెయ్యి = రద్దు వద్దు, డ్రైవర్ కోసం ఆగుతా.\nకాదు = అలాగే ఉంచు.'
+              : '$said\n\nYes = cancel and give ₹$amount to the driver.\nChange = keep it, I will wait for the driver.\nNo = leave it as it is.');
+      if (answer == 'yes' && mounted) await _act(() => repo.dispatchCancel(id, te: te, acceptFee: true));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _act(Future<Map<String, Object?>> Function() call) async {
@@ -342,14 +371,33 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
       out.add(Text(te ? 'ధన్యవాదాలు ★$_stars' : 'Thank you ★$_stars'));
     }
     if (card['cancellable'] == true) {
+      final fee = (card['cancel_fee'] as num?)?.toInt() ?? 0;
       out.add(Align(
         alignment: Alignment.centerRight,
         child: TextButton(
           key: const Key('askodoxTripCancel'),
-          onPressed: _busy ? null : () => _act(() => repo.dispatchCancel(id, te: te)),
-          child: Text(askodoxWords(te, 'రద్దు చేయి', 'Cancel')),
+          onPressed: _busy ? null : () => _cancel(id),
+          child: Text(fee > 0
+              ? (te ? 'రద్దు చేయి (డ్రైవర్‌కి ₹$fee)' : 'Cancel (₹$fee to the driver)')
+              : askodoxWords(te, 'రద్దు చేయి', 'Cancel')),
         ),
       ));
+    }
+    final owed = card['unpaid_fee'] is Map ? Map<String, Object?>.from(card['unpaid_fee'] as Map) : null;
+    if (owed != null) {
+      final link = '${(owed['pay'] as Map?)?['upi_link'] ?? ''}';
+      out.add(Text(
+          te
+              ? 'ముందటి ట్రిప్ రద్దు ఫీజు ₹${owed['amount']} ఆ డ్రైవర్‌కి ఇవ్వాలి.'
+              : 'You still owe ₹${owed['amount']} to the driver of an earlier cancelled trip.',
+          key: const Key('askodoxTripUnpaidFee')));
+      if (link.isNotEmpty) {
+        out.add(TextButton(
+          key: const Key('askodoxTripPayFee'),
+          onPressed: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+          child: Text(askodoxWords(te, 'UPI లో ఇవ్వు', 'Pay by UPI')),
+        ));
+      }
     }
     return out;
   }

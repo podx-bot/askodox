@@ -34,7 +34,8 @@ from app.services import fare_estimate as fares
 from app.services import outside_apps
 from app.services.delivery_jobs import DeliveryError
 from app.services.dispatch import DECLINE_REASONS, DECLINE_WORDS, Dispatcher, DispatchError
-from app.services.trip_live import TripError, TripLive
+from app.services.trip_live import TripError, TripLive, metres
+from app.services.trip_safety import TripSafety, is_passenger
 
 router = APIRouter(prefix="/api/dispatch", tags=["dispatch"])
 admin_router = APIRouter(tags=["dispatch-admin"])
@@ -71,6 +72,10 @@ def dispatcher(container: Any) -> Dispatcher:
 
 def trips(container: Any) -> TripLive:
     return _one(container, "trip_live", lambda p: TripLive(p, maps=getattr(container, "google_maps_service", None)))
+
+
+def safety(container: Any) -> TripSafety:
+    return _one(container, "trip_safety", TripSafety)
 
 
 def demand(container: Any) -> outside_apps.OutsideDemand:
@@ -133,15 +138,21 @@ def _error(error: Exception) -> HTTPException:
 
 # ------------------------------------------------------------------ network engine adapter
 def _prices(job: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The job's three numbers at the heat KEPT on the job when it was made (never moves while it is offered)."""
     details = job.get("details") or {}
-    return fares.suggest(job["kind"], job.get("distance_km"), vehicle=str(details.get("fare_vehicle") or ""))
+    heat = str((details.get("heat") or {}).get("level") or "calm")
+    return fares.suggest(job["kind"], job.get("distance_km"), vehicle=str(details.get("fare_vehicle") or ""), heat=heat)
+
+
+def _busy(container: Any, partner_id: str, user: str = "", skip_job: str = "") -> bool:
+    return safety(container).busy_partner(partner_id, user or _partner_user(container, partner_id), skip_job=skip_job)
 
 
 def _candidates(container: Any, job: Dict[str, Any]) -> List[Dict[str, Any]]:
     d = dispatcher(container)
     out = []
     for o in job.get("offered") or []:
-        if o.get("kind") != "independent":
+        if o.get("kind") != "independent" or _busy(container, o["partner_id"], skip_job=job["id"]):
             continue
         out.append({"id": o["partner_id"], "label": o.get("name", ""), "km": o.get("distance_km"),
                     "rating": d.rating_of("network", o["partner_id"])})
@@ -167,6 +178,13 @@ def _apply(container: Any, job_id: str, got: Dict[str, Any]) -> None:
         if not user:
             bids = [b for b in job.get("bids") or [] if b.get("partner_id") == won["id"] and b.get("by") == "partner"]
             user = bids[-1].get("actor", "") if bids else ""
+        if _busy(container, won["id"], user, skip_job=job_id):
+            # The winner took another trip meanwhile (two accepts / a late quote win): never two bookings for one person.
+            log.info("ASKODOX DISPATCH busy winner job=%s", job_id)
+            got2 = dispatcher(container).restart("network", job_id, _candidates(container, job))
+            if got2.get("new") or got2.get("nobody"):
+                _apply(container, job_id, {**got2, "won": None})
+            return
         amount = won.get("amount")
         if amount is None:
             p = _prices(job)
@@ -268,11 +286,20 @@ def card(container: Any, job: Dict[str, Any], user: str, te: bool = True) -> Dic
         "agreed_fare": job.get("agreed_fare"), "person": _person(container, job), "live": status in LIVE,
         "cancellable": status in dj.CANCELLABLE, "rate": status in (dj.DELIVERED, dj.CONFIRMED),
         "nobody": status == dj.NEEDS_PARTNER, "cancelled": status == dj.CANCELLED,
+        "heat": ((job.get("details") or {}).get("heat") or {}).get("level", "calm"),
     }
+    if out["cancellable"] and job.get("requester") == user:
+        out["cancel_fee"] = fee_for(container, job)
     if status in LIVE:
         out["driver"] = t.latest(key)
         eta = t.eta(key, _heading(status))
         out["eta"] = eta
+        if eta and eta.get("minutes") is not None and "eta_first" not in (job.get("details") or {}) \
+                and status in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP):
+            try:
+                _delivery().jobs(container).set_details(job["id"], eta_first=round(float(eta["minutes"]), 1))
+            except DeliveryError:
+                pass
         out["pill"] = (f"{max(1, round(eta['minutes']))} min" if eta and eta.get("minutes") is not None else "")
         proofs = t.proofs(key)
         if job.get("requester") == user:
@@ -294,6 +321,8 @@ def _driver_offer(container: Any, job: Dict[str, Any], seconds_left: int, te: bo
             "from": (job.get("pickup") or {}).get("label", ""), "to": (job.get("drop") or {}).get("label", ""),
             "pickup": {k: (job.get("pickup") or {}).get(k) for k in ("latitude", "longitude")},
             "km": job.get("distance_km"), "seconds_left": seconds_left, "prices": _prices(job), "details": details,
+            "heat": ((job.get("details") or {}).get("heat") or {}).get("level", "calm"),
+            "hint": ((_prices(job) or {}).get("hint_te" if te else "hint_en") or ""),
             "reasons": [{"id": r, "label": DECLINE_WORDS[r][0 if te else 1]} for r in DECLINE_REASONS]}
 
 
@@ -317,7 +346,9 @@ def _driver_trip(container: Any, job: Dict[str, Any], te: bool) -> Dict[str, Any
             "next": nxt, "needs_proof": needs, "heading_to": _heading(status), "maps_url": maps_url,
             "from": (job.get("pickup") or {}).get("label", ""), "to": (job.get("drop") or {}).get("label", ""),
             "customer_phone": details.get("contact_phone") or _delivery()._phone_of(job.get("requester") or ""),
-            "agreed_fare": job.get("agreed_fare"), "share_location": status in LIVE, "every_seconds": 12}
+            "agreed_fare": job.get("agreed_fare"), "share_location": status in LIVE, "every_seconds": 12,
+            "can_release": status in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP),
+            "can_no_show": status == dj.ARRIVED_PICKUP}
 
 
 def _shop_offer(view: Dict[str, Any], seconds_left: int, te: bool) -> Dict[str, Any]:
@@ -374,7 +405,17 @@ def request_trip(body: RequestBody, request: Request) -> dict:
     pickup = delivery._resolve_point(container, delivery.Point(**body.pickup.model_dump()), "pickup")
     drop = delivery._resolve_point(container, delivery.Point(**body.drop.model_dump()), "drop")
     rule = delivery._service_rule(container, kind, pickup.get("label") or "")
-    details: Dict[str, Any] = {"via": "chat"}
+    guard = safety(container)
+    if is_passenger(kind) and guard.open_ride_of(user):
+        raise HTTPException(status_code=409, detail={
+            "code": "one_ride", "message": "You already have a ride running. Finish or cancel it first.",
+            "message_te": "మీ రైడ్ ఒకటి ఇప్పటికే నడుస్తోంది. అది అయ్యాక లేదా రద్దు చేశాక కొత్తది అడగండి."})
+    ready = [p for p in delivery._partners(container) if not delivery.docs_missing(p)]
+    free_partners = [p for p in ready if not _busy(container, p["id"])]
+    requests = guard.demand_near(kind, pickup, user)
+    heat = fares.heat_level(requests, guard.free_near(free_partners, pickup))
+    details: Dict[str, Any] = {"via": "chat", "heat": {"level": heat, "requests": requests,
+                                                       "at": datetime.now(timezone.utc).isoformat()}}
     if body.vehicle in fares.VEHICLES:
         details["fare_vehicle"] = body.vehicle
         if body.vehicle == "cab_xl":
@@ -386,7 +427,7 @@ def request_trip(body: RequestBody, request: Request) -> dict:
     try:
         job = delivery.jobs(container).create(
             requester=user, kind=kind, pickup=pickup, drop=drop,
-            partners=[p for p in delivery._partners(container) if not delivery.docs_missing(p)],
+            partners=free_partners,
             matching_enabled=feature_enabled(container, "delivery.matching"), integration_ready=lambda key: False,
             details=details, fare_rule=rule)
     except DeliveryError as error:
@@ -401,8 +442,12 @@ def request_trip(body: RequestBody, request: Request) -> dict:
         job = delivery.jobs(container).get(job["id"]) or job
     elif job["status"] in (dj.NEEDS_PARTNER, dj.NEEDS_CONFIGURATION):
         demand(container).shown(kind, pickup)
-    log.info("ASKODOX DISPATCH request job=%s kind=%s status=%s", job["id"], kind, job["status"])
-    return card(container, job, user, body.te)
+    log.info("ASKODOX DISPATCH request job=%s kind=%s status=%s heat=%s", job["id"], kind, job["status"], heat)
+    out = card(container, job, user, body.te)
+    owed = guard.unpaid_once(user)
+    if owed:
+        out["unpaid_fee"] = {"id": owed["id"], "amount": owed["amount"], "pay": _fee_pay(container, owed)}
+    return out
 
 
 def _mine(container: Any, user: str, job_id: str) -> Dict[str, Any]:
@@ -447,6 +492,40 @@ def choose(job_id: str, body: ChooseBody, request: Request, te: bool = True) -> 
 class ReasonBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     reason: str = Field(default="", max_length=200)
+    # None = an older app (never shown a fee): the cancel stays free. False with a fee due = 409 ``fee`` with the amount.
+    accept_fee: Optional[bool] = None
+
+
+def _distances(container: Any, job: Dict[str, Any]) -> tuple:
+    """Metres to the pickup of the first and the latest trip point after accept (None when there are none)."""
+    pick = job.get("pickup") or {}
+    if pick.get("latitude") is None or not job.get("accepted_at"):
+        return None, None
+    target = (float(pick["latitude"]), float(pick["longitude"]))
+    pts = trips(container).points_since(f"network:{job['id']}", job["accepted_at"])
+    if not pts:
+        return None, None
+    return metres((pts[0]["lat"], pts[0]["lng"]), target), metres((pts[-1]["lat"], pts[-1]["lng"]), target)
+
+
+def fee_for(container: Any, job: Dict[str, Any]) -> int:
+    p = _prices(job) or {}
+    vehicle = str(p.get("vehicle") or (job.get("details") or {}).get("fare_vehicle") or "")
+    first, last = _distances(container, job)
+    return safety(container).fee_due(job, fee=fares.cancel_fee(vehicle), first_metres=first, last_metres=last)
+
+
+def _fee_pay(container: Any, fee: Dict[str, Any]) -> Dict[str, Any]:
+    """How the customer pays the partner directly (the partner's own UPI when saved). ASKODOX never holds it."""
+    try:
+        from app.services.payment_methods import PaymentMethods
+
+        ways = PaymentMethods(container.settings.database_path).pay_to(
+            fee["partner_user"], amount=float(fee["amount"]), note="ASKODOX", reference=fee["id"])
+    except Exception:
+        ways = []
+    upi = next((w for w in ways if w.get("upi_link")), None)
+    return {"upi_link": upi["upi_link"]} if upi else {"upi_link": ""}
 
 
 @router.post("/trips/{job_id}/cancel")
@@ -454,10 +533,21 @@ def cancel(job_id: str, body: ReasonBody, request: Request, te: bool = True) -> 
     user = _authenticated_app_user(request)
     container = request.app.state.container
     job = _mine(container, user, job_id)
+    owed = fee_for(container, job) if body.accept_fee is not None else 0
+    if owed and not body.accept_fee:
+        raise HTTPException(status_code=409, detail={
+            "code": "fee", "amount": owed,
+            "message": f"The driver already started. Cancelling now = ₹{owed} to the driver.",
+            "message_te": f"డ్రైవర్ బయలుదేరారు. ఇప్పుడు రద్దు చేస్తే డ్రైవర్‌కి ₹{owed} ఇవ్వాలి."})
     try:
-        job = _delivery().jobs(container).cancel(job_id, requester=user, reason=body.reason)
+        job = _delivery().jobs(container).cancel_as(job_id, actor=user, note=body.reason,
+                                                     allowed=dj.CANCELLABLE) if job["requester"] == user else job
     except DeliveryError as error:
         raise _error(error) from None
+    if owed:
+        safety(container).record_fee(job, owed)
+        _push(container, job.get("partner_user") or "", "రద్దు ఫీజు · Cancel fee",
+              f"₹{owed} కస్టమర్ మీకు ఇవ్వాలి · The customer owes you ₹{owed}", f"dispatch:{job_id}:fee")
     dispatcher(container).stop("network", job_id)
     trips(container).end(f"network:{job_id}")
     if job.get("partner_user"):
@@ -506,7 +596,8 @@ def me(request: Request, te: bool = True) -> dict:
     delivery = _delivery()
     js = delivery.jobs(container)
     out: Dict[str, Any] = {"trip": None, "offers": [], "driving": [], "partner": None,
-                           "consent": trips(container).consent(user)}
+                           "consent": trips(container).consent(user),
+                           "fees_owed": safety(container).fees_of(partner_user=user)[:5]}
     for job in js.for_requester(user, limit=5):
         if job["status"] in OPEN or (job["status"] == dj.NEEDS_PARTNER and _recent(job)):
             job = _tick(container, job)
@@ -585,13 +676,15 @@ def answer(engine: str, job_id: str, body: AnswerBody, request: Request, te: boo
     remember_partner(container, pid, user)
     d = dispatcher(container)
     prices = _prices(job)
+    if body.answer in ("accept", "now", "quote") and _busy(container, pid, user, skip_job=job_id):
+        raise HTTPException(status_code=409, detail={
+            "code": "busy_trip", "message": "Finish your running trip first.",
+            "message_te": "మీరు నడుపుతున్న ట్రిప్ ముందు పూర్తి చేయండి."})
     try:
         if body.answer in ("accept", "now"):
             trips(container).require(user)
-            amount = body.amount if body.amount is not None else (prices["fair"] if prices else None)
-            if amount is not None and fares.check_quote(amount, prices):
-                raise HTTPException(status_code=422, detail={"code": fares.check_quote(amount, prices),
-                                                             "message": "Quote between the minimum and the peak price."})
+            # Accept = ASKODOX's first number, always; any other amount is a quote the customer sees.
+            amount = prices["p1"] if prices else None
             got = d.answer("network", job_id, pid, "accept", amount=amount)
         elif body.answer == "quote":
             trips(container).require(user)
@@ -620,6 +713,7 @@ class LocationBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
+    mocked: bool = False  # the phone says the point came from a fake-GPS app: never kept (cancel fee, safety)
 
 
 @router.post("/trips/{engine}/{job_id}/location")
@@ -629,6 +723,10 @@ def location(engine: str, job_id: str, body: LocationBody, request: Request) -> 
     user = _authenticated_app_user(request)
     container = request.app.state.container
     t = trips(container)
+    if body.mocked:
+        raise HTTPException(status_code=422, detail={
+            "code": "mock_location", "message": "Turn off the fake-location app; trips need the real place.",
+            "message_te": "నకిలీ లొకేషన్ యాప్ ఆపేయండి; ట్రిప్‌కి అసలు చోటు కావాలి."})
     if engine == "shop":
         state = _shop_jobs(request).on_trip(user, job_id)
         try:
@@ -800,3 +898,79 @@ def admin_dispatch(request: Request, days: int = 30) -> dict:
     finally:
         conn.close()
     return {"outside_demand": demand(container).summary(max(1, min(days, 120))), "open_loops": open_runs}
+
+
+# ------------------------------------------------------------------ fair cancelling (owner 2026-12-22, rides-safety V2)
+@router.post("/trips/network/{job_id}/release")
+def release(job_id: str, body: ReasonBody, request: Request, te: bool = True) -> dict:
+    """The partner backs out before pickup: no fee to anyone, the loop asks the others again."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    js = _delivery().jobs(container)
+    try:
+        job = js.release(job_id, partner_user=user, reason=body.reason)
+    except DeliveryError as error:
+        raise _error(error) from None
+    if job["status"] == dj.PARTNER_SEARCH:
+        cands = [c for c in _candidates(container, job) if c["id"] not in set(job.get("declined") or [])]
+        _apply(container, job_id, dispatcher(container).restart("network", job_id, cands))
+    _push(container, job["requester"], "ఇంకొకరిని వెతుకుతున్నాం · Finding someone else",
+          "మొదటి డ్రైవర్ రాలేకపోయారు · The first driver could not come", f"dispatch:{job_id}:released")
+    log.info("ASKODOX DISPATCH partner released job=%s", job_id)
+    return {"kind": "released", "job_id": job_id, "status": job["status"]}
+
+
+@router.post("/trips/network/{job_id}/no-show")
+def no_show(job_id: str, request: Request) -> dict:
+    """The partner waited at the pickup and the customer never came: the trip ends with the cancel fee."""
+    from app.services.trip_safety import NO_SHOW_MINUTES
+
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    js = _delivery().jobs(container)
+    job = js.get(job_id)
+    if job is None or job.get("partner_user") != user:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    arrived = next((h["at"] for h in reversed(job.get("history") or []) if h.get("status") == dj.ARRIVED_PICKUP), "")
+    waited = (datetime.now(timezone.utc) - datetime.fromisoformat(arrived)).total_seconds() / 60 if arrived else 0
+    if job["status"] != dj.ARRIVED_PICKUP or waited < NO_SHOW_MINUTES:
+        raise HTTPException(status_code=409, detail={
+            "code": "wait", "message": f"Wait {NO_SHOW_MINUTES} minutes at the pickup first.",
+            "message_te": f"పికప్ దగ్గర {NO_SHOW_MINUTES} నిమిషాలు ఆగాక నొక్కండి."})
+    p = _prices(job) or {}
+    fee = fares.cancel_fee(str(p.get("vehicle") or ""))
+    try:
+        job = js.cancel_as(job_id, actor=user, note="customer did not come", allowed=(dj.ARRIVED_PICKUP,))
+    except DeliveryError as error:
+        raise _error(error) from None
+    dispatcher(container).stop("network", job_id)
+    trips(container).end(f"network:{job_id}")
+    if fee:
+        safety(container).record_fee(job, fee, why="no_show")
+    _push(container, job["requester"], "డ్రైవర్ వెళ్ళిపోయారు · Driver left",
+          f"మీరు రాలేదని చెప్పారు. ₹{fee} ఇవ్వాలి · You did not come: ₹{fee} to the driver" if fee else "",
+          f"dispatch:{job_id}:no_show")
+    return {"kind": "no_show", "job_id": job_id, "fee": fee}
+
+
+class FeeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    state: str = Field(pattern="^(paid|waived)$")
+
+
+@router.get("/fees")
+def my_fees(request: Request) -> dict:
+    """Cancel fees: what I owe (customer) and what I am owed (partner). Records only; nobody holds money."""
+    user = _authenticated_app_user(request)
+    s = safety(request.app.state.container)
+    return {"owe": s.fees_of(customer=user), "owed": s.fees_of(partner_user=user)}
+
+
+@router.post("/fees/{fee_id}")
+def settle_fee(fee_id: str, body: FeeBody, request: Request) -> dict:
+    """The partner says the customer paid (అవును) or lets it go (సరిచెయ్యి = వదిలేయి)."""
+    user = _authenticated_app_user(request)
+    try:
+        return safety(request.app.state.container).settle(fee_id, user, body.state)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Fee not found") from None
