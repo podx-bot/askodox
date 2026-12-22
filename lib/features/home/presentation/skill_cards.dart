@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../core/i18n/app_words.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../fast_bill/fast_bill_desk.dart';
@@ -1560,8 +1560,7 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
   }
 
   Future<void> _whatsApp(String text) async {
-    final opened = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication)
-        .catchError((_) => false);
+    final opened = await askodoxOpenOutside(null, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), source: 'skill_card');
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) setState(() => _line = askodoxWords(_te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
@@ -1810,8 +1809,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
 
   Future<void> _send() async {
     final text = _summary(_te);
-    final opened = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication)
-        .catchError((_) => false);
+    final opened = await askodoxOpenOutside(null, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), source: 'skill_card');
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) setState(() => _line = askodoxWords(_te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
