@@ -189,6 +189,13 @@ class TripLive:
                                " LIMIT 1", (trip_key, since)).fetchone()
         return dict(row) if row else None
 
+    def points_since(self, trip_key: str, since_iso: str, limit: int = 500) -> list:
+        """This trip's points from ``since_iso`` on, oldest first (for 'did the partner really come closer?')."""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT lat, lng, at FROM trip_points WHERE trip_key = ? AND at >= ? ORDER BY id"
+                                " LIMIT ?", (trip_key, since_iso, limit)).fetchall()
+        return [dict(r) for r in rows]
+
     def end(self, trip_key: str) -> None:
         """Trip over: the ETA row goes; points stay only until the 24 h purge (a complaint can still be checked)."""
         with self._connect() as conn:

@@ -43,12 +43,14 @@ class _FareCardState extends State<AskodoxFareCard> {
     if (rows.isEmpty) return const SizedBox.shrink();
     final row = rows[_pick.clamp(0, rows.length - 1)];
     final from = '${widget.card['from'] ?? ''}', to = '${widget.card['to'] ?? ''}';
-    Widget price(String label, Object? value, {bool big = false}) => Expanded(
-          child: Column(children: [
-            Text('₹$value',
-                style: TextStyle(fontSize: big ? 22 : 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-            Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
-          ]),
+    // Owner 2026-12-22: numbers only (no fair / busy / peak words); the server's advised one is bigger.
+    final pick = (row['pick'] as num?)?.toInt() ?? 0;
+    final hint = '${widget.card['hint'] ?? ''}';
+    Widget price(int i, Object? value) => Expanded(
+          child: Text('₹$value',
+              key: ValueKey('askodoxFarePrice-$i'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: i == pick ? 22 : 17, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
         );
     return Card(
       key: const Key('askodoxFareCard'),
@@ -81,12 +83,20 @@ class _FareCardState extends State<AskodoxFareCard> {
           ]),
           const SizedBox(height: 12),
           Row(children: [
-            price(askodoxWords(te, 'సరైన ధర', 'Fair'), row['fair'], big: true),
-            price(askodoxWords(te, 'రద్దీలో', 'Busy'), row['medium']),
-            price(askodoxWords(te, 'పీక్ సమయం', 'Peak'), row['high']),
+            price(0, row['p1'] ?? row['fair']),
+            price(1, row['p2'] ?? row['medium']),
+            price(2, row['p3'] ?? row['high']),
           ]),
+          if (hint.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(hint, key: const Key('askodoxFareHint'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            ),
           const SizedBox(height: 8),
-          Text('${askodoxWords(te, 'కనీస ధర', 'Minimum')}: ₹${row['minimum']}',
+          Text(
+              te
+                  ? 'కనీసం ₹${row['minimum']}${row['max'] != null ? ' · గరిష్ఠం ₹${row['max']}' : ''}'
+                  : 'Minimum ₹${row['minimum']}${row['max'] != null ? ' · up to ₹${row['max']}' : ''}',
               key: const Key('askodoxFareMinimum'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఇవి అంచనాలు మాత్రమే', 'These are estimates only'), lines: [

@@ -119,7 +119,7 @@ def price(vehicle: Dict[str, Any], km: float, minutes: Optional[float] = None) -
 
 
 def estimate(text: str, km: Optional[float], minutes: Optional[float], te: bool = True,
-             overrides: Optional[str] = None, a: str = "", b: str = "") -> Dict[str, Any]:
+             overrides: Optional[str] = None, a: str = "", b: str = "", heat: str = "calm") -> Dict[str, Any]:
     """The chat answer + card. km None -> ONE question for the distance (nothing guessed)."""
     table = rates(overrides)
     named = vehicles_named(text)
@@ -132,17 +132,21 @@ def estimate(text: str, km: Optional[float], minutes: Optional[float], te: bool 
     rows = []
     for key in (keys + [k for k in ("bike", "auto", "cab") if k not in keys and not goods])[:4]:
         v = table[key]
-        rows.append({"vehicle": key, "label": v["te"] if te else v["en"], **price(v, km, minutes)})
+        rows.append({"vehicle": key, "label": v["te"] if te else v["en"], **heat_prices(price(v, km, minutes), heat)})
     first = rows[0]
     where = f"{a} → {b}, " if a and b else ""
-    reply = (f"{where}సుమారు {km:g} km. {first['label']}: అంచనా ₹{first['fair']} (రద్దీలో ₹{first['medium']}, పీక్‌లో "
-             f"₹{first['high']} వరకు; కనీసం ₹{first['minimum']}). ఇవి అంచనాలు మాత్రమే — అసలు ధర వచ్చేవాళ్ళు "
-             f"చెబుతారు. 'ఇప్పుడే వెతుకు' నొక్కితే ASKODOX లో దగ్గర్లో వెతుకుతాం; ఎవరూ లేకపోతే ఆ మాటే చెబుతాం." if te
-             else f"{where}about {km:g} km. {first['label']}: estimate ₹{first['fair']} (₹{first['medium']} when busy, up "
-                  f"to ₹{first['high']} at peak; minimum ₹{first['minimum']}). Estimates only — the person who comes "
-                  f"quotes the real rate. Tap 'Find one now' and ASKODOX looks nearby; if nobody is free we say so.")
+    # Owner 2026-12-22: numbers only, no "fair / busy / peak" words.
+    nums = f"₹{first['p1']} · ₹{first['p2']} · ₹{first['p3']}"
+    reply = (f"{where}సుమారు {km:g} km. {first['label']}: అంచనా {nums} (కనీసం ₹{first['minimum']}, గరిష్ఠం "
+             f"₹{first['max']}). ఇవి అంచనాలు మాత్రమే — అసలు ధర వచ్చేవాళ్ళు చెబుతారు. 'ఇప్పుడే వెతుకు' నొక్కితే "
+             f"ASKODOX లో దగ్గర్లో వెతుకుతాం; ఎవరూ లేకపోతే ఆ మాటే చెబుతాం." if te
+             else f"{where}about {km:g} km. {first['label']}: estimate {nums} (minimum ₹{first['minimum']}, up to "
+                  f"₹{first['max']}). Estimates only — the person who comes quotes the real rate. Tap 'Find one now' "
+                  f"and ASKODOX looks nearby; if nobody is free we say so.")
     card = {"kind": "fare", "from": a, "to": b, "km": round(km, 1), "minutes": minutes, "rows": rows,
-            "estimate": True, "checked": RATES_CHECKED}
+            "estimate": True, "checked": RATES_CHECKED, "heat": heat}
+    if HEAT_HINT.get(heat):
+        card["hint"] = HEAT_HINT[heat][0 if te else 1]
     return {"reply": reply, "card": card, "pending": False}
 
 
@@ -204,11 +208,11 @@ def heat_prices(row: Dict[str, int], heat: str = "calm") -> Dict[str, Any]:
     the legal 2x of the plain base; the minimum and the quote range (minimum .. 2x) never move."""
     heat = heat if heat in HEAT_X else "calm"
     base = float(row["fair"])
-    cap = _round5(base * PEAK_X)
+    cap = 5 * int(math.floor(base * PEAK_X / 5.0))  # never above the legal 2x, even by rounding
     steps = [min(cap, _round5(base * HEAT_X[heat] * k)) for k in PRICE_STEPS]
-    for i in (1, 2):  # never two equal chips
-        if steps[i] <= steps[i - 1]:
-            steps[i] = min(cap, steps[i - 1] + 5)
+    for i in (2, 1):  # never two equal chips: at the cap the lower ones step down by ₹5
+        if steps[i - 1] >= steps[i]:
+            steps[i - 1] = steps[i] - 5
     out: Dict[str, Any] = {"p1": steps[0], "p2": steps[1], "p3": steps[2], "minimum": row["minimum"], "max": cap,
                            "heat": heat, "pick": HEAT_PICK[heat]}
     if heat in HEAT_HINT:
