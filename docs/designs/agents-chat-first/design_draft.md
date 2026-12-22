@@ -208,3 +208,37 @@ switch on. Each step: PR -> CI green -> merge -> Shorebird patch (Dart-only) -> 
   step (Dart, Shorebird patch). Job `flow_watch` 600 s, scans at most 400 open rows. Retention 180 days after the end
   (`data_notices` row), erased with the account, `test_reset` finds it by `user_id`.
 - `AGENT_OF` keeps its name (the map is read as "which group's agent"); groups never carry permissions.
+
+## 13. Shop group, first cards (draft 2026-12-22, owner "Ok" to "Shop agent next")
+
+Goal: a Shop skill opens as a CARD inside the chat (question + filled values + అవును / సరిచెయ్యి / కాదు), not a page.
+
+13.1 One host, not one code path per card
+- `chat_card: "skill"` + `entities.skill = <chat_actions key>` (routing AI) OR a tap on the side-page tile of a group
+  skill -> Home `/?skill=<key>` -> `_skillCardTurn(key)`. A key without a card = today's behaviour (opens its page).
+- `lib/features/home/presentation/skill_cards/` : `askodoxSkillCards` = map key -> builder (data, one entry per card).
+  Each card widget gets (businessId, said words, lang) and reports its result line back into the same chat turn.
+- `CHAT_CARDS["skill"] = "seller"`; the prompt line lists ONLY keys that have a card (`SKILL_CARD_KEYS` in
+  ai_choice.py == the Dart map keys; guard test reads both).
+- Shop chosen = `askodoxMoneyShopProvider` (side page shop), else the person's only shop, else a shop chip row.
+- Switch `askodoxSkillCardsOn` (ui_switches): tiles keep their routes until each card passed the demo test; the AI
+  path works as soon as the card exists.
+
+13.2 The five first cards (data + existing endpoints only, no new server logic)
+| key | card asks | filled from | అవును = | సరిచెయ్యి = | పెద్దగా చూడు |
+|---|---|---|---|---|---|
+| shop_new_bill | "ఏం అమ్మారు?" | spoken / typed words -> phone parser `askodoxParsePosOrder` on the shop menu; else 8 top items as chips | `createInvoice` (cash default; UPI / బాకీ chips) | rows - / + and price in the card | `/me/business/:id/bill` (rush-hour exception) |
+| shop_items (add) | "కొత్త ఐటమ్స్ చెప్పండి" | `deskMenuParse(words)` | `deskMenuImport` | rows editable (name, rate) | `/desk/:id/menu` |
+| shop_price | "ఏ ఐటమ్స్ రేటు ఎంత మార్చాలి?" | `bulkPrice(.., apply:false)` preview | `bulkPrice(apply:true)` | percent / rupee and items in card | `/pos/:id/prices` |
+| shop_stock | low items now | `/automations` low_stock list | "వచ్చిన స్టాక్" qty saved per row | qty per row | `/pos/:id/stock-setup` |
+| shop_catalog (in) | "ఫోటో / వీడియో / వెబ్‌సైట్ / చెప్పండి" | existing `_cardCatalogue` + the three importers | existing flows | existing | `/desk/:id/menu` |
+
+- Every money write waits for అవును (shop-free-core: free, no credits). Nothing is saved by the card alone.
+- కాదు = card closes with "సరే, ఏమీ మార్చలేదు". A card reopened later reloads fresh data (prices never stale).
+- Card text te / hi / en through `askodoxWords`; voice reads the question + the total.
+- Permissions: a staff member sees a card only for tools their role + ticks allow (`askodoxBizAllowed`); else one
+  line "ఇది మీ ఓనర్ అనుమతి కావాలి".
+
+13.3 Tests: widget test per card (yes / edit / no, empty shop, no permission, network error), guard test keys ==
+SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without a card opens its page.
+13.4 Release: Dart + one prompt line (server) -> server deploy first, then Shorebird patch on 2016.
