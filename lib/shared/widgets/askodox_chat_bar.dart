@@ -44,6 +44,7 @@ class AskodoxChatBar extends StatefulWidget {
     this.alsoKeys = const {},
     this.enabled = true,
     this.leading,
+    this.agent,
     this.onPlus,
     this.eyeOn = true,
     this.onEye,
@@ -98,6 +99,10 @@ class AskodoxChatBar extends StatefulWidget {
   /// Replaces the `+` button (Home keeps its attach button with the Camera / Photos / Videos / Files sheet).
   final Widget? leading;
   final VoidCallback? onPlus;
+
+  /// Home only (one setup, owner 2026-12-22): the agent button. With it the words get the whole first line and the
+  /// buttons sit in a line under them, like Claude's box.
+  final Widget? agent;
 
   /// The eye in the circled spot: open = it watches the ASKODOX screen and speaks when something goes wrong.
   final bool eyeOn;
@@ -244,8 +249,8 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
     final on = widget.enabled && !widget.reading;
     final showSend = _hasText || widget.hasContent || widget.onTalk == null;
     final slot = _slot;
-    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      widget.leading ??
+    final agent = widget.agent;
+    final lead = widget.leading ??
           (widget.onPlus == null
               ? const SizedBox(width: 8)
               : _also(
@@ -256,9 +261,8 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     onPressed: on ? widget.onPlus : null,
                     icon: Icon(Icons.add_rounded, color: cs.onSurface),
-                  ))),
-      Expanded(
-        child: _also(
+                  )));
+    final words = _also(
           'field',
           TextField(
             key: _key('Field', widget.fieldKey),
@@ -287,8 +291,8 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
               counterText: '',
             ),
           ),
-        ),
-      ),
+        );
+    final buttons = <Widget>[
       if (slot == AskodoxBarSlot.eye)
         _also(
           'eye',
@@ -351,6 +355,18 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             icon: const Icon(Icons.graphic_eq_rounded),
           ),
         ),
+    ];
+    if (agent == null) {
+      return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [lead, Expanded(child: words), ...buttons]);
+    }
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: words),
+      Row(children: [
+        lead,
+        // The name shrinks (…) on a small phone; the buttons keep their full 48.
+        Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: agent)),
+        ...buttons,
+      ]),
     ]);
   }
 
