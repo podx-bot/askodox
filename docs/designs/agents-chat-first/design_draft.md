@@ -265,3 +265,10 @@ SKILL_CARD_KEYS, chat test: AI `chat_card: skill` opens the card, a key without 
    Staff: role AND owner ticks (`pos_staff_tools` mirror), else one line "ఓనర్ అనుమతి కావాలి".
 9. No new icons (Shorebird patch): reuse icons the release draws; const_finder check before the patch.
 10. కాదు says "సరే, ఏమీ మార్చలేదు" only when nothing was saved; after a saved bill it says "బిల్లు రద్దు చేశాను".
+
+### 13.6 Money and Orders groups (built 2026-12-22)
+- Money: `shop_dues` (permission collect), `shop_day` (day_close). Orders: `shop_orders` (any of tables / kitchen / sell /
+  deliver), `shop_send` (sell; new chat key, page `/pos/<id>/deliveries`).
+- Orders card = ONE order, ONE question (`askodoxOrderStep`); a new order is refused only after a reason is picked; print
+  orders and "nobody said yes to the delivery" go to the page. The card does not poll: "Look again" reads it anew.
+- A name said in one script finds a name saved in another (`askodoxNameHits`); two equal fits = the list, never a guess.

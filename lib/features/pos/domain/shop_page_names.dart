@@ -61,6 +61,7 @@ const askodoxShopToolPages = <String, String>{
   'payment-alerts': '/pos/<id>/payment-alerts',
   'collect': '/pos/<id>/collect',
   'orders': '/desk/<id>',
+  'send': '/pos/<id>/deliveries',
   'tables': '/pos/<id>/tables',
   'kitchen': '/pos/<id>/kitchen',
   'items': '/pos/<id>/items',

@@ -47,6 +47,8 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_catalog_site",
     "shop_dues",
     "shop_day",
+    "shop_orders",
+    "shop_send",
 )
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
@@ -191,7 +193,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_dues when a customer paid their due (baaki) or to remind who owes / shop_day to see today's "
-                  "count and close the day); a question ABOUT the "
+                  "count and close the day / shop_orders to go through the orders customers placed (accept, ready, given) / "
+                  "shop_send to send something to a place with their delivery person); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

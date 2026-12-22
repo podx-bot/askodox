@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
+import 'package:podx/features/fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import 'package:podx/features/home/presentation/skill_cards.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 
@@ -26,6 +27,54 @@ class _Repo extends AskodoxPosRepository {
   Future<AskodoxJson> deskMenuImport(String biz, List<AskodoxJson> items, {int rateBp = 0}) async {
     imported.add(items);
     return {'created': 1, 'updated': 1};
+  }
+
+  List<AskodoxJson> orders = [];
+  final did = <String>[];
+  AskodoxJson? sentJob;
+  @override
+  Future<AskodoxJson> deskOrders(String biz, {String lane = 'active'}) async => {'orders': orders};
+  @override
+  Future<AskodoxJson> deskConfirm(String biz, String id, Map<String, bool> decisions) async {
+    did.add('confirm $id $decisions');
+    orders = [for (final o in orders) if (o['id'] == id) {...o, 'stage': 'preparing'} else o];
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> deskNotReady(String biz, String id, {int minutes = 10}) async {
+    did.add('ready in $minutes');
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> deskReject(String biz, String id, String reason) async {
+    did.add('reject $id $reason');
+    orders = [for (final o in orders) if (o['id'] != id) o];
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> deskAdvance(String biz, String id, String stage,
+      {String assignee = '', String assigneeUser = '', String courier = '', String awb = ''}) async {
+    did.add('$id -> $stage');
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> deskBill(String biz, String id, List<AskodoxJson> payments, {String? customerId, String payFull = ''}) async {
+    did.add('bill $id $payments$payFull');
+    orders = [for (final o in orders) if (o['id'] != id) o];
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> deliveryDraft(String id, String text) async =>
+      {'from': '', 'to': 'Uyyuru', 'item': 'Cake', 'fee_paise': 0, 'collect_paise': 25000, 'km': 4.5, 'minutes': 12};
+  @override
+  Future<AskodoxJson> deliveryCreate(String id, AskodoxJson body) async {
+    sentJob = body;
+    return {'id': 'd1', 'label': '#7', 'status': 'given', 'assignee_label': 'Ravi'};
   }
 
   final settled = <(String, String, int)>[];
@@ -235,5 +284,117 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.closeBody?['counted_cash_paise'], 290000);
     expect(find.byKey(const Key('askodoxSkillDaySend')), findsOneWidget);
+  });
+
+  test('dues: names match in any script; as many fits = the list', () {
+    final people = [
+      {'name': 'Raju', 'due_paise': 50000},
+      {'name': 'Raja', 'due_paise': 40000},
+      {'name': 'Venkat Rao', 'due_paise': 30000},
+      {'name': 'Seetha', 'due_paise': 20000},
+      {'name': 'మూర్తి', 'due_paise': 10000},
+    ];
+    String? who(String said) => askodoxDuePick(people, said)?.person['name'] as String?;
+    expect(who('రాజు 250 ఇచ్చాడు'), 'Raju');
+    expect(who('రాజా 250'), 'Raja');
+    expect(who('వెంకట్ 100 ఇచ్చాడు'), 'Venkat Rao');
+    expect(who('సీత కట్టింది'), 'Seetha');
+    expect(who('murthy paid'), 'మూర్తి');
+    expect(askodoxDuePick([...people, {'name': 'Raju', 'due_paise': 1000}], 'రాజు 250'), isNull);
+    expect(askodoxDuePick([{'name': 'K Raju', 'due_paise': 1000}], 'kittu 5'), isNull); // an initial is not a name
+  });
+
+  test('orders: the next step of each stage', () {
+    String step(String kind, String stage, [AskodoxJson more = const {}]) {
+      final s = askodoxOrderStep({'kind': kind, 'stage': stage, 'due_paise': 1000, ...more});
+      return '${s.kind} ${s.stage}'.trim();
+    }
+
+    expect(step('takeaway', 'placed'), 'accept accepted');
+    expect(step('takeaway', 'preparing'), 'ready ready');
+    expect(step('takeaway', 'ready'), 'money handed');
+    expect(step('dine_in', 'ready'), 'served served');
+    expect(step('dine_in', 'served'), 'money');
+    expect(step('dine_in', 'served', {'due_paise': 0}), 'none');
+    expect(step('delivery', 'preparing'), 'ride');
+    expect(step('delivery', 'ready', {'track': {'url': 'x'}}), 'page');
+    expect(step('delivery', 'ready', {'assignee': 'Ravi'}), 'out out_for_delivery');
+    expect(step('delivery', 'out_for_delivery'), 'money delivered');
+    expect(step('takeaway', 'placed', {'print': {}}), 'page');
+  });
+
+  AskodoxJson order(String id, String stage, {String at = '1', String notes = ''}) => {
+        'id': id, 'kind': 'takeaway', 'stage': stage, 'placed_at': at, 'notes': notes, 'estimate_paise': 12000, 'due_paise': 12000,
+        'items': [
+          {'product_id': 'p1', 'name': 'Tea', 'qty': 2},
+          {'product_id': 'p2', 'name': 'Bun', 'qty': 1},
+        ],
+      };
+
+  test('orders: new ones first, oldest first; a said token comes before all', () {
+    final all = [order('b', 'placed', at: '3'), order('a', 'ready', at: '1', notes: 'Token 5. x'), order('c', 'placed', at: '2')];
+    expect(askodoxOrdersToAsk(all).map((o) => o['id']), ['c', 'b', 'a']);
+    expect(askodoxOrdersToAsk(all, said: 'టోకెన్ 5 రెడీ').first['id'], 'a');
+    expect(askodoxOrdersToAsk(all, skipped: {'c:placed'}).first['id'], 'b');
+  });
+
+  Future<_Repo> pumpOrders(WidgetTester tester, List<AskodoxJson> orders) async {
+    final repo = _Repo()..orders = orders;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          askodoxPosRepositoryProvider.overrideWithValue(repo),
+          askodoxMoneySaidProvider.overrideWithValue(({int cash = 0, int online = 0}) {}),
+        ],
+        child: const MaterialApp(
+            home: Scaffold(body: SingleChildScrollView(child: AskodoxOrdersSkillCard(businessId: 'b1'))))));
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  Future<void> tap(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('orders: yes takes it with the shown minutes; a finished item is left out', (tester) async {
+    final repo = await pumpOrders(tester, [order('o1', 'placed')]);
+    await tap(tester, 'askodoxSkillOrdersEdit');
+    await tap(tester, 'askodoxSkillOrdersItem-p2');
+    await tap(tester, 'askodoxSkillOrdersMin-20');
+    await tap(tester, 'askodoxSkillOrdersYes');
+    expect(repo.did, ['confirm o1 {p1: true, p2: false}', 'ready in 20']);
+  });
+
+  testWidgets('orders: No on a new order refuses only after a reason; later refuses nothing', (tester) async {
+    final repo = await pumpOrders(tester, [order('o1', 'placed', at: '1'), order('o2', 'placed', at: '2')]);
+    await tap(tester, 'askodoxSkillOrdersNo');
+    expect(repo.did, isEmpty);
+    await tap(tester, 'askodoxSkillOrdersLater');
+    expect(repo.did, isEmpty);
+    expect(find.byKey(const Key('askodoxSkillOrdersOrder-o2')), findsOneWidget);
+    await tap(tester, 'askodoxSkillOrdersNo');
+    await tap(tester, 'askodoxSkillOrdersWhy-closed');
+    expect(repo.did, ['reject o2 The shop is closed']);
+  });
+
+  testWidgets('orders: given and paid in one yes, by the way that was picked', (tester) async {
+    final repo = await pumpOrders(tester, [order('o1', 'ready')]);
+    await tap(tester, 'askodoxSkillOrdersEdit');
+    await tap(tester, 'askodoxSkillOrdersWay-upi');
+    await tap(tester, 'askodoxSkillOrdersYes');
+    expect(repo.did, ['o1 -> handed', 'bill o1 []upi']);
+    expect(find.byKey(const Key('askodoxSkillOrdersNone')), findsOneWidget);
+  });
+
+  testWidgets('send: the line is read, yes asks the free people, the card says who goes', (tester) async {
+    final repo = await _pump(tester, const AskodoxSendSkillCard(businessId: 'b1', said: 'cake to Uyyuru, take 250'));
+    expect(find.text('Uyyuru'), findsOneWidget);
+    expect(find.text('₹250'), findsOneWidget);
+    expect(repo.sentJob, isNull);
+    await tap(tester, 'askodoxSkillSendYes');
+    expect(repo.sentJob?['ask'], 'auto');
+    expect(repo.sentJob?['collect_paise'], 25000);
+    expect(find.textContaining('Ravi'), findsOneWidget);
   });
 }
