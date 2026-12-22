@@ -225,7 +225,7 @@ def shop_order_cancel(slug: str, token: str, request: Request):
     return RedirectResponse(f"/s/{page['slug']}/o/{token}", status_code=303, headers={"Cache-Control": "no-store"})
 
 
-@page_router.post("/s/{slug}/o/{token}/paid")
+@page_router.post("/s/{slug}/o/{token}/paid-first")
 def shop_order_said_paid(slug: str, token: str, request: Request):
     """"కట్టాను" on a pay-first order (customer without the app): the shop is asked to check."""
     rate_limit.check(request, "shoplink-send", limit=6)

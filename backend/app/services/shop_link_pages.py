@@ -343,7 +343,7 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
     if pay_first.get("te"):
         money += f'<p class="note"><b>{esc(str(pay_first["te"]))}</b></p>'
         if pay_first.get("state") == "pay":
-            money += (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/paid">'
+            money += (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/paid-first">'
                       '<button class="btn ghost" style="width:100%;margin-top:8px">కట్టాను</button></form>')
     if (view.get("refund") or {}).get("te"):
         money += f'<p class="note"><b>{esc(str(view["refund"]["te"]))}</b></p>'

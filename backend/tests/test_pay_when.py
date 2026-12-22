@@ -257,3 +257,17 @@ def test_spoken_rule_keeps_the_other_clause():
     got = parse_said("కనీసం 200, డెలివరీకి ముందే డబ్బు")
     assert got["min_order_paise"] == 20000 and got["pay_first"] == ["delivery"]
     assert "ముందే డబ్బు" in describe({"auto_accept": True, "pay_first": ["delivery"]})
+
+
+def test_web_link_paid_button_has_its_own_path():
+    """The print order page already owns /paid; the pay-first button must never shadow it."""
+    from app.api.routes import pos_print_web, shop_links
+    from app.services import shop_link_pages as pages
+
+    paths = [r.path for r in shop_links.page_router.routes] + [r.path for r in pos_print_web.router.routes]
+    assert paths.count("/s/{slug}/o/{token}/paid") == 1 and paths.count("/s/{slug}/o/{token}/paid-first") == 1
+    html = pages.status_html({"slug": "demo", "name": "Test Shop", "color": "#0a0"}, {
+        "stage": "accepted", "flow": ["placed", "accepted"], "items": [], "kind": "takeaway",
+        "invoice": {"number": "1", "total_paise": 2000, "balance_paise": 2000},
+        "pay": [{"upi_link": "upi://pay?pa=a@b", "amount_paise": 2003}], "pay_first": {"state": "pay", "te": "₹20.03 కట్టండి"}}, "tok")
+    assert "/s/demo/o/tok/paid-first" in html and "₹20.03 UPI" in html
