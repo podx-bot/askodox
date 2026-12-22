@@ -33,7 +33,12 @@ CHAT_CARDS: dict[str, str] = {
     "sell_listing": "signed_in",
     "several_needs": "any",
     "message_seller": "open_order",
+    "skill": "skill_cards",
 }
+
+# Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
+# the chat. MUST equal the app's `askodoxSkillCardKeys` (lib/features/home/presentation/skill_cards.dart).
+SKILL_CARD_KEYS: tuple[str, ...] = ("shop_new_bill", "shop_items")
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -95,7 +100,7 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
         return ()
     seller = "seller_mode" in caps and signed_in
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
-            "assisted": signed_in and assisted_on}
+            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -166,6 +171,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "sell_listing": "they want to sell / list a thing of their own",
         "several_needs": "one message names several DIFFERENT things to find",
         "message_seller": "a message meant for the shop of the open order",
+        "skill": ("a seller wants to DO one of these shop jobs now, in the chat (entities.skill = shop_new_bill to make a "
+                  "bill for a customer / shop_items to add or change their own items and rates); a question ABOUT the "
+                  "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     return (
