@@ -415,10 +415,12 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
         }
       });
     } on AskodoxPosException catch (e) {
-      if (mounted) setState(() {
-        _busy = false;
-        _line = e.message(_te);
-      });
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = e.message(_te);
+        });
+      }
     }
   }
 
@@ -449,10 +451,12 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
       });
       widget.onDone?.call(said);
     } on AskodoxPosException catch (e) {
-      if (mounted) setState(() {
-        _busy = false;
-        _line = e.message(_te);
-      });
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = e.message(_te);
+        });
+      }
     }
   }
 
