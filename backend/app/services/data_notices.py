@@ -219,7 +219,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "బిల్లులు & వారంటీ, కిచెన్ లిస్ట్, మీ పేమెంట్ వరుసలు: మీ ఫోన్‌లోనే."},
 ]
 
-GRIEVANCE = {"name": "Kovelakaru Bhagya Sri (Proprietor)", "email": "admin@askodox.com",
+# Owner 2026-12-22: the app shows ASKODOX and the mail only, never a person's name (the website's legal pages keep it).
+GRIEVANCE = {"name": "ASKODOX", "email": "admin@askodox.com",
              "en": "Reply within 24 hours, resolved within 15 days. Not satisfied? You may approach the Data Protection Board of India.",
              "te": "24 గంటల్లో జవాబు, 15 రోజుల్లో పరిష్కారం. సంతృప్తి లేకపోతే Data Protection Board of India ని సంప్రదించవచ్చు."}
 
