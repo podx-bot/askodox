@@ -288,13 +288,16 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
       const SizedBox(height: 4),
       for (final i in askodoxPosList(o['items']))
         if (step.kind == 'accept' && _editing)
-          CheckboxListTile(
-            key: Key('askodoxSkillOrdersItem-${i['product_id']}'),
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            value: !_finished.contains('${i['product_id']}'),
-            title: Text('${i['name']} × ${i['qty']}', style: const TextStyle(fontSize: 16)),
-            onChanged: (v) => setState(() => v == true ? _finished.remove('${i['product_id']}') : _finished.add('${i['product_id']}')),
+          Material(
+            type: MaterialType.transparency,
+            child: CheckboxListTile(
+              key: Key('askodoxSkillOrdersItem-${i['product_id']}'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              value: !_finished.contains('${i['product_id']}'),
+              title: Text('${i['name']} × ${i['qty']}', style: const TextStyle(fontSize: 16)),
+              onChanged: (v) => setState(() => v == true ? _finished.remove('${i['product_id']}') : _finished.add('${i['product_id']}')),
+            ),
           )
         else
           Text('${i['name']} × ${i['qty']}${'${i['note'] ?? ''}'.isEmpty ? '' : ' (${i['note']})'}',
