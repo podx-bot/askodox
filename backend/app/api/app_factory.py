@@ -84,6 +84,12 @@ def create_app() -> FastAPI:
         ai_usage_meter.install(container.settings.database_path)
     except Exception:
         pass
+    try:  # test servers only (env ASKODOX_LOCK_WATCH): who holds the database write lock too long
+        from app.database.sqlite_defaults import start_lock_watch
+
+        start_lock_watch(container.settings.database_path)
+    except Exception:
+        pass
     container.universal_document_service = UniversalDocumentService()
     container.scheduled_task_service = ScheduledTaskService(container.settings.database_path)
     meet_repository = PodxMeetRepository(container.settings.database_path)

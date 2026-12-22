@@ -14,9 +14,10 @@ Rows are made only for shops created after `CUTOFF` (no backfilled asks to old a
 """
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 IST = timezone(timedelta(hours=5, minutes=30))
 PUSH_HOURS = (8, 21)
@@ -128,15 +129,25 @@ class FlowWatch:
         self.skip_user = skip_user or (lambda _u: False)
         self.now = now
 
-    def _conn(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path, timeout=10)
+    @contextlib.contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
+        """Each statement is its own short write (autocommit), and the connection is closed after.
+
+        Demo world 2026-12-22: the job ran its whole scan -- reads, pushes, staff tasks written on ANOTHER connection --
+        inside ONE open write transaction, so every other write in the app waited behind it and timed out
+        ("database is locked" on bills, orders, payment alerts). A push or a staff task never waits inside a lock now.
+        """
+        conn = sqlite3.connect(self.path, timeout=10, isolation_level=None)
         conn.row_factory = sqlite3.Row
-        conn.execute("CREATE TABLE IF NOT EXISTS flow_progress (user_id TEXT NOT NULL, flow TEXT NOT NULL, subject TEXT"
-                     " NOT NULL DEFAULT '', step TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'open', asks"
-                     " INTEGER NOT NULL DEFAULT 0, last_ask_at TEXT, step_since TEXT NOT NULL, task_id TEXT,"
-                     " updated_at TEXT NOT NULL, PRIMARY KEY (user_id, flow, subject))")
-        conn.execute("CREATE INDEX IF NOT EXISTS idx_flow_progress_state ON flow_progress(state, updated_at)")
-        return conn
+        try:
+            conn.execute("CREATE TABLE IF NOT EXISTS flow_progress (user_id TEXT NOT NULL, flow TEXT NOT NULL, subject"
+                         " TEXT NOT NULL DEFAULT '', step TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'open',"
+                         " asks INTEGER NOT NULL DEFAULT 0, last_ask_at TEXT, step_since TEXT NOT NULL, task_id TEXT,"
+                         " updated_at TEXT NOT NULL, PRIMARY KEY (user_id, flow, subject))")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_flow_progress_state ON flow_progress(state, updated_at)")
+            yield conn
+        finally:
+            conn.close()
 
     # -------------------------------------------------------------------------------------------- the job ---
     def run(self) -> Dict[str, int]:

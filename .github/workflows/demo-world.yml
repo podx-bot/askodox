@@ -34,6 +34,7 @@ env:
   FLUTTER_VERSION: 3.47.9
   DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
   PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+  ASKODOX_LOCK_WATCH: "1"
 
 jobs:
   kits-and-load:
