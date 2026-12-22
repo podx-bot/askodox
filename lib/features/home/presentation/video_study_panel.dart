@@ -239,7 +239,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
                 Text('${f.label}: ', style: const TextStyle(fontWeight: FontWeight.w800)),
                 Text(f.value),
                 Text(_basisLabel(f.basis),
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _basisColor(f.basis))),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _basisColor(f.basis))),
                 if (f.timestamp.isNotEmpty) _timestamp('askodoxVideoTs-${f.key}', f.timestamp),
               ]),
             ),
@@ -373,7 +373,7 @@ class _AskodoxVideoStudyPanelState extends ConsumerState<AskodoxVideoStudyPanel>
           _pick(lang, 'Contact details are shared only after the seller accepts your request.',
               'విక్రేత మీ అభ్యర్థనను అంగీకరించిన తర్వాతే కాంటాక్ట్ వివరాలు పంచుకోబడతాయి.',
               'विक्रेता के अनुरोध स्वीकार करने के बाद ही संपर्क जानकारी साझा होती है।'),
-          style: TextStyle(fontSize: 11, color: AskodoxLook.adapt(const Color(0xFF57432F))),
+          style: TextStyle(fontSize: 12, color: AskodoxLook.adapt(const Color(0xFF57432F))),
         ),
       ),
     ]);

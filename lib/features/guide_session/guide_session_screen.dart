@@ -10,6 +10,7 @@ import '../location/application/location_controller.dart' show LocationControlle
 import '../pos/data/pos_repository.dart';
 import '../steps/presentation/step_kit.dart';
 import '../money_home/money_home_store.dart' show askodoxMoneyShopProvider;
+import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import 'guide_arrange.dart';
 import 'guide_reminders.dart';
 import 'guide_session_logic.dart';
@@ -210,7 +211,8 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
 
   /// Brings the pages the person's own answers point at to the front (move only; one tap undoes it).
   Future<void> _arrange() async {
-    if (_arranged || !_consent) return;
+    // One setup: there is no grid to arrange any more.
+    if (_arranged || !_consent || askodoxOneSetupOn) return;
     try {
       final r = await ref.read(askodoxPosRepositoryProvider).guideArrangement();
       if (r['ready'] != true) return;

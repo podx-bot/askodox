@@ -41,6 +41,8 @@ ALERT_DAYS = 30
 GUESSES_A_SHOP_DAY = 24
 GUESSES_AN_ACCOUNT_DAY = 48
 ASKS_A_SHOP_DAY = 60
+# event clips (owner 2026-12-22, design event-clips): at most this many clip pictures a shop a day go to the AI
+EVENTS_A_SHOP_DAY = 300
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -196,6 +198,29 @@ Reply ONLY with JSON:
  "display": [left, top, right, bottom] of a weighing scale's WEIGHT digits (0..1), or null if no scale display,
  "handover": [left, top, right, bottom] of the counter top where goods are put down for a customer (0..1), or null,
  "pin": [left, top, right, bottom] of a card machine / PIN pad / phone keypad on that counter (0..1), or null}"""
+
+EVENT_PROMPT = """ONE still picture from a shop camera, taken just as something changed in front of it (faces and writing are
+blurred on purpose). The camera watches: %(place)s.
+Never describe, name or identify any person: no gender, age, clothes, skin, face or body. Only what happened.
+Say in at most 10 plain words what is happening (someone came to the counter, goods were moved, a shelf looks empty,
+a vehicle arrived, an animal came in, the light changed, nothing clear).
+Reply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
+ "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"}"""
+
+EVENT_KINDS = ("person", "goods", "vehicle", "animal", "light", "nothing")
+
+
+def clean_event(payload: Any) -> Dict[str, str]:
+    """The AI's event line: two short texts and a known kind; anything else becomes empty."""
+    data = payload if isinstance(payload, dict) else {}
+
+    def line(key: str) -> str:
+        text = re.sub(r"\s+", " ", str(data.get(key) or "")).strip()
+        return text[:120]
+
+    kind = str(data.get("kind") or "").strip().lower()
+    return {"te": line("te"), "en": line("en"), "kind": kind if kind in EVENT_KINDS else ""}
+
 
 ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
 Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
@@ -416,6 +441,10 @@ class CameraEyes:
         with self._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            # event clips (2026-12-22): older databases get the day's event-picture count
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
+            if "events" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -947,7 +976,7 @@ class CameraEyes:
     # ---------------------------------------------------------------------------------------------- pictures
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
-        cap = GUESSES_A_SHOP_DAY if what == "guesses" else ASKS_A_SHOP_DAY
+        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -990,6 +1019,27 @@ class CameraEyes:
         except Exception:
             payload = {}
         return clean_guess(_json(payload), keys)
+
+    def event_look(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
+                   images: Any, place: str = "") -> Dict[str, str]:
+        """ONE picture of an event clip (faces + writing blurred on the phone) -> a short line on what happened.
+        Camera phone only; never where children / patients / private rooms are. Picture dropped."""
+        self._device(business_id, user, secret)
+        self._picture(picture)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        if images is None:
+            return clean_event({})
+        self._use(business_id, user, "events")
+        known = {p["key"]: p.get("what_en") or p["key"] for p in plan["places"]}
+        where = known.get(place) or "the shop"
+        try:
+            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], EVENT_PROMPT % {"place": where},
+                                                    max_models=1, allow_second_provider=False, fast=True)
+        except Exception:
+            payload = {}
+        return clean_event(_json(payload))
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
             images: Any) -> Dict[str, Any]:

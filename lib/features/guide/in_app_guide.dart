@@ -66,8 +66,8 @@ class AskodoxGuideFlow {
 
 // Owner 2026-11-21: the bottom bar has no Tools / Profile tab any more (the buy / sell switch sits there); the page
 // opens from the header Menu -> Settings.
-const _profile = AskodoxGuideStep('askodoxHeaderMenu', 'Tap Menu (☰) at the top, then Settings.',
-    'పైన మెనూ (☰) నొక్కి, సెట్టింగ్స్ నొక్కండి.',
+const _profile = AskodoxGuideStep('askodoxHeaderMenu', 'Tap Menu (☰) at the top, then Settings, then "My roles, videos, listings".',
+    'పైన మెనూ (☰) నొక్కి, సెట్టింగ్స్ నొక్కి, "నా పాత్రలు, వీడియోలు, లిస్టింగ్‌లు" నొక్కండి.',
     route: '/profile');
 
 const askodoxGuideFlows = <AskodoxGuideFlow>[
@@ -188,12 +188,14 @@ const askodoxAutoGuides = <AskodoxGuideFlow>[
         'ఇది మీ చాట్. ఏది కావాలన్నా ఇక్కడ టైప్ చేయండి — షాపింగ్, ప్రశ్నలు, పేమెంట్లు.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavSpeak', 'Tap "Ask" once and speak. Tap again to send.',
         '"అడగండి" ఒక్కసారి నొక్కి మాట్లాడండి. మళ్లీ నొక్కితే పంపుతుంది.', route: '/', info: true),
+    AskodoxGuideStep('askodoxAgentPill', 'Tap here to see everything ASKODOX does: money, orders, staff, camera. Or just say it in the chat.',
+        'ASKODOX చేసే పనులన్నీ ఇక్కడ నొక్కితే కనిపిస్తాయి: డబ్బు, ఆర్డర్లు, స్టాఫ్, కెమెరా. లేదా చాట్‌లో చెప్తే చాలు.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavPayments', 'Money: the payments your phone received and the payment voice live here.',
         'మనీ — మీ ఫోన్‌కు వచ్చిన పేమెంట్లు, పేమెంట్ సౌండ్ ఇక్కడ.', route: '/', info: true),
     AskodoxGuideStep('askodoxNavHistory', 'My / Biz: have a shop? Tap "Biz" for your shop work.',
         'My / Biz — షాప్ ఉంటే "Biz" నొక్కితే మీ షాప్ పనులు వస్తాయి.', route: '/', info: true),
-    AskodoxGuideStep('askodoxHeaderMenu', 'Menu: language, location, settings and help.',
-        '☰ మెనూ — భాష, లొకేషన్, సెట్టింగ్స్, సహాయం ఇక్కడ.', route: '/', info: true),
+    AskodoxGuideStep('askodoxHeaderMenu', 'Menu: Me or My Business, old chats and settings.',
+        '☰ మెనూ — నేను / నా బిజినెస్, పాత చాట్లు, సెట్టింగ్స్ ఇక్కడ.', route: '/', info: true),
     AskodoxGuideStep('askodoxGuideSwitch', 'I stay here. Do not want the guide? Tap this to turn it off.',
         'నేను ఇక్కడే ఉంటా. గైడ్ వద్దనుకుంటే ఈ బటన్ నొక్కి ఆఫ్ చేయండి.', route: '/', info: true),
   ], listed: false),

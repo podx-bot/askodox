@@ -200,7 +200,7 @@ class _HospitalOpState extends ConsumerState<AskodoxHospitalOpScreen> {
                   ? (te ? 'ఈ రోజు ఉన్నారు · ${d['waiting']} మంది వెయిటింగ్ · సుమారు ${d['wait_minutes']} నిమి'
                       : 'In today · ${d['waiting']} waiting · ~${d['wait_minutes']} min')
                   : (askodoxWords(te, 'ఈ రోజు లేరు', 'Not in today'))),
-              trailing: FilledButton(onPressed: _busy ? null : () => _book(d), child: Text(askodoxWords(te, 'టోకెన్', 'Token'))),
+              trailing: OutlinedButton(onPressed: _busy ? null : () => _book(d), child: Text(askodoxWords(te, 'టోకెన్', 'Token'))),
             ),
           ),
         const SizedBox(height: 6),

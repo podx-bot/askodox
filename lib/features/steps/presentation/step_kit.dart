@@ -470,7 +470,7 @@ class AskodoxStepChoice extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: askodoxStepGreenSoft, borderRadius: BorderRadius.circular(10)),
                         child: Text(badge!,
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: askodoxStepGreenDark)),
                       ),
                     ],
                   ]),
@@ -793,4 +793,59 @@ Future<int?> askodoxAskAmount(BuildContext context, {required String title, int 
       ),
     ),
   );
+}
+
+/// An empty list never shows only a line (design rule 2026-12-22, owner's design videos): what is empty, WHY, and
+/// one next step. `titleKey` stays on the first line so older tests find it. The next step is an outlined button,
+/// because the page's own gold button (if any) stays the one main button.
+class AskodoxStepEmpty extends StatelessWidget {
+  const AskodoxStepEmpty({
+    super.key,
+    required this.title,
+    required this.why,
+    this.titleKey,
+    this.icon = Icons.auto_awesome_rounded,
+    this.actionLabel,
+    this.actionKey,
+    this.onAction,
+  });
+  final String title;
+  final String why;
+  final Key? titleKey;
+  final IconData icon;
+  final String? actionLabel;
+  final Key? actionKey;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(color: AskodoxLook.raised, shape: BoxShape.circle),
+          child: Icon(icon, size: 30, color: AskodoxLook.accentInk),
+        ),
+        const SizedBox(height: 12),
+        Text(title, key: titleKey, textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: askodoxStepInk)),
+        const SizedBox(height: 6),
+        Text(why, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, height: 1.4, color: askodoxStepMuted)),
+        if (actionLabel != null && onAction != null) ...[
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              key: actionKey,
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: onAction,
+              child: Text(actionLabel!, textAlign: TextAlign.center),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
 }

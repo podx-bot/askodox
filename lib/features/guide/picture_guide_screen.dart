@@ -402,7 +402,7 @@ class AskodoxMockScreen extends StatelessWidget {
           width: 120,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AskodoxLook.mockLine))),
-          child: Text(_fill(r.value), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _ink)),
+          child: Text(_fill(r.value), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _ink)),
         ),
     };
     return _ring(Padding(padding: const EdgeInsets.all(2), child: w), on: ring);
@@ -425,7 +425,7 @@ class AskodoxMockScreen extends StatelessWidget {
                   if (shot.rows[i].text.isNotEmpty)
                     Text(shot.rows[i].text, style: const TextStyle(fontSize: 14, color: _ink)),
                   if (shot.rows[i].sub.isNotEmpty)
-                    Text(_fill(shot.rows[i].sub), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: _sub)),
+                    Text(_fill(shot.rows[i].sub), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: _sub)),
                 ]),
               ),
               Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _trail(shot.rows[i], i == shot.hl && shot.hlValue))),
@@ -442,7 +442,7 @@ class AskodoxMockScreen extends StatelessWidget {
           height: 18,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: const Row(children: [
-            Text('9:41', style: TextStyle(fontSize: 10, color: _ink)),
+            Text('9:41', style: TextStyle(fontSize: 12, color: _ink)),
             Spacer(),
             Icon(Icons.signal_cellular_alt_rounded, size: 11, color: _ink),
             Icon(Icons.battery_full_rounded, size: 11, color: _ink),
@@ -495,7 +495,7 @@ class AskodoxMockScreen extends StatelessWidget {
                   child: _ring(
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        child: Text(shot.tabs[i], style: const TextStyle(fontSize: 11, color: _blue)),
+                        child: Text(shot.tabs[i], style: const TextStyle(fontSize: 12, color: _blue)),
                       ),
                       on: i == shot.tab,
                       r: 6),

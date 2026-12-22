@@ -63,6 +63,11 @@ from app.services.user_memory_service import UserMemoryService
 from app.services.whatsapp_support_only_gate import WhatsAppSupportOnlyGate
 
 
+from app.database.sqlite_defaults import install as _install_sqlite_wait
+
+_install_sqlite_wait()
+
+
 def create_app() -> FastAPI:
     app = FastAPI(title="ASKODOX", version="2.0.0")
     try:  # Telugu next to the server's English error sentences (owner 2026-12-04); never blocks start-up
@@ -77,6 +82,12 @@ def create_app() -> FastAPI:
         from app.services import ai_usage_meter
 
         ai_usage_meter.install(container.settings.database_path)
+    except Exception:
+        pass
+    try:  # test servers only (env ASKODOX_LOCK_WATCH): who holds the database write lock too long
+        from app.database.sqlite_defaults import start_lock_watch
+
+        start_lock_watch(container.settings.database_path)
     except Exception:
         pass
     container.universal_document_service = UniversalDocumentService()

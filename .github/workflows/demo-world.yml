@@ -34,6 +34,7 @@ env:
   FLUTTER_VERSION: 3.47.9
   DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
   PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+  ASKODOX_LOCK_WATCH: "1"
 
 jobs:
   kits-and-load:
@@ -60,6 +61,7 @@ jobs:
         run: |
           grep -cE '" 5[0-9][0-9] ' out/server.log > out/server_5xx_count.txt || true
           grep -E 'Traceback|Error:' out/server.log | sort | uniq -c | sort -rn | head -60 > out/server_errors.txt || true
+          python3 tool/demo_world/trace_summary.py out/server.log > out/server_traces.txt || true
           cat out/server_5xx_count.txt; head -30 out/server_errors.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -190,6 +192,7 @@ jobs:
         run: |
           mkdir -p out/phone
           cp out/server.log out/phone/ 2>/dev/null || true
+          python3 tool/demo_world/trace_summary.py out/server.log > out/phone/server_traces.txt 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -213,7 +216,7 @@ jobs:
         run: |
           tag="demo-world-${{ github.run_id }}"
           (cd all && zip -qr ../shots.zip . -i '*/shots/*.jpg') || true
-          (cd all && zip -qr ../phones.zip . -i '*/phone.json' 'kits-and-load/*.json' 'kits-and-load/*.txt') || true
+          (cd all && zip -qr ../phones.zip . -i '*/phone.json' '*/server_traces.txt' 'kits-and-load/*.json' 'kits-and-load/*.txt') || true
           ls -la shots.zip phones.zip || true
           files="report/report.json report/report.md phones.zip"
           if [ -f shots.zip ] && [ "$(stat -c %s shots.zip)" -lt 1900000000 ]; then files="$files shots.zip"; fi

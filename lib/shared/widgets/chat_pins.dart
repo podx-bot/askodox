@@ -346,6 +346,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
           children: [
             AskodoxPlaceMovedCard(),
             AskodoxFlowAskCard(),
+            AskodoxFlowChecklistCard(),
             AskodoxReadyForYouCard(),
             AskodoxAboutYouChipStrip(),
             AskodoxMorningBriefChipStrip(),
@@ -374,6 +375,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       const AskodoxPlaceMovedCard(),
       const AskodoxFlowAskCard(),
+      const AskodoxFlowChecklistCard(),
       const AskodoxReadyForYouCard(),
       const AskodoxAboutYouChipStrip(),
       const AskodoxMorningBriefChipStrip(),

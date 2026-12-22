@@ -13687,6 +13687,55 @@
       ]
     },
     {
+      "id": "one_setup_menu_agents_settings",
+      "name": "One setup: small menu, agent button in the chat box, one Settings page",
+      "purpose": "Owner 2026-12-22 (design docs/designs/one-setup): the menu and the page grids were crowded and repeated; every page has exactly one home.",
+      "expected_behavior": "Switch askodoxOneSetupOn. The three-line menu holds only the Me / My Business switch, the shop (today's sales / dues / orders, change, add), old chats with search and stars, saved, New chat and Settings. The Home chat box has the words on the first line and + / agent button / eye / mic / Talk under them; the button lists Auto + seven agents (only those with a page for this person), a chosen agent shows its pages (on the empty Home, or in the list when a chat is open) and never limits or changes a question. /me/setup = set-once things. /mode and /money-home only choose the side, shop and agent and show Home, on every visit. The app sends capability one_setup; the brain then gives the new directions and may tell one fitting feature at a time.",
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "core"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxAgentPill",
+          "askodoxAgentsSheet",
+          "askodoxMenuFindChat",
+          "askodoxOneSettings",
+          "askodoxOneSetupHop"
+        ],
+        "symbols": [
+          "AskodoxOneMenu",
+          "AskodoxAgentPill",
+          "AskodoxOneSettingsScreen",
+          "AskodoxOneSetupHop"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_one_setup.py"
+        ],
+        "flutter": [
+          "test/features/agents/agent_pages_test.dart",
+          "test/features/agents/one_setup_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner said Yes to the final design (2026-12-22)",
+          "date": "2026-12-22"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",
@@ -15546,6 +15595,10 @@
       "purpose": "Owner 2026-12-18: many pages sat inside other pages and never came out, and the home grid was a long flat list. Bring every inner page out and group the pages by job -- one group per job, step 1 to the final step -- as the default home grid, which the person can still move, regroup, rename or hide like a phone. The camera flow, the workers' pages and the owner's pages each get their group.",
       "expected_behavior": "Side page (కొను / అమ్ము) ships in step groups (folder ids step.*): Seller = Make a bill, Counter bill, Bill history, Check in on their own first, then Selling & bills (collect by UPI, bills, dues, close the day), Orders & delivery, Bookings & visits, Items (items list, add, sort, change prices at once, stock, expiry & stock value, purchase orders, purchases, yield), Cameras (trial, study, shop cameras, camera eyes, do it with the camera, camera AI, camera jobs), My work, Staff, Customers, Accounts & reports, AI help, Shop settings; Buyer = My money, Buying, Bookings & visits, Work, Camera, My home, Advice & help. A group keeps only the pages this person / shop has; one page left = that page alone. Inside a step group each page shows its step number (1, 2, 3...) for groups that are a real order of work; the open folder scrolls on a small screen. New tiles for pages that only opened from inside other pages: /pos/<id>/collect, invoices, prices, stock-report, purchase-orders, camera-trial, camera-eyes, camera-work, camera-ai, camera-jobs, brief, automations, returns, bargains, advance, plans, /biz/<id>/staff and /biz/<id>/staff/split -- each gated like the server's staff ticks (pos_store.TOOL_PERMISSIONS) or owner only. The hospital entrance tab has its own id (s.opkiosk) so it no longer hides behind the shop-phone attendance tile. A side screen saved before the groups (layout v1) takes them once: own folders and hidden pages stay, then the layout saves as v2 and is never regrouped; a page added later joins its step group. The 'now first' row shows when the screen has groups. The guide's arrangement takes a page out of a step group to bring it first. The Money tab stays page by page. Nothing hides inside a menu (owner 2026-12-18, screenshots): a step page's old header ⋮ items are buttons in view under the title; the shop switcher is a row of shop chips (my businesses, where I work, + new shop) on the Shop page; every other user-facing popup menu (memory items, family list, follow-up plans, offers, my videos, payment apps, payment-sound people, delivery choice, money period, skills) is a row of buttons in view, and a delete asks yes / no. New tiles: My measurements and My posts (Buying), Shop advances (My money), Order alerts & staff (Shop settings, owner only).",
       "history": [
+        {
+          "date": "2026-12-22",
+          "change": "owner: these pages go, skills under agents -- the side page groups became the seven agents + manager (folder ids step.a.*); layout version 3 adopts them once"
+        },
         {
           "date": "2026-12-18",
           "change": "new (owner); not phone verified"
@@ -26311,6 +26364,62 @@
       },
       "status": "approved",
       "history": []
+    },
+    {
+      "id": "camera_eyes_event_clips",
+      "name": "Camera eyes (event clips for cameras that do not record)",
+      "purpose": "A phone camera, an old phone or an IP camera with no SD card / NVR loses nothing between two looks: the main phone keeps the last 20 s and saves a short clip (10 s before + 10 s after) whenever something changes, with one optional AI line on what happened.",
+      "expected_behavior": "While camera eyes runs, the main (camera) phone records its own cameras, old phones and single IP cameras (ONVIF / kept RTSP with one channel; the owner can change it per camera; DVR / NVR channels never): one picture a second while moving and a small one every 2 s when quiet, kept the chosen days (0/1/2/3/7). Up to 2/4/8 cameras also keep the last 20 s in memory (0.5 s, 1 s for IP cameras, warm phone or low battery; none when hot or battery under 15 % not charging). Movement from the phone's own check on every recorded picture, the runner's looks or the camera's own ONVIF motion event opens an event clip: pictures from 10 s before the first movement until 10 s after the last, at most 60 s (then the next clip starts at once); clips use a quarter of the recording space, oldest first, never the open one. Once a clip is 2 s old ONE picture may go to the AI (faces and writing blurred on the phone, at most one per camera per 30 s, this phone's limit 20/50/100/300 a day, the shop's cap 300 a day, AI Credits photo_read given back when the AI says nothing) only after the owner's yes on the run card (change = the limit, no = off); never in businesses with children / patients / private rooms; the picture is not kept. The recording screen opens on Events (time, camera, what happened, play, 'see before and after' = the hour recording at 10 s before). No push per event. te / hi / en.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/event-look"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxEyesEventAiAsk",
+          "askodoxEyesEventAiLine",
+          "askodoxEyesRecordHereAsk",
+          "askodoxEyesEventsLine",
+          "askodoxEyesRecTabEvents",
+          "askodoxEyesRecTabHours",
+          "askodoxEyesClipTitle",
+          "askodoxEyesClipAround"
+        ],
+        "symbols": [
+          "AskodoxEyesClipBook",
+          "AskodoxEyesRing",
+          "AskodoxEyesClipStore",
+          "askodoxEyesRecordHere",
+          "askodoxEyesRingGap",
+          "askodoxEyesEventAiPrefs"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "camera_eyes_phase2"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes_event_clips.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_clips_test.dart",
+          "test/features/camera_eyes/eyes_helper_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-22 owner: event clips for cameras with no recording, \"అవును, కట్టు\" on the 5-point design picture (design docs/designs/event-clips)"
+      ]
     }
   ]
 }

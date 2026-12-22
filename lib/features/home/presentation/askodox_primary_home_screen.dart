@@ -12,6 +12,7 @@ import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
+import '../../agents/agent_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
 import '../../../core/flags/askodox_release_phase.dart';
@@ -55,7 +56,7 @@ import '../../phone_os/phone_os.dart'
         askodoxPhoneOsProvider,
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
@@ -5792,6 +5793,15 @@ class _AskodoxPrimaryHomeScreenState
   @override
   Widget build(BuildContext context) {
     ref.watch(askodoxReplyLanguageProvider);
+    // An old link to a page grid came while a chat is open: show that agent's pages over the chat.
+    if (askodoxOneSetupOn) {
+      ref.listen<int>(askodoxAgentAskProvider, (previous, next) {
+        if (!_active) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(askodoxShowAgents(context, te: _lang == 'te', open: ref.read(askodoxAgentProvider)));
+        });
+      });
+    }
     ref.listen<bool>(askodoxSellerModeProvider, (previous, seller) {
       if (previous != seller) _onShoppingMode(seller, _te);
     });
@@ -6465,10 +6475,7 @@ class _AskodoxPrimaryHomeScreenState
               )),
           const SizedBox(height: 16),
           if (askodoxHomeTilesOn) ...[_homeTiles(te), const SizedBox(height: 18)],
-          Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
-              style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _homeAskChips(te),
+          if (askodoxOneSetupOn) AskodoxAgentHome(te: te, auto: _homeAsk(te)) else _homeAsk(te),
           // Demo profiles are fake local businesses: only ever shown in the
           // mock/sandbox build, never against the live REST backend.
           if (ref.watch(appConfigProvider).backendProvider ==
@@ -6487,7 +6494,7 @@ class _AskodoxPrimaryHomeScreenState
                 child: Text('DEMO',
                     style: TextStyle(
                         color: AskodoxLook.adapt(const Color(0xFF0F5E63)),
-                        fontSize: 10,
+                        fontSize: 12,
                         fontWeight: FontWeight.w900))),
           ]),
           const SizedBox(height: 10),
@@ -7633,6 +7640,15 @@ class _AskodoxPrimaryHomeScreenState
     ]);
   }
 
+
+  /// "You can ask": the title and its chips.
+  Widget _homeAsk(bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
+            style: TextStyle(color: _muted, fontSize: 13, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        _homeAskChips(te),
+      ]);
+
   /// Example questions as white pills; a tap asks it.
   Widget _homeAskChips(bool te) {
     // One set per side (owner 2026-12-04): shop questions on the business side, the person's own on the personal side.
@@ -7744,6 +7760,7 @@ class _AskodoxPrimaryHomeScreenState
             enabled: !_sending,
             onPick: (choice) => choice == 'picture' ? _makePicture() : unawaited(_pickAttachment(choice)),
           ),
+          agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active) : null,
           eyeOn: ref.watch(askodoxEyeOnProvider),
           onEye: (on) => _eyeFromChat(on, te),
           onCamera: () => unawaited(_pickAttachment('camera')),
@@ -8282,7 +8299,7 @@ class _DemoProfileCard extends StatelessWidget {
           const Spacer(),
           Text(meta,
               style: TextStyle(
-                  color: _ink, fontSize: 11, fontWeight: FontWeight.w700)),
+                  color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       ),
     );
@@ -9652,7 +9669,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                                 ? 'Affiliate'
                                 : (te ? 'స్పాన్సర్డ్' : 'Sponsored'),
                         style: TextStyle(
-                            color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 11, fontWeight: FontWeight.w800)),
+                            color: AskodoxLook.adapt(const Color(0xFF906C23)), fontSize: 12, fontWeight: FontWeight.w800)),
                   ),
                 Text(match.title,
                     maxLines: compact ? 2 : 3,
@@ -9971,7 +9988,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   te
                       ? 'వారు అంగీకరించే వరకు ఫోన్/కాంటాక్ట్ దాచబడి ఉంటుంది.'
                       : 'Phone/contact stays hidden until they accept.',
-                  style: TextStyle(color: _muted, fontSize: 11),
+                  style: TextStyle(color: _muted, fontSize: 12),
                 ),
               ),
             ]),
@@ -9992,7 +10009,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
                   askodoxVideoDisclosure(match.disclosure, telugu: _te),
                   maxLines: compact ? 1 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
-                  style: TextStyle(color: _muted, fontSize: 11)),
+                  style: TextStyle(color: _muted, fontSize: 12)),
             ),
         ],
       ]),

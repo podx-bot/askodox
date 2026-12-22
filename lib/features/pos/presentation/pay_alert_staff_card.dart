@@ -6,6 +6,7 @@ import '../data/pos_repository.dart';
 import 'my_payment_alerts_screen.dart' show askodoxPaymentAlertStaffRoles, askodoxStaffRoleLabel;
 import 'pos_common.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../config/theme/askodox_look.dart';
 
 /// The owner's staff for payment alerts (redesign 2026-11-13: ONE place, inside the shop's alert
 /// page under "who hears it" -- it used to sit on the shop list page as well). Staff are added by
@@ -122,7 +123,7 @@ class _AskodoxPayAlertStaffCardState extends ConsumerState<AskodoxPayAlertStaffC
         content: Text(askodoxWords(te, 'ఇకపై వీళ్ళకు పేమెంట్ సౌండ్ వినిపించదు.', 'They will no longer hear payment alerts.')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
-          FilledButton(key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తొలగించు', 'Remove'))),
+          FilledButton(style: askodoxDangerStyle(), key: const Key('askodoxPayAlertStaffRemoveYes'), onPressed: () => Navigator.pop(ctx, true), child: Text(askodoxWords(te, 'తొలగించు', 'Remove'))),
         ],
       ),
     );

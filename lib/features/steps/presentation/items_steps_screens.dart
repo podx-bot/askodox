@@ -158,7 +158,7 @@ class _ItemsState extends ConsumerState<AskodoxItemsStepsScreen> {
               () => context.push('/pos/${widget.businessId}/stock-report')),
       ],
       body: items.isEmpty
-          ? Center(child: Text(askodoxWords(te, 'ఇంకా సరుకులు లేవు.', 'No items yet.'), key: const Key('askodoxItemsStepsEmpty')))
+          ? Center(child: SingleChildScrollView(child: AskodoxStepEmpty(title: askodoxWords(te, 'ఇంకా సరుకులు లేవు', 'No items yet'), titleKey: const Key('askodoxItemsStepsEmpty'), why: askodoxWords(te, 'సరుకులు ఉంటే బిల్లు ఒక్క నొక్కుతో అవుతుంది. షెల్ఫ్ ఫోటో లేదా మెనూ ఫోటో తీస్తే పేర్లు ASKODOX నింపుతుంది.', 'With items, a bill is one tap. Take a shelf or menu photo and ASKODOX fills the names.'), icon: Icons.add_rounded, actionLabel: askodoxWords(te, 'సరుకులు చేర్చు', 'Add items'), actionKey: const Key('askodoxItemsStepsEmptyAdd'), onAction: () => context.push('/desk/${widget.businessId}/menu'))))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [

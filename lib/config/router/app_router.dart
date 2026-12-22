@@ -71,6 +71,9 @@ import '../../features/services/presentation/service_shop_screen.dart';
 import '../../features/early_access/soon_screen.dart';
 import '../../core/flags/early_access.dart';
 import '../../features/web_app/web_app_routes.dart';
+import '../../features/agents/agent_picker.dart' show AskodoxOneSetupHop;
+import '../../features/settings/one_settings_screen.dart';
+import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final session = ref.watch(authSessionProvider);
@@ -163,7 +166,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/money-home',
-                  builder: (context, state) => const AskodoxMoneyHomeScreen())
+                  builder: (context, state) => askodoxOneSetupOn
+                      ? const AskodoxOneSetupHop(path: '/money-home', agent: 'money')
+                      : const AskodoxMoneyHomeScreen())
             ]),
             // Owner 2026-11-23 (design "Money · కొను · అమ్ము"): tapping కొను / అమ్ము on the bottom bar opens that side's
             // own page (orders, shops, items, staff, customers, settings); Money keeps only money. An old link to
@@ -171,7 +176,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             StatefulShellBranch(routes: [
               GoRoute(
                   path: '/mode',
-                  builder: (context, state) => AskodoxMoneyHomeScreen(
+                  builder: (context, state) => askodoxOneSetupOn
+                      ? AskodoxOneSetupHop(
+                          path: '/mode',
+                          shop: state.uri.queryParameters['shop'],
+                          seller: state.uri.queryParameters['seller'] == '1')
+                      : AskodoxMoneyHomeScreen(
                       section: 'side',
                       openShop: state.uri.queryParameters['shop'],
                       openSeller: state.uri.queryParameters['seller'] == '1'))
@@ -190,6 +200,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // One place per function: the old mock alerts / communication centre
       // / preferences screens are merged into Updates + Notifications.
       GoRoute(path: '/shopping', redirect: (context, state) => '/'),
+      GoRoute(path: '/me/setup', builder: (context, state) => const AskodoxOneSettingsScreen()),
       GoRoute(path: '/watchlist', builder: (context, state) => const WatchlistScreen()),
       GoRoute(path: '/alerts', redirect: (context, state) => '/updates'),
       GoRoute(path: '/explore', redirect: (context, state) => '/'),

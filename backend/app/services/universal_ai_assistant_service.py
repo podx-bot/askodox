@@ -23,7 +23,7 @@ from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
-from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, open_question, romanized_reading
+from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
 
 logger = logging.getLogger(__name__)
 
@@ -1697,6 +1697,7 @@ class UniversalAIAssistantService:
             + (f"Known user location: {location}\n" if location else "")
             + _user_memory_block(user_memory)
             + kit_pages.prompt_block(user_text, history)
+            + one_setup.prompt_block(capabilities)
             + answer_corrections.prompt_block(lessons)
             + romanized_reading.prompt_block(reading)
             + f"Conversation so far JSON: {json.dumps(history, ensure_ascii=False)}\n"
@@ -2365,6 +2366,7 @@ class UniversalAIAssistantService:
             + _reply_language_rule(locale, self.own_words(message), capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + kit_pages.prompt_block(self.own_words(message), compact_history)
+            + one_setup.prompt_block(capabilities)
             + _user_memory_block(user_memory) + answer_corrections.prompt_block(lessons) + romanized_reading.prompt_block(reading) +
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)

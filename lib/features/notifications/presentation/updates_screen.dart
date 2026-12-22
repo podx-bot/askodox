@@ -212,7 +212,7 @@ class _PromotionCardState extends State<_PromotionCard> {
               Text(
                   [widget.te ? 'ప్రాయోజిత' : p.disclosure!, if (p.advertiser != null) p.advertiser!].join(' · '),
                   key: const Key('askodoxPromoDisclosure'),
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
           trailing: IconButton(
             tooltip: widget.te ? 'తీసివేయి' : 'Dismiss',

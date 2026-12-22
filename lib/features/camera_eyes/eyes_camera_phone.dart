@@ -26,6 +26,7 @@ import 'eyes_keep.dart';
 import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
 import 'eyes_people.dart';
+import 'eyes_clips.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
 import 'eyes_budget.dart';
@@ -448,6 +449,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h._rtsp = AskodoxRtspSource.list((await askodoxEyesRead(askodoxEyesRtspPrefs, widget.businessId))['sources']);
     _h._peopleAnswer = '${(await askodoxEyesRead(askodoxEyesPeopleAskPrefs, widget.businessId))['answer'] ?? ''}';
     _h._crowdAnswer = '${(await askodoxEyesRead(askodoxEyesCrowdAskPrefs, widget.businessId))['answer'] ?? ''}';
+    _h._eventAi = Map<String, Object?>.from(await askodoxEyesRead(askodoxEyesEventAiPrefs, widget.businessId));
     // the DVR address is needed only when DVR channels are set up (phone, old phones and IP cameras run without it)
     final needsDvr = _h._phone.cams.any((c) => c.no >= 1 && c.no <= 16);
     _h._usePhone = _h._phone.cams.any((c) => c.no == askodoxEyesPhoneCam);
@@ -1749,6 +1751,13 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     final runner = _h._runner, d = _h._dualPhone;
     if (runner == null) return;
     final now = DateTime.now();
+    // the recorder's rings back off on a warm phone / low battery: keep its health fresh
+    if (_h._healthAt == null || now.difference(_h._healthAt!) >= const Duration(minutes: 1)) {
+      _h._healthAt = now;
+      try {
+        _h._health = Map<String, Object?>.from(await _device.invokeMethod<Map>('deviceHealth') ?? const {});
+      } catch (_) {}
+    }
     if (_h._keep.on && (_h._lastKeepRenew == null || now.difference(_h._lastKeepRenew!) >= const Duration(minutes: 1))) {
       _h._lastKeepRenew = now;
       await _h._keep.renew(_te);
@@ -1763,10 +1772,32 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     await runner.offline(cam?.label(true) ?? 'ఫోన్ కెమెరా', now.subtract(stopped), stopped: true);
   }
 
-  /// The phone cameras whose pictures this phone records (its own and the old phones').
+  /// How many channels the device behind IP camera [no] has (1 = a single camera; more = an NVR / DVR, which
+  /// records itself); null when not known.
+  int? _ipChannels(int no) {
+    if (askodoxOnvifSplit(no) case (final i, _)) return i < _h._onvif.length ? _h._onvif[i].uris.length : null;
+    if (askodoxRtspSplit(no) case (final i, _)) return i < _h._rtsp.length ? _h._rtsp[i].channels.length : null;
+    return null;
+  }
+
+  /// Whether this phone can get an RTSP camera's pictures now (it keeps only the 1-2 heaviest open).
+  bool _rtspOpen(int no) => !askodoxEyesIsRtsp(no) || (_h._runSources?.rtsp?.keep.contains(no) ?? false);
+
+  /// The cameras whose pictures this phone records: its own, the old phones', and (event clips, owner 2026-12-22)
+  /// IP cameras with no recorder behind them.
   List<int> get _recordCams => [
         for (final c in _h._phone.cams)
-          if (c.on && (askodoxEyesIsOwnPhone(c.no) || askodoxEyesIsHelper(c.no))) c.no
+          if (askodoxEyesRecordHere(c, channels: _ipChannels(c.no), kept: _rtspOpen(c.no))) c.no
+      ];
+
+  /// IP cameras ASKODOX guessed "no SD card / recorder, record here" that the owner has not answered about.
+  List<AskodoxEyesCam> get _recordHereGuessed => [
+        for (final c in _h._phone.cams)
+          if (c.on &&
+              c.recordHere.isEmpty &&
+              (askodoxEyesIsOnvif(c.no) || askodoxEyesIsRtsp(c.no)) &&
+              askodoxEyesRecordHere(c, channels: _ipChannels(c.no), kept: _rtspOpen(c.no)))
+            c
       ];
 
   Future<void> _startRecorder(AskodoxEyesSources sources) async {
@@ -1775,18 +1806,190 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     if (_h._phone.recordDays <= 0 || _recordCams.isEmpty) return;
     try {
       final dir = await askodoxEyesRecordDir();
+      final cams = _recordCams;
+      final rings = askodoxEyesRingCams(_h._phone.cams.where((c) => cams.contains(c.no)).toList(), _h._phone.liveCams);
       final rec = AskodoxEyesRecorder(
         dir: dir,
-        cams: _recordCams,
-        picture: sources.colorPicture,
+        cams: cams,
+        picture: (cam, w) => sources.colorPicture(cam, outW: w),
         motionAt: (cam) => sources.motionAt[cam],
         keepDays: _h._phone.recordDays,
+        clipDir: await askodoxEyesClipDir(),
+        ringCams: rings,
+        ringBytes: askodoxEyesRingBytes(_h._phone.liveCams),
+        ipCam: (cam) => askodoxEyesIsOnvif(cam) || askodoxEyesIsRtsp(cam),
+        health: () => _h._health,
+        grey: (jpeg) => askodoxEyesGrey(jpeg, w: askodoxEyesClipGridW, h: askodoxEyesClipGridH),
+        eventLook: _eventLook,
+        onClip: (_) {
+          if (mounted) setState(() {});
+        },
+        maxInFlight: _h._phone.liveCams <= 1 ? 2 : 4,
       );
-      rec.capBytes = askodoxEyesRecordCap(await askodoxEyesFreeBytes(), await rec.usedBytes());
+      rec.capBytes = askodoxEyesRecordCap(await askodoxEyesFreeBytes(), await rec.usedAllBytes());
       _h._recorder = rec..start();
     } catch (_) {
       // no recording on this phone; counting goes on
     }
+  }
+
+  // ---- event clips: the ONE AI look of a clip (owner 2026-12-22, design docs/designs/event-clips 4)
+
+  /// This phone's answer: 'yes' / 'no' / '' (not asked) and the day's limit.
+  String get _eventAiAnswer => '${_h._eventAi['answer'] ?? ''}';
+  int get _eventAiLimit => (int.tryParse('${_h._eventAi['limit'] ?? ''}') ?? 100).clamp(1, 300);
+
+  /// Businesses with children / patients / private rooms: no event picture ever goes to the AI.
+  bool get _eventAiNever => _noGuess || widget.plan['private_rooms'] == true;
+
+  Future<AskodoxEyesEventLook> _eventLook(int cam, List<int> jpeg) async {
+    if (_eventAiNever || _eventAiAnswer != 'yes') return const AskodoxEyesEventLook('off');
+    final now = DateTime.now();
+    final day = askodoxEyesRecDay(now);
+    if (_h._eventAiDay != day) {
+      _h._eventAiDay = day;
+      _h._eventAiUsed = 0;
+      _h._eventAiStop = '';
+    }
+    if (_h._eventAiStop.isNotEmpty) return AskodoxEyesEventLook(_h._eventAiStop);
+    if (_h._eventAiUsed >= _eventAiLimit) return const AskodoxEyesEventLook('cap');
+    if (askodoxEyesHeat(_h._health) >= 2) return const AskodoxEyesEventLook('skip');
+    // faces AND writing (bills, PIN pads, screens) blurred on this phone, 320 wide; null = nothing leaves the phone
+    final safe = await askodoxTrialMomentPicture(jpeg);
+    if (safe == null) return const AskodoxEyesEventLook('skip');
+    final place = _h._phone.cams.where((c) => c.no == cam).firstOrNull?.place ?? '';
+    _h._eventAiUsed++;
+    try {
+      final out = await _repo.eyesEventLook(widget.businessId, _h._phone.secret, base64Encode(safe), place: place);
+      final te = '${out['te'] ?? ''}', en = '${out['en'] ?? ''}';
+      if (te.isEmpty && en.isEmpty) return const AskodoxEyesEventLook('none');
+      return AskodoxEyesEventLook('yes', te: te, en: en, kind: '${out['kind'] ?? ''}');
+    } on AskodoxPosException catch (e) {
+      // AI Credits low / today's limit / a business where no picture goes to the AI: no more asking today
+      if (e.kind == 'limit' || e.code == 'AI_CREDITS_LOW') return AskodoxEyesEventLook(_h._eventAiStop = 'low');
+      if (e.code == 'daily_cap') return AskodoxEyesEventLook(_h._eventAiStop = 'cap');
+      if (e.kind == 'permission' || e.code == 'no_guess') return AskodoxEyesEventLook(_h._eventAiStop = 'off');
+      return const AskodoxEyesEventLook('none');
+    } catch (_) {
+      return const AskodoxEyesEventLook('none');
+    }
+  }
+
+  Future<void> _eventAiSet(String answer, {int? limit}) async {
+    _h._eventAi = {'answer': answer, 'limit': limit ?? _eventAiLimit};
+    _h._eventAiEditing = false;
+    await askodoxEyesWrite(askodoxEyesEventAiPrefs, widget.businessId, _h._eventAi);
+    if (mounted) setState(() {});
+  }
+
+  /// "Something changed: send one photo to the AI to say what happened?" once per phone, and the on / off line after.
+  /// అవును = on (100 a day); సరిచెయ్యి = the day's limit (20 / 50 / 100 / 300); కాదు = off (clips still saved).
+  Widget? _eventAiCard(bool te) {
+    if (_h._runner == null || _h._recorder?.clipDir == null || _eventAiNever) return null;
+    if (_eventAiAnswer.isNotEmpty && !_h._eventAiEditing) {
+      final on = _eventAiAnswer == 'yes';
+      return Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+        Text(
+            key: const ValueKey('askodoxEyesEventAiLine'),
+            on
+                ? (te ? 'ఈవెంట్ AI: ఆన్ (రోజుకి $_eventAiLimit ఫోటోలు)' : 'Event AI: on ($_eventAiLimit photos a day)')
+                : askodoxWords(te, 'ఈవెంట్ AI: ఆఫ్ (క్లిప్‌లు ఈ ఫోన్‌లో మాత్రమే)', 'Event AI: off (clips stay on this phone)'),
+            style: TextStyle(color: AskodoxLook.muted)),
+        TextButton(
+            key: const ValueKey('askodoxEyesEventAiChange'),
+            onPressed: () => setState(() => _h._eventAiEditing = true),
+            child: Text(askodoxWords(te, 'సరిచెయ్యి', 'Change'))),
+      ]);
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesEventAiAsk'),
+        te: te,
+        title: askodoxWords(te, 'ఏం జరిగిందో AI రాయాలా?', 'Should the AI write what happened?'),
+        line: askodoxWords(
+            te,
+            'ఏదైనా మారితే చిన్న క్లిప్ ఈ ఫోన్‌లో సేవ్ అవుతుంది. అప్పుడు ఒక్క ఫోటో (ముఖాలు, రాతలు మసకగా) AI కి పంపి "ఏం జరిగింది" అని ఒక లైన్ రాయనా? ఒక్కో ఫోటోకి AI Credits పోతాయి, రోజుకి $_eventAiLimit దాటదు.',
+            'When something changes, a short clip is saved on this phone. Send ONE photo of it (faces and writing blurred) to the AI for a line on what happened? Each photo uses AI Credits, at most $_eventAiLimit a day.'),
+        chips: [
+          if (_h._eventAiEditing || _h._eventAiLimitOpen)
+            for (final n in const [20, 50, 100, 300])
+              _chip('askodoxEyesEventAiLimit-$n', te ? 'రోజుకి $n' : '$n a day', _eventAiLimit == n,
+                  () => _eventAiSet('yes', limit: n)),
+        ],
+        yes: () => _eventAiSet('yes'),
+        edit: () => setState(() => _h._eventAiLimitOpen = true),
+        no: () => _eventAiSet('no'),
+      ),
+    );
+  }
+
+  /// "IP camera 2: I think it has no SD card / recorder, so this phone records it." once per phone. అవును = keep;
+  /// సరిచెయ్యి = a chip per camera to switch recording here on / off; కాదు = none of them recorded here.
+  Widget? _recordHereCard(bool te) {
+    if (_h._runner == null || _h._phone.recordDays <= 0) return null;
+    final guessed = _recordHereGuessed;
+    if (guessed.isEmpty && !_h._recordHereEditing) return null;
+    final ip = [
+      for (final c in _h._phone.cams)
+        if (c.on && (askodoxEyesIsOnvif(c.no) || askodoxEyesIsRtsp(c.no))) c
+    ];
+    Future<void> setAll(String v, Iterable<AskodoxEyesCam> which) async {
+      final nos = {for (final c in which) c.no};
+      _h._phone = _h._phone.copyWith(cams: [
+        for (final c in _h._phone.cams) nos.contains(c.no) ? c.copyWith(recordHere: v) : c
+      ]);
+      await _savePhone(_h._phone);
+      if (_h._runner != null) _h._runner!.phone = _h._phone;
+      if (_h._runSources != null) await _startRecorder(_h._runSources!);
+      if (mounted) setState(() {});
+    }
+
+    final names = guessed.map((c) => c.label(te)).join(', ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: AskodoxEyesAsk(
+        key: const ValueKey('askodoxEyesRecordHereAsk'),
+        te: te,
+        title: askodoxWords(te, 'IP కెమెరా రికార్డింగ్', 'IP camera recording'),
+        line: te
+            ? '${names.isEmpty ? 'IP కెమెరాలు' : names}: SD కార్డ్ / DVR లేదు అనుకుని ఈ ఫోన్‌లోనే రికార్డ్ చేసి, ఈవెంట్ క్లిప్‌లు సేవ్ చేస్తున్నాను. సరేనా?'
+            : '${names.isEmpty ? 'IP cameras' : names}: I think there is no SD card / DVR, so this phone records them and saves event clips. OK?',
+        chips: [
+          if (_h._recordHereEditing)
+            for (final c in ip)
+              _chip(
+                  'askodoxEyesRecordHere-${c.no}',
+                  te ? '${c.label(true)}: ఈ ఫోన్‌లో రికార్డ్' : '${c.label(false)}: record here',
+                  askodoxEyesRecordHere(c, channels: _ipChannels(c.no), kept: _rtspOpen(c.no)),
+                  () => setAll(
+                      askodoxEyesRecordHere(c, channels: _ipChannels(c.no), kept: _rtspOpen(c.no)) ? 'no' : 'yes', [c])),
+        ],
+        yes: () async {
+          _h._recordHereEditing = false;
+          await setAll('yes', guessed);
+        },
+        edit: () => setState(() => _h._recordHereEditing = true),
+        no: () async {
+          _h._recordHereEditing = false;
+          await setAll('no', ip);
+        },
+      ),
+    );
+  }
+
+  /// "Events today: 4 (14:05 a person came to the counter)" on the run card.
+  String? _eventsLine(bool te) {
+    final rec = _h._recorder;
+    if (rec == null || rec.clipDir == null) return null;
+    final last = rec.lastClip;
+    final what = last == null ? '' : askodoxEyesClipLabel(last, te);
+    final at = last == null ? '' : '${last.start.hour.toString().padLeft(2, '0')}:${last.start.minute.toString().padLeft(2, '0')}';
+    if (rec.clipsMade == 0) {
+      return askodoxWords(te, 'ఈవెంట్ క్లిప్‌లు: ఏదైనా మారితే ముందు 10 సె + తర్వాత 10 సె సేవ్ అవుతుంది.',
+          'Event clips: when something changes, 10 s before + 10 s after are saved.');
+    }
+    return te ? 'ఈవెంట్ క్లిప్‌లు: ${rec.clipsMade} (చివరిది $at — $what)' : 'Event clips: ${rec.clipsMade} (last $at — $what)';
   }
 
   /// Old phones: off the Wi-Fi for 2 minutes -> one line for the owner; every minute, their charger / battery.
@@ -2544,7 +2747,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   child: AspectRatio(aspectRatio: 3 / 4, child: CameraPreview(ctrl))),
         ));
         cards.add(Text(
-            askodoxWords(te, 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు), ఫోటోలు ASKODOX కి వెళ్ళవు.', 'It counts live. Recording stays on this phone only (last 2 days, changeable); no photos go to ASKODOX.'),
+            _eventAiAnswer == 'yes' && !_eventAiNever
+                ? askodoxWords(te, 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు). ఏదైనా మారితే ఒక్క ఫోటో (ముఖాలు, రాతలు మసకగా) AI కి వెళ్తుంది, అక్కడ ఉంచరు.', 'It counts live. Recording stays on this phone only (last 2 days, changeable). When something changes, ONE photo (faces and writing blurred) goes to the AI and is not kept.')
+                : askodoxWords(te, 'లైవ్ గా లెక్కపెడుతుంది. Recording ఈ ఫోన్ లో మాత్రమే (చివరి 2 రోజులు, మార్చవచ్చు), ఫోటోలు ASKODOX కి వెళ్ళవు.', 'It counts live. Recording stays on this phone only (last 2 days, changeable); no photos go to ASKODOX.'),
             style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
       case _Step.frontCam:
         final fctrl = _h._frontCam?.controller;
@@ -3068,6 +3273,22 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             if (_ptzCard(te) case final w?) w,
             if (_peopleCard(te) case final w?) w,
             if (_crowdCard(te) case final w?) w,
+            if (_recordHereCard(te) case final w?) w,
+            if (_eventAiCard(te) case final w?) w,
+            if (_eventsLine(te) case final l?)
+              Text(l, key: const ValueKey('askodoxEyesEventsLine'), style: TextStyle(color: AskodoxLook.muted)),
+            if (_h._recorder?.backedOff == true)
+              Text(
+                  key: const ValueKey('askodoxEyesClipsBackOff'),
+                  askodoxWords(te, 'ఫోన్ వేడిగా ఉంది / బ్యాటరీ తక్కువ: ఈవెంట్ క్లిప్ తక్కువ ఫోటోలతో.',
+                      'The phone is warm / battery low: event clips with fewer pictures.'),
+                  style: TextStyle(color: AskodoxLook.warnStrong)),
+            if (_h._recorder?.clipsSqueezedAt != null)
+              Text(
+                  key: const ValueKey('askodoxEyesClipsSqueezed'),
+                  askodoxWords(te, 'ఈవెంట్ క్లిప్‌లకి స్థలం సరిపోవట్లేదు: పాతవి ముందే తీసేస్తున్నాను.',
+                      'Not enough space for event clips: the oldest go early.'),
+                  style: TextStyle(color: AskodoxLook.warnStrong)),
             for (final (i, l) in _loadLines(te).indexed)
               Text(l, key: ValueKey('askodoxEyesLoad-$i'), style: TextStyle(color: AskodoxLook.warnStrong)),
             if (_recordCams.isNotEmpty) ...[
@@ -3191,6 +3412,12 @@ class _EyesHold {
   bool _crowdEditing = false; // the on line's సరిచెయ్యి: show the question again
   Map<String, Object?> _health = const {};
   DateTime? _healthAt;
+  // event clips (owner 2026-12-22): this phone's AI answer {answer, limit}, today's count, a stop until tomorrow
+  // ('low' AI Credits / 'cap' / 'off'), and the cards' edit states
+  Map<String, Object?> _eventAi = const {};
+  String _eventAiDay = '', _eventAiStop = '';
+  int _eventAiUsed = 0;
+  bool _eventAiEditing = false, _eventAiLimitOpen = false, _recordHereEditing = false;
 
   // cameras step
   final Map<int, List<int>> _pictures = {};

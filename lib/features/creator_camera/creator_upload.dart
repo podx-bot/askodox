@@ -147,7 +147,7 @@ class _CreatorVideosState extends ConsumerState<_CreatorVideos> {
             : 'Remove this video from this phone?${clip.uploaded ? ' The copy in your ASKODOX account stays.' : ''}'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(te ? 'వద్దు' : 'No')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(te ? 'తీసేయి' : 'Remove')),
+          FilledButton(style: askodoxDangerStyle(), onPressed: () => Navigator.pop(c, true), child: Text(te ? 'తీసేయి' : 'Remove')),
         ],
       ),
     );

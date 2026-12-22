@@ -68,6 +68,11 @@ bool askodoxShopPlansOn = false;
 /// `lib/features/fast_bill/money_said.dart`. Off in tests; on for the app in [askodoxApplyOwnerUi].
 bool askodoxMoneySaidOn = false;
 
+/// ONE SETUP (owner 2026-12-22, "menu one setup, no duplicates"; docs/designs/one-setup/): the ☰ menu holds only the side,
+/// the shop and old chats; every page lives under the agent button in the Home chat box, set-once things in `/me/setup`;
+/// the icon grids (`/mode`, `/money-home`) are only doors to it. Off in tests (old look); on in [askodoxApplyOwnerUi].
+bool askodoxOneSetupOn = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxPageMicsOn = false;
@@ -82,7 +87,9 @@ void askodoxApplyOwnerUi() {
   askodoxHeyAskoInChat = false;
   askodoxBrandInTopBarsOn = true;
   askodoxPageFeedbackOn = true;
-  askodoxEarlyAccessOn = true;
+  // Owner 2026-12-22 "తయారవుతున్న పేజీలు ఓపెన్ చేసేయండి": every page open for everyone (no 🚧 wall).
+  askodoxEarlyAccessOn = false;
   askodoxHomeTilesOn = false;
   askodoxCompanionInChatOn = false;
+  askodoxOneSetupOn = true;
 }

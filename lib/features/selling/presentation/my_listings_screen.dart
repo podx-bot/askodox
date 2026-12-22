@@ -11,6 +11,7 @@ import '../data/catalogue_repository.dart';
 import 'catalogue_widgets.dart';
 import '../../../shared/widgets/askodox_guided_field.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import '../../../config/theme/askodox_look.dart';
 
 final _listingQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 
@@ -48,7 +49,7 @@ class MyListingsScreen extends ConsumerWidget {
           content: Text('${item['subject'] ?? ''}\n${t('Buyers will no longer see it.', 'కొనుగోలుదారులకు ఇక కనిపించదు.')}'),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(t('Keep', 'ఉంచండి'))),
-            FilledButton(
+            FilledButton(style: askodoxDangerStyle(),
               key: const Key('askodoxConfirmRemoveListing'),
               onPressed: () => Navigator.pop(dialog, true),
               child: Text(t('Remove', 'తీసివేయండి')),

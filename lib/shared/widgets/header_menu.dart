@@ -32,6 +32,8 @@ import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/meeting/meeting_logic.dart' show askodoxMeetingAgents, askodoxMeetingNoKey, AskodoxMeetingAgent;
 import '../../core/i18n/app_words.dart';
+import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import 'one_menu.dart';
 
 /// Header Menu: ONE list of the places that already exist (no new screens,
 /// no duplicate entry points -- each item opens the existing route).
@@ -349,6 +351,7 @@ class AskodoxMenuBox extends ConsumerWidget {
     final signedIn = ref.watch(authSessionProvider).user != null;
     final color = seller ? _sellerColor : _buyerColor;
     void pick(String value) => onPick != null ? onPick!(value) : Navigator.of(context).pop(value);
+    if (askodoxOneSetupOn) return AskodoxOneMenu(te: te, pick: pick, docked: docked);
 
     // Owner 2026-11-30 (chat-first): the menu holds SIX things only -- the person / shop card, pinned (top 3),
     // recent chats, Settings, Help / Support and About ASKODOX. Every other place opens from the chat; the old
@@ -673,7 +676,7 @@ class AskodoxMenuBox extends ConsumerWidget {
                     Text(why,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+                        style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
                 ]),
               ),
             ]),
@@ -698,7 +701,7 @@ class AskodoxMenuBox extends ConsumerWidget {
               Text(item.$3,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11, color: AskodoxLook.text)),
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AskodoxLook.text)),
             ]),
           ),
         ),
@@ -802,7 +805,7 @@ class _ShopHeader extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             decoration: BoxDecoration(color: AskodoxLook.bg, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: AskodoxLook.muted)),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
               Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: tint ?? AskodoxLook.text)),
             ]),
           ),

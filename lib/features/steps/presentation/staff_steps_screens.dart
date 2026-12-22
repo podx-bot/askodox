@@ -193,10 +193,7 @@ class _AttendanceStepsState extends ConsumerState<AskodoxAttendanceStepsScreen> 
               ),
               const SizedBox(height: 10),
               if (people.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(askodoxWords(te, 'సిబ్బంది లేరు.', 'No staff yet.'), key: const Key('askodoxAttendanceStepsNone'), textAlign: TextAlign.center),
-                ),
+                AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxAttendanceStepsNone'), why: askodoxWords(te, 'పని వాళ్లను నంబర్‌తో చేర్చితే హాజరు, జీతం ASKODOX లెక్కపెడుతుంది.', 'Add workers by number and ASKODOX keeps attendance and salary.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxAttendanceStepsNoneAdd'), onAction: () => context.push('/biz/${widget.businessId}/staff')),
               for (final p in people) _row(p, te),
             ]),
           );
@@ -423,10 +420,7 @@ class _SalaryStepsState extends ConsumerState<AskodoxSalaryStepsScreen> {
                     AskodoxStepBigNumber(askodoxPaise(toGive), label: askodoxWords(te, 'ఇవ్వాల్సిన జీతాలు', 'Salaries to give'), size: 40),
                     const SizedBox(height: 10),
                     if (people.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(askodoxWords(te, 'సిబ్బంది లేరు.', 'No staff yet.'), key: const Key('askodoxSalaryStepsNone'), textAlign: TextAlign.center),
-                      ),
+                      AskodoxStepEmpty(title: askodoxWords(te, 'సిబ్బంది లేరు', 'No staff yet'), titleKey: const Key('askodoxSalaryStepsNone'), why: askodoxWords(te, 'సిబ్బందిని చేర్చితే హాజరు బట్టి జీతం ఇక్కడ లెక్క వస్తుంది.', 'Add staff and their salary is worked out here from attendance.'), actionLabel: askodoxWords(te, 'సిబ్బందిని చేర్చు', 'Add staff'), actionKey: const Key('askodoxSalaryStepsNoneAdd'), onAction: () => context.push('/biz/${widget.businessId}/staff')),
                     for (final p in people)
                       AskodoxStepPersonRow(
                         key: Key('askodoxSalaryStepsRow-${p['ref']}'),
