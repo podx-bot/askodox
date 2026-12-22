@@ -51,6 +51,9 @@ Future<List<int>?> askodoxFetchCamPicture(String url, String user, String passwo
 
 final askodoxCamFetchProvider = Provider<AskodoxCamFetch>((ref) => askodoxFetchCamPicture);
 
+/// Rack pictures stay sharp enough to read a shelf (the close-ups are cut from them); only the faces are blurred.
+const askodoxCamPictureMaxW = 1280;
+
 class AskodoxShopCamerasScreen extends ConsumerStatefulWidget {
   const AskodoxShopCamerasScreen({super.key, required this.businessId});
   final String businessId;
@@ -181,11 +184,18 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
     }
   }
 
-  Future<void> _send(int cam, List<int> bytes, String mime, {String trigger = 'timer'}) async {
+  Future<void> _send(int cam, List<int> bytes, {String trigger = 'timer'}) async {
     _lastSent[cam] = DateTime.now();
+    final safe = await askodoxCamSafePicture(
+        bytes, (p) => askodoxEyesBlurForGuess(p, maxW: askodoxCamPictureMaxW));
+    if (safe == null) {
+      _readNote = askodoxWords(_te, 'ముఖాలు మసకబార్చలేకపోయాను, అందుకే ఈ ఫోటో పంపలేదు.', 'Faces could not be blurred, so this picture was not sent.');
+      if (mounted) setState(() {});
+      return;
+    }
     try {
       final out = await _repo.shopCameraRead(
-          widget.businessId, cam, {'data': base64Encode(bytes), 'mime': mime, 'trigger': trigger});
+          widget.businessId, cam, {'data': base64Encode(safe), 'mime': 'image/jpeg', 'trigger': trigger});
       final people = out['people'];
       if (out['relook'] == true) {
         final secs = out['relook_in_sec'] is num ? (out['relook_in_sec'] as num).toInt() : 120;
@@ -195,7 +205,9 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       final moment = out['trial_moment'];
       if (moment is Map && moment['token'] is String) unawaited(_sendMoment(moment['token'] as String, bytes));
     } on AskodoxPosException catch (e) {
-      _readNote = e.code == 'too_soon' || e.code == 'daily_cap'
+      _readNote = e.code == 'no_guess'
+          ? askodoxWords(_te, 'పిల్లలు, పేషెంట్లు ఉండే చోట కెమెరా ఫోటో ఏఐకి పంపం.', 'Where there are children or patients, no camera picture goes to the AI.')
+          : e.code == 'too_soon' || e.code == 'daily_cap'
           ? (_te ? 'కెమెరా $cam: $_every నిమిషాల తర్వాత మళ్ళీ' : 'Camera $cam: again after $_every minutes')
           : (_te ? 'కెమెరా $cam: పంపలేకపోయాను' : 'Camera $cam: could not send');
     } catch (_) {
@@ -235,7 +247,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       );
       if (grey != null) _lastGrey[c.no] = grey;
       if (reason != null) {
-        await _send(c.no, bytes, 'image/jpeg', trigger: reason);
+        await _send(c.no, bytes, trigger: reason);
         sentAny = true;
       }
     }
@@ -260,7 +272,7 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
   Future<void> _photoNow(int cam) async {
     final picked = (await ref.read(askodoxMediaPickerProvider).pick('camera')).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
-    await _send(cam, picked.first.bytes, picked.first.mimeType, trigger: 'manual');
+    await _send(cam, picked.first.bytes, trigger: 'manual');
     await _refreshToday();
   }
 

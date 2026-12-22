@@ -222,3 +222,32 @@ def test_find_racks_names_racks_itself_when_the_owner_gave_none(shop):
                                    {"name": "Biscuits", "box": [0.5, 0, 1, 0.5]}]})
     out = cams.find_racks(biz, "owner-1", _jpeg(), "image/jpeg", [], images)
     assert [r["name"] for r in out["racks"]] == ["Rice bags", "Biscuits"] and out["missing"] == []
+
+
+@pytest.mark.parametrize("kit", ["school", "clinic"])
+def test_no_picture_goes_to_the_ai_where_children_or_patients_are(tmp_path, kit):
+    from app.services import business_kit
+    from app.services import camera_eyes as ce
+    from app.services.shop_cameras import CameraError
+
+    db = str(tmp_path / "t.db")
+    store = PosStore(db)
+    biz = store.create_business("owner-1", {"name": "Closed", "state_code": "37"})["id"]
+    cams = ShopCameras(db, store)
+    cams.save(biz, "owner-1", brand="cpplus", every_min=15, learn_ok=False,
+              cameras=[{"cam_no": 1, "name": "Racks", "role": "rack", "racks": ["Books"]}])
+    images = FakeImages({"people": 1, "racks": {}})
+    cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images)
+    assert len(images.prompts) == 1, "an ordinary shop is read as before"
+    shape = {"kind": "general", "flows": business_kit.sub(kit)["flows"], "subs": [kit], "weighed": False}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(ce.CameraEyes, "_shape", lambda self, b: shape)
+        for look in (lambda: cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images),
+                     lambda: cams.find_racks(biz, "owner-1", b"j", "image/jpeg", [], images)):
+            with pytest.raises(CameraError) as caught:
+                look()
+            assert caught.value.code == "no_guess"
+        mp.setattr(ce.CameraEyes, "_shape", lambda self, b: 1 / 0)
+        with pytest.raises(CameraError):
+            cams.read(biz, "owner-1", 1, b"j", "image/jpeg", images)
+    assert len(images.prompts) == 1, "nothing reached the AI"

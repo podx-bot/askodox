@@ -102,6 +102,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "shop computer, see and print the files customers sent"),
     ("shop_orders", "/my-shop/orders", "Incoming orders", "వచ్చిన ఆర్డర్లు",
      "orders customers placed at my shop (table, parcel, delivery): accept, kitchen, ready"),
+    ("shop_send", "/my-shop/send", "Send delivery", "డెలివరీ పంపు",
+     "send a parcel / item from my shop to a place with my own delivery person, ask who is free to go"),
     ("shop_tables", "/my-shop/tables", "Tables", "టేబుల్స్", "restaurant tables, KOT, table bills"),
     ("shop_kitchen", "/my-shop/kitchen", "Kitchen (KOT)", "వంటగది KOT", "kitchen display of running orders"),
     ("shop_collect", "/my-shop/collect", "Collect by UPI", "UPI తో కట్టించుకోండి", "show my QR / ask a customer to pay by UPI"),
@@ -358,6 +360,7 @@ AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 
 AGENT_OF: dict[str, str] = {
     "shop_prices": "shop",
     "shop_stock_in": "shop",
+    "shop_send": "orders",
     "shop_purchase_bill": "shop",
     # shop
     'shop_new_bill': 'shop',

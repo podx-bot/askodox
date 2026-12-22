@@ -85,12 +85,12 @@ Future<void> _drop(File f) async {
   } catch (_) {}
 }
 
-/// The ONE setup picture that may go to the AI: faces pixelated on this phone, at most 640 wide. Null = not safe to
-/// send (the picture could not be read, or the face check failed: then nothing leaves the phone).
-Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg) async {
+/// A picture that may go to the AI: faces pixelated on this phone, at most [maxW] wide (640 for the setup picture). Null =
+/// not safe to send (the picture could not be read, or the face check failed: then nothing leaves the phone).
+Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) async {
   final pic = img.decodeImage(Uint8List.fromList(jpeg));
   if (pic == null) return null;
-  var small = pic.width > 640 ? img.copyResize(pic, width: 640, interpolation: img.Interpolation.average) : pic;
+  var small = pic.width > maxW ? img.copyResize(pic, width: maxW, interpolation: img.Interpolation.average) : pic;
   final file = await _temp(img.encodeJpg(small, quality: 90));
   final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
   try {
