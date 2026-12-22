@@ -1,0 +1,437 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/i18n/app_words.dart';
+import '../../core/navigation/open_route.dart';
+import '../../core/providers/backend_providers.dart';
+import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
+import '../home/domain/shopping_mode.dart';
+import '../money_home/money_home_pages.dart';
+import '../money_home/money_home_store.dart';
+import '../money_home/payment_voice_sheet.dart' show askodoxOpenPaymentVoice;
+import '../money_home/shop_setup_card.dart';
+import '../pos/presentation/pos_queue_card.dart';
+import 'agent_pages.dart';
+
+/// The agent chosen on the chat box's button. Never saved: the app opens on Auto. It only decides what the person SEES;
+/// it is never sent to the brain and never limits a question (rule ai-decides-actions).
+final askodoxAgentProvider = StateProvider<String>((ref) => askodoxAutoAgent);
+
+/// An old link chose an agent while a chat is on the screen: Home opens the list on that agent (the number only grows).
+final askodoxAgentAskProvider = StateProvider<int>((ref) => 0);
+
+Color askodoxSideColor(bool seller) =>
+    seller ? AskodoxLook.good : AskodoxLook.accentText;
+
+/// Opens one page of an agent the way the old grid did.
+void askodoxOpenAgentPage(BuildContext context, AskodoxLaunchPage page, String? shop) {
+  if (page.action == 'voice') {
+    unawaited(askodoxOpenPaymentVoice(context, businessId: shop));
+    return;
+  }
+  final route = page.route;
+  if (route != null) askodoxOpenRoute(context, route);
+}
+
+/// Every page this person has on the side in view, with the shop it belongs to. Loading / error stay visible.
+class AskodoxSidePages {
+  const AskodoxSidePages(this.pages, {this.shop, this.noShop = false, this.signedOut = false});
+  final List<AskodoxLaunchPage> pages;
+  final String? shop;
+  final bool noShop, signedOut;
+}
+
+final askodoxSidePagesProvider = Provider.autoDispose<AsyncValue<AskodoxSidePages>>((ref) {
+  if (!ref.watch(askodoxSellerModeProvider)) {
+    return AsyncValue.data(AskodoxSidePages([...askodoxBuyerPages, ...askodoxAgentExtraPages()]));
+  }
+  if (ref.watch(authSessionProvider).user == null) {
+    return const AsyncValue.data(AskodoxSidePages([], signedOut: true));
+  }
+  return ref.watch(askodoxMyShopsProvider).whenData((shops) {
+    final shop = askodoxPickShop(shops, ref.watch(askodoxMoneyShopProvider));
+    if (shop == null) return const AskodoxSidePages([], noShop: true);
+    final id = '${shop['id']}';
+    final business = ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$1 ?? shop;
+    return AskodoxSidePages([
+      ...askodoxSellerPages(id, business),
+      ...askodoxAgentExtraPages(shop: id, rechargeWork: ref.watch(askodoxHasRechargeWorkProvider).valueOrNull ?? false),
+    ], shop: id);
+  });
+});
+
+/// The button in the chat box: the chosen agent's name. Tap = the list.
+class AskodoxAgentPill extends ConsumerWidget {
+  const AskodoxAgentPill({super.key, required this.te, this.chatOpen = true});
+  final bool te;
+
+  /// A chat is on the screen: the chosen agent's pages show in the list itself. False = the empty Home shows them.
+  final bool chatOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final agent = askodoxAgentById(ref.watch(askodoxAgentProvider), seller: seller);
+    return Semantics(
+      button: true,
+      label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: ${agent.name(te)}',
+      excludeSemantics: true,
+      child: Material(
+        color: AskodoxLook.raised,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const Key('askodoxAgentPill'),
+          onTap: () => unawaited(askodoxShowAgents(context, te: te, chatOpen: chatOpen)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: LayoutBuilder(
+              builder: (context, room) => Padding(
+              padding: EdgeInsets.symmetric(horizontal: room.maxWidth < 120 ? 8 : 12),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                // A small phone: the name matters more than its picture.
+                if (room.maxWidth >= 120) ...[
+                  Icon(agent.icon, size: 20, color: askodoxSideColor(seller)),
+                  const SizedBox(width: 6),
+                ],
+                Flexible(
+                  child: Text(agent.name(te),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                ),
+                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.muted),
+              ]),
+            )),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The agents list. Tapping an agent shows everything it has: here when a chat is open, else on the empty Home itself.
+/// [open] = start on this agent.
+Future<void> askodoxShowAgents(BuildContext context, {required bool te, bool chatOpen = true, String? open}) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AskodoxLook.bgTop,
+      constraints: const BoxConstraints(maxWidth: 640),
+      builder: (_) => _AgentsSheet(te: te, page: context, chatOpen: chatOpen, open: open),
+    );
+
+class _AgentsSheet extends ConsumerStatefulWidget {
+  const _AgentsSheet({required this.te, required this.page, required this.chatOpen, this.open});
+  final bool te, chatOpen;
+  final String? open;
+
+  /// The page under the sheet: a chosen page opens on it after the sheet is gone.
+  final BuildContext page;
+
+  @override
+  ConsumerState<_AgentsSheet> createState() => _AgentsSheetState();
+}
+
+class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
+  /// The agent whose pages are shown; null = the list.
+  late String? _open = widget.open == askodoxAutoAgent ? null : widget.open;
+
+  void _pick(String id) {
+    ref.read(askodoxAgentProvider.notifier).state = id;
+    if (id == askodoxAutoAgent || !widget.chatOpen) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _open = id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = widget.te;
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final now = ref.watch(askodoxAgentProvider);
+    final color = askodoxSideColor(seller);
+    final open = _open;
+    // Staff see only the agents that hold a page for them (the owner's ticks decide the pages).
+    final side = ref.watch(askodoxSidePagesProvider).valueOrNull;
+    bool shown(String id) =>
+        id == askodoxAutoAgent ||
+        side == null ||
+        side.signedOut ||
+        side.noShop ||
+        askodoxAgentView(id, side.pages, seller: seller).isNotEmpty;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .82),
+        child: SingleChildScrollView(
+          key: const Key('askodoxAgentsSheet'),
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            if (open == null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+                child: Text(askodoxWords(te, 'ఏ పని కావాలి?', 'What work do you need?'),
+                    style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+              ),
+              for (final a in askodoxAgentsFor(seller: seller).where((a) => shown(a.id)))
+                Material(
+                  color: a.id == now ? AskodoxLook.raised : AskodoxLook.sheet.withValues(alpha: 0),
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('askodoxAgent-${a.id}'),
+                    onTap: () => _pick(a.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Row(children: [
+                        Icon(a.icon, color: color, size: 24),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(a.name(te),
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                            Text(a.line(te), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+                          ]),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+            ] else ...[
+              Row(children: [
+                IconButton(
+                  key: const Key('askodoxAgentsBack'),
+                  tooltip: askodoxWords(te, 'వెనక్కి', 'Back'),
+                  onPressed: () => setState(() => _open = null),
+                  icon: Icon(Icons.arrow_back_rounded, color: AskodoxLook.text),
+                ),
+                Expanded(
+                  child: Text(askodoxAgentById(open, seller: seller).name(te),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+                ),
+              ]),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: AskodoxAgentPanel(
+                  te: te,
+                  agent: open,
+                  onOpen: (page, shop) {
+                    Navigator.of(context).pop();
+                    if (widget.page.mounted) askodoxOpenAgentPage(widget.page, page, shop);
+                  },
+                  beforeLeave: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Everything one agent has for this person, as buttons under small headings. Also shown on the empty Home chat.
+class AskodoxAgentPanel extends ConsumerWidget {
+  const AskodoxAgentPanel({super.key, required this.te, required this.agent, this.onOpen, this.beforeLeave});
+  final bool te;
+  final String agent;
+  final void Function(AskodoxLaunchPage page, String? shop)? onOpen;
+
+  /// Called before the panel itself leads to another page (sign in).
+  final VoidCallback? beforeLeave;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final color = askodoxSideColor(seller);
+    return ref.watch(askodoxSidePagesProvider).when(
+          loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          error: (_, __) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(askodoxWords(te, 'మీ షాప్ వివరాలు ఇప్పుడు రాలేదు.', 'Your shop details did not come just now.'),
+                style: TextStyle(color: AskodoxLook.text)),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              key: const Key('askodoxAgentRetry'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => ref.invalidate(askodoxMyShopsProvider),
+              child: Text(askodoxWords(te, 'మళ్లీ ప్రయత్నించండి', 'Try again')),
+            ),
+          ]),
+          data: (side) {
+            if (side.signedOut) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(askodoxWords(te, 'మీ షాప్ పనులకు ముందు సైన్ ఇన్ చేయండి.', 'Sign in first for your shop work.'),
+                    style: TextStyle(color: AskodoxLook.text)),
+                const SizedBox(height: 10),
+                FilledButton(
+                  key: const Key('askodoxAgentSignIn'),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AskodoxLook.accent,
+                      foregroundColor: AskodoxLook.onAccent,
+                      minimumSize: const Size.fromHeight(52)),
+                  onPressed: () {
+                    final router = GoRouter.of(context);
+                    beforeLeave?.call();
+                    unawaited(router.push('/onboarding?signin=1'));
+                  },
+                  child: Text(askodoxWords(te, 'సైన్ ఇన్', 'Sign in')),
+                ),
+              ]);
+            }
+            if (side.noShop) return const AskodoxOneShopSetup();
+            final view = askodoxAgentView(agent, side.pages, seller: seller);
+            if (view.isEmpty) {
+              return Text(
+                  askodoxWords(te, 'ఇక్కడ మీకు పేజీలు లేవు. కావాల్సింది చాట్‌లో చెప్పండి.',
+                      'No pages here for you. Say what you need in the chat.'),
+                  style: TextStyle(color: AskodoxLook.text));
+            }
+            return Column(key: ValueKey('askodoxAgentPanel-$agent'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (section, pages) in view) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  child: Text(section.title(te),
+                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
+                ),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final p in pages)
+                    OutlinedButton(
+                      key: ValueKey('askodoxAgentPage-${p.id}'),
+                      style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          foregroundColor: AskodoxLook.text,
+                          backgroundColor: AskodoxLook.sheet,
+                          side: BorderSide(color: AskodoxLook.line, width: 1.2),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24))),
+                      onPressed: () => onOpen != null ? onOpen!(p, side.shop) : askodoxOpenAgentPage(context, p, side.shop),
+                      child: Text(askodoxWords(te, p.te, p.en),
+                          textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                ]),
+              ],
+              const SizedBox(height: 8),
+            ]);
+          },
+        );
+  }
+}
+
+/// A person on the business side with no shop yet: the one-card shop setup.
+class AskodoxOneShopSetup extends ConsumerWidget {
+  const AskodoxOneShopSetup({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => LayoutBuilder(
+        // The card is a scrolling page of its own: inside another scroll it needs a height.
+        builder: (context, box) => SizedBox(
+          height: box.hasBoundedHeight ? box.maxHeight : MediaQuery.sizeOf(context).height * .62,
+          child: AskodoxShopSetupCard(onCreated: (id) async {
+            await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
+            ref.invalidate(askodoxMyShopsProvider);
+          }),
+        ),
+      );
+}
+
+/// The middle of an empty Home chat: the chosen agent's pages; on Auto [auto] (what one can ask). Bills waiting for the
+/// net and a missing shop show on the business side whatever is chosen.
+class AskodoxAgentHome extends ConsumerWidget {
+  const AskodoxAgentHome({super.key, required this.te, required this.auto});
+  final bool te;
+  final Widget auto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final agent = ref.watch(askodoxAgentProvider);
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final side = ref.watch(askodoxSidePagesProvider).valueOrNull;
+    final shop = side?.shop;
+    if (seller && (side?.noShop ?? false)) return const AskodoxOneShopSetup();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (seller && shop != null)
+        AskodoxPosQueueCard(
+            key: ValueKey('askodoxPosQueue-$shop'), businessId: shop, padding: const EdgeInsets.only(bottom: 10)),
+      if (askodoxAgentById(agent, seller: seller).id == askodoxAutoAgent) auto else AskodoxAgentPanel(te: te, agent: agent),
+    ]);
+  }
+}
+
+/// `/mode` and `/money-home` (old icon grids): chooses the side + shop the link named, then shows the Home chat with
+/// that work open. Old pushes, chat cards and pins keep working.
+class AskodoxOneSetupHop extends ConsumerStatefulWidget {
+  const AskodoxOneSetupHop({super.key, required this.path, this.agent, this.shop, this.seller = false});
+
+  /// The address this door stands at. Its tab stays alive behind Home, so it must hop on EVERY visit, not only the first.
+  final String path;
+  final String? agent;
+  final String? shop;
+  final bool seller;
+
+  @override
+  ConsumerState<AskodoxOneSetupHop> createState() => _AskodoxOneSetupHopState();
+}
+
+class _AskodoxOneSetupHopState extends ConsumerState<AskodoxOneSetupHop> {
+  GoRouter? _router;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final router = GoRouter.of(context);
+    if (identical(router, _router)) return;
+    _router?.routerDelegate.removeListener(_moved);
+    _router = router..routerDelegate.addListener(_moved);
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_moved);
+    super.dispose();
+  }
+
+  void _moved() {
+    if (_router?.routerDelegate.currentConfiguration.uri.path == widget.path) _hop();
+  }
+
+  void _hop() {
+    if (_busy) return;
+    _busy = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_go()));
+  }
+
+  Future<void> _go() async {
+    try {
+      if (!mounted) return;
+      final shop = widget.shop?.trim() ?? '';
+      if ((widget.seller || shop.isNotEmpty) && !ref.read(askodoxSellerModeProvider)) {
+        await askodoxSetSellerMode(ref, true);
+      }
+      if (!mounted) return;
+      if (shop.isNotEmpty) await ref.read(askodoxMoneyShopProvider.notifier).choose(shop);
+      if (!mounted) return;
+      // The agent last: nothing after it may put the button back to Auto.
+      final agent = widget.agent ?? (ref.read(askodoxSellerModeProvider) ? 'shop' : 'me');
+      ref.read(askodoxAgentProvider.notifier).state = agent;
+      GoRouter.of(context).go('/');
+      ref.read(askodoxAgentAskProvider.notifier).state++;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const Center(key: Key('askodoxOneSetupHop'), child: CircularProgressIndicator());
+}
