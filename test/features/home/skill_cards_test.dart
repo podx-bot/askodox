@@ -61,6 +61,8 @@ class _Repo extends AskodoxPosRepository {
     refuse = null;
     if (no != null) throw no;
     return {'created_items': 1};
+  }
+
   final settled = <(String, String, int)>[];
   bool closedDay = false;
   AskodoxJson? closeBody;
