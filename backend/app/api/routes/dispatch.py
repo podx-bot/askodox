@@ -239,7 +239,8 @@ def tick_all(container: Any) -> Dict[str, Any]:
                                                                          got["job_id"], got)
             except Exception:
                 log.exception("dispatch: shop tick failed")
-    return {"moved": moved, "purged": trips(container).purge()}
+    checks = _ride_checks(container)
+    return {"moved": moved, "checked": checks, "purged": trips(container).purge(keep=safety(container).sos_trips())}
 
 
 def _shop_of(store: Any, job_id: str) -> str:
@@ -287,7 +288,14 @@ def card(container: Any, job: Dict[str, Any], user: str, te: bool = True) -> Dic
         "cancellable": status in dj.CANCELLABLE, "rate": status in (dj.DELIVERED, dj.CONFIRMED),
         "nobody": status == dj.NEEDS_PARTNER, "cancelled": status == dj.CANCELLED,
         "heat": ((job.get("details") or {}).get("heat") or {}).get("level", "calm"),
+        "sos": job["kind"] in dj.RIDE_KINDS and status in LIVE,
     }
+    if out["sos"] and job.get("requester") == user:
+        g = safety(container)
+        out["sharing"] = g.sharing(job["id"], user)
+        row = g.check_row(job["id"])
+        if row.get("asked_at") and not row.get("answer"):
+            out["check"] = {"reason": row.get("reason") or "", "asked_at": row["asked_at"]}
     if out["cancellable"] and job.get("requester") == user:
         out["cancel_fee"] = fee_for(container, job)
     if status in LIVE:
@@ -348,7 +356,10 @@ def _driver_trip(container: Any, job: Dict[str, Any], te: bool) -> Dict[str, Any
             "customer_phone": details.get("contact_phone") or _delivery()._phone_of(job.get("requester") or ""),
             "agreed_fare": job.get("agreed_fare"), "share_location": status in LIVE, "every_seconds": 12,
             "can_release": status in (dj.PARTNER_ACCEPTED, dj.EN_ROUTE_PICKUP, dj.ARRIVED_PICKUP),
-            "can_no_show": status == dj.ARRIVED_PICKUP}
+            "can_no_show": status == dj.ARRIVED_PICKUP,
+            "sos": job["kind"] in dj.RIDE_KINDS and status in LIVE,
+            # Owner 2026-12-22: a partner sees the customer's stars only AFTER accepting (never to pick and choose).
+            "customer_rating": _customer_stars(container, job.get("requester") or "")}
 
 
 def _shop_offer(view: Dict[str, Any], seconds_left: int, te: bool) -> Dict[str, Any]:
@@ -558,6 +569,7 @@ def cancel(job_id: str, body: ReasonBody, request: Request, te: bool = True) -> 
 class RateBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     stars: int = Field(ge=1, le=5)
+    reason: str = Field(default="", pattern="^(|late|rude|unsafe|wrong_road|more_money|other)$")
 
 
 @router.post("/trips/{job_id}/rate")
@@ -573,7 +585,9 @@ def rate(job_id: str, body: RateBody, request: Request) -> dict:
             _delivery().jobs(container).confirm(job_id, requester=user)
         except DeliveryError:
             pass
-    return dispatcher(container).rate("network", job_id, job["partner_id"], body.stars, user)
+    if body.reason == "unsafe" or body.stars == 1:
+        log.info("ASKODOX RATING low partner job=%s reason=%s", job_id, body.reason)
+    return dispatcher(container).rate("network", job_id, job["partner_id"], body.stars, user, body.reason)
 
 
 @router.get("/trips/{job_id}/photo/{step}")
@@ -618,9 +632,16 @@ def me(request: Request, te: bool = True) -> dict:
                     fresh = next((x for x in d.offers_for("network", [rec["id"]]) if x["job_id"] == job["id"]), None)
                     if fresh and job["status"] == dj.PARTNER_SEARCH:
                         out["offers"].append(_driver_offer(container, job, fresh["seconds_left"], te))
+        rated = None
         for job in js.for_partner(user, limit=5):
             if job["status"] in LIVE:
                 out["driving"].append(_driver_trip(container, job, te))
+            elif job["status"] in (dj.DELIVERED, dj.CONFIRMED) and _recent(job, 120):
+                rated = rated if rated is not None else _customer_rated(container, user)
+                if job["id"] not in rated:
+                    out.setdefault("rate_customers", []).append(
+                        {"job_id": job["id"], "from": (job.get("pickup") or {}).get("label", ""),
+                         "to": (job.get("drop") or {}).get("label", "")})
     try:
         shop = _shop_jobs(request).mine(user)
         d = dispatcher(container)
@@ -974,3 +995,187 @@ def settle_fee(fee_id: str, body: FeeBody, request: Request) -> dict:
         return safety(request.app.state.container).settle(fee_id, user, body.state)
     except LookupError:
         raise HTTPException(status_code=404, detail="Fee not found") from None
+
+
+# ------------------------------------------------------------------ safety on the ride (owner 2026-12-22, PR2)
+def _customer_rated(container: Any, partner_user: str) -> set:
+    with dispatcher(container)._connect() as conn:
+        return {r[0] for r in conn.execute("SELECT job_id FROM dispatch_ratings WHERE engine = 'customer' AND by_user = ?",
+                                           (partner_user,))}
+
+
+def _customer_stars(container: Any, customer: str) -> Optional[float]:
+    d = dispatcher(container)
+    return d.rating_of("customer", customer) if d.rating_count("customer", customer) >= 3 else None
+
+
+def _ride_for(container: Any, user: str, job_id: str) -> Dict[str, Any]:
+    job = _delivery().jobs(container).get(job_id)
+    if job is None or user not in (job["requester"], job.get("partner_user")):
+        raise HTTPException(status_code=404, detail="Trip not found")
+    return job
+
+
+@router.post("/trips/network/{job_id}/sos")
+def sos(job_id: str, request: Request) -> dict:
+    """The red button on a passenger ride. The phone itself dials 112; here: one record, the ride's points kept 7 days,
+    the share text for family, and an alert to ASKODOX staff -- never to the other person on the ride."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _ride_for(container, user, job_id)
+    if job["kind"] not in dj.RIDE_KINDS or job["status"] not in LIVE:
+        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "SOS is for a running ride.",
+                                                      "message_te": "SOS నడుస్తున్న రైడ్‌కి మాత్రమే."})
+    side = "customer" if user == job["requester"] else "driver"
+    g = safety(container)
+    row, new = g.sos(job_id, user, side, trips(container).latest(f"network:{job_id}"))
+    token = g.share(job_id, job["requester"])
+    link = f"https://askodox.com/r/{token}"
+    if new:
+        log.info("ASKODOX SOS job=%s side=%s", job_id, side)
+        try:
+            from app.services import owner_otp, ops_alerts
+
+            owner = owner_otp.owner_app_user(container.settings.database_path)
+            if owner and owner not in (job["requester"], job.get("partner_user")):
+                _push(container, owner, "🔴 SOS", f"రైడ్ {job_id} లో SOS · SOS on a ride", f"dispatch:{job_id}:sos:{row['id']}")
+            ops_alerts.run_soon(container)
+        except Exception:
+            log.exception("dispatch: SOS alert failed")
+    return {"kind": "sos", "job_id": job_id, "link": link,
+            "share_te": f"నేను ఇబ్బందిలో ఉన్నా. 112 కి కాల్ చేశాను. నా రైడ్ ఇక్కడ చూడండి: {link}",
+            "share_en": f"I am in trouble and called 112. See my ride here: {link}",
+            "note_te": "112 పోలీస్, ఇంట్లో వాళ్ళే అసలు సహాయం. ASKODOX స్టాఫ్‌కి కూడా తెలుస్తుంది, కానీ మేము 24 గంటలూ చూడలేం.",
+            "note_en": "112 and your family are the real help. ASKODOX staff are told too, but we do not watch 24x7."}
+
+
+@router.post("/trips/network/{job_id}/share")
+def share(job_id: str, request: Request) -> dict:
+    """"ఇంట్లో వాళ్ళకి పంపు": a link family can open without the app (no numbers, no fare, no OTP)."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _mine(container, user, job_id)
+    if job["kind"] not in dj.RIDE_KINDS or job["status"] not in LIVE:
+        raise HTTPException(status_code=409, detail={"code": "not_live", "message": "Only a running ride.",
+                                                      "message_te": "నడుస్తున్న రైడ్ మాత్రమే పంపవచ్చు."})
+    link = f"https://askodox.com/r/{safety(container).share(job_id, user)}"
+    return {"link": link, "text_te": f"నా రైడ్ ఇక్కడ చూడండి: {link}", "text_en": f"Follow my ride here: {link}"}
+
+
+@router.delete("/trips/network/{job_id}/share")
+def stop_share(job_id: str, request: Request) -> dict:
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    _mine(container, user, job_id)
+    return {"stopped": safety(container).stop_share(job_id, user)}
+
+
+class CheckBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answer: str = Field(pattern="^(yes|edit|no)$")
+
+
+@router.post("/trips/network/{job_id}/check")
+def answer_check(job_id: str, body: CheckBody, request: Request) -> dict:
+    """"అంతా బాగుందా?" -- అవును = fine; సరిచెయ్యి = the app opens the share sheet; కాదు = the app opens the SOS sheet."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    _mine(container, user, job_id)
+    return safety(container).answer_check(job_id, user, body.answer)
+
+
+def _ride_checks(container: Any) -> int:
+    """From dispatch_tick: passenger rides with an odd signal (off the line, stopped 5 min, no point 5 min) get ONE
+    'అంతా బాగుందా?' (push + card) at most every 15 min. Unanswered -> an ops alert (check_trips)."""
+    js = _delivery().jobs(container)
+    g, t = safety(container), trips(container)
+    asked = 0
+    now = datetime.now(timezone.utc)
+    with js._connect() as conn:
+        rows = conn.execute("SELECT id FROM delivery_jobs WHERE status IN (?, ?, ?)",
+                            (dj.PICKED_UP, dj.IN_TRANSIT, dj.ARRIVED_DROP)).fetchall()
+    for r in rows:
+        job = js.get(r["id"])
+        if not job or job["kind"] not in dj.RIDE_KINDS:
+            continue
+        picked = next((h["at"] for h in reversed(job.get("history") or []) if h.get("status") == dj.PICKED_UP), "")
+        if not picked:
+            continue
+        pick, drop = job.get("pickup") or {}, job.get("drop") or {}
+        a = (float(pick["latitude"]), float(pick["longitude"])) if pick.get("latitude") is not None else None
+        b = (float(drop["latitude"]), float(drop["longitude"])) if drop.get("latitude") is not None else None
+        signal = g.ride_signal(t.points_since(f"network:{job['id']}", picked), a, b, job.get("distance_km"), now)
+        if signal and (now - datetime.fromisoformat(picked)).total_seconds() >= 120 \
+                and g.ask_check(job["id"], job["requester"], signal):
+            asked += 1
+            _push(container, job["requester"], "అంతా బాగుందా? · All okay?",
+                  "రైడ్ కార్డ్‌లో అవును / కాదు నొక్కండి · Tap yes or no on the ride card",
+                  f"dispatch:{job['id']}:check:{now.strftime('%H%M')}")
+    if g.unanswered_checks():
+        try:
+            from app.services import ops_alerts
+
+            ops_alerts.run_soon(container)
+        except Exception:
+            pass
+    return asked
+
+
+class RateCustomerBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stars: int = Field(ge=1, le=5)
+    reason: str = Field(default="", pattern="^(|late|rude|unsafe|not_paid|other)$")
+
+
+@router.post("/trips/network/{job_id}/rate-customer")
+def rate_customer(job_id: str, body: RateCustomerBody, request: Request) -> dict:
+    """The partner's stars for the customer after the trip (shown to the next partner only after they accept)."""
+    user = _authenticated_app_user(request)
+    container = request.app.state.container
+    job = _delivery().jobs(container).get(job_id)
+    if job is None or job.get("partner_user") != user:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    if job["status"] not in (dj.DELIVERED, dj.CONFIRMED):
+        raise HTTPException(status_code=409, detail={"code": "not_done", "message": "Rate after the trip.",
+                                                      "message_te": "ట్రిప్ అయ్యాక రేటింగ్ ఇవ్వండి."})
+    got = dispatcher(container).rate("customer", job_id, job["requester"], body.stars, user, body.reason)
+    if body.reason == "unsafe" or body.stars == 1:
+        log.info("ASKODOX RATING low customer job=%s reason=%s", job_id, body.reason)
+    return {"ok": True, "stars": body.stars} if got else {"ok": False}
+
+
+# ------------------------------------------------------------------ share page (no sign-in)
+page_router = APIRouter(tags=["dispatch-share"])
+
+
+def _share_view(container: Any, job: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    status = job["status"]
+    if status in (dj.DELIVERED, dj.CONFIRMED, dj.NEEDS_PARTNER, dj.NEEDS_CONFIGURATION):
+        return None  # the ride is over: the link stops at once
+    person = _person(container, job) or {}
+    key = f"network:{job['id']}"
+    t = trips(container)
+    reached = status in (dj.ARRIVED_DROP,)
+    eta = t.eta(key, _heading(status)) if status in LIVE else None
+    point = None if reached else t.latest(key)
+    return {"from": (job.get("pickup") or {}).get("label", ""), "to": (job.get("drop") or {}).get("label", ""),
+            "step": {dj.PICKED_UP: 1, dj.IN_TRANSIT: 2, dj.ARRIVED_DROP: 3}.get(status, 0),
+            "cancelled": status == dj.CANCELLED, "driver": str(person.get("name") or "").split(" ")[0],
+            "vehicle_number": person.get("vehicle_number") if person.get("verified") else "",
+            "minutes": (eta or {}).get("minutes"), "point": point,
+            "sos": safety(container).sos_of(job["id"])}
+
+
+@page_router.get("/r/{token}", include_in_schema=False)
+def share_page(token: str, request: Request):
+    from fastapi.responses import HTMLResponse
+
+    from app.services.trip_share_page import render
+
+    container = request.app.state.container
+    job_id = safety(container).shared_job(token)
+    job = _delivery().jobs(container).get(job_id) if job_id else None
+    data = _share_view(container, job) if job else None
+    return HTMLResponse(render(data), status_code=200 if data else 404, headers={
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; form-action 'none'",
+        "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})

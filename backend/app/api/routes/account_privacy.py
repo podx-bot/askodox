@@ -169,6 +169,11 @@ def erase_account(db_path: str, user_id: str) -> dict:
             conn.execute("DELETE FROM push_tokens WHERE user_id=?", (user_id,))  # no more notifications
         if "push_prefs" in tables:
             conn.execute("DELETE FROM push_prefs WHERE user_id=?", (user_id,))
+        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        for ride_table, col in (("trip_cancel_fees", "customer"), ("trip_cancel_fees", "partner_user"),
+                                ("trip_sos", "by_user"), ("trip_shares", "customer"), ("trip_checks", "customer")):
+            if ride_table in names:  # rides safety (2026-12-22): fees, SOS rows, shared links, ride checks
+                conn.execute(f"DELETE FROM {ride_table} WHERE {col}=?", (user_id,))
         if "flow_progress" in tables:  # the manager agent's setup asks go with the account
             conn.execute("DELETE FROM flow_progress WHERE user_id=?", (user_id,))
         for owned_table in ("user_devices", "ptt_members"):

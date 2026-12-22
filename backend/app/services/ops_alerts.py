@@ -431,6 +431,9 @@ def run(container: Any) -> Dict[str, Any]:
         store.look("errors", lambda: check_errors(store.clock()))
         store.look("bills", lambda: check_bills(bills))
         store.look("backup", lambda: check_backup(auto_backup.status(db), store.clock()))
+        from app.services.trip_safety import check_trips
+
+        store.look("trips", lambda: check_trips(db))  # SOS / unanswered ride checks / many unpaid fees
         with httpx.Client() as http:
             if store.due("builds", 3600):
                 store.look("builds", lambda: check_builds(http, os.getenv("ASKODOX_GITHUB_REPO", "podx-bot/askodox"), store.clock()))
