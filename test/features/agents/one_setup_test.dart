@@ -102,6 +102,10 @@ void main() {
     for (final twice in ['profile-pos', 'profile-crm', 'profile-location', 'profile-notifications', 'profile-ai-credits']) {
       expect(find.byKey(ValueKey(twice)), findsNothing, reason: twice);
     }
+    // Only what a person needs (owner 2026-12-22): no staff test tools here.
+    expect(find.byKey(const Key('askodoxVoiceModeSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTestModeSwitch')), findsNothing);
+    expect(find.byKey(const Key('askodoxTestGuideEntry')), findsNothing);
   });
 
   testWidgets('the chat box button: a chosen agent shows its pages in the list when a chat is open', (tester) async {

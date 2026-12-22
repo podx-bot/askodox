@@ -20,6 +20,7 @@ const _beforeTheAi = <String, String>{
   // Inputs the AI reads (they change no action by themselves).
   'askodoxWantsCustomerCare': 'adds app-care facts for the AI to read',
   'askodoxAppCareGuidance': 'the app-care facts the AI reads',
+  'askodoxAiMessage': 'joins the facts to the words and keeps the size the server takes; decides nothing',
   'askodoxLooksLikeIssue': 'counts problem turns (customer care input; the offer comes only when the AI is silent)',
   'askodoxAssessSupport': 'customer care input; the offer comes only when the AI is silent',
   'askodoxAsksOwnMoney': 'adds the phone\'s own money facts for the AI to read',

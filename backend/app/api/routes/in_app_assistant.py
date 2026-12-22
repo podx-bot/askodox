@@ -25,8 +25,13 @@ class AssistantTurn(BaseModel):
     text: str
 
 
+# The app adds facts to the person's words (the Customer Care screen list, what a photo / file holds). Owner phone
+# 2026-12-22: the care list grew past 6000 letters, so EVERY "talk to Customer Care" was refused (422) with no answer.
+MAX_CHAT_MESSAGE = 16000
+
+
 class AssistantRequest(BaseModel):
-    message: str = Field(min_length=1, max_length=6000)
+    message: str = Field(min_length=1, max_length=MAX_CHAT_MESSAGE)
     locale: str = ""
     history: list[AssistantTurn] = Field(default_factory=list)
     # Saved/default location the app already knows for this user, if any.
