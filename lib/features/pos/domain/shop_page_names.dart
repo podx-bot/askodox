@@ -64,6 +64,8 @@ const askodoxShopToolPages = <String, String>{
   'tables': '/pos/<id>/tables',
   'kitchen': '/pos/<id>/kitchen',
   'items': '/pos/<id>/items',
+  'prices': '/pos/<id>/prices',
+  'stock-in': '/pos/<id>/items',
   'suppliers': '/pos/<id>/suppliers',
   'expiry': '/pos/<id>/stock-report',
   'customers': '/pos/<id>/customers',
