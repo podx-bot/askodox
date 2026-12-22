@@ -102,6 +102,7 @@ class PodxApp extends ConsumerWidget {
       routeInformationParser: ref.watch(appRouterProvider).routeInformationParser,
       routerDelegate: ref.watch(appRouterProvider).routerDelegate,
       backButtonDispatcher: AskodoxBackGoesHome.of(ref.watch(appRouterProvider)),
+      onNavigationNotification: AskodoxBackGoesHome.of(ref.watch(appRouterProvider)).navigation,
       builder: (context, child) {
         // Server error sentences follow the screen's language (message_te on Telugu, error_words.py).
         askodoxErrorLanguage = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';

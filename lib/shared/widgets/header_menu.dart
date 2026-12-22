@@ -319,12 +319,22 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     return;
   }
   if (route == askodoxJoinMenuValue) {
+    if (askodoxOneSetupOn) {
+      // Owner 2026-12-22: the chat only explained how to join; now the form itself opens.
+      context.push('/me/join-partner');
+      return;
+    }
     ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxJoinOpening(te));
     context.go('/');
     return;
   }
   if (route == '/' || route == '/money-home' || route == '/mode') {
     context.go(route); // shell tabs: never a page on top
+    return;
+  }
+  if (askodoxOneSetupOn && !askodoxPhase2 && (route == askodoxSettingsMenuValue || route == '/profile')) {
+    // One setup: pages ON TOP, so back returns to where the person was.
+    context.push(route == '/profile' ? askodoxOneSettingsRoute : '/me/account');
     return;
   }
   if (route == askodoxSettingsMenuValue || route == '/profile') {

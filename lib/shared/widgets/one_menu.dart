@@ -11,6 +11,7 @@ import '../../features/agents/agent_pages.dart' show askodoxAutoAgent;
 import '../../features/agents/agent_picker.dart' show askodoxAgentProvider, askodoxSideColor;
 import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../../features/home/application/conversation_archive.dart' show askodoxConversationArchiveProvider;
+import '../../features/home/application/saved_options.dart' show askodoxSavedOptionsProvider;
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
 import '../../features/pos/data/pos_repository.dart' show askodoxPosInt, askodoxPosMap;
@@ -39,6 +40,10 @@ class AskodoxOneMenu extends ConsumerStatefulWidget {
 class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
   final _find = TextEditingController();
   bool _shops = false;
+
+  /// Owner 2026-12-22: the old chats filled the whole page. The newest three, half a page; the arrow shows the rest.
+  static const _fewChats = 3;
+  bool _allChats = false;
 
   @override
   void dispose() {
@@ -174,11 +179,20 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
         return s != 0 ? s : b.updatedAt.compareTo(a.updatedAt);
       });
 
-    return Material(
+    final few = !_allChats && words.isEmpty;
+    final shownChats = chats.take(few ? _fewChats : 60).toList();
+
+    final box = Material(
       key: Key(widget.docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
       color: AskodoxLook.bgTop,
+      borderRadius: widget.docked ? null : const BorderRadius.vertical(bottom: Radius.circular(24)),
+      clipBehavior: Clip.antiAlias,
       child: SafeArea(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        bottom: widget.docked,
+        child: Column(
+            mainAxisSize: widget.docked ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
           Padding(
             padding: EdgeInsets.fromLTRB(16, 12, widget.docked ? 16 : 4, 0),
             child: Row(children: [
@@ -200,8 +214,13 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                 ),
             ]),
           ),
-          Expanded(
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 8), children: [
+          // On a phone the box is only as tall as its lines; with all chats open it grows and scrolls.
+          Flexible(
+            fit: widget.docked ? FlexFit.tight : FlexFit.loose,
+            child: ListView(
+                shrinkWrap: !widget.docked,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                children: [
               if (seller)
                 _shopPart(te, signedIn)
               else if (name.isNotEmpty)
@@ -226,9 +245,9 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                 Expanded(
                     child: Text(askodoxWords(te, 'ఇటీవలి చాట్లు', 'Recent chats'),
                         key: const Key('askodoxMenuRecent'), style: TextStyle(fontSize: 14, color: AskodoxLook.muted))),
-                TextButton(
+                if (ref.watch(askodoxSavedOptionsProvider).isNotEmpty) TextButton(
                   key: const ValueKey('askodoxMenu-saved'),
-                  onPressed: () => widget.pick('/watchlist'),
+                  onPressed: () => widget.pick('/me/saved'),
                   child: Text(askodoxWords(te, 'దాచినవి ›', 'Saved ›'), style: TextStyle(color: AskodoxLook.accentText)),
                 ),
               ]),
@@ -241,7 +260,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                           : askodoxWords(te, 'ఆ మాటతో చాట్ దొరకలేదు.', 'No chat has that word.'),
                       style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
                 ),
-              for (final (i, c) in chats.take(60).indexed)
+              for (final (i, c) in shownChats.indexed)
                 Row(children: [
                   Expanded(
                     child: InkWell(
@@ -268,6 +287,25 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                         size: 20, color: stars.contains(c.id) ? AskodoxLook.accentInk : AskodoxLook.muted),
                   ),
                 ]),
+              if (words.isEmpty && chats.length > _fewChats)
+                InkWell(
+                  key: const Key('askodoxMenuAllChats'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => setState(() => _allChats = !_allChats),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text(
+                            _allChats
+                                ? askodoxWords(te, 'తక్కువ చూపించు', 'Show less')
+                                : askodoxWords(te, 'పాత చాట్లన్నీ చూపించు', 'Show all old chats'),
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
+                      ),
+                      Icon(_allChats ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AskodoxLook.accentText),
+                    ]),
+                  ),
+                ),
             ]),
           ),
           Padding(
@@ -311,5 +349,6 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
         ]),
       ),
     );
+    return widget.docked ? box : Align(alignment: Alignment.topCenter, child: box);
   }
 }
