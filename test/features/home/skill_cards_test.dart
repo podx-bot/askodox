@@ -39,6 +39,14 @@ Future<_Repo> _pump(WidgetTester tester, Widget card) async {
 }
 
 void main() {
+  test('price words: all up / down by percent or rupees, else item by item', () {
+    expect(askodoxBulkPriceWords('అన్నీ 10% పెంచు'), (mode: 'up_percent', value: 10));
+    expect(askodoxBulkPriceWords('all items down 5 percent'), (mode: 'down_percent', value: 5));
+    expect(askodoxBulkPriceWords('అన్నిటికీ 2 రూపాయలు తగ్గించు'), (mode: 'down_rupees', value: 2));
+    expect(askodoxBulkPriceWords('టీ 15, కాఫీ 20'), isNull);
+    expect(askodoxBulkPriceWords('tea 15 rupees'), isNull); // one item, not all
+  });
+
   test('every tile with a card names a key that has a card', () {
     for (final key in askodoxSkillOfPage.values) {
       expect(askodoxSkillCardKeys, contains(key));

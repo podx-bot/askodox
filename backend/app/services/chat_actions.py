@@ -31,6 +31,11 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "my team / నా టీమ్ / ai agents / my ai agents: the shop's own AI helpers (sales, stock, accounts agents) and what waits for the owner's OK -- open them, never explain what AI agents are"),
     ("shop_items", "/my-shop/items", "Stock & barcodes", "స్టాక్ & బార్‌కోడ్",
      "my items / stock / menu / products / prices of my shop: add, edit, stock count"),
+    # Agents instead of pages (design agents-chat-first section 13.5): these two open as chat cards on new apps.
+    ("shop_prices", "/my-shop/prices", "Change prices at once", "ధరలు ఒకేసారి మార్చు",
+     "change the selling price of my own items (some items to a new rate, or all / a group up or down by a percent or rupees)"),
+    ("shop_stock_in", "/my-shop/stock-in", "Stock & barcodes", "స్టాక్ & బార్‌కోడ్",
+     "stock that came into my shop now (enter received quantities), or what is running low and needs ordering"),
     # Owner 2026-12-04: one shop video in the chat -> every product in it with photo + price, ready to confirm.
     ("shop_catalog_video", "/catalog-video", "Items from your video", "వీడియో నుండి ఐటమ్స్",
      "the person sent a VIDEO of their shop / products and wants them listed or sold: 'ఇవన్నీ అమ్మాలి', 'మొత్తం "
@@ -346,6 +351,8 @@ _BY_KEY = {row[0]: row for row in CATALOG}
 # pos_agents.AGENTS and the POS roles. A new CATALOG key needs a group here (test_chat_actions fails otherwise).
 AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 'marketing', 'me', 'manager')
 AGENT_OF: dict[str, str] = {
+    "shop_prices": "shop",
+    "shop_stock_in": "shop",
     # shop
     'shop_new_bill': 'shop',
     'shop_items': 'shop',
