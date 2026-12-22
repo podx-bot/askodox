@@ -195,7 +195,7 @@ class _ReserveSheetState extends ConsumerState<_ReserveSheet> {
                     title: Text('${t['name']}${'${t['area'] ?? ''}'.isEmpty ? '' : ' · ${t['area']}'}',
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text('${t['seats']} ${te ? 'సీట్లు' : 'seats'}'),
-                    trailing: FilledButton(
+                    trailing: OutlinedButton(
                       onPressed: _busy ? null : () => _book(t),
                       child: Text(askodoxWords(te, 'రిజర్వ్', 'Reserve')),
                     ),

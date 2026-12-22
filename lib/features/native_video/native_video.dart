@@ -484,7 +484,7 @@ class _NativeBuyCard extends StatelessWidget {
             : const Icon(Icons.shopping_bag_outlined),
         title: Text(buy.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(buy.price.isEmpty ? '' : '₹${buy.price}'),
-        trailing: FilledButton(
+        trailing: OutlinedButton(
           onPressed: () => askodoxOpenOutside(context, Uri.parse(buy.url), source: AskodoxOutSource.video),
           child: Text(askodoxWords(te, 'కొనండి', 'Buy')),
         ),

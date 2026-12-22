@@ -612,7 +612,7 @@ class _AskodoxCameraAiScreenState extends ConsumerState<AskodoxCameraAiScreen> w
             key: Key('askodoxCameraAiJob-${j.name}'),
             title: Text(askodoxCameraAiJobName(j, te).$1, style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(askodoxCameraAiJobName(j, te).$2),
-            trailing: FilledButton(
+            trailing: OutlinedButton(
               onPressed: () => setState(() {
                 _job = j;
                 _note = '';
