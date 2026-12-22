@@ -170,3 +170,9 @@ PR2 decisions (SOS / share / check / ratings)
 - Ratings: `dispatch_ratings.reason` (ALTER), `rating_count`; partner rates the customer `POST
   /trips/network/{id}/rate-customer` after DELIVERED; customer stars shown to a partner only AFTER accept.
 - Deleted with the account: fees, SOS rows, shares, checks.
+
+## Build notes PR2
+- The partner's low-star reason chips are not in the app yet (server takes `reason`); the customer side has them.
+- The phone opens the 112 DIALER (tel:) after the 3 s count: one more tap on the phone to call. A direct call needs the
+  native CALL_PHONE change = the next Shorebird release (Phase B).
+- SOS icon = warning_amber_rounded (a Shorebird patch cannot add a new icon to the font).
