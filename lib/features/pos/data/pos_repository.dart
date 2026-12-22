@@ -699,6 +699,16 @@ class AskodoxPosRepository {
   Future<AskodoxJson> dispatchCancel(String jobId, {required bool te, String reason = '', bool acceptFee = false}) =>
       _send('POST', '/api/dispatch/trips/$jobId/cancel', query: {'te': '$te'},
           body: {'reason': reason, 'accept_fee': acceptFee});
+  /// Rides safety (owner 2026-12-22): SOS (staff told, share text back), share my ride, the ride check answer,
+  /// the partner's stars for the customer.
+  Future<AskodoxJson> dispatchSos(String jobId) => _send('POST', '/api/dispatch/trips/network/$jobId/sos');
+  Future<AskodoxJson> dispatchShare(String jobId) => _send('POST', '/api/dispatch/trips/network/$jobId/share');
+  Future<AskodoxJson> dispatchStopShare(String jobId) => _send('DELETE', '/api/dispatch/trips/network/$jobId/share');
+  Future<AskodoxJson> dispatchCheck(String jobId, String answer) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/check', body: {'answer': answer});
+  Future<AskodoxJson> dispatchRateCustomer(String jobId, int stars, {String reason = ''}) =>
+      _send('POST', '/api/dispatch/trips/network/$jobId/rate-customer',
+          body: {'stars': stars, if (reason.isNotEmpty) 'reason': reason});
   /// The partner backs out before pickup (no fee to anyone; the others are asked again).
   Future<AskodoxJson> dispatchRelease(String jobId, {required bool te}) =>
       _send('POST', '/api/dispatch/trips/network/$jobId/release', query: {'te': '$te'}, body: {'reason': ''});
@@ -707,8 +717,8 @@ class AskodoxPosRepository {
   /// The partner: the customer paid the cancel fee (paid) or let it go (waived).
   Future<AskodoxJson> dispatchSettleFee(String feeId, String state) =>
       _send('POST', '/api/dispatch/fees/$feeId', body: {'state': state});
-  Future<AskodoxJson> dispatchRate(String jobId, int stars) =>
-      _send('POST', '/api/dispatch/trips/$jobId/rate', body: {'stars': stars});
+  Future<AskodoxJson> dispatchRate(String jobId, int stars, {String reason = ''}) =>
+      _send('POST', '/api/dispatch/trips/$jobId/rate', body: {'stars': stars, if (reason.isNotEmpty) 'reason': reason});
   /// answer: accept | quote | decline (network); shop people: accept (= now) | 10 | 20 | 30 | decline.
   Future<AskodoxJson> dispatchAnswer(String engine, String jobId, String answer,
           {double? amount, String reason = '', required bool te}) =>

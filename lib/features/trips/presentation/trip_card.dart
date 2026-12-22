@@ -14,6 +14,7 @@ import '../domain/trip_logic.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../steps/presentation/marketplace_widgets.dart';
+import 'ride_safety.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
@@ -63,6 +64,7 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
   bool _busy = false;
   String? _pick;
   int _stars = 0;
+  bool _reasonSent = false;
 
   bool get te => widget.te;
 
@@ -107,6 +109,16 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     setState(() => _card = fresh);
     widget.onChanged?.call(fresh);
     if (_finished) _poll?.cancel();
+  }
+
+  Future<void> _shareRide(AskodoxPosRepository repo, String id) async {
+    try {
+      final got = await repo.dispatchShare(id);
+      await askodoxShareText('${(te ? got['text_te'] : got['text_en']) ?? ''}');
+      _set(await repo.dispatchTrip(id, te: te));
+    } on AskodoxPosException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message(te))));
+    }
   }
 
   /// Cancel: the server says first when the driver already started (a small fee to the driver); the person decides.
@@ -352,6 +364,65 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
         ]),
       ));
     }
+    if (card['sos'] == true) {
+      final check = card['check'] is Map ? Map<String, Object?>.from(card['check'] as Map) : null;
+      if (check != null) {
+        // Owner 2026-12-22: the ride looked odd (off the line / stopped / no signal). అవును = fine; సరిచెయ్యి = send the
+        // ride to family; కాదు = the SOS count.
+        out.add(Container(
+          key: const Key('askodoxRideCheck'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(14)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxWords(te, 'అంతా బాగుందా?', 'Is everything okay?'),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AskodoxLook.warnText)),
+            Text(askodoxWords(te, 'సరిచెయ్యి = ఇంట్లో వాళ్ళకి రైడ్ పంపు · కాదు = SOS', 'Change = send the ride to family · No = SOS'),
+                style: TextStyle(fontSize: 12, color: AskodoxLook.warnText)),
+            const SizedBox(height: 8),
+            AskodoxYesNoStop(
+              keyPrefix: 'askodoxRideCheck',
+              busy: _busy,
+              onYes: () => _act(() async {
+                await repo.dispatchCheck(id, 'yes');
+                return repo.dispatchTrip(id, te: te);
+              }),
+              onEdit: () async {
+                try {
+                  await repo.dispatchCheck(id, 'edit');
+                  await _shareRide(repo, id);
+                } catch (_) {}
+              },
+              onNo: () async {
+                try {
+                  await repo.dispatchCheck(id, 'no');
+                } catch (_) {}
+                if (mounted) await askodoxStartSos(context, repo, id, te);
+              },
+            ),
+          ]),
+        ));
+      }
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Row(children: [
+          Expanded(child: askodoxSosButton(context, repo, id, te)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const Key('askodoxRideShare'),
+                icon: const Icon(Icons.share),
+                label: Text(card['sharing'] == true
+                    ? askodoxWords(te, 'మళ్ళీ పంపు', 'Send again')
+                    : askodoxWords(te, 'ఇంట్లో వాళ్ళకి పంపు', 'Send to family')),
+                onPressed: () => _shareRide(repo, id),
+              ),
+            ),
+          ),
+        ]),
+      ));
+    }
     if (card['rate'] == true && _stars == 0) {
       out.add(Text(askodoxWords(te, 'ఎలా జరిగింది?', 'How was it?'), style: const TextStyle(fontWeight: FontWeight.w700)));
       out.add(Row(children: [
@@ -363,6 +434,29 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
               setState(() => _stars = s);
               try {
                 await repo.dispatchRate(id, s);
+              } catch (_) {}
+            },
+          ),
+      ]));
+    } else if (_stars > 0 && _stars <= 3 && !_reasonSent) {
+      // One question after a low star: what went wrong (one tap).
+      out.add(Text(askodoxWords(te, 'ఏం జరిగింది?', 'What went wrong?'), style: const TextStyle(fontWeight: FontWeight.w700)));
+      out.add(Wrap(spacing: 6, children: [
+        for (final r in const [
+          ('late', 'ఆలస్యం', 'Late'),
+          ('rude', 'మర్యాద లేదు', 'Rude'),
+          ('unsafe', 'ప్రమాదంగా నడిపారు', 'Unsafe driving'),
+          ('wrong_road', 'వేరే దారి', 'Wrong road'),
+          ('more_money', 'ఎక్కువ డబ్బు అడిగారు', 'Asked more money'),
+          ('other', 'వేరే', 'Other'),
+        ])
+          ActionChip(
+            key: ValueKey('askodoxTripStarWhy-${r.$1}'),
+            label: Text(te ? r.$2 : r.$3),
+            onPressed: () async {
+              setState(() => _reasonSent = true);
+              try {
+                await repo.dispatchRate(id, _stars, reason: r.$1);
               } catch (_) {}
             },
           ),

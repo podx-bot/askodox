@@ -30,12 +30,14 @@ ARRIVE_METRES = 100
 FALLBACK_KMPH = 22.0
 PHOTO_DAYS = 7
 MAX_PHOTO_BYTES = 1_500_000
-CONSENT_VERSION = "trip-location-v1"
+CONSENT_VERSION = "trip-location-v2"  # v2 (2026-12-22): an SOS keeps that ride's points 7 days
 CONSENT_TEXT = {
     "te": "ట్రిప్ సమయంలో మాత్రమే (ఆర్డర్ ఒప్పుకున్నప్పటి నుంచి డెలివరీ అయ్యే వరకు) నా లొకేషన్ ASKODOX కస్టమర్‌కి / షాప్‌కి "
-          "చూపిస్తుంది. ఖాళీగా ఉన్నప్పుడు, డ్యూటీ ఆఫ్‌లో ఉన్నప్పుడు తీసుకోదు. ట్రిప్ పాయింట్లు 24 గంటల్లో తీసేస్తారు.",
+          "చూపిస్తుంది. ఖాళీగా ఉన్నప్పుడు, డ్యూటీ ఆఫ్‌లో ఉన్నప్పుడు తీసుకోదు. ట్రిప్ పాయింట్లు 24 గంటల్లో తీసేస్తారు. "
+          "ఆ రైడ్‌లో ఎవరైనా SOS నొక్కితే మాత్రం ఆ రైడ్ పాయింట్లు 7 రోజులు ఉంచుతాం (ఫిర్యాదు చూడటానికి).",
     "en": "My location is shared with the customer / shop ONLY during a trip (from accepting until delivered). Never "
-          "while I am free or off duty. Trip points are deleted within 24 hours.",
+          "while I am free or off duty. Trip points are deleted within 24 hours; if someone presses SOS on that ride, "
+          "its points are kept 7 days (to look into it).",
 }
 
 SCHEMA = [
@@ -201,11 +203,15 @@ class TripLive:
         with self._connect() as conn:
             conn.execute("DELETE FROM trip_eta WHERE trip_key = ?", (trip_key,))
 
-    def purge(self) -> Dict[str, int]:
+    def purge(self, keep: Optional[list] = None) -> Dict[str, int]:
+        """``keep`` = trip keys with an SOS (their points stay SOS days; trip_safety decides which)."""
         now = self._now()
+        keep = [k for k in (keep or []) if k][:500]
+        marks = ",".join("?" * len(keep))
         with self._connect() as conn:
-            points = conn.execute("DELETE FROM trip_points WHERE at < ?",
-                                  ((now - timedelta(hours=KEEP_HOURS)).isoformat(),)).rowcount
+            points = conn.execute("DELETE FROM trip_points WHERE at < ?" + (f" AND trip_key NOT IN ({marks})" if keep else "")
+                                  + " OR at < ?", ((now - timedelta(hours=KEEP_HOURS)).isoformat(), *keep,
+                                                   (now - timedelta(days=7)).isoformat())).rowcount
             photos = conn.execute("DELETE FROM trip_photos WHERE at < ?",
                                   ((now - timedelta(days=PHOTO_DAYS)).isoformat(),)).rowcount
         return {"points": points, "photos": photos}

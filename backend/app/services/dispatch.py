@@ -96,6 +96,9 @@ class Dispatcher:
         with self._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(dispatch_ratings)")}
+            if "reason" not in cols:  # 2026-12-22: why a low star (one chip)
+                conn.execute("ALTER TABLE dispatch_ratings ADD COLUMN reason TEXT NOT NULL DEFAULT ''")
 
     @contextmanager
     def _connect(self):
@@ -144,12 +147,19 @@ class Dispatcher:
     def ratings(self, engine: str, people: Iterable[str]) -> Dict[str, Optional[float]]:
         return {p: self.rating_of(engine, p) for p in people}
 
-    def rate(self, engine: str, job_id: str, person: str, stars: int, by_user: str) -> Dict[str, Any]:
+    def rating_count(self, engine: str, person: str) -> int:
+        with self._connect() as conn:
+            return int(conn.execute("SELECT COUNT(*) FROM dispatch_ratings WHERE engine = ? AND person = ?",
+                                    (engine, person)).fetchone()[0])
+
+    def rate(self, engine: str, job_id: str, person: str, stars: int, by_user: str, reason: str = "") -> Dict[str, Any]:
+        """engine ``network`` / ``shop`` = stars for a partner; ``customer`` = a partner's stars for the customer."""
         if not 1 <= int(stars) <= 5:
             raise DispatchError("stars", "Give 1 to 5 stars.", 400)
         with self._connect() as conn:
-            conn.execute("INSERT OR REPLACE INTO dispatch_ratings (engine, job_id, person, stars, by_user, at)"
-                         " VALUES (?,?,?,?,?,?)", (engine, job_id, person, int(stars), by_user, self._now().isoformat()))
+            conn.execute("INSERT OR REPLACE INTO dispatch_ratings (engine, job_id, person, stars, by_user, at, reason)"
+                         " VALUES (?,?,?,?,?,?,?)", (engine, job_id, person, int(stars), by_user, self._now().isoformat(),
+                                                    str(reason or "")[:40]))
         return {"person": person, "rating": self.rating_of(engine, person)}
 
     # ------------------------------------------------------------------ the loop

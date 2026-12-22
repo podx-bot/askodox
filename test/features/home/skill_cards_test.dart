@@ -1,8 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
+import 'package:podx/features/camera_work/camera_work_screen.dart';
+import 'package:podx/features/home/presentation/chat_confirm_row.dart';
 import 'package:podx/features/home/presentation/skill_cards.dart';
+import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 
 /// Agents instead of pages (design section 13). Made-up shop data only.
@@ -26,6 +31,36 @@ class _Repo extends AskodoxPosRepository {
   Future<AskodoxJson> deskMenuImport(String biz, List<AskodoxJson> items, {int rateBp = 0}) async {
     imported.add(items);
     return {'created': 1, 'updated': 1};
+  }
+
+  final read = <String>[];
+  final bought = <(String, AskodoxJson)>[];
+  AskodoxPosException? refuse;
+  AskodoxJson bill = const {
+    'read': true,
+    'supplier': {'name': 'Sri Traders', 'gstin': '', 'phone': ''},
+    'supplier_id': null,
+    'supplier_name': 'Sri Traders',
+    'bill_no': '',
+    'bill_date': '2026-12-22',
+    'total_paise': 1560000,
+    'lines': [
+      {'name': 'Live birds', 'unit': 'kg', 'qty_milli': 130000, 'cost_paise': 12000, 'rate_bp': 0, 'new': true, 'price_paise': null, 'ask': <String>[]},
+    ],
+  };
+  @override
+  Future<AskodoxJson> purchaseBillPhoto(String id, List<AskodoxJson> images) async {
+    read.add(id);
+    return bill;
+  }
+
+  @override
+  Future<AskodoxJson> purchaseFromPhoto(String id, AskodoxJson body) async {
+    bought.add((id, body));
+    final no = refuse;
+    refuse = null;
+    if (no != null) throw no;
+    return {'created_items': 1};
   }
 
   final settled = <(String, String, int)>[];
@@ -235,5 +270,162 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.closeBody?['counted_cash_paise'], 290000);
     expect(find.byKey(const Key('askodoxSkillDaySend')), findsOneWidget);
+  });
+
+  // ---- a bill the shop bought goods with (owner 2026-12-22) ----
+
+  const chicken = <String, Object?>{'id': 'c1', 'name': 'Ravi Chicken & Mutton', 'role': 'owner'};
+  const tea = <String, Object?>{'id': 't1', 'name': 'Sai Tea Point', 'role': 'owner'};
+
+  test('the shop named in the words is found in any script; unclear = null', () {
+    expect(askodoxShopNamed([tea, chicken], 'నా చికెన్ అండ్ మటన్ షాప్ పేజీలో అప్‌లోడ్ చేయండి')?['id'], 'c1');
+    expect(askodoxShopNamed([tea, chicken], 'upload it in my shop page'), isNull);
+    expect(askodoxShopNamed([chicken, {...chicken, 'id': 'c2'}], 'chicken shop'), isNull);
+  });
+
+  test('a slip number comes from the photo: same photo = same number', () {
+    final a = askodoxSlipNo([1, 2, 3], '2026-12-22');
+    expect(a, startsWith('SLIP-2212-'));
+    expect(askodoxSlipNo([1, 2, 3], '2026-12-22'), a);
+    expect(askodoxSlipNo([1, 2, 4], '2026-12-22'), isNot(a));
+  });
+
+  Future<(_Repo, AskodoxSkillCardSlot)> purchase(WidgetTester tester,
+      {bool photo = true, AskodoxJson? bill, AskodoxSkillCardSlot? kept}) async {
+    final repo = _Repo();
+    if (bill != null) repo.bill = bill;
+    final slot = kept ?? AskodoxSkillCardSlot();
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          askodoxPosRepositoryProvider.overrideWithValue(repo),
+          askodoxMyShopsProvider.overrideWith((ref) async => const [chicken, tea]),
+          if (photo)
+            askodoxCameraWorkPhotoProvider.overrideWith((ref) =>
+                AskodoxCameraWorkPhoto(bytes: Uint8List.fromList([1, 2, 3]), mimeType: 'image/jpeg', at: DateTime.now())),
+        ],
+        child: MaterialApp(
+            home: Scaffold(
+                body: SingleChildScrollView(
+                    child: askodoxSkillCard(AskodoxSkillCardSpec(key: 'shop_purchase_bill', business: chicken, slot: slot),
+                        te: false))))));
+    await tester.pumpAndSettle();
+    return (repo, slot);
+  }
+
+  testWidgets('purchase bill: the chat photo is read by itself; yes enters it in that shop', (tester) async {
+    final (repo, _) = await purchase(tester);
+    expect(repo.read, ['c1']);
+    expect(find.text('Sri Traders'), findsOneWidget);
+    expect(find.text('₹15600'), findsWidgets);
+    expect(repo.bought, isEmpty);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    final (shop, body) = repo.bought.single;
+    expect(shop, 'c1');
+    expect(body['supplier_bill_no'], askodoxSlipNo([1, 2, 3], '2026-12-22'));
+    expect((body['lines']! as List).single['qty_milli'], 130000);
+    expect(find.byKey(const Key('askodoxSkillPurchaseDone')), findsOneWidget);
+  });
+
+  testWidgets('purchase bill: a said yes enters it, a said no saves nothing', (tester) async {
+    final (repo, slot) = await purchase(tester);
+    final done = slot.answer!(AskodoxConfirmAnswer.yes);
+    await tester.pumpAndSettle();
+    expect(await done, contains('Ravi Chicken & Mutton'));
+    expect(repo.bought, hasLength(1));
+    expect(slot.answer, isNull);
+  });
+
+  testWidgets('purchase bill: No saves nothing', (tester) async {
+    final (repo, _) = await purchase(tester);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseNo')));
+    await tester.pumpAndSettle();
+    expect(repo.bought, isEmpty);
+    expect(find.text('Okay, nothing was entered.'), findsOneWidget);
+  });
+
+  testWidgets('purchase bill: another shop is one tap, read again for that shop', (tester) async {
+    final (repo, _) = await purchase(tester);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseShop-t1')));
+    await tester.pumpAndSettle();
+    expect(repo.read, ['c1', 't1']);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(repo.bought.single.$1, 't1');
+  });
+
+  testWidgets('purchase bill: a missing price is asked in the card before anything is saved', (tester) async {
+    final (repo, _) = await purchase(tester, bill: const {
+      'read': true,
+      'supplier_name': '',
+      'bill_no': '12',
+      'lines': [
+        {'name': 'Live birds', 'unit': 'kg', 'qty_milli': 5000, 'cost_paise': null, 'new': true},
+      ],
+    });
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(repo.bought, isEmpty);
+    await tester.enterText(find.byKey(const Key('askodoxSkillPurchaseSupplier')), 'Balu');
+    await tester.enterText(find.byKey(const Key('askodoxSkillPurchaseCost-0')), '120');
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    final body = repo.bought.single.$2;
+    expect((body['supplier']! as Map)['name'], 'Balu');
+    expect((body['lines']! as List).single['cost_paise'], 12000);
+  });
+
+  testWidgets('purchase bill: a printed total that differs is asked once, then saved with the rows', (tester) async {
+    final (repo, _) = await purchase(tester);
+    repo.refuse = const AskodoxPosException('conflict', 'x', 'total_mismatch');
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('the bill says'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(repo.bought.last.$2.containsKey('supplier_total_paise'), isFalse);
+    expect(repo.bought.first.$2['client_txn_id'], isNot(repo.bought.last.$2['client_txn_id']));
+  });
+
+  testWidgets('purchase bill: drawn again by the chat, a refused bill stays refused and an edit stays', (tester) async {
+    final (_, slot) = await purchase(tester);
+    await slot.answer!(AskodoxConfirmAnswer.edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSkillPurchaseQty-0')), '125');
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    final (again, _) = await purchase(tester, kept: slot);
+    expect(again.read, isEmpty);
+    expect(find.text('125'), findsOneWidget);
+    final no = slot.answer!(AskodoxConfirmAnswer.no);
+    await tester.pumpAndSettle();
+    expect(await no, 'Okay, nothing was entered.');
+    await tester.pumpWidget(const SizedBox());
+    final (third, _) = await purchase(tester, kept: slot);
+    expect(third.read, isEmpty);
+    expect(slot.answer, isNull);
+    expect(find.byKey(const Key('askodoxSkillPurchaseDone')), findsOneWidget);
+  });
+
+  testWidgets('purchase bill: a written quantity that differs is asked once', (tester) async {
+    final (repo, _) = await purchase(tester);
+    await tester.pumpWidget(const SizedBox());
+    final (other, _) = await purchase(tester, bill: {...repo.bill, 'total_qty_milli': 120000});
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(other.bought, isEmpty);
+    expect(find.textContaining('120 kg in total'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(other.bought, hasLength(1));
+  });
+
+  testWidgets('purchase bill: no photo yet = the card asks for it', (tester) async {
+    final (repo, slot) = await purchase(tester, photo: false);
+    expect(repo.read, isEmpty);
+    expect(slot.answer, isNull);
+    expect(find.byKey(const Key('askodoxSkillPurchaseCamera')), findsOneWidget);
   });
 }
