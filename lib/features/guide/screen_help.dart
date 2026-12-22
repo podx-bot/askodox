@@ -1363,6 +1363,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బ్రౌనీ: నిజమైన కుక్క ఫోటోతో AI చేసింది; తినిపిస్తే తింటుంది. మైక్ నొక్కి అడగండి: పాట పాడు, స్పీచ్ ఇవ్వు, డ్యాన్స్ చెయ్, షేక్ హ్యాండ్ ఇవ్వు. "నేను మ్యూజిక్ చేస్తా, నువ్వు డ్యాన్స్ వెయ్యి" అని చప్పట్లు కొట్టండి: శబ్దం ఉన్నంతసేపు ఆడుతుంది. తల నిమిరితే సంతోషిస్తుంది.',
     'మీ సొంత పెట్: బొమ్మను ఎంచుకునే పేజీలో నా సొంత పెట్ వీడియో నొక్కి, ఫోటోలు ఇచ్చి, అవును నొక్కి, ఏం చేయాలో నొక్కండి. తెరిచి ఉన్న వాళ్ళకి ఒకటి రెండు నిమిషాల్లో వీడియో వస్తుంది.',
   ]),
+  '/me/setup': _H('Settings', 'సెట్టింగ్స్', [
+    'Things you set once: your details, your shop, payment sound, notifications, language, light or dark. Tap a line to open it.',
+    'Daily work is not here: tap the work button in the chat box, or just say it in the chat.',
+  ], [
+    'ఒక్కసారి పెట్టి వదిలేసేవి: మీ వివరాలు, మీ షాప్, పేమెంట్ సౌండ్, నోటిఫికేషన్లు, భాష, వైట్ లేదా డార్క్. వరుస నొక్కితే తెరుచుకుంటుంది.',
+    'రోజూ చేసే పనులు ఇక్కడ ఉండవు: చాట్ బాక్స్‌లోని పని బటన్ నొక్కండి, లేదా చాట్‌లో చెప్పండి.',
+  ]),
   '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
     'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
     'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',

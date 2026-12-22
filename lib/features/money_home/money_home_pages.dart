@@ -305,6 +305,9 @@ class _SellerSpec {
   final String? need;
 }
 
+/// Every page id of the My Business side (tests: each one needs exactly one home, `agents/agent_pages.dart`).
+List<String> get askodoxSellerPageIds => [for (final s in _sellerSpecs) s.id];
+
 List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   _SellerSpec('s.bill', 'money.bill', 'Make a bill', 'బిల్లు చేయి', Icons.calculate_rounded, AskodoxLook.adapt(const Color(0xFF2B823E)),
       tool: 'sale', perm: 'sell'),

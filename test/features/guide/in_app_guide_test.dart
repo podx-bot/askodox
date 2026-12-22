@@ -78,10 +78,10 @@ void main() {
     final (_, container, spoken) = await _pump(tester);
     container.read(askodoxGuideProvider.notifier).start(askodoxGuideById('report_problem')!);
     await _tick(tester);
-    expect(_text(tester), 'Tap Menu (☰) at the top, then Settings.');
+    expect(_text(tester), 'Tap Menu (☰) at the top, then Settings, then "My roles, videos, listings".');
     expect(find.byKey(const Key('askodoxGuideSpotlight')), findsOneWidget);
     expect(find.byKey(const Key('askodoxGuideArrow')), findsOneWidget);
-    expect(spoken.last, 'Tap Menu (☰) at the top, then Settings.');
+    expect(spoken.last, 'Tap Menu (☰) at the top, then Settings, then "My roles, videos, listings".');
     await tester.tap(find.byKey(const Key('askodoxHeaderMenu')));
     await _tick(tester);
     await _tick(tester);

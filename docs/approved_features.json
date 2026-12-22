@@ -13553,6 +13553,55 @@
       ]
     },
     {
+      "id": "one_setup_menu_agents_settings",
+      "name": "One setup: small menu, agent button in the chat box, one Settings page",
+      "purpose": "Owner 2026-12-22 (design docs/designs/one-setup): the menu and the page grids were crowded and repeated; every page has exactly one home.",
+      "expected_behavior": "Switch askodoxOneSetupOn. The three-line menu holds only the Me / My Business switch, the shop (today's sales / dues / orders, change, add), old chats with search and stars, saved, New chat and Settings. The Home chat box has the words on the first line and + / agent button / eye / mic / Talk under them; the button lists Auto + seven agents (only those with a page for this person), a chosen agent shows its pages (on the empty Home, or in the list when a chat is open) and never limits or changes a question. /me/setup = set-once things. /mode and /money-home only choose the side, shop and agent and show Home, on every visit. The app sends capability one_setup; the brain then gives the new directions and may tell one fitting feature at a time.",
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "core"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxAgentPill",
+          "askodoxAgentsSheet",
+          "askodoxMenuFindChat",
+          "askodoxOneSettings",
+          "askodoxOneSetupHop"
+        ],
+        "symbols": [
+          "AskodoxOneMenu",
+          "AskodoxAgentPill",
+          "AskodoxOneSettingsScreen",
+          "AskodoxOneSetupHop"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_one_setup.py"
+        ],
+        "flutter": [
+          "test/features/agents/agent_pages_test.dart",
+          "test/features/agents/one_setup_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner said Yes to the final design (2026-12-22)",
+          "date": "2026-12-22"
+        }
+      ]
+    },
+    {
       "id": "qr_print_app",
       "name": "QR print: the app pages (customer print page, Live orders print card, print orders setup) (piece 3)",
       "purpose": "Owner 2026-12-13 (design docs/designs/qr-print section 15.10): customers send files to a shop's printer from the app; the shop prints from Live orders and sets rates / QR stand / computer in three steps.",

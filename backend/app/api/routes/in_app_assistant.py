@@ -1628,6 +1628,8 @@ class GuideAskIn(BaseModel):
     mode: str = Field(default="", pattern="^(|simpler|page|say)$")
     # The shop whose page is in front (owner 2026-12-18): its own items and prices answer "what does X cost here".
     business_id: str = Field(default="", max_length=60)
+    # The phone has the one-setup layout (owner 2026-12-22): directions follow it.
+    one_setup: bool = False
 
 
 def _guide_shop_items(request: Request, business_id: str) -> str:
@@ -1817,6 +1819,9 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         except Exception:
             app_block = ""
         app_block += _guide_shop_items(request, payload.business_id)
+        from app.services import one_setup
+
+        app_block += one_setup.prompt_block((one_setup.CAPABILITY,) if payload.one_setup else (), tell=False)
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + grounding + " No markdown, no lists symbols."
