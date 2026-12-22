@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/more_note.dart';
 
 /// Owner 2026-11-18: payment alerts only ever say "received" (అందింది) -- never "confirmed" (నిర్ధారించింది).
 /// ONE disclaimer note (CashAlert-style) shown on every payment-alert page: who we are not, what we read,
-/// that alerts are not guaranteed, and that we are not linked to NPCI / UPI / RBI / banks / payment apps.
+/// that alerts are not guaranteed, and that we are not linked to NPCI / UPI / RBI / banks / payment apps. Folded.
 List<String> askodoxPayAlertDisclaimerLines(bool te) => te
     ? const [
         'ASKODOX బ్యాంక్ లేదా పేమెంట్ సంస్థ కాదు. డబ్బు మేము తీసుకోము, పంపము — కస్టమర్లు మీ UPI / QR కే నేరుగా కడతారు.',
@@ -24,21 +24,6 @@ class AskodoxPayAlertDisclaimer extends StatelessWidget {
   final bool te;
 
   @override
-  Widget build(BuildContext context) => Container(
-        key: const Key('askodoxPayAlertDisclaimer'),
-        width: double.infinity,
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(color: const Color(0xFFFFF6E8), borderRadius: BorderRadius.circular(10)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(askodoxWords(te, 'గమనిక', 'Note'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-            for (final line in askodoxPayAlertDisclaimerLines(te))
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Text('• $line', style: const TextStyle(fontSize: 11.5, color: Color(0xFF54402D))),
-              ),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) => AskodoxMoreNote(
+      key: const Key('askodoxPayAlertDisclaimer'), te: te, lines: [for (final l in askodoxPayAlertDisclaimerLines(te)) '• $l']);
 }

@@ -93,11 +93,17 @@ Future<void> askodoxOpenPaymentVoice(BuildContext context, {String? businessId})
     );
 
 class AskodoxPaymentVoiceSheet extends ConsumerStatefulWidget {
-  const AskodoxPaymentVoiceSheet({super.key, this.businessId, this.inSheet = true});
+  const AskodoxPaymentVoiceSheet({super.key, this.businessId, this.inSheet = true, this.embedded = false, this.onSaved});
   final String? businessId;
 
   /// False when shown as its own page (`/payment-voice`, e.g. from a Home chat shortcut).
   final bool inSheet;
+
+  /// Only the lines, inside another page (My phone payments, owner 2026-12-22: one page, not three).
+  final bool embedded;
+
+  /// Told after a choice was kept, so the page around it reads its own copy again.
+  final VoidCallback? onSaved;
 
   @override
   ConsumerState<AskodoxPaymentVoiceSheet> createState() => _AskodoxPaymentVoiceSheetState();
@@ -187,8 +193,9 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
       return;
     }
     // "Money sent" is also the older switch on My phone payments: keep both the same.
-    final mine = _mine;
-    if (kind.id == 'out' && mine != null) {
+    if (kind.id == 'out' && _mine != null) {
+      // Read again first: the page around this list may have added apps or switched things on since it opened.
+      final mine = _mine = await AskodoxMyPhoneAlerts.load();
       mine.announceDebits = next['out'] ?? false;
       await mine.save();
       try {
@@ -198,6 +205,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
         await bridge.configurePersonal(mine.nativeConfig(baseUrl: base, token: token));
       } catch (_) {}
     }
+    if (mounted) widget.onSaved?.call();
   }
 
   Future<void> _play(AskodoxVoiceKind kind, String language) async {
@@ -213,6 +221,33 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     final te = Localizations.localeOf(context).languageCode == 'te';
     final language = _mine?.language ?? Localizations.localeOf(context).languageCode;
     final on = _on;
+    if (widget.embedded) {
+      if (on == null) return const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()));
+      return Column(key: const Key('askodoxPaymentVoiceLines'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_loadFailed)
+          Text(askodoxWords(te, 'ఫోన్ లో సేవ్ చేసినది చదవలేకపోయాను. ఇక్కడ చూపేవి మామూలు సెట్టింగ్స్ మాత్రమే.',
+              "Couldn't read what this phone saved. These are the usual settings only."), key: const Key('askodoxVoiceLoadFailed')),
+        for (final k in _primaryKinds) _line(k, on[k.id] ?? true, te, language),
+        if (_showMore) for (final k in [..._moreKinds, ...askodoxBrandVoiceKinds]) _line(k, on[k.id] ?? true, te, language),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('askodoxVoiceMoreKinds'),
+            onPressed: () => setState(() => _showMore = !_showMore),
+            icon: Icon(_showMore ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+            label: Text(_showMore
+                ? askodoxWords(te, 'తక్కువ చూపు', 'Show less')
+                : '${askodoxWords(te, 'ఇంకా', 'More')} (${_moreKinds.length + askodoxBrandVoiceKinds.length})'),
+          ),
+        ),
+        if (_callLevel != null) ...[
+          Text(askodoxWords(te, 'కాల్‌లో ఉన్నప్పుడు సౌండ్', 'Sound while on a call'),
+              style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+          const SizedBox(height: 6),
+          _callChips(te),
+        ],
+      ]);
+    }
     final count = on == null ? 0 : _kinds.where((k) => on[k.id] ?? true).length;
     return SafeArea(
       child: ConstrainedBox(
@@ -326,8 +361,42 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
     ));
   }
 
+  /// One thin line: name, hear it, on / off. The fake warning has no switch (always on).
+  Widget _line(AskodoxVoiceKind k, bool active, bool te, String language) => SizedBox(
+        height: 52,
+        child: Row(children: [
+          Expanded(
+              child: Text(k.label(te),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, color: AskodoxLook.text))),
+          IconButton(
+            key: ValueKey('askodoxVoiceKindPlay-${k.id}'),
+            tooltip: askodoxWords(te, 'వినండి', 'Listen'),
+            onPressed: _playing == null ? () => _play(k, language) : null,
+            icon: _playing == k.id
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Icon(Icons.play_circle_fill_rounded, color: AskodoxLook.accentText),
+          ),
+          if (k.locked)
+            SizedBox(
+                width: 60,
+                child: Text(askodoxWords(te, 'ఎప్పుడూ ఆన్', 'Always on'),
+                    textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: AskodoxLook.muted)))
+          else
+            Switch(key: ValueKey('askodoxVoiceKindDot-${k.id}-${active ? 'on' : 'off'}'), value: active, onChanged: (_) => _toggle(k)),
+        ]),
+      );
+
+  Widget _callChips(bool te) => Wrap(spacing: 6, runSpacing: 4, children: [
+        for (final (pct, teLabel, enLabel) in _callLevels)
+          ChoiceChip(
+            key: ValueKey('askodoxCallLevel-$pct'),
+            label: Text(te ? teLabel : enLabel),
+            selected: (_callLevel ?? 25) == pct,
+            onSelected: (_) => _setCallLevel(pct),
+          ),
+      ]);
+
   Widget _callCard(bool te) {
-    final level = _callLevel ?? 25;
     return Card(
       key: const Key('askodoxPaymentVoiceCallLevel'),
       margin: const EdgeInsets.only(bottom: 8),
@@ -347,15 +416,7 @@ class _AskodoxPaymentVoiceSheetState extends ConsumerState<AskodoxPaymentVoiceSh
               askodoxWords(te, 'ఫోన్ లేదా WhatsApp కాల్‌లో ఉన్నప్పుడు పేమెంట్ వాయిస్ వస్తుంది, కానీ మెల్లగా — చెవికి ఇబ్బంది లేకుండా. కాల్ అయిపోగానే మామూలుగా.', 'On a phone or WhatsApp call the payment voice still comes, but softly. Back to normal after the call.'),
               style: const TextStyle(fontSize: 12.5)),
           const SizedBox(height: 6),
-          Wrap(spacing: 6, runSpacing: 4, children: [
-            for (final (pct, teLabel, enLabel) in _callLevels)
-              ChoiceChip(
-                key: ValueKey('askodoxCallLevel-$pct'),
-                label: Text(te ? teLabel : enLabel),
-                selected: level == pct,
-                onSelected: (_) => _setCallLevel(pct),
-              ),
-          ]),
+          _callChips(te),
         ]),
       ),
     );

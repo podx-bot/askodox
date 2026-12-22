@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/sign_out.dart';
+import '../../core/navigation/back_goes_home.dart';
 import '../../core/flags/askodox_release_phase.dart';
 import '../../core/ui/mode_names.dart';
 import '../../core/providers/app_settings_provider.dart';
@@ -242,7 +243,8 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                     ),
                   ),
                 const SizedBox(height: 8),
-                Container(
+                // One setup: help has its own page in Settings, not repeated under the languages.
+                if (!askodoxOneSetupOn) Container(
                   key: const Key('askodoxHelpCard'),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
@@ -291,7 +293,8 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
     return;
   }
   if (route.startsWith('https://')) {
-    await launchUrl(Uri.parse(route), mode: LaunchMode.externalApplication);
+    // Our own web pages open inside ASKODOX, so Back returns to the page (owner 2026-12-22).
+    await launchUrl(Uri.parse(route), mode: LaunchMode.inAppBrowserView);
     return;
   }
   if (route == askodoxProfileDetailsMenuValue) {
@@ -315,6 +318,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
   }
   if (route == askodoxCareMenuValue) {
     ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(askodoxCareOpening(te));
+    AskodoxBackGoesHome.of(GoRouter.of(context)).leavingForChat();
     context.go('/');
     return;
   }
