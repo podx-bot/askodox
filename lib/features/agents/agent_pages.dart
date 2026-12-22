@@ -121,7 +121,7 @@ final _buyerSections = <String, List<AskodoxAgentSection>>{
     AskodoxAgentSection((te) => askodoxWords(te, 'బుకింగ్స్', 'Bookings'), ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups']),
   ],
   'people': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.work', 'b.hire', 'b.deliveries']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.work', 'b.hire', 'b.deliveries', 'b.partner']),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాతో', 'With the camera'), ['b.cameraai', 'b.creatorcam']),
@@ -149,6 +149,10 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
             route: '/money?owner=me&lock=1'),
         AskodoxLaunchPage('b.notice', 'Send a notification', 'నోటిఫికేషన్ పంపండి', Icons.campaign_rounded, AskodoxLook.accentText,
             route: '/notices/new'),
+        // Owner 2026-12-22: work, not a setting -- it stood in Settings.
+        AskodoxLaunchPage('b.partner', 'Become a driver / delivery partner', 'డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి',
+            Icons.two_wheeler, AskodoxLook.accentText,
+            route: '/me/join-partner'),
       ]
     : [
         AskodoxLaunchPage('s.payments', 'All shop payments', 'షాప్ పేమెంట్లు అన్నీ', Icons.payments_outlined, AskodoxLook.accentText,

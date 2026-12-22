@@ -25,9 +25,12 @@ bool askodoxLandsInShell(GoRouter router, BuildContext context, String location)
 
 /// Opens a route that came from outside the page in hand (a tapped notification, a launch intent, a push): a
 /// bottom-bar page is opened with `go` (like tapping its tab), any other page is pushed so back returns here.
-void askodoxOpenRoute(BuildContext context, String location) {
-  final router = GoRouter.of(context);
-  if (location == '/' || askodoxLandsInShell(router, context, location)) {
+void askodoxOpenRoute(BuildContext context, String location) => askodoxOpenRouteOn(GoRouter.of(context), location);
+
+/// The same for code above the pages (the notification opener), which has the router but no page context.
+void askodoxOpenRouteOn(GoRouter router, String location) {
+  final context = router.routerDelegate.navigatorKey.currentContext;
+  if (location == '/' || (context != null && askodoxLandsInShell(router, context, location))) {
     router.go(location);
   } else {
     unawaited(router.push(location));

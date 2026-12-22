@@ -57,7 +57,7 @@ def send(*, case_id: Any, category: str, issue: str, critical: bool, email: Call
         for person in staff:
             try:
                 out["pushed"] += int(push(person["app_user_id"], title=text["title"], body=text["body"][:170],
-                                          route="/admin", event_key=f"support_ticket:{case_id}") or 0)
+                                          route="/admin/command-center", event_key=f"support_ticket:{case_id}") or 0)
             except Exception:
                 pass
     return out

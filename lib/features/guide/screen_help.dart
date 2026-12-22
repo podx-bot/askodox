@@ -1370,7 +1370,24 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఒక్కసారి పెట్టి వదిలేసేవి: మీ వివరాలు, మీ షాప్, పేమెంట్ సౌండ్, నోటిఫికేషన్లు, భాష, వైట్ లేదా డార్క్. వరుస నొక్కితే తెరుచుకుంటుంది.',
     'రోజూ చేసే పనులు ఇక్కడ ఉండవు: చాట్ బాక్స్‌లోని పని బటన్ నొక్కండి, లేదా చాట్‌లో చెప్పండి.',
   ]),
-  '/me/account': _H('Account, privacy & memory', 'ఖాతా, ప్రైవసీ & మెమరీ', [
+  '/me/setup/help': _H('Help', 'సహాయం', [
+    'Something went wrong? Tap Tell a problem: the chat answers at once.',
+    'No sound or no notification: tap Phone health, it checks this phone and says what to switch on.',
+  ], [
+    'ఏదైనా ఇబ్బందా? సమస్య చెప్పండి నొక్కండి: చాట్ వెంటనే జవాబిస్తుంది.',
+    'సౌండ్ లేదా నోటిఫికేషన్ రావట్లేదా? ఫోన్ ఆరోగ్యం నొక్కండి: ఏది ఆన్ చేయాలో చెబుతుంది.',
+  ]),
+  '/me/setup/shop': _H('My shop setup', 'నా షాప్ సెటప్', [
+    'Things a shop sets once: details, printer, attendance, reports. Tap a line to open it.',
+  ], [
+    'షాప్‌కి ఒక్కసారి పెట్టేవి: వివరాలు, ప్రింటర్, హాజరు, రిపోర్ట్స్. వరుస నొక్కితే తెరుచుకుంటుంది.',
+  ]),
+  '/message': _H('Notification', 'నోటిఫికేషన్', [
+    'The words of the notification you tapped. Press Back to return.',
+  ], [
+    'మీరు నొక్కిన నోటిఫికేషన్‌లోని మాటలు. వెనక్కి వెళ్ళడానికి Back నొక్కండి.',
+  ]),
+  '/me/account': _H('Account & privacy', 'ఖాతా & ప్రైవసీ', [
     'Your data: see, download or delete it, what ASKODOX remembers about you, and whether every answer is spoken.',
     'Tap a line to open it. Nothing is deleted before you say yes.',
   ], [

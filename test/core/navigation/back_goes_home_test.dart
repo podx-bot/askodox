@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +23,45 @@ void main() {
     for (final path in ['/profile', '/me/setup', '/updates', '/pos/a/sale', '/me/bills']) {
       expect(askodoxAppHandlesBack(path, canPop: false), isTrue, reason: path);
     }
+  });
+
+  testWidgets('Back in an open chat: the page it came from, then the chat closes, then the app may', (tester) async {
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const Text('home')),
+      GoRoute(path: '/me/setup', builder: (_, __) => const Text('settings')),
+    ]);
+    addTearDown(router.dispose);
+    addTearDown(() => AskodoxBackGoesHome.homeChat.value = null);
+    final back = AskodoxBackGoesHome.of(router);
+    await tester.pumpWidget(MaterialApp.router(
+      routeInformationProvider: router.routeInformationProvider,
+      routeInformationParser: router.routeInformationParser,
+      routerDelegate: router.routerDelegate,
+      backButtonDispatcher: back,
+      onNavigationNotification: back.navigation,
+    ));
+    await tester.pumpAndSettle();
+    unawaited(router.push('/me/setup'));
+    await tester.pumpAndSettle();
+    var closed = 0;
+    back.leavingForChat();
+    router.go('/');
+    AskodoxBackGoesHome.homeChat.value = () {
+      closed++;
+      AskodoxBackGoesHome.homeChat.value = null;
+    };
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('settings'), findsOneWidget);
+    expect(closed, 0);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(closed, 1, reason: 'the chat closes first');
   });
 
   testWidgets('a page opened with nothing under it: the phone is told, and Back shows Home', (tester) async {

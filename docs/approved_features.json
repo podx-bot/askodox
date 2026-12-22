@@ -26371,6 +26371,52 @@
       "history": []
     },
     {
+      "id": "simple_settings_notification_tap",
+      "name": "Simple settings, one payment voice page, notification tap",
+      "purpose": "Settings with one line per thing and no page twice; a tapped notification always shows its page or its words; Back leaves a chat before the app",
+      "expected_behavior": "Settings lists each set-once thing once (help and shop setup on their own page); payment voice for my phone is one page whose lines open in place; long notes are folded; a notification tap opens its own page, or the message itself when that page is not open for this person; Back in a chat returns to the page it came from, then closes the chat, never the app",
+      "roles": [
+        "customer",
+        "owner"
+      ],
+      "domains": [
+        "all"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxOneSettings",
+          "askodoxSetupHelp",
+          "askodoxSetupShop",
+          "askodoxMessagePage",
+          "askodoxPaymentVoiceLines"
+        ],
+        "symbols": [
+          "AskodoxSetupRow",
+          "AskodoxNotificationOpener",
+          "askodoxNotificationTarget",
+          "AskodoxMoreNote",
+          "leavingForChat"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "one_setup"
+      ],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/notifications/notification_opener_test.dart",
+          "test/core/navigation/back_goes_home_test.dart",
+          "test/features/agents/one_setup_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-22 owner: simplify settings, no duplicate pages, notes folded, notification tap must open (design docs/designs/simple-settings)"
+      ]
+    },
+    {
       "id": "camera_eyes_event_clips",
       "name": "Camera eyes (event clips for cameras that do not record)",
       "purpose": "A phone camera, an old phone or an IP camera with no SD card / NVR loses nothing between two looks: the main phone keeps the last 20 s and saves a short clip (10 s before + 10 s after) whenever something changes, with one optional AI line on what happened.",

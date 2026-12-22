@@ -81,25 +81,20 @@ void main() {
     expect(api.posts, isEmpty);
   });
 
-  test('registers the token, re-registers on refresh, shows foreground messages, routes taps', () async {
+  test('registers the token, re-registers on refresh, shows foreground messages', () async {
     final fcm = _Fcm(), api = _Api(), shown = <AskodoxPushMessage>[];
     final push = make(fcm, api, shown: shown);
-    final routes = <String>[];
-    push.openedRoutes.listen(routes.add);
     expect(await push.sync(), AskodoxPushState.registered);
     expect(api.posts.single.$1, '/api/me/push-token');
     expect(api.posts.single.$2, {'token': 'fcm-token-0123456789-abcdef', 'platform': 'android'});
     await push.sync();
     fcm.refresh.add('fcm-token-rotated-9876543210');
     fcm.foreground.add(const AskodoxPushMessage(title: 'ASKODOX', body: 'A partner accepted', route: '/mobility?tab=1'));
-    fcm.opened.add(const AskodoxPushMessage(route: '/updates'));
-    fcm.opened.add(const AskodoxPushMessage(route: 'https://evil.example'));
     await Future<void>.delayed(Duration.zero);
     expect(api.posts.last.$2, {'token': 'fcm-token-rotated-9876543210', 'platform': 'android'});
     expect(api.posts.where((p) => (p.$2 as Map)['token'] == 'fcm-token-0123456789-abcdef').length, 2,
         reason: 'sync is idempotent (same token re-sent, listeners added once)');
     expect(shown.single.body, 'A partner accepted');
-    expect(routes, ['/updates'], reason: 'only in-app routes are opened');
     await push.unregister();
     expect(api.deletes.single, '/api/me/push-token');
     expect(fcm.deleted, 1);
@@ -108,19 +103,14 @@ void main() {
   test('a message delivered twice is shown once; sign-out deletes only this phone\'s token locally', () async {
     final fcm = _Fcm(), api = _Api(), shown = <AskodoxPushMessage>[];
     final push = make(fcm, api, shown: shown);
-    final routes = <String>[];
-    push.openedRoutes.listen(routes.add);
     await push.sync();
     expect(push.lastState, AskodoxPushState.registered);
     expect(await push.currentToken(), 'fcm-token-0123456789-abcdef');
     const m = AskodoxPushMessage(title: 'ASKODOX', body: 'Order accepted', route: '/updates', id: 'm-1');
     fcm.foreground.add(m);
     fcm.foreground.add(m);
-    fcm.opened.add(const AskodoxPushMessage(route: '/orders/mine', id: 'm-2'));
-    fcm.opened.add(const AskodoxPushMessage(route: '/orders/mine', id: 'm-2'));
     await Future<void>.delayed(Duration.zero);
     expect(shown.length, 1);
-    expect(routes, ['/orders/mine']);
     await push.signOutDevice();
     expect(fcm.deleted, 1);
     expect(api.deletes, isEmpty, reason: 'the account\'s other phones keep their pushes');

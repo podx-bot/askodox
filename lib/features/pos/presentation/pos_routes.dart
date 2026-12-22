@@ -11,6 +11,7 @@ import '../../meeting/agents_meeting_screen.dart';
 import '../../mentor/mentor_screen.dart';
 import '../../paymail/paymail_screen.dart';
 import '../data/pos_payment_alerts.dart' show askodoxBankMailOn;
+import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../reel_machine/reel_machine_screen.dart';
 import '../../skills/skills_screens.dart';
 import 'package:go_router/go_router.dart';
@@ -118,6 +119,9 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   // Owner 2026-11-22: pages a Home chat shortcut can open (they live on the Money screen).
   GoRoute(
       path: '/payment-voice',
+      // One page for all payment voice settings of this phone (owner 2026-12-22); a shop's counter keeps its own.
+      redirect: (context, state) =>
+          askodoxOneSetupOn && (state.uri.queryParameters['shop'] ?? '').isEmpty ? '/me/payments/phone' : null,
       builder: (context, state) => AskodoxPaymentVoiceScreen(shop: state.uri.queryParameters['shop'])),
   // Owner 2026-12-11: one cart from many shops + safe pay, due reminders from a paper photo.
   GoRoute(path: '/cart', builder: (context, state) => const AskodoxCartStepsScreen()),

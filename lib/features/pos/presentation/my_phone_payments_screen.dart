@@ -29,6 +29,10 @@ import 'payment_sound_people.dart' show AskodoxPhoneSoundSwitch;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../../shared/widgets/header_menu.dart' show askodoxLanguageChoices;
+import '../../../shared/widgets/more_note.dart';
+import '../../money_home/payment_voice_sheet.dart' show AskodoxPaymentVoiceSheet;
 
 /// "My phone" payments (owner 2026-11-15): any signed-in person -- no shop, no registered UPI id -- gets the payment
 /// notifications and bank SMS of the apps THEY choose read out on their own phone and kept in their own history.
@@ -276,10 +280,15 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final te = askodoxPosTe(context);
     final mine = _mine;
     return Scaffold(
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'నా ఫోన్ పేమెంట్లు', 'My phone payments'))),
+      appBar: AskodoxAppBar(
+          title: Text(askodoxOneSetupOn
+              ? askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice')
+              : askodoxWords(te, 'నా ఫోన్ పేమెంట్లు', 'My phone payments'))),
       body: mine == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+          : askodoxOneSetupOn
+              ? _onePage(mine, te)
+              : ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
               // Owner 2026-12-14: one switch for every payment sound on this phone, first thing on the page.
               const AskodoxPhoneSoundSwitch(),
               _quickCard(mine, te),
@@ -318,6 +327,84 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               AskodoxPayAlertDisclaimer(te: te),
             ]),
     );
+  }
+
+  /// ONE SETUP (owner 2026-12-22, docs/designs/simple-settings/): payment voice, apps, language and accounts were four
+  /// doors to this page. Now one page: the switch, then one line per thing; a line opens under itself, one at a time.
+  Widget _onePage(AskodoxMyPhoneAlerts m, bool te) {
+    final ready = m.enabled && _status['listenerAllowed'] == true;
+    final language = askodoxLanguageChoices.where((c) => c.$1 == m.language).firstOrNull?.$2 ?? '';
+    Widget part(String id, IconData icon, String title, String now, List<Widget> Function() inside) {
+      final on = _section == id;
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        InkWell(
+          key: Key('askodoxMinePart-$id'),
+          onTap: () => setState(() => _section = on ? '' : id),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Row(children: [
+              Icon(icon, size: 24, color: AskodoxLook.accentText),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: Text(title, style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w600, color: AskodoxLook.text))),
+              if (now.isNotEmpty) Text(now, style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+              Icon(on ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AskodoxLook.muted),
+            ]),
+          ),
+        ),
+        if (on) ...inside(),
+        Divider(height: 1, color: AskodoxLook.line),
+      ]);
+    }
+
+    return ListView(key: const Key('askodoxMyPhonePayments'), padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+      const AskodoxPhoneSoundSwitch(),
+      if (!ready) _quickCard(m, te),
+      if (askodoxBankMailOn) _mailCard(m, te),
+      // Only while a step is left; "a payment was not said?" keeps the checks afterwards.
+      if (m.enabled && _setupLeft(m)) _setupCard(m, te),
+      if (ready)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('askodoxMineQuickTest'),
+            onPressed: () async {
+              await _bridge.speakTest(100, personal: true);
+              await _confirm1('sound');
+            },
+            icon: const Icon(Icons.volume_up_outlined),
+            label: Text(askodoxWords(te, 'ఒకసారి వినండి', 'Hear it once')),
+          ),
+        ),
+      part('say', Icons.record_voice_over_outlined, askodoxWords(te, 'ఏం చెప్పాలి', 'What to say'), '',
+          () => [AskodoxPaymentVoiceSheet(embedded: true, onSaved: () => unawaited(_readMine()))]),
+      part('voice', Icons.language_rounded, askodoxWords(te, 'వాయిస్ భాష', 'Voice language'), language, () => [_languageCard(m, te)]),
+      part('apps', Icons.apps_rounded, askodoxWords(te, 'ఏ యాప్స్ చదవాలి', 'Which apps to read'), '${m.readApps.length}',
+          () => [_foundCard(m, te), _appsCard(m, te)]),
+      part('accounts', Icons.account_balance_outlined, askodoxWords(te, 'బ్యాంక్ ఖాతాలు', 'Bank accounts'), '',
+          () => [_accountsCard(m, te)]),
+      part('history', Icons.history, askodoxWords(te, 'చెప్పిన పేమెంట్లు', 'Payments it said'), '', () => [_historyCard(m, te)]),
+      if (m.enabled && !_setupLeft(m))
+        part('check', Icons.help_outline_rounded, askodoxWords(te, 'పేమెంట్ చెప్పలేదా?', 'A payment was not said?'), '',
+            () => [_setupCard(m, te)]),
+      const SizedBox(height: 6),
+      AskodoxMoreNote(key: const Key('askodoxPayAlertDisclaimer'), te: te, lines: [
+        askodoxWords(te, 'ఇవన్నీ ఈ ఫోన్‌లోనే ఉంటాయి. మీరు ఎంచుకున్న యాప్‌ల నోటిఫికేషన్ / బ్యాంక్ SMS నోటిఫికేషన్ మాత్రమే చదువుతుంది — SMS ఇన్‌బాక్స్ కాదు.', 'All of this stays on this phone. It reads only the notification of the apps / bank SMS you choose — never your SMS inbox.'),
+        for (final l in askodoxPayAlertDisclaimerLines(te)) '• $l',
+      ]),
+    ]);
+  }
+
+  /// A step the person still has to do (the same ones [_setupCard] lists as left).
+  bool _setupLeft(AskodoxMyPhoneAlerts m) =>
+      (_status['listenerDeclared'] != false && _status['listenerAllowed'] != true) ||
+      _status['batteryUnrestricted'] == false ||
+      (_status['autostartPage'] == true && !_confirmed.contains('autostart'));
+
+  /// The lines inside this page keep their own copy; read ours again so it never writes an old choice back.
+  Future<void> _readMine() async {
+    final mine = await AskodoxMyPhoneAlerts.load();
+    if (mounted) setState(() => _mine = mine);
   }
 
   /// ONE card at the top: a single button turns everything on (the alerts, every money / SMS app found on this phone,
@@ -414,6 +501,31 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
               trailing: FilledButton(onPressed: _bridge.openListenerSettings, child: Text(askodoxWords(te, 'తెరవండి', 'Open'))),
             ),
           const Divider(),
+          ..._languageRows(m, te),
+          SwitchListTile(
+            key: const Key('askodoxMineDebits'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(askodoxWords(te, 'డెబిట్ (డబ్బు వెళ్ళినప్పుడు) కూడా చెప్పు', 'Also say debits (money going out)')),
+            subtitle: Text(askodoxWords(te, 'ఆఫ్ అయినా డెబిట్లు హిస్టరీలో ఉంటాయి.', 'Off: debits are still kept in your history.')),
+            value: m.announceDebits,
+            onChanged: (v) => _change((x) => x.announceDebits = v),
+          ),
+          OutlinedButton.icon(
+            key: const Key('askodoxMineTest'),
+            onPressed: () async {
+              await _bridge.speakTest(100, personal: true);
+              await _confirm1('sound');
+            },
+            icon: const Icon(Icons.volume_up_outlined),
+            label: Text(askodoxWords(te, 'సౌండ్ టెస్ట్', 'Sound test')),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// Language + say the name; the same rows on both layouts.
+  List<Widget> _languageRows(AskodoxMyPhoneAlerts m, bool te) => [
           Text(askodoxWords(te, 'భాష', 'Language'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           SegmentedButton<String>(
@@ -458,27 +570,13 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
             value: m.sayName,
             onChanged: (v) => _change((x) => x.sayName = v),
           ),
-          SwitchListTile(
-            key: const Key('askodoxMineDebits'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(askodoxWords(te, 'డెబిట్ (డబ్బు వెళ్ళినప్పుడు) కూడా చెప్పు', 'Also say debits (money going out)')),
-            subtitle: Text(askodoxWords(te, 'ఆఫ్ అయినా డెబిట్లు హిస్టరీలో ఉంటాయి.', 'Off: debits are still kept in your history.')),
-            value: m.announceDebits,
-            onChanged: (v) => _change((x) => x.announceDebits = v),
-          ),
-          OutlinedButton.icon(
-            key: const Key('askodoxMineTest'),
-            onPressed: () async {
-              await _bridge.speakTest(100, personal: true);
-              await _confirm1('sound');
-            },
-            icon: const Icon(Icons.volume_up_outlined),
-            label: Text(askodoxWords(te, 'సౌండ్ టెస్ట్', 'Sound test')),
-          ),
-        ]),
-      ),
-    );
-  }
+      ];
+
+  Widget _languageCard(AskodoxMyPhoneAlerts m, bool te) => Padding(
+        key: const Key('askodoxMineLanguagePart'),
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _languageRows(m, te).skip(2).toList()),
+      );
 
   bool get _shopListening => _status['enabled'] == true;
 
@@ -527,7 +625,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   bool _showDone = false;
 
   /// Which tile is open ('' = none: the history and the folded "More settings" show as before).
-  late String _section = const {'history', 'apps', 'accounts', 'voice'}.contains(widget.open) ? widget.open : '';
+  late String _section = const {'history', 'apps', 'accounts', 'voice', 'say', 'check'}.contains(widget.open) ? widget.open : '';
 
   Widget _tiles(bool te) {
     Widget tile(String id, IconData icon, String en, String tel, String subEn, String subTe) {
@@ -896,6 +994,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     await _change((x) => x.appsOff = on ? ({...x.appsOff}..remove(pkg)) : {...x.appsOff, pkg});
   }
 
+  /// One setup: the app whose buttons are open.
+  String? _appOpen;
+
   Widget _appRow(AskodoxMyPhoneAlerts m, String pkg, String name, bool te) {
     final kind = askodoxMoneyAppKind(pkg, name);
     final appOn = !m.appsOff.contains(pkg);
@@ -903,7 +1004,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     final toShop = _shopListening && m.destinationOf(pkg) == 'shop';
     return InkWell(
       key: ValueKey('askodoxMineApp-$pkg'),
-      onTap: () => _bridge.openAppNotificationSettings(pkg),
+      onTap: () => askodoxOneSetupOn
+          ? setState(() => _appOpen = _appOpen == pkg ? null : pkg)
+          : _bridge.openAppNotificationSettings(pkg),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
         height: 48,
@@ -948,6 +1051,8 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         ]),
       ),
       // Owner 2026-12-18: rename / shop or my payment / remove were behind a ⋮ -- now in view under the app.
+      // Owner 2026-12-22: five buttons under every app made the page endless; they open under the app that is tapped.
+      if (!askodoxOneSetupOn || _appOpen == pkg)
       AskodoxOpenActions(key: ValueKey('askodoxMineAppMenu-$pkg'), padding: const EdgeInsets.fromLTRB(30, 0, 0, 6), [
         AskodoxOpenAction(askodoxWords(te, 'నోటిఫికేషన్ సెట్టింగ్', 'Notification settings'), () => _appAction('settings', pkg, name, te),
             key: ValueKey('askodoxMineAppSettings-$pkg')),

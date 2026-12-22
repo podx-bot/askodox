@@ -24,6 +24,7 @@ import '../../features/smart_tools/presentation/smart_tools_routes.dart';
 import '../../features/talk/presentation/talk_routes.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../../features/selling/presentation/my_listings_screen.dart';
+import '../../features/notifications/presentation/message_screen.dart';
 import '../../features/notifications/presentation/notification_settings_screen.dart';
 import '../../features/notifications/presentation/updates_screen.dart';
 import '../../features/business/presentation/business_center_screen.dart';
@@ -208,6 +209,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // / preferences screens are merged into Updates + Notifications.
       GoRoute(path: '/shopping', redirect: (context, state) => '/'),
       GoRoute(path: '/me/setup', builder: (context, state) => const AskodoxOneSettingsScreen()),
+      GoRoute(path: '/me/setup/help', builder: (context, state) => const AskodoxSetupHelpScreen()),
+      GoRoute(path: '/me/setup/shop', builder: (context, state) => const AskodoxSetupShopScreen()),
+      GoRoute(
+          path: '/message',
+          builder: (context, state) => AskodoxMessageScreen(
+              title: state.uri.queryParameters['title'] ?? '', body: state.uri.queryParameters['body'] ?? '')),
       GoRoute(path: '/me/account', builder: (context, state) => const ProfileScreen(view: 'settings', alone: true)),
       GoRoute(path: '/me/saved', builder: (context, state) => const AskodoxSavedScreen()),
       GoRoute(path: '/me/join-partner', builder: (context, state) => const AskodoxJoinPartnerScreen()),
