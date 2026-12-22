@@ -27,6 +27,28 @@ class _Repo extends AskodoxPosRepository {
     imported.add(items);
     return {'created': 1, 'updated': 1};
   }
+
+  final sites = <String>[];
+  final siteImported = <List<AskodoxJson>>[];
+  bool verified = false;
+  @override
+  Future<AskodoxJson> deskMenuSite(String biz, String url) async {
+    sites.add(url);
+    return {
+      'items': [
+        {'name': 'Rice 5kg', 'price_paise': 45000, 'brand': 'Sona'},
+        {'name': 'Dal', 'price_paise': 0},
+      ],
+      'verified': verified,
+      'verify_code': 'ASKO-123',
+    };
+  }
+
+  @override
+  Future<AskodoxJson> deskMenuSiteImport(String biz, List<AskodoxJson> items, {int rateBp = 0}) async {
+    siteImported.add(items);
+    return {'created': items.length, 'updated': 0};
+  }
 }
 
 Future<_Repo> _pump(WidgetTester tester, Widget card) async {
@@ -84,5 +106,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.imported, isEmpty);
     expect(find.text('Okay, nothing was added.'), findsOneWidget);
+  });
+
+  test('a website link is found in the said words', () {
+    expect(askodoxLinkInWords('మా సైట్ myshop.in నుంచి పెట్టు'), 'https://myshop.in');
+    expect(askodoxLinkInWords('items from https://shop.example.com/menu.'), 'https://shop.example.com/menu');
+    expect(askodoxLinkInWords('టీ 15, కాఫీ 20'), '');
+  });
+
+  testWidgets('catalogue: a website is read from the words, saved only after it is shown to be the shop own', (tester) async {
+    final repo = _Repo();
+    await tester.pumpWidget(ProviderScope(
+        overrides: [askodoxPosRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(
+            home: Scaffold(
+                body: SingleChildScrollView(
+                    child: AskodoxCatalogSkillCard(businessId: 'b1', start: 'site', said: 'items from myshop.in'))))));
+    await tester.pumpAndSettle();
+    expect(repo.sites, ['https://myshop.in']);
+    expect(find.byKey(const Key('askodoxSkillCatalogProve')), findsOneWidget);
+    expect(find.text('ASKO-123'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillCatalogYes')));
+    await tester.pumpAndSettle();
+    expect(repo.siteImported, isEmpty);
+    repo.verified = true;
+    await tester.tap(find.byKey(const Key('askodoxSkillCatalogRecheck')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSkillCatalogProve')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSkillCatalogYes')));
+    await tester.pumpAndSettle();
+    // The item without a rate is left out, never saved at zero.
+    expect(repo.siteImported.single.map((i) => i['name']), ['Rice 5kg']);
+    expect(find.byKey(const Key('askodoxSkillCatalogDone')), findsOneWidget);
+  });
+
+  testWidgets('catalogue: no link and no chat video = the four ways to show items, nothing read', (tester) async {
+    final repo = await _pump(tester, const AskodoxCatalogSkillCard(businessId: 'b1'));
+    for (final k in ['Photo', 'Shelf', 'Video', 'Site']) {
+      expect(find.byKey(Key('askodoxSkillCatalog$k')), findsOneWidget);
+    }
+    expect(repo.sites, isEmpty);
+    await tester.tap(find.byKey(const Key('askodoxSkillCatalogSite')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSkillCatalogLink')), findsOneWidget);
   });
 }
