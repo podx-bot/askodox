@@ -98,18 +98,17 @@ void main() {
     await _pump(tester, section: 'side');
     expect(find.byKey(const Key('askodoxSidePage')), findsOneWidget);
     expect(find.byKey(const Key('askodoxBuyPageCard')), findsOneWidget);
-    // Owner 2026-12-18: the buying pages live in their step group "Buying", one tap away, numbered in order.
-    expect(find.byKey(const ValueKey('askodoxMoneyTile-f:step.bbuy')), findsOneWidget);
-    expect(find.text('Buying'), findsOneWidget);
+    // Owner 2026-12-22: the buying pages are skills of the "Orders & delivery" agent, one tap away.
+    expect(find.byKey(const ValueKey('askodoxMoneyTile-f:step.a.orders')), findsOneWidget);
+    expect(find.text('Orders & delivery'), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxMoneyTile-b.bills')), findsNothing, reason: 'money stays in Money');
-    await tester.tap(find.byKey(const ValueKey('askodoxMoneyTile-f:step.bbuy')));
+    await tester.tap(find.byKey(const ValueKey('askodoxMoneyTile-f:step.a.orders')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('askodoxMoneyFolder-step.bbuy')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMoneyFolder-step.a.orders')), findsOneWidget);
     expect(find.byKey(const Key('askodoxMoneyFolderGrid')), findsOneWidget);
     for (final id in ['b.ordercode', 'b.updates', 'b.following', 'b.shopfeed']) {
       expect(find.byKey(ValueKey('askodoxMoneyFolderPage-$id')), findsOneWidget, reason: id);
     }
-    expect(find.byKey(const ValueKey('askodoxMoneyStep-b.ordercode')), findsOneWidget, reason: 'each page shows its step');
     // Registry keys stay findable on their pages.
     expect(find.byKey(const ValueKey('askodoxShoppingOrderCode')), findsOneWidget);
     expect(find.byKey(const ValueKey('askodoxShoppingFollowing')), findsOneWidget);
@@ -155,9 +154,8 @@ void main() {
     });
     await _pump(tester, section: 'side');
     expect(find.byKey(const ValueKey('askodoxMoneyTile-f:u1')), findsOneWidget, reason: "the person's own folder stays");
-    expect(find.byKey(const ValueKey('askodoxMoneyTile-f:step.bbuy')), findsOneWidget);
-    expect(find.byKey(const ValueKey('askodoxMoneyTile-b.following')), findsNothing, reason: 'now inside Buying');
-    expect(find.byKey(const ValueKey('askodoxMoneyTile-f:step.bhome')), findsNothing, reason: 'its pages are in Mine');
+    expect(find.byKey(const ValueKey('askodoxMoneyTile-f:step.a.orders')), findsOneWidget);
+    expect(find.byKey(const ValueKey('askodoxMoneyTile-b.following')), findsNothing, reason: 'now inside its agent');
   });
 
   testWidgets('a page in a folder is dragged OUT onto the screen (phone style)', (tester) async {

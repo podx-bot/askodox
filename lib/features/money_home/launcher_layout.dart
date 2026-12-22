@@ -147,7 +147,8 @@ class AskodoxLaunchLayout {
   /// person keeps in their own folders), then pages the shipped screen does not know. Hidden pages stay hidden. Loose
   /// pages lose the order the person gave them (they now live in their step group).
   AskodoxLaunchLayout adoptSteps(AskodoxLaunchLayout shipped) {
-    if (version >= 2) return this;
+    // Version 3 (owner 2026-12-22): the step groups became the seven agents; an older screen takes them once.
+    if (version >= askodoxLaunchLayoutVersion) return this;
     final own = [for (final e in entries) if (e.isFolder && !e.folder!.startsWith('step.')) e];
     final inOwn = {for (final f in own) ...f.children};
     final known = shipped.placed;
@@ -345,7 +346,7 @@ class AskodoxLaunchLayout {
 }
 
 /// The saved-screen format this app writes (2 = with the step groups, owner 2026-12-18).
-const askodoxLaunchLayoutVersion = 2;
+const askodoxLaunchLayoutVersion = 3;
 
 /// Splits [entries] into screens: the first holds [firstSlots] (it also carries the account card), the others
 /// [slots]. Never an empty screen; at least one screen.

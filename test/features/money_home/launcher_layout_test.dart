@@ -172,32 +172,29 @@ void main() {
   });
 
   group('owner AND employee (owner 2026-11-22)', () {
-    test('owner 2026-12-18: the side page comes in step groups, one per job; the Money tab stays page by page', () {
+    test('owner 2026-12-22: the side page is the seven agents + manager; the Money tab stays page by page', () {
       final seller = askodoxSellerShippedLayout();
-      expect([for (final e in seller.entries.take(4)) e.id], ['s.bill', 's.counter', 's.history', 's.checkin'],
-          reason: 'owner 2026-12-16: bill, counter bill, bill history first, on their own');
-      for (final e in seller.entries.skip(4)) {
-        expect(e.isFolder, isTrue, reason: '${e.id} belongs in a step group');
-        expect(e.folder, startsWith('step.'));
-        expect(askodoxLaunchFolderNames.containsKey(e.folder), isTrue, reason: '${e.folder} has a name in both languages');
-      }
       final buyer = askodoxBuyerShippedLayout();
-      expect([for (final e in buyer.entries.take(2)) e.id], ['b.qr', 'b.voice']);
-      expect(buyer.entries.skip(2).every((e) => e.isFolder && e.folder!.startsWith('step.')), isTrue);
-      // Every page sits in ONE place only.
       for (final l in [seller, buyer]) {
+        for (final e in l.entries) {
+          expect(e.isFolder, isTrue, reason: '${e.id}: no page stands alone, every page is a skill of an agent');
+          expect(e.folder, startsWith('step.a.'));
+          expect(askodoxLaunchFolderNames.containsKey(e.folder), isTrue, reason: '${e.folder} has a name in both languages');
+        }
         final all = [for (final e in l.entries) ...e.pages];
-        expect(all.toSet().length, all.length);
+        expect(all.toSet().length, all.length, reason: 'every page sits in ONE agent only');
       }
-      // Pages the owner dropped are not brought back by the groups.
+      expect(seller.entries.length, 7);
+      expect(buyer.entries.length, 7);
+      expect(seller.entry('f:step.a.shop')!.children.take(3), ['s.bill', 's.counter', 's.history'],
+          reason: 'owner 2026-12-16: bill, counter bill, bill history first');
       expect(seller.placed.intersection({'s.agents', 's.orderalerts'}), isEmpty);
       for (final seller in [false, true]) {
         expect(askodoxShippedLayout(seller: seller, side: false).entries.where((e) => e.isFolder), isEmpty,
             reason: 'the Money tab is short and money-only');
       }
-      // The camera flow is one group, from the trial to the jobs.
-      expect(seller.entry('f:step.camera')!.children.first, 's.camtrial');
-      expect(seller.entry('f:step.camera')!.children.last, 's.camerajobs');
+      expect(seller.entry('f:step.a.camera')!.children.first, 's.camtrial');
+      expect(seller.entry('f:step.a.camera')!.children.last, 's.camerajobs');
     });
 
     test('owner 2026-12-18: pages that only opened from inside other pages have a tile now, gated like the server', () {
@@ -243,41 +240,40 @@ void main() {
       expect(ids.toSet().length, ids.length);
     });
 
-    test('owner 2026-12-18: a screen saved before the groups takes them once; own folders and hidden pages stay', () {
+    test('owner 2026-12-22: a screen saved before the agents takes them once; own folders and hidden pages stay', () {
       const old = AskodoxLaunchLayout([
         AskodoxLaunchEntry.page('s.day'),
         AskodoxLaunchEntry.page('s.bill'),
         AskodoxLaunchEntry.folder('u1', 'Mine', ['s.dues', 's.link']),
-        AskodoxLaunchEntry.page('s.collect'),
+        AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.bills']),
         AskodoxLaunchEntry.page('s.mystery'),
-      ], hidden: {'s.qr'}, version: 1);
+      ], hidden: {'s.qr'}, version: 2);
       final shipped = askodoxSellerShippedLayout();
-      final got = old.adoptSteps(shipped).fitTo(['s.bill', 's.day', 's.dues', 's.link', 's.collect', 's.qr', 's.voice', 's.mystery'],
+      final got = old.adoptSteps(shipped).fitTo(
+          ['s.bill', 's.day', 's.dues', 's.link', 's.collect', 's.bills', 's.qr', 's.voice', 's.mystery'],
           shipped: shipped);
-      expect(ids(got), ['s.bill', 'f:u1', 'f:step.sell', 's.voice', 's.mystery']);
+      expect(ids(got), ['f:u1', 's.bill', 'f:step.a.money', 's.mystery']);
       expect(got.entry('f:u1')!.children, ['s.dues', 's.link'], reason: "the person's own folder stays as made");
-      expect(got.entry('f:step.sell')!.children, ['s.collect', 's.day']);
+      expect(got.entry('f:step.a.money')!.children, ['s.voice', 's.collect', 's.bills', 's.day']);
       expect(got.hidden, {'s.qr'});
-      // Saved again it is version 2, and is never regrouped after the person's own moves.
+      // Saved again it is version 3, and is never regrouped after the person's own moves.
       final again = AskodoxLaunchLayout.decode(got.takeOut('s.day').encode())!;
-      expect(again.version, 2);
-      expect(again.adoptSteps(shipped).entry('f:step.sell'), isNull, reason: 'one page left = no folder; no regroup');
+      expect(again.version, 3);
+      expect(ids(again.adoptSteps(shipped)), ids(again), reason: 'no regroup after the person moved things');
       expect(AskodoxLaunchLayout.decode('{"entries": []}')!.version, 1);
     });
 
-    test('owner 2026-12-18: a new page joins its step group; a lone page of a group is regrouped with it', () {
+    test('a new page joins its agent; a lone page of an agent is regrouped with it', () {
       final shipped = askodoxSellerShippedLayout();
       const saved = AskodoxLaunchLayout([
-        AskodoxLaunchEntry.page('s.bill'),
-        AskodoxLaunchEntry.folder('step.items', '', ['s.menu', 's.stock']),
+        AskodoxLaunchEntry.folder('step.a.shop', '', ['s.bill', 's.menu', 's.stock']),
         AskodoxLaunchEntry.page('s.collect'),
       ]);
       final got = saved.fitTo(['s.bill', 's.menu', 's.prices', 's.stock', 's.collect', 's.dues'], shipped: shipped);
-      expect(got.entry('f:step.items')!.children, ['s.menu', 's.prices', 's.stock'], reason: 'in the order of the job');
-      expect(got.entry('f:step.sell')!.children, ['s.collect', 's.dues']);
+      expect(got.entry('f:step.a.shop')!.children, ['s.bill', 's.menu', 's.prices', 's.stock']);
+      expect(got.entry('f:step.a.money')!.children, ['s.collect', 's.dues']);
       expect(got.placed.length, 6);
-      // Without the shipped screen (the Money tab) a new page stands on its own as before.
-      expect(saved.fitTo(['s.bill', 's.menu', 's.stock', 's.collect', 's.dues']).entry('f:step.sell'), isNull);
+      expect(saved.fitTo(['s.bill', 's.menu', 's.stock', 's.collect', 's.dues']).entry('f:step.a.money'), isNull);
     });
 
     test('owner 2026-12-16: bill, counter bill and bill history stand first on the business page, and in Money', () {

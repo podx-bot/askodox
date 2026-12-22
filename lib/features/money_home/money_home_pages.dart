@@ -67,6 +67,16 @@ const askodoxLaunchFolderNames = <String, (String, String)>{
 /// The step groups (owner 2026-12-18: "one group per job, step 1 to the last step; the person can still move / regroup
 /// / hide like a phone"). Ids start with `step.` so they are never taken for the retired folders.
 const askodoxStepFolderNames = <String, (String, String)>{
+  // Owner 2026-12-22 ("these pages go; skills under agents"): the side page is the seven agents + the manager.
+  // Every page is a skill of ONE agent (server `chat_actions.AGENT_OF` uses the same group names).
+  'step.a.shop': ('Shop', 'షాప్'),
+  'step.a.money': ('Money', 'డబ్బు'),
+  'step.a.people': ('Staff & jobs', 'స్టాఫ్ & జాబ్స్'),
+  'step.a.orders': ('Orders & delivery', 'ఆర్డర్ & డెలివరీ'),
+  'step.a.camera': ('Camera', 'కెమెరా'),
+  'step.a.marketing': ('Marketing', 'మార్కెటింగ్'),
+  'step.a.me': ('Me', 'నేను'),
+  'step.a.manager': ('Manager', 'మేనేజర్'),
   'step.sell': ('Selling & bills', 'అమ్మకం & బిల్లులు'),
   'step.orders': ('Orders & delivery', 'ఆర్డర్లు & డెలివరీ'),
   'step.kit': ('Bookings & visits', 'బుకింగ్స్ & సేవలు'),
@@ -244,21 +254,20 @@ List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String se
 /// The Buyer screen as shipped (owner 2026-12-18): QR and Payment voice first on their own, then one step group per
 /// job. A group keeps only the pages this phone has; one page left = that page on its own (`fitTo`).
 AskodoxLaunchLayout askodoxBuyerShippedLayout() => const AskodoxLaunchLayout([
-      AskodoxLaunchEntry.page('b.qr'),
-      AskodoxLaunchEntry.page('b.voice'),
-      AskodoxLaunchEntry.folder('step.bmoney', '',
-          ['b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault', 'b.advances']),
-      AskodoxLaunchEntry.folder('step.bbuy', '', [
-        'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
-        'b.prescription', 'b.myposts', 'b.measures',
+      AskodoxLaunchEntry.folder('step.a.me', '', [
+        'b.myhome', 'b.kitchen', 'b.buddy', 'b.measures', 'b.health', 'b.rights', 'b.moneystudy', 'b.story', 'b.solutions',
       ]),
-      AskodoxLaunchEntry.folder('step.bbook', '',
-          ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups', 'b.health']),
-      AskodoxLaunchEntry.folder('step.bwork', '', ['b.work', 'b.hire', 'b.deliveries']),
-      AskodoxLaunchEntry.folder('step.bcamera', '', ['b.cameraai', 'b.creatorcam', 'b.buddy', 'b.reels']),
-      AskodoxLaunchEntry.folder('step.bhome', '', ['b.myhome', 'b.kitchen']),
-      AskodoxLaunchEntry.folder('step.bhelp', '',
-          ['b.meeting', 'b.mentor', 'b.skills', 'b.solutions', 'b.story', 'b.rights', 'b.moneystudy']),
+      AskodoxLaunchEntry.folder('step.a.money', '', [
+        'b.qr', 'b.voice', 'b.apps', 'b.language', 'b.bills', 'b.dues', 'b.duephoto', 'b.returns', 'b.vault', 'b.advances',
+      ]),
+      AskodoxLaunchEntry.folder('step.a.orders', '', [
+        'b.directory', 'b.following', 'b.shopfeed', 'b.ordercode', 'b.cart', 'b.updates', 'b.groupbuy', 'b.posts',
+        'b.prescription', 'b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups',
+      ]),
+      AskodoxLaunchEntry.folder('step.a.people', '', ['b.work', 'b.hire', 'b.deliveries']),
+      AskodoxLaunchEntry.folder('step.a.camera', '', ['b.cameraai', 'b.creatorcam']),
+      AskodoxLaunchEntry.folder('step.a.marketing', '', ['b.reels', 'b.myposts']),
+      AskodoxLaunchEntry.folder('step.a.manager', '', ['b.meeting', 'b.mentor', 'b.skills']),
     ]);
 
 // ------------------------------------------------------------------------------------------------ Seller (అమ్ము)
@@ -550,30 +559,25 @@ List<AskodoxLaunchPage> askodoxSellerPages(String businessId, AskodoxJson busine
 /// 2026-12-16), check in for everyone, then one step group per job, its pages in the order the job is done. A group
 /// keeps only the pages this person / this shop has (role, ticks, kind of business); one page left = that page alone.
 AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
-      AskodoxLaunchEntry.page('s.bill'),
-      AskodoxLaunchEntry.page('s.counter'),
-      AskodoxLaunchEntry.page('s.history'),
-      AskodoxLaunchEntry.page('s.checkin'),
-      AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.bills', 's.dues', 's.day']),
-      AskodoxLaunchEntry.folder('step.orders', '', [
-        's.qrcodes', 's.deskphone', 's.orders', 's.split', 's.tables', 's.kitchen', 's.print', 's.rx', 's.send',
-      ]),
-      AskodoxLaunchEntry.folder('step.kit', '', [
+      // Owner 2026-12-16: bill, counter bill and bill history first -- now the first three skills of the Shop agent.
+      AskodoxLaunchEntry.folder('step.a.shop', '', [
+        's.bill', 's.counter', 's.history', 's.menu', 's.additem', 's.sort', 's.prices', 's.stock', 's.expiry',
+        's.purchases', 's.purchaseorders', 's.yield', 's.tables', 's.kitchen', 's.print', 's.qrcodes', 's.deskphone',
         's.bookings', 's.seats', 's.jobs', 's.monthly', 's.members', 's.school', 's.opkiosk', 's.op', 's.pharmacy',
-        's.followups',
+        's.rx', 's.followups', 's.today', 's.details', 's.printer', 's.selfshop', 's.plans',
       ]),
-      AskodoxLaunchEntry.folder('step.items', '', [
-        's.menu', 's.additem', 's.sort', 's.prices', 's.stock', 's.expiry', 's.purchaseorders', 's.purchases', 's.yield',
+      AskodoxLaunchEntry.folder('step.a.money', '', [
+        's.qr', 's.voice', 's.collect', 's.bills', 's.dues', 's.day', 's.sales', 's.reports', 's.cashbook', 's.gst',
+        's.reportset', 's.advance',
       ]),
-      AskodoxLaunchEntry.folder('step.camera', '', [
+      AskodoxLaunchEntry.folder('step.a.people', '', [
+        's.checkin', 's.attendance', 's.tasks', 's.mymonth', 's.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary',
+        's.team', 's.split', 's.branches',
+      ]),
+      AskodoxLaunchEntry.folder('step.a.orders', '', ['s.orders', 's.send', 's.alerts', 's.returns', 's.bargains']),
+      AskodoxLaunchEntry.folder('step.a.camera', '', [
         's.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs',
       ]),
-      AskodoxLaunchEntry.folder('step.me', '', ['s.attendance', 's.tasks', 's.mymonth']),
-      AskodoxLaunchEntry.folder('step.staff', '', ['s.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary', 's.team']),
-      AskodoxLaunchEntry.folder('step.customers', '',
-          ['s.link', 's.page', 's.customers', 's.crm', 's.bargains', 's.returns', 's.post', 's.reels']),
-      AskodoxLaunchEntry.folder('step.accounts', '',
-          ['s.qr', 's.voice', 's.sales', 's.reports', 's.cashbook', 's.gst', 's.reportset']),
-      AskodoxLaunchEntry.folder('step.ai', '', ['s.today', 's.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy', 's.branches']),
-      AskodoxLaunchEntry.folder('step.settings', '', ['s.details', 's.printer', 's.alerts', 's.selfshop', 's.advance', 's.plans']),
+      AskodoxLaunchEntry.folder('step.a.marketing', '', ['s.link', 's.page', 's.customers', 's.crm', 's.post', 's.reels']),
+      AskodoxLaunchEntry.folder('step.a.manager', '', ['s.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy']),
     ]);
