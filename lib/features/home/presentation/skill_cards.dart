@@ -9,7 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
-import '../../camera_work/camera_work_screen.dart' show askodoxCameraWorkPhotoProvider;
+import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
@@ -1412,10 +1412,28 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
 
 // ==================================================================================== a bill we BOUGHT goods with
 
-/// What the card answers when the person SAYS / types అవును / సరిచెయ్యి / కాదు instead of tapping. Null = the card has
-/// nothing open (still reading, or finished) and the words go to the chat as usual.
-class AskodoxSkillCardSlot {
+/// The purchase bill card's whole state, kept by the CHAT TURN and not by the widget: the chat list rebuilds a card when
+/// new messages come, and a refused or half-edited bill must never be read again or asked again. Also what a said / typed
+/// అవును / సరిచెయ్యి / కాదు answers ([answer] null = nothing is open, the words go to the chat as usual).
+class AskodoxSkillCardSlot extends ChangeNotifier {
   Future<String> Function(AskodoxConfirmAnswer answer)? answer;
+  bool started = false;
+  bool te = true;
+  AskodoxJson shop = const {};
+  List<({Uint8List bytes, String mimeType})> photos = const [];
+  AskodoxJson read = const {};
+  final List<_BoughtLine> _lines = [];
+  final supplier = TextEditingController();
+  final billNo = TextEditingController();
+  String supplierReadAs = '';
+  String txn = askodoxNewTxnId();
+  bool busy = false, reading = false, editing = false, done = false, saved = false;
+  bool skipTotal = false, qtySeen = false;
+  int? computed;
+  String line = '';
+  ValueChanged<String>? onDone, onSay;
+
+  void changed() => notifyListeners();
 }
 
 /// The shop the person NAMED in their words ("చికెన్ అండ్ మటన్ షాప్ పేజీలో"), by sound in any script, from the shop's
@@ -1479,12 +1497,6 @@ class _BoughtLine {
         'qty_milli': qtyMilli,
         'cost_paise': costPaise,
       };
-
-  void dispose() {
-    name.dispose();
-    qty.dispose();
-    cost.dispose();
-  }
 }
 
 /// "సరుకు కొన్నాను, ఈ బిల్లు నా షాప్‌లో ఎక్కించు" (owner 2026-12-22): the bill photo already in the chat is read with the
@@ -1502,54 +1514,74 @@ class AskodoxPurchaseBillSkillCard extends ConsumerStatefulWidget {
   ConsumerState<AskodoxPurchaseBillSkillCard> createState() => _PurchaseBillCardState();
 }
 
-class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard> with AutomaticKeepAliveClientMixin {
-  late AskodoxJson _shop = widget.business;
-  List<({Uint8List bytes, String mimeType})> _photos = const [];
-  AskodoxJson _read = const {};
-  final List<_BoughtLine> _lines = [];
-  final List<_BoughtLine> _old = []; // disposed with the card (their boxes may still be on screen this frame)
-  final _supplier = TextEditingController();
-  final _billNo = TextEditingController();
-  String _supplierReadAs = '';
-  String _txn = askodoxNewTxnId();
-  bool _busy = false;
-  bool _reading = false;
-  bool _editing = false;
-  bool _skipTotal = false;
-  bool _done = false;
-  bool _saved = false;
-  String _line = '';
-  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
-
-  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard> {
+  late final AskodoxSkillCardSlot _h = widget.slot ?? AskodoxSkillCardSlot();
+  late final AskodoxPosRepository _repo;
+  late final StateController<AskodoxCameraWorkPhoto?> _sent;
+  AskodoxJson get _shop => _h.shop;
+  set _shop(AskodoxJson v) => _h.shop = v;
+  List<({Uint8List bytes, String mimeType})> get _photos => _h.photos;
+  set _photos(List<({Uint8List bytes, String mimeType})> v) => _h.photos = v;
+  AskodoxJson get _read => _h.read;
+  set _read(AskodoxJson v) => _h.read = v;
+  String get _supplierReadAs => _h.supplierReadAs;
+  set _supplierReadAs(String v) => _h.supplierReadAs = v;
+  String get _txn => _h.txn;
+  set _txn(String v) => _h.txn = v;
+  bool get _busy => _h.busy;
+  set _busy(bool v) => _h.busy = v;
+  bool get _reading => _h.reading;
+  set _reading(bool v) => _h.reading = v;
+  bool get _editing => _h.editing;
+  set _editing(bool v) => _h.editing = v;
+  bool get _skipTotal => _h.skipTotal;
+  set _skipTotal(bool v) => _h.skipTotal = v;
+  bool get _qtySeen => _h.qtySeen;
+  set _qtySeen(bool v) => _h.qtySeen = v;
+  bool get _done => _h.done;
+  set _done(bool v) => _h.done = v;
+  bool get _saved => _h.saved;
+  set _saved(bool v) => _h.saved = v;
+  String get _line => _h.line;
+  set _line(String v) => _h.line = v;
+  List<_BoughtLine> get _lines => _h._lines;
+  TextEditingController get _supplier => _h.supplier;
+  TextEditingController get _billNo => _h.billNo;
+  bool get _te => _h.te;
   String get _shopId => '${_shop['id']}';
   bool get _open => _lines.isNotEmpty && !_done && !_busy;
 
+  /// The change goes to the turn's state; whichever card is on screen draws it (this one may be gone by then).
   @override
-  bool get wantKeepAlive => !_done;
+  void setState(VoidCallback fn) {
+    fn();
+    _h.changed();
+  }
+
+  void _redraw() {
+    if (mounted) super.setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    widget.slot?.answer = null;
+    _repo = ref.read(askodoxPosRepositoryProvider);
+    _sent = ref.read(askodoxCameraWorkPhotoProvider.notifier);
+    _h.addListener(_redraw);
+    if (_h.started) return;
+    _h.started = true;
+    _h.shop = widget.business;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final sent = ref.read(askodoxCameraWorkPhotoProvider);
-      if (sent != null && sent.fresh) {
-        _photos = [(bytes: sent.bytes, mimeType: sent.mimeType), ...sent.more];
-        unawaited(_readPhotos());
-      }
+      final sent = _sent.state;
+      if (!mounted || sent == null || !sent.fresh) return;
+      _photos = [(bytes: sent.bytes, mimeType: sent.mimeType), ...sent.more];
+      unawaited(_readPhotos());
     });
   }
 
   @override
   void dispose() {
-    widget.slot?.answer = null;
-    _supplier.dispose();
-    _billNo.dispose();
-    for (final l in [..._lines, ..._old]) {
-      l.dispose();
-    }
+    _h.removeListener(_redraw);
     super.dispose();
   }
 
@@ -1576,9 +1608,8 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
         for (final p in _photos) {'data': base64Encode(p.bytes), 'mime': p.mimeType},
       ]);
     } on AskodoxPosException catch (e) {
-      if (mounted) note = e.message(_te);
+      note = e.message(_te);
     }
-    if (!mounted) return;
     final rows = out == null || out['read'] != true ? const <AskodoxJson>[] : askodoxPosList(out['lines']);
     if (out != null && rows.isEmpty) {
       note = askodoxWords(_te, 'ఈ ఫోటోలో కొన్న బిల్లు చదవలేకపోయాను. వెలుతురులో, బిల్లు మొత్తం కనపడేలా మళ్లీ తీయండి.',
@@ -1589,31 +1620,39 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
       _busy = _reading = false;
       _line = note;
     });
-    widget.onSay?.call(rows.isEmpty ? note : _ask(_te));
+    _h.onSay?.call(rows.isEmpty ? note : _ask(_te));
   }
 
   void _fill(AskodoxJson out, List<AskodoxJson> rows) {
     _read = out;
-    _old.addAll(_lines);
     _lines
       ..clear()
       ..addAll([for (final r in rows) _BoughtLine(r)]);
     _supplier.text = _supplierReadAs = '${out['supplier_name'] ?? ''}'.trim();
     _billNo.text = '${out['bill_no'] ?? ''}'.trim();
-    _txn = askodoxNewTxnId();
-    _skipTotal = false;
+    _changed();
     _editing = rows.isNotEmpty && !_ready;
-    widget.slot?.answer = rows.isEmpty ? null : _heard;
+    _h.answer = rows.isEmpty ? null : _heard;
   }
 
   /// A changed bill is a new ask: the printed total is checked again, under a new transaction id.
   void _changed() {
-    _skipTotal = false;
+    _skipTotal = _h.qtySeen = false;
+    _h.computed = null;
     _txn = askodoxNewTxnId();
   }
 
   bool get _ready => _supplier.text.trim().isNotEmpty && _lines.isNotEmpty && _lines.every((l) => l.ready);
-  int get _sum => _lines.fold(0, (s, l) => s + l.amount);
+  /// GST is part of the bill only when the supplier is registered (the server's own rule).
+  int get _gst => _read['registered'] != true
+      ? 0
+      : _lines.fold(0, (s, l) => s + (l.amount * askodoxPosInt(l.row['rate_bp']) / 10000).round());
+  int get _sum => _h.computed ?? _lines.fold<int>(0, (s, l) => s + l.amount) + _gst;
+
+  /// The rows' quantity added up, when every row has one unit.
+  int? get _qtySum => _lines.any((l) => l.unit != _lines.first.unit)
+      ? null
+      : _lines.fold<int>(0, (s, l) => s + (l.qtyMilli ?? 0));
   int get _total => _read['total_paise'] is num && !_skipTotal ? (_read['total_paise'] as num).round() : _sum;
   String get _day => '${_read['bill_date'] ?? ''}';
 
@@ -1648,12 +1687,11 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
   }
 
   void _no() {
-    widget.slot?.answer = null;
+    _h.answer = null;
     setState(() {
       _done = true;
       _line = askodoxWords(_te, 'సరే, ఏమీ ఎక్కించలేదు.', 'Okay, nothing was entered.');
     });
-    updateKeepAlive();
   }
 
   Future<void> _save() async {
@@ -1668,6 +1706,19 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
       });
       return;
     }
+    // Owner 2026-11-26: "Total 130 kg" on the bill against what the rows add up to -- said once, the next అవును enters it.
+    final written = _read['total_qty_milli'];
+    final sum = _qtySum;
+    if (written is num && sum != null && written.round() != sum && !_qtySeen) {
+      final unit = _lines.first.unit;
+      final a = _BoughtLine._num(written, 1000), b = _BoughtLine._num(sum, 1000);
+      setState(() {
+        _qtySeen = true;
+        _line = askodoxWords(te, 'బిల్లు మీద మొత్తం $a $unit, ఐటమ్స్ కలిపితే $b $unit. ఇలాగే ఎక్కించనా?',
+            'The bill says $a $unit in total, the items add up to $b $unit. Enter it like this?');
+      });
+      return;
+    }
     if (_billNo.text.trim().isEmpty) _billNo.text = askodoxSlipNo(_photos.first.bytes, _day);
     final supplier = _supplier.text.trim();
     final known = _read['supplier_id'] != null && supplier == _supplierReadAs;
@@ -1679,7 +1730,8 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
       final out = await _repo.purchaseFromPhoto(_shopId, {
         'client_txn_id': _txn,
         if (known) 'supplier_id': _read['supplier_id'],
-        'supplier': {...askodoxPosMap(_read['supplier']), 'name': supplier},
+        // Another name typed over a known supplier: the old one's GSTIN / phone must not pull the bill back to it.
+        'supplier': {if (known || _read['supplier_id'] == null) ...askodoxPosMap(_read['supplier']), 'name': supplier},
         'supplier_bill_no': _billNo.text.trim(),
         if (_day.isNotEmpty) 'bill_date': _day,
         if (_read['total_paise'] is num && !_skipTotal) 'supplier_total_paise': _read['total_paise'],
@@ -1698,15 +1750,15 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
             }
         ],
       });
-      if (mounted) _finish(askodoxPosInt(out['created_items']));
+      _finish(askodoxPosInt(out['created_items']));
     } on AskodoxPosException catch (e) {
-      if (!mounted) return;
       setState(() {
         _busy = false;
         if (e.code == 'total_mismatch' && !_skipTotal) {
           // The rows do not add up to the amount printed on the bill: the person decides with the next అవును.
           final printed = _total;
           _skipTotal = true;
+          if (e.extra['computed_paise'] case final num sum) _h.computed = sum.round();
           _txn = askodoxNewTxnId();
           _line = askodoxWords(te, 'ఐటమ్స్ కలిపితే ${_rs(_sum)}, బిల్లు మీద ${_rs(printed)}. ఐటమ్స్ లెక్కతోనే ఎక్కించనా?',
               'The items add up to ${_rs(_sum)}, the bill says ${_rs(printed)}. Enter it with the items total?');
@@ -1718,8 +1770,8 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
   }
 
   void _finish(int created) {
-    ref.read(askodoxCameraWorkPhotoProvider.notifier).state = null;
-    widget.slot?.answer = null;
+    _sent.state = null;
+    _h.answer = null;
     final te = _te;
     final more = created > 0 ? askodoxWords(te, ' $created కొత్త ఐటమ్స్ చేరాయి.', ' $created new items added.') : '';
     setState(() {
@@ -1727,8 +1779,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
       _done = _saved = true;
       _line = '${askodoxWords(te, 'బిల్లు ${_shop['name']} లో ఎక్కించాను. స్టాక్ పెరిగింది.', 'The bill is entered in ${_shop['name']}. Stock went up.')}$more';
     });
-    updateKeepAlive();
-    widget.onDone?.call(_line);
+    _h.onDone?.call(_line);
   }
 
   Future<void> _big() async {
@@ -1740,11 +1791,12 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
                 : {
                     ..._read,
                     'supplier_id': _supplier.text.trim() == _supplierReadAs ? _read['supplier_id'] : null,
+                    if (_read['supplier_id'] != null && _supplier.text.trim() != _supplierReadAs) 'supplier': const <String, Object?>{},
                     'supplier_name': _supplier.text.trim(),
                     'bill_no': _billNo.text.trim(),
                     'lines': [for (final l in _lines) l.json],
                   })));
-    if (saved == true && mounted) _finish(0);
+    if (saved == true) _finish(0);
   }
 
   void _toShop(AskodoxJson shop) {
@@ -1757,7 +1809,10 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
+    _h
+      ..te = Localizations.localeOf(context).languageCode == 'te'
+      ..onDone = widget.onDone
+      ..onSay = widget.onSay;
     final te = _te;
     if (_done) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -1841,6 +1896,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
         Expanded(child: Text(askodoxWords(te, 'మొత్తం', 'Total'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
         Text(_rs(_total), key: const Key('askodoxSkillPurchaseTotal'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
       ]),
+      if (_gst > 0) Text(askodoxWords(te, 'ఇందులో GST ${_rs(_gst)}', 'Includes GST ${_rs(_gst)}'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
       if (gstMissing)
         Text(askodoxWords(te, 'GST రేటు బిల్లులో కనపడలేదు. ఉంటే "పెద్దగా చూడు" లో ఎంచుకోండి.', 'The GST rate is not visible on the bill. If there is one, choose it in "See it big".'),
             style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
@@ -1857,6 +1913,15 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
     ];
   }
 
+  /// A new item says so, with the selling price it will get (the MRP printed on the bill).
+  String _isNew(_BoughtLine l, bool te) {
+    if (l.row['new'] != true) return '';
+    final mrp = askodoxPosInt(l.row['price_paise']);
+    return mrp > 0
+        ? askodoxWords(te, ' · కొత్త ఐటమ్, అమ్మే ధర ${_rs(mrp)}', ' · new item, selling price ${_rs(mrp)}')
+        : askodoxWords(te, ' · కొత్త ఐటమ్', ' · new item');
+  }
+
   Widget _row(int i, bool te) {
     final l = _lines[i];
     if (!_editing) {
@@ -1867,7 +1932,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.name.text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text('${l.qty.text} ${l.unit} × ${_rs(l.costPaise ?? 0)}${l.row['new'] == true ? ' · ${askodoxWords(te, 'కొత్త ఐటమ్', 'new item')}' : ''}',
+              Text('${l.qty.text} ${l.unit} × ${_rs(l.costPaise ?? 0)}${_isNew(l, te)}',
                   style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
             ]),
           ),
@@ -1886,7 +1951,11 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
       key: Key('askodoxSkillPurchaseRow-$i'),
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        box('askodoxSkillPurchaseName', l.name, askodoxWords(te, 'ఐటమ్', 'Item'), number: false),
+        // An item the shop already has keeps its name: another name here would still add stock to that item.
+        if (l.row['product_id'] == null)
+          box('askodoxSkillPurchaseName', l.name, askodoxWords(te, 'ఐటమ్', 'Item'), number: false)
+        else
+          Text(l.name.text, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         Row(children: [
           Expanded(child: box('askodoxSkillPurchaseQty', l.qty, '${askodoxWords(te, 'ఎంత', 'How much')} (${l.unit})')),
           const SizedBox(width: 8),
@@ -1898,7 +1967,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
             child: TextButton(
                 key: Key('askodoxSkillPurchaseRemove-$i'),
                 onPressed: () => setState(() {
-                      _old.add(_lines.removeAt(i));
+                      _lines.removeAt(i);
                       _changed();
                     }),
                 child: Text(askodoxWords(te, 'ఇది తీసేయి', 'Remove this'))),

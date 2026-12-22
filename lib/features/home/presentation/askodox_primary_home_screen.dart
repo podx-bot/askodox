@@ -8,6 +8,7 @@ import '../../../core/net/net_quality.dart';
 import '../../../core/net/server_restart.dart';
 import '../../notifications/application/askodox_notifications.dart' show askodoxDeviceNotificationsProvider;
 import '../../business/presentation/biz_chat.dart';
+import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, AskodoxPosException, askodoxPosRepositoryProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
@@ -4282,6 +4283,10 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {
       return null;
     }
+    if (key == 'shop_purchase_bill') {
+      final may = shops.where((s) => askodoxBizAllowed('purchases', s)).toList();
+      if (may.isNotEmpty) shops = may;
+    }
     // The shop they NAMED for this bill (this message, else the one before it) wins over the shop in view.
     AskodoxJson? named;
     if (key == 'shop_purchase_bill' && shops.length > 1) {
@@ -7413,9 +7418,13 @@ class _AskodoxPrimaryHomeScreenState
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
             if (_skillCardByTurn[index] case final skill? when !turn.isUser)
-              askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns)), onSay: (line) {
-                if (!_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
-              }),
+              // Keyed as the list's own child: a new message moves the cards, and a card must keep what it holds.
+              KeyedSubtree(
+                key: ObjectKey(skill),
+                child: askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns)), onSay: (line) {
+                  if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
+                }),
+              ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
               AskodoxChatConfirmRow(

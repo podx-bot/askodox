@@ -906,8 +906,9 @@ def _reminder_by_action(decision: dict, payload: Any, user_words: str, locale: A
 
 # Owner 2026-12-22: his bill photo + "enter it in my chicken shop" came back as talk; the brain had named the job itself
 # ("record_stock_in") with no card and no page. The brain's OWN action name (never the person's words) opens the job.
-_PURCHASE_ACTION = re.compile(r"(?:record|enter|add|upload|save|create|log|import)_(?:\w+_)?"
-                              r"(?:purchase|supplier_(?:bill|invoice)|stock)")
+_PURCHASE_ACTION = re.compile(r"(?:record|enter|add|upload|save|create|log|import)_(?:new_|the_|shop_|goods_)?"
+                              r"(?:purchase|supplier|stock)(?:_(?:in|bill|invoice|entry|photo))*")
+_BILL_FACTS = re.compile(r"\bbill\b|invoice|receipt|DOCUMENT|బిల్లు|రసీదు|बिल", re.IGNORECASE)
 
 
 def _purchase_by_action(decision: dict, payload: Any, user_words: str, locale: Any) -> dict:
@@ -923,15 +924,17 @@ def _purchase_by_action(decision: dict, payload: Any, user_words: str, locale: A
     if decision.get("app_action") or decision.get("chat_card") or decision.get("transactional"):
         return decision
     name = str(decision.get("action") or "").strip().lower()
-    if not _PURCHASE_ACTION.match(name):
+    if not _PURCHASE_ACTION.fullmatch(name):
         return decision
     from app.services import chat_actions
 
     if chat_actions.CAPABILITY not in caps:
         return decision
     told = [str(getattr(payload, "message", "") or "")]
-    told += [str(getattr(t, "text", "") or "") for t in list(getattr(payload, "history", None) or [])[-8:]]
-    photo = any("Attachment facts:" in text for text in told)
+    told += [str(getattr(t, "text", "") or "") for t in list(getattr(payload, "history", None) or [])[-6:]]
+    # A photo that looks like a bill (this message or just before it); a selfie sent earlier is not one.
+    facts = [text.split("Attachment facts:", 1)[1] for text in told if "Attachment facts:" in text]
+    photo = any(_BILL_FACTS.search(fact) for fact in facts)
     key = "shop_purchase_bill" if photo or "stock" not in name else "shop_stock_in"
     target = chat_actions.resolve(key, te, chat_actions.keys_for(caps) or False)
     if not target:

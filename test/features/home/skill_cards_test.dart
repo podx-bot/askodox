@@ -204,10 +204,11 @@ void main() {
     expect(askodoxSlipNo([1, 2, 4], '2026-12-22'), isNot(a));
   });
 
-  Future<(_Repo, AskodoxSkillCardSlot)> purchase(WidgetTester tester, {bool photo = true, AskodoxJson? bill}) async {
+  Future<(_Repo, AskodoxSkillCardSlot)> purchase(WidgetTester tester,
+      {bool photo = true, AskodoxJson? bill, AskodoxSkillCardSlot? kept}) async {
     final repo = _Repo();
     if (bill != null) repo.bill = bill;
-    final slot = AskodoxSkillCardSlot();
+    final slot = kept ?? AskodoxSkillCardSlot();
     await tester.pumpWidget(ProviderScope(
         overrides: [
           askodoxPosRepositoryProvider.overrideWithValue(repo),
@@ -300,6 +301,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.bought.last.$2.containsKey('supplier_total_paise'), isFalse);
     expect(repo.bought.first.$2['client_txn_id'], isNot(repo.bought.last.$2['client_txn_id']));
+  });
+
+  testWidgets('purchase bill: drawn again by the chat, a refused bill stays refused and an edit stays', (tester) async {
+    final (_, slot) = await purchase(tester);
+    await slot.answer!(AskodoxConfirmAnswer.edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('askodoxSkillPurchaseQty-0')), '125');
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    final (again, _) = await purchase(tester, kept: slot);
+    expect(again.read, isEmpty);
+    expect(find.text('125'), findsOneWidget);
+    final no = slot.answer!(AskodoxConfirmAnswer.no);
+    await tester.pumpAndSettle();
+    expect(await no, 'Okay, nothing was entered.');
+    await tester.pumpWidget(const SizedBox());
+    final (third, _) = await purchase(tester, kept: slot);
+    expect(third.read, isEmpty);
+    expect(slot.answer, isNull);
+    expect(find.byKey(const Key('askodoxSkillPurchaseDone')), findsOneWidget);
+  });
+
+  testWidgets('purchase bill: a written quantity that differs is asked once', (tester) async {
+    final (repo, _) = await purchase(tester);
+    await tester.pumpWidget(const SizedBox());
+    final (other, _) = await purchase(tester, bill: {...repo.bill, 'total_qty_milli': 120000});
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(other.bought, isEmpty);
+    expect(find.textContaining('120 kg in total'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
+    await tester.pumpAndSettle();
+    expect(other.bought, hasLength(1));
   });
 
   testWidgets('purchase bill: no photo yet = the card asks for it', (tester) async {

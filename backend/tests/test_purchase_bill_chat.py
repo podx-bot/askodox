@@ -30,7 +30,10 @@ def test_the_brains_own_job_name_opens_the_bill_even_when_the_photo_came_earlier
 
 def test_stock_with_no_photo_opens_stock_and_talk_opens_nothing():
     assert _act("record_stock_in", _payload()) == "shop_stock_in"
-    for talk in ("explain_attachment", "show_purchases", "explain_steps", "", "compare_stock"):
+    selfie = "Attachment facts: Type: OTHER\nA man smiling"
+    assert _act("record_stock_in", _payload("10 kg onions came", history=[selfie])) == "shop_stock_in"
+    for talk in ("explain_attachment", "show_purchases", "explain_steps", "", "compare_stock", "create_purchase_order", "record_stock_out",
+                 "add_stock_to_watchlist", "record_stock_trade"):
         assert _act(talk, _payload(PHOTO)) is None
     assert _act("record_stock_in", _payload(PHOTO, caps=["phase1_only"])) is None  # app without actions
     assert _act("record_stock_in", _payload(PHOTO), chat_card="skill") is None  # the AI already chose a card
