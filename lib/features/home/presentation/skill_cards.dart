@@ -18,13 +18,18 @@ import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
 /// the chat -- question, the values ASKODOX filled, అవును / సరిచెయ్యి / కాదు. One entry per card; a key that is not
 /// here opens its page as before. The server's `ai_choice.SKILL_CARD_KEYS` must hold exactly these keys.
-const askodoxSkillCardKeys = <String>{'shop_new_bill', 'shop_items'};
+const askodoxSkillCardKeys = <String>{'shop_new_bill', 'shop_items', 'shop_prices', 'shop_stock_in'};
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
-const askodoxSkillOfPage = <String, String>{'s.bill': 'shop_new_bill', 's.additem': 'shop_items'};
+const askodoxSkillOfPage = <String, String>{
+  's.bill': 'shop_new_bill',
+  's.additem': 'shop_items',
+  's.prices': 'shop_prices',
+  's.stock': 'shop_stock_in',
+};
 
 /// What each card needs on the shop (staff see only the cards their role allows).
-const _permOf = {'shop_new_bill': 'sell', 'shop_items': 'products'};
+const _permOf = {'shop_new_bill': 'sell', 'shop_items': 'products', 'shop_prices': 'products', 'shop_stock_in': 'stock'};
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
 class AskodoxSkillCardRequest {
@@ -48,6 +53,8 @@ class AskodoxSkillCardSpec {
 String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_new_bill' => askodoxWords(te, 'బిల్లు ఇక్కడే వేద్దాం.', "Let's make the bill right here."),
       'shop_items' => askodoxWords(te, 'ఐటమ్స్ ఇక్కడే పెడదాం.', "Let's add the items right here."),
+      'shop_prices' => askodoxWords(te, 'ధరలు ఇక్కడే మారుద్దాం.', "Let's change the prices right here."),
+      'shop_stock_in' => askodoxWords(te, 'వచ్చిన స్టాక్ ఇక్కడే ఎక్కిద్దాం.', "Let's enter the stock that came, right here."),
       _ => '',
     };
 
@@ -60,6 +67,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
   return switch (spec.key) {
     'shop_new_bill' => AskodoxBillSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_items' => AskodoxItemsSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_prices' => AskodoxPricesSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_stock_in' => AskodoxStockInSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }
@@ -546,6 +555,437 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
                   onChanged: (_) => setState(() {}),
                 )
               : Text(rate > 0 ? _rs(rate) : '₹ ?', textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================================ prices
+
+/// What a price change said in words is: all items up / down by a percent or rupees. Null = item by item.
+({String mode, num value})? askodoxBulkPriceWords(String words) {
+  final w = words.toLowerCase();
+  final number = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(w);
+  if (number == null) return null;
+  final percent = RegExp(r'%|శాతం|percent|प्रतिशत|फीसदी').hasMatch(w);
+  final rupees = RegExp(r'రూపాయ|rupee|rs\b|₹|रुपये').hasMatch(w);
+  final all = RegExp(r'అన్ని|అన్నీ|మొత్తం|\ball\b|every|सब|सभी').hasMatch(w);
+  final up = RegExp(r'పెంచ|పెరుగ|increase|\bup\b|raise|बढ़ा').hasMatch(w);
+  final down = RegExp(r'తగ్గ|decrease|reduce|\bdown\b|घटा|कम').hasMatch(w);
+  if (!(percent || (rupees && all)) || up == down) return null;
+  final value = num.parse(number.group(1)!);
+  if (value <= 0) return null;
+  return (mode: '${up ? 'up' : 'down'}_${percent ? 'percent' : 'rupees'}', value: value);
+}
+
+/// "టీ 15, కాఫీ 20" = those items' new rates; "అన్నీ 10% పెంచు" = every item. Only the shop's own items change; a name
+/// the shop does not have is shown and left out. అవును saves, సరిచెయ్యి = rates in the card, కాదు = nothing changes.
+class AskodoxPricesSkillCard extends ConsumerStatefulWidget {
+  const AskodoxPricesSkillCard({super.key, required this.businessId, this.said = '', this.onDone});
+  final String businessId;
+  final String said;
+  final ValueChanged<String>? onDone;
+
+  @override
+  ConsumerState<AskodoxPricesSkillCard> createState() => _PricesCardState();
+}
+
+class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
+  final _words = TextEditingController();
+  List<AskodoxJson> _rows = const []; // {id, name, old_paise, new_paise}
+  List<String> _unknown = const [];
+  AskodoxJson? _bulkBody;
+  final Map<int, TextEditingController> _price = {};
+  bool _busy = false, _editing = false, _done = false;
+  String _line = '';
+  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.said.trim().isNotEmpty) unawaited(_read(widget.said));
+  }
+
+  @override
+  void dispose() {
+    _words.dispose();
+    for (final c in _price.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _setRows(List<AskodoxJson> rows) {
+    for (final c in _price.values) {
+      c.dispose();
+    }
+    _price.clear();
+    for (var i = 0; i < rows.length; i++) {
+      _price[i] = TextEditingController(text: '${askodoxPosInt(rows[i]['new_paise']) ~/ 100}');
+    }
+    _rows = rows;
+  }
+
+  Future<void> _read(String words) async {
+    if (words.trim().isEmpty) return;
+    setState(() {
+      _busy = true;
+      _line = '';
+    });
+    try {
+      final bulk = askodoxBulkPriceWords(words);
+      if (bulk != null) {
+        final body = {'scope': 'all', 'mode': bulk.mode, 'value': bulk.value, 'round_paise': 100};
+        final out = await _repo.bulkPrice(widget.businessId, body);
+        if (!mounted) return;
+        setState(() {
+          _bulkBody = body;
+          _unknown = const [];
+          _setRows([
+            for (final l in askodoxPosList(out['items']))
+              if (l['changes'] == true) {'id': l['id'], 'name': l['name'], 'old_paise': l['old_paise'], 'new_paise': l['new_paise']},
+          ]);
+          _editing = false;
+          _busy = false;
+          if (_rows.isEmpty) _line = askodoxWords(_te, 'ఏ ఐటమ్ ధరా మారదు.', 'No item price would change.');
+        });
+        return;
+      }
+      final out = await _repo.deskMenuParse(widget.businessId, words);
+      // The reader marks names the shop already has; their ids come from the shop's own menu (same name match).
+      final idOf = {
+        for (final m in askodoxPosList((await _repo.deskMenu(widget.businessId))['items']))
+          '${m['name']}'.trim().toLowerCase(): '${m['id']}',
+      };
+      if (!mounted) return;
+      final parsed = askodoxPosList(out['items']);
+      setState(() {
+        _bulkBody = null;
+        _setRows([
+          for (final r in parsed)
+            if (r['exists'] == true && idOf['${r['name']}'.trim().toLowerCase()] != null && askodoxPosInt(r['price_paise']) > 0)
+              {
+                'id': idOf['${r['name']}'.trim().toLowerCase()],
+                'name': r['name'],
+                'old_paise': r['old_price_paise'],
+                'new_paise': r['price_paise'],
+              },
+        ]);
+        _unknown = [
+          for (final r in parsed)
+            if (r['exists'] != true || idOf['${r['name']}'.trim().toLowerCase()] == null) '${r['name']}',
+        ];
+        _busy = false;
+        if (_rows.isEmpty) {
+          _line = askodoxWords(_te, 'మీ ఐటమ్స్‌లో ఈ పేర్లు దొరకలేదు. ఉదా: "టీ 15" లేదా "అన్నీ 10% పెంచు".',
+              'None of these are your items. Example: "tea 15" or "all up 10%".');
+        }
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = e.message(_te);
+        });
+      }
+    }
+  }
+
+  int _rateOf(int i) => ((num.tryParse(_price[i]?.text.trim() ?? '') ?? 0) * 100).round();
+
+  bool get _edited => [for (var i = 0; i < _rows.length; i++) i].any((i) => _rateOf(i) != askodoxPosInt(_rows[i]['new_paise']));
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    try {
+      var n = 0;
+      if (_bulkBody != null && !_edited) {
+        final out = await _repo.bulkPrice(widget.businessId, _bulkBody!, apply: true);
+        n = askodoxPosInt(out['changed']);
+      } else {
+        for (var i = 0; i < _rows.length; i++) {
+          final rate = _rateOf(i);
+          if (rate <= 0 || rate == askodoxPosInt(_rows[i]['old_paise'])) continue;
+          await _repo.updateProduct(widget.businessId, '${_rows[i]['id']}', {'price_paise': rate});
+          n++;
+        }
+      }
+      if (!mounted) return;
+      final said = askodoxWords(_te, '$n ఐటమ్స్ ధరలు మార్చాను.', 'Changed the price of $n items.');
+      setState(() {
+        _busy = false;
+        _done = true;
+        _line = said;
+      });
+      widget.onDone?.call(said);
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = e.message(_te);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    if (_done) return _Note(_line, key: const Key('askodoxSkillPricesDone'));
+    return Container(
+      key: const Key('askodoxSkillPrices'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (_rows.isEmpty) ...[
+          Text(askodoxWords(te, 'ఏ ఐటమ్ ధర ఎంత? ఉదా: "టీ 15" లేదా "అన్నీ 10% పెంచు".', 'Which item, what price? Example: "tea 15" or "all up 10%".'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          TextField(
+            key: const Key('askodoxSkillPricesWords'),
+            controller: _words,
+            decoration: InputDecoration(hintText: askodoxWords(te, 'టీ 15', 'tea 15')),
+            onSubmitted: (w) => unawaited(_read(w)),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+              key: const Key('askodoxSkillPricesRead'),
+              onPressed: _busy ? null : () => unawaited(_read(_words.text)),
+              child: Text(askodoxWords(te, 'చూపించు', 'Show'))),
+        ] else ...[
+          for (var i = 0; i < _rows.length && i < 40; i++)
+            Padding(
+              key: Key('askodoxSkillPricesRow-$i'),
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(children: [
+                Expanded(
+                    child: Text('${_rows[i]['name']}  ${_rs(askodoxPosInt(_rows[i]['old_paise']))} →',
+                        style: const TextStyle(fontSize: 15))),
+                SizedBox(
+                  width: 90,
+                  child: _editing
+                      ? TextField(
+                          key: Key('askodoxSkillPricesPrice-$i'),
+                          controller: _price[i],
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(prefixText: '₹'),
+                          onChanged: (_) => setState(() {}),
+                        )
+                      : Text(_rs(_rateOf(i)), textAlign: TextAlign.end, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            ),
+          if (_rows.length > 40) Text('+ ${_rows.length - 40}', style: TextStyle(color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxSkillPrices',
+            busy: _busy,
+            onYes: () => unawaited(_save()),
+            onEdit: () => setState(() => _editing = !_editing),
+            onNo: () => setState(() {
+              _done = true;
+              _line = askodoxWords(te, 'సరే, ఏ ధరా మార్చలేదు.', 'Okay, no price was changed.');
+            }),
+          ),
+        ],
+        if (_unknown.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('${askodoxWords(te, 'మీ ఐటమ్స్‌లో లేవు', 'Not your items')}: ${_unknown.join(', ')}',
+                  key: const Key('askodoxSkillPricesUnknown'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted))),
+        if (_busy && _rows.isEmpty) const Padding(padding: EdgeInsets.only(top: 8), child: LinearProgressIndicator()),
+        if (_line.isNotEmpty)
+          Padding(padding: const EdgeInsets.only(top: 8), child: Text(_line, key: const Key('askodoxSkillPricesLine'))),
+        TextButton(
+          key: const Key('askodoxSkillPricesBig'),
+          onPressed: () => unawaited(context.push('/pos/${widget.businessId}/prices')),
+          child: Text(askodoxWords(te, 'పెద్దగా చూడు (ధరల పేజీ)', 'See it big (prices page)')),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================================ stock in
+
+/// "పాలు 20, బ్రెడ్ 10 వచ్చాయి": the shop's own items and the counts said (the counter's own reader). Nothing said =
+/// the items running low, with the usual order count to start from. అవును adds them to stock (a purchase entry per item),
+/// సరిచెయ్యి = - / + per row, కాదు = nothing changes.
+class AskodoxStockInSkillCard extends ConsumerStatefulWidget {
+  const AskodoxStockInSkillCard({super.key, required this.businessId, this.said = '', this.onDone});
+  final String businessId;
+  final String said;
+  final ValueChanged<String>? onDone;
+
+  @override
+  ConsumerState<AskodoxStockInSkillCard> createState() => _StockInCardState();
+}
+
+class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
+  List<AskodoxJson> _menu = const [];
+  final Map<String, int> _qty = {};
+  final Map<String, String> _names = {};
+  bool _loading = true, _busy = false, _editing = false, _done = false, _fromLow = false;
+  String _line = '';
+  final _words = TextEditingController();
+  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final menu = [for (final m in askodoxPosList((await _repo.deskMenu(widget.businessId))['items'])) m];
+      if (!mounted) return;
+      _menu = menu;
+      for (final m in menu) {
+        _names['${m['id']}'] = '${m['name']}';
+      }
+      if (widget.said.trim().isNotEmpty && _hear(widget.said)) {
+        setState(() => _loading = false);
+        return;
+      }
+      try {
+        final low = (await _repo.shopAutomations(widget.businessId))['low_stock'];
+        if (low is Map) {
+          final lines = [
+            for (final g in askodoxPosList(low['suppliers'])) ...askodoxPosList(g['lines']),
+            ...askodoxPosList(low['no_supplier']),
+          ];
+          for (final l in lines.take(12)) {
+            _qty['${l['product_id']}'] = askodoxPosInt(l['qty_milli']);
+            _names['${l['product_id']}'] = '${l['name']}';
+          }
+          _fromLow = _qty.isNotEmpty;
+        }
+      } catch (_) {}
+      if (mounted) setState(() => _loading = false);
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  bool _hear(String words) {
+    final heard = askodoxHearBill(words, [for (final m in _menu) AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no']))]);
+    if (heard.lines.isEmpty) return false;
+    _qty.clear();
+    for (final l in heard.lines) {
+      _qty[l.item.id] = (_qty[l.item.id] ?? 0) + l.qtyMilli;
+    }
+    _fromLow = false;
+    return true;
+  }
+
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    var n = 0;
+    try {
+      for (final e in _qty.entries) {
+        if (e.value <= 0) continue;
+        await _repo.stock(widget.businessId,
+            {'product_id': e.key, 'kind': 'purchase', 'qty_milli': e.value, 'client_txn_id': 'chat-stock-$stamp-$n'});
+        n++;
+      }
+      if (!mounted) return;
+      final said = askodoxWords(_te, '$n ఐటమ్స్ స్టాక్ ఎక్కించాను.', 'Added stock for $n items.');
+      setState(() {
+        _busy = false;
+        _done = true;
+        _line = said;
+      });
+      widget.onDone?.call(said);
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = n == 0 ? e.message(_te) : '${askodoxWords(_te, '$n ఎక్కాయి, మిగతావి ఆగాయి', '$n added, the rest stopped')}: ${e.message(_te)}';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    if (_loading) return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
+    if (_done) return _Note(_line, key: const Key('askodoxSkillStockDone'));
+    if (_menu.isEmpty) {
+      return _Note(askodoxWords(te, 'ముందు షాప్ ఐటమ్స్ పెట్టాలి. "ఐటమ్స్ పెట్టు" అని చెప్పండి.', 'Add your shop items first. Say "add items".'),
+          key: const Key('askodoxSkillStockNoItems'));
+    }
+    return Container(
+      key: const Key('askodoxSkillStock'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        Text(
+          _qty.isEmpty
+              ? askodoxWords(te, 'ఏ ఐటమ్స్ ఎన్ని వచ్చాయి? ఉదా: "పాలు 20, బ్రెడ్ 10".', 'What came in, how many? Example: "milk 20, bread 10".')
+              : (_fromLow
+                  ? askodoxWords(te, 'ఇవి తక్కువగా ఉన్నాయి. ఎన్ని వచ్చాయో సరిచూడండి.', 'These are running low. Check how many came.')
+                  : askodoxWords(te, 'ఈ స్టాక్ ఎక్కించనా?', 'Add this stock?')),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        for (final e in _qty.entries.toList())
+          Row(key: Key('askodoxSkillStockRow-${e.key}'), children: [
+            Expanded(child: Text(_names[e.key] ?? '', style: const TextStyle(fontSize: 15))),
+            if (_editing)
+              TextButton(
+                  key: Key('askodoxSkillStockLess-${e.key}'),
+                  onPressed: () => setState(() => _qty[e.key] = (e.value - 1000).clamp(0, 1 << 40)),
+                  child: const Text('−', style: TextStyle(fontSize: 20))),
+            Text(askodoxQtyShort(e.value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            if (_editing)
+              TextButton(
+                  key: Key('askodoxSkillStockMore-${e.key}'),
+                  onPressed: () => setState(() => _qty[e.key] = e.value + 1000),
+                  child: const Text('+', style: TextStyle(fontSize: 20))),
+          ]),
+        if (_qty.isEmpty || _editing) ...[
+          TextField(
+            key: const Key('askodoxSkillStockWords'),
+            controller: _words,
+            decoration: InputDecoration(hintText: askodoxWords(te, 'పాలు 20, బ్రెడ్ 10', 'milk 20, bread 10')),
+            onSubmitted: (w) => setState(() {
+              if (!_hear(w)) _line = askodoxWords(te, 'ఈ పేర్లు మీ ఐటమ్స్‌లో లేవు.', 'These names are not your items.');
+            }),
+          ),
+        ],
+        const SizedBox(height: 10),
+        if (_qty.values.any((q) => q > 0))
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxSkillStock',
+            busy: _busy,
+            onYes: () => unawaited(_save()),
+            onEdit: () => setState(() => _editing = !_editing),
+            onNo: () => setState(() {
+              _done = true;
+              _line = askodoxWords(te, 'సరే, స్టాక్ ఏమీ మారలేదు.', 'Okay, stock was not changed.');
+            }),
+          ),
+        if (_line.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_line, key: const Key('askodoxSkillStockLine'))),
+        TextButton(
+          key: const Key('askodoxSkillStockBig'),
+          onPressed: () => unawaited(context.push('/pos/${widget.businessId}/items')),
+          child: Text(askodoxWords(te, 'పెద్దగా చూడు (స్టాక్ పేజీ)', 'See it big (stock page)')),
         ),
       ]),
     );
