@@ -29,7 +29,8 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
   Object? _error;
   List<AskodoxJson> _quick = const [];
   AskodoxJson? _welcome;
-  String _view = 'main'; // main / table / welcome
+  List<String>? _payFirst; // kinds this shop wants paid first; null = not read yet
+  String _view = 'main'; // main / table / welcome / pay
   final _custom = TextEditingController();
   final _hello = TextEditingController();
   final _again = TextEditingController();
@@ -44,6 +45,28 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     super.initState();
     unawaited(_load());
     unawaited(_loadWelcome());
+    unawaited(_loadPay());
+  }
+
+  Future<void> _loadPay() async {
+    try {
+      final r = await _repo.orderRules(widget.businessId);
+      if (mounted) setState(() => _payFirst = [for (final k in (r['pay_first'] as List? ?? const [])) '$k']);
+    } catch (_) {}
+  }
+
+  /// Owner 2026-12-22: the SELLER decides when the money is paid; the customer sees it before ordering and says yes or no.
+  Future<void> _setPay(String kind, bool first) async {
+    final now = {...?_payFirst};
+    first ? now.add(kind) : now.remove(kind);
+    try {
+      final r = await _repo.savePayFirst(widget.businessId, now.toList());
+      if (mounted) setState(() => _payFirst = [for (final k in (r['pay_first'] as List? ?? const [])) '$k']);
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      askodoxPosSnack(context, e.message(_te));
+      if (e.code == 'no_upi') unawaited(context.push('/me/payment-methods'));
+    }
   }
 
   @override
@@ -203,6 +226,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
     if (_data == null) {
       return AskodoxStepScaffold(title: title, body: const Center(child: CircularProgressIndicator()));
     }
+    if (_view == 'pay') return _pay(title);
     if (_view == 'table') return _table(title);
     if (_view == 'welcome') return _welcomeView(title);
     final people = askodoxPosList(_data?['people']);
@@ -214,6 +238,19 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       hint: askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.', 'Choose nobody and the people of that role (and you) are told.'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        if (_payFirst != null)
+          AskodoxStepPersonRow(
+            key: const Key('askodoxDeskStepsPay'),
+            name: askodoxWords(te, 'డబ్బు ఎప్పుడు?', 'When is the money paid?'),
+            sub: _payFirst!.isEmpty
+                ? askodoxWords(te, 'అందినప్పుడే', 'On arrival')
+                : [
+                    if (_payFirst!.contains('delivery')) askodoxWords(te, 'డెలివరీ: ముందే', 'Delivery: first'),
+                    if (_payFirst!.contains('takeaway')) askodoxWords(te, 'పార్సిల్: ముందే', 'Takeaway: first'),
+                  ].join(', '),
+            amount: '₹',
+            onTap: () => setState(() => _view = 'pay'),
+          ),
         for (final step in askodoxDeskSteps)
           Builder(builder: (context) {
             final names = _chosenNames(step.$1, people, routing);
@@ -235,6 +272,51 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
           await context.push('/pos/${widget.businessId}/staff');
           if (mounted) await _load();
         },
+      ),
+    );
+  }
+
+  Widget _pay(String title) {
+    final te = _te;
+    final now = _payFirst ?? const <String>[];
+    Widget kind(String id, String name) => Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              ChoiceChip(
+                key: Key('askodoxDeskStepsPayArrival-$id'),
+                label: Text(askodoxWords(te, 'అందినప్పుడే డబ్బు', 'Money on arrival')),
+                selected: !now.contains(id),
+                onSelected: (_) => _setPay(id, false),
+              ),
+              ChoiceChip(
+                key: Key('askodoxDeskStepsPayFirst-$id'),
+                label: Text(askodoxWords(te, 'ముందే కట్టాలి', 'Payment first')),
+                selected: now.contains(id),
+                onSelected: (_) => _setPay(id, true),
+              ),
+            ]),
+          ]),
+        );
+    return AskodoxStepScaffold(
+      key: const Key('askodoxDeskStepsPayView'),
+      title: title,
+      question: askodoxWords(te, 'కస్టమర్ డబ్బు ఎప్పుడు కట్టాలి?', 'When does the customer pay?'),
+      hint: askodoxWords(te, 'ముందే అంటే: మీరు ఆర్డర్ ఒప్పుకున్నాక కస్టమర్ మీ UPI కి కడతారు, తర్వాత మీరు మొదలుపెడతారు. కస్టమర్‌కి ఇది ఆర్డర్ ముందే కనిపిస్తుంది.',
+          'First means: after you accept, the customer pays to your UPI, then you start. The customer sees this before ordering.'),
+      onBack: () => setState(() => _view = 'main'),
+      more: _more(),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        kind('delivery', askodoxWords(te, 'డెలివరీ', 'Delivery')),
+        kind('takeaway', askodoxWords(te, 'పార్సిల్', 'Takeaway')),
+      ]),
+      bottom: AskodoxStepBottom(
+        buttonKey: const Key('askodoxDeskStepsPayDone'),
+        label: askodoxWords(te, 'సరే', 'Done'),
+        icon: Icons.check_rounded,
+        onPressed: () => setState(() => _view = 'main'),
       ),
     );
   }

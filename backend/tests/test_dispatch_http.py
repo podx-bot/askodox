@@ -85,6 +85,12 @@ def test_ride_from_the_chat_quote_booked_live_otp_done_and_rated(env):
     assert booked["status"] == "PARTNER_ACCEPTED" and booked["agreed_fare"] == rate and booked["step"] == 1
     assert set(booked["otp"]) == {"pickup"}, "a ride: pickup OTP only (the customer is in the vehicle)"
     assert booked["person"]["name"] == "Ravi"
+    # owner 2026-12-22: the driver decides when the fare is paid; said with the quote, frozen on the trip
+    assert seen["dispatch"]["quotes"][0]["pay_when"] == "after" and booked["pay_when"] == "after"
+    assert "దిగిన తర్వాత" in booked["pay_text"]
+    assert client.put("/api/dispatch/pay-when", headers=d1, json={"when": "before"}).json() == {"pay_when": "before"}
+    assert client.get(f"/api/dispatch/trips/{card['job_id']}", headers=customer).json()["pay_when"] == "after"
+    assert client.get("/api/dispatch/me", headers=d1).json()["partner"]["pay_when"] == "before"
     # location: only the person on this trip; arriving within 100 m marks "arrived" by itself
     assert client.post(f"/api/dispatch/trips/network/{card['job_id']}/location", headers=d2,
                        json={"latitude": pickup["latitude"], "longitude": pickup["longitude"]}).status_code == 403

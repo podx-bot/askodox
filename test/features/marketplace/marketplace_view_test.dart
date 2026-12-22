@@ -17,8 +17,8 @@ void main() {
     });
   });
 
-  group('cart + safe pay (buyer_multi_shop_cart, safe_pay_escrow)', () {
-    test('shops with lines, promise line, changed preview, TEST flag', () {
+  group('cart + pay first (buyer_multi_shop_cart, seller_pay_when)', () {
+    test('shops with lines, promise line, changed preview, pay-first words', () {
       final cart = <String, Object?>{
         'shops': [
           {'business_id': 'b1', 'lines': [{'product_id': 'p'}], 'promise_text': {'te': 'ఈ రోజే', 'en': 'Today'}},
@@ -31,8 +31,9 @@ void main() {
       const changed = AskodoxPosException('conflict', '', 'changed', {'preview': {'totals_hash': 'h2', 'reply': 'new'}});
       expect(askodoxChangedPreview(changed)!['totals_hash'], 'h2');
       expect(askodoxChangedPreview(const AskodoxPosException('conflict', '', 'short')), isNull);
-      expect(askodoxEscrowIsTest({'test': true}), isTrue);
-      expect(askodoxEscrowIsTest({'test': false}), isFalse);
+      const first = AskodoxPosException('conflict', 'en words', 'pay_first', {'te': 'ముందే', 'en': 'First'});
+      expect(askodoxPayFirstAsk(first, true), 'ముందే');
+      expect(askodoxPayFirstAsk(first, false), 'First');
     });
   });
 

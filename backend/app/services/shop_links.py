@@ -381,6 +381,11 @@ class ShopLinks:
                     "SELECT product_id FROM pos_product_clips WHERE business_id = ?", (business_id,))}
             except sqlite3.Error:
                 with_clip = set()
+            try:  # owner 2026-12-22: kinds this shop wants paid first -- said on the page before the order goes
+                pay_first = [k for k in ("delivery", "takeaway") if self.desk is not None
+                             and self.desk().pays_first(conn, business_id, k)]
+            except Exception:
+                pay_first = []
             for item in items:
                 item["photo"] = str(item.get("id")) in with_photo
                 item["clip"] = str(item.get("id")) in with_clip
@@ -406,7 +411,7 @@ class ShopLinks:
                 "color": COLORS.get(settings["color"], COLORS["green"]), "items": items, "rating": rating,
                 "followers": followers, "upi_id": upi.get("upi_id", ""), "upi_link": upi.get("upi_link", ""),
                 "can_order": status == "open" and bool(items) and settings["show_menu"],
-                "app_orders": self.desk is not None,
+                "app_orders": self.desk is not None, "pay_first": pay_first,
                 "play": play_link(found["slug"]), "join": play_link(found["slug"], "shop_link_join")}
 
     def order(self, page: Dict[str, Any], quantities: Dict[str, Any], name: str = "", note: str = "") -> Dict[str, Any]:
@@ -514,6 +519,10 @@ class ShopLinks:
             conn.execute("INSERT INTO shop_link_orders (token, order_id, business_id, day, created_at) VALUES (?, ?, ?, ?, ?)",
                          (token, order_id, business_id, self._day(), self._now()))
         return token, True
+
+    def said_paid(self, page: Dict[str, Any], token: str) -> Optional[Dict[str, Any]]:
+        row = self._link_order(page, token) if self.desk is not None else None
+        return self.desk().said_paid(row["customer_user"], row["order_id"]) if row is not None else None
 
     def _link_order(self, page: Dict[str, Any], token: str) -> Optional[sqlite3.Row]:
         with closing(self.store._connect()) as conn:

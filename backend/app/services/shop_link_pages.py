@@ -198,6 +198,10 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
                 f'<input type="hidden" name="txn" value="{secrets.token_hex(8)}">'
                 '<p class="note">ధర సుమారు — ఆఫర్ / పన్ను షాప్ బిల్లులో. ఆర్డర్ షాప్ ASKODOX యాప్‌కి వెళ్తుంది; '
                 'షాప్ ఒప్పుకున్నాక ఇదే పేజీలో కనిపిస్తుంది.</p></div>')
+            first = [w for k, w in (("takeaway", "పార్సిల్"), ("delivery", "డెలివరీ")) if k in (page.get("pay_first") or [])]
+            if first:
+                parts.append('<div class="offer">ఈ షాప్ ' + ", ".join(first) + ' ఆర్డర్‌కి ముందే డబ్బు అడుగుతుంది. షాప్ ఒప్పుకున్నాకే '
+                             'మీరు నేరుగా షాప్‌కి కడతారు. ఈ డబ్బు ASKODOX దగ్గర ఉండదు. షాప్ పంపలేకపోతే షాప్ మీకు తిరిగి ఇవ్వాలి.</div>')
             wa = ('<button class="btn wa" name="via" value="wa" formnovalidate>WhatsApp లో</button>'
                   if page.get("whatsapp") else "")
             send = ('<button class="btn app" name="via" value="shop">ఆర్డర్ పంపు</button>' if page.get("app_orders")
@@ -331,10 +335,18 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
             upi = next((m for m in view.get("pay") or [] if m.get("upi_link")), None)
             if upi:
                 money += (f'<a class="btn app" style="margin-top:10px" href="{esc(upi["upi_link"], quote=True)}" '
-                          f'ping="/s/{slug}/c/pay">{_rupees(int(invoice["balance_paise"]))} UPI తో కట్టండి</a>'
+                          f'ping="/s/{slug}/c/pay">{_rupees(int(upi.get("amount_paise") or invoice["balance_paise"]))} UPI తో కట్టండి</a>'
                           '<p class="note">డబ్బు నేరుగా షాప్ UPI కే — ASKODOX పట్టుకోదు.</p>')
     else:
         money = (f'<div class="row tot"><span>సుమారు</span><span>{_rupees(int(view.get("estimate_paise") or 0))}</span></div>')
+    pay_first = view.get("pay_first") or {}
+    if pay_first.get("te"):
+        money += f'<p class="note"><b>{esc(str(pay_first["te"]))}</b></p>'
+        if pay_first.get("state") == "pay":
+            money += (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/paid-first">'
+                      '<button class="btn ghost" style="width:100%;margin-top:8px">కట్టాను</button></form>')
+    if (view.get("refund") or {}).get("te"):
+        money += f'<p class="note"><b>{esc(str(view["refund"]["te"]))}</b></p>'
     cancel = (f'<form method="post" action="/s/{slug}/o/{esc(token, quote=True)}/cancel" style="padding:0 12px">'
               '<button class="btn ghost">ఆర్డర్ రద్దు చేయి</button></form>' if view.get("can_cancel") else "")
     contact = []

@@ -317,6 +317,8 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
                   if (q['rating'] != null) '★ ${q['rating']}',
                   if (q['km'] != null) '${q['km']} km',
                   if (q['default'] == true) (te ? 'తక్కువ ధర' : 'lowest'),
+                  if (q['pay_when'] == 'before') askodoxWords(te, 'డబ్బు ముందే', 'paid at the start'),
+                  if (q['pay_when'] == 'after') askodoxWords(te, 'డబ్బు చివర్లో', 'paid at the end'),
                 ].join(' · ')),
               ),
           ]),
@@ -349,6 +351,19 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
           ],
         ]),
       ));
+    }
+    // Owner 2026-12-22: the driver decides when the fare is paid; it goes straight to the driver (cash or the driver's UPI).
+    if ('${card['pay_text'] ?? ''}'.isNotEmpty) {
+      out.add(Text('${card['pay_text']}',
+          key: const Key('askodoxTripPayWhen'), style: const TextStyle(fontWeight: FontWeight.w800)));
+      final link = '${(card['pay'] as Map?)?['upi_link'] ?? ''}';
+      if (link.isNotEmpty) {
+        out.add(OutlinedButton(
+          key: const Key('askodoxTripPayDriver'),
+          onPressed: () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication),
+          child: Text(askodoxWords(te, 'డ్రైవర్‌కి UPI తో కట్టండి', 'Pay the driver by UPI')),
+        ));
+      }
     }
     final otp = (card['otp'] as Map?) ?? const {};
     if (otp.isNotEmpty) {

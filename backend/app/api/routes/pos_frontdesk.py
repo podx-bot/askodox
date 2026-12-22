@@ -52,6 +52,12 @@ def _desk(request: Request) -> PosFrontDesk:
         from app.services import item_names
 
         existing.names_writer = item_names.writer_of(container)
+    if existing.collect is None:
+        from app.api.routes.pos import _payment_alerts
+        from app.services import pay_when
+
+        existing.collect = _payment_alerts(request)
+        pay_when.register(existing)
     if existing.printer is None:
         try:  # the QR print engine rides on the desk (its reject / cancel / money hooks call it back)
             _attach_printer(request, existing)
@@ -81,6 +87,9 @@ class OrderIn(BaseModel):
     notes: str = Field(default="", max_length=160)
     reservation_id: Optional[str] = Field(default=None, max_length=40)
     client_txn_id: str = Field(min_length=8, max_length=64)
+    # Owner 2026-12-22: this app can ask "the shop wants the money first, yes / change / no" (older apps do not send it)
+    pay_first_ask: bool = False
+    pay_first_ok: bool = False
 
     @model_validator(mode="after")
     def _items_or_print(self) -> "OrderIn":
@@ -1933,6 +1942,7 @@ class OrderRulesIn(BaseModel):
     min_order_paise: Optional[int] = Field(default=None, ge=0)
     max_km: Optional[float] = Field(default=None, ge=0, le=500)
     no_delivery: Optional[bool] = None
+    pay_first: Optional[List[str]] = Field(default=None, max_length=2)  # delivery / takeaway; [] = money on arrival
     te: bool = True
 
 
@@ -1959,6 +1969,22 @@ def put_order_rules(business_id: str, body: OrderRulesIn, request: Request) -> d
     if "max_km" in body.model_fields_set and body.max_km in (None, 0):
         data["max_km"] = None
     return _call(_desk(request).set_order_rules, business_id, _user(request), data, "", body.te)
+
+
+class PayAnswerIn(BaseModel):
+    answer: str = Field(pattern="^(yes|no|later|returned)$")
+
+
+@router.post("/order-desk/mine/{order_id}/paid")
+def said_paid(order_id: str, request: Request) -> dict:
+    """Pay-first order (owner 2026-12-22): the buyer says "కట్టాను"; the shop checks and answers."""
+    return _call(_desk(request).said_paid, _user(request, "desk-paid", 12), order_id)
+
+
+@router.post("/businesses/{business_id}/desk/orders/{order_id}/pay-first")
+def pay_first_answer(business_id: str, order_id: str, body: PayAnswerIn, request: Request) -> dict:
+    """The shop's one tap: yes (money came) | no | later (send it, money later) | returned (after turning it down)."""
+    return _call(_desk(request).pay_answer, business_id, _user(request), order_id, body.answer)
 
 
 @router.post("/me/order-rules/say")

@@ -110,4 +110,38 @@ void main() {
     expect(api.calls.containsKey('POST /api/pos/order-desk/mine/o2/received'), isTrue);
     expect(find.byKey(const Key('askodoxOrderTrackStepsGotIt')), findsNothing);
   });
+
+  testWidgets('owner 2026-12-22: a pay-first order shows the shop\'s pay button and "I have paid", never cash', (tester) async {
+    final api = _Api((m, path, b) {
+      final said = m == 'POST' && path.endsWith('/paid');
+      return {
+        'id': 'o3',
+        'business_name': 'Test Shop',
+        'kind': 'takeaway',
+        'stage': 'accepted',
+        'stage_text': {'en': 'Accepted', 'te': 'ఒప్పుకున్నారు'},
+        'flow': ['placed', 'accepted', 'preparing', 'ready', 'packed', 'handed', 'done'],
+        'timeline': const [],
+        'items': const [],
+        'estimate_paise': 2000,
+        'can_cancel': !said,
+        'pay_when': 'first',
+        'pay_first': {'state': said ? 'said' : 'pay', 'amount_paise': 2000, 'te': '₹20 కట్టండి', 'en': said ? 'Checking' : 'Pay 20'},
+        'pay': [
+          {'upi_link': 'upi://pay?pa=test@ybl&am=20.00'}
+        ],
+      };
+    });
+    await _pump(tester, api, const AskodoxOrderTrackStepsScreen(orderId: 'o3'));
+    expect(find.byKey(const Key('askodoxOrderTrackStepsPayNow')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrderTrackStepsPay')), findsNothing);
+    final said = find.byKey(const Key('askodoxOrderTrackStepsSaidPaid'));
+    await tester.ensureVisible(said);
+    await tester.tap(said);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(api.calls.containsKey('POST /api/pos/order-desk/mine/o3/paid'), isTrue);
+    expect(find.byKey(const Key('askodoxOrderTrackStepsPayNow')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

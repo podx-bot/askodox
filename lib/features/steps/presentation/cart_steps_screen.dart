@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../plans/data/plans_repository.dart' show askodoxPayLauncherProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_money.dart';
@@ -16,9 +15,8 @@ import 'step_kit.dart';
 /// line, bottom = one button that asks the server for the preview (its own `reply` text) and then only
 /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). అవును checks out with the preview's totals_hash; a changed
 /// cart shows the new preview again; సరిచెయ్యి stays on the cart to change it; కాదు leaves.
-/// Safe pay (escrow) in TEST mode shows the TEST sheet with the escrow `reply` and the same three answers. With the
-/// payment partner (flag payments.escrow, OFF by default) అవును opens the server's hosted Razorpay page (`pay_url`),
-/// then "స్థితి చూడు (Check)" asks the server; only the server's signature check marks money as held.
+/// Owner 2026-12-22: Safe Pay is gone. Each shop is paid directly, on arrival or first when that shop asks (its line and the
+/// preview say so before the yes).
 class AskodoxCartStepsScreen extends ConsumerStatefulWidget {
   const AskodoxCartStepsScreen({super.key});
 
@@ -31,7 +29,6 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   Object? _error;
   bool _busy = false;
   String _kind = 'takeaway';
-  String _payWay = 'direct';
   final _address = TextEditingController();
   final _phone = TextEditingController();
   final _name = TextEditingController();
@@ -77,7 +74,6 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
 
   AskodoxJson _body({String totalsHash = '', String txn = ''}) => {
         'kind': _kind,
-        'pay_way': _payWay,
         if (_kind == 'delivery') 'address': _address.text.trim(),
         'phone': _phone.text.trim(),
         'name': _name.text.trim(),
@@ -128,88 +124,14 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
     }
   }
 
-  /// After the one yes: a safe-pay basket in TEST mode asks pay అవును / సరిచెయ్యి / కాదు on the TEST sheet.
-  /// సరిచెయ్యి sends nothing: the orders stay unpaid and their page opens to change or pay there.
+  /// After the one yes: one order -> its own page; several -> back, each order stands in the live orders.
   Future<void> _after(AskodoxJson basket) async {
-    final basketId = '${basket['id'] ?? ''}';
-    if ('${basket['pay_way']}' == 'escrow' && basketId.isNotEmpty) {
-      var escrow = askodoxPosMap(basket['escrow']);
-      if (escrow.isEmpty) escrow = await _repo.escrowView(basketId);
-      if (!mounted) return;
-      if (askodoxEscrowIsTest(escrow)) {
-        final answer = await askodoxAskYesNoStop(context,
-            keyPrefix: 'askodoxCartEscrow', title: 'సేఫ్ పే (Safe pay)', text: '${escrow['reply'] ?? ''}', test: true);
-        if (answer == 'edit' && mounted) {
-          askodoxPosSnack(context, _notPaidYet);
-        } else if (answer != null && mounted) {
-          final out = await _repo.escrowPay(basketId, answer);
-          if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
-        }
-      } else {
-        await _partnerPay(basketId, escrow, '${basket['reply'] ?? ''}');
-      }
-    } else {
-      askodoxPosSnack(context, '${basket['reply'] ?? ''}');
-    }
-    if (!mounted) return;
+    askodoxPosSnack(context, '${basket['reply'] ?? ''}');
     final orders = askodoxPosList(basket['orders']);
     if (orders.length == 1) {
       context.pushReplacement('/order-desk/track/${orders.first['order_id']}');
     } else if (context.canPop()) {
       context.pop();
-    }
-  }
-
-  static const _notPaidYet = 'డబ్బు ఇంకా కట్టలేదు. ఆర్డర్ పేజీలో మార్చండి లేదా కట్టండి (Not paid yet: change or pay on the order page)';
-
-  /// Safe pay through the partner: అవును opens the hosted checkout page, కాదు cancels the unpaid orders,
-  /// సరిచెయ్యి sends nothing (the order page opens to change or pay there).
-  Future<void> _partnerPay(String basketId, AskodoxJson escrow, String fallback) async {
-    final url = Uri.tryParse('${escrow['pay_url'] ?? ''}');
-    if ('${escrow['status']}' != 'CREATED' || url == null || !url.hasScheme) {
-      askodoxPosSnack(context, '${escrow['reply'] ?? fallback}');
-      return;
-    }
-    final answer = await askodoxAskYesNoStop(context,
-        keyPrefix: 'askodoxCartEscrowLive', title: 'సేఫ్ పే (Safe pay)', text: '${escrow['reply'] ?? ''}');
-    if (!mounted || answer == null) return;
-    if (answer == 'edit') {
-      askodoxPosSnack(context, _notPaidYet);
-      return;
-    }
-    try {
-      if (answer != 'yes') {
-        final out = await _repo.escrowPay(basketId, answer);
-        if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
-        return;
-      }
-      await ref.read(askodoxPayLauncherProvider)(url);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('సేఫ్ పే (Safe pay)'),
-          content: const Text('Razorpay పేజీలో కట్టాక ఇక్కడ "స్థితి చూడు" నొక్కండి. (After paying, tap Check.)'),
-          actions: [
-            TextButton(
-              key: const Key('askodoxCartEscrowLater'),
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('తర్వాత (Later)'),
-            ),
-            FilledButton(
-              key: const Key('askodoxCartEscrowCheck'),
-              onPressed: () async {
-                final now = await _repo.escrowView(basketId);
-                if (ctx.mounted) Navigator.of(ctx).pop();
-                if (mounted) askodoxPosSnack(context, '${now['reply'] ?? now['status'] ?? ''}');
-              },
-              child: const Text('స్థితి చూడు (Check)'),
-            ),
-          ],
-        ),
-      );
-    } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(true));
     }
   }
 
@@ -261,7 +183,6 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   Widget build(BuildContext context) {
     final cart = _cart;
     final shops = cart == null ? const <AskodoxJson>[] : askodoxCartShops(cart);
-    final escrowOk = cart?['escrow_possible'] == true;
     return AskodoxStepScaffold(
       title: 'నా కార్ట్ (My cart)',
       step: 1,
@@ -285,14 +206,6 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
                             selected: _kind == k,
                             onSelected: (_) => setState(() => _kind = k),
                           ),
-                        if (escrowOk)
-                          for (final w in const ['direct', 'escrow'])
-                            ChoiceChip(
-                              key: Key('askodoxCartPay_$w'),
-                              label: Text(w == 'escrow' ? 'సేఫ్ పే (Safe pay)' : 'షాప్‌కి నేరుగా (Direct)'),
-                              selected: _payWay == w,
-                              onSelected: (_) => setState(() => _payWay = w),
-                            ),
                       ]),
                       if (_kind == 'delivery')
                         TextField(

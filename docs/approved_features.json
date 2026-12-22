@@ -10787,6 +10787,88 @@
       ]
     },
     {
+      "id": "seller_pay_when",
+      "name": "When the money is paid: the seller decides, the buyer says yes or no",
+      "purpose": "Owner 2026-12-22: money on arrival (cash or the shop's own QR, then the parcel is handed over) everywhere; a shop or driver may ask for it first, and the buyer accepts that before ordering or leaves.",
+      "expected_behavior": "pos_order_rules.pay_first (delivery / takeaway; default none; refused without a UPI) set on /desk/:id/settings or said in the chat. Frozen on the order as pos_desk_orders.pay_when. An app that sends pay_first_ask gets 409 pay_first with te / en words before anything is saved; older apps' orders go in and their page says it. After the shop accepts, the bill gets its own request order:<id> with unique paise (24 h match); a notice only MATCHES, the shop's yes records the money; yes / later (send it, money later) / no. Until then no kitchen ticket, no automatic step, and advance / courier / 'I got it' / the delivery person's pick-up answer 409 not_paid. Paying never marks a takeaway handed over. Reminder at 15 min, cancelled at 60 min with the bill voided, unless the buyer said paid or a notice matched. Turned down after paying = the shop owes it back (refund owed / returned), both told. At the door the amount is the live balance, 'paid before' is refused while money is due, a confirmed door QR closes that order's bill, and cash taken from the Home strip closes it too. A driver's before / after is shown with the quote and frozen on the trip. ASKODOX never holds the money.",
+      "roles": [
+        "customer",
+        "shop_owner",
+        "driver"
+      ],
+      "domains": [
+        "pos",
+        "payments",
+        "rides"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/order-desk/mine/{order_id}/paid",
+          "response_keys": [
+            "pay_when",
+            "pay_first"
+          ]
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/pay-first",
+          "response_keys": [
+            "pay_when"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/order-rules",
+          "response_keys": [
+            "pay_first"
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/api/dispatch/pay-when",
+          "response_keys": [
+            "pay_when"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDeskStepsPay",
+          "askodoxOrderTrackStepsPayFirst",
+          "askodoxOrderTrackStepsPayNow",
+          "askodoxOrderTrackStepsSaidPaid",
+          "askodoxTripPayWhen"
+        ],
+        "symbols": [
+          "askodoxPayFirstAsk"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_pay_when.py",
+          "tests/test_dispatch_http.py"
+        ],
+        "flutter": [
+          "test/features/steps/order_track_steps_test.dart",
+          "test/features/steps/desk_settings_steps_test.dart"
+        ]
+      },
+      "dependencies": [
+        "buyer_multi_shop_cart",
+        "rides_safety_heat_fair_cancel"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-22 22:47 + 2026-12-23 00:22 yes; design docs/designs/seller-pay-rule V2",
+          "date": "2026-12-23"
+        }
+      ]
+    },
+    {
       "id": "followup_plans_every_business",
       "name": "Follow-up plans: after a sale / treatment, ASKODOX keeps asking (every business)",
       "purpose": "Owner 2026-12-01: doctors give tablets and stop following up; the same for any product (usage per its guidelines, servicing). ONE engine for every Business Kit, plans as data.",
@@ -24916,7 +24998,8 @@
           "askodoxCartEscrowLater"
         ]
       },
-      "status": "approved",
+      "status": "deprecated",
+      "deprecation": {"approved_by": "owner (2026-12-23 00:22, chat)", "date": "2026-12-23", "migration": "Owner: paying in advance through a third party brings refunds and extra services; money is paid on arrival, or first straight to the shop when the shop asks (seller_pay_when). The cart no longer offers Safe Pay (SAFE_PAY_RETIRED in routes/buyer_cart.py; escrow_possible is always false), the cart's safe-pay sheets are gone. The server code, tables and routes stay for old rows; no live money was ever held (sandbox only)."},
       "history": [
         "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes",
         "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): the hosted Razorpay checkout page for safe pay, still behind payments.escrow (OFF)"

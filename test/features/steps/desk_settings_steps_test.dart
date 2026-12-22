@@ -72,8 +72,24 @@ void main() {
     if (path.endsWith('/welcome')) {
       return {'enabled': true, 'hello': '', 'again': '', 'thanks': '', 'defaults': {'hello': 'Hi', 'again': 'Hi again', 'thanks': 'Thanks'}};
     }
+    if (path.endsWith('/order-rules')) return {'pay_first': m == 'PUT' ? (b as Map)['pay_first'] : const []};
     return {'ok': true};
   }
+
+  testWidgets('owner 2026-12-22: the shop decides when it is paid; arrival is the start', (tester) async {
+    final api = _Api(reply);
+    await _pump(tester, api, const AskodoxDeskSettingsStepsScreen(businessId: 'b1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxDeskStepsPay')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('askodoxDeskStepsPayArrival-delivery'))).selected, isTrue);
+    await tester.tap(find.byKey(const Key('askodoxDeskStepsPayFirst-delivery')));
+    await tester.pumpAndSettle();
+    final sent = api.calls.entries.firstWhere((c) => c.key.startsWith('PUT') && c.key.endsWith('/order-rules')).value as Map;
+    expect(sent['pay_first'], ['delivery']);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('askodoxDeskStepsPayFirst-delivery'))).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(find.byKey(const Key('askodoxDeskStepsPayFirst-takeaway'))).selected, isFalse);
+  });
 
   testWidgets('desk settings: four steps, pick people, table asks, welcome', (tester) async {
     final api = _Api(reply);
