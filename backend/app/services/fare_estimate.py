@@ -26,19 +26,19 @@ PEAK_X = 2.0
 # key: label te, label en, kind, minimum ₹, km in the minimum, ₹ per km after it, free wait min, ₹ per wait min
 VEHICLES: Dict[str, Dict[str, Any]] = {
     "bike": {"te": "బైక్", "en": "Bike", "kind": "ride", "min": 30, "min_km": 2, "per_km": 12, "wait_free": 3,
-             "per_min": 1},
+             "per_min": 1, "cancel_fee": 20},
     "auto": {"te": "ఆటో", "en": "Auto", "kind": "ride", "min": 36, "min_km": 2, "per_km": 18, "wait_free": 5,
-             "per_min": 1.5},
+             "per_min": 1.5, "cancel_fee": 25},
     "cab": {"te": "క్యాబ్", "en": "Cab", "kind": "ride", "min": 100, "min_km": 4, "per_km": 24, "wait_free": 5,
-            "per_min": 2},
+            "per_min": 2, "cancel_fee": 50},
     "cab_xl": {"te": "పెద్ద క్యాబ్ (SUV)", "en": "SUV / XL", "kind": "ride", "min": 115, "min_km": 4, "per_km": 28,
-               "wait_free": 5, "per_min": 2},
+               "wait_free": 5, "per_min": 2, "cancel_fee": 60},
     "parcel_bike": {"te": "పార్సెల్ బైక్", "en": "Parcel bike", "kind": "goods", "min": 40, "min_km": 2, "per_km": 12,
-                    "wait_free": 10, "per_min": 1},
+                    "wait_free": 10, "per_min": 1, "cancel_fee": 20},
     "goods_3w": {"te": "గూడ్స్ ఆటో (3 చక్రాలు)", "en": "Goods auto (3-wheeler)", "kind": "goods", "min": 200,
-                 "min_km": 2, "per_km": 16, "wait_free": 25, "per_min": 2},
+                 "min_km": 2, "per_km": 16, "wait_free": 25, "per_min": 2, "cancel_fee": 50},
     "tata_ace": {"te": "టాటా ఏస్ / చిన్న ట్రక్", "en": "Tata Ace / mini truck", "kind": "goods", "min": 250,
-                 "min_km": 2, "per_km": 18, "wait_free": 25, "per_min": 2.5},
+                 "min_km": 2, "per_km": 18, "wait_free": 25, "per_min": 2.5, "cancel_fee": 75},
 }
 
 _WORDS = {
@@ -67,7 +67,7 @@ def rates(overrides: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
         for key, row in (json.loads(overrides) if overrides else {}).items():
             if key in out and isinstance(row, dict):
                 out[key].update({k: v for k, v in row.items() if k in ("min", "min_km", "per_km", "wait_free",
-                                                                         "per_min") and isinstance(v, (int, float))})
+                                                                         "per_min", "cancel_fee") and isinstance(v, (int, float))})
     except Exception:
         pass
     return out
@@ -165,14 +165,57 @@ VEHICLE_KIND = {"bike": "ride_bike", "auto": "ride_auto", "cab": "ride_taxi", "c
 
 
 def suggest(kind: str, km: Optional[float], minutes: Optional[float] = None, *, vehicle: str = "",
-            overrides: Optional[str] = None) -> Optional[Dict[str, Any]]:
+            overrides: Optional[str] = None, heat: str = "calm") -> Optional[Dict[str, Any]]:
     """The 3 prices a partner sees (fair / medium / high) + the minimum. None = no rate for this kind (a home-service
     visit, a distance not known): the partner quotes freely and there is no minimum."""
     key = vehicle if vehicle in VEHICLES else KIND_VEHICLE.get(kind, "")
     if not key or km is None:
         return None
     row = price(rates(overrides)[key], float(km), minutes)
-    return {"vehicle": key, **row, "max": row["high"], "estimate": True, "checked": RATES_CHECKED}
+    return {"vehicle": key, **heat_prices(row, heat), "estimate": True, "checked": RATES_CHECKED,
+            "cancel_fee": cancel_fee(key, overrides)}
+
+
+# ---- HEAT (owner 2026-12-22): the 3 prices move with the rush near the pickup. Counted only from real rows (open
+# requests vs free partners near the pickup); thin data = calm and NO hint. Never above the legal 2x of the base.
+HEAT_X = {"calm": 1.0, "busy": 1.2, "heavy": 1.5}
+PRICE_STEPS = (1.0, 1.25, 1.5)
+HEAT_MIN_REQUESTS = 3
+HEAT_PICK = {"calm": 0, "busy": 1, "heavy": 2}
+HEAT_HINT = {
+    "busy": ("ఈ చోటు ఇప్పుడు కొంచెం బిజీగా ఉంది, మధ్య రేటు పెట్టుకోవచ్చు. ఇది సలహా మాత్రమే.",
+             "This area is a little busy now, the middle price fits. Only a suggestion."),
+    "heavy": ("ఇక్కడ ఇప్పుడు రద్దీ ఎక్కువ, పై రేటు పెట్టుకోవచ్చు. ఇది సలహా మాత్రమే.",
+              "Very busy here now, the top price fits. Only a suggestion."),
+}
+
+
+def heat_level(requests: int, free: int) -> str:
+    """calm / busy / heavy from REAL counts near the pickup. Fewer than HEAT_MIN_REQUESTS requests = calm (not enough
+    to say anything)."""
+    requests, free = max(0, int(requests or 0)), max(0, int(free or 0))
+    if requests < HEAT_MIN_REQUESTS or requests <= free:
+        return "calm"
+    return "heavy" if requests >= 2 * max(free, 1) else "busy"
+
+
+def heat_prices(row: Dict[str, int], heat: str = "calm") -> Dict[str, Any]:
+    """The 3 numbers a partner sees for this heat. ``row`` = ``price`` (fair = the plain base). Each is capped at
+    the legal 2x of the plain base; the minimum and the quote range (minimum .. 2x) never move."""
+    heat = heat if heat in HEAT_X else "calm"
+    base = float(row["fair"])
+    cap = _round5(base * PEAK_X)
+    steps = [min(cap, _round5(base * HEAT_X[heat] * k)) for k in PRICE_STEPS]
+    for i in (1, 2):  # never two equal chips
+        if steps[i] <= steps[i - 1]:
+            steps[i] = min(cap, steps[i - 1] + 5)
+    out: Dict[str, Any] = {"p1": steps[0], "p2": steps[1], "p3": steps[2], "minimum": row["minimum"], "max": cap,
+                           "heat": heat, "pick": HEAT_PICK[heat]}
+    if heat in HEAT_HINT:
+        out["hint_te"], out["hint_en"] = HEAT_HINT[heat]
+    # Older apps read fair / medium / high: the same three numbers.
+    out.update({"fair": steps[0], "medium": steps[1], "high": steps[2]})
+    return out
 
 
 def check_quote(amount: float, prices: Optional[Dict[str, Any]]) -> Optional[str]:
@@ -189,3 +232,9 @@ def check_quote(amount: float, prices: Optional[Dict[str, Any]]) -> Optional[str
         if value > float(prices["max"]):
             return "above_peak"
     return None
+
+
+def cancel_fee(vehicle: str, overrides: Optional[str] = None) -> int:
+    """The small amount a customer owes the partner for a late cancel (owner 2026-12-22). 0 = none."""
+    row = rates(overrides).get(vehicle) or {}
+    return int(row.get("cancel_fee") or 0)

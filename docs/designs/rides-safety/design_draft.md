@@ -109,3 +109,64 @@ None open: fee yes (amounts above are ours, staff-editable), SOS = 112 (answered
 ## Build notes
 - New Dart words go through `askodoxWords(te, ..)` and `python3 tool/app_words.py`. No word ఆపు (three-answers rule).
 - Registry entry `rides_safety_heat_sos` in `docs/approved_features.json` (mid-list).
+
+## V2 -- BINDING (after 2 fresh reviews, 2026-12-22). Where this differs from above, this wins.
+
+Build in 3 PRs: PR1 = A1-A4 (prices, heat, double booking, cancel fee, words); PR2 = A5-A8 (SOS, share, check,
+ratings); PR3 = Phase B.
+
+Prices / heat
+- Heat is worked out ONCE in `request_trip` and stored on the job: `details["heat"]` = {level, requests, free, at};
+  `details["prices"]` = the suggest() result at that moment. `_prices(job)` returns the stored prices (old jobs:
+  calm, worked out as before). Only `/api/mobility/estimate` works heat out live (optional pickup lat/lng in `FareIn`;
+  no point = calm).
+- Requests = DISTINCT requesters of `delivery_jobs` created in the last 15 min, same family (`dj.RIDE_KINDS` /
+  `dj.GOODS_KINDS` / everything else), pickup within 3 km (Python filter on `pickup`), not this requester, not
+  cancelled within 60 s of creation. Free = partners ACTIVE + available + no `docs_missing` + base point
+  (`data.latitude/longitude`) within 3 km + no LIVE job (either engine). Thin data = calm, no hint.
+- Each price is capped AFTER rounding: `min(round5(x), floor5(2 x base))`; `max` = floor5(2 x base) (never above the
+  legal 2x even by rounding). Base = ASKODOX's own estimate, said so ("అంచనా").
+- Accept = p1 always (server ignores a different amount on accept); anything else is a quote.
+- If the booking amount is above the p1 the customer saw, the customer card says it before the driver comes
+  (quote rows already show the amount; lowest wins as today).
+- Words: no "సరైన / మధ్యస్థ / ఎక్కువ / రద్దీలో / పీక్" anywhere -- offer card, fare card and `estimate()` text show
+  numbers: "₹p1 · ₹p2 · ₹p3 (కనీసం ₹min, గరిష్ఠం ₹max)". Old app fields fair / medium / high stay (numbers only).
+- App keys: `askodoxOfferPrice-0|1|2-<id>` (the duplicate quote key goes), `askodoxOfferHint-<id>`,
+  `askodoxOfferMap-<id>`; hint words come from the server.
+
+Double booking
+- Customer: a new passenger ride (`dj.RIDE_KINDS`) while one of theirs is OPEN (REQUESTED / PARTNER_SEARCH / LIVE)
+  = 409 `one_ride` (Telugu words).
+- Partner: busy = a LIVE network job as partner OR a running shop delivery job. Refused in `answer` (accept + quote,
+  409 `busy_trip`), left out of `partners=[...]` in `request_trip`, and checked AGAIN in `_apply` right before
+  `js.book`: busy -> that win is dropped and the loop restarts without them.
+
+Cancel fee
+- Free: before accept, within 120 s after accept, partner made no progress (latest trip point not >= 200 m nearer the
+  pickup than the first point after accept; mocked points refused by `location` with a `mocked` flag), or partner
+  late (now > accepted + first ETA (`details["eta_first"]` minutes) + 10 min).
+- `ReasonBody.accept_fee: Optional[bool]`. None (older app) = cancel free (no surprise for old phones). False with a
+  fee due = 409 `fee` {amount, message, message_te}. True = cancel + fee row.
+- Table `trip_cancel_fees(id, job_id, customer, partner_user, amount, state due|paid|waived, created_at, settled_at)`;
+  pay link from `payment_methods` default UPI of the partner when set. Partner answers "₹X వచ్చిందా?" అవును (paid) /
+  సరిచెయ్యి (వదిలేయి = waived) / కాదు (still due). Customer sees an unpaid fee once on the next request card. 3+ unpaid =
+  one ops alert.
+- No-show: partner ARRIVED_PICKUP for 5 min may tap "కస్టమర్ రాలేదు" -> job cancelled as customer no-show with the fee.
+- Partner backs out after accept: `POST /api/dispatch/trips/network/{id}/release` = `js.release` + `restart`, no fee.
+- Confirm sheet in the app: "₹X డ్రైవర్‌కి ఇవ్వాలి. రద్దు చేయాలా?" అవును / సరిచెయ్యి (= డ్రైవర్ కోసం ఆగుతా) / కాదు.
+
+PR2 decisions (SOS / share / check / ratings)
+- SOS: network RIDE jobs while LIVE, requester or partner; one row per trip per 2 min; ops alert red `sos:<job>`
+  via a check + `run_soon`, pushed to EVERY staff phone allowed + the owner app user; never the other person. The SOS
+  sheet says plainly: "112 + ఇంట్లో వాళ్ళే అసలు సహాయం; ASKODOX స్టాఫ్‌కి కూడా తెలుస్తుంది". Points of that trip kept 7 days:
+  consent text v2 (`CONSENT_VERSION` bump) says so, purge / latest skip SOS trips, RETENTION row.
+- Share `/r/{token}`: table `trip_shares(token, job_id, created_at, revoked)`; the point hidden once the ride reached
+  the drop; page dead at trip end (no extra hour); customer can stop sharing; vehicle number only when stored.
+  page_router in routes/dispatch.py, Caddy `/r/*` block without geolocation, CSP `script-src 'none'`.
+- Check: in `tick_all` (works when points stop): off-route = point > max(2 km, 35% of trip) from the straight
+  pickup-drop line for 2 points; stopped = no move > 50 m for 5 min; no points for 5 min during a ride. Once per 15
+  min; card `check` on both sides; no answer 3 min -> ops alert. Table `trip_checks`. Straight line, not the road:
+  a false ask costs one tap; Routes polyline later.
+- Ratings: `dispatch_ratings.reason` (ALTER), `rating_count`; partner rates the customer `POST
+  /trips/network/{id}/rate-customer` after DELIVERED; customer stars shown to a partner only AFTER accept.
+- Deleted with the account: fees, SOS rows, shares, checks.
