@@ -10731,6 +10731,62 @@
       ]
     },
     {
+      "id": "rides_safety_sos_share_check",
+      "name": "Rides: SOS = 112, share my ride, 'అంతా బాగుందా?' check, ratings both ways",
+      "purpose": "Owner 2026-12-22: an SOS button on a passenger ride calls 112; family can follow the ride; an odd ride asks the customer; drivers rate customers too.",
+      "expected_behavior": "POST /api/dispatch/trips/network/{id}/sos (requester or partner, passenger ride, LIVE): one row per 2 min (trip_sos), share text for family, owner app push + ops alert red sos:<job> at once, NEVER the other person; the phone opens the 112 dialer after a 3 s count with కాదు. POST/DELETE .../share = /r/<token> page (no script, no numbers / fare / OTP, point hidden at the drop, dead at the ride end or when stopped). dispatch_tick asks 'అంతా బాగుందా?' (push + card check, అవును / సరిచెయ్యి = share / కాదు = SOS) when a passenger ride is off the straight line, stopped 5 min or silent 5 min, at most once per 15 min; unanswered 3 min = ops alert. POST .../rate-customer (partner, after the trip); customer stars shown to a partner only after accept and after 3 ratings; low stars ask one reason. SOS rides keep points 7 days (consent v2 says so); account deletion clears fees / SOS / shares / checks.",
+      "roles": [
+        "buyer",
+        "driver"
+      ],
+      "domains": [
+        "rides"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/dispatch/me",
+          "response_keys": [
+            "trip",
+            "offers",
+            "driving",
+            "consent",
+            "fees_owed"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxRideCheck",
+          "askodoxRideShare",
+          "askodoxRideSosCount",
+          "askodoxRideSosNo"
+        ],
+        "symbols": [
+          "askodoxSosButton",
+          "askodoxStartSos"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_rides_safety_2.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "rides_safety_heat_fair_cancel"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new: owner 2026-12-22 (SOS = 112 call), design docs/designs/rides-safety V2",
+          "date": "2026-12-22"
+        }
+      ]
+    },
+    {
       "id": "followup_plans_every_business",
       "name": "Follow-up plans: after a sale / treatment, ASKODOX keeps asking (every business)",
       "purpose": "Owner 2026-12-01: doctors give tablets and stop following up; the same for any product (usage per its guidelines, servicing). ONE engine for every Business Kit, plans as data.",

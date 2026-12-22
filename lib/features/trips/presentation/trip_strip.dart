@@ -12,6 +12,7 @@ import '../../../services/media_picker.dart';
 import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
+import 'ride_safety.dart';
 import 'trip_card.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../steps/presentation/marketplace_widgets.dart';
@@ -134,9 +135,10 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final offers = _list('offers');
     final driving = _list('driving');
     final owed = _list('fees_owed');
+    final toRate = _list('rate_customers');
     final consent = (_me['consent'] as Map?) ?? const {};
     final needConsent = consent['agreed'] != true && (offers.isNotEmpty || _me['partner'] != null);
-    if (trip == null && offers.isEmpty && driving.isEmpty && owed.isEmpty && !needConsent) return const SizedBox.shrink();
+    if (trip == null && offers.isEmpty && driving.isEmpty && owed.isEmpty && toRate.isEmpty && !needConsent) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -145,6 +147,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
         for (final o in offers) _offer(o),
         for (final d in driving) _driving(d),
         for (final f in owed) _feeOwed(f),
+        for (final r in toRate.take(1)) _rateCustomer(r),
       ]),
     );
   }
@@ -334,6 +337,25 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     ]);
   }
 
+  /// After a trip: the partner's stars for the customer (seen by the next partner only after accepting).
+  Widget _rateCustomer(Map<String, Object?> r) {
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final id = '${r['job_id']}';
+    return _box(key: ValueKey('askodoxRateCustomer-$id'), children: [
+      Text(te ? 'కస్టమర్ ఎలా ఉన్నారు? (${r['to'] ?? ''})' : 'How was the customer? (${r['to'] ?? ''})',
+          style: const TextStyle(fontWeight: FontWeight.w800)),
+      Row(children: [
+        for (var s = 1; s <= 5; s++)
+          IconButton(
+            tooltip: '$s',
+            key: ValueKey('askodoxRateCustomerStar-$s-$id'),
+            icon: Icon(Icons.star_border, color: AskodoxLook.accentInk),
+            onPressed: _busy ? null : () => _act(() => repo.dispatchRateCustomer(id, s)),
+          ),
+      ]),
+    ]);
+  }
+
   /// A customer cancelled late / did not come: did they give the small fee? (ASKODOX never holds it.)
   Widget _feeOwed(Map<String, Object?> f) {
     final repo = ref.read(askodoxPosRepositoryProvider);
@@ -375,6 +397,9 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final word = nextWords[next];
     return _box(key: ValueKey('askodoxTripDriving-$id'), children: [
       Text('${d['from'] ?? ''} → ${d['to'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+      if (d['customer_rating'] is num)
+        Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : 'Customer ★${d['customer_rating']}',
+            style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
       if (steps.length == 5)
         Padding(
           padding: const EdgeInsets.only(top: 6),
@@ -422,6 +447,8 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           ),
         ]),
       ],
+      if (engine == 'network' && d['sos'] == true)
+        Padding(padding: const EdgeInsets.only(top: 6), child: askodoxSosButton(context, repo, id, te)),
       if (engine == 'network' && (d['can_release'] == true || d['can_no_show'] == true))
         Wrap(spacing: 6, children: [
           if (d['can_no_show'] == true)
