@@ -140,6 +140,7 @@ import '../../trips/domain/trip_logic.dart';
 import '../../trips/presentation/join_card.dart';
 import '../../trips/presentation/trip_card.dart';
 import '../../trips/presentation/trip_strip.dart';
+import '../../trips/presentation/ride_where_card.dart';
 import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
 import 'chat_shop_menu_card.dart';
@@ -1651,6 +1652,8 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxJson> _serviceByTurn = {};
   // Owner 2026-12-01: the live trip card and the join card under that ASSISTANT turn (chat-only, no pages).
   final Map<int, AskodoxJson> _tripByTurn = {};
+  /// Owner 2026-12-22: the ride's two ends shown in the chat before anyone is asked (AskodoxRideWhereCard).
+  final Map<int, ({AskodoxJson fare, String vehicle, AskodoxPlace? pickup, AskodoxPlace? drop})> _rideWhereByTurn = {};
   final Map<int, AskodoxJson> _joinByTurn = {};
 
   /// Agents instead of pages (design section 13): the skill card drawn under an assistant turn.
@@ -1683,6 +1686,7 @@ class _AskodoxPrimaryHomeScreenState
     _fareByTurn.clear();
     _serviceByTurn.clear();
     _tripByTurn.clear();
+    _rideWhereByTurn.clear();
     _joinByTurn.clear();
     _skillCardByTurn.clear();
     _calcPending = false;
@@ -5944,29 +5948,45 @@ class _AskodoxPrimaryHomeScreenState
       unawaited(context.push('/onboarding?signin=1'));
       return;
     }
-    final to = '${fare['to'] ?? ''}'.trim();
-    if (to.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(te ? 'ఎక్కడికి వెళ్ళాలో చెప్పండి (ఉదా: "విజయవాడ కి ఆటో").' : 'Say where to (e.g. "auto to Vijayawada").')));
-      return;
-    }
+    final to = '${fare['to'] ?? ''}'.trim();  // not said = the card asks for the drop on the map
+    // Owner 2026-12-22: never search on a guessed place. Find both ends, show them on a map card in the chat
+    // (pickup = the place said, else where the phone is now), and ask only after అవును there.
     final from = '${fare['from'] ?? ''}'.trim();
-    AskodoxJson pickup = {'label': from};
-    if (from.isEmpty) {
-      final place = ref.read(locationControllerProvider);
-      if (!place.hasPlace) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(te ? 'ఎక్కడి నుంచో చెప్పండి, లేదా లొకేషన్ ఆన్ చేయండి.' : 'Say where from, or turn on location.')));
-        return;
+    final loc = ref.read(locationControllerProvider);
+    final near = loc.hasPlace ? (loc.centre.latitude, loc.centre.longitude) : null;
+    Future<AskodoxPlace?> find(String text) async {
+      try {
+        final hits = await ref.read(growthRepositoryProvider)
+            .searchPlaces(text, latitude: near?.$1, longitude: near?.$2);
+        return hits.isEmpty ? null : hits.first;
+      } catch (_) {
+        return null;
       }
-      pickup = {'label': te ? 'నా చోటు' : 'My place', 'latitude': place.centre.latitude, 'longitude': place.centre.longitude};
     }
+
+    final pickupPlace = from.isNotEmpty
+        ? await find(from)
+        : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : 'Where you are now'));
+    final dropPlace = to.isEmpty ? null : await find(to);
+    if (!mounted) return;
+    setState(() {
+      _turns.add(ConversationTurnRecord(text: te ? 'ఇక్కడి నుంచి ఇక్కడికేనా? చూసి అవును నొక్కండి.' : 'From here to here? Check and tap Yes.', isUser: false));
+      _rideWhereByTurn[_turns.length - 1] = (fare: fare, vehicle: vehicle, pickup: pickupPlace, drop: dropPlace);
+    });
+    _scrollBottom();
+  }
+
+  /// The where card's అవును: the dispatcher asks nearby people for exactly these two points.
+  Future<void> _dispatchTrip(String vehicle, AskodoxPlace from, AskodoxPlace to) async {
+    final te = _te;
+    final AskodoxJson pickup = {'label': from.label, 'latitude': from.latitude, 'longitude': from.longitude};
+    final AskodoxJson drop = {'label': to.label, 'latitude': to.latitude, 'longitude': to.longitude};
     setState(() => _sending = true);
     AskodoxJson? trip;
     String failure = '';
     try {
       trip = await ref.read(askodoxPosRepositoryProvider).dispatchRequest(
-          vehicle: vehicle, kind: askodoxVehicleKind[vehicle] ?? '', pickup: pickup, drop: {'label': to}, te: te);
+          vehicle: vehicle, kind: askodoxVehicleKind[vehicle] ?? '', pickup: pickup, drop: drop, te: te);
     } on AskodoxPosException catch (e) {
       failure = e.message(te);
     } catch (_) {
@@ -7377,6 +7397,12 @@ class _AskodoxPrimaryHomeScreenState
               ),
             if (_fareByTurn[index] case final fare? when !turn.isUser)
               AskodoxFareCard(card: fare, te: te, onFind: (vehicle) => unawaited(_findTrip(fare, vehicle))),
+            if (_rideWhereByTurn[index] case final where? when !turn.isUser)
+              AskodoxRideWhereCard(
+                  te: te,
+                  pickup: where.pickup,
+                  drop: where.drop,
+                  onYes: (a, b) => unawaited(_dispatchTrip(where.vehicle, a, b))),
             if (_tripByTurn[index] case final trip? when !turn.isUser)
               AskodoxTripCard(card: trip, te: te, onChanged: (fresh) => _tripByTurn[index] = fresh),
             if (_joinByTurn[index] case final invite? when !turn.isUser) AskodoxJoinCard(te: te, invite: invite),
