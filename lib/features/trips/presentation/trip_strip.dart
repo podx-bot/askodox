@@ -322,6 +322,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
               onPressed: _busy || left == 0 ? null : () => _act(() => repo.dispatchAnswer(engine, id, a, te: te)),
             ),
         ]),
+      if (engine == 'network') _payWhen(repo),
       const SizedBox(height: 4),
       Wrap(spacing: 6, children: [
         for (final r in reasons)
@@ -334,6 +335,21 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
                 : () => _act(() => repo.dispatchAnswer(engine, id, 'decline', reason: '${r['id']}', te: te)),
           ),
       ]),
+    ]);
+  }
+
+  /// Owner 2026-12-22: the driver decides when the fare is paid; the customer sees it with the quote. For the next trips.
+  Widget _payWhen(AskodoxPosRepository repo) {
+    final now = '${(_me['partner'] as Map?)?['pay_when'] ?? 'after'}';
+    return Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      Text(askodoxWords(te, 'డబ్బు ఎప్పుడు?', 'When is the money paid?'), style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+      for (final w in const ['after', 'before'])
+        ChoiceChip(
+          key: Key('askodoxTripPayWhen-$w'),
+          label: Text(w == 'before' ? askodoxWords(te, 'మొదట్లోనే', 'At the start') : askodoxWords(te, 'చివర్లో', 'At the end')),
+          selected: now == w,
+          onSelected: _busy ? null : (_) => _act(() => repo.dispatchPayWhen(w)),
+        ),
     ]);
   }
 
@@ -397,6 +413,8 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
     final word = nextWords[next];
     return _box(key: ValueKey('askodoxTripDriving-$id'), children: [
       Text('${d['from'] ?? ''} → ${d['to'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800)),
+      if ('${d['pay_text'] ?? ''}'.isNotEmpty)
+        Text('${d['pay_text']}', style: const TextStyle(fontWeight: FontWeight.w700)),
       if (d['customer_rating'] is num)
         Text(te ? 'కస్టమర్ ★${d['customer_rating']}' : 'Customer ★${d['customer_rating']}',
             style: TextStyle(fontSize: 12, color: AskodoxLook.muted)),
@@ -506,7 +524,7 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
             context: context,
             builder: (c) => SafeArea(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI'), ('prepaid', 'ముందే కట్టారు', 'Paid before')])
+                for (final m in const [('cash', 'క్యాష్', 'Cash'), ('upi', 'UPI', 'UPI')])
                   ListTile(
                       key: ValueKey('askodoxTripMoney-${m.$1}'),
                       title: Text(te ? m.$2 : m.$3),

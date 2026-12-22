@@ -627,10 +627,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/cart': _H('My cart', 'నా కార్ట్', [
     'Items from many shops in one cart, grouped by shop with each shop\'s delivery promise. Remove takes a line out.',
-    'Check the order shows what will be ordered; Yes orders, Change goes back to change it, No leaves. Safe pay holds the money until you get it.',
+    'Check the order shows what will be ordered; Yes orders, Change goes back to change it, No leaves. You pay each shop directly: on arrival, or first when that shop asks for it (the list says so).',
   ], [
     'చాలా షాపుల ఐటమ్స్ ఒకే కార్ట్‌లో, షాప్ వారీగా, ప్రతి షాప్ ఎప్పుడు ఇస్తుందో తో. తీసేయి = ఆ వరుస తీసేస్తుంది.',
-    'ఆర్డర్ చూడు = ఏమి ఆర్డర్ అవుతుందో చూపిస్తుంది; అవును = ఆర్డర్, సరిచెయ్యి = వెనక్కి వెళ్ళి మార్చండి, కాదు = వదిలేయి. సేఫ్ పే డబ్బును మీకు అందే దాకా పట్టి ఉంచుతుంది.',
+    'ఆర్డర్ చూడు = ఏమి ఆర్డర్ అవుతుందో చూపిస్తుంది; అవును = ఆర్డర్, సరిచెయ్యి = వెనక్కి వెళ్ళి మార్చండి, కాదు = వదిలేయి. డబ్బు నేరుగా ప్రతి షాప్‌కే: అందినప్పుడు, లేదా ఆ షాప్ అడిగితే ముందే (లిస్ట్‌లో కనిపిస్తుంది).',
   ]),
   '/money': _H('My money', 'నా డబ్బు', [
     'Every payment, bill and account in one list: switch between your own money and each shop at the top.',
@@ -1982,10 +1982,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/desk/:id/settings': _H('Order alerts', 'ఆర్డర్ అలర్ట్స్', [
     'Four steps of an order (new, kitchen, ready, delivery): tap one and choose who is told. Nobody chosen = the people of that role.',
     'The big button opens Staff, where you add people with a phone number and a role.',
+    'When is the money paid: on arrival, or first. With first, the customer pays to your UPI after you accept, then you start; the customer sees this before ordering.',
     'The menu (three dots) has what a table can ask for (water, gravy, the bill) and your welcome and thank-you words.',
   ], [
     'ఆర్డర్ నాలుగు స్టెప్స్ (కొత్త, వంటగది, సిద్ధం, డెలివరీ): ఒకటి నొక్కి ఎవరికి చెప్పాలో ఎంచుకోండి. ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్ళకి.',
     'పెద్ద బటన్ సిబ్బంది పేజీ తెరుస్తుంది; అక్కడ ఫోన్ నంబర్, పాత్రతో మనుషులను చేర్చండి.',
+    'డబ్బు ఎప్పుడు: అందినప్పుడే, లేదా ముందే. ముందే అంటే మీరు ఒప్పుకున్నాక కస్టమర్ మీ UPI కి కడతారు, తర్వాత మీరు మొదలుపెడతారు; కస్టమర్‌కి ఆర్డర్ ముందే కనిపిస్తుంది.',
     'మూడు చుక్కల మెనూలో టేబుల్ దగ్గర అడిగేవి (నీళ్లు, గ్రేవీ, బిల్), స్వాగతం / ధన్యవాదాల మాటలు ఉన్నాయి.',
   ]),
   '/desk/:id/sales': _H('Sales', 'అమ్మకాలు', [

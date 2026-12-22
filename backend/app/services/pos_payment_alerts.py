@@ -1378,9 +1378,11 @@ class PosPaymentAlerts:
             # asking the owner which). Both amounts arriving = both paid.
             asked = amount
             since = (self._now() - self.MATCH_WINDOW).isoformat()
+            day = (self._now() - timedelta(hours=24)).isoformat()
             taken = {int(r["amount_paise"]) for r in conn.execute(
                 "SELECT amount_paise FROM pos_payment_requests WHERE business_id = ? AND status = 'pending'"
-                " AND created_at >= ? AND amount_paise BETWEEN ? AND ?", (business_id, since, amount, amount + 99))}
+                " AND (created_at >= ? OR (created_at >= ? AND (ref_key LIKE 'print:%' OR ref_key LIKE 'order:%')))"
+                " AND amount_paise BETWEEN ? AND ?", (business_id, since, day, amount, amount + 99))}
             while amount in taken and amount < asked + 99:
                 amount += 1
             now = self._now().isoformat()
@@ -1445,6 +1447,8 @@ class PosPaymentAlerts:
             if action == "reopen":
                 if not self._can_reopen(row):
                     raise PosError(409, "reopen_window", "Only a confirmation from the last 15 minutes can be undone.")
+                if str(row["ref_key"] or "").startswith("order:"):
+                    raise PosError(409, "billed", "బిల్ చేశాం · బిల్‌లో సరిచేయండి (already billed: fix it on the bill).")
                 if str(row["ref_key"] or "").startswith("print:"):
                     billed = conn.execute("SELECT billed_at FROM pos_print_jobs WHERE order_id = ?",
                                           (str(row["ref_key"])[6:],)).fetchone()
@@ -1486,7 +1490,8 @@ class PosPaymentAlerts:
         # QR print (owner 2026-12-13): a print order's request matches for 24 h (its paise are unique for that long)
         print_since = (self._now() - timedelta(hours=24)).isoformat()
         row = conn.execute("SELECT id FROM pos_payment_requests WHERE business_id = ? AND status = 'pending'"
-                           " AND amount_paise = ? AND (created_at >= ? OR (ref_key LIKE 'print:%' AND created_at >= ?))"
+                           " AND amount_paise = ? AND (created_at >= ? OR ((ref_key LIKE 'print:%' OR ref_key LIKE"
+                           " 'order:%') AND created_at >= ?))"
                            " ORDER BY created_at LIMIT 1",
                            (business_id, int(amount), since, print_since)).fetchone()
         if row:
@@ -1528,9 +1533,11 @@ class PosPaymentAlerts:
         for user in dict.fromkeys([req["created_by"], owner["owner_user_id"] if owner else ""]):
             if not user:
                 continue
+            order = str(req["ref_key"] or "").startswith("order:")
             try:
                 self.notify(user, title, "Payment notice matched · bank లో ఒకసారి చూడండి",
-                            f"/pos/{business_id}/payment-alerts" if req["ref_key"] else "/me/deliveries",
+                            f"/desk/{business_id}" if order and owner and user == owner["owner_user_id"] else
+                            f"/pos/{business_id}/payment-alerts" if req["ref_key"] and not order else "/me/deliveries",
                             f"collect:{request_id}:matched:{user}")
             except Exception:
                 pass

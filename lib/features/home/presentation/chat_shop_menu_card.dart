@@ -5,11 +5,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../pos/data/pos_repository.dart';
+import '../../pos/domain/marketplace_view.dart' show askodoxPayFirstAsk;
 import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_pricing.dart';
 import '../../pos/presentation/pos_reservation_sheets.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../../core/net/outbound_clicks.dart';
+import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
 import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
 import '../../../core/i18n/app_words.dart';
@@ -263,7 +265,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     _publish();
   }
 
-  Future<void> _send() async {
+  Future<void> _send({bool payFirstOk = false}) async {
     final te = widget.te;
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
@@ -282,11 +284,26 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         'kind': _kind,
         if (_kind == 'dine_in' && _reservation != null) 'reservation_id': _reservation!['id'],
         'client_txn_id': _txn,
+        'pay_first_ask': true,
+        if (payFirstOk) 'pay_first_ok': true,
       });
       if (mounted) setState(() => _orderId = '${order['id']}');
       _publish();
       if (mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh(); // the shortcut appears above the chat
     } on AskodoxPosException catch (e) {
+      if (e.code == 'pay_first' && mounted) {
+        final answer = await askodoxAskYesNoStop(context, keyPrefix: 'askodoxChatMenuPayFirst', text: askodoxPayFirstAsk(e, te));
+        if (answer == 'yes' && mounted) {
+          await _send(payFirstOk: true);
+        } else if (answer != null) {
+          // సరిచెయ్యి = the items / way stay on this card to change; కాదు = nothing was sent.
+          messenger.showSnackBar(SnackBar(
+              content: Text(answer == 'edit'
+                  ? askodoxWords(te, 'ఇక్కడే మార్చి మళ్ళీ పంపండి.', 'Change it here and send again.')
+                  : askodoxWords(te, 'ఆర్డర్ పంపలేదు.', 'The order was not sent.'))));
+        }
+        return;
+      }
       messenger.showSnackBar(SnackBar(
           content: Text(e.kind == 'sign_in'
               ? (askodoxWords(te, 'ఆర్డర్ పెట్టడానికి సైన్ ఇన్ చేయండి.', 'Sign in to place an order.'))
@@ -297,7 +314,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   }
 
   /// Owner 2026-12-13 (marketplace gaps): put these items into the ONE cart from many shops (`/cart`) instead of
-  /// ordering this shop alone, so the buyer pays once for several shops (safe pay where the shop takes it).
+  /// ordering this shop alone, so one yes orders from several shops.
   Future<void> _toCart() async {
     final te = widget.te;
     final messenger = ScaffoldMessenger.of(context);
@@ -314,7 +331,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       _publish();
       messenger.showSnackBar(SnackBar(
         key: const Key('askodoxChatShopMenuInCart'),
-        content: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి కట్టొచ్చు.', 'Added to your cart. Add from other shops too and pay once.')),
+        content: Text(askodoxWords(te, 'కార్ట్‌లో పెట్టాను. ఇంకో షాప్ నుంచి కూడా వేసి ఒకేసారి ఆర్డర్ చేయొచ్చు.', 'Added to your cart. Add from other shops too and order once.')),
         action: SnackBarAction(label: askodoxWords(te, 'కార్ట్ చూడు', 'See cart'), onPressed: () => router.push('/cart')),
       ));
     } on AskodoxPosException catch (e) {

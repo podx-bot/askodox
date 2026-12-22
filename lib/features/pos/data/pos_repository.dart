@@ -156,10 +156,6 @@ class AskodoxPosRepository {
   Future<AskodoxJson> cartBasket(String basketId) => _send('GET', '/api/me/cart/baskets/$basketId');
   Future<AskodoxJson> escrowView(String basketId) => _send('GET', '/api/me/escrow/$basketId');
 
-  /// The TEST pay sheet: yes | no | stop.
-  Future<AskodoxJson> escrowPay(String basketId, String answer) =>
-      _send('POST', '/api/me/escrow/$basketId/pay', body: {'answer': answer});
-
   /// received | problem.
   Future<AskodoxJson> escrowSays(String basketId, String orderId, String answer) =>
       _send('POST', '/api/me/escrow/$basketId/says', body: {'order_id': orderId, 'answer': answer});
@@ -419,6 +415,15 @@ class AskodoxPosRepository {
   /// The customer's choice: 'cash' (pay at the counter / table) or 'online' (the shop's own UPI).
   Future<AskodoxJson> deskPayChoice(String id, String choice) =>
       _send('POST', '/api/pos/order-desk/mine/$id/pay-choice', body: {'choice': choice});
+  /// Owner 2026-12-22 (money first only when the shop asks): the buyer says "కట్టాను"; the shop answers yes / no / later /
+  /// returned; the shop's own rule = which kinds are paid first ([] = on arrival).
+  Future<AskodoxJson> deskSaidPaid(String id) => _send('POST', '/api/pos/order-desk/mine/$id/paid');
+  Future<AskodoxJson> deskPayAnswer(String biz, String id, String answer) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/pay-first', body: {'answer': answer});
+  Future<AskodoxJson> orderRules(String biz) => _send('GET', '${_b(biz)}/order-rules');
+  Future<AskodoxJson> savePayFirst(String biz, List<String> kinds) =>
+      _send('PUT', '${_b(biz)}/order-rules', body: {'pay_first': kinds});
+  Future<AskodoxJson> dispatchPayWhen(String when) => _send('PUT', '/api/dispatch/pay-when', body: {'when': when});
   Future<AskodoxJson> deskMyRequests(String orderId) => _send('GET', '/api/pos/order-desk/mine/$orderId/requests');
   Future<AskodoxJson> deskAsk(String orderId, {List<String> kinds = const [], String text = ''}) =>
       _send('POST', '/api/pos/order-desk/mine/$orderId/requests', body: {'kinds': kinds, 'text': text});

@@ -30,7 +30,7 @@ SCHEMA = ("CREATE TABLE IF NOT EXISTS pos_order_rules (business_id TEXT PRIMARY 
           " NOT NULL DEFAULT 0, max_km REAL, no_delivery INTEGER NOT NULL DEFAULT 0, said TEXT NOT NULL DEFAULT '',"
           " updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, auto_steps INTEGER NOT NULL DEFAULT 1)")
 DEFAULTS = {"auto_accept": True, "close_after": "", "open_from": "", "min_order_paise": 0, "max_km": None,
-            "no_delivery": False, "auto_steps": True}
+            "no_delivery": False, "auto_steps": True, "pay_first": []}
 
 _NIGHT = r"రాత్రి|night|pm|p\.m|సాయంత్రం|evening|shaam|raat|रात|शाम"
 _MORNING = r"ఉదయం|పొద్దున|morning|am|a\.m|subah|सुबह"
@@ -53,11 +53,46 @@ def _hour(num: str, text_after: str, text_before: str) -> Optional[str]:
     return f"{h:02d}:{m:02d}"
 
 
+_FIRST = (r"ముందే\s*(?:డబ్బు|పేమెంట్|payment|pay|కట్ట|కడితే|కడితేనే|చెల్లి)|ముందు(?:గా)?\s*(?:డబ్బు|పేమెంట్|payment|కట్ట)|"
+          r"(?:డబ్బు|payment|పేమెంట్)\s*ముందే|అడ్వాన్స్|advance|pay\s*first|payment\s*first|prepaid|pre-?pay|"
+          r"mund(?:e|u|hu|uga)\s*(?:dabbu|payment|pay|katt|kad)|pehle\s*(?:payment|paisa|pay)|पहले\s*(?:पेमेंट|पैसा|पैसे|भुगतान)|एडवांस")
+_ARRIVAL = (r"అందిన(?:ప్పుడే|ప్పుడు|\s*తర్వాత|ాక)\s*(?:డబ్బు|పేమెంట్|payment|కట్ట)|(?:వచ్చాక|ఇంటికి వచ్చాక|డెలివరీ అప్పుడు)\s*(?:డబ్బు|పేమెంట్|కట్ట)|"
+            r"cash on delivery|\bcod\b|pay on (?:delivery|arrival)|క్యాష్ ఆన్ డెలివరీ|कैश ऑन डिलीवरी")
+_NOT = r"వద్దు|అక్కర్లేదు|కట్టక్కర్లేదు|లేదు|తీసుకో(?:ను|ము|వద్దు)|ఆఫ్|\boff\b|\bno\b|\bnot\b|don'?t|vaddu|akkar?ledu|nahi|नहीं|मत"
+
+
+def _pay_clause(clause: str) -> Optional[tuple]:
+    """(kinds, pay first yes / no) this clause states; None = it says nothing about when the money is paid."""
+    first, arrival = re.search(_FIRST, clause), re.search(_ARRIVAL, clause)
+    if not first and not arrival:
+        return None
+    wants = bool(re.search(_NOT, clause)) if not first else not re.search(_NOT, clause)
+    delivery = re.search(r"delivery|డెలివరీ|కొరియర్|courier|डिलीवरी|కూరియర్", re.sub(_ARRIVAL, "", clause))
+    parcel = re.search(r"takeaway|parcel|పార్సిల్|పార్సెల్|టేక్\s*అవే|पार्सल", clause)
+    kinds = ["delivery"] if delivery and not parcel else ["takeaway"] if parcel and not delivery else ["delivery", "takeaway"]
+    return kinds, wants
+
+
 def parse_said(text: str) -> Dict[str, Any]:
     """The owner's sentence -> the rule fields it states (only those). ``found`` lists them; empty = no rule heard."""
     raw = re.sub(r"\s+", " ", str(text or "")).strip()[:300]
     low = raw.lower()
     out: Dict[str, Any] = {}
+    # Owner 2026-12-22: WHEN the money is paid is read first and its clause is taken out, so "5 km దాటితే ముందే కట్టాలి" never
+    # becomes a distance limit and "delivery no advance" never switches delivery off.
+    rest = []
+    for clause in re.split(r"[;,\n]|\.\s|\s(?:మరియు|and|aur|और)\s", low):
+        said = _pay_clause(clause)
+        if said is None:
+            rest.append(clause)
+        elif said[1]:
+            out["pay_first"] = said[0]
+        elif len(said[0]) == 2:
+            out["pay_first"] = []
+        else:  # "no advance for delivery" says nothing about takeaways: only that kind goes back to arrival
+            out["pay_first_off"] = said[0]
+    if "pay_first" in out or "pay_first_off" in out:
+        low = " , ".join(rest)
     if re.search(r"(?:status|స్టేటస్|steps?|స్టెప్స్?)\s*(?:ఆటో|auto)|auto\s*(?:status|steps?)|ఆటో\s*(?:స్టేటస్|స్టెప్స్?)", low):
         if re.search(r"\b(?:off|ఆపు|ఆపేయి|వద్దు|band|stop)|నేనే", low):  # heard-word
             out["auto_steps"] = False
@@ -102,7 +137,9 @@ def parse_said(text: str) -> Dict[str, Any]:
 def describe(rules: Dict[str, Any], te: bool = True) -> str:
     bits: List[str] = []
     if not rules.get("auto_accept", True):
-        return "ఆర్డర్లు మీరే ఒప్పుకుంటారు (ఆటో యాక్సెప్ట్ ఆఫ్)." if te else "You accept orders yourself (auto-accept off)."
+        first = " ముందే డబ్బు ఆన్." if te else " Payment first is on."
+        return ("ఆర్డర్లు మీరే ఒప్పుకుంటారు (ఆటో యాక్సెప్ట్ ఆఫ్)." if te else "You accept orders yourself (auto-accept off).") \
+            + (first if rules.get("pay_first") else "")
     if rules.get("close_after"):
         bits.append(f"{rules['close_after']} తర్వాత ఆర్డర్లు వద్దు" if te else f"no orders after {rules['close_after']}")
     if rules.get("open_from"):
@@ -117,6 +154,12 @@ def describe(rules: Dict[str, Any], te: bool = True) -> str:
             " ఆర్డర్ అయితే మిమ్మల్ని వాయిస్‌తో అడుగుతుంది)" if te else
             "ASKODOX accepts in-stock orders by itself (paid up front, or cash from a buyer who came before; a cash order"
             " from a new buyer asks you by voice)")
+    first = list(rules.get("pay_first") or [])
+    if first:
+        names = {"delivery": ("ప్రతి డెలివరీకి", "every delivery"), "takeaway": ("ప్రతి పార్సిల్‌కి", "every takeaway")}
+        which = (", ".join(names[k][0 if te else 1] for k in first))
+        head += (f". {which} ముందే డబ్బు (మీరు ఒప్పుకున్నాక కస్టమర్ కడతారు)" if te else
+                 f". Payment first for {which} (the customer pays after you accept)")
     steps = ("" if rules.get("auto_steps", True) is False else
              (" ఒప్పుకున్నాక తయారవుతోంది / సిద్ధం / అందజేశారు ఆటోగా మారుతాయి." if te else
               " After the yes, Preparing / Ready / Handed over move by themselves."))

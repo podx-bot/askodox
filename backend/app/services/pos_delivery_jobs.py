@@ -24,6 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import pay_when
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -300,6 +301,16 @@ class PosDeliveryJobs:
             return {}
         return {"km": got.get("distance_km"), "minutes": got.get("duration_minutes")}
 
+    def _to_collect(self, conn: sqlite3.Connection, row: Dict[str, Any]) -> int:
+        """The money to take at the door NOW: what is still due on the order's bill (it may have been paid online after the
+        person was asked). A job with nothing to collect stays so; one without an order keeps its typed amount."""
+        asked = int(row["collect_paise"] or 0)
+        if not asked or not row.get("desk_order_id") or row["status"] in ("done", "cancelled") or not self._has_desk(conn):
+            return asked
+        order = conn.execute("SELECT invoice_id FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+        due = pay_when.due_paise(conn, order["invoice_id"]) if order else None
+        return asked if due is None else due
+
     # ------------------------------------------------------------------ jobs
     def _view(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str) -> Dict[str, Any]:
         asks = [{"user": a["user_id"], "answer": a["answer"], "answered_at": a["answered_at"]}
@@ -322,7 +333,7 @@ class PosDeliveryJobs:
         return {
             "id": row["id"], "business_id": row["business_id"], "shop": shop["name"], "order_no": row["order_no"],
             "label": f"#{row['order_no']}", "from": row["from_text"], "to": row["to_text"], "item": row["item"],
-            "fee_paise": row["fee_paise"], "collect_paise": row["collect_paise"], "km": row["km"],
+            "fee_paise": row["fee_paise"], "collect_paise": self._to_collect(conn, row), "km": row["km"],
             "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"],
             "assignee_label": names.get(row["assignee_user"], {}).get("label", ""), "auto_first": bool(row["auto_first"]),
             "money_mode": row["money_mode"], "request": request, "asks": asks, "mine": row["assignee_user"] == viewer,
@@ -729,8 +740,15 @@ class PosDeliveryJobs:
             row = self._member_job(conn, user, job_id)
             if step not in STEPS.get(row["status"], ()):
                 raise PosError(409, "step", f"A {row['status']} job cannot go to {step}.")
+            if step in ("picked", "done") and row.get("desk_order_id") and self._has_desk(conn):
+                pay_when.gate(conn, conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone())
             if step == "done":
-                if row["collect_paise"] and money not in MONEY:
+                collect = self._to_collect(conn, row)
+                if row.get("desk_order_id") and collect != row["collect_paise"]:
+                    fields["collect_paise"] = collect
+                if collect and row.get("desk_order_id") and money == "prepaid":
+                    raise PosError(400, "not_prepaid", "The money is still due. Take cash or UPI, then finish.")
+                if collect and money not in MONEY:
                     raise PosError(400, "money", "How was it paid: cash, UPI or paid before?")
                 if money == "upi" and row["request_id"]:
                     got = conn.execute("SELECT status FROM pos_payment_requests WHERE id = ?", (row["request_id"],)).fetchone()
@@ -752,7 +770,7 @@ class PosDeliveryJobs:
         if step in ("done", "cancelled") and self.trips is not None:
             self.trips.end(self.trip_key(job_id))
         if step == "done":
-            money_words = {"cash": f"₹{row['collect_paise'] // 100} క్యాష్ {label} దగ్గర",
+            money_words = {"cash": f"₹{collect // 100} క్యాష్ {label} దగ్గర",
                            "upi": "UPI – మీ phone లో చూడండి", "prepaid": "ముందే కట్టారు"}.get(fields.get("money_mode", ""), "")
             for target in dict.fromkeys([row["created_by"], owner]):
                 self._push(target, f"#{row['order_no']} అయింది · Delivered", money_words,
@@ -963,15 +981,19 @@ class PosDeliveryJobs:
             raise PosError(503, "collect", "UPI collect is not available.")
         with self.store._connect() as conn:
             row = self._member_job(conn, user, job_id)
+            row = {**row, "collect_paise": self._to_collect(conn, row)}
         if row["assignee_user"] != user or not row["collect_paise"]:
             raise PosError(409, "collect", "Nothing to collect on this job.")
         if row["request_id"]:
             with self.store._connect() as conn:
                 got = conn.execute("SELECT * FROM pos_payment_requests WHERE id = ?", (row["request_id"],)).fetchone()
-            if got is not None and got["status"] in ("pending", "matched", "confirmed"):
+            if got is not None and got["status"] in ("pending", "matched", "confirmed") \
+                    and row["collect_paise"] <= got["amount_paise"] < row["collect_paise"] + 100:
                 return self.collect._request_out(got)
         request = self.collect.create_request(row["business_id"], user, {
-            "amount_paise": row["collect_paise"], "label": f"#{row['order_no']} {row['item']}".strip()[:60]}, any_member=True)
+            "amount_paise": row["collect_paise"], "label": f"#{row['order_no']} {row['item']}".strip()[:60],
+            # the shop's yes then closes THIS order's bill (owner 2026-12-22); a job with no order has nothing to close
+            "ref_key": f"{pay_when.REF}{row['desk_order_id']}" if row.get("desk_order_id") else ""}, any_member=True)
         with self.store._tx() as conn:
             conn.execute("UPDATE pos_dlv_jobs SET request_id = ?, updated_at = ? WHERE id = ?",
                          (request["id"], self._now().isoformat(), job_id))

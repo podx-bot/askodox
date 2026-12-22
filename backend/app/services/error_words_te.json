@@ -823,5 +823,11 @@
 "Say the selling price.": "అమ్మే ధర చెప్పండి.",
 "Unknown unit.": "ఈ కొలత తెలియదు.",
 "Only the owner or a manager adds a new item.": "కొత్త సరుకును యజమాని లేదా మేనేజర్ మాత్రమే చేర్చగలరు.",
-"This new item is not on the card any more.": "ఈ కొత్త సరుకు ఇప్పుడు కార్డులో లేదు."
+"This new item is not on the card any more.": "ఈ కొత్త సరుకు ఇప్పుడు కార్డులో లేదు.",
+"This order is pay first. The money has not come yet.": "ఈ ఆర్డర్‌కి ముందే డబ్బు కట్టాలి. డబ్బు ఇంకా రాలేదు.",
+"Add your UPI ID first (Payment methods), then ask for payment first.": "ముందు మీ UPI ID పెట్టండి (పేమెంట్ పద్ధతులు), తర్వాత ముందే డబ్బు అడగవచ్చు.",
+"There is nothing to pay on this order now.": "ఈ ఆర్డర్‌కి ఇప్పుడు కట్టాల్సింది ఏమీ లేదు.",
+"answer must be yes, no, later or returned.": "అవును, కాదు, తర్వాత లేదా తిరిగి ఇచ్చాం అని చెప్పండి.",
+"Nothing has to go back on this order.": "ఈ ఆర్డర్‌లో తిరిగి ఇవ్వాల్సిన డబ్బు లేదు.",
+"The money is still due. Take cash or UPI, then finish.": "డబ్బు ఇంకా రావాలి. క్యాష్ లేదా UPI తీసుకుని, తర్వాత పూర్తి చేయండి."
 }
