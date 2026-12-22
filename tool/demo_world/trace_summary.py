@@ -35,7 +35,12 @@ def summary(lines):
 
 def main() -> None:
     with open(sys.argv[1], errors="replace") as fh:
-        counts = summary(fh)
+        lines = fh.readlines()
+    counts = summary(lines)
+    holders = collections.Counter(l.split("by one of: ", 1)[-1].strip()[:900] for l in lines
+                                  if "ASKODOX LOCK WATCH" in l)
+    for text, n in holders.most_common(15):
+        print(f"{n:5d}  LOCK HELD LONG by one of: {text}")
     for (error, frames), n in counts.most_common(40):
         print(f"{n:5d}  {error}")
         for f in frames:

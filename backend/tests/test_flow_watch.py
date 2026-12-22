@@ -90,3 +90,26 @@ def test_checklist_shows_every_step_with_done(tmp_path):
     assert all(s["name"] and s["route"].startswith("/") for s in steps)
     clock.t += timedelta(days=20)
     assert w.checklist("app-1") == []  # only the first 14 days
+
+
+def test_never_holds_the_write_lock_while_pushing_or_making_staff_tasks(tmp_path):
+    """Demo world 2026-12-22: the whole scan ran inside ONE write transaction; other writes timed out."""
+    path, clock, seen = _db(tmp_path), Clock(), []
+
+    def writes_elsewhere(*_a, **_k):
+        other = sqlite3.connect(path, timeout=0, isolation_level=None)
+        try:
+            other.execute("BEGIN IMMEDIATE")  # fails at once if the job still holds the lock
+            other.execute("ROLLBACK")
+            seen.append("free")
+        finally:
+            other.close()
+        return {"id": "t1"}
+
+    w = FlowWatch(path, notify=writes_elsewhere, escalate=writes_elsewhere, now=clock)
+    w.run()
+    for _ in range(ASKS_BEFORE_STAFF + 1):
+        clock.t += timedelta(days=1)
+        w.run()
+    assert seen and set(seen) == {"free"}
+    assert len(seen) >= ASKS_BEFORE_STAFF + 1  # every push and the staff task ran with the lock free
