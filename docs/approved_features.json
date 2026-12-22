@@ -26372,6 +26372,67 @@
       "history": []
     },
     {
+      "id": "offer_notices_made_by_askodox",
+      "name": "Offer notifications made by ASKODOX",
+      "purpose": "A shop owner tells people nearby about an offer with a yes; the paid notification is made, priced, sent and its result told by ASKODOX",
+      "expected_behavior": "One card on the My Business Home (offer / result / share the shop link); the page shows the ready offer with picture, who, how many and price; send / change / no; the receiver can order, call or get directions; the sender sees reached, opened and orders; no number that is not in the shop's records or the owner's words",
+      "roles": [
+        "owner",
+        "customer"
+      ],
+      "domains": [
+        "all"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/notices/draft"
+        },
+        {
+          "method": "GET",
+          "path": "/api/notices/home"
+        },
+        {
+          "method": "POST",
+          "path": "/api/notices/home/answer"
+        },
+        {
+          "method": "GET",
+          "path": "/api/notices/received"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOfferPreview",
+          "askodoxOfferSend",
+          "askodoxOfferEdit",
+          "askodoxOfferNo",
+          "askodoxOfferNumbers",
+          "askodoxReceivedOffers",
+          "askodoxNoticeOrder"
+        ],
+        "symbols": [
+          "AskodoxOfferHomeCard",
+          "AskodoxOfferNumbers",
+          "askodoxOfferCardOn"
+        ]
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_notice_offers.py"
+        ],
+        "flutter": [
+          "test/features/notices/offer_card_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-22 owner: \"Yes\" on the 4-phone picture (design docs/designs/offer-notices)"
+      ]
+    },
+    {
       "id": "simple_settings_notification_tap",
       "name": "Simple settings, one payment voice page, notification tap",
       "purpose": "Settings with one line per thing and no page twice; a tapped notification always shows its page or its words; Back leaves a chat before the app",

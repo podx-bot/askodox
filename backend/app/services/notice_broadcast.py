@@ -10,6 +10,7 @@ The charge covers only the phones the notification can actually reach; what is n
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 import sqlite3
@@ -39,6 +40,10 @@ SCHEMA = (
     " day TEXT NOT NULL, opened_at TEXT, PRIMARY KEY (notice_id, user_id))",
     "CREATE INDEX IF NOT EXISTS notice_deliveries_user_day ON notice_deliveries (user_id, day)",
 )
+
+# ref = the shop's item it is about, auto = ASKODOX wrote it from the shop's records (notice_offers.py)
+MIGRATIONS = (("ref", "TEXT NOT NULL DEFAULT ''"), ("auto", "INTEGER NOT NULL DEFAULT 0"),
+              ("lang", "TEXT NOT NULL DEFAULT ''"), ("result_told_at", "TEXT"))
 
 
 class NoticeError(Exception):
@@ -79,6 +84,10 @@ class NoticeBroadcast:
         with closing(self._connect()) as conn:
             for sql in SCHEMA:
                 conn.execute(sql)
+            have = {r[1] for r in conn.execute("PRAGMA table_info(notices)")}
+            for name, ddl in MIGRATIONS:
+                if name not in have:
+                    conn.execute(f"ALTER TABLE notices ADD COLUMN {name} {ddl}")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -119,6 +128,18 @@ class NoticeBroadcast:
                 return float(row["latitude"]), float(row["longitude"])
         return None
 
+    def _shop_pin(self, conn: sqlite3.Connection, business_id: str):
+        """The shop's own map pin (its profile), or None."""
+        if not business_id or not self._table(conn, "shop_profiles"):
+            return None
+        row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
+        try:
+            data = json.loads(row["data"]) if row else {}
+            lat, lon = float(data.get("lat") or 0), float(data.get("lng") or 0)
+        except (TypeError, ValueError):
+            return None
+        return (lat, lon) if (lat or lon) and abs(lat) <= 90 and abs(lon) <= 180 else None
+
     def _nearby(self, conn: sqlite3.Connection, centre, radius_km: float) -> List[str]:
         if not centre or radius_km <= 0 or not self._table(conn, "user_profiles"):
             return []
@@ -152,7 +173,9 @@ class NoticeBroadcast:
                 else:
                     people.update(dict.fromkeys(self._followers(conn, business_id)))
             if audience in ("nearby", "both"):
-                centre = self._centre(conn, user, lat, lon)
+                # "Near the shop" means the shop, not where the owner stands now.
+                centre = (self._shop_pin(conn, business_id) if business_id and self._owns(conn, business_id, user) else None) \
+                    or self._centre(conn, user, lat, lon)
                 if not centre:
                     raise NoticeError(409, "no_location", "Set your location first to reach people nearby.")
                 people.update(dict.fromkeys(self._nearby(conn, centre, max(0.5, min(float(radius_km or 3), 20.0)))))
@@ -184,7 +207,8 @@ class NoticeBroadcast:
 
     def create(self, user: str, *, title: str, body: str, image: bytes = b"", image_mime: str = "",
                audience: str, business_id: str = "", radius_km: float = 0, lat: Optional[float] = None,
-               lon: Optional[float] = None, client_txn_id: str, charge: Callable[[str, int], Dict[str, Any]]) -> Dict[str, Any]:
+               lon: Optional[float] = None, client_txn_id: str, charge: Callable[[str, int], Dict[str, Any]],
+               ref: str = "", auto: bool = False, lang: str = "") -> Dict[str, Any]:
         """Checks, charges (``charge(ref, paise)``) and stores the notification; ``deliver`` then sends it."""
         title, body = clean_text(title, MAX_TITLE), clean_text(body, MAX_BODY)
         if not title:
@@ -211,11 +235,12 @@ class NoticeBroadcast:
         now = self.clock().isoformat()
         with closing(self._connect()) as conn:
             conn.execute("INSERT INTO notices (id, sender, business_id, title, body, image, image_mime, audience,"
-                         " radius_km, reached, cost_paise, status, client_txn_id, created_at) VALUES"
-                         " (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         " radius_km, reached, cost_paise, status, client_txn_id, created_at, ref, auto, lang) VALUES"
+                         " (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (notice_id, user, business_id or None, title, body, sqlite3.Binary(image) if image else None,
                           image_mime if image else "", audience, float(radius_km or 0), 0,
-                          int(paid.get("paise") or 0) if paid.get("charged") else 0, "sending", txn, now))
+                          int(paid.get("paise") or 0) if paid.get("charged") else 0, "sending", txn, now,
+                          str(ref or "")[:64], int(bool(auto)), str(lang or "")[:8]))
             day = self._day()
             conn.executemany("INSERT OR IGNORE INTO notice_deliveries (notice_id, user_id, sender, day) VALUES (?,?,?,?)",
                              [(notice_id, p, user, day) for p in people])

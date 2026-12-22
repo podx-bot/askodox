@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../features/notices/offer_home_card.dart';
 import '../../features/location/presentation/place_moved_card.dart';
 import '../../features/business_story/about_you_interview.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
@@ -352,6 +353,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AskodoxPlaceMovedCard(),
+            AskodoxOfferHomeCard(),
             AskodoxFlowAskCard(),
             AskodoxFlowChecklistCard(),
             AskodoxReadyForYouCard(),
@@ -382,6 +384,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (!quiet) ...const [
         AskodoxPlaceMovedCard(),
+            AskodoxOfferHomeCard(),
         AskodoxFlowAskCard(),
         AskodoxFlowChecklistCard(),
         AskodoxReadyForYouCard(),

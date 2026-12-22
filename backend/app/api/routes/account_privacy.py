@@ -186,9 +186,12 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))
         for own_table in ("phone_health_reports", "automation_dismissals", "guide_facts", "guide_sessions", "guide_reminder_dismissals",
-                          "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets", "buddy_uses", "ondc_orders", "ondc_txns"):
+                          "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets", "buddy_uses", "ondc_orders", "ondc_txns",
+                          "notice_deliveries", "notice_asks"):
             if own_table in tables:  # phone reports the person sent + the cards they put away go with the account
                 conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))
+        if "notices" in tables:  # offers the person sent (words + picture)
+            conn.execute("DELETE FROM notices WHERE sender=?", (user_id,))
         if "pos_service_photos" in tables:  # wave 2: the person's ask photos / print files and old-phone photos go
             conn.execute("DELETE FROM pos_service_photos WHERE (stage IN ('ask', 'file') AND owner_kind = 'job' AND"
                          " owner_id IN (SELECT id FROM pos_jobs WHERE customer_user = ?)) OR (owner_kind = 'exchange'"

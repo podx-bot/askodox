@@ -300,6 +300,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "pay the shop, collect it"),
     ("order_with_code", "/order-desk/enter", "Order with shop code / QR", "Shop code / QR తో Order",
      "order at a table or counter by entering a shop's order code or scanning its QR"),
+    ("send_offer", "/notices/new", "Send an offer", "ఆఫర్ పంపు",
+     "tell MANY people at once about my shop's offer: 'ఆఫర్ అందరికీ పంపు', 'daggarlo vallaki offer cheppu', 'notify my "
+     "customers', 'send a notification to people nearby', 'advertise today's price' -- ASKODOX writes it with a picture, "
+     "counts the people and the price, and sends it only after their yes"),
     ("following_shops", "/me/following", "Shops I follow", "నేను Follow చేసే Shops",
      "shops the user follows, their posts and offers"),
     ("buyer_agent", "/me/agent", "My shopping assistant", "నా Shopping assistant",
@@ -424,6 +428,7 @@ AGENT_OF: dict[str, str] = {
     'business_promotions': 'marketing',
     'reel_machine': 'marketing',
     'following_shops': 'marketing',
+    'send_offer': 'marketing',
     'talk_rooms': 'marketing',
     # me
     'skill_make': 'me',
@@ -469,7 +474,7 @@ PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",
-    "money_study", "agent_study", "reel_machine", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
+    "money_study", "agent_study", "reel_machine", "send_offer", "payment_mail", "print_files",  # phone_os_setup out: owner 2026-12-08 23:41
     "theme", "theme_dark", "theme_light", "theme_phone",  # owner 2026-12-19
 }) & frozenset(_BY_KEY)  # a key hidden from CATALOG (bank mails, owner 2026-12-20) is never offered
 

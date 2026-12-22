@@ -99,7 +99,7 @@ final _sellerSections = <String, List<AskodoxAgentSection>>{
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs']),
   ],
   'marketing': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'కస్టమర్లు', 'Customers'), ['s.customers', 's.crm', 's.notice']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'కస్టమర్లు', 'Customers'), ['s.notice', 's.customers', 's.crm']),
     AskodoxAgentSection((te) => askodoxWords(te, 'షాప్ పేరు పెంచడం', 'Grow the shop'), ['s.link', 's.page', 's.post', 's.reels']),
   ],
   'manager': [
@@ -157,7 +157,7 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
     : [
         AskodoxLaunchPage('s.payments', 'All shop payments', 'షాప్ పేమెంట్లు అన్నీ', Icons.payments_outlined, AskodoxLook.accentText,
             route: '/money?owner=$shop&lock=1'),
-        AskodoxLaunchPage('s.notice', 'Send a notification', 'నోటిఫికేషన్ పంపండి', Icons.campaign_rounded, AskodoxLook.accentText,
+        AskodoxLaunchPage('s.notice', 'Send an offer', 'ఆఫర్ అందరికీ పంపు', Icons.campaign_rounded, AskodoxLook.accentText,
             route: '/notices/new?shop=$shop'),
         if (rechargeWork)
           AskodoxLaunchPage('s.recharge', 'Recharge requests', 'రీఛార్జ్ రిక్వెస్ట్‌లు', Icons.phone_android_rounded,
