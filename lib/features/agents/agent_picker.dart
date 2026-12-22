@@ -89,11 +89,15 @@ class AskodoxAgentPill extends ConsumerWidget {
           onTap: () => unawaited(askodoxShowAgents(context, te: te, chatOpen: chatOpen)),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: LayoutBuilder(
+              builder: (context, room) => Padding(
+              padding: EdgeInsets.symmetric(horizontal: room.maxWidth < 120 ? 8 : 12),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(agent.icon, size: 20, color: askodoxSideColor(seller)),
-                const SizedBox(width: 6),
+                // A small phone: the name matters more than its picture.
+                if (room.maxWidth >= 120) ...[
+                  Icon(agent.icon, size: 20, color: askodoxSideColor(seller)),
+                  const SizedBox(width: 6),
+                ],
                 Flexible(
                   child: Text(agent.name(te),
                       maxLines: 1,
@@ -102,7 +106,7 @@ class AskodoxAgentPill extends ConsumerWidget {
                 ),
                 Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.muted),
               ]),
-            ),
+            )),
           ),
         ),
       ),
