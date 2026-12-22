@@ -168,6 +168,8 @@ ITEMS: List[Dict[str, Any]] = [
 # How long each kind of data is kept (owner 2026-12-01, DPDP rule 8). Every number here is the one the code uses --
 # change the code and this list together (tests/test_data_notices.py reads the constants).
 RETENTION: List[Dict[str, Any]] = [
+    {"id": "ride_safety", "days": 7, "en": "Rides: trip points 24 hours; if SOS was pressed, that ride's points and the SOS record 7 days; a shared ride link stops when the ride ends; cancel-fee records until paid or let go, removed with your account.",
+     "te": "రైడ్‌లు: ట్రిప్ పాయింట్లు 24 గంటలు; SOS నొక్కితే ఆ రైడ్ పాయింట్లు, SOS రికార్డు 7 రోజులు; పంపిన రైడ్ లింక్ రైడ్ అయిపోగానే ఆగుతుంది; రద్దు ఫీజు రికార్డులు ఇచ్చే వరకు లేదా వదిలేసే వరకు, అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "flow_progress", "days": 180, "en": "Setup reminders (which step is left): 180 days after the setup ends.",
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
     {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days.",

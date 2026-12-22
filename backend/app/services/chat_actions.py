@@ -61,8 +61,13 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("my_skills", "/skills", "My auto jobs", "నా ఆటో పనులు",
      "my skills: the skills / tools / reminders ASKODOX made for me, 'show my reminders', 'naa reminders chupinchu', "
      "'which reminders did I set', ready skills, pause / stop / remove one"),
+    # Owner 2026-12-22: "I bought goods, upload this bill in my chicken shop" was only talked about. The newer app answers
+    # this key with a card in the chat; an older one opens the camera page, which reads the same photo.
+    ("shop_purchase_bill", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
+     "enter / upload / save a bill of goods the person BOUGHT for their shop (supplier's bill or slip photo, sent now or "
+     "earlier in this chat) into the shop's purchases and stock; not a bill they give a customer, not a bill for home"),
     ("shop_suppliers", "/my-shop/suppliers", "Purchases", "కొనుగోళ్లు",
-     "suppliers, purchase bills, stock bought, supplier ledger"),
+     "see suppliers, old purchase bills, stock bought, supplier ledger"),
     ("shop_expiry", "/my-shop/expiry", "Expiry & stock value", "ఎక్స్‌పైరీ & స్టాక్ విలువ",
      "items expiring soon, stock value"),
     ("shop_customers", "/my-shop/customers", "Customer list", "కస్టమర్ల లిస్ట్",
@@ -110,7 +115,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner 2026-12-11: show it to the camera -> the page's work is done (items, supplier / our / customer bill, return,
     # a shop video's best scenes as a voice video). Design: docs/designs/camera-work/design_draft.md.
     ("shop_camera_work", "/my-shop/camera-work", "Do it with the camera", "కెమెరాతో పని",
-     "show a product, shelf, menu board, supplier bill, our own sale bill / hand slip, a bill a customer brought back "
+     "show a product, shelf, menu board, our own sale bill / hand slip, a bill a customer brought back "
      "for a return, or a shop video to the camera and it is entered; best scenes made into a video with voice"),
     # Owner 2026-12-11: camera + on-phone AI jobs for the shop (line / gate count, ripe / raw, night guard holds back
     # cats and dogs). Design: docs/designs/camera-ai-modes/design_draft.md.
@@ -353,6 +358,7 @@ AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 
 AGENT_OF: dict[str, str] = {
     "shop_prices": "shop",
     "shop_stock_in": "shop",
+    "shop_purchase_bill": "shop",
     # shop
     'shop_new_bill': 'shop',
     'shop_items': 'shop',

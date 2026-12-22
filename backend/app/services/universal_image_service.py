@@ -595,23 +595,31 @@ class UniversalImageService:
 
     def _analyze_claude(self, prompt: str, image_bytes: bytes, mime_type: str) -> Dict[str, Any]:
         encoded = base64.b64encode(image_bytes).decode("ascii")
-        response = self.http.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
-                     "content-type": "application/json"},
-            json={
-                "model": self.anthropic_model,
-                "max_tokens": 1024,
-                "messages": [{
-                    "role": "user",
-                    "content": [
-                        {"type": "image", "source": {"type": "base64", "media_type": mime_type, "data": encoded}},
-                        {"type": "text", "text": prompt},
-                    ],
-                }],
-            },
-            timeout=30.0,
-        )
+        # Production 2026-12-22: the model thinks by default and used up all 1024 tokens on a bill photo, so its answer was
+        # empty ("no json") and two more readers had to run. Reading needs no thinking, and a full bill needs the room.
+        def ask(**extra: Any):
+            return self.http.post(
+                "https://api.anthropic.com/v1/messages",
+                headers={"x-api-key": self.anthropic_api_key, "anthropic-version": "2023-06-01",
+                         "content-type": "application/json"},
+                json={
+                    "model": self.anthropic_model,
+                    "max_tokens": 4096,
+                    **extra,
+                    "messages": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "image", "source": {"type": "base64", "media_type": mime_type, "data": encoded}},
+                            {"type": "text", "text": prompt},
+                        ],
+                    }],
+                },
+                timeout=30.0,
+            )
+
+        response = ask(thinking={"type": "disabled"})
+        if getattr(response, "status_code", 200) == 400 and "thinking" in str(getattr(response, "text", "")):
+            response = ask()
         response.raise_for_status()
         data = response.json()
         text = "\n".join(
