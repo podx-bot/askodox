@@ -4,9 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../core/i18n/app_words.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../fast_bill/fast_bill_desk.dart';
@@ -14,11 +16,13 @@ import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
 import '../../../services/media_picker.dart';
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import '../../pos/data/pos_repository.dart';
+import '../../pos/presentation/pos_common.dart' show askodoxPosToday;
 import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
-import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable;
+import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
@@ -31,6 +35,8 @@ const askodoxSkillCardKeys = <String>{
   'shop_stock_in',
   'shop_catalog_video',
   'shop_catalog_site',
+  'shop_dues',
+  'shop_day',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -39,6 +45,8 @@ const askodoxSkillOfPage = <String, String>{
   's.additem': 'shop_items',
   's.prices': 'shop_prices',
   's.stock': 'shop_stock_in',
+  's.dues': 'shop_dues',
+  's.day': 'shop_day',
 };
 
 /// What each card needs on the shop (staff see only the cards their role allows).
@@ -49,6 +57,8 @@ const _permOf = {
   'shop_stock_in': 'stock',
   'shop_catalog_video': 'products',
   'shop_catalog_site': 'products',
+  'shop_dues': 'collect',
+  'shop_day': 'day_close',
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -77,6 +87,8 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_stock_in' => askodoxWords(te, 'వచ్చిన స్టాక్ ఇక్కడే ఎక్కిద్దాం.', "Let's enter the stock that came, right here."),
       'shop_catalog_video' || 'shop_catalog_site' =>
         askodoxWords(te, 'ఫోటో / వీడియో / వెబ్‌సైట్ నుండి ఐటమ్స్ ఇక్కడే తెద్దాం.', "Let's bring the items in from a photo, video or website, right here."),
+      'shop_dues' => askodoxWords(te, 'బాకీ ఇక్కడే రాసుకుందాం.', "Let's take the due money right here."),
+      'shop_day' => askodoxWords(te, 'ఈ రోజు లెక్క ఇక్కడే చూద్దాం.', "Let's close today's count right here."),
       _ => '',
     };
 
@@ -93,6 +105,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_stock_in' => AskodoxStockInSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_catalog_video' || 'shop_catalog_site' => AskodoxCatalogSkillCard(
         businessId: spec.businessId, said: spec.said, start: spec.key == 'shop_catalog_site' ? 'site' : 'video', onDone: onDone),
+    'shop_dues' => AskodoxDuesSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_day' => AskodoxDaySkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }
@@ -1390,6 +1404,510 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
                 )
               : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask price') : '₹ ?'),
                   textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================================ money: dues
+
+/// Who the said words name among the people who owe ("రాజు 500 ఇచ్చాడు" -> Raju, ₹500). One clear name only; an amount
+/// over that person's due is dropped (never guessed). Null = nobody, or more than one name fits.
+({AskodoxJson person, int? paise})? askodoxDuePick(List<AskodoxJson> people, String words) {
+  final w = words.toLowerCase().replaceAll(RegExp(r'[.,!?]'), ' ');
+  final parts = w.split(RegExp(r'\s+')).where((p) => p.length > 1 && !RegExp(r'^\d+$').hasMatch(p)).toList();
+  if (parts.isEmpty) return null;
+  final hit = people.where((p) {
+    final n = '${p['name']}'.toLowerCase().trim();
+    return n.isNotEmpty && parts.any((part) => n.split(RegExp(r'\s+')).any((word) => word.startsWith(part) || part.startsWith(word)));
+  }).toList();
+  if (hit.length != 1) return null;
+  final paise = askodoxSpokenRupees(words);
+  final due = askodoxPosInt(hit.single['due_paise']);
+  return (person: hit.single, paise: paise != null && paise > 0 && paise <= due ? paise : null);
+}
+
+/// "Who paid the due?": the people who owe (biggest first), a said name opens that person with the amount; అవును =
+/// the money is written on their bills oldest first (cash or UPI), సరిచెయ్యి = the amount / way, కాదు = nothing. After the
+/// money: a receipt to send on WhatsApp. A person with nothing paid yet gets a reminder message (sent by the owner).
+class AskodoxDuesSkillCard extends ConsumerStatefulWidget {
+  const AskodoxDuesSkillCard({super.key, required this.businessId, this.said = '', this.onDone});
+  final String businessId;
+  final String said;
+  final ValueChanged<String>? onDone;
+
+  @override
+  ConsumerState<AskodoxDuesSkillCard> createState() => _DuesCardState();
+}
+
+class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
+  List<AskodoxJson> _people = const [];
+  int _total = 0;
+  bool _loaded = false;
+  AskodoxJson? _person;
+  final _amount = TextEditingController();
+  String _pay = 'cash';
+  bool _editing = false;
+  bool _busy = false;
+  bool _done = false;
+  int _got = 0;
+  int _left = 0;
+  String _line = '';
+  String _shop = '';
+  final String _txn = askodoxNewTxnId();
+  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+    unawaited(_repo.shopState(widget.businessId).then((s) {
+      if (mounted) _shop = '${s['name'] ?? ''}';
+    }, onError: (_) {}));
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await _repo.dues(widget.businessId);
+      if (!mounted) return;
+      final people = askodoxPosList(d['people']).toList()
+        ..sort((a, b) => askodoxPosInt(b['due_paise']).compareTo(askodoxPosInt(a['due_paise'])));
+      setState(() {
+        _people = people;
+        _total = askodoxPosInt(d['total_paise']);
+        _loaded = true;
+      });
+      final pick = askodoxDuePick(people, widget.said);
+      if (pick != null) _open(pick.person, paise: pick.paise);
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() {
+          _loaded = true;
+          _line = e.message(_te);
+        });
+      }
+    }
+  }
+
+  String _name(AskodoxJson p) => '${p['name']}'.trim().isEmpty ? askodoxWords(_te, 'పేరు లేదు', 'No name') : '${p['name']}';
+
+  void _open(AskodoxJson p, {int? paise}) => setState(() {
+        _person = p;
+        _amount.text = '${(paise ?? askodoxPosInt(p['due_paise'])) ~/ 100}';
+        _pay = RegExp(r'upi|phonepe|gpay|ఫోన్‌పే|యూపీఐ', caseSensitive: false).hasMatch(widget.said) ? 'upi' : 'cash';
+        _editing = false;
+        _line = '';
+      });
+
+  int get _paise => ((num.tryParse(_amount.text.trim()) ?? 0) * 100).round();
+
+  Future<void> _collect() async {
+    final te = _te;
+    final person = _person;
+    if (person == null || _busy) return;
+    final due = askodoxPosInt(person['due_paise']);
+    final amount = _paise;
+    if (amount <= 0 || amount > due) {
+      setState(() {
+        _editing = true;
+        _line = amount <= 0
+            ? askodoxWords(te, 'ఎంత ఇచ్చారో రాయండి.', 'Type how much they paid.')
+            : askodoxWords(te, 'బాకీ ${askodoxStepRupees(due)} కంటే ఎక్కువ రాయలేం.', 'Cannot be more than the due ${askodoxStepRupees(due)}.');
+      });
+      return;
+    }
+    final bills = askodoxPosList(person['bills']).toList()
+      ..sort((a, b) => '${a['local_date']} ${a['number']}'.compareTo('${b['local_date']} ${b['number']}'));
+    final parts = askodoxSplitDuePayment([for (final b in bills) ('${b['id']}', askodoxPosInt(b['due_paise']))], amount);
+    setState(() => _busy = true);
+    var done = 0;
+    try {
+      for (var i = 0; i < parts.length; i++) {
+        final (id, paise) = parts[i];
+        await _repo.billSettle(widget.businessId, id, _pay, '$_txn-$i', amountPaise: paise);
+        done += paise;
+      }
+      if (!mounted) return;
+      ref.read(askodoxMoneySaidProvider)(cash: _pay == 'cash' ? done : 0, online: _pay == 'cash' ? 0 : done);
+      final said = askodoxWords(te, '${_name(person)} నుండి ${askodoxStepRupees(done)} వచ్చింది. మిగిలిన బాకీ ${askodoxStepRupees(due - done)}.',
+          'Got ${askodoxStepRupees(done)} from ${_name(person)}. Due left ${askodoxStepRupees(due - done)}.');
+      setState(() {
+        _busy = false;
+        _done = true;
+        _got = done;
+        _left = due - done;
+        _line = said;
+      });
+      widget.onDone?.call(said);
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _line = done > 0
+            ? askodoxWords(te, '${askodoxStepRupees(done)} రాశాం, మిగతాది రాలేదు: ${e.message(te)}', 'Saved ${askodoxStepRupees(done)}; the rest failed: ${e.message(te)}')
+            : e.message(te);
+      });
+    }
+  }
+
+  Future<void> _whatsApp(String text) async {
+    final opened = await askodoxOpenOutside(null, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), source: 'skill_card');
+    if (!opened) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) setState(() => _line = askodoxWords(_te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
+    }
+  }
+
+  String get _shopName => _shop.isEmpty ? 'ASKODOX' : _shop;
+
+  Future<void> _remind(AskodoxJson p) => _whatsApp(askodoxWords(
+      _te,
+      '$_shopName: ${_name(p)} గారు, మీ బాకీ ${askodoxStepRupees(askodoxPosInt(p['due_paise']))} ఉంది. వీలైనప్పుడు కట్టండి. ధన్యవాదాలు 🙏',
+      '$_shopName: ${_name(p)}, your due is ${askodoxStepRupees(askodoxPosInt(p['due_paise']))}. Please pay when you can. Thank you 🙏'));
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    if (_done) {
+      final person = _person!;
+      return Container(
+        key: const Key('askodoxSkillDuesDone'),
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.all(14),
+        decoration: _box,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Text(_line, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('askodoxSkillDuesReceipt'),
+            onPressed: () => unawaited(_whatsApp(askodoxWords(
+                te,
+                '$_shopName: ${_name(person)} గారు, ${askodoxStepRupees(_got)} అందింది. మిగిలిన బాకీ ${askodoxStepRupees(_left)}. ధన్యవాదాలు 🙏',
+                '$_shopName: ${_name(person)}, we received ${askodoxStepRupees(_got)}. Balance due ${askodoxStepRupees(_left)}. Thank you 🙏'))),
+            child: Text(askodoxWords(te, 'రసీదు WhatsApp లో పంపు', 'Send the receipt on WhatsApp')),
+          ),
+        ]),
+      );
+    }
+    final person = _person;
+    return Container(
+      key: const Key('askodoxSkillDues'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (!_loaded) const LinearProgressIndicator(),
+        if (_loaded && person == null) ...[
+          Text(
+              _people.isEmpty
+                  ? askodoxWords(te, 'ఎవరూ బాకీ లేరు.', 'Nobody owes you.')
+                  : askodoxWords(te, 'మొత్తం బాకీ ${askodoxStepRupees(_total)}. ఎవరు ఇచ్చారు?', 'Total due ${askodoxStepRupees(_total)}. Who paid?'),
+              key: const Key('askodoxSkillDuesTotal'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          for (final p in _people.take(8))
+            Padding(
+              key: Key('askodoxSkillDuesPerson-${p['name']}-${p['last4']}'),
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _open(p),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text('${_name(p)}  ·  ${askodoxStepRupees(askodoxPosInt(p['due_paise']))}',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  key: Key('askodoxSkillDuesRemind-${p['name']}-${p['last4']}'),
+                  onPressed: () => unawaited(_remind(p)),
+                  child: Text(askodoxWords(te, 'గుర్తు చేయి', 'Remind')),
+                ),
+              ]),
+            ),
+          if (_people.length > 8)
+            Text(askodoxWords(te, 'ఇంకా ${_people.length - 8} మంది — పేరు చెప్పండి.', '${_people.length - 8} more — say the name.'),
+                style: TextStyle(color: AskodoxLook.muted)),
+        ],
+        if (person != null) ...[
+          Text(
+              askodoxWords(te, '${_name(person)} బాకీ ${askodoxStepRupees(askodoxPosInt(person['due_paise']))}. ఇంత ఇచ్చారా?',
+                  '${_name(person)} owes ${askodoxStepRupees(askodoxPosInt(person['due_paise']))}. Did they pay this much?'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (_editing)
+            TextField(
+              key: const Key('askodoxSkillDuesAmount'),
+              controller: _amount,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(prefixText: '₹'),
+              onChanged: (_) => setState(() {}),
+            )
+          else
+            Text(askodoxStepRupees(_paise), key: const Key('askodoxSkillDuesShown'),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, children: [
+            for (final (way, label) in [('cash', askodoxWords(te, 'క్యాష్', 'Cash')), ('upi', 'UPI')])
+              ChoiceChip(
+                key: Key('askodoxSkillDuesWay-$way'),
+                label: Text(label),
+                selected: _pay == way,
+                onSelected: (_) => setState(() => _pay = way),
+              ),
+          ]),
+          const SizedBox(height: 10),
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxSkillDues',
+            busy: _busy,
+            onYes: () => unawaited(_collect()),
+            onEdit: () => setState(() => _editing = !_editing),
+            onNo: () => setState(() {
+              _person = null;
+              _line = askodoxWords(te, 'సరే, ఏమీ రాయలేదు.', 'Okay, nothing was written.');
+            }),
+          ),
+        ],
+        if (_line.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_line, key: const Key('askodoxSkillDuesLine'), style: const TextStyle(fontSize: 15))),
+        TextButton(
+          key: const Key('askodoxSkillDuesBig'),
+          onPressed: () => unawaited(context.push('/biz/${widget.businessId}/money/dues')),
+          child: Text(askodoxWords(te, 'పెద్దగా చూడు (బాకీల పేజీ)', 'See it big (dues page)')),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================================ money: day close
+
+/// "ఈ రోజు లెక్క": today's sales, bills, cash and online read from the shop's own bills; the cash that should be in the
+/// drawer is filled in (morning cash + cash sales). అవును = the day is closed with that count (final), సరిచెయ్యి = the
+/// counted cash / morning cash, కాదు = nothing. A closed day shows its summary to send on WhatsApp.
+class AskodoxDaySkillCard extends ConsumerStatefulWidget {
+  const AskodoxDaySkillCard({super.key, required this.businessId, this.said = '', this.onDone});
+  final String businessId;
+  final String said;
+  final ValueChanged<String>? onDone;
+
+  @override
+  ConsumerState<AskodoxDaySkillCard> createState() => _DayCardState();
+}
+
+class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
+  final String _date = askodoxPosToday();
+  AskodoxJson? _day;
+  final _counted = TextEditingController();
+  final _float = TextEditingController(text: '0');
+  bool _editing = false;
+  bool _busy = false;
+  bool _no = false;
+  String _line = '';
+  String _shop = '';
+  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+    unawaited(_repo.shopState(widget.businessId).then((s) {
+      if (mounted) _shop = '${s['name'] ?? ''}';
+    }, onError: (_) {}));
+  }
+
+  @override
+  void dispose() {
+    _counted.dispose();
+    _float.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await _repo.day(widget.businessId, _date);
+      if (!mounted) return;
+      final said = askodoxSpokenRupees(widget.said);
+      setState(() {
+        _day = d;
+        _counted.text = '${(said ?? _expected) ~/ 100}';
+      });
+    } on AskodoxPosException catch (e) {
+      if (mounted) setState(() => _line = e.message(_te));
+    }
+  }
+
+  AskodoxJson get _payments => askodoxPosMap(_day?['payments']);
+  int _net(String m) => askodoxPosInt(askodoxPosMap(_payments[m])['net_paise']);
+  int get _cash => _net('cash');
+  int get _online => _payments.keys.where((k) => k != 'cash').fold(0, (sum, k) => sum + _net(k));
+  int get _floatPaise => ((num.tryParse(_float.text.trim()) ?? 0) * 100).round();
+  int get _expected => _floatPaise + _cash;
+  int get _countedPaise => ((num.tryParse(_counted.text.trim()) ?? 0) * 100).round();
+
+  Future<void> _close() async {
+    if (_counted.text.trim().isEmpty) {
+      setState(() {
+        _editing = true;
+        _line = askodoxWords(_te, 'డ్రాయర్‌లో ఉన్న క్యాష్ రాయండి (లేకపోతే 0).', 'Type the cash in the drawer (0 if none).');
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final d = await _repo.closeDay(widget.businessId,
+          {'local_date': _date, 'opening_float_paise': _floatPaise, 'counted_cash_paise': _countedPaise});
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _day = d;
+      });
+      widget.onDone?.call(_summary(_te));
+    } on AskodoxPosException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _line = e.message(_te);
+      });
+      if (e.code == 'day_closed') unawaited(_load());
+    }
+  }
+
+  String _summary(bool te) {
+    final d = _day ?? const <String, Object?>{};
+    final closed = askodoxPosMap(d['closed']);
+    final shop = _shop.isEmpty ? 'ASKODOX' : _shop;
+    final when = '${_date.substring(8)}/${_date.substring(5, 7)}';
+    return [
+      askodoxWords(te, '$shop · $when రోజు ముగింపు', '$shop · day close $when'),
+      askodoxWords(te, 'అమ్మకం ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} బిల్లులు',
+          'Sales ${askodoxStepRupees(askodoxPosInt(d['sales_paise']))} · ${askodoxPosInt(d['invoices'])} bills'),
+      askodoxWords(te, 'క్యాష్ ${askodoxStepRupees(_cash)} · ఆన్‌లైన్ ${askodoxStepRupees(_online)}',
+          'Cash ${askodoxStepRupees(_cash)} · online ${askodoxStepRupees(_online)}'),
+      if (closed.isNotEmpty)
+        askodoxWords(
+            te,
+            'డ్రాయర్ ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · తేడా ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}',
+            'Drawer ${askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))} · difference ${askodoxStepRupees(askodoxPosInt(closed['difference_paise']))}'),
+    ].join('\n');
+  }
+
+  Future<void> _send() async {
+    final text = _summary(_te);
+    final opened = await askodoxOpenOutside(null, Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), source: 'skill_card');
+    if (!opened) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) setState(() => _line = askodoxWords(_te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
+    }
+  }
+
+  Widget _fact(String label, String value, {Key? key}) => Padding(
+        key: key,
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+          Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final d = _day;
+    if (_no) return _Note(askodoxWords(te, 'సరే, రోజు ముగించలేదు.', 'Okay, the day is not closed.'), key: const Key('askodoxSkillDayNo'));
+    final closed = askodoxPosMap(d?['closed']);
+    final diff = _countedPaise - _expected;
+    return Container(
+      key: const Key('askodoxSkillDay'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (d == null && _line.isEmpty) const LinearProgressIndicator(),
+        if (d != null) ...[
+          Text(
+              closed.isNotEmpty
+                  ? askodoxWords(te, 'ఈ రోజు ముగిసింది.', 'Today is closed.')
+                  : askodoxWords(te, 'ఈ రోజు లెక్క', "Today's count"),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          _fact(askodoxWords(te, 'అమ్మకం', 'Sales'), askodoxStepRupees(askodoxPosInt(d['sales_paise'])), key: const Key('askodoxSkillDaySales')),
+          _fact(askodoxWords(te, 'బిల్లులు', 'Bills'), '${askodoxPosInt(d['invoices'])}'),
+          _fact(askodoxWords(te, 'క్యాష్', 'Cash'), askodoxStepRupees(_cash)),
+          _fact(askodoxWords(te, 'ఆన్‌లైన్', 'Online'), askodoxStepRupees(_online)),
+          const Divider(),
+          if (closed.isNotEmpty) ...[
+            _fact(askodoxWords(te, 'డ్రాయర్', 'Drawer'), askodoxStepRupees(askodoxPosInt(closed['counted_cash_paise']))),
+            _fact(askodoxWords(te, 'తేడా', 'Difference'), askodoxStepRupees(askodoxPosInt(closed['difference_paise']))),
+            const SizedBox(height: 6),
+            OutlinedButton(
+              key: const Key('askodoxSkillDaySend'),
+              onPressed: () => unawaited(_send()),
+              child: Text(askodoxWords(te, 'WhatsApp లో పంపు', 'Send on WhatsApp')),
+            ),
+          ] else ...[
+            Text(askodoxWords(te, 'డ్రాయర్‌లో ఇంత క్యాష్ ఉందా?', 'Is this much cash in the drawer?'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            if (_editing) ...[
+              TextField(
+                key: const Key('askodoxSkillDayCounted'),
+                controller: _counted,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(prefixText: '₹', labelText: askodoxWords(te, 'డ్రాయర్‌లో క్యాష్', 'Cash in the drawer')),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                key: const Key('askodoxSkillDayFloat'),
+                controller: _float,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(prefixText: '₹', labelText: askodoxWords(te, 'ఉదయం పెట్టిన క్యాష్', 'Cash put in this morning')),
+                onChanged: (_) => setState(() {}),
+              ),
+            ] else
+              Text(askodoxStepRupees(_countedPaise), key: const Key('askodoxSkillDayCountedShown'),
+                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+            if (diff != 0)
+              Text(
+                  askodoxWords(te, 'ఉండాల్సింది ${askodoxStepRupees(_expected)} · తేడా ${askodoxStepRupees(diff)}',
+                      'Should be ${askodoxStepRupees(_expected)} · difference ${askodoxStepRupees(diff)}'),
+                  key: const Key('askodoxSkillDayDiff'),
+                  style: TextStyle(color: AskodoxLook.bad, fontWeight: FontWeight.w700)),
+            Text(askodoxWords(te, 'అవును అంటే రోజు ముగుస్తుంది, తర్వాత మార్చలేం.', 'Yes closes the day; it cannot be changed after.'),
+                style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+            const SizedBox(height: 10),
+            AskodoxYesNoStop(
+              keyPrefix: 'askodoxSkillDay',
+              busy: _busy,
+              onYes: () => unawaited(_close()),
+              onEdit: () => setState(() => _editing = !_editing),
+              onNo: () => setState(() => _no = true),
+            ),
+          ],
+        ],
+        if (_line.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_line, key: const Key('askodoxSkillDayLine'), style: const TextStyle(fontSize: 15))),
+        TextButton(
+          key: const Key('askodoxSkillDayBig'),
+          onPressed: () => unawaited(context.push('/pos/${widget.businessId}/day')),
+          child: Text(askodoxWords(te, 'పెద్దగా చూడు (రోజు ముగింపు పేజీ)', 'See it big (day close page)')),
         ),
       ]),
     );
