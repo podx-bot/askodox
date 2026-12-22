@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,15 +12,26 @@ import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
+import '../../../services/media_picker.dart';
+import '../../pos/application/catalog_video_handoff.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
+import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
+import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
 /// the chat -- question, the values ASKODOX filled, అవును / సరిచెయ్యి / కాదు. One entry per card; a key that is not
 /// here opens its page as before. The server's `ai_choice.SKILL_CARD_KEYS` must hold exactly these keys.
-const askodoxSkillCardKeys = <String>{'shop_new_bill', 'shop_items', 'shop_prices', 'shop_stock_in'};
+const askodoxSkillCardKeys = <String>{
+  'shop_new_bill',
+  'shop_items',
+  'shop_prices',
+  'shop_stock_in',
+  'shop_catalog_video',
+  'shop_catalog_site',
+};
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
 const askodoxSkillOfPage = <String, String>{
@@ -29,7 +42,14 @@ const askodoxSkillOfPage = <String, String>{
 };
 
 /// What each card needs on the shop (staff see only the cards their role allows).
-const _permOf = {'shop_new_bill': 'sell', 'shop_items': 'products', 'shop_prices': 'products', 'shop_stock_in': 'stock'};
+const _permOf = {
+  'shop_new_bill': 'sell',
+  'shop_items': 'products',
+  'shop_prices': 'products',
+  'shop_stock_in': 'stock',
+  'shop_catalog_video': 'products',
+  'shop_catalog_site': 'products',
+};
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
 class AskodoxSkillCardRequest {
@@ -55,6 +75,8 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_items' => askodoxWords(te, 'ఐటమ్స్ ఇక్కడే పెడదాం.', "Let's add the items right here."),
       'shop_prices' => askodoxWords(te, 'ధరలు ఇక్కడే మారుద్దాం.', "Let's change the prices right here."),
       'shop_stock_in' => askodoxWords(te, 'వచ్చిన స్టాక్ ఇక్కడే ఎక్కిద్దాం.', "Let's enter the stock that came, right here."),
+      'shop_catalog_video' || 'shop_catalog_site' =>
+        askodoxWords(te, 'ఫోటో / వీడియో / వెబ్‌సైట్ నుండి ఐటమ్స్ ఇక్కడే తెద్దాం.', "Let's bring the items in from a photo, video or website, right here."),
       _ => '',
     };
 
@@ -69,6 +91,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_items' => AskodoxItemsSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_prices' => AskodoxPricesSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_stock_in' => AskodoxStockInSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_catalog_video' || 'shop_catalog_site' => AskodoxCatalogSkillCard(
+        businessId: spec.businessId, said: spec.said, start: spec.key == 'shop_catalog_site' ? 'site' : 'video', onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }
@@ -986,6 +1010,386 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
           key: const Key('askodoxSkillStockBig'),
           onPressed: () => unawaited(context.push('/pos/${widget.businessId}/items')),
           child: Text(askodoxWords(te, 'పెద్దగా చూడు (స్టాక్ పేజీ)', 'See it big (stock page)')),
+        ),
+      ]),
+    );
+  }
+}
+
+// ============================================================================================ catalogue in
+
+/// The first web link in [words] ("మా సైట్ myshop.in నుంచి పెట్టు" -> https://myshop.in), or ''.
+String askodoxLinkInWords(String words) {
+  final m = RegExp(r'(https?://\S+|(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:in|com|shop|store|net|org|co|online|site)(?:/\S*)?)',
+          caseSensitive: false)
+      .firstMatch(words);
+  if (m == null) return '';
+  final link = m.group(1)!.replaceAll(RegExp(r'[).,;!?]+$'), '');
+  return link.toLowerCase().startsWith('http') ? link : 'https://$link';
+}
+
+/// Items in from what the shop already has: a menu / rate-list photo, a shelf photo (each pack cut out with its MRP),
+/// ONE shop video (the video the person just sent in the chat is read at once) or the shop's own website. ASKODOX reads
+/// it; the person sees every item with its rate and says అవును / సరిచెయ్యి / కాదు. Nothing is saved before అవును; an item
+/// without a rate is asked in the card; a website is saved only after it is shown to be the shop's own (the code).
+class AskodoxCatalogSkillCard extends ConsumerStatefulWidget {
+  const AskodoxCatalogSkillCard({super.key, required this.businessId, this.said = '', this.start = 'video', this.onDone});
+  final String businessId;
+  final String said;
+
+  /// 'video' (the chat's video when there is one) or 'site' (a link in [said] is read at once).
+  final String start;
+  final ValueChanged<String>? onDone;
+
+  @override
+  ConsumerState<AskodoxCatalogSkillCard> createState() => _CatalogCardState();
+}
+
+class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
+  List<AskodoxJson> _rows = const [];
+  final Map<int, TextEditingController> _price = {};
+  String _from = '';
+  bool _busy = false;
+  bool _editing = false;
+  bool _done = false;
+  bool _askLink = false;
+  String _line = '';
+  String _site = '';
+  bool _siteOk = false;
+  String _code = '';
+  final _link = TextEditingController();
+  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final link = askodoxLinkInWords(widget.said);
+      if (widget.start == 'site') {
+        if (link.isNotEmpty) {
+          unawaited(_readSite(link));
+        } else {
+          setState(() => _askLink = true);
+        }
+        return;
+      }
+      final handed = ref.read(askodoxCatalogVideoProvider);
+      if (handed != null && handed.fresh) unawaited(_readVideo(handed.bytes, handed.mimeType));
+    });
+  }
+
+  @override
+  void dispose() {
+    _link.dispose();
+    for (final c in _price.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _failWords(AskodoxPosException e) => e.code == 'AI_CREDITS_LOW' || e.detail == 'AI_CREDITS_LOW'
+      ? askodoxWords(_te, 'AI Credits అయిపోయాయి. ఐటమ్స్ చెప్పండి లేదా రాయండి.', 'AI Credits are used up. Say or type the items.')
+      : e.detail == 'VIDEO_TOO_LARGE'
+          ? askodoxWords(_te, 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.', 'That video is too large. Use one under 3 minutes.')
+          : e.retryable
+              ? askodoxWords(_te, 'చదవడం పూర్తి కాలేదు — నెట్ బాగున్నచోట మళ్ళీ పంపండి.', 'Could not finish reading — try again on a better network.')
+              : e.message(_te);
+
+  /// One read -> the rows of the card (or one plain line when nothing came out).
+  Future<void> _run(String from, Future<AskodoxJson> Function() read, String empty) async {
+    setState(() {
+      _busy = true;
+      _from = from;
+      _askLink = false;
+      _line = from == 'video'
+          ? askodoxWords(_te, 'వీడియో చూస్తున్నాను... (2-3 నిమిషాలు పట్టొచ్చు)', 'Watching the video... (may take 2-3 minutes)')
+          : askodoxWords(_te, 'చదువుతున్నాను...', 'Reading...');
+    });
+    AskodoxJson? out;
+    var note = '';
+    try {
+      out = await read();
+    } on AskodoxPosException catch (e) {
+      note = _failWords(e);
+    }
+    if (!mounted) return;
+    final rows = out == null ? const <AskodoxJson>[] : [for (final m in askodoxPosList(out['items'])) Map<String, Object?>.from(m)];
+    if (out != null && rows.isEmpty) {
+      note = out['blocked'] == true
+          ? askodoxWords(_te, 'మీ website ASKODOX ని లోపలికి రానివ్వలేదు. ఐటమ్స్ పేర్లు, రేట్లు చెప్పండి.', 'Your website did not let ASKODOX in. Say the item names and rates.')
+          : empty;
+    }
+    for (final c in _price.values) {
+      c.dispose();
+    }
+    _price.clear();
+    for (var i = 0; i < rows.length; i++) {
+      final p = askodoxPosInt(rows[i]['price_paise']);
+      _price[i] = TextEditingController(text: p > 0 ? '${p ~/ 100}' : '');
+    }
+    setState(() {
+      _busy = false;
+      _rows = rows;
+      _line = note;
+      if (from == 'site' && out != null) {
+        _siteOk = out['verified'] == true;
+        _code = '${out['verify_code'] ?? ''}';
+      }
+      _editing = rows.any((r) => !askodoxDeskMenuSavable(r));
+    });
+  }
+
+  Future<void> _photo(String what, String source) async {
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
+    if (picked.isEmpty || !mounted) return;
+    if (picked.any((a) => a.bytes.length > 4400000)) {
+      setState(() => _line = askodoxWords(_te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'));
+      return;
+    }
+    final images = [for (final a in picked.take(4)) {'data': base64Encode(a.bytes), 'mime': a.mimeType}];
+    await _run(
+        what,
+        () => what == 'shelf' ? _repo.deskMenuShelf(widget.businessId, images) : _repo.deskMenuPhoto(widget.businessId, images),
+        what == 'shelf'
+            ? askodoxWords(_te, 'షెల్ఫ్ ఫోటో నుంచి ఏ ప్యాకెట్ చదవలేకపోయాను. దగ్గరగా, వెలుతురులో తీయండి.', 'Could not read any pack. Take the photo closer, in good light.')
+            : askodoxWords(_te, 'ఫోటో నుంచి చదవలేకపోయాను. స్పష్టమైన ఫోటో తీయండి.', 'Could not read that photo. Take a clearer one.'));
+  }
+
+  Future<void> _pickVideo() async {
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick('video')).where((a) => a.isVideo).toList();
+    if (picked.isEmpty || !mounted) return;
+    await _readVideo(picked.first.bytes, picked.first.mimeType);
+  }
+
+  Future<void> _readVideo(Uint8List bytes, String mime) async {
+    ref.read(askodoxCatalogVideoProvider.notifier).state = null;
+    if (bytes.length > 60 * 1024 * 1024) {
+      setState(() => _line = askodoxWords(_te, 'వీడియో చాలా పెద్దది. 3 నిమిషాల లోపు వీడియో పెట్టండి.', 'That video is too large. Use one under 3 minutes.'));
+      return;
+    }
+    await _run(
+        'video',
+        () => _repo.deskMenuVideo(widget.businessId, {'data': base64Encode(bytes), 'mime': mime}),
+        askodoxWords(_te, 'వీడియోలో అమ్మే ఐటమ్స్ కనపడలేదు. ఒక్కో ఐటమ్ దగ్గరగా చూపించి, పేరు-రేటు చెబుతూ తీయండి.',
+            'No items for sale found. Show each item up close and say its name and price.'));
+  }
+
+  Future<void> _readSite(String url) async {
+    _site = url;
+    await _run('site', () => _repo.deskMenuSite(widget.businessId, url),
+        askodoxWords(_te, 'ఈ website లో అమ్మే ఐటమ్స్ కనపడలేదు. ఐటమ్ page link ఒకటి పెట్టి చూడండి.', 'No items for sale found on this website. Try one item page link.'));
+  }
+
+  int _rateOf(int i) => ((num.tryParse(_price[i]?.text.trim() ?? '') ?? 0) * 100).round();
+
+  AskodoxJson _withRate(int i) {
+    final rate = _rateOf(i);
+    return {..._rows[i], 'price_paise': rate > 0 ? rate : askodoxPosInt(_rows[i]['price_paise'])};
+  }
+
+  Future<void> _save() async {
+    if (_from == 'site' && !_siteOk) {
+      setState(() => _line = askodoxWords(_te, 'ముందు ఇది మీ website అని చూపించండి (పై code).', 'First show this website is yours (the code above).'));
+      return;
+    }
+    final all = [for (var i = 0; i < _rows.length; i++) _withRate(i)];
+    final ready = all.where(askodoxDeskMenuSavable).toList();
+    if (ready.isEmpty) {
+      setState(() {
+        _editing = true;
+        _line = askodoxWords(_te, 'రేట్లు చెప్పండి. రేటు లేనివి సేవ్ కావు.', 'Tell the rates. Items without a rate are not saved.');
+      });
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final out = _from == 'site'
+          ? await _repo.deskMenuSiteImport(widget.businessId, ready)
+          : await _repo.deskMenuImport(widget.businessId, ready);
+      if (!mounted) return;
+      final left = all.length - ready.length;
+      final said = askodoxWords(
+          _te,
+          '${out['created'] ?? ready.length} కొత్త, ${out['updated'] ?? 0} మార్పు.${left > 0 ? ' $left రేటు లేనివి వదిలేశాను.' : ''}',
+          '${out['created'] ?? ready.length} new, ${out['updated'] ?? 0} updated.${left > 0 ? ' Left out $left without a rate.' : ''}');
+      setState(() {
+        _busy = false;
+        _done = true;
+        _line = said;
+      });
+      widget.onDone?.call(said);
+    } on AskodoxPosException catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _line = e.message(_te);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    if (_done) return _Note(_line, key: const Key('askodoxSkillCatalogDone'));
+    final reading = _busy && _rows.isEmpty;
+    return Container(
+      key: const Key('askodoxSkillCatalog'),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: _box,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        if (_rows.isEmpty && !reading) ..._choose(te),
+        if (reading) const Padding(padding: EdgeInsets.only(bottom: 8), child: LinearProgressIndicator()),
+        if (_rows.isNotEmpty) ...[
+          Text(askodoxWords(te, '${_rows.length} ఐటమ్స్ దొరికాయి. సరిగ్గా ఉన్నాయా?', 'Found ${_rows.length} items. Are they right?'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          if (_from == 'site' && !_siteOk) _prove(te),
+          for (var i = 0; i < _rows.length && i < 40; i++) _row(i, te),
+          if (_rows.length > 40)
+            Text(askodoxWords(te, 'ఇంకా ${_rows.length - 40} — అవును అంటే అన్నీ పెడతాను.', '${_rows.length - 40} more — yes adds them all.'),
+                style: TextStyle(color: AskodoxLook.muted)),
+          const SizedBox(height: 10),
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxSkillCatalog',
+            busy: _busy,
+            onYes: () => unawaited(_save()),
+            onEdit: () => setState(() => _editing = !_editing),
+            onNo: () => setState(() {
+              _done = true;
+              _line = askodoxWords(te, 'సరే, ఏమీ పెట్టలేదు.', 'Okay, nothing was added.');
+            }),
+          ),
+        ],
+        if (_line.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_line, key: const Key('askodoxSkillCatalogLine'), style: const TextStyle(fontSize: 15))),
+        TextButton(
+          key: const Key('askodoxSkillCatalogBig'),
+          onPressed: () => unawaited(context.push('/desk/${widget.businessId}/menu')),
+          child: Text(askodoxWords(te, 'పెద్దగా చూడు (ఐటమ్స్ పేజీ)', 'See it big (items page)')),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _choose(bool te) => [
+        Text(askodoxWords(te, 'ఐటమ్స్ ఎక్కడ ఉన్నాయి? చూపించండి, నేను చదువుతాను.', 'Where are the items? Show me, I will read them.'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text(askodoxWords(te, 'మీరు అవును అనే వరకు ఏదీ సేవ్ కాదు.', 'Nothing is saved before your yes.'), style: TextStyle(color: AskodoxLook.muted)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _pill('askodoxSkillCatalogPhoto', askodoxWords(te, 'మెనూ / రేట్ల ఫోటో', 'Menu / rate photo'), () => _photo('photo', 'camera')),
+          _pill('askodoxSkillCatalogGallery', askodoxWords(te, 'గ్యాలరీ ఫోటో', 'Gallery photo'), () => _photo('photo', 'photos')),
+          _pill('askodoxSkillCatalogShelf', askodoxWords(te, 'షెల్ఫ్ ఫోటో', 'Shelf photo'), () => _photo('shelf', 'camera')),
+          _pill('askodoxSkillCatalogVideo', askodoxWords(te, 'షాప్ వీడియో', 'Shop video'), _pickVideo),
+          _pill('askodoxSkillCatalogSite', askodoxWords(te, 'వెబ్‌సైట్', 'Website'), () async {
+            setState(() => _askLink = true);
+          }),
+        ]),
+        if (_askLink) ...[
+          const SizedBox(height: 10),
+          TextField(
+            key: const Key('askodoxSkillCatalogLink'),
+            controller: _link,
+            keyboardType: TextInputType.url,
+            decoration: const InputDecoration(hintText: 'myshop.in'),
+            onSubmitted: (_) => unawaited(_readLink()),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+              key: const Key('askodoxSkillCatalogLinkRead'),
+              onPressed: _busy ? null : () => unawaited(_readLink()),
+              child: Text(askodoxWords(te, 'చదువు', 'Read'))),
+        ],
+      ];
+
+  Future<void> _readLink() async {
+    final link = askodoxLinkInWords(_link.text.trim());
+    if (link.isEmpty) {
+      setState(() => _line = askodoxWords(_te, 'website link రాయండి. ఉదా: myshop.in', 'Type the website link. Example: myshop.in'));
+      return;
+    }
+    await _readSite(link);
+  }
+
+  Widget _pill(String key, String label, Future<void> Function() onTap) => OutlinedButton(
+        key: Key(key),
+        style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: _busy ? null : () => unawaited(onTap()),
+        child: Text(label),
+      );
+
+  Widget _prove(bool te) => Container(
+        key: const Key('askodoxSkillCatalogProve'),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(color: AskodoxLook.warnBg, borderRadius: BorderRadius.circular(12)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              askodoxWords(te, 'ఇది మీ website అని ఒక్కసారి చూపించండి: మీ ASKODOX నంబర్ లేదా ఈ code website లో పెట్టండి.',
+                  'Show once this website is yours: put your ASKODOX number or this code on it.'),
+              style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          SelectableText(_code, key: const Key('askodoxSkillCatalogCode'),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          TextButton(
+              key: const Key('askodoxSkillCatalogRecheck'),
+              onPressed: _busy ? null : () => unawaited(_readSite(_site)),
+              child: Text(askodoxWords(te, 'పెట్టాను — మళ్లీ చెక్ చేయి', 'Done — check again'))),
+        ]),
+      );
+
+  Widget? _thumb(AskodoxJson m) {
+    final own = '${m['photo_b64'] ?? ''}';
+    if (own.isNotEmpty) {
+      try {
+        return ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(base64Decode(own), width: 40, height: 40, fit: BoxFit.cover, gaplessPlayback: true));
+      } catch (_) {
+        return null;
+      }
+    }
+    final photoRef = '${m['photo'] ?? ''}';
+    return photoRef.isEmpty ? null : AskodoxMasterThumb(photoRef: photoRef);
+  }
+
+  Widget _row(int i, bool te) {
+    final r = _rows[i];
+    final rate = _rateOf(i);
+    final ask = r['ask_price'] == true && rate <= 0;
+    final extra = [for (final k in ['brand', 'pack']) if ('${r[k] ?? ''}'.trim().isNotEmpty) '${r[k]}'.trim()].join(' · ');
+    final thumb = _thumb(r);
+    return Padding(
+      key: Key('askodoxSkillCatalogRow-$i'),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [
+        if (thumb != null) ...[thumb, const SizedBox(width: 8)],
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${r['name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            if (extra.isNotEmpty) Text(extra, style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
+          ]),
+        ),
+        SizedBox(
+          width: 90,
+          child: _editing
+              ? TextField(
+                  key: Key('askodoxSkillCatalogPrice-$i'),
+                  controller: _price[i],
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(prefixText: '₹'),
+                  onChanged: (_) => setState(() {}),
+                )
+              : Text(rate > 0 ? _rs(rate) : (ask ? askodoxWords(te, 'ధర అడగండి', 'Ask price') : '₹ ?'),
+                  textAlign: TextAlign.end, style: const TextStyle(fontSize: 16)),
         ),
       ]),
     );
