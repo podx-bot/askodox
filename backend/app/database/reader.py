@@ -37,7 +37,7 @@ def read_conn(path: str) -> sqlite3.Connection:
             hit[1].close()
         except Exception:
             pass
-    conn = sqlite3.connect(path, timeout=5.0, isolation_level=None)
+    conn = sqlite3.connect(path, timeout=20.0, isolation_level=None)
     cache[path] = (_file_id(path), conn)
     while len(cache) > _MAX_FILES:  # tests make a new file each; production has one
         _, (_, old) = next(iter(cache.items()))
