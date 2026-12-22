@@ -346,7 +346,11 @@ def plan_for(kind: str, flows: Iterable[str] = (), subs: Iterable[str] = (), has
     if not no_guess and not private:
         add("counter_bill")
     places = [_place(ref, plan) for ref in refs]
-    return {"kind": kind if kind in PLANS else "general", "places": places,
+    # Owner 2026-12-22 (design kit-camera-tasks): this kit's own camera tasks beside today's places, never instead.
+    from app.services import camera_tasks
+
+    tasks = camera_tasks.tasks_for(subs or (), [p["key"] for p in places], no_guess=no_guess, private_rooms=private)
+    return {"kind": kind if kind in PLANS else "general", "places": places, "tasks": tasks,
             "private_rooms": private, "no_guess": no_guess,
             "scale_max_kg": int(plan.get("scale_max_kg") or SCALE_MAX_KG),
             "pieces": [dict(p) for p in PIECES]}
