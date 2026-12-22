@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/more_note.dart';
 
 /// A ride / parcel price question ("Vuyyuru nunchi Vijayawada ki auto entha", "tata ace 12 km entha") -- owner
 /// 2026-12-01. The server decides; this only keeps ordinary talk away from it.
@@ -88,12 +89,11 @@ class _FareCardState extends State<AskodoxFareCard> {
           Text('${askodoxWords(te, 'కనీస ధర', 'Minimum')}: ₹${row['minimum']}',
               key: const Key('askodoxFareMinimum'), style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text(
+          AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఇవి అంచనాలు మాత్రమే', 'These are estimates only'), lines: [
             askodoxWords(te, 'ఇవి Rapido / Ola / Uber / Porter లాంటి యాప్‌లు వాడే పద్ధతిలో (కనీస ధర + కిలోమీటర్‌కి రేటు) వేసిన అంచనాలు. '
-                    'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.', 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
-                    'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.'),
-            style: TextStyle(fontSize: 12, height: 1.35, color: AskodoxLook.muted),
-          ),
+                'ASKODOX లో దగ్గర్లో ఉన్నవాళ్ళు తమ రేటు చెబుతారు; ఎవరూ లేకపోతే ఆ మాటే చెప్పి వేరే యాప్ చూపిస్తాం.', 'Estimates in the way apps like Rapido / Ola / Uber / Porter price rides (minimum fare + a rate per km). '
+                'On ASKODOX nearby people quote their own rate; if nobody is free we say so and show other apps.'),
+          ]),
           if (widget.onFind != null) ...[
             const SizedBox(height: 10),
             SizedBox(

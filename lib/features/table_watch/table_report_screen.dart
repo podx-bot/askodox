@@ -9,6 +9,7 @@ import '../pos/presentation/pos_common.dart';
 import 'table_watch_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/widgets/more_note.dart';
 
 /// Owner 2026-12-09 ("123 do", after an AI restaurant camera reel): the day's table report -- how many times the tables
 /// filled, how long people sat, how fast tables were cleaned, the busiest hour, each table, the waiting list.
@@ -175,12 +176,11 @@ class _AskodoxTableReportScreenState extends ConsumerState<AskodoxTableReportScr
               : 'Left without ordering: ${askodoxPosInt(d['left_without_order'])}',
           key: const Key('askodoxTableReportLeft')),
       const SizedBox(height: 12),
-      Text(
-          askodoxWords(te, 'యాప్ చూసినవి మాత్రమే లెక్కలో ఉంటాయి: టేబుల్ మీద బిల్లు అయిన ఆర్డర్లు, "వెళ్ళిపోయారు", వెయిటింగ్ లిస్ట్. '
-                  'టేబుల్ లేకుండా కౌంటర్‌లో బిల్లు వేసినవి ఇందులో రావు.', 'Only what the app saw is counted: orders billed on a table, "they left", the waiting list. '
-                  'Counter bills made without the table are not in it.'),
-          key: const Key('askodoxTableReportNote'),
-          style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
+      AskodoxMoreNote(key: const Key('askodoxTableReportNote'), te: te, title: askodoxWords(te, 'ఇందులో ఏవి లెక్కించాం', 'What is counted here'), lines: [
+            askodoxWords(te, 'యాప్ చూసినవి మాత్రమే లెక్కలో ఉంటాయి: టేబుల్ మీద బిల్లు అయిన ఆర్డర్లు, "వెళ్ళిపోయారు", వెయిటింగ్ లిస్ట్. '
+                'టేబుల్ లేకుండా కౌంటర్‌లో బిల్లు వేసినవి ఇందులో రావు.', 'Only what the app saw is counted: orders billed on a table, "they left", the waiting list. '
+                'Counter bills made without the table are not in it.'),
+          ]),
     ];
   }
 }

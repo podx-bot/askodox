@@ -30,6 +30,7 @@ import 'payment_alert_banner.dart' show askodoxPayAlertHearOnlyKey;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/widgets/more_note.dart';
 
 /// Short time "10:21 AM" (local) from an ISO timestamp.
 String askodoxPayAlertTime(Object? iso) {
@@ -963,11 +964,11 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
             TextButton.icon(onPressed: _bridge.openBatterySettings, icon: const Icon(Icons.battery_saver_outlined), label: Text(askodoxWords(te, 'బ్యాటరీ అనుమతి', 'Battery: allow'))),
           ]),
           const SizedBox(height: 4),
-          Text(
-              askodoxWords(te, 'పేమెంట్ వచ్చినప్పుడు ఈ ఫోన్ మాట్లాడుతుంది. బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
-                      'ఫోన్ బ్యాక్‌గ్రౌండ్ యాప్‌లను ఆపితే "బ్యాటరీ అనుమతి" ఇవ్వండి.', 'When a payment comes, this phone speaks. If a Bluetooth speaker is connected, it plays there. '
-                      'If the phone stops background apps, tap "Battery: allow".'),
-              style: const TextStyle(fontSize: 11.5)),
+          AskodoxMoreNote(te: te, title: askodoxWords(te, 'వాయిస్ రాకపోతే', 'If you hear no voice'), lines: [
+            askodoxWords(te, 'పేమెంట్ వచ్చినప్పుడు ఈ ఫోన్ మాట్లాడుతుంది. బ్లూటూత్ స్పీకర్ కనెక్ట్ అయి ఉంటే అక్కడ వస్తుంది. '
+                'ఫోన్ బ్యాక్‌గ్రౌండ్ యాప్‌లను ఆపితే "బ్యాటరీ అనుమతి" ఇవ్వండి.', 'When a payment comes, this phone speaks. If a Bluetooth speaker is connected, it plays there. '
+                'If the phone stops background apps, tap "Battery: allow".'),
+          ]),
         ]),
       ),
     );
@@ -1215,9 +1216,9 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(askodoxWords(te, 'పరికరాలు', 'Devices'), style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(
-              askodoxWords(te, 'సిబ్బంది ఫోన్‌లు: ఈ స్క్రీన్ తెరిచి ఉంటే వేరే ఫోన్‌లో వచ్చిన అలర్ట్ కూడా చెబుతుంది. ఇంటర్నెట్ / ఫోన్ ఆలస్యం వల్ల కొంచెం లేట్ అవ్వచ్చు.', 'Staff phones: with this screen open, alerts from another phone are spoken too. Internet / phone delays can make it late.'),
-              style: const TextStyle(fontSize: 11.5)),
+          AskodoxMoreNote(te: te, title: askodoxWords(te, 'సిబ్బంది ఫోన్‌లలో ఎలా వస్తుంది', 'How staff phones speak'), lines: [
+            askodoxWords(te, 'సిబ్బంది ఫోన్‌లు: ఈ స్క్రీన్ తెరిచి ఉంటే వేరే ఫోన్‌లో వచ్చిన అలర్ట్ కూడా చెబుతుంది. ఇంటర్నెట్ / ఫోన్ ఆలస్యం వల్ల కొంచెం లేట్ అవ్వచ్చు.', 'Staff phones: with this screen open, alerts from another phone are spoken too. Internet / phone delays can make it late.'),
+          ]),
           for (final d in _devices)
             ListTile(
               key: ValueKey('askodoxPayAlertDevice-${d['id']}'),
@@ -1338,9 +1339,9 @@ class _AskodoxPosProviderCardState extends ConsumerState<AskodoxPosProviderCard>
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(askodoxWords(te, 'ASKODOX పేమెంట్ ప్రొఫైల్ (Razorpay)', 'ASKODOX payment profile (Razorpay)'),
               style: const TextStyle(fontWeight: FontWeight.w800)),
-          Text(
-              askodoxWords(te, 'మీ ప్రొఫైల్ QR కి కస్టమర్ కడితే, Razorpay "అందింది" అని చెప్పాకే "మీకు ... రూపాయలు అందాయి" అని చెబుతుంది. డబ్బు నేరుగా మీ ఖాతాకే; ASKODOX డబ్బు పట్టుకోదు.', 'When a customer pays your profile QR, phones say "you received ..." once Razorpay reports it. Money goes straight to your account; ASKODOX never holds it.'),
-              style: const TextStyle(fontSize: 12)),
+          AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఇది ఎలా పనిచేస్తుంది', 'How this works'), lines: [
+            askodoxWords(te, 'మీ ప్రొఫైల్ QR కి కస్టమర్ కడితే, Razorpay "అందింది" అని చెప్పాకే "మీకు ... రూపాయలు అందాయి" అని చెబుతుంది. డబ్బు నేరుగా మీ ఖాతాకే; ASKODOX డబ్బు పట్టుకోదు.', 'When a customer pays your profile QR, phones say "you received ..." once Razorpay reports it. Money goes straight to your account; ASKODOX never holds it.'),
+          ]),
           const SizedBox(height: 6),
           if (connected) ...[
             Text(
