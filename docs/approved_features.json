@@ -13878,6 +13878,7 @@
           "change": "2026-12-20 (owner tested patch 56 on his phone with a meat-shop counter video: \"నేను తీసే వీడియో బరువులది కాదు, మరి ఎందుకు అది వచ్చింది\"; \"అలర్ట్స్ ... మన యాప్‌లోనే, WhatsApp కాదు\"): opened from camera eyes the page is for ANY video (look mode): no trip / weight pad; while it records it shows movement, people now / most (the person AI file is fetched once by itself) and live trips once a path shows; at the stop it shows and speaks a summary and asks what the video is (ASKODOX's guess: unloading / counter / people / rack / work / still / other) with అవును / సరిచెయ్యి / కాదు; only 'unloading' opens the pad; the kind is kept in the clip record. 5+ people for 20 s sends ONE loud ASKODOX alarm to the owner's phone via POST camera-eyes/own-alert (kind rush, any shop member, recording phone skipped, 6 a day, 30 min apart; never WhatsApp). Yield's entry (?item=) stays the unloading page.",
           "date": "2026-12-20"
         }
+
       ]
     },
     {
@@ -23606,92 +23607,47 @@
     {
       "api": [],
       "dependencies": [],
-      "domains": [
-        "all"
-      ],
+      "domains": ["all"],
       "flags": {},
-      "history": [
-        "2026-12-17: owner phone test questions 3-6 (soap photo, force sum, numbers 1-5, Sankranti poster)"
-      ],
+      "history": ["2026-12-17: owner phone test questions 3-6 (soap photo, force sum, numbers 1-5, Sankranti poster)"],
       "id": "chat_exact_numbers_poster_letters",
       "name": "Chat: numbers drawn exactly, poster in the person's letters",
       "purpose": "A lesson about numbers shows exactly that many things; a lone picture step is drawn or stays as words; a poster asked in a native script is written in it.",
       "expected_behavior": "explainer.ONE_OF_PAIR (pair pictures become one thing), counting stories use the exact show over the free scene, one '@@' line is drawn too; poster_file names the language from most of the person's letters; the poster card says it is ready; a photo question is answered without asking what they want to do.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
+      "roles": ["buyer", "seller"],
       "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_phone_test_1217.py"
-        ],
-        "flutter": []
-      },
-      "ui": {
-        "keys": [],
-        "symbols": []
-      }
+      "tests": {"backend": ["tests/test_phone_test_1217.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
     },
     {
       "api": [],
       "dependencies": [],
-      "domains": [
-        "all"
-      ],
+      "domains": ["all"],
       "flags": {},
-      "history": [
-        "2026-12-17: owner test question 1 asked three times, three questions back, no option shown"
-      ],
+      "history": ["2026-12-17: owner test question 1 asked three times, three questions back, no option shown"],
       "id": "chat_show_means_show",
       "name": "Chat: show means show",
       "purpose": "A person who names the thing and a budget sees options at once; a chip tapped after the chat's question keeps the need; never a third question.",
       "expected_behavior": "_carry_on in the assistant service, only while nothing is on screen: (1) first message with the thing + one more fact and a search action = ready; (2) a short answer that got 'which item?' is read again once with the need of the talk in front; (3) two questions already asked = ready. Log ASKODOX SHOW NOW.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
+      "roles": ["buyer", "seller"],
       "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_show_means_show.py"
-        ],
-        "flutter": []
-      },
-      "ui": {
-        "keys": [],
-        "symbols": []
-      }
+      "tests": {"backend": ["tests/test_show_means_show.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
     },
     {
       "api": [],
       "dependencies": [],
-      "domains": [
-        "all"
-      ],
+      "domains": ["all"],
       "flags": {},
-      "history": [
-        "2026-12-17: owner test questions 1-3 (cooker, scam message, biscuit packet photo)"
-      ],
+      "history": ["2026-12-17: owner test questions 1-3 (cooker, scam message, biscuit packet photo)"],
       "id": "chat_packet_photo_and_scam_verdict",
       "name": "Chat: scam verdict first, packet photo answered plainly",
       "purpose": "A scam message gets the plain instruction first; a photo of a thing gets its name and printed price, never a risk meter.",
       "expected_behavior": "DRAFT_FIRST_RULES: verdict first, why, steps. PRINTED_PRICE_RULES: MRP is the price answer. The big card is kept only for kind check; any other photo is a plain answer. read_script.offer also reads the answer's own letters, so the letters chip is not missed; a letters choice is kept only when the message talks about letters (read_script.really_asked), and a question in a native script is never answered in English letters. A short buying answer that only asks is written again once (_buying_answer); over-budget rows never lead the cards.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
+      "roles": ["buyer", "seller"],
       "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_packet_and_scam_answers.py"
-        ],
-        "flutter": []
-      },
-      "ui": {
-        "keys": [],
-        "symbols": []
-      }
+      "tests": {"backend": ["tests/test_packet_and_scam_answers.py"], "flutter": []},
+      "ui": {"keys": [], "symbols": []}
     },
     {
       "api": [],
@@ -25043,11 +24999,7 @@
         ]
       },
       "status": "deprecated",
-      "deprecation": {
-        "approved_by": "owner (2026-12-23 00:22, chat)",
-        "date": "2026-12-23",
-        "migration": "Owner: paying in advance through a third party brings refunds and extra services; money is paid on arrival, or first straight to the shop when the shop asks (seller_pay_when). The cart no longer offers Safe Pay (SAFE_PAY_RETIRED in routes/buyer_cart.py; escrow_possible is always false), the cart's safe-pay sheets are gone. The server code, tables and routes stay for old rows; no live money was ever held (sandbox only)."
-      },
+      "deprecation": {"approved_by": "owner (2026-12-23 00:22, chat)", "date": "2026-12-23", "migration": "Owner: paying in advance through a third party brings refunds and extra services; money is paid on arrival, or first straight to the shop when the shop asks (seller_pay_when). The cart no longer offers Safe Pay (SAFE_PAY_RETIRED in routes/buyer_cart.py; escrow_possible is always false), the cart's safe-pay sheets are gone. The server code, tables and routes stay for old rows; no live money was ever held (sandbox only)."},
       "history": [
         "2026-12-11 owner: build every marketplace gap from the comparison doc and keep it ready for users; payment through a partner's escrow, ASKODOX never holds it; partner account and live go-ahead wait for the owner's yes",
         "2026-12-13 owner: 'ముందు వర్క్స్ ఏమున్నాయో ఫినిష్ చేయండి' (finish the remaining marketplace gaps while the phone test waits): the hosted Razorpay checkout page for safe pay, still behind payments.escrow (OFF)"
@@ -26403,352 +26355,12 @@
         ]
       }
     },
-    {
-      "api": [
-        {
-          "method": "POST",
-          "path": "/api/pos/businesses/{business_id}/desk/assist"
-        },
-        {
-          "method": "POST",
-          "path": "/api/in-app/guide/ask"
-        }
-      ],
-      "dependencies": [],
-      "domains": [
-        "seller",
-        "buyer"
-      ],
-      "expected_behavior": "The entrance desk / order desk / counter receptionist reads what the customer means (any language: chai / టీ = Tea) against THIS shop's menu (pos_menu_ai.assist; the word matcher pos_menu_voice.assist only when no model answers, or for repeat / people / name). Every price, total and item name in the reply is written from the menu, never by the model; a price question never adds to the cart; a thing not on the menu = 'not on our menu' + what the shop has. On /pos/:id/desk-phone the bottom bar's words go to the desk (AskodoxEyeBarWords.takeQuick), never to the owner's page help, and the eye stays quiet there. On any shop page the page help gets that shop's own items (business_id, only for its owner / staff) and never gives a market price for them.",
-      "flags": {},
-      "history": [
-        "2026-12-18: owner's phone -- the desk told a customer 'tea is usually Rs 20-30' while the shop sells Tea at Rs 10; fixed for every shop and every order screen."
-      ],
-      "id": "desk_answers_from_own_menu",
-      "name": "Order desk and page help answer from the shop's own menu",
-      "purpose": "A customer at any shop hears that shop's own items and prices, never a market guess.",
-      "roles": [
-        "seller",
-        "buyer"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_pos_menu_ai.py",
-          "tests/test_guide_shop_items.py"
-        ],
-        "flutter": []
-      },
-      "ui": {
-        "keys": [
-          "askodoxDeskMic"
-        ],
-        "symbols": [
-          "AskodoxDeskKioskScreen",
-          "AskodoxEyeBarWords",
-          "askodoxShopOfPath"
-        ]
-      }
-    },
-    {
-      "api": [],
-      "dependencies": [],
-      "domains": [
-        "navigation",
-        "settings"
-      ],
-      "flags": {},
-      "history": [
-        "2026-12-19: owner phone screenshot of the header + Life Planner reference video"
-      ],
-      "id": "app_theme_choice",
-      "name": "Light / dark / same as phone theme for the whole app, and the header name kept apart from the friend's photo",
-      "purpose": "Owner 2026-12-19: 'a dark theme for whoever wants dark, a white theme for whoever wants white' -- and in the header the ASKODOX name sat right against the talking friend's round photo, so the photo looked like part of the logo.",
-      "expected_behavior": "The menu (both sides) and the Profile page show a Theme row with three one-tap choices: light / dark / same as phone. A tap turns the whole app at once (every open page is drawn again) and the choice is kept on the phone. Default = light. Same as phone follows the phone's dark mode while the app runs. The chat opens /me/theme/<light|dark|phone> (keys theme_light / theme_dark / theme_phone) and that choice is set when the page opens, with the three choices there to change it back. Dark look = deep teal-grey (never pure black), light warm letters, light teal links; paper (QR, bills, PDFs), camera screens and picture guides keep their own colours. Header: the ASKODOX name starts next to the menu button and at least 16 px stay before the friend's photo / + on every width.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_chat_actions.py"
-        ],
-        "flutter": [
-          "test/config/askodox_theme_choice_test.dart",
-          "test/features/simple_ux_test.dart",
-          "test/config/askodox_look_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [
-          "askodoxMenu-theme",
-          "askodoxThemeSetNote",
-          "askodoxHeaderBrandGap",
-          "askodoxHeaderWordmark"
-        ],
-        "symbols": [
-          "AskodoxThemeRow",
-          "AskodoxThemeScreen",
-          "askodoxSetThemeChoice",
-          "askodoxLoadThemeChoice",
-          "askodoxApplyDark",
-          "askodoxDarkFor",
-          "askodoxHeaderBrandGap"
-        ]
-      }
-    },
-    {
-      "api": [
-        {
-          "method": "GET",
-          "path": "/api/pos/businesses/{business_id}/hub/month"
-        }
-      ],
-      "dependencies": [
-        "home_step_groups"
-      ],
-      "domains": [
-        "shop",
-        "navigation"
-      ],
-      "flags": {},
-      "history": [
-        "2026-12-19: owner picked all five board ideas from the Life Planner reel ('అన్నీ ఇప్పుడే పెట్టు')"
-      ],
-      "id": "today_board",
-      "name": "Today board: shop time sky, today's numbers, month target mountain, savings jar, attendance garden",
-      "purpose": "Owner 2026-12-19: bring Live Work back as one simple page for owners and staff of every kind of shop, from the shop's own records, with only yes / no / stop to answer.",
-      "expected_behavior": "/pos/:id/today (tile s.today first in the AI help group, chat key shop_today_board -> /my-shop/today). 1 Shop time: sky by phase of the shop's hours (attendance settings start / end, 09:00-21:00 default), ring = part of the open day gone, words = time open and time left. 2 Today's numbers from the hub: sales, cash, UPI, low stock; a tile opens its page. 3 Month target mountain (owner / manager / accountant only, GET hub/month): offered target = last month + 10% rounded up to 1,000 with yes / no (type own) / stop, flags at 25/50/75/100%, climber at this month's sales, per-day amount to reach it. 4 Savings jar (rent / EMI / GST / other): asks once a day for today's share of what is left this month, yes adds it, no skips today, stop stops asking; no money moves, kept on the phone per account. 5 Attendance garden: last 7 days per person (staff see only themselves): flower on time, bud late, leaf leave / half, grass absent. Works in the light and the dark look.",
-      "roles": [
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_pos_hub.py"
-        ],
-        "flutter": [
-          "test/features/today_board/today_board_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [
-          "askodoxTodayBoard",
-          "askodoxBoardSky",
-          "askodoxBoardNumbers",
-          "askodoxBoardTarget",
-          "askodoxBoardJar",
-          "askodoxBoardGarden",
-          "askodoxBoardTargetOffer",
-          "askodoxBoardJarAsk"
-        ],
-        "symbols": [
-          "AskodoxTodayBoardScreen",
-          "AskodoxShopHours",
-          "askodoxBoardTargetSuggestion",
-          "askodoxBoardDailySave",
-          "askodoxBoardBloom",
-          "AskodoxTodayBoardStore",
-          "AskodoxBoardArt"
-        ]
-      }
-    },
-    {
-      "api": [],
-      "dependencies": [
-        "home_step_groups"
-      ],
-      "domains": [
-        "shop",
-        "chat"
-      ],
-      "flags": {},
-      "history": [
-        "2026-12-22: owner 'Ok' to the Shop agent next: skills open as chat cards instead of pages",
-        "2026-12-22: catalogue in (photo / shelf / video / website) as a card",
-        "2026-12-22: Money agent: dues collect + day close as cards",
-        "2026-12-22: a purchase bill photo (goods bought) is entered from the chat",
-        "2026-12-22: Orders agent: running orders one by one + send a delivery; due names match in any script",
-        "2026-12-23: Staff agent: today's attendance said in one line, salary / advance given"
-      ],
-      "id": "shop_skill_chat_cards",
-      "name": "Shop skills as chat cards: make a bill, add / change items",
-      "purpose": "Agents instead of pages (design docs/designs/agents-chat-first/ section 13): a Shop skill opens as a card in the chat, the person answers yes / change / no.",
-      "expected_behavior": "Routing AI chat_card 'skill' + entities.skill (shop_new_bill | shop_items; seller side, app capability skill_cards) or a tap on tile s.bill / s.additem while askodoxSkillCardsOn -> a card under the chat turn, tied to the shop in view. Bill: words heard by the counter's own reader; a clear plain cash bill is made at once (5 s change on the green card); yes = cash bill; change = rows - / + and item chips; UPI / due / anything not plain go to /pos/:id/sale?say=. Items: the said list read by desk/menu/parse, rows marked New / Price changes old -> new, a missing rate asked before saving, yes = desk/menu/import, no = nothing saved. Staff without the permission (sell / products) get one line.",
-      "roles": [
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_ai_choice.py",
-          "tests/test_purchase_bill_chat.py"
-        ],
-        "flutter": [
-          "test/features/home/skill_cards_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [
-          "askodoxSkillBill",
-          "askodoxSkillItems",
-          "askodoxSkillBillTotal",
-          "askodoxSkillItemsWords",
-          "askodoxSkillCatalog",
-          "askodoxSkillCatalogLink",
-          "askodoxSkillDues",
-          "askodoxSkillDay",
-          "askodoxSkillOrders",
-          "askodoxSkillSend",
-          "askodoxSkillAttendance",
-          "askodoxSkillSalary",
-          "askodoxSkillPurchase",
-          "askodoxSkillPurchaseTotal"
-        ],
-        "symbols": [
-          "AskodoxAttendanceSkillCard",
-          "AskodoxSalarySkillCard",
-          "askodoxSaidAttendance",
-          "askodoxSaidPay",
-          "AskodoxOrdersSkillCard",
-          "AskodoxSendSkillCard",
-          "askodoxOrderStep",
-          "askodoxNameHits",
-          "AskodoxPurchaseBillSkillCard",
-          "askodoxShopNamed",
-          "AskodoxDuesSkillCard",
-          "AskodoxDaySkillCard",
-          "askodoxDuePick",
-          "AskodoxCatalogSkillCard",
-          "askodoxLinkInWords",
-          "AskodoxBillSkillCard",
-          "AskodoxItemsSkillCard",
-          "AskodoxPricesSkillCard",
-          "AskodoxStockInSkillCard",
-          "askodoxBulkPriceWords",
-          "askodoxSkillCardKeys",
-          "askodoxSkillOfPage",
-          "askodoxSkillCardsOn"
-        ]
-      }
-    },
-    {
-      "api": [
-        {
-          "method": "POST",
-          "path": "/deals/similar",
-          "response_keys": [
-            "for",
-            "names"
-          ]
-        },
-        {
-          "method": "POST",
-          "path": "/deals/{deal_id}/ask-sellers",
-          "response_keys": [
-            "sent",
-            "already",
-            "shops"
-          ]
-        }
-      ],
-      "dependencies": [
-        "ondc_buyer_app"
-      ],
-      "domains": [
-        "shopping",
-        "buyer",
-        "seller"
-      ],
-      "expected_behavior": "When a buy search ran and NOTHING buyable came back (no ASKODOX seller, ONDC shop, nearby shop, deal, affiliate / partner / sponsored row; plain web pages and videos do not count) the chat shows one card: \"'<subject>' ASKODOX lo konadaniki dorakaledu\". Step 1: up to 3 closest items from POST /deals/similar (one small model call, kept 30 days in similar_item_names; never for medicines -- skip 'health'); yes = a normal chat search for the first name, other names as chips; a search started this way never suggests again. Step 2 (signed in, own ACTIVE NEED): ask nearby ASKODOX shops -- shops whose listing names it, open POS shops that bill it, open POS shops whose kind fits a STRICT domain / word match (no wide guess), within 15 km by pins or sharing a place word; max 25, once per deal, buyer 5 asks a day, shop 10 want-leads a day; lead text = subject + area only (no name / phone / budget), status SENT so the shop's existing 'I can do this' works; push to the shop's leads switch 08:00-21:00 India time only. Answer = shops that now know (new + told by the search). Nearby Google Places rows carry their public phone and show a Call button. Staff catalog accepts EarnKaro links (label 'Affiliate'). Flag results.nothing_found (default on).",
-      "flags": {
-        "results.nothing_found": true
-      },
-      "history": [
-        "2026-12-20: owner 'కట్టు' to the chain our sellers -> ONDC -> affiliate links -> nearby shop -> closest item -> ask our sellers. Design docs/designs/nothing-found section 8 (2 Goldfish reviews). Section order NOT changed (owner's local-first rule 2026-11-10)."
-      ],
-      "id": "nothing_found_card",
-      "name": "Nothing to buy: closest item, Call the nearby shop, ask nearby ASKODOX shops",
-      "purpose": "Owner 2026-12-20: when nothing is found anywhere, ASKODOX still helps -- suggests the closest item, lets the buyer call a nearby shop, and on the buyer's yes tells nearby ASKODOX shops that someone wants it.",
-      "roles": [
-        "buyer",
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_nothing_found.py"
-        ],
-        "flutter": [
-          "test/features/home/chat_nothing_found_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [
-          "askodoxNothingFound",
-          "askodoxAskSellersDone",
-          "askodoxAskSellersSignIn",
-          "askodoxAskSellersFailed"
-        ],
-        "symbols": [
-          "AskodoxNothingFoundCard",
-          "askodoxNothingBuyable"
-        ]
-      }
-    },
-    {
-      "api": [
-        {
-          "method": "POST",
-          "path": "/admin/cc/workspace/calls/{task_id}/result",
-          "response_keys": [
-            "place_id",
-            "outcome",
-            "task_done",
-            "answers"
-          ]
-        }
-      ],
-      "dependencies": [
-        "nothing_found_card"
-      ],
-      "domains": [
-        "shopping",
-        "staff",
-        "seller"
-      ],
-      "expected_behavior": "After GET /deals/{id}/matches for a real signed-in buyer's ACTIVE NEED with no ASKODOX seller shown and Google rows with a phone, a background step makes ONE staff task (kind seller_call, one per item + area + day) with up to 3 nearest callable shops and a Telugu script with no buyer data, pushed to the staff role 08-21 IST. Staff Workspace shows per shop a tel: call link (opened by the phone dialer) and 'cherara?' yes / no answers posted to POST /admin/cc/workspace/calls/{task_id}/result. Joined -> buyer's request sent as a normal lead (or kept 7 days until that number signs in). Skips, caps, repeat rules and the 30-day Places scrub: docs/designs/staff-seller-calls section 7. No automatic calls, SMS or WhatsApp.",
-      "flags": {
-        "staff.seller_calls": true
-      },
-      "history": [
-        "2026-12-20: owner asked for staff calls to Google shops (not AI calls), 'staff call kattu'. Design docs/designs/staff-seller-calls section 7 after 1 fresh review."
-      ],
-      "id": "staff_seller_calls",
-      "name": "Staff call nearby shops when no ASKODOX seller has it",
-      "purpose": "Owner 2026-12-20: when no ASKODOX seller has what a buyer searched for, staff call nearby Google shops from their own phone, invite them to join free, and a joined shop gets the buyer's request.",
-      "roles": [
-        "staff",
-        "buyer",
-        "seller"
-      ],
-      "status": "approved",
-      "tests": {
-        "backend": [
-          "tests/test_staff_calls.py"
-        ],
-        "flutter": [
-          "test/features/staff/askodox_staff_access_test.dart"
-        ]
-      },
-      "ui": {
-        "keys": [],
-        "symbols": [
-          "StaffWorkspaceScreen"
-        ]
-      }
-    },
+    {"api": [{"method": "POST", "path": "/api/pos/businesses/{business_id}/desk/assist"}, {"method": "POST", "path": "/api/in-app/guide/ask"}], "dependencies": [], "domains": ["seller", "buyer"], "expected_behavior": "The entrance desk / order desk / counter receptionist reads what the customer means (any language: chai / టీ = Tea) against THIS shop's menu (pos_menu_ai.assist; the word matcher pos_menu_voice.assist only when no model answers, or for repeat / people / name). Every price, total and item name in the reply is written from the menu, never by the model; a price question never adds to the cart; a thing not on the menu = 'not on our menu' + what the shop has. On /pos/:id/desk-phone the bottom bar's words go to the desk (AskodoxEyeBarWords.takeQuick), never to the owner's page help, and the eye stays quiet there. On any shop page the page help gets that shop's own items (business_id, only for its owner / staff) and never gives a market price for them.", "flags": {}, "history": ["2026-12-18: owner's phone -- the desk told a customer 'tea is usually Rs 20-30' while the shop sells Tea at Rs 10; fixed for every shop and every order screen."], "id": "desk_answers_from_own_menu", "name": "Order desk and page help answer from the shop's own menu", "purpose": "A customer at any shop hears that shop's own items and prices, never a market guess.", "roles": ["seller", "buyer"], "status": "approved", "tests": {"backend": ["tests/test_pos_menu_ai.py", "tests/test_guide_shop_items.py"], "flutter": []}, "ui": {"keys": ["askodoxDeskMic"], "symbols": ["AskodoxDeskKioskScreen", "AskodoxEyeBarWords", "askodoxShopOfPath"]}},
+    {"api": [], "dependencies": [], "domains": ["navigation", "settings"], "flags": {}, "history": ["2026-12-19: owner phone screenshot of the header + Life Planner reference video"], "id": "app_theme_choice", "name": "Light / dark / same as phone theme for the whole app, and the header name kept apart from the friend's photo", "purpose": "Owner 2026-12-19: 'a dark theme for whoever wants dark, a white theme for whoever wants white' -- and in the header the ASKODOX name sat right against the talking friend's round photo, so the photo looked like part of the logo.", "expected_behavior": "The menu (both sides) and the Profile page show a Theme row with three one-tap choices: light / dark / same as phone. A tap turns the whole app at once (every open page is drawn again) and the choice is kept on the phone. Default = light. Same as phone follows the phone's dark mode while the app runs. The chat opens /me/theme/<light|dark|phone> (keys theme_light / theme_dark / theme_phone) and that choice is set when the page opens, with the three choices there to change it back. Dark look = deep teal-grey (never pure black), light warm letters, light teal links; paper (QR, bills, PDFs), camera screens and picture guides keep their own colours. Header: the ASKODOX name starts next to the menu button and at least 16 px stay before the friend's photo / + on every width.", "roles": ["buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_chat_actions.py"], "flutter": ["test/config/askodox_theme_choice_test.dart", "test/features/simple_ux_test.dart", "test/config/askodox_look_test.dart"]}, "ui": {"keys": ["askodoxMenu-theme", "askodoxThemeSetNote", "askodoxHeaderBrandGap", "askodoxHeaderWordmark"], "symbols": ["AskodoxThemeRow", "AskodoxThemeScreen", "askodoxSetThemeChoice", "askodoxLoadThemeChoice", "askodoxApplyDark", "askodoxDarkFor", "askodoxHeaderBrandGap"]}},
+    {"api": [{"method": "GET", "path": "/api/pos/businesses/{business_id}/hub/month"}], "dependencies": ["home_step_groups"], "domains": ["shop", "navigation"], "flags": {}, "history": ["2026-12-19: owner picked all five board ideas from the Life Planner reel ('అన్నీ ఇప్పుడే పెట్టు')"], "id": "today_board", "name": "Today board: shop time sky, today's numbers, month target mountain, savings jar, attendance garden", "purpose": "Owner 2026-12-19: bring Live Work back as one simple page for owners and staff of every kind of shop, from the shop's own records, with only yes / no / stop to answer.", "expected_behavior": "/pos/:id/today (tile s.today first in the AI help group, chat key shop_today_board -> /my-shop/today). 1 Shop time: sky by phase of the shop's hours (attendance settings start / end, 09:00-21:00 default), ring = part of the open day gone, words = time open and time left. 2 Today's numbers from the hub: sales, cash, UPI, low stock; a tile opens its page. 3 Month target mountain (owner / manager / accountant only, GET hub/month): offered target = last month + 10% rounded up to 1,000 with yes / no (type own) / stop, flags at 25/50/75/100%, climber at this month's sales, per-day amount to reach it. 4 Savings jar (rent / EMI / GST / other): asks once a day for today's share of what is left this month, yes adds it, no skips today, stop stops asking; no money moves, kept on the phone per account. 5 Attendance garden: last 7 days per person (staff see only themselves): flower on time, bud late, leaf leave / half, grass absent. Works in the light and the dark look.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_pos_hub.py"], "flutter": ["test/features/today_board/today_board_test.dart"]}, "ui": {"keys": ["askodoxTodayBoard", "askodoxBoardSky", "askodoxBoardNumbers", "askodoxBoardTarget", "askodoxBoardJar", "askodoxBoardGarden", "askodoxBoardTargetOffer", "askodoxBoardJarAsk"], "symbols": ["AskodoxTodayBoardScreen", "AskodoxShopHours", "askodoxBoardTargetSuggestion", "askodoxBoardDailySave", "askodoxBoardBloom", "AskodoxTodayBoardStore", "AskodoxBoardArt"]}},
+    {"api": [], "dependencies": ["home_step_groups"], "domains": ["shop", "chat"], "flags": {}, "history": ["2026-12-22: owner 'Ok' to the Shop agent next: skills open as chat cards instead of pages", "2026-12-22: catalogue in (photo / shelf / video / website) as a card", "2026-12-22: Money agent: dues collect + day close as cards", "2026-12-22: a purchase bill photo (goods bought) is entered from the chat", "2026-12-22: Orders agent: running orders one by one + send a delivery; due names match in any script", "2026-12-23: Staff agent: today's attendance said in one line, salary / advance given"], "id": "shop_skill_chat_cards", "name": "Shop skills as chat cards: make a bill, add / change items", "purpose": "Agents instead of pages (design docs/designs/agents-chat-first/ section 13): a Shop skill opens as a card in the chat, the person answers yes / change / no.", "expected_behavior": "Routing AI chat_card 'skill' + entities.skill (shop_new_bill | shop_items; seller side, app capability skill_cards) or a tap on tile s.bill / s.additem while askodoxSkillCardsOn -> a card under the chat turn, tied to the shop in view. Bill: words heard by the counter's own reader; a clear plain cash bill is made at once (5 s change on the green card); yes = cash bill; change = rows - / + and item chips; UPI / due / anything not plain go to /pos/:id/sale?say=. Items: the said list read by desk/menu/parse, rows marked New / Price changes old -> new, a missing rate asked before saving, yes = desk/menu/import, no = nothing saved. Staff without the permission (sell / products) get one line.", "roles": ["seller"], "status": "approved", "tests": {"backend": ["tests/test_ai_choice.py", "tests/test_purchase_bill_chat.py"], "flutter": ["test/features/home/skill_cards_test.dart"]}, "ui": {"keys": ["askodoxSkillBill", "askodoxSkillItems", "askodoxSkillBillTotal", "askodoxSkillItemsWords", "askodoxSkillCatalog", "askodoxSkillCatalogLink", "askodoxSkillDues", "askodoxSkillDay", "askodoxSkillOrders", "askodoxSkillSend", "askodoxSkillAttendance", "askodoxSkillSalary", "askodoxSkillPurchase", "askodoxSkillPurchaseTotal"], "symbols": ["AskodoxAttendanceSkillCard", "AskodoxSalarySkillCard", "askodoxSaidAttendance", "askodoxSaidPay", "AskodoxOrdersSkillCard", "AskodoxSendSkillCard", "askodoxOrderStep", "askodoxNameHits", "AskodoxPurchaseBillSkillCard", "askodoxShopNamed", "AskodoxDuesSkillCard", "AskodoxDaySkillCard", "askodoxDuePick", "AskodoxCatalogSkillCard", "askodoxLinkInWords", "AskodoxBillSkillCard", "AskodoxItemsSkillCard", "AskodoxPricesSkillCard", "AskodoxStockInSkillCard", "askodoxBulkPriceWords", "askodoxSkillCardKeys", "askodoxSkillOfPage", "askodoxSkillCardsOn"]}},
+    {"api": [{"method": "POST", "path": "/deals/similar", "response_keys": ["for", "names"]}, {"method": "POST", "path": "/deals/{deal_id}/ask-sellers", "response_keys": ["sent", "already", "shops"]}], "dependencies": ["ondc_buyer_app"], "domains": ["shopping", "buyer", "seller"], "expected_behavior": "When a buy search ran and NOTHING buyable came back (no ASKODOX seller, ONDC shop, nearby shop, deal, affiliate / partner / sponsored row; plain web pages and videos do not count) the chat shows one card: \"'<subject>' ASKODOX lo konadaniki dorakaledu\". Step 1: up to 3 closest items from POST /deals/similar (one small model call, kept 30 days in similar_item_names; never for medicines -- skip 'health'); yes = a normal chat search for the first name, other names as chips; a search started this way never suggests again. Step 2 (signed in, own ACTIVE NEED): ask nearby ASKODOX shops -- shops whose listing names it, open POS shops that bill it, open POS shops whose kind fits a STRICT domain / word match (no wide guess), within 15 km by pins or sharing a place word; max 25, once per deal, buyer 5 asks a day, shop 10 want-leads a day; lead text = subject + area only (no name / phone / budget), status SENT so the shop's existing 'I can do this' works; push to the shop's leads switch 08:00-21:00 India time only. Answer = shops that now know (new + told by the search). Nearby Google Places rows carry their public phone and show a Call button. Staff catalog accepts EarnKaro links (label 'Affiliate'). Flag results.nothing_found (default on).", "flags": {"results.nothing_found": true}, "history": ["2026-12-20: owner 'కట్టు' to the chain our sellers -> ONDC -> affiliate links -> nearby shop -> closest item -> ask our sellers. Design docs/designs/nothing-found section 8 (2 Goldfish reviews). Section order NOT changed (owner's local-first rule 2026-11-10)."], "id": "nothing_found_card", "name": "Nothing to buy: closest item, Call the nearby shop, ask nearby ASKODOX shops", "purpose": "Owner 2026-12-20: when nothing is found anywhere, ASKODOX still helps -- suggests the closest item, lets the buyer call a nearby shop, and on the buyer's yes tells nearby ASKODOX shops that someone wants it.", "roles": ["buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_nothing_found.py"], "flutter": ["test/features/home/chat_nothing_found_test.dart"]}, "ui": {"keys": ["askodoxNothingFound", "askodoxAskSellersDone", "askodoxAskSellersSignIn", "askodoxAskSellersFailed"], "symbols": ["AskodoxNothingFoundCard", "askodoxNothingBuyable"]}},
+    {"api": [{"method": "POST", "path": "/admin/cc/workspace/calls/{task_id}/result", "response_keys": ["place_id", "outcome", "task_done", "answers"]}], "dependencies": ["nothing_found_card"], "domains": ["shopping", "staff", "seller"], "expected_behavior": "After GET /deals/{id}/matches for a real signed-in buyer's ACTIVE NEED with no ASKODOX seller shown and Google rows with a phone, a background step makes ONE staff task (kind seller_call, one per item + area + day) with up to 3 nearest callable shops and a Telugu script with no buyer data, pushed to the staff role 08-21 IST. Staff Workspace shows per shop a tel: call link (opened by the phone dialer) and 'cherara?' yes / no answers posted to POST /admin/cc/workspace/calls/{task_id}/result. Joined -> buyer's request sent as a normal lead (or kept 7 days until that number signs in). Skips, caps, repeat rules and the 30-day Places scrub: docs/designs/staff-seller-calls section 7. No automatic calls, SMS or WhatsApp.", "flags": {"staff.seller_calls": true}, "history": ["2026-12-20: owner asked for staff calls to Google shops (not AI calls), 'staff call kattu'. Design docs/designs/staff-seller-calls section 7 after 1 fresh review."], "id": "staff_seller_calls", "name": "Staff call nearby shops when no ASKODOX seller has it", "purpose": "Owner 2026-12-20: when no ASKODOX seller has what a buyer searched for, staff call nearby Google shops from their own phone, invite them to join free, and a joined shop gets the buyer's request.", "roles": ["staff", "buyer", "seller"], "status": "approved", "tests": {"backend": ["tests/test_staff_calls.py"], "flutter": ["test/features/staff/askodox_staff_access_test.dart"]}, "ui": {"keys": [], "symbols": ["StaffWorkspaceScreen"]}},
     {
       "id": "ondc_buyer_app",
       "name": "ONDC network shops in the chat (ASKODOX as an ONDC buyer app)",
@@ -26881,16 +26493,8 @@
         }
       ],
       "ui": {
-        "keys": [
-          "askodoxFlowAsk",
-          "askodoxFlowAskYes",
-          "askodoxFlowAskEdit",
-          "askodoxFlowAskNo"
-        ],
-        "symbols": [
-          "AskodoxFlowAskCard",
-          "askodoxRefreshFlowAsks"
-        ]
+        "keys": ["askodoxFlowAsk", "askodoxFlowAskYes", "askodoxFlowAskEdit", "askodoxFlowAskNo"],
+        "symbols": ["AskodoxFlowAskCard", "askodoxRefreshFlowAsks"]
       },
       "flags": {},
       "dependencies": [],
