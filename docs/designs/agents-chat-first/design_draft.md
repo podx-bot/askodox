@@ -301,3 +301,11 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - A card opens from (1) the brain's `chat_card`, (2) a page the shop talk names (`askodoxSkillOfHubPage`), (3) a page the
   brain names as `app_action`. No card for that work = the page as before. A new card needs its row in that map too.
 - The shop talk now speaks of the shop in view (it took the first shop of the list).
+
+### 13.11 The three answers are said too (2026-12-24, owner)
+- `AskodoxYesNoStop` tells the chat card around it (`AskodoxSaidScope`, one per card in Home) what each answer does:
+  a said or typed yes / change / no on the last message does what the tap does, on EVERY card, with no code in the card.
+- The reply is the card's own result line (`onDone`). A card that asks for something first or refuses = "look at the card
+  above", never "done". While it saves, a second yes only hears "still working".
+- No AI call and no AI Credits for these words. The words are still turned into text by the usual speech reader.
+- The bill card's own words ("వచ్చింది", "cancel") come first; the purchase bill card keeps its slot (13.6).
