@@ -56,7 +56,7 @@ def _hour(num: str, text_after: str, text_before: str) -> Optional[str]:
 _FIRST = (r"ముందే\s*(?:డబ్బు|పేమెంట్|payment|pay|కట్ట|కడితే|కడితేనే|చెల్లి)|ముందు(?:గా)?\s*(?:డబ్బు|పేమెంట్|payment|కట్ట)|"
           r"(?:డబ్బు|payment|పేమెంట్)\s*ముందే|అడ్వాన్స్|advance|pay\s*first|payment\s*first|prepaid|pre-?pay|"
           r"mund(?:e|u|hu|uga)\s*(?:dabbu|payment|pay|katt|kad)|pehle\s*(?:payment|paisa|pay)|पहले\s*(?:पेमेंट|पैसा|पैसे|भुगतान)|एडवांस")
-_ARRIVAL = (r"అందిన(?:ప్పుడే|ప్పుడు|\s*తర్వాత|ాక)\s*(?:డబ్బు|పేమెంట్|payment|కట్ట)|(?:వచ్చాక|ఇంటికి వచ్చాక|డెలివరీ అప్పుడు)\s*(?:డబ్బు|పేమెంట్|కట్ట)|"
+_ARRIVAL = (r"అంద(?:ినప్పుడే|ినప్పుడు|ిన\s*తర్వాత|ాక)\s*(?:డబ్బు|పేమెంట్|payment|కట్ట)|(?:వచ్చాక|ఇంటికి వచ్చాక|డెలివరీ అప్పుడు)\s*(?:డబ్బు|పేమెంట్|కట్ట)|"
             r"cash on delivery|\bcod\b|pay on (?:delivery|arrival)|క్యాష్ ఆన్ డెలివరీ|कैश ऑन डिलीवरी")
 _NOT = r"వద్దు|అక్కర్లేదు|కట్టక్కర్లేదు|లేదు|తీసుకో(?:ను|ము|వద్దు)|ఆఫ్|\boff\b|\bno\b|\bnot\b|don'?t|vaddu|akkar?ledu|nahi|नहीं|मत"
 
