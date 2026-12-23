@@ -449,7 +449,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రోజు నొక్కి మార్చండి: వచ్చారు, రాలేదు, OT (గంటలు ఎంచుకోండి లేదా రాయండి), సెలవు. ఆ రోజు ఇచ్చిన అడ్వాన్స్ కూడా వరుసలో కనిపిస్తుంది.',
     'కింద బటన్‌తో అడ్వాన్స్ లేదా బోనస్ (1 ఎంత, 2 సేవ్). ఇతర నెలలు: ⋮.',
   ]),
-  '/biz/:id/staff/salary': _H('Salary', 'జీతాలు', [
+  '/biz/:id/staff/salary': _H('Salary & advance', 'జీతాలు & అడ్వాన్స్', [
     'The number on top is the salaries you still have to give this month, worked out from attendance. Each row shows days, OT hours and the advance taken.',
     'Tap a person: "Gave ₹…" marks their salary as given and writes it into the cashbook as salary, or open their month. The big button does the same for the first person.',
     'Salary not set yet? Tap the person and set it on their month page.',
