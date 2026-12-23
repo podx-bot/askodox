@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../pos/data/pos_repository.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-11: every marketplace flow ends with only three answers -- now
 /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు; కాదు already means "no, stop, nothing lost").
@@ -30,6 +31,10 @@ class AskodoxYesNoStop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final off = busy;
+    // One language, one line: "సరిచెయ్యి (Change)" broke into three lines on a phone (demo test 2026-12-23).
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    Widget word(String t, String e) =>
+        FittedBox(fit: BoxFit.scaleDown, child: Text(askodoxWords(te, t, e), maxLines: 1, softWrap: false));
     return Row(children: [
       Expanded(
         child: FilledButton(
@@ -38,7 +43,7 @@ class AskodoxYesNoStop extends StatelessWidget {
           onPressed: off ? null : onYes,
           child: busy
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('అవును (Yes)', textAlign: TextAlign.center),
+              : word('అవును', 'Yes'),
         ),
       ),
       const SizedBox(width: 8),
@@ -47,7 +52,7 @@ class AskodoxYesNoStop extends StatelessWidget {
           key: Key('${keyPrefix}Edit'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: off ? null : onEdit,
-          child: const Text('సరిచెయ్యి (Change)', textAlign: TextAlign.center),
+          child: word('సరిచెయ్యి', 'Change'),
         ),
       ),
       const SizedBox(width: 8),
@@ -58,7 +63,7 @@ class AskodoxYesNoStop extends StatelessWidget {
             key: Key('${keyPrefix}No'),
             style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52), foregroundColor: askodoxStepBad),
             onPressed: off ? null : onNo,
-            child: const Text('కాదు (No)', textAlign: TextAlign.center),
+            child: word('కాదు', 'No'),
           ),
         ),
       ),

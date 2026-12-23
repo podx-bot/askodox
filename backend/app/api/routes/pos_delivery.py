@@ -77,7 +77,9 @@ class StatusIn(BaseModel):
 
 @router.post("/api/pos/businesses/{business_id}/delivery-jobs/draft")
 def draft(business_id: str, payload: DraftIn, request: Request) -> dict:
-    return _call(_jobs(request).draft, business_id, _user(request), payload.text)
+    from app.api.routes.pos import _phraser
+
+    return _call(_jobs(request).draft, business_id, _user(request), payload.text, lambda: _phraser(request, "te")[0])
 
 
 @router.post("/api/pos/businesses/{business_id}/delivery-jobs")

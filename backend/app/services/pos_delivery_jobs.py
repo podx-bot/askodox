@@ -70,6 +70,11 @@ _NUM = r"((?:\d[\d,]*\d|\d)(?:\.\d+)?)"
 _RUPEE = r"(?:రూపాయలు|రూపాయిలు|రూ\.?|rupees?|rs\.?|₹|rupaye|रुपये|रुपए)"
 
 
+_PLACE_WORD = re.compile(r"(?:రోడ్(?:డు)?|రోడ్డు|వీధి|కాలనీ|నగర్|సెంటర్|స్టాండ్|పేట|బజార్|జంక్షన్|గేట్|road|street|colony|nagar|"
+                         r"center|centre|stand|bazaar|junction|gate|रोड|नगर|कॉलोनी|गली)", re.I)
+_PERSON_WORD = re.compile(r"అతని|ఆమె|వాడి|కస్టమర్|డబ్బు|ఇప్పటి|రేపటి|వాళ్ళ|వాళ్ల")
+
+
 def _clean(value: Any, limit: int) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
@@ -103,9 +108,17 @@ def parse_line(text: str) -> Dict[str, Any]:
             m = re.search(r"(\S+?)\s+(?:కి|కు|కీ|ki|ku|tak|तक|को)" + end, line, re.I)
             if m:
                 out["to"] = m.group(1).strip(" ,")
+                # "గాంధీ రోడ్ కి": a road / colony / centre is nothing without the name in front of it.
+                named = re.search(r"([^\s,.]+)\s+" + re.escape(out["to"]) + "$", line[:m.end(1)])
+                if named and _PLACE_WORD.fullmatch(out["to"]):
+                    out["to"] = f"{named.group(1)} {out['to']}"
+            else:  # "ఉయ్యూరుకి కేక్ పంపు": the ending is written on the place
+                m = re.search(r"([^\s,.]{3,}?)(?:కి|కు)(?=\s)", line)
+                if m and not _PERSON_WORD.search(m.group(0)):
+                    out["to"] = m.group(1)
     # The item: words between the place and the word "delivery" / "parcel".
     place = re.escape(out["to"]) if out["to"] else r"\S+"
-    item = re.search(place + r"\s*(?:కి|కు|కీ|ki|ku|tak|तक|को)?(?=\s)\s+(.+?)\s*(?:డెలివరీ|delivery|deliver|పార్సిల్|parcel|डिलीवरी)",
+    item = re.search(place + r"\s*(?:కి|కు|కీ|ki|ku|tak|तक|को)?(?=\s)\s+(.+?)\s*(?:డెలివరీ|delivery|deliver|పార్సిల్|parcel|डिलीवरी|పంప|తీసుకెళ్|send\b|भेज)",
                      line, re.I)
     if item:
         out["item"] = re.sub(r"^(?:కి|కు|కీ|ki|ku|tak|तक|को)(?:\s+|$)", "", item.group(1).strip(" ,"), flags=re.I)
@@ -121,8 +134,50 @@ def parse_line(text: str) -> Dict[str, Any]:
             out["fee_paise"] = paise
         else:  # "250 రూపాయలు ఇస్తారు / kattali / collect" = the customer pays it
             out["collect_paise"] = out["collect_paise"] or paise
+    if not out["collect_paise"] and not out["fee_paise"]:  # "150 తీసుకో" with no word for rupees
+        bare = re.search(_NUM + r"\s*(?:తీసుకో|తీస్కో|వసూలు|కట్టించుకో|collect|lena|लेना|ले लेना)|(?:collect|take)\s+" + _NUM, low, re.I)
+        if bare:
+            out["collect_paise"] = int(round(float((bare.group(1) or bare.group(2)).replace(",", "")) * 100))
     if not out["to"]:
         out["missing"].append("to")
+    return out
+
+
+def _all_read(out: Dict[str, Any], text: str) -> bool:
+    """Every part of the line landed in a box: where, what, and an amount when a number of 2+ digits was said."""
+    money = out["fee_paise"] or out["collect_paise"]
+    return bool(out["to"] and out["item"] and (money or not re.search(r"\d{2,}", text)))
+
+
+def read_line(text: str, phrase: Optional[Callable[[str], str]]) -> Dict[str, Any]:
+    """What the rules could not read (demo test 2026-12-23), read by the AI through the page form filler. Only words
+    and numbers the person said are taken; nothing is made up."""
+    from app.services import form_fill
+
+    out = parse_line(text)
+    if phrase is None:
+        return out
+    got = form_fill.fill([
+        {"key": "from", "label": "Pick up from (place; empty when not said)", "kind": "text", "options": []},
+        {"key": "to", "label": "Deliver to (place or address)", "kind": "text", "options": []},
+        {"key": "item", "label": "What is sent (thing and count)", "kind": "text", "options": []},
+        {"key": "collect", "label": "Rupees to collect from the customer", "kind": "number", "options": []},
+        {"key": "fee", "label": "Rupees paid to the delivery person", "kind": "number", "options": []},
+    ], text, phrase=phrase)
+    if not got["used_ai"]:
+        return out
+    said = re.sub(r"\s+", "", text).lower()
+    digits = {n.replace(",", "") for n in re.findall(r"\d[\d,]*", text)}
+    for key in ("from", "to", "item"):
+        value = _clean(got["values"].get(key), 160).strip(" ,.")
+        # A name may lose its ending (ఉయ్యూరుకి > ఉయ్యూరు), so each word must begin a said word.
+        if value and all(w.lower() in said for w in value.split()):
+            out[key] = value
+    for key, box in (("collect", "collect_paise"), ("fee", "fee_paise")):
+        value = str(got["values"].get(key) or "")
+        if value.split(".")[0] in digits:
+            out[box] = int(round(float(value) * 100))
+    out["missing"] = [] if out["to"] else ["to"]
     return out
 
 
@@ -260,11 +315,14 @@ class PosDeliveryJobs:
                              (pair, km, minutes, self._now().isoformat()))
         return {"km": km, "minutes": minutes, "cached": False}
 
-    def draft(self, business_id: str, user: str, text: str) -> Dict[str, Any]:
+    def draft(self, business_id: str, user: str, text: str,
+              reader: Optional[Callable[[], Optional[Callable[[str], str]]]] = None) -> Dict[str, Any]:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "sell")
             town = str(self.store._business_row(conn, business_id)["name"] or "")
         out = parse_line(text)
+        if reader is not None and not _all_read(out, text):  # the AI only for what the rules cannot read
+            out = read_line(text, reader())
         out.update(self.route(out["from"], out["to"]))
         out["town"] = town
         return out
