@@ -108,7 +108,8 @@ def start_tools(role: str) -> List[str]:
 
 TEMPLATES = ("general", "kirana", "supermarket", "meat_fish", "restaurant", "pharmacy", "salon", "repair",
              "wholesale", "clothing", "electronics", "jewellery", "bakery", "vegetables", "hardware", "stationery")
-UNITS = ("pcs", "kg", "g", "l", "ml", "m", "dozen", "box", "plate", "hour", "service", "pack")
+UNITS = ("pcs", "kg", "g", "l", "ml", "m", "dozen", "box", "plate", "hour", "service", "pack",
+         "moora", "bunch", "pair", "tray", "bag", "bottle")  # owner 2026-12-24: every way people buy (మూర = flowers)
 PAY_METHODS = ("cash", "upi", "card", "bank_transfer", "cheque")
 VERIFICATION = {"cash": "cash_counted", "upi": "cashier_confirmed", "card": "cashier_confirmed",
                 "bank_transfer": "cashier_confirmed", "cheque": "cashier_confirmed",

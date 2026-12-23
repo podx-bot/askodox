@@ -43,11 +43,14 @@ SCHEMA = (
 
 _UNIT = {  # what a price is for, when it is not one piece
     "te": {"kg": "కిలో", "g": "గ్రాము", "l": "లీటర్", "ml": "ml", "m": "మీటర్", "dozen": "డజను", "box": "బాక్స్",
-           "plate": "ప్లేట్", "hour": "గంట", "pack": "ప్యాక్"},
+           "plate": "ప్లేట్", "hour": "గంట", "pack": "ప్యాక్", "moora": "మూర", "bunch": "కట్ట", "pair": "జత", "tray": "ట్రే",
+           "bag": "బస్తా", "bottle": "బాటిల్"},
     "hi": {"kg": "किलो", "g": "ग्राम", "l": "लीटर", "ml": "ml", "m": "मीटर", "dozen": "दर्जन", "box": "बॉक्स",
-           "plate": "प्लेट", "hour": "घंटा", "pack": "पैक"},
+           "plate": "प्लेट", "hour": "घंटा", "pack": "पैक", "moora": "हाथ", "bunch": "गुच्छा", "pair": "जोड़ी", "tray": "ट्रे",
+           "bag": "बोरी", "bottle": "बोतल"},
     "en": {"kg": "kg", "g": "g", "l": "litre", "ml": "ml", "m": "metre", "dozen": "dozen", "box": "box",
-           "plate": "plate", "hour": "hour", "pack": "pack"},
+           "plate": "plate", "hour": "hour", "pack": "pack", "moora": "moora", "bunch": "bunch", "pair": "pair", "tray": "tray",
+           "bag": "bag", "bottle": "bottle"},
 }
 
 _PROMPT = """A shop owner wants to send ONE offer notification to people near the shop. Write it from the owner's own words.

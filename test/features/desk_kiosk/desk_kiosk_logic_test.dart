@@ -62,6 +62,10 @@ void main() {
       expect(askodoxAmountWords(2.5, 'kg', 'te'), '2.5 కిలోలు');
       expect(askodoxAmountWords(0.5, 'l', 'en'), 'half litre');
       expect(askodoxAmountWords(2, 'plate', 'te'), '2');
+      expect(askodoxAmountWords(0.5, 'dozen', 'te'), 'అర డజను');
+      expect(askodoxAmountWords(0.25, 'dozen', 'te'), '3 పీసులు');
+      expect(askodoxAmountWords(2, 'moora', 'te'), '2 మూరలు');
+      expect(askodoxUnitName('moora', 'te'), 'మూర');
     });
 
     test('- and + go by half a kilo for weighed items, by one for the rest', () {

@@ -624,7 +624,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             ),
             Row(children: [
               Expanded(
-                child: Text(on ? askodoxPaise(askodoxPosInt(m['price_paise'])) : (askodoxWords(_te, 'అయిపోయింది', 'Finished')),
+                child: Text(on ? '${askodoxPaise(askodoxPosInt(m['price_paise']))}${const {'', 'pcs', 'plate'}.contains('${m['unit'] ?? ''}') ? '' : ' / ${askodoxUnitName(m['unit'], _lang)}'}' : (askodoxWords(_te, 'అయిపోయింది', 'Finished')),
                     style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
               ),
               if (q > 0)

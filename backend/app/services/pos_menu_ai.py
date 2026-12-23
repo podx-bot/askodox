@@ -16,7 +16,7 @@ import logging
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from app.services.pos_menu_voice import _describe, _line, _price_of, _t, clean_qty, money_for, rupees, said_line, takes_parts
+from app.services.pos_menu_voice import MOST, _describe, _EN_ONE, _line, _price_of, _t, ask_amount, clean_qty, money_for, rupees, said_line, takes_parts, too_many
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +47,19 @@ Rules:
   with NO price and NO number of rupees. If you do not know the shop's answer, say the staff will help.
 
 Reply with ONE JSON object only:
-{{"intent": one of {intents}, "add": [{{"id": "...", "qty": 1}}], "remove": ["id"], "items": ["id asked about"],
+{{"intent": one of {intents}, "add": [{{"id": "...", "qty": 1}}], "remove": ["id"], "items": ["id asked about"],{ask_key}
 "missing": "", "reply": ""}}
 """
 
 
 WHOLE_AMOUNTS = "Quantities are whole numbers."
-PART_AMOUNTS = """A line priced "per kg", "per l" or "per m" takes part amounts, written as a decimal of that unit: అర కిలో /
-  half = 0.5, పావు / quarter = 0.25, ముప్పావు = 0.75, కిలోన్నర / one and a half = 1.5, రెండున్నర = 2.5, 250 grams = 0.25,
-  300 ml = 0.3. Never round it. Every other line takes whole numbers only."""
+PART_AMOUNTS = """"qty" is counted in the unit of that menu line ("per kg", "per dozen", "per piece" ...). Turn what they said into it:
+  per kg / l / m / moora: decimals are fine. అర / half = 0.5, పావు / quarter = 0.25, ముప్పావు = 0.75, కిలోన్నర = 1.5, 250 grams = 0.25,
+  300 ml = 0.3. Never round it. (moora / మూర = the arm-length flowers are sold by.)
+  per dozen: అర డజన్ = 0.5; a plain count is pieces, so 6 bananas = 0.5 and 3 = 0.25.
+  per piece / plate / pack / box / bunch / bag / bottle / tray: whole numbers; one dozen = 12, అర డజన్ = 6, జత / a pair = 2.
+  When what they said cannot be sold that way (4 pieces of a per kg line, half a packet), do not guess: put that id in "ask_amount"
+  and not in "add"."""
 
 
 def _json_object(text: str) -> Optional[dict]:
@@ -80,10 +84,18 @@ def _menu_lines(menu: Sequence[Dict[str, Any]], parts: bool = False) -> str:
             names += " (also: " + ", ".join(str(a) for a in also) + ")"
         state = "finished today" if not m.get("available", True) else (
             "price on asking" if m.get("ask_price") else ("today's special" if m.get("today_only") else "available"))
-        per = f" per {str(m['unit']).lower()}" if parts and takes_parts(m) else ""
+        unit = str(m.get("unit") or "pcs").lower()
+        per = f" per {_EN_ONE.get(unit, unit) if unit not in ('kg', 'l', 'm') else unit}" if parts else ""
         rows.append(f"{m['id']} | {names[:140]} | {'-' if m.get('ask_price') else rupees(int(m.get('price_paise') or 0)) + per}"
                     f" | {state}")
     return "\n".join(rows) or "(empty)"
+
+
+def _over(value: Any) -> bool:
+    try:
+        return float(value) > MOST
+    except (TypeError, ValueError):
+        return False
 
 
 def _qty(value: Any, part: bool = False) -> float:
@@ -92,7 +104,7 @@ def _qty(value: Any, part: bool = False) -> float:
             exact = float(value)
         except (TypeError, ValueError):
             return 1
-        return clean_qty(min(50.0, exact)) if exact >= 0.001 else 1  # NaN is not >= 0.001
+        return clean_qty(min(float(MOST), exact)) if exact >= 0.001 else 1  # NaN is not >= 0.001
     try:
         n = int(round(float(value)))
     except (TypeError, ValueError):
@@ -112,7 +124,8 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
         return None
     cart = list(cart or [])
     cart_line = ", ".join(f"{c.get('product_id')} x {c.get('qty', 1)}" for c in cart) or "(empty)"
-    prompt = PROMPT.format(menu=_menu_lines(menu, parts), amounts=PART_AMOUNTS if parts else WHOLE_AMOUNTS, cart=cart_line, said=said[:400], intents=list(INTENTS))
+    prompt = PROMPT.format(menu=_menu_lines(menu, parts), amounts=PART_AMOUNTS if parts else WHOLE_AMOUNTS,
+                           ask_key=' "ask_amount": [],' if parts else "", cart=cart_line, said=said[:400], intents=list(INTENTS))
     try:
         raw = writer(prompt)
     except Exception:  # noqa: BLE001 -- the word matcher answers instead
@@ -137,6 +150,8 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
         add: List[Dict[str, Any]] = []
         finished: List[str] = []
         ask: List[str] = []
+        unsure = [m for m in (item(p) for p in ((out.get("ask_amount") or []) if parts else [])) if m]
+        over = False
         for raw_line in out.get("add") or []:
             if not isinstance(raw_line, dict):
                 continue
@@ -148,14 +163,18 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
             elif m.get("ask_price"):
                 ask.append(m["name"])
             else:
+                over = over or (parts and _over(raw_line.get("qty")))
                 add.append(_line(m, _qty(raw_line.get("qty"), parts and takes_parts(m))))
         if add:
             said_lines = ", ".join(f"{said_line(a, menu, te, parts)} ({rupees(money_for(a['price_paise'], a['qty']))})" for a in add)
-            extra = ""
+            extra = (too_many(te) if over else "") + (" " + ask_amount(unsure, te) if unsure else "")
             if finished:
-                extra = _t(te, f" {finished[0]} is finished for today.", f" {finished[0]} ఈ రోజు అయిపోయింది.")
+                extra += _t(te, f" {finished[0]} is finished for today.", f" {finished[0]} ఈ రోజు అయిపోయింది.")
             base.update(add=add, reply=_t(te, f"Added {said_lines}.{extra} Anything else? Say 'that's all' to order.",
                                           f"చేర్చాను: {said_lines}.{extra} ఇంకేమైనా? ఆర్డర్ చేయాలంటే 'అంతే' అనండి."))
+            return base
+        if unsure:
+            base.update(intent="clarify", reply=ask_amount(unsure, te))
             return base
         if finished:
             base.update(intent="unavailable", reply=_t(te, f"Sorry, {finished[0]} is finished for today.",

@@ -25,7 +25,8 @@ _UNIT_WORDS = {
     "pc": "pcs", "piece": "pcs", "pieces": "pcs", "nos": "pcs", "no": "pcs", "kgs": "kg", "kilo": "kg", "gm": "g",
     "gms": "g", "gram": "g", "grams": "g", "ltr": "l", "litre": "l", "liter": "l", "litres": "l", "mtr": "m",
     "meter": "m", "metre": "m", "doz": "dozen", "plates": "plate", "packet": "pack", "pkt": "pack", "packs": "pack",
-    "boxes": "box", "hr": "hour", "hours": "hour",
+    "boxes": "box", "మూర": "moora", "mura": "moora", "కట్ట": "bunch", "bunches": "bunch", "జత": "pair", "pairs": "pair",
+    "బస్తా": "bag", "bags": "bag", "bottles": "bottle", "trays": "tray", "డజన్": "dozen", "డజను": "dozen", "కిలో": "kg", "hr": "hour", "hours": "hour",
 }
 
 

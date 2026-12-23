@@ -414,7 +414,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           child: StatefulBuilder(
             builder: (ctx, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_itemName(item), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''} · ${_amount(id)}',
+              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitName(item['unit'], _te ? 'te' : 'en')} · ${_amount(id)}',
                   key: const Key('askodoxOrderDeskStepsSheetQty'), style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 12),
               Row(children: [
@@ -625,7 +625,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
               '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
           sub: available
-              ? '${askodoxPaise(askodoxPosInt(m['price_paise']))} / ${m['unit']}'
+              ? '${askodoxPaise(askodoxPosInt(m['price_paise']))} / ${askodoxUnitName(m['unit'], te ? 'te' : 'en')}'
                   '${mark.isEmpty ? '' : (mark == 'veg' ? (askodoxWords(te, ' · వెజ్', ' · veg')) : (askodoxWords(te, ' · నాన్-వెజ్', ' · non-veg')))}'
                   '${m['today_only'] == true ? (askodoxWords(te, ' · ⭐ ఈ రోజు', ' · ⭐ today')) : ''}'
                   '${_stars(m['rating'])}'
