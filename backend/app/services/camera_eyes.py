@@ -25,6 +25,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.services import ai_usage_meter, camera_plan_look
+
 IST = timezone(timedelta(hours=5, minutes=30))
 BOX_DAYS = 7
 MAX_BOXES = 2100            # a box only when something happened; 7 days of a busy shop fits
@@ -449,6 +451,8 @@ class CameraEyes:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+            for statement in camera_plan_look.SCHEMA:
+                conn.execute(statement)
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
@@ -522,6 +526,9 @@ class CameraEyes:
                                " WHERE business_id = ?", (business_id,)).fetchone()
         out["device"] = dict(dev) if dev else None
         out["listening"] = self._listens(business_id, user)
+        # the one plan card (owner 2026-12-22): what a camera here may be given, and whether a shop plan decides it
+        out["plan_options"] = camera_plan_look.options(out)
+        out["shop_plan"] = camera_plan_look.plan_name(self.db_path, business_id)
         with self.store._connect() as conn:
             out["tables"] = [{"id": r["id"], "name": r["name"]} for r in conn.execute(
                 "SELECT id, name FROM pos_tables WHERE business_id = ? AND active = 1 ORDER BY area, name LIMIT 200",
@@ -814,6 +821,9 @@ class CameraEyes:
             conn.execute("DELETE FROM camera_eye_quiet WHERE night_day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_usage WHERE day < ?", (cut,))
             conn.execute("DELETE FROM camera_eye_account_usage WHERE day < ?", (cut,))
+            conn.execute("DELETE FROM camera_plan_looks WHERE day < ?", (cut,))
+            conn.execute("DELETE FROM camera_ai_costs WHERE day < ?",
+                         ((now - timedelta(days=camera_plan_look.COST_DAYS)).date().isoformat(),))
         return {"boxes": boxes, "alerts": alerts}
 
     # ---------------------------------------------------------------------------------------------- phase 2: sales
@@ -1004,6 +1014,45 @@ class CameraEyes:
         if not picture or len(picture) > MAX_PICTURE_BYTES:
             raise EyesError(422, "picture", "Picture could not be read.")
 
+    def _ask(self, business_id: str, way: str, images: Any, pictures: Sequence[Tuple[bytes, str]], prompt: str) -> Any:
+        """One AI look for this shop, written into the camera cost book. {} when the AI gave nothing."""
+        with ai_usage_meter.collect() as rows:
+            try:
+                payload, _ = images.analyze_with_prompt([(d, m or "image/jpeg") for d, m in pictures], prompt,
+                                                        max_models=1, allow_second_provider=False, fast=True)
+            except Exception:
+                payload = {}
+        camera_plan_look.note_cost(self.db_path, business_id, way, _now().date().isoformat(), rows)
+        return _json(payload)
+
+    def plan_look(self, business_id: str, user: str, cams: Sequence[Dict[str, Any]], images: Any, *, setup: str,
+                  given: Sequence[str] = (), moved: bool = False) -> Dict[str, Any]:
+        """The one plan card: one blurred picture of each camera -> which of this shop's tasks it fits. Pictures dropped.
+        cams: [{no, picture, mime, picked}] (``picked`` = the owner himself chose this camera to be looked at)."""
+        self._role(business_id, user, "reports")
+        nos = [int(c["no"]) for c in cams]
+        setup = camera_plan_look.clean_setup(setup)
+        if not nos or len(nos) > camera_plan_look.CAMS_A_CALL or len(set(nos)) != len(nos) or not setup:
+            raise EyesError(422, "cams", "These cameras could not be read.")
+        plan = self._plan(business_id)
+        if plan["no_guess"]:
+            raise EyesError(403, "no_guess", "In this business the camera boxes are placed by hand.")
+        if plan.get("private_rooms") and not all(c.get("picked") is True for c in cams):
+            raise EyesError(403, "pick_cameras", "Choose the hall, counter or door cameras first.")
+        if any(not c["picture"] or len(c["picture"]) > camera_plan_look.MAX_LOOK_BYTES for c in cams):
+            raise EyesError(422, "picture", "Picture could not be read.")
+        opts = camera_plan_look.options(plan)
+        if images is None:
+            return {"cams": camera_plan_look.clean_look({}, nos, opts), "read": False}
+        with self._connect() as conn:
+            if not camera_plan_look.take(conn, business_id, _hash("camera-eyes:" + user), _now().date().isoformat(), setup,
+                                         nos, moved):
+                raise EyesError(429, "daily_cap", "Today's limit for this is reached. Tomorrow again.")
+        payload = self._ask(business_id, "plan_look", images, [(c["picture"], c.get("mime") or "") for c in cams],
+                            camera_plan_look.prompt_for(len(nos), opts, given))
+        read = isinstance(payload, dict) and isinstance(payload.get("cams"), list) and bool(payload["cams"])
+        return {"cams": camera_plan_look.clean_look(payload, nos, opts), "read": read}
+
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""
         self._role(business_id, user, "reports")
@@ -1018,12 +1067,8 @@ class CameraEyes:
             return clean_guess({}, keys)
         self._use(business_id, user, "guesses")
         listing = "; ".join(f"{p['key']}: {p['what_en']}" for p in plan["places"])
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], GUESS_PROMPT % {"places": listing},
-                                                    max_models=1, allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return clean_guess(_json(payload), keys)
+        payload = self._ask(business_id, "guess", images, [(picture, mime)], GUESS_PROMPT % {"places": listing})
+        return clean_guess(payload, keys)
 
     def event_look(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
                    images: Any, place: str = "") -> Dict[str, str]:
@@ -1039,12 +1084,8 @@ class CameraEyes:
         self._use(business_id, user, "events")
         known = {p["key"]: p.get("what_en") or p["key"] for p in plan["places"]}
         where = known.get(place) or "the shop"
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], EVENT_PROMPT % {"place": where},
-                                                    max_models=1, allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return clean_event(_json(payload))
+        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {"place": where})
+        return clean_event(payload)
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
             images: Any) -> Dict[str, Any]:
@@ -1054,12 +1095,8 @@ class CameraEyes:
         if images is None:
             return {"kg": None}
         self._use(business_id, user, "asks")
-        try:
-            payload, _ = images.analyze_with_prompt([(picture, mime or "image/jpeg")], ASK_PROMPT, max_models=1,
-                                                    allow_second_provider=False, fast=True)
-        except Exception:
-            payload = {}
-        return {"kg": clean_kg(_json(payload))}
+        payload = self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT)
+        return {"kg": clean_kg(payload)}
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:

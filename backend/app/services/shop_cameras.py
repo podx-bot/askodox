@@ -274,6 +274,15 @@ class ShopCameras:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, permission)
 
+    def _look(self, business_id: str, image_service: Any, images: List[Tuple[bytes, str]], prompt: str) -> Any:
+        """One look, written into the camera cost book (what the cameras really cost a shop a day)."""
+        from app.services import ai_usage_meter, camera_plan_look
+
+        with ai_usage_meter.collect() as rows:
+            payload = _ask(image_service, images, prompt)
+        camera_plan_look.note_cost(self.db_path, business_id, "rack", _now().date().isoformat(), rows)
+        return payload
+
     def _picture_may_go(self, business_id: str) -> None:
         """No fixed camera's picture goes to an AI where children or patients are (owner 2026-12-22). When the shop's
         kind cannot be read, nothing goes either."""
@@ -374,7 +383,7 @@ class ShopCameras:
                            "names": ", ".join(racks) or "none",
                            "closeups": (CLOSEUP_LINE % order) if closeups else ""}
         images = [(picture, mime or "image/jpeg")] + [(jpeg, "image/jpeg") for _name, jpeg in closeups]
-        payload = _ask(image_service, images, prompt)
+        payload = self._look(business_id, image_service, images, prompt)
         reading = clean_reading(payload, racks)
         staffed = reading["counter_staffed"]
         checks = {k: reading[k] for k in ("smoke", "floor", "queue") if reading.get(k) is not None}
@@ -398,7 +407,7 @@ class ShopCameras:
         names = clean_racks(list(names or []))
         ask = ("Find these racks by what they hold: " + ", ".join(f'"{n}"' for n in names) + ". Use exactly these names."
                if names else "Name each rack by what it holds, in 1-3 English words (e.g. \"Rice bags\", \"Biscuits\").")
-        payload = _ask(image_service, [(picture, mime or "image/jpeg")], FIND_PROMPT % {"ask": ask})
+        payload = self._look(business_id, image_service, [(picture, mime or "image/jpeg")], FIND_PROMPT % {"ask": ask})
         found = clean_found(payload, names)
         return {"racks": found, "missing": [n for n in names if n.lower() not in [f["name"].lower() for f in found]],
                 "read": bool(found)}

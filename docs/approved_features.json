@@ -26728,6 +26728,59 @@
       ]
     },
     {
+      "id": "camera_plan_card",
+      "name": "The one camera plan card",
+      "purpose": "After the cameras are connected ASKODOX looks at one picture of each, gives each camera its work and asks once.",
+      "expected_behavior": "New cameras are looked at together (one picture each, faces blurred on the phone, at most 8 a call, 64 a shop a day, pictures not kept). One card shows every camera with its marks and work: yes saves, change opens the cameras marked ?, no saves nothing. A missing line or box, an unsure camera or a private room stays off. The bill counter, staff spots, a table's link and the scale's item are each asked afterwards and stay off until yes. Nothing goes to the AI from shops with children or patients; shops with private rooms only from cameras the owner ticks. The provider's token counts of camera looks are kept as a cost book for staff.",
+      "roles": [
+        "seller",
+        "admin"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/plan-look"
+        },
+        {
+          "method": "GET",
+          "path": "/admin/cc/camera-costs"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxEyesPlan",
+          "askodoxEyesPlanRows",
+          "askodoxEyesPlanPick",
+          "askodoxEyesPlanPrivacy"
+        ],
+        "symbols": [
+          "AskodoxEyesPlanCard",
+          "AskodoxEyesPlanEdit"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "camera_kit_tasks",
+        "camera_eyes_phase2"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_camera_plan_look.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_plan_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-23 owner: the one plan card after the cameras are connected, yes / change / no (design docs/designs/kit-camera-tasks section 13)"
+      ]
+    },
+    {
       "id": "camera_kit_tasks",
       "name": "Camera tasks of every Business Kit (data)",
       "purpose": "What a camera can do in each of the 213 Business Kits is data staff can change, not code.",
