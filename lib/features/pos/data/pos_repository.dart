@@ -1419,6 +1419,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> eyesQuiet(String id) => _send('POST', '${_b(id)}/camera-eyes/quiet');
   Future<AskodoxJson> eyesGuess(String id, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/guess',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, timeout: const Duration(seconds: 60));
+  /// The one plan card (owner 2026-12-22): one blurred picture of each camera (at most 8 a call) -> the task each fits.
+  Future<AskodoxJson> eyesPlanLook(String id, String setup, List<AskodoxJson> cams, {List<String> given = const []}) =>
+      _send('POST', '${_b(id)}/camera-eyes/plan-look',
+          body: {'setup': setup, 'cams': cams, 'given': given}, timeout: const Duration(seconds: 90));
   Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg) => _send('POST', '${_b(id)}/camera-eyes/ask',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg'}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
   // Event clips (owner 2026-12-22, design event-clips): the ONE blurred picture of a clip -> a short line on what

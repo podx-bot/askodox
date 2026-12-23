@@ -248,3 +248,10 @@ Later on 2026-12-22
     An app without the patch still sends unblurred rack pictures: the page is staff only.
 25. Owner's answer to section 8: "okay" to a daily limit for the camera in Silver / Gold. The number is not decided: it is set from measured
     cost (13.22), then shown to him before plans are switched on.
+
+## 14. Step B as built (2026-12-23)
+- Built: 13.6-13.14 and the cost table of 13.22. A place of the plan that no kit task covers is offered too (`place_<key>`), so shops without a kit row
+  still get a card.
+- The counter's waiting place is watched only when the AI saw one; the hand-over box is used only by "bill it?".
+- Not built: 13.15 (channel names for no-guess shops: they keep today's hand cards); recorders with more than 16 channels (the card says so);
+  the counter camera's own calls in the cost book (its code belongs to the other work, agree first).
