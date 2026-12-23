@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -68,6 +69,76 @@ Uint8List? askodoxEyesCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 480, 
   if (pic == null) return null;
   final (x, y, w, h) = askodoxEyesPixelBox(box, pic.width, pic.height);
   var cut = img.copyCrop(pic, x: x, y: y, width: w, height: h);
+  if (cut.width > maxW) cut = img.copyResize(cut, width: maxW, interpolation: img.Interpolation.average);
+  return img.encodeJpg(cut, quality: quality);
+}
+
+/// Degrees a scale display is tilted in the picture (+ = downhill to the right), or 0 when it is level or not clear.
+/// The window's and the scale's own long edges tell it (a histogram of edge directions). A real shop photo with the
+/// display about 30 degrees off was read as 3695 / 36.95 instead of 3.605; made level it was read right every time.
+double askodoxEyesTilt(img.Image picture) {
+  final pic = picture.width > 200
+      ? img.copyResize(picture, width: 200, interpolation: img.Interpolation.average)
+      : picture;
+  final w = pic.width, h = pic.height;
+  if (w < 12 || h < 12) return 0;
+  final grey = List<int>.filled(w * h, 0);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final p = pic.getPixel(x, y);
+      grey[y * w + x] = (p.r * 30 + p.g * 59 + p.b * 11) ~/ 100;
+    }
+  }
+  int at(int x, int y) => grey[y * w + x];
+  final hist = List<double>.filled(91, 0);
+  var total = 0.0;
+  for (var y = 1; y < h - 1; y++) {
+    for (var x = 1; x < w - 1; x++) {
+      final gx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) -
+          (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      final gy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) -
+          (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+      final m = math.sqrt((gx * gx + gy * gy).toDouble());
+      if (m < 40) continue;
+      final a = (math.atan2(gx, -gy) * 180 / math.pi + 90) % 180 - 90;
+      if (a.abs() > 45) continue;
+      final v = math.min(m, 200.0);
+      hist[a.round() + 45] += v;
+      total += v;
+    }
+  }
+  if (total <= 0) return 0;
+  var best = 0.0, at0 = 45;
+  for (var i = 0; i < 91; i++) {
+    var sum = 0.0;
+    for (var j = math.max(0, i - 3); j <= math.min(90, i + 3); j++) {
+      sum += hist[j];
+    }
+    if (sum > best) {
+      best = sum;
+      at0 = i;
+    }
+  }
+  if (best / total < 0.18) return 0; // no clear direction: left as it is
+  var mean = 0.0;
+  for (var j = math.max(0, at0 - 3); j <= math.min(90, at0 + 3); j++) {
+    mean += hist[j] * (j - 45);
+  }
+  final deg = mean / best;
+  return deg.abs() < 4 ? 0 : deg;
+}
+
+/// The scale display cut out of [jpeg] and turned level, for the phone's own reader and for the AI.
+Uint8List? askodoxEyesDisplayCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 640, int quality = 90}) {
+  final pic = img.decodeImage(Uint8List.fromList(jpeg));
+  if (pic == null) return null;
+  final (x, y, w, h) = askodoxEyesPixelBox(box, pic.width, pic.height);
+  var cut = img.copyCrop(pic, x: x, y: y, width: w, height: h);
+  final tilt = askodoxEyesTilt(cut);
+  if (tilt != 0) {
+    if (cut.width < 480) cut = img.copyResize(cut, width: cut.width * 2, interpolation: img.Interpolation.cubic);
+    cut = img.copyRotate(cut, angle: -tilt, interpolation: img.Interpolation.linear);
+  }
   if (cut.width > maxW) cut = img.copyResize(cut, width: maxW, interpolation: img.Interpolation.average);
   return img.encodeJpg(cut, quality: quality);
 }
@@ -153,7 +224,7 @@ class AskodoxEyesDisplayReader {
 
   /// The weight shown in [box] of [jpeg], or null when it can't be read for sure.
   Future<double?> read(List<int> jpeg, AskodoxEyesBox box, {int decimals = 2}) async {
-    final crop = askodoxEyesCrop(jpeg, box, maxW: 640, quality: 92);
+    final crop = askodoxEyesDisplayCrop(jpeg, box, quality: 92);
     if (crop == null) return null;
     final file = await _temp(crop);
     try {

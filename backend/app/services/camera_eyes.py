@@ -224,8 +224,10 @@ def clean_event(payload: Any) -> Dict[str, str]:
     return {"te": line("te"), "en": line("en"), "kind": kind if kind in EVENT_KINDS else ""}
 
 
-ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
-Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
+ASK_PROMPT = """This is a small crop of a weighing scale's display. It may be tilted, dim or have glare on it.
+Copy the lit digits of the weight window one by one, left to right; keep zeros at the end. Do not count unlit (ghost)
+digits. Put a point only where one is clearly lit. Do not guess: if any digit is not clear, answer null.
+Reply ONLY with JSON: {"shown": "the digits as text"} or {"shown": null}"""
 
 
 class EyesError(Exception):
@@ -390,12 +392,20 @@ def clean_guess(payload: Any, place_keys: Sequence[str]) -> Dict[str, Any]:
     return out
 
 
-def clean_kg(payload: Any) -> Optional[float]:
+def clean_kg(payload: Any, decimals: int) -> Optional[float]:
+    """The weight the AI copied from a display. A real shop photo of 3.605 kg came back as 36.95 (2026-12-23), so the
+    point is never the AI's word alone: [decimals] = how many digits this scale shows after its point (the owner said
+    it at setup). Another count is not trusted (None, never a weight ten times too big); a missing point is put back
+    from it, the same rule as the phone's own reader."""
     data = payload if isinstance(payload, dict) else {}
-    try:
-        kg = float(data.get("kg"))
-    except (TypeError, ValueError):
+    raw = data.get("shown")
+    text = raw.strip() if isinstance(raw, str) else ""
+    if not re.fullmatch(r"\d{1,6}(\.\d{1,4})?", text):
         return None
+    _, point, after = text.partition(".")
+    if point and len(after) != decimals:
+        return None
+    kg = float(text) if point else int(text) / (10 ** decimals)
     return round(kg, 3) if 0.05 <= kg <= 500 else None
 
 
@@ -1088,15 +1098,21 @@ class CameraEyes:
         return clean_event(payload)
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-            images: Any) -> Dict[str, Any]:
+            images: Any, decimals: Optional[int] = None) -> Dict[str, Any]:
         """ONE crop of a scale display the phone could not read -> the weight, or null. Picture dropped."""
         self._device(business_id, user, secret)
         self._picture(picture)
-        if images is None:
+        if images is None or decimals is None:  # an older app does not say it: no read rather than a wrong one
             return {"kg": None}
         self._use(business_id, user, "asks")
-        payload = self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT)
-        return {"kg": clean_kg(payload)}
+        # read twice, trusted only when both agree: a speck of dirt on a real display turned 3.605 into 3.695 now and then
+        first: Optional[float] = None
+        for turn in range(2):
+            kg = clean_kg(self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT), decimals)
+            if kg is None or (turn and kg != first):
+                return {"kg": None}
+            first = kg
+        return {"kg": first}
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
