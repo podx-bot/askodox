@@ -46,7 +46,7 @@ class AskodoxBrandedPostCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8A710F), Color(0xFFB35C14)]),
+              begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [AskodoxLook.tileTeal, AskodoxLook.brandInk]),
         ),
         child: Column(
           children: [
@@ -59,13 +59,13 @@ class AskodoxBrandedPostCard extends StatelessWidget {
                 child: Center(
                   child: Text(caption,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFFF7DCD2))),
+                      style: const TextStyle(fontSize: 30, height: 1.35, fontWeight: FontWeight.w900, color: AskodoxLook.brandLight)),
                 ),
               ),
             ),
             Container(
               width: double.infinity,
-              color: const Color(0xFF0F172A),
+              color: AskodoxLook.paperInk,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 children: [
