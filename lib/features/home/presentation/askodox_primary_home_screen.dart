@@ -2752,6 +2752,9 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = false);
     }
 
+    // The side kept on the phone can come back before this page listens for changes (demo test 2026-12-23: the app
+    // opened on the seller side and told the brain "buyer", so no shop card could open). Read it for every question.
+    askodoxSellerMode = ref.read(askodoxSellerModeProvider);
     // A person who runs a business (seller side, free core): "ఈ రోజు ఎంత అమ్మాం?" / "చికెన్ 65 ఆఫ్ చెయ్యి" (owner
     // 2026-11-18) -- the answer appears in the chat, a page opens, or ONE change waits for ✓. Anything else -> the AI.
     if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {

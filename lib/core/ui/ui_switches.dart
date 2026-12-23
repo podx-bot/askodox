@@ -82,6 +82,7 @@ bool askodoxOfferCardOn = false;
 
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
+  askodoxSkillCardsOn = true;
   askodoxPageMicsOn = false;
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;

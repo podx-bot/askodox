@@ -67,9 +67,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('kTestBadge')), findsOneWidget);
       expect(find.text('Save?'), findsOneWidget);
-      expect(find.text('అవును (Yes)'), findsOneWidget);
-      expect(find.text('సరిచెయ్యి (Change)'), findsOneWidget);
-      expect(find.text('కాదు (No)'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
+      expect(find.text('Change'), findsOneWidget);
+      expect(find.text('No'), findsOneWidget);
       expect(find.textContaining('ఆపు'), findsNothing); // heard-word
       await tester.tap(find.byKey(const Key('kYes')));
       await tester.pumpAndSettle();
