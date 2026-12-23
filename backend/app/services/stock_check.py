@@ -25,7 +25,8 @@ _UNITS = {"g": ("g", 1), "gm": ("g", 1), "gram": ("g", 1), "kg": ("g", 1000), "m
           "dozen": ("pc", 12)}
 
 _READ = """Read what a shopkeeper (or someone who will sell) asks. Return ONLY one JSON object:
-{"item": "the item, short, in the person's own language and letters ('' when they name none and ask what to sell)",
+{"item": "the item, short, in the person's own language and letters (any thing they name counts, also a general one like
+ phone covers; '' only when they name none and ask what to sell)",
  "query": "English shopping search words for that item with its size", "shop_kind": "2-4 English words for their kind of
  shop, e.g. grocery store ('' if unknown)", "place": "their town / area if said, else ''",
  "sell": {"qty": number, "unit": "g|kg|ml|l|pc"},

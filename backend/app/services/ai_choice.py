@@ -60,9 +60,12 @@ CHIPS = {
     "picture": {"te": "బొమ్మగా చూపించు", "tl": "Bomma ga chupinchu", "en": "Show it as a picture"},
     "poster_story": {"te": "స్టేటస్ సైజులో ఇవ్వు", "tl": "Status size lo ivvu", "en": "Make it status size"},
     "poster_a4": {"te": "ప్రింట్ (A4) సైజులో ఇవ్వు", "tl": "Print A4 size lo ivvu", "en": "Make it A4 print size"},
+    "stock_other": {"te": "ఇంకేం పెట్టొచ్చు?", "tl": "Inkem pettochu?", "en": "What else can I keep?"},
+    "stock_small": {"te": "తక్కువ ఖర్చుతో ఏం పెట్టొచ్చు?", "tl": "Takkuva kharchu tho em pettochu?",
+                    "en": "What can I keep at low cost?"},
 }
 CHIP_MAKE: dict[str, str] = {
-    text.casefold(): ("poster" if key.startswith("poster") else key)
+    text.casefold(): ("poster" if key.startswith("poster") else "stock_check" if key.startswith("stock") else key)
     for key, texts in CHIPS.items() for text in texts.values()
 }
 
@@ -182,9 +185,9 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "works / how-to answer, an experiment to try, or anything they ask you to TEACH or explain WITH pictures, best "
         "SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
         "video of the picture story you gave), idea_check (check a new business idea), "
-        "stock_check (someone who SELLS or will sell asks whether an ITEM is worth keeping in the shop, which new item to "
-        "keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
-        "shop lo kotha ga em pettali?', 'will phone covers sell in my shop?' -- this wins over advise and over asking "
+        "stock_check (someone who SELLS or will sell asks whether an ITEM is worth keeping in the shop, what new "
+        "things to keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
+        "shop lo kotha ga em pettali?', 'నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?', 'will phone covers sell in my shop?' -- this wins over advise and over asking "
         "back: never ask which shop or place first, the check finds that itself; then reply = ONE short neutral line, no verdict and no number, chat_card \"\"; "
         "NOT when they already decided and say add it / put it in my shop at a price, and NOT a buyer asking for their "
         "own use), else \"\". A question ABOUT "
@@ -236,7 +239,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "several_needs": "one message names several DIFFERENT things to find",
         "message_seller": "a message meant for the shop of the open order",
         "skill": ("a seller wants to DO one of these shop jobs now, in the chat (entities.skill = shop_new_bill to make a "
-                  "bill for a customer / shop_items to add new items / shop_prices to change the rates of items they already have / "
+                  "bill for a customer / shop_items to add new items (also 'steel bottle \u20b9510 na shop lo pettu', '... add to my shop': they decided, so the card, never explain_steps) / shop_prices to change the rates of items they already have / "
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "

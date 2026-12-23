@@ -143,6 +143,14 @@ def test_chips_fit_the_app_and_the_add_chip_reads_as_an_item(lang):
     assert not any("నా షాప్‌లో" in c or "add to" in c for c in sc.chips(check, lang, seller=False))
 
 
+def test_our_own_what_else_chips_always_run_the_check():
+    from app.services import ai_choice
+
+    for lang in ("te", "en"):
+        for key in ("c_other", "c_small"):
+            assert ai_choice.chosen_make({"action": "advise"}, sc.WORDS[lang][key]) == "stock_check"
+
+
 def test_words_match_in_both_languages():
     assert sc.WORDS["te"].keys() == sc.WORDS["en"].keys()
 
