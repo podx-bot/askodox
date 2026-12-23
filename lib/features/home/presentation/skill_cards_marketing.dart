@@ -204,7 +204,7 @@ class _OfferCardState extends ConsumerState<AskodoxOfferSkillCard> with Automati
         if (_picture != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: Image.memory(_picture!, key: const Key('askodoxSkillOfferPicture'), height: 190, fit: BoxFit.contain),
+            child: Image.memory(_picture!, key: const Key('askodoxSkillOfferPicture'), height: 190, fit: BoxFit.contain, excludeFromSemantics: true),
           ),
         const SizedBox(height: 8),
         if (_editing) ...[
