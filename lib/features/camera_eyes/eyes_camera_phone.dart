@@ -1832,12 +1832,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         grey: (jpeg, w, h) => askodoxEyesGrey(jpeg, w: w, h: h),
         readDisplay: (jpeg, box, decimals) => reader.read(jpeg, box, decimals: decimals),
         crop: (jpeg, box) {
-          final c = askodoxEyesCrop(jpeg, box, maxW: 320, quality: 80);
+          final c = askodoxEyesDisplayCrop(jpeg, box, maxW: 480, quality: 80);
           return c == null ? null : askodoxEyesB64(c);
         },
-        ask: (b64) async {
+        ask: (b64, decimals) async {
           try {
-            final out = await _repo.eyesAsk(widget.businessId, _h._phone.secret, b64);
+            final out = await _repo.eyesAsk(widget.businessId, _h._phone.secret, b64, decimals: decimals);
             return double.tryParse('${out['kg']}');
           } catch (_) {
             return null;

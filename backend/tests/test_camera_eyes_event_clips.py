@@ -62,7 +62,7 @@ def test_event_look_has_its_own_daily_cap(shop, monkeypatch):
         eyes.event_look(biz, OWNER, secret, b"j", "", FakeImages({}))
     assert e.value.status == 429 and e.value.code == "daily_cap"
     # the scale asks keep their own count
-    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"kg": "2.5"})) == {"kg": 2.5}
+    assert eyes.ask(biz, OWNER, secret, b"j", "", FakeImages({"shown": "2.50"}), 2) == {"kg": 2.5}
 
 
 def test_no_event_picture_in_businesses_with_children_patients_or_private_rooms(tmp_path, monkeypatch):

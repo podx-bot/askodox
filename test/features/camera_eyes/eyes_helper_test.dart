@@ -199,7 +199,7 @@ void main() {
         grey: (jpeg, w, h) async => null,
         readDisplay: (jpeg, box, d) async => null,
         crop: (jpeg, box) => null,
-        ask: (b) async => null,
+        ask: (b, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async {
           boxes.add(box);
           return true;
@@ -265,7 +265,7 @@ void main() {
         look: (cam, w, h) async => (queues[cam]?.isNotEmpty ?? false) ? queues[cam]!.removeAt(0) : null,
         readDisplay: (jpeg, box, d) async => null,
         crop: (jpeg, box) => null,
-        ask: (b) async => null,
+        ask: (b, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async => true,
         alert: (n) async {},
         alive: (f, t) async => null,
@@ -307,7 +307,7 @@ void _manyPhones() {
         },
         readDisplay: (jpeg, box, d) async => null,
         crop: (jpeg, box) => null,
-        ask: (b) async => null,
+        ask: (b, decimals) async => null,
         putBox: (box, {bool news = false, String? hint}) async => true,
         alert: (n) async {},
         alive: (f, t) async => null,
