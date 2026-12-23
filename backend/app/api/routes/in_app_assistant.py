@@ -419,6 +419,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     _record_knowledge_gap(container, decision, payload)
     _learn_about_me(request, service, user_words)
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
+    if not override:
+        decision = _with_stock_check(request, container, service, decision, user_words, locale, payload)
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
     decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
     decision = _with_photo_video(request, container, service, decision, user_words, locale, payload)
@@ -826,6 +828,51 @@ def explain_video(token: str, request: Request):
         raise HTTPException(status_code=404, detail="expired")
     return Response(content=data, media_type="video/mp4",
                     headers={"Content-Disposition": 'inline; filename="askodox-explainer.mp4"'})
+
+
+def _with_stock_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,
+                      locale: Any, payload: Any) -> dict:
+    """Owner 2026-12-24: "should I keep this item?" -> prices and reviews from OUTSIDE ASKODOX, the sum worked out in
+    code, a careful verdict and the next step as chips (stock_check.py). Only when the AI chose it."""
+    from app.services import ai_choice, listing_quality, rate_limit, stock_check
+
+    if (ai_choice.chosen_make(decision, user_words) != "stock_check" or decision.get("unsafe")
+            or decision.get("action") == "refuse" or not getattr(service, "any_model", False)
+            or not hasattr(service, "write_text")):
+        return decision
+    typed_te = bool(re.search(r"[\u0c00-\u0c7f]", user_words or ""))
+    language = "te" if typed_te or str(locale or "").startswith("te") else str(locale or "en")[:2]
+    quiet = {**decision, "mode": "advice", "transactional": False, "search_ready": False, "action": "stock_check",
+             "entities": {}, "next_question": None, "search_subject": None, "chat_card": "", "app_action": None}
+    try:
+        rate_limit.check(request, "stock_check", limit=6)
+        repo = None
+        try:
+            from app.api.routes.platform import platform
+
+            repo = platform(container).repo
+        except Exception:
+            repo = None
+        photo = str(service.attachment_facts_of(payload.message) or "") if hasattr(service, "attachment_facts_of") else ""
+        turns = list(payload.history or [])[-6:]
+        said = [str(getattr(t, "text", "") or "") for t in turns if str(getattr(t, "role", "") or "") == "user"]
+        chat_stages.say("web")
+        check = stock_check.run(
+            lambda prompt, size=900: service.write_text(prompt, max_tokens=size), user_words, language=language,
+            context="\n".join(f"{getattr(t, 'role', '')}: {str(getattr(t, 'text', '') or '')[:500]}" for t in turns),
+            said=[user_words, *said], photo=photo, location=str(payload.location or ""),
+            chain=getattr(container, "web_search_chain", None), maps=getattr(container, "google_maps_service", None),
+            prohibited=listing_quality.prohibited_terms(repo) if repo is not None else listing_quality.DEFAULT_PROHIBITED,
+            stage=lambda: chat_stages.say("web"))
+    except Exception:
+        logger.exception("in_app_assistant: stock check failed")
+        check = None
+    print(f"ASKODOX STOCK CHECK: {check['verdict'] if check else 'none'}", flush=True)
+    if check is None:
+        return {**quiet, "reply": stock_check.words(language)["failed"], "suggestions": []}
+    seller = "seller_mode" in (payload.capabilities or [])
+    return {**quiet, "reply": stock_check.render(check, language),
+            "suggestions": stock_check.chips(check, language, seller=seller)}
 
 
 def _with_idea_check(request: Request, container: Any, service: Any, decision: dict, user_words: str,

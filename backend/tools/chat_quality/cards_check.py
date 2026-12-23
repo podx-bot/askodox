@@ -1,7 +1,7 @@
 """Real-model check of the in-chat cards a signed-in seller gets (owner phone test 2026-12-23: "customers must pay first
 for delivery" was explained instead of set, so no yes / change / no row came).
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/cards_check.py      (run in backend/, about 17 small chat calls)
+    ANTHROPIC_API_KEY=... python tools/chat_quality/cards_check.py      (run in backend/, about 23 small chat calls)
 
 A case = the messages so far (person, ASKODOX, person ...) -> the card expected ("" = words only)."""
 from __future__ import annotations
@@ -37,7 +37,35 @@ CASES: list[tuple[list[str], str]] = [
     (["హాజరు ఎలా వేయాలి?"], ""),
     (["బాకీ అంటే ఏమిటి?"], ""),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
+    # Should I keep this item? (2026-12-24): the answer itself, from pretend shopping rows (_Shops below).
+    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? మూడు వందల ఇరవై కి ఇస్తున్నారు"], "do:stock_check"),
+    (["na kirana shop lo steel bottle pettana, 320 ki vastundi"], "do:stock_check"),
+    (["Will phone covers sell in my shop?"], "do:stock_check"),
+    (["నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?"], "do:stock_check"),
+    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? 320 కి ఇస్తున్నారు", "పెట్టొచ్చు, కొనే ధర ₹320.", "₹285 కి ఇస్తే పెట్టనా?"], "do:stock_check"),
+    (["స్టీల్ బాటిల్ ₹510 నా షాప్‌లో పెట్టు"], "skill:shop_items"),
 ]
+
+
+class _Shops:
+    """Pretend outside shops (no search key here): the real model still reads the ask and picks the rows."""
+    last_error = False
+    configured = True
+
+    def __init__(self):
+        self.providers = [self]
+
+    def shopping(self, query, limit=20):
+        rows = [("Steel Water Bottle 1 Litre", 499, 1240), ("Insulated Steel Bottle 1000 ml", 549, 310),
+                ("1L Stainless Steel Bottle", 489, 95), ("Steel Bottle 1 L pack of 3", 1399, 80),
+                ("Silicone cover for steel bottle", 99, 40), ("Hard Phone Cover", 199, 2100),
+                ("Shockproof Phone Case", 249, 800), ("Clear Phone Cover", 149, 90)]
+        return [{"title": t, "price": f"\u20b9{p:,}.00", "shop": f"Shop {i}", "reviews": r, "url": f"https://s{i}.example/x"}
+                for i, (t, p, r) in enumerate(rows)]
+
+    def __call__(self, query, limit=8):
+        return [{"title": "Best selling items", "snippet": "Steel bottles and phone covers sell well", "url": "https://x.example/1",
+                 "host": "x.example"}]
 
 
 def main() -> int:
@@ -48,6 +76,10 @@ def main() -> int:
 
     app = create_app()
     client = TestClient(app)
+    from app.services import stock_check
+
+    real_run = stock_check.run
+    stock_check.run = lambda *a, **kw: real_run(*a, **{**kw, "chain": _Shops()})
     token = issue_token("app-phone-9000000001", os.environ["SESSION_TOKEN_SECRET"])
     bad = 0
     for messages, want in CASES:
@@ -56,11 +88,14 @@ def main() -> int:
             "message": messages[-1], "locale": "te", "capabilities": CAPS, "history": history})
         got = response.json() if response.status_code == 200 else {}
         skill = str((got.get("entities") or {}).get("skill") or "")
-        ok = got.get("chat_card", "?") in want.partition(":")[0].split("|") and (":" not in want or skill == want.partition(":")[2])
+        if want.startswith("do:"):
+            ok = got.get("action") == want[3:] and "\u20b9" in str(got.get("reply"))
+        else:
+            ok = got.get("chat_card", "?") in want.partition(":")[0].split("|") and (":" not in want or skill == want.partition(":")[2])
         bad += not ok
         print("OK  " if ok else "FAIL", "| want", want or "-", "| got", got.get("chat_card") or "-", "|", got.get("action"),
               "|", messages[-1], "| skill:", skill, "|",
-              str(got.get("reply") or response.text)[:160].replace("\n", " "), flush=True)
+              str(got.get("reply") or response.text)[:420 if want.startswith('do:') else 160].replace("\n", " "), flush=True)
     print(f"{len(CASES) - bad} of {len(CASES)} right")
     return 1 if bad > 2 else 0  # the model's words vary from run to run; every FAIL line is still printed
 

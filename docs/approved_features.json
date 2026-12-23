@@ -26859,6 +26859,37 @@
       "history": [
         "2026-12-22 owner: camera work for every Business Kit as data, from his map of 213 kits (design docs/designs/kit-camera-tasks)"
       ]
+    },
+    {
+      "id": "chat_stock_check",
+      "name": "Should I keep this item? (outside prices)",
+      "purpose": "Before a seller buys a new item, show what it sells for and how many buy it OUTSIDE ASKODOX, what is left on each piece, and a careful verdict.",
+      "expected_behavior": "Only on the AI's make = stock_check. stock_check.py: one read of the person's words (a cost counts only when its quote stands in their own messages), Google Shopping rows via Serper (web results when none), the AI only picks same-item rows, code converts units and works out usual price (3+ different shops after odd prices are dropped), selling price, left on each and the verdict go / small / no / need_cost / unknown / local / banned. The lower of the person's price and the outside price is used; spoiling goods and sizes are never a plain yes; licence goods are never go and get no add chip; banned goods get no prices. No item named = up to 4 items with their own outside prices. Reply clears deal fields and cards; chips carry a full ask within 40 letters. A failed look says so, never a guessed number.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [
+        "chat_idea_check"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_stock_check.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-24 owner after a 162 e-commerce skills reel: yes to the card, and use data from outside because ASKODOX has almost no users yet (design docs/designs/stock-check)"
+      ]
     }
   ]
 }

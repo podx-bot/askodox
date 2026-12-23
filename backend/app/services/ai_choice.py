@@ -14,7 +14,7 @@ from typing import Any
 
 # ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
 MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
-        "idea_check")
+        "idea_check", "stock_check")
 LENGTHS = ("word", "short", "1", "2", "3", "4", "5")
 INFO_CARDS = ("income_tax", "gst", "fraud", "smart_tricks")
 UNSAFE = ("fraud", "tax_evasion")
@@ -181,7 +181,12 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
         "works / how-to answer, an experiment to try, or anything they ask you to TEACH or explain WITH pictures, best "
         "SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
-        "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
+        "video of the picture story you gave), idea_check (check a new business idea), "
+        "stock_check (someone who SELLS or will sell asks whether an ITEM is worth keeping in the shop, which new item to "
+        "keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
+        "shop lo kotha ga em pettali?' -- then reply = ONE short neutral line, no verdict and no number, chat_card \"\"; "
+        "NOT when they already decided and say add it / put it in my shop at a price, and NOT a buyer asking for their "
+        "own use), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
         "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "
         "size, A4, again) = the same make.\n"
