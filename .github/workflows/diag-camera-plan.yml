@@ -2,7 +2,7 @@ name: Diag camera plan (real AI, never merged)
 on:
   push:
     branches: ["claude/diag-camera-plan"]
-    paths: ["tool/camera_plan_real/**", ".github/workflows/diag-camera-plan.yml"]
+    paths: ["tool/camera_plan_real/**", "test/diag_plan_render_test.dart", ".github/workflows/diag-camera-plan.yml"]
 permissions:
   contents: write
 concurrency: diag-camera-plan
@@ -12,16 +12,16 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: subosito/flutter-action@v2
         with:
-          python-version: "3.11"
-      - run: pip install -q -r backend/requirements.txt "opencv-python-headless<5" pillow numpy
-      - env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python tool/camera_plan_real/run.py
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: python3 tool/camera_plan_real/shots/get.py
+      - run: flutter pub get && flutter test test/diag_plan_render_test.dart -r expanded
       - if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cd out && zip -qr plan.zip sheets result.json credits.json && cd ..
-          gh release create "diag-camera-plan-${{ github.run_id }}" --prerelease --title "Camera plan real AI ${{ github.run_id }}" --notes "Free Wikimedia photos (authors in credits.json), camera plan answers. Test data only." --target "${{ github.sha }}" out/plan.zip
+          cd out && zip -qr plan.zip *.png && cd ..
+          gh release create "diag-camera-plan-${{ github.run_id }}" --prerelease --title "Camera plan screens ${{ github.run_id }}" --notes "Free Wikimedia photos, test data only." --target "${{ github.sha }}" out/plan.zip
