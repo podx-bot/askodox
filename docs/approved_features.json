@@ -26728,6 +26728,48 @@
       ]
     },
     {
+      "id": "scale_display_safe_read",
+      "name": "A scale display is read level, and never ten times wrong",
+      "purpose": "A camera seldom stands straight before the scale: a real shop photo of 3.605 kg was read as 36.95.",
+      "expected_behavior": "The phone finds the display's tilt from its edges and turns the cut picture level before its own reader or the AI reads it. The AI copies only the digits; the point must agree with the count of digits the owner confirmed at setup, and two reads must agree, else nothing is read. An app that does not send the count gets no AI read.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "seller",
+        "pos"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/camera-eyes/ask"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxEyesTilt",
+          "askodoxEyesDisplayCrop"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "camera_eyes_phase1"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_camera_eyes.py"
+        ],
+        "flutter": [
+          "test/features/camera_eyes/eyes_tilt_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-23 owner's own chicken shop photos, first real test of the chicken kit"
+      ]
+    },
+    {
       "id": "camera_plan_card",
       "name": "The one camera plan card",
       "purpose": "After the cameras are connected ASKODOX looks at one picture of each, gives each camera its work and asks once.",
