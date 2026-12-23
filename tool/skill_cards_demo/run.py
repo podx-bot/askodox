@@ -203,7 +203,7 @@ class Cards:
             yield agent + "-work"
             self.a.tap(tile, "button", wait=4)
             yield agent + "-card"
-            assert self.a.p.url.rstrip("/").endswith(("8080", "/#")), "a page opened instead of the card: " + self.a.p.url
+            assert self.a.p.url.rstrip("/").endswith(("8080", "8090", "/#")), "a page opened instead of the card: " + self.a.p.url
             if self.a.find("కొత్త చాట్", "button"):
                 self.a.tap_xy("కొత్త చాట్")
 
@@ -212,7 +212,7 @@ class Cards:
             ("జీతాలు చూపించు", "staff.salary", "Ravi"), ("ఆర్డర్లు చూపించు", "orders.incoming", "ఆర్డర్")]
 
     def _in_chat(self):
-        assert self.a.p.url.rstrip("/").endswith(("8080", "/#")), "a page opened instead of the card: " + self.a.p.url
+        assert self.a.p.url.rstrip("/").endswith(("8080", "8090", "/#")), "a page opened instead of the card: " + self.a.p.url
         if self.a.find("కొత్త చాట్", "button"):
             self.a.tap_xy("కొత్త చాట్")
 

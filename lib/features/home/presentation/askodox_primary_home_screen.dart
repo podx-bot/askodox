@@ -4334,7 +4334,7 @@ class _AskodoxPrimaryHomeScreenState
     if (skill != null) {
       setState(() {
         _active = true;
-        if (user != null) _turns.add(ConversationTurnRecord(text: user!, isUser: true));
+        if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
       });
       if (clearComposer) _controller.clear();
       final line = await _skillCardTurn(skill, said: typed, alreadyShown: true);
@@ -4348,7 +4348,7 @@ class _AskodoxPrimaryHomeScreenState
     }
     setState(() {
       _active = true;
-      if (user != null) _turns.add(ConversationTurnRecord(text: user!, isUser: true));
+      if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
       if (biz.reply.isNotEmpty) _turns.add(ConversationTurnRecord(text: biz.reply, isUser: false));
       _sending = false;
     });
