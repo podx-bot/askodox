@@ -24,6 +24,14 @@ def eq(got, want, what: str) -> None:
     assert got == want, f"{what}: got {got}, expected {want}"
 
 
+def until(app: App, read, want, what: str, wait: float = 12) -> None:
+    """The phone answers the tap first and the server a moment later: read the books till they say so."""
+    end = time.time() + wait
+    while (got := read()) != want and time.time() < end:
+        app.wait(0.5)
+    eq(got, want, what)
+
+
 class Cards:
     def __init__(self, a: App, w: dict):
         self.a, self.c, self.b, self.items = a, w["call"], w["b"], w["items"]
@@ -44,7 +52,7 @@ class Cards:
         self.a.has("టీ", "₹50")
         yield "card"
         self.a.tap(YES, "button")
-        time.sleep(8)
+        self.a.wait(8)
         yield "done"
         eq(self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "bills today")
 
@@ -98,10 +106,11 @@ class Cards:
         yield "card"
         self.a.tap(YES, "button", wait=3)
         yield "taken"
-        live = self.c("GET", self.b + "/desk/orders")["orders"]
-        eq(sorted(o["stage"] for o in live).count("placed"), 1, "orders still new")
+        def new():
+            return sum(o["stage"] == "placed" for o in self.c("GET", self.b + "/desk/orders")["orders"])
+        until(self.a, new, 1, "orders still new")
         self.a.tap(YES, "button", wait=3)  # the second new one
-        eq([o for o in self.c("GET", self.b + "/desk/orders")["orders"] if o["stage"] == "placed"], [], "new orders left")
+        until(self.a, new, 0, "new orders left")
         for _ in range(8):  # every next step by yes, till nothing is asked
             if "ఇచ్చి ₹" in self.a.text():
                 yield "money"
@@ -113,7 +122,7 @@ class Cards:
 
     def send(self):
         self.a.say("గాంధీ రోడ్ కి టిఫిన్ పంపు, 150 తీసుకో", "shop_send")
-        self.a.has("పంప")
+        self.a.has("గాంధీ రోడ్", "టిఫిన్", "₹150")
         yield "card"
         self.a.tap(YES, "button", wait=4)
         yield "done"
@@ -151,8 +160,29 @@ class Cards:
 
     def purchase(self):
         self.a.say("సరుకు కొన్నాను, బిల్లు ఎక్కించు", "shop_purchase_bill")
-        time.sleep(2)
+        self.a.wait(2)
         yield "card"
+
+    def staff_bill(self):
+        n = self.c("GET", f"{self.b}/day/{date.today()}")["invoices"]
+        self.a.say("1 టీ", "shop_new_bill")
+        self.a.has("టీ")
+        yield "card"
+        self.a.tap(YES, "button")
+        self.a.wait(8)
+        yield "done"
+        until(self.a, lambda: self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "the cashier's bill")
+
+    def staff_own(self):
+        self.a.say("హాజరు వేయి", "shop_attendance")
+        self.a.wait(3)
+        yield "card"
+
+    def staff_no_salary(self):
+        self.a.say("రవి జీతం ఎంత", "shop_salary")
+        self.a.wait(3)
+        yield "card"
+        assert "₹10,000" not in self.a.text() and "Kiran" not in self.a.text(), "the cashier sees others' salaries"
 
     def day(self):
         self.a.say("ఈ రోజు లెక్క ముగించు", "shop_day")
@@ -162,7 +192,28 @@ class Cards:
         yield "done"
         assert self.c("GET", f"{self.b}/day/{date.today()}").get("closed"), "the day is not closed"
 
-    ALL = ["bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
+    # Agent button -> its work -> the card opens in the chat, no page (words = what the tile says, what the card says).
+    TILES = [("షాప్", "బిల్లు చేయి", "bill"), ("డబ్బు", "బాకీలు", "బాకీ"), ("స్టాఫ్", "ఈ రోజు హాజరు", "హాజరు")]
+
+    def buttons(self):
+        for agent, tile, _ in self.TILES:
+            self.a.tap_xy("పని ఎంచుకోండి")
+            yield agent + "-agents"
+            self.a.tap(agent, "button", wait=2, last=False)
+            yield agent + "-work"
+            self.a.tap(tile, "button", wait=4)
+            yield agent + "-card"
+            assert self.a.p.url.rstrip("/").endswith(("8080", "/#")), "a page opened instead of the card: " + self.a.p.url
+            if self.a.find("కొత్త చాట్", "button"):
+                self.a.tap_xy("కొత్త చాట్")
+
+    def side(self):
+        self.a.say("మా షాప్ లో అమ్మకాలు ఎలా పెంచాలి")
+        eq([x for x in self.a.asked["capabilities"] if x in ("seller_mode", "buyer_mode", "skill_cards")].count("buyer_mode"), 0, "side sent")
+        assert {"seller_mode", "skill_cards"} <= set(self.a.asked["capabilities"]), self.a.asked["capabilities"]
+        yield "said"
+
+    ALL = ["side", "buttons", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
            "catalog", "purchase", "day"]
 
 
@@ -174,12 +225,22 @@ def main() -> int:
     os.makedirs(o.out, exist_ok=True)
     w = seed(o.api, o.secret)
     results = []
-    a = App(o.web, o.api, o.secret, OWNER, "Manohar")
-    a.start()
-    if a.find("మూసేయి", "button"):
-        a.tap("మూసేయి", "button")
-    cards = Cards(a, w)
-    for name in [n for n in Cards.ALL if not o.only or n in o.only.split(",")]:
+    def phone(who: str, name: str) -> App:
+        app = App(o.web, o.api, o.secret, who, name)
+        app.start()
+        if app.find("మూసేయి", "button"):
+            app.tap("మూసేయి", "button")
+        return app
+
+    want = [n for n in ["staff_bill", "staff_own", "staff_no_salary", *Cards.ALL] if not o.only or n in o.only.split(",")]
+    who, a = "", None
+    for name in want:
+        need = "7000002222" if name.startswith("staff_") else OWNER  # the cashier's own phone first, then the owner's
+        if need != who:
+            if a:
+                a.close()
+            who, a = need, phone(need, "Manohar" if need == OWNER else "Sujatha")
+            cards = Cards(a, w)
         a.errors.clear()
         shots, err = [], ""
         try:

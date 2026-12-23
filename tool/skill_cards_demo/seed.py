@@ -28,7 +28,7 @@ def seed(base: str, secret: str) -> dict:
                                                                 "track_stock": True}))
         c("POST", f"{b}/stock", json={"product_id": items[name], "kind": "purchase", "qty_milli": 100000, "reason": "demo"})
     for phone, name, role, salary in STAFF:
-        c("POST", f"{b}/members", json={"phone": phone, "role": role, "label": name})
+        c("POST", f"{b}/members", json={"phone": phone, "role": role, "label": name, **({"tools": ["payalerts", "sale"]} if role == "cashier" else {})})
         c("PUT", f"{b}/staff/{phone[-4:]}/pay", json={"salary_kind": "month", "salary_paise": salary})
         for n in range(1, 11):
             c("POST", f"{b}/attendance/mark", json={"ref": phone[-4:], "date": str(date.today() - timedelta(days=n)), "status": "P"})

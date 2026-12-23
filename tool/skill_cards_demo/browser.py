@@ -63,12 +63,15 @@ class App:
             self.errors.append(f"SERVER {resp.status} {path}")
         route.fulfill(response=resp, headers={**resp.headers, **CORS})
 
+    def wait(self, seconds: float) -> None:
+        self.p.wait_for_timeout(seconds * 1000)  # never time.sleep: the page's own requests would stop too
+
     def start(self) -> None:
         self.p.goto(self.web + "/", wait_until="load")
         self.p.wait_for_selector("flt-semantics-placeholder", state="attached", timeout=90000)
-        time.sleep(3)
+        self.wait(3)
         self.p.evaluate("document.querySelector('flt-semantics-placeholder').click()")
-        time.sleep(2)
+        self.wait(2)
 
     def text(self) -> str:
         return self.p.evaluate("""() => [...document.querySelectorAll('flt-semantics')].map(e => {
@@ -93,20 +96,20 @@ class App:
             n = self.find(words, role, last)
             if n and 60 < n["y"] + n["h"] / 2 < self.p.viewport_size["height"] - 90:
                 self.p.mouse.click(n["x"] + n["w"] / 2, n["y"] + n["h"] / 2)
-                time.sleep(wait)
+                self.wait(wait)
                 return
             if n is None:
-                time.sleep(0.5)
+                self.wait(0.5)
                 continue
             self.p.mouse.move(195, 400)
             self.p.mouse.wheel(0, 200 if n["y"] > 400 else -200)
-            time.sleep(0.4)
+            self.wait(0.4)
         raise AssertionError(f"not on the screen: {words}\n{self.text()[-1500:]}")
 
     def tap_xy(self, words: str) -> None:
         n = self.find(words, "button")
         self.p.mouse.click(n["x"] + n["w"] / 2, n["y"] + n["h"] / 2)
-        time.sleep(1.5)
+        self.wait(1.5)
 
     def has(self, *words: str, wait: float = 8) -> None:
         end = time.time() + wait
@@ -114,7 +117,7 @@ class App:
             t = self.text()
             if all(w in t for w in words):
                 return
-            time.sleep(0.4)
+            self.wait(0.4)
         raise AssertionError(f"missing {[w for w in words if w not in t]}\n{t[-1500:]}")
 
     def say(self, words: str, skill: str = "", **entities) -> None:
@@ -123,13 +126,13 @@ class App:
                      "entities": {**({"skill": skill} if skill else {}), **entities}}
         box = [n for n in self.nodes() if n["role"] == "textarea"][-1]
         self.p.mouse.click(box["x"] + 60, box["y"] + box["h"] / 2)
-        time.sleep(0.5)
+        self.wait(0.5)
         self.p.keyboard.insert_text(words)
-        time.sleep(0.6)
+        self.wait(0.6)
         send = self.find("పంపు", "button") or self.find("Send", "button")
         assert send, self.text()[-800:]
         self.p.mouse.click(send["x"] + send["w"] / 2, send["y"] + send["h"] / 2)
-        time.sleep(3)
+        self.wait(3)
 
     def shot(self, path: str) -> None:
         self.p.screenshot(path=path)

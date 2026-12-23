@@ -286,3 +286,11 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
   owner said otherwise, and the row shows both. Overtime hours and other days = the page.
 - Salary: till the 10th it opens on last month; paying in the middle of a month says that it closes the month. An
   advance has no idempotency key on the server, so a broken network tells the owner to look before writing it again.
+
+### 13.9 Demo test of every card (2026-12-23)
+- `tool/skill_cards_demo/run.py`: the web build in Chrome + a TEST server; 18 checks on the owner's phone and a cashier's
+  phone; after each yes the server's books are read back. The brain's answer is written by the test (no AI key), so it
+  proves the cards, never the AI's choice. Never the live server.
+- Found and fixed: the first message of an app opened on the seller side said buyer (no cards); the shop list held no
+  permissions (every staff member refused); "గాంధీ రోడ్ కి .. 150 తీసుకో" lost గాంధీ and 150; Change took three lines.
+- `askodoxSkillCardsOn` is ON: an agent button with a card opens it in the chat.
