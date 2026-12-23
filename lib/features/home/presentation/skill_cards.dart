@@ -71,6 +71,19 @@ const askodoxSkillOfPage = <String, String>{
   's.salary': 'shop_salary',
 };
 
+/// A page the shop talk (`pos_hub.PAGES`, answered before the AI) would open whose work has a card: the card opens in the
+/// chat instead (owner's phone 2026-12-23: "బాకీలు చూపించు" still opened the old dues page). Every other page is unchanged.
+const askodoxSkillOfHubPage = <String, String>{
+  'money.dues': 'shop_dues',
+  'money.bill': 'shop_new_bill',
+  'menu.add': 'shop_items',
+  'menu.photo': 'shop_catalog_video',
+  'orders.incoming': 'shop_orders',
+  'orders.send': 'shop_send',
+  'staff.attendance': 'shop_attendance',
+  'staff.salary': 'shop_salary',
+};
+
 /// What each card needs on the shop, any one of a `|` list (staff see only the cards their role allows).
 const _permOf = {
   'shop_new_bill': 'sell',
