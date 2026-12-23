@@ -232,13 +232,12 @@ class Cards:
 
     def offer(self):
         self.a.say("ఆఫర్ అందరికీ పంపు", "send_offer")
-        self.a.has("పంపనా" if self.c("POST", "/api/notices/draft", json={"business_id": self.w["biz"]})["people"] else "చేరదు", wait=20)
+        self.a.has("2 మందికి పంపనా", wait=20)  # needs day_server.py after 9 pm
         yield "card"
         before = len(self.c("GET", "/api/notices/mine")["notices"])
-        if self.a.find(YES, "button"):
-            self.a.tap(YES, "button", wait=4)
-            yield "done"
-            eq(len(self.c("GET", "/api/notices/mine")["notices"]), before + 1, "offers sent")
+        self.a.tap(YES, "button", wait=4)
+        yield "done"
+        eq(len(self.c("GET", "/api/notices/mine")["notices"]), before + 1, "offers sent")
 
     def link(self):
         self.a.say("నా షాప్ లింక్ ఇవ్వు", "shop_link")

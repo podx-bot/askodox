@@ -358,13 +358,28 @@ class NoticeOffers:
             poster: Dict[str, Any] = {"format": "square", "theme": "", "occasion": "", "shop": str(shop["name"])[:60],
                                       "headline": made["title"], "lines": [], "footer": "", "art": []}
             key = art_for(f"{item['name']} {item.get('name_te') or ''}" if item else made["title"])
-            if made.get("price_paise") and item:
-                poster["items"] = [{"name": made["name"], "price": rupees(made["price_paise"]), "art": key or "bag"}]
+            if item and not key:
+                key = art_for(self._other_names(conn, item))
+            if made.get("price_paise") and item:  # no picture of it = the price alone, never a wrong thing
+                poster["items"] = [{"name": made["name"], "price": rupees(made["price_paise"]), "art": key}]
             else:
                 poster["art"] = [key or "megaphone"]
             return small_jpeg(poster_draw.build_png(poster)), "image/jpeg"
         except Exception:
             return b"", ""
+
+    def _other_names(self, conn: sqlite3.Connection, item: Dict[str, Any]) -> str:
+        """The item's other names already made for every shop (``item_names``): బిర్యానీ -> biryani. No AI call here."""
+        from app.services.item_names import name_key
+
+        if not self.cast._table(conn, "item_name_words"):
+            return ""
+        row = conn.execute("SELECT words_json FROM item_name_words WHERE name_key = ?",
+                           (name_key(item["name"], item.get("name_te")),)).fetchone()
+        try:
+            return " ".join(str(w) for w in json.loads(row["words_json"])) if row else ""
+        except (TypeError, ValueError):
+            return ""
 
     # ------------------------------------------------------------------ Home card --
 
@@ -541,17 +556,19 @@ NOT_FOR_SALE = {"church", "mosque", "temple", "trident", "folded_hands", "christ
 
 def art_for(text: str) -> str:
     """The drawn picture whose name sounds like a word of [text], in any script (చికెన్ = chicken)."""
-    from app.services.name_sound import same, sounds
+    from app.services.name_sound import latin as spelled, same, sounds
     from app.services.poster_draw import art_keys
 
     # English letters: the word itself ("Misc" is not a mosque, "curd" is not a card). Other scripts: by sound.
     latin = {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in re.findall(r"[a-z]+", text.lower())}
     said = [s for w in re.findall(r"[^\sA-Za-z0-9.,:/()%-]+", text) for s in sounds(w) if len(s) >= 3]
+    # దోశ and వడ are too short to match by sound: their whole spelling has to be the picture's name (dosha = dosa).
+    whole = {spelled(w).replace("sh", "s") for w in re.findall(r"[^\sA-Za-z0-9.,:/()%-]+", text)}
     for key in art_keys():
         if key in NOT_FOR_SALE:
             continue
         first = key.split("_")[0]
-        if first in latin or any(same(k, s) for k in sounds(first) if len(k) >= 3 for s in said):
+        if first in latin or (len(first) >= 4 and first in whole) or any(same(k, s) for k in sounds(first) if len(k) >= 3 for s in said):
             return key
     return ""
 
