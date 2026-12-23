@@ -131,6 +131,7 @@ DEFAULT_PRICES: Dict[str, Any] = {
         "gemini-3.6-flash": [0.75, 3.75],
         "gemini-3.5-flash": [0.75, 3.75],
         "gpt-5": [1.25, 10.0],
+        "gpt-6.2-sol": [2.0, 10.0],  # OpenAI price page 2026-12-22
         "claude-haiku-5-5": [0.10, 0.50],
         "claude-sonnet-5-5": [2.0, 10.0],
         "default": [1.0, 5.0],
