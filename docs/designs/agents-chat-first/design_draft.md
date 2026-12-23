@@ -294,3 +294,10 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - Found and fixed: the first message of an app opened on the seller side said buyer (no cards); the shop list held no
   permissions (every staff member refused); "గాంధీ రోడ్ కి .. 150 తీసుకో" lost గాంధీ and 150; Change took three lines.
 - `askodoxSkillCardsOn` is ON: an agent button with a card opens it in the chat.
+
+### 13.10 Three ways into a card (2026-12-23, owner's phone)
+- "బాకీలు చూపించు" opened the OLD dues page: words about the shop are answered by the shop talk (`POST .../ask`) BEFORE the
+  brain, and it knew only pages. The demo missed it because a test server has no AI key, so the shop talk was silent.
+- A card opens from (1) the brain's `chat_card`, (2) a page the shop talk names (`askodoxSkillOfHubPage`), (3) a page the
+  brain names as `app_action`. No card for that work = the page as before. A new card needs its row in that map too.
+- The shop talk now speaks of the shop in view (it took the first shop of the list).

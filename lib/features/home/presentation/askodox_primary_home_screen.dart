@@ -58,7 +58,7 @@ import '../../phone_os/phone_os.dart'
         askodoxPhoneOsProvider,
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
@@ -3066,12 +3066,16 @@ class _AskodoxPrimaryHomeScreenState
     if (aiUsable && decision!.switchMode != null) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     // A card the AI chose wins over a page on the same turn (design §2.3).
+    // The AI named a shop page whose work has a card: the seller gets the card in the chat, not the old page.
+    final actionCard = aiUsable && askodoxSkillCardsOn && askodoxSellerMode && askodoxAutoOpenAppActions &&
+        decision!.chatCard.isEmpty && decision.shopMenu == null && !decision.transactional &&
+        askodoxSkillCardKeys.contains(decision.appAction?.key);
     if (aiUsable && decision!.appAction != null && decision.chatCard.isEmpty &&
         askodoxRouteShownNow(decision.appAction!.route)) {
       _appActionByTurn[userTurnIndex] = decision.appAction!;
       // Owner 2026-12-10: "CC camera" opened the Creator Camera page while CCTV results were coming. A turn that
       // also searches never jumps to a page by itself -- the page stays as a button under the answer.
-      if (askodoxAutoOpenAppActions && decision.appAction!.key != 'shop_purchase_bill' && decision.shopMenu == null && !decision.transactional &&
+      if (askodoxAutoOpenAppActions && !actionCard && decision.appAction!.key != 'shop_purchase_bill' && decision.shopMenu == null && !decision.transactional &&
           !(decision.appAction!.key == 'order_shop' && askodoxAsksVisual(text))) {
         final target = askodoxAppActionRoute(decision.appAction!.route, text);
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -3140,8 +3144,10 @@ class _AskodoxPrimaryHomeScreenState
       }
       // A bill the person bought goods with is entered in the chat on BOTH sides (Me too): the AI's own app action opens
       // the card; no shop yet = the page button under the answer stays.
-      if (chosenCard.isEmpty && decision.appAction?.key == 'shop_purchase_bill') {
-        final line = await _skillCardTurn('shop_purchase_bill', said: typed, alreadyShown: true);
+      if (actionCard || (chosenCard.isEmpty && decision.appAction?.key == 'shop_purchase_bill')) {
+        final key = decision.appAction!.key;
+        final line = await _skillCardTurn(key, said: typed, alreadyShown: true,
+            aiLine: key == 'shop_purchase_bill' ? '' : decision.reply.trim());
         if (!mounted) return;
         if (line != null) {
           _appActionByTurn.remove(userTurnIndex);
@@ -4285,7 +4291,7 @@ class _AskodoxPrimaryHomeScreenState
 
   /// A Shop skill as a card in the chat, tied to the shop in view (design section 13). No shop / signed out = null
   /// (the AI's words stand, nothing breaks). [alreadyShown]: the person's words are already a chat turn.
-  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false}) async {
+  Future<String?> _skillCardTurn(String key, {String said = '', bool alreadyShown = false, String aiLine = ''}) async {
     if (ref.read(authSessionProvider).user == null) return null;
     List<AskodoxJson> shops;
     try {
@@ -4305,7 +4311,8 @@ class _AskodoxPrimaryHomeScreenState
     }
     final shop = named ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
     if (!mounted || shop == null) return null;
-    final line = askodoxSkillCardLine(key, te: _te);
+    // What the AI answered beside the card is kept (it may be the answer to a question).
+    final line = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
     _addCardTurns(null, line, (i) {
       _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
@@ -4322,9 +4329,26 @@ class _AskodoxPrimaryHomeScreenState
   Future<String?> _cardBusiness(String typed, {String? user, bool clearComposer = false}) async {
     final biz = await askodoxChatBusinessAsk(ref, typed, _te);
     if (!mounted || biz == null) return null;
+    // A page whose work has a chat card opens as that card, never as the old page (owner 2026-12-23).
+    final skill = askodoxSkillCardsOn && biz.confirm.isEmpty ? askodoxSkillOfHubPage[biz.open] : null;
+    if (skill != null) {
+      setState(() {
+        _active = true;
+        if (user != null) _turns.add(ConversationTurnRecord(text: user!, isUser: true));
+      });
+      if (clearComposer) _controller.clear();
+      final line = await _skillCardTurn(skill, said: typed, alreadyShown: true);
+      if (!mounted) return null;
+      if (line != null) {
+        setState(() => _sending = false);
+        _scrollBottom();
+        return line;
+      }
+      user = null; // the words are already in the chat; no shop for the card = the page, as before
+    }
     setState(() {
       _active = true;
-      if (user != null) _turns.add(ConversationTurnRecord(text: user, isUser: true));
+      if (user != null) _turns.add(ConversationTurnRecord(text: user!, isUser: true));
       if (biz.reply.isNotEmpty) _turns.add(ConversationTurnRecord(text: biz.reply, isUser: false));
       _sending = false;
     });
