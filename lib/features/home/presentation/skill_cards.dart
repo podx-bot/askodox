@@ -27,11 +27,13 @@ import '../../pos/domain/pos_money.dart' show askodoxParseMilli, askodoxParsePai
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
+import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAttendanceCard;
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 
 part 'skill_cards_orders.dart';
+part 'skill_cards_staff.dart';
 
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
 /// the chat -- question, the values ASKODOX filled, అవును / సరిచెయ్యి / కాదు. One entry per card; a key that is not
@@ -48,6 +50,8 @@ const askodoxSkillCardKeys = <String>{
   'shop_day',
   'shop_orders',
   'shop_send',
+  'shop_attendance',
+  'shop_salary',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -60,6 +64,8 @@ const askodoxSkillOfPage = <String, String>{
   's.day': 'shop_day',
   's.orders': 'shop_orders',
   's.send': 'shop_send',
+  's.attendance': 'shop_attendance',
+  's.salary': 'shop_salary',
 };
 
 /// What each card needs on the shop, any one of a `|` list (staff see only the cards their role allows).
@@ -75,6 +81,8 @@ const _permOf = {
   'shop_day': 'day_close',
   'shop_orders': 'tables|kitchen|sell|deliver',
   'shop_send': 'sell',
+  'shop_attendance': 'members',
+  'shop_salary': 'members',
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -111,11 +119,27 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_day' => askodoxWords(te, 'ఈ రోజు లెక్క ఇక్కడే చూద్దాం.', "Let's close today's count right here."),
       'shop_orders' => askodoxWords(te, 'ఆర్డర్లు ఇక్కడే చూద్దాం.', "Let's go through the orders right here."),
       'shop_send' => askodoxWords(te, 'డెలివరీ ఇక్కడి నుంచే పంపుదాం.', "Let's send the delivery right here."),
+      'shop_attendance' => askodoxWords(te, 'హాజరు ఇక్కడే వేద్దాం.', "Let's mark the attendance right here."),
+      'shop_salary' => askodoxWords(te, 'జీతం, అడ్వాన్స్ ఇక్కడే రాద్దాం.', "Let's write the salary or advance right here."),
       _ => '',
     };
 
 /// The card for [spec]; a person without the permission gets one honest line.
 Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChanged<String>? onDone, ValueChanged<String>? onSay}) {
+  // A worker marks only their own day, and that needs the live face + place check of the check-in page.
+  if (spec.key == 'shop_attendance' && !askodoxBizAllowed('members', spec.business)) {
+    return Builder(
+      builder: (context) => Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton(
+          key: const Key('askodoxSkillAttendanceMine'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
+          onPressed: () => unawaited(context.push('/biz/${spec.businessId}/staff/checkin')),
+          child: Text(askodoxWords(te, 'నా హాజరు వేయి', 'Mark my attendance')),
+        ),
+      ),
+    );
+  }
   if (!(_permOf[spec.key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, spec.business))) {
     return _Note(askodoxWords(te, 'ఇది చేయడానికి మీ ఓనర్ అనుమతి కావాలి.', "This needs your owner's permission."),
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
@@ -133,6 +157,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_day' => AskodoxDaySkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_orders' => AskodoxOrdersSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_send' => AskodoxSendSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_attendance' => AskodoxAttendanceSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_salary' => AskodoxSalarySkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }
