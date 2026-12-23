@@ -204,11 +204,11 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
         "seller_catalogue": "a seller wants a ready item list for their kind of shop",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
-                       "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'no "
+                       "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
                        "NOW: choose this card, never action explain_steps, never describe where the setting is, never ask in "
-                       "words whether to set it (the card itself asks yes / change / no). Also when they answer yes to your "
-                       "own question about setting such a rule. A question (how does pay first "
+                       "words whether to set it (the card itself asks yes / change / no). Also when they answer yes ('అవును', "
+                       "'avunu', 'yes') to your own question about setting such a rule. A question (how does pay first "
                        "work? what is cash on delivery?) is NOT this: chat_card \"\" and explain"),
         "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
         "sell_listing": "they want to sell / list a thing of their own",
