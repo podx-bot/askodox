@@ -71,6 +71,16 @@ String askodoxNoticeReason(String code, bool te) => switch (code) {
       _ => askodoxWords(te, 'ఇప్పుడు కుదరలేదు. మళ్ళీ ప్రయత్నించండి.', 'Could not do it now. Please try again.'),
     };
 
+/// Why an offer cannot go now, from the server's count ('' = it can): said before the tap, not after it.
+String askodoxNoticeStop(Map<String, Object?> d) {
+  int n(String key, [int none = 0]) => (d[key] as num?)?.toInt() ?? none;
+  if (d['quiet_now'] == true) return 'quiet_hours';
+  if (n('sent_today') >= n('per_day', 99)) return 'daily_limit';
+  if (n('people') == 0) return 'nobody';
+  if (d['charging'] == true && n('balance_paise') < n('cost_paise')) return 'AI_CREDITS_LOW';
+  return '';
+}
+
 /// What the AI designer is asked for: the subject is the person's own words; the picture carries the heading and a
 /// small ASKODOX mark, never a phone number or link (the server refuses those in the text anyway).
 String askodoxNoticeDesignPrompt({required String subject, required String shop, required String heading}) {
