@@ -224,8 +224,15 @@ def clean_event(payload: Any) -> Dict[str, str]:
     return {"te": line("te"), "en": line("en"), "kind": kind if kind in EVENT_KINDS else ""}
 
 
-ASK_PROMPT = """This is a small crop of a weighing scale's display. Read ONLY the weight it shows, in kg.
-Reply ONLY with JSON: {"kg": the number with its decimal point, or null if you cannot read it for sure}"""
+ASK_PROMPT = """This is a small crop of a weighing scale's display. It may be tilted, dim or have glare on it.
+Read ONLY the weight window. Copy the lit digits one by one, left to right, with the point exactly where it is lit;
+keep zeros at the end. Do not count unlit (ghost) digits. Do not guess a digit.%(known)s
+Reply ONLY with JSON: {"shown": "the digits and the point as text", or null if any digit or the point is not clear}"""
+
+
+def ask_prompt(decimals: Optional[int]) -> str:
+    known = (f"\nThis scale always shows {decimals} digits after the point." if decimals else "")
+    return ASK_PROMPT % {"known": known}
 
 
 class EyesError(Exception):
@@ -390,12 +397,22 @@ def clean_guess(payload: Any, place_keys: Sequence[str]) -> Dict[str, Any]:
     return out
 
 
-def clean_kg(payload: Any) -> Optional[float]:
+def clean_kg(payload: Any, decimals: Optional[int] = None) -> Optional[float]:
+    """The weight the AI copied from a display. A real shop photo of 3.605 kg came back as 36.95 (2026-12-23), so when
+    the phone says how many digits this scale shows after its point, any other count is not trusted: None, never a
+    weight ten times too big. A missing point is put back from that count (the same rule as the phone's own reader)."""
     data = payload if isinstance(payload, dict) else {}
-    try:
-        kg = float(data.get("kg"))
-    except (TypeError, ValueError):
+    raw = data.get("shown", data.get("kg"))
+    text = "" if raw is None or isinstance(raw, bool) else str(raw).strip().lower().replace("kg", "").strip()
+    if not re.fullmatch(r"\d{1,6}(\.\d{1,4})?", text):
         return None
+    _, point, after = text.partition(".")
+    kg = float(text)
+    if decimals is not None:
+        if point and len(after) != decimals:
+            return None
+        if not point:
+            kg = kg / (10 ** decimals)
     return round(kg, 3) if 0.05 <= kg <= 500 else None
 
 
@@ -1088,15 +1105,15 @@ class CameraEyes:
         return clean_event(payload)
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-            images: Any) -> Dict[str, Any]:
+            images: Any, decimals: Optional[int] = None) -> Dict[str, Any]:
         """ONE crop of a scale display the phone could not read -> the weight, or null. Picture dropped."""
         self._device(business_id, user, secret)
         self._picture(picture)
         if images is None:
             return {"kg": None}
         self._use(business_id, user, "asks")
-        payload = self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT)
-        return {"kg": clean_kg(payload)}
+        payload = self._ask(business_id, "scale_doubt", images, [(picture, mime)], ask_prompt(decimals))
+        return {"kg": clean_kg(payload, decimals)}
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
