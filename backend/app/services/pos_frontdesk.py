@@ -1676,8 +1676,11 @@ class PosFrontDesk:
 
         dry_run = the chat card shows what WOULD change and saves only after the owner's yes (`dry_run` true, nothing
         written, `would_change` true)."""
-        from app.services.shop_order_rules import parse_said
+        from app.services.shop_order_rules import is_question, parse_said
 
+        if dry_run and is_question(text):  # "how does pay first work?": the AI's explanation stays, nothing is offered
+            return {**self.order_rules(business_id, user, te), "changed": [], "dry_run": True, "would_change": False,
+                    "reply": ""}
         got = parse_said(text)
         found = got.pop("found")
         if not found:

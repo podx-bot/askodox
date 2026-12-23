@@ -284,3 +284,19 @@ def test_said_in_chat_shows_the_change_and_saves_nothing(env):
     out = env.desk.say_order_rules(env.biz, OWNER, '"డెలివరీకి కస్టమర్లు ముందే డబ్బు కట్టాలి"', True, dry_run=True)
     assert out["would_change"] is True and out["changed"] == ["pay_first"] and out["pay_first"] == ["delivery"]
     assert env.desk.order_rules(env.biz, OWNER)["pay_first"] == []
+
+
+@pytest.mark.parametrize("text", ["ముందే డబ్బు కట్టడం ఎలా పని చేస్తుంది?", "how does pay first work", "डिलीवरी से पहले पैसे कैसे दें"])
+def test_a_question_about_the_rule_offers_no_change(env, text):
+    out = env.desk.say_order_rules(env.biz, OWNER, text, True, dry_run=True)
+    assert out["reply"] == "" and out["would_change"] is False
+
+
+@pytest.mark.parametrize("text,key", [
+    ("delivery ki munde dabbulu kattali", "pay_first"), ("Customers must pay first for delivery", "pay_first"),
+    ("ग्राहक डिलीवरी से पहले पैसे दें", "pay_first"), ("కస్టమర్లు డెలివరీ అందాక డబ్బు కడితే చాలు", "pay_first"),
+    ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు", "close_after"), ("కనీసం 200 ఆర్డర్ ఉండాలి", "min_order_paise")])
+def test_a_rule_said_plainly_is_offered(env, text, key):
+    out = env.desk.say_order_rules(env.biz, OWNER, text, True, dry_run=True)
+    assert out["would_change"] is True, out["reply"]
+    assert key in out["changed"] or key.split("_")[0] in " ".join(out["changed"]), out["changed"]

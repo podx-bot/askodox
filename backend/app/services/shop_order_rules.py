@@ -224,3 +224,13 @@ def decide(rules: Dict[str, Any], order: Dict[str, Any], now: datetime, *, short
         return {"action": "owner", "code": "new_cash", "te": "కొత్త కస్టమర్ క్యాష్ ఆర్డర్ — ఒప్పుకుంటారా? అవును / కాదు",
                 "en": "A new buyer's cash order -- accept it? Yes / No"}
     return {"action": "accept", "code": "in_stock_rules_ok"}
+
+
+_QUESTION = re.compile(r"\?\s*[\"'”’]?\s*$|(?<![\w\u0C00-\u0C7F])(?:ఎలా|ఏమిటి|ఎందుకు|ఏంటి)(?![\u0C00-\u0C7F])|"
+                       r"(?<![\u0900-\u097F])(?:कैसे|क्या|क्यों)(?![\u0900-\u097F])|\b(?:how|what|why|ela|enti|emiti|kaise|kya)\b",
+                       re.IGNORECASE)
+
+
+def is_question(text: str) -> bool:
+    """A question about a rule, not a rule (this list may only STOP the card)."""
+    return bool(_QUESTION.search(str(text or "")))
