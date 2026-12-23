@@ -16,6 +16,7 @@ import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
 import '../../../services/media_picker.dart';
+import '../../../shared/widgets/qr_poster.dart' show AskodoxQrPoster;
 import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../../pos/application/catalog_video_handoff.dart';
 import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
@@ -26,12 +27,14 @@ import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
 import '../../pos/domain/pos_money.dart' show askodoxParseMilli, askodoxParsePaise;
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;
+import '../../pos/presentation/pos_sale_screen.dart' show askodoxDefaultUpi;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
 import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAttendanceCard;
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 
+part 'skill_cards_bill.dart';
 part 'skill_cards_orders.dart';
 part 'skill_cards_staff.dart';
 
@@ -196,268 +199,6 @@ BoxDecoration get _box => BoxDecoration(
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AskodoxLook.line),
     );
-
-// ============================================================================================ bill
-
-/// "ఏం అమ్మారు?": the items said / tapped, the total, అవును = a cash bill held 5 seconds (change / cancel on the green
-/// card, the same as the counter page). Anything the card cannot bill by itself (ask-the-price, rates by quantity,
-/// serials, offers, UPI QR, బాకీ) goes to the counter page with the words already in it.
-class AskodoxBillSkillCard extends ConsumerStatefulWidget {
-  const AskodoxBillSkillCard({super.key, required this.businessId, this.said = '', this.onDone});
-  final String businessId;
-  final String said;
-  final ValueChanged<String>? onDone;
-
-  @override
-  ConsumerState<AskodoxBillSkillCard> createState() => _BillCardState();
-}
-
-enum _Stage { loading, open, billed, closed }
-
-class _BillCardState extends ConsumerState<AskodoxBillSkillCard> {
-  _Stage _stage = _Stage.loading;
-  List<AskodoxJson> _menu = const [];
-  Map<String, AskodoxJson> _full = const {};
-  bool _gstShop = false;
-  final Map<String, int> _qty = {};
-  bool _editing = false;
-  String _closedLine = '';
-  late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
-
-  bool get _te => Localizations.localeOf(context).languageCode == 'te';
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    try {
-      final menu = [
-        for (final m in askodoxPosList((await _repo.deskMenu(widget.businessId))['items']))
-          if (m['buy_only'] != true && m['available'] != false) m,
-      ];
-      Map<String, AskodoxJson> full = const {};
-      var gst = false;
-      try {
-        final items = await _repo.sellableProducts(widget.businessId);
-        final combos = await _repo.combos(widget.businessId);
-        // A combo offer is worked out by the counter page: such a shop always goes there.
-        if (combos.isEmpty) full = {for (final p in items) '${p['id']}': p};
-        final biz = await _repo.business(widget.businessId);
-        gst = '${biz['registration_type'] ?? 'unregistered'}' != 'unregistered';
-      } catch (_) {}
-      if (!mounted) return;
-      setState(() {
-        _menu = menu;
-        _full = full;
-        _gstShop = gst;
-        _stage = _Stage.open;
-      });
-      _hear(widget.said);
-    } catch (_) {
-      if (mounted) setState(() => _stage = _Stage.open);
-    }
-  }
-
-  List<AskodoxPosItemRef> get _refs =>
-      [for (final m in _menu) AskodoxPosItemRef.fromJson(m, itemNo: askodoxPosInt(m['item_no']))];
-
-  AskodoxJson? _item(String id) => _menu.where((m) => '${m['id']}' == id).firstOrNull;
-
-  String _name(AskodoxJson m) => _te && '${m['name_te'] ?? ''}'.isNotEmpty ? '${m['name_te']}' : '${m['name']}';
-
-  int get _total => _qty.entries.fold(0, (sum, e) {
-        final m = _item(e.key);
-        return m == null ? sum : sum + askodoxLinePaise(askodoxPosInt(m['price_paise']), e.value);
-      });
-
-  /// The card may make this bill itself only when every item has one plain price (the counter page's own rule).
-  bool get _plain =>
-      _qty.isNotEmpty &&
-      _qty.keys.every((id) {
-        final m = _item(id);
-        final f = _full[id];
-        return m != null &&
-            f != null &&
-            askodoxFastPlainItem(f) &&
-            askodoxPosInt(m['price_paise']) > 0 &&
-            m['ask_price'] != true &&
-            m['offer'] == null &&
-            !(_gstShop && m['price_includes_tax'] == false && askodoxPosInt(m['rate_bp']) > 0);
-      });
-
-  void _hear(String words) {
-    if (words.trim().isEmpty || _menu.isEmpty) return;
-    final heard = askodoxHearBill(words, _refs);
-    if (!heard.understood) return;
-    setState(() {
-      for (final l in heard.lines) {
-        _qty[l.item.id] = (_qty[l.item.id] ?? 0) + l.qtyMilli;
-      }
-      for (final r in heard.removed) {
-        _qty.remove(r.id);
-      }
-    });
-    // Owner 2026-12-16 (voice speed): a clear cash bill said in one go is made at once; 5 s to change it.
-    if (heard.ready && heard.clear && _plain) {
-      _cash();
-    } else if (heard.pay == 'online' || heard.pay == 'due') {
-      _toCounter(heard.pay == 'online' ? 'upi' : 'బాకీ');
-    }
-  }
-
-  String get _saidLines => [
-        for (final e in _qty.entries)
-          if (_item(e.key) case final m?)
-            '${askodoxQtyShort(e.value)}${askodoxWeighable('${m['unit'] ?? ''}') ? ' kg' : ''} ${_name(m)}',
-      ].join(', ');
-
-  void _cash() {
-    if (!_plain) {
-      _toCounter('cash');
-      return;
-    }
-    final bill = AskodoxFastBill(
-      byVoice: widget.said.trim().isNotEmpty,
-      summary: _saidLines,
-      lines: [
-        for (final e in _qty.entries)
-          if (e.value > 0 && _item(e.key) != null)
-            AskodoxFastLine(
-                id: e.key, name: '${_item(e.key)!['name']}', qtyMilli: e.value, pricePaise: askodoxPosInt(_item(e.key)!['price_paise'])),
-      ],
-    );
-    ref.read(askodoxFastBillDeskProvider(widget.businessId)).make(bill);
-    setState(() => _stage = _Stage.billed);
-    widget.onDone?.call(askodoxWords(_te, 'క్యాష్ బిల్లు: $_saidLines', 'Cash bill: $_saidLines'));
-  }
-
-  /// The counter page does what a card cannot (QR, బాకీ, prices by quantity ...), with the same items in it.
-  void _toCounter(String pay) {
-    final say = [_saidLines, pay].where((s) => s.trim().isNotEmpty).join(' ');
-    unawaited(context.push('/pos/${widget.businessId}/sale?say=${Uri.encodeQueryComponent(say)}'));
-  }
-
-  void _no() => setState(() {
-        _stage = _Stage.closed;
-        _closedLine = askodoxWords(_te, 'సరే, ఏమీ మార్చలేదు.', 'Okay, nothing was changed.');
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    final te = _te;
-    switch (_stage) {
-      case _Stage.loading:
-        return const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator());
-      case _Stage.closed:
-        return _Note(_closedLine, key: const Key('askodoxSkillBillClosed'));
-      case _Stage.billed:
-        return AskodoxFastBillCard(
-          key: const Key('askodoxSkillBillFast'),
-          businessId: widget.businessId,
-          onChange: (bill) => setState(() {
-            _qty
-              ..clear()
-              ..addAll(bill.qty);
-            _editing = true;
-            _stage = _Stage.open;
-          }),
-        );
-      case _Stage.open:
-        break;
-    }
-    if (_menu.isEmpty) {
-      return _Note(
-          askodoxWords(te, 'బిల్లుకి ముందు షాప్ ఐటమ్స్ పెట్టాలి. "ఐటమ్స్ పెట్టు" అని చెప్పండి.',
-              'Add your shop items first. Say "add items".'),
-          key: const Key('askodoxSkillBillNoItems'));
-    }
-    final total = _total;
-    return Container(
-      key: const Key('askodoxSkillBill'),
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      padding: const EdgeInsets.all(14),
-      decoration: _box,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Text(
-          _qty.isEmpty
-              ? askodoxWords(te, 'ఏం అమ్మారు? చెప్పండి లేదా కింద నొక్కండి.', 'What was sold? Say it or tap below.')
-              : _saidLines,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-        ),
-        if (total > 0) ...[
-          const SizedBox(height: 4),
-          Text('${askodoxWords(te, 'మొత్తం', 'Total')} ${_rs(total)}',
-              key: const Key('askodoxSkillBillTotal'), style: TextStyle(fontSize: 16, color: AskodoxLook.accentInk)),
-        ],
-        if (_editing || _qty.isEmpty) ...[const SizedBox(height: 10), _editor(te)],
-        const SizedBox(height: 12),
-        if (_qty.isNotEmpty) ...[
-          AskodoxYesNoStop(
-            keyPrefix: 'askodoxSkillBill',
-            onYes: _cash,
-            onEdit: () => setState(() => _editing = !_editing),
-            onNo: _no,
-          ),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-                child: TextButton(
-                    key: const Key('askodoxSkillBillUpi'),
-                    onPressed: () => _toCounter('upi'),
-                    child: Text(askodoxWords(te, 'UPI QR తో', 'By UPI QR')))),
-            Expanded(
-                child: TextButton(
-                    key: const Key('askodoxSkillBillDue'),
-                    onPressed: () => _toCounter('బాకీ'),
-                    child: Text(askodoxWords(te, 'బాకీ', 'On credit')))),
-          ]),
-        ],
-        TextButton(
-          key: const Key('askodoxSkillBillBig'),
-          onPressed: () => _toCounter(''),
-          child: Text(askodoxWords(te, 'పెద్దగా చూడు (కౌంటర్ పేజీ)', 'See it big (counter page)')),
-        ),
-      ]),
-    );
-  }
-
-  Widget _editor(bool te) {
-    final chosen = [for (final e in _qty.entries) if (_item(e.key) != null) e];
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-      for (final e in chosen)
-        Row(key: Key('askodoxSkillBillRow-${e.key}'), children: [
-          Expanded(child: Text(_name(_item(e.key)!), style: const TextStyle(fontSize: 15))),
-          TextButton(
-              key: Key('askodoxSkillBillLess-${e.key}'),
-              onPressed: () => setState(() {
-                    final left = e.value - 1000;
-                    if (left <= 0) {
-                      _qty.remove(e.key);
-                    } else {
-                      _qty[e.key] = left;
-                    }
-                  }),
-              child: const Text('−', style: TextStyle(fontSize: 20))),
-          Text(askodoxQtyShort(e.value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-          TextButton(
-              key: Key('askodoxSkillBillMore-${e.key}'),
-              onPressed: () => setState(() => _qty[e.key] = e.value + 1000),
-              child: const Text('+', style: TextStyle(fontSize: 20))),
-        ]),
-      Wrap(spacing: 6, runSpacing: 6, children: [
-        for (final m in _menu.take(12))
-          ActionChip(
-            key: Key('askodoxSkillBillChip-${m['id']}'),
-            label: Text('${_name(m)} ${askodoxPosInt(m['price_paise']) > 0 ? _rs(askodoxPosInt(m['price_paise'])) : ''}'.trim()),
-            onPressed: () => setState(() => _qty['${m['id']}'] = (_qty['${m['id']}'] ?? 0) + 1000),
-          ),
-      ]),
-    ]);
-  }
-}
 
 // ============================================================================================ items
 

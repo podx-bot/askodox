@@ -96,13 +96,15 @@ def scan(src: str):
         yield m.start(), b_end, m.group(1), src[m.end():a_end], src[b_start:b_end], en_val
 
 
-def files():
+def files(parts: bool = False):
+    """``parts`` = also `part of` files: they cannot take an import (never rewritten), but the words they already ask
+    for with askodoxWords belong in the allow-list (2026-12-23: the chat cards' words stayed English for Hindi ...)."""
     for path in sorted((ROOT / "lib").rglob("*.dart")):
         rel = str(path.relative_to(ROOT))
         if rel in SKIP or rel.endswith(".g.dart"):
             continue
         src = path.read_text(encoding="utf-8")
-        if _OTHER_LANG.search(src) or re.search(r"^part of ", src, re.M):
+        if _OTHER_LANG.search(src) or (not parts and re.search(r"^part of ", src, re.M)):
             continue
         yield path, rel
 
@@ -123,9 +125,10 @@ def done_words(src: str):
 
 def words():
     out = set()
-    for path, _ in files():
+    for path, _ in files(parts=True):
         src = path.read_text(encoding="utf-8")
-        out |= {hit[5] for hit in scan(src)}
+        if not re.search(r"^part of ", src, re.M):
+            out |= {hit[5] for hit in scan(src)}
         out |= set(done_words(src))
     return sorted(out)
 
