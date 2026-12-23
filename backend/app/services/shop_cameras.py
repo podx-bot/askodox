@@ -280,7 +280,8 @@ class ShopCameras:
 
         with ai_usage_meter.collect() as rows:
             payload = _ask(image_service, images, prompt)
-        camera_plan_look.note_cost(self.db_path, business_id, "rack", _now().date().isoformat(), rows)
+        if rows:
+            camera_plan_look.note_cost(self.db_path, business_id, "rack", _now().date().isoformat(), rows)
         return payload
 
     def _picture_may_go(self, business_id: str) -> None:
