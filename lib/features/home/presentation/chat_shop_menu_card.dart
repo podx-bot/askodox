@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../fast_bill/fast_bill_logic.dart' show askodoxFastIsQuestion;
+import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart' show askodoxPayFirstAsk;
 import '../../pos/domain/pos_item_icons.dart';
@@ -18,7 +20,8 @@ import '../../../core/i18n/app_words.dart';
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
 /// person's own words), choose parcel / delivery / eat here, and send. Nothing is ordered until the person taps Send.
-/// Parcel and eat-here are placed right here; delivery opens the order screen (address + map pin) with the cart filled.
+/// Every way is finished right here; for a delivery the card asks where (said, typed, or a map pin; the last delivery's
+/// place is filled in and shown before the yes).
 class AskodoxChatShopMenuCard extends ConsumerStatefulWidget {
   const AskodoxChatShopMenuCard({super.key, required this.card, required this.te});
 
@@ -44,6 +47,14 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   bool _all = false;
   AskodoxJson? _reservation; // a table reserved from this card: the order may go on it before arriving
   bool _focusOn = true; // asked for one thing -> only those items until "whole menu"
+  // Where a delivery goes (owner 2026-12-24: the order finishes in the chat, never on another page).
+  final _address = TextEditingController();
+  final _phone = TextEditingController();
+  String _landmark = '';
+  double? _lat, _lng;
+  bool _askWhere = false; // "where to?" waits: the next words that are not about the menu are the place
+  bool _askPhone = false; // the shop needs a number (the sign-in has none)
+  bool _lastPlaceLooked = false;
   StateController<AskodoxChatShopCart?>? _cartSlot;
   AskodoxJson? _shop; // follow state + the shop's own links (best effort)
   bool _followBusy = false;
@@ -126,6 +137,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
 
   @override
   void dispose() {
+    _address.dispose();
+    _phone.dispose();
     final slot = _cartSlot;
     if (slot != null && slot.state?.owner == this) {
       Future.microtask(() {
@@ -160,6 +173,98 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     );
   }
 
+  bool get _placeKnown => _address.text.trim().length >= 6 || _lat != null;
+
+  String _whereQuestion() => askodoxWords(widget.te, 'ఎక్కడికి తేవాలి? ఇంటి నంబర్, వీధి, ఊరు చెప్పండి.',
+      'Where should it come? Say the house number, street and town.');
+
+  void _choose(String kind) {
+    setState(() => _kind = kind);
+    _publish();
+    if (kind == 'delivery') _fillLastPlace();
+  }
+
+  /// The person's own last delivery place: shown in the box and said in "send it?", so a changed home is seen first.
+  Future<void> _fillLastPlace() async {
+    if (_lastPlaceLooked) return;
+    _lastPlaceLooked = true;
+    try {
+      final mine = await ref.read(askodoxPosRepositoryProvider).deskMine();
+      if (!mounted || _placeKnown) return;
+      for (final o in mine) {
+        final address = '${o['address'] ?? ''}'.trim();
+        if (o['kind'] != 'delivery' || address.length < 6) continue;
+        setState(() {
+          _address.text = address;
+          _landmark = '${o['landmark'] ?? ''}'.trim();
+          _lat = (o['lat'] as num?)?.toDouble();
+          _lng = (o['lng'] as num?)?.toDouble();
+        });
+        return;
+      }
+    } catch (_) {} // signed out / no net: the place is simply asked
+  }
+
+  /// Words for the place replace the old pin: a pin of another house would send the rider there.
+  void _placeWords(String words, {bool typed = false}) {
+    setState(() {
+      if (!typed) _address.text = words.trim();
+      _landmark = '';
+      _lat = _lng = null;
+      _askWhere = false;
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  Future<void> _pin() async {
+    final place = await AskodoxMapPinPicker.open(context, title: askodoxWords(widget.te, 'డెలివరీ చోటు', 'Delivery spot'));
+    if (place == null || !mounted) return;
+    setState(() {
+      _lat = place.latitude;
+      _lng = place.longitude;
+      _landmark = '';
+      _address.text = place.label;
+      _askWhere = false;
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  Widget _whereBox(bool te) => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          TextField(
+            key: const Key('askodoxChatShopMenuAddress'),
+            controller: _address,
+            minLines: 1,
+            maxLines: 3,
+            onChanged: (w) => _placeWords(w, typed: true),
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              labelText: askodoxWords(te, 'ఎక్కడికి తేవాలి?', 'Where to?'),
+              errorText: _askWhere ? _whereQuestion() : null,
+              errorMaxLines: 3,
+            ),
+          ),
+          TextButton(
+            key: const Key('askodoxChatShopMenuPin'),
+            onPressed: _busy ? null : _pin,
+            child: Text(_lat == null
+                ? askodoxWords(te, 'మ్యాప్‌లో చూపించు', 'Show on the map')
+                : askodoxWords(te, 'మ్యాప్‌లో చోటు ఉంది ✓ మార్చు', 'Spot set on the map ✓ change')),
+          ),
+          if (_askPhone)
+            TextField(
+              key: const Key('askodoxChatShopMenuPhone'),
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                border: const OutlineInputBorder(),
+                labelText: askodoxWords(te, 'డెలివరీ వారు కాల్ చేయడానికి ఫోన్ నంబర్', 'Phone number for the delivery person'),
+              ),
+            ),
+        ]),
+      );
+
   /// A typed / spoken line from the chat box: the shop's receptionist reads it against THIS menu.
   Future<String?> _hear(String text) async {
     if (_orderId != null || widget.card['open'] != true) return null;
@@ -172,8 +277,15 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
               {'product_id': e.key, 'qty': e.value, 'price_paise': _priceOf(e.key)},
           ],
           te: widget.te);
-      if (!askodoxHeardIsAboutMenu(heard)) return null;
       if (!mounted) return null;
+      if (!askodoxHeardIsAboutMenu(heard)) {
+        // Not about the menu while "where to?" waits: it is the place, unless the person asks something.
+        if (_kind != 'delivery' || !_askWhere || text.trim().length < 6 || askodoxFastIsQuestion(text)) return null;
+        _placeWords(text);
+        setState(() => _askSend = _qty.isNotEmpty);
+        _publish();
+        return _askSend ? _sendQuestion() : null;
+      }
       final confirm = heard['confirm'] == true;
       setState(() {
         final next = askodoxApplyHeard(_qty, heard);
@@ -182,9 +294,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ..addAll(next);
         _txn = askodoxNewTxnId();
         // Owner 2026-12-11: "అంతే" asks "send it?" (yes / no / stop) -- the order goes only on the yes.
-        _askSend = confirm && _qty.isNotEmpty;
+        _askWhere = confirm && _qty.isNotEmpty && _kind == 'delivery' && !_placeKnown;
+        _askSend = confirm && _qty.isNotEmpty && !_askWhere;
       });
       _publish();
+      if (_askWhere) return _whereQuestion();
       if (_askSend) return _sendQuestion();
       return '${heard['reply'] ?? ''}'.trim().isEmpty ? null : '${heard['reply']}';
     } catch (_) {
@@ -195,9 +309,10 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   /// The cart's "send it?" question, with the total and the shop.
   String _sendQuestion() {
     final shop = '${widget.card['name'] ?? ''}'.trim();
+    final to = _kind == 'delivery' ? _address.text.trim() : '';
     return widget.te
-        ? 'మొత్తం ${_rupees(_total)}${shop.isEmpty ? '' : ' -- $shop'}. పంపాలా?'
-        : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}. Send it?';
+        ? 'మొత్తం ${_rupees(_total)}${shop.isEmpty ? '' : ' -- $shop'}.${to.isEmpty ? '' : ' డెలివరీ: $to.'} పంపాలా?'
+        : 'Total ${_rupees(_total)}${shop.isEmpty ? '' : ' at $shop'}.${to.isEmpty ? '' : ' Deliver to: $to.'} Send it?';
   }
 
   /// The person's yes / no / stop to "send it?" (a tap on the row or a bare word in the chat box).
@@ -207,11 +322,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     _publish();
     if (answer == AskodoxConfirmAnswer.no) return askodoxWords(te, 'సరే. ఇంకా ఏం కావాలి?', 'Okay. Anything else?');
     if (answer == AskodoxConfirmAnswer.stop) return askodoxWords(te, 'సరే, ఆపాను. మీ లిస్ట్ అలాగే ఉంది.', 'Okay, stopped. Your list is kept.');
-    if (_kind == 'delivery') {
-      await _send();
-      return askodoxWords(te, 'డెలివరీ చిరునామా కోసం ఆర్డర్ పేజీ తెరిచాను.', 'Opened the order page for the delivery address.');
-    }
     await _send();
+    if (_askWhere) return _whereQuestion();
+    if (_askPhone && _orderId == null) {
+      return askodoxWords(te, 'పైన ఫోన్ నంబర్ రాసి మళ్ళీ పంపండి.', 'Write the phone number above and send again.');
+    }
     return _orderId != null
         ? (askodoxWords(te, 'ఆర్డర్ పంపాను.', 'Order sent.'))
         : (askodoxWords(te, 'ఆర్డర్ పంపలేకపోయాను.', 'Could not send the order.'));
@@ -268,12 +383,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   Future<void> _send({bool payFirstOk = false}) async {
     final te = widget.te;
     final messenger = ScaffoldMessenger.of(context);
-    final router = GoRouter.of(context);
     if (_qty.isEmpty) return;
-    if (_kind == 'delivery') {
-      // The address and the map pin live on the order screen; it opens with this cart.
-      final cart = [for (final e in _qty.entries) '${e.key}:${e.value}'].join(',');
-      router.push('/order-desk?code=${Uri.encodeQueryComponent(_code)}&kind=delivery&cart=${Uri.encodeQueryComponent(cart)}');
+    if (_kind == 'delivery' && !_placeKnown) {
+      setState(() => _askWhere = true);
       return;
     }
     setState(() => _busy = true);
@@ -283,6 +395,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         'items': [for (final e in _qty.entries) {'product_id': e.key, 'qty': e.value}],
         'kind': _kind,
         if (_kind == 'dine_in' && _reservation != null) 'reservation_id': _reservation!['id'],
+        if (_kind == 'delivery') ...{
+          'address': _address.text.trim(),
+          'landmark': _landmark,
+          'lat': _lat,
+          'lng': _lng,
+          if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
+        },
         'client_txn_id': _txn,
         'pay_first_ask': true,
         if (payFirstOk) 'pay_first_ok': true,
@@ -303,6 +422,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   : askodoxWords(te, 'ఆర్డర్ పంపలేదు.', 'The order was not sent.'))));
         }
         return;
+      }
+      if (mounted && (e.code == 'address' || e.code == 'phone')) {
+        setState(() => e.code == 'address' ? _askWhere = true : _askPhone = true);
       }
       messenger.showSnackBar(SnackBar(
           content: Text(e.kind == 'sign_in'
@@ -445,12 +567,10 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                   selected: _kind == m,
                   onSelected: !_modes.contains(m)
                       ? null
-                      : (_) {
-                          setState(() => _kind = m);
-                          _publish();
-                        },
+                      : (_) => _choose(m),
                 ),
             ]),
+            if (_kind == 'delivery') _whereBox(te),
             if (_modes.contains('dine_in'))
               Align(
                 alignment: Alignment.centerLeft,
