@@ -135,13 +135,19 @@ final askodoxSkillCardRequestProvider = StateProvider<AskodoxSkillCardRequest?>(
 
 /// One open card in the chat, tied to the shop it opened with.
 class AskodoxSkillCardSpec {
-  const AskodoxSkillCardSpec({required this.key, required this.business, this.said = '', this.slot});
+  const AskodoxSkillCardSpec({required this.key, required this.business, this.said = '', this.slot, this.shops = const [], this.sure = true});
   final String key;
   final AskodoxJson business;
   final String said;
 
   /// Lets a said / typed అవును reach the card (the purchase bill card).
   final AskodoxSkillCardSlot? slot;
+
+  /// The bill card of a person with several shops: every shop the words fit, [business] first.
+  final List<AskodoxJson> shops;
+
+  /// False = the words fit two shops and none is in view: a bill said with "cash" still waits for the tap.
+  final bool sure;
   String get businessId => '${business['id']}';
 }
 
@@ -188,7 +194,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
   }
   return switch (spec.key) {
-    'shop_new_bill' => AskodoxBillSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_new_bill' =>
+      AskodoxBillSkillCard(businessId: spec.businessId, said: spec.said, shops: spec.shops, sure: spec.sure, onDone: onDone),
     'shop_items' => AskodoxItemsSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_prices' => AskodoxPricesSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     'shop_stock_in' => AskodoxStockInSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),

@@ -60,6 +60,15 @@ bool askodoxMayBeBill(String said) =>
 /// shop's free core, before the AI). Any doubt = the AI reads it.
 bool askodoxClearBill(String said, AskodoxBillMenu menu) => askodoxHearBill(said, menu.refs).clear;
 
+const askodoxBillFitClear = 1000;
+
+/// How well this shop's items explain the words: [askodoxBillFitClear] = completely, else how many items were heard.
+int askodoxBillFit(String said, AskodoxBillMenu menu) {
+  final heard = askodoxHearBill(said, menu.refs);
+  if (heard.clear) return askodoxBillFitClear;
+  return heard.lines.isNotEmpty ? heard.lines.length : (heard.readings.isEmpty ? 0 : heard.readings.first.length);
+}
+
 /// The bill open in the chat: "UPI" / "one more tea" / "cancel" said next goes to IT (null = not about the bill).
 class AskodoxOpenBill {
   static String? Function(String words)? _hear;
@@ -83,8 +92,10 @@ class AskodoxOpenBill {
 /// The held 5 seconds, change and cancel are the counter page's green card. Only what a card cannot bill by itself
 /// (ask-the-price, rates by quantity, serials, offers) goes to the counter page with the words already in it.
 class AskodoxBillSkillCard extends ConsumerStatefulWidget {
-  const AskodoxBillSkillCard({super.key, required this.businessId, this.said = '', this.onDone});
+  const AskodoxBillSkillCard({super.key, required this.businessId, this.said = '', this.shops = const [], this.sure = true, this.onDone});
   final String businessId;
+  final List<AskodoxJson> shops;
+  final bool sure;
   final String said;
   final ValueChanged<String>? onDone;
 
@@ -96,6 +107,8 @@ enum _Stage { loading, open, qr, due, billed, closed }
 
 class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticKeepAliveClientMixin {
   _Stage _stage = _Stage.loading;
+  late String _biz = widget.businessId;
+  late bool _sure = widget.sure;
   AskodoxBillMenu? _shop;
   final Map<String, int> _qty = {};
   bool _editing = false;
@@ -133,7 +146,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
 
   Future<void> _load() async {
     try {
-      final got = await AskodoxBillMenu.of(_repo, widget.businessId);
+      final got = await AskodoxBillMenu.of(_repo, _biz);
       if (!mounted) return;
       setState(() {
         _shop = got;
@@ -141,6 +154,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       });
       AskodoxOpenBill.open(this, _heardNext);
       _hear(widget.said);
+      _sure = true; // from here the person has seen the shop's name
     } catch (_) {
       if (mounted) setState(() => _stage = _Stage.open);
     }
@@ -188,6 +202,21 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
     _payWay(heard);
   }
 
+  /// Another of the person's shops: its own items and prices, the same words.
+  void _toShop(String id) {
+    if (id == _biz) return;
+    setState(() {
+      _biz = id;
+      _sure = false; // a shop just picked: the bill still waits for the way of paying
+      _qty.clear();
+      _readings = const [];
+      _missed = '';
+      _upiId = null;
+      _stage = _Stage.loading;
+    });
+    unawaited(_load());
+  }
+
   void _take(AskodoxHeardBill heard) {
     for (final l in heard.lines) {
       _qty[l.item.id] = (_qty[l.item.id] ?? 0) + l.qtyMilli;
@@ -199,7 +228,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
 
   /// Owner 2026-12-16 (voice speed): a clear cash bill said in one go is made at once; 5 s to change it.
   void _payWay(AskodoxHeardBill heard) {
-    if (_qty.isEmpty || !heard.clear && heard.lines.isNotEmpty) return;
+    if (!_sure || _qty.isEmpty || (!heard.clear && heard.lines.isNotEmpty)) return;
     if (heard.pay == 'cash') {
       _cash();
     } else if (heard.pay == 'online') {
@@ -263,7 +292,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
                 id: e.key, name: '${_item(e.key)!['name']}', qtyMilli: e.value, pricePaise: askodoxPosInt(_item(e.key)!['price_paise'])),
       ],
     );
-    ref.read(askodoxFastBillDeskProvider(widget.businessId)).make(bill);
+    ref.read(askodoxFastBillDeskProvider(_biz)).make(bill);
     AskodoxOpenBill.close(this);
     setState(() {
       _txn = bill.txn;
@@ -335,7 +364,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
         return;
       }
       _dueId = _dueId.isEmpty ? askodoxNewTxnId() : _dueId;
-      final bill = await _repo.createInvoice(widget.businessId, {
+      final bill = await _repo.createInvoice(_biz, {
         'client_txn_id': _dueId,
         'customer_id': who.$1,
         'payments': const <AskodoxJson>[],
@@ -366,7 +395,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
 
   /// The shop's customer with that number, else the ONE with that name, else a new one: (id, name).
   Future<(String, String)?> _dueCustomer(String name, String phone) async {
-    final found = await _repo.customers(widget.businessId, q: phone);
+    final found = await _repo.customers(_biz, q: phone);
     bool same(AskodoxJson c) {
       final his = '${c['phone'] ?? ''}'.replaceAll(RegExp(r'\D'), '');
       if (phone.isNotEmpty) return his.endsWith(phone);
@@ -380,14 +409,14 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
           '${fits.length} people have this name. Give the phone number.');
       return null;
     }
-    final made = await _repo.addCustomer(widget.businessId, {'name': name.isEmpty ? phone : name, 'phone': phone});
+    final made = await _repo.addCustomer(_biz, {'name': name.isEmpty ? phone : name, 'phone': phone});
     return ('${made['id']}', name.isEmpty ? phone : name);
   }
 
   /// The counter page does what a card cannot (QR, బాకీ, prices by quantity ...), with the same items in it.
   void _toCounter(String pay) {
     final say = [_saidLines, pay].where((s) => s.trim().isNotEmpty).join(' ');
-    unawaited(context.push('/pos/${widget.businessId}/sale?say=${Uri.encodeQueryComponent(say)}'));
+    unawaited(context.push('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}'));
   }
 
   void _no() => setState(() {
@@ -410,14 +439,14 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       case _Stage.due:
         return _frame([_head(te), const SizedBox(height: 10), ..._dueRows(te)]);
       case _Stage.billed:
-        final desk = ref.watch(askodoxFastBillDeskProvider(widget.businessId));
+        final desk = ref.watch(askodoxFastBillDeskProvider(_biz));
         if (desk.current?.txn != _txn && !desk.refused.any((b) => b.txn == _txn)) {
           // The next customer's bill has the green card now; this one is only a line in the chat.
           return _Note('$_saidLines · ${_rs(_total)}', key: const Key('askodoxSkillBillDone'));
         }
         return AskodoxFastBillCard(
           key: const Key('askodoxSkillBillFast'),
-          businessId: widget.businessId,
+          businessId: _biz,
           onChange: (bill) => setState(() {
             _qty
               ..clear()
@@ -444,6 +473,20 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
             onPressed: go,
             child: FittedBox(child: Text(word, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)))));
     return _frame([
+      if (widget.shops.length > 1)
+        Wrap(spacing: 8, children: [
+          for (final s in widget.shops)
+            ChoiceChip(
+              key: Key('askodoxSkillBillShop-${s['id']}'),
+              label: Text('${s['name']}'),
+              showCheckmark: false,
+              selected: '${s['id']}' == _biz,
+              onSelected: (_) => _toShop('${s['id']}'),
+            ),
+        ])
+      else if (widget.shops.length == 1)
+        Text('${widget.shops.single['name']}',
+            key: const Key('askodoxSkillBillShopName'), style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
       _head(te),
       if (_missed.isNotEmpty)
         Text(askodoxWords(te, 'ఇది మీ ఐటమ్స్‌లో లేదు: $_missed', 'Not in your items: $_missed'),
