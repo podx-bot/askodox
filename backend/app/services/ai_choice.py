@@ -107,6 +107,21 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     }
 
 
+# Action names the routing AI writes for a shop job when it leaves the key out (seen in the real-model check). Only a
+# DOING verb + the job: "explain_price" / "show_attendance" stay an answer.
+_JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
+    ("change|update|set|edit", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
+    ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
+    ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
+    ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+))
+
+
+def _job_of(action: Any) -> str:
+    name = str(action or "").strip().lower()
+    return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
+
+
 def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
                  cards: tuple[str, ...] | list[str] | None = None) -> None:
     """The shop job the AI named, wherever it wrote it (entities.skill, the action, its app_action): the app opens the
@@ -117,7 +132,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
-    named = [entities.get("skill"), data.get("action")] + ([page] if chose.get("chat_card") == "skill" else [])
+    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
     key = next((found for found in (_one(value, SKILL_CARD_KEYS) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:

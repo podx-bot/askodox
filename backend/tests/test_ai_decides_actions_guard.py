@@ -294,6 +294,11 @@ def test_the_shop_job_the_ai_named_opens_its_card_wherever_it_wrote_it():
     chose = ai_choice.read(data, cards)
     ai_choice.settle_skill(chose, data, entities, cards)
     assert chose["chat_card"] == "skill" and entities["skill"] == "shop_attendance"
+    for action, job in (("change_price", "shop_prices"), ("record_due_payment", "shop_dues"), ("mark_attendance", "shop_attendance"),
+                        ("create_bill", "shop_new_bill"), ("explain_price", ""), ("change_mode", "")):
+        entities, chose = {}, ai_choice.read({"action": action}, cards)
+        ai_choice.settle_skill(chose, {"action": action}, entities, cards)
+        assert entities.get("skill", "") == job, action
     # An explanation, a card this caller may not get, and a card without a known job stay closed.
     for data, allowed, want in (({"action": "explain_steps"}, cards, ""), ({"action": "shop_dues"}, ("fare",), ""),
                                 ({"action": "x", "chat_card": "skill"}, cards, ""),
