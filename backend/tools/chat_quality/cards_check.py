@@ -38,11 +38,11 @@ CASES: list[tuple[list[str], str]] = [
     (["బాకీ అంటే ఏమిటి?"], ""),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
     # Should I keep this item? (2026-12-24): the answer itself, from pretend shopping rows (_Shops below).
-    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? మూడు వందల ఇరవై కి ఇస్తున్నారు"], "do:stock_check"),
-    (["na kirana shop lo steel bottle pettana, 320 ki vastundi"], "do:stock_check"),
+    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? మూడు వందల ఇరవై కి ఇస్తున్నారు"], "do:stock_check:\u20b9320\n"),
+    (["na kirana shop lo steel bottle pettana, 320 ki vastundi"], "do:stock_check:\u20b9320\n"),
     (["Will phone covers sell in my shop?"], "do:stock_check"),
     (["నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?"], "do:stock_check"),
-    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? 320 కి ఇస్తున్నారు", "పెట్టొచ్చు, కొనే ధర ₹320.", "₹285 కి ఇస్తే పెట్టనా?"], "do:stock_check"),
+    (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? 320 కి ఇస్తున్నారు", "పెట్టొచ్చు, కొనే ధర ₹320.", "₹285 కి ఇస్తే పెట్టనా?"], "do:stock_check:\u20b9285\n"),
     (["స్టీల్ బాటిల్ ₹510 నా షాప్‌లో పెట్టు"], "skill:shop_items"),
 ]
 
@@ -89,7 +89,10 @@ def main() -> int:
         got = response.json() if response.status_code == 200 else {}
         skill = str((got.get("entities") or {}).get("skill") or "")
         if want.startswith("do:"):
-            ok = got.get("action") == want[3:] and "\u20b9" in str(got.get("reply"))
+            _do, action, cost = (want + ":").split(":", 2)  # cost = the buying price line that must be in the sum
+            line = f"\u0c15\u0c4a\u0c28\u0c47 \u0c27\u0c30: {cost.rstrip(':')}"
+            ok = got.get("action") == action and "\u20b9" in str(got.get("reply")) and (
+                not cost.strip(":") or line in str(got.get("reply")))
         else:
             ok = got.get("chat_card", "?") in want.partition(":")[0].split("|") and (":" not in want or skill == want.partition(":")[2])
         bad += not ok

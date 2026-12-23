@@ -861,6 +861,7 @@ def _with_stock_check(request: Request, container: Any, service: Any, decision: 
             lambda prompt, size=900: service.write_text(prompt, max_tokens=size), user_words, language=language,
             context="\n".join(f"{getattr(t, 'role', '')}: {str(getattr(t, 'text', '') or '')[:500]}" for t in turns),
             said=[user_words, *said], photo=photo, location=str(payload.location or ""),
+            own_shop=", ".join(_own_kinds(request)[:3]).replace("_", " "),
             chain=getattr(container, "web_search_chain", None), maps=getattr(container, "google_maps_service", None),
             prohibited=listing_quality.prohibited_terms(repo) if repo is not None else listing_quality.DEFAULT_PROHIBITED,
             stage=lambda: chat_stages.say("web"))
@@ -1464,6 +1465,25 @@ def _lessons(container: Any, message: str) -> list[str]:
         from app.services import answer_corrections
 
         return answer_corrections.lessons_for(_corrections_platform(container), str(message or "").split("\n\n")[0])
+    except Exception:
+        return []
+
+
+def _own_kinds(request: Request) -> list[str]:
+    """The kinds (templates) of the signed-in person's own shops; [] for guests or on any trouble."""
+    try:
+        import sqlite3
+
+        container: Any = request.app.state.container
+        header = request.headers.get("authorization") or ""
+        token = header[7:].strip() if header.lower().startswith("bearer ") else ""
+        user_id = verify_token(token, container.settings.session_token_secret) if token else None
+        if not user_id:
+            return []
+        with sqlite3.connect(container.settings.database_path) as conn:
+            return [str(r[0]) for r in conn.execute(
+                "SELECT DISTINCT b.template FROM pos_members m JOIN pos_businesses b ON b.id = m.business_id WHERE"
+                " m.app_user_id = ? AND m.active = 1 AND b.template IS NOT NULL", (user_id,)).fetchall() if r[0]]
     except Exception:
         return []
 

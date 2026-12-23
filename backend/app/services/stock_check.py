@@ -38,9 +38,12 @@ _READ = """Read what a shopkeeper (or someone who will sell) asks. Return ONLY o
  "licence": "none | needed (medicines, liquor, tobacco, firecrackers, pesticides, seeds, gas ...) | banned (illegal to sell
  in India)", "licence_name": "the licence in the person's language, else ''"}
 sell = the pack they would sell to a customer (one bottle = 1 pc, rice = 1 kg). cost = what THEY pay to buy it,
-own_price = what THEY would sell at; use null for a number they did not say -- never work one out or guess. A newer number
+own_price = what a CUSTOMER would pay them.
+A price at which the item COMES or is GIVEN to them is always the cost: "320 ki vastundi", "320 ki istunnaru", "290 ki isthe?",
+"at 290?" = cost, own_price null. own_price only for words like "I will sell at 500", "500 ki ammutha". Use null for a number they did not say -- never work one out or guess. A newer number
 replaces an older one. A short follow-up ("290 ki isthe?") is about the item talked about before.
 
+THEIR SHOP (from their account): %(shop)s
 PERSON: %(user)s
 PHOTO FACTS: %(photo)s
 CONVERSATION (latest last):
@@ -286,17 +289,17 @@ def _near(maps: Any, kind: str, place: str) -> int:
 
 
 def run(writer: Callable[..., Any], user_text: str, *, language: str = "te", context: str = "", said: Iterable[str] = (),
-        photo: str = "", location: str = "", chain: Any = None, maps: Any = None, prohibited: Iterable[str] = (),
+        photo: str = "", location: str = "", own_shop: str = "", chain: Any = None, maps: Any = None, prohibited: Iterable[str] = (),
         stage: Callable[[], Any] = lambda: None) -> dict[str, Any] | None:
     """The whole check, or None when nothing could be read or looked up."""
     said, prohibited = [user_text, *said], list(prohibited)
-    facts = _json(writer(_READ % {"user": str(user_text or "")[:1500], "photo": str(photo or "-")[:1500],
+    facts = _json(writer(_READ % {"user": str(user_text or "")[:1500], "photo": str(photo or "-")[:1500], "shop": own_shop or "-",
                                   "context": str(context or "")[-2500:]}, 900))
     if not facts:
         return None
     item = _item(facts)
     if not item["item"]:
-        return _browse(writer, str(user_text or ""), _s(facts.get("shop_kind"), 60), language, chain, prohibited, stage)
+        return _browse(writer, str(user_text or ""), _s(facts.get("shop_kind"), 60) or own_shop, language, chain, prohibited, stage)
     out: dict[str, Any] = {**item, "packed": facts.get("packed") is True, "licence": "", "near": 0, "market": None,
                            "cost": None, "own": None, "price": None, "left": None, "max_cost": None, "unit_doubt": False}
     licence = _s(facts.get("licence")).lower()
