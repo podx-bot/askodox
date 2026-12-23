@@ -41,6 +41,10 @@ def seed(base: str, secret: str) -> dict:
                                          "lines": [{"product_id": items["మసాలా దోశ"], "qty_milli": n * 1000}]})
     c("POST", f"{b}/invoices", json={"client_txn_id": _id(), "payments": [{"method": "cash", "amount_paise": 6000}],
                                      "lines": [{"product_id": items["ఇడ్లీ"], "qty_milli": 2000}]})
+    # Two followers with a phone: an offer has someone to reach.
+    for who in (BUYER, "7000000005"):
+        c("POST", f"/api/shops/{biz}/follow", who)
+        c("POST", "/api/me/push-token", who, json={"token": f"demo-token-of-{who}-only-for-the-test"})
     # The owner takes orders by hand here, so the card has something to ask.
     c("PUT", f"{b}/order-rules", json={"auto_accept": False})
     for who, kind, item, qty, name in ((BUYER, "takeaway", "ఇడ్లీ", 2, "Anil"), ("7000000005", "delivery", "మసాలా దోశ", 1, "పద్మ")):

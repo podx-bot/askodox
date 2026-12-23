@@ -179,15 +179,7 @@ class _AskodoxNoticeCreateScreenState extends ConsumerState<AskodoxNoticeCreateS
   }
 
   /// Why it cannot go now, said on the page instead of after the tap ('' = it can).
-  String _stopReason(AskodoxNoticeAnswer? count) {
-    final d = count?.data ?? const <String, Object?>{};
-    int n(String key, [int none = 0]) => (d[key] as num?)?.toInt() ?? none;
-    if (d['quiet_now'] == true) return 'quiet_hours';
-    if (n('sent_today') >= n('per_day', 99)) return 'daily_limit';
-    if (n('people') == 0) return 'nobody';
-    if (d['charging'] == true && n('balance_paise') < n('cost_paise')) return 'AI_CREDITS_LOW';
-    return '';
-  }
+  String _stopReason(AskodoxNoticeAnswer? count) => askodoxNoticeStop(count?.data ?? const {});
 
   Map<String, Object?>? get _shop {
     final shops = ref.read(askodoxMyShopsProvider).valueOrNull ?? const [];

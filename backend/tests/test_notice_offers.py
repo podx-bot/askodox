@@ -272,6 +272,7 @@ def test_words_in_three_languages_and_the_kept_days():
     assert art_for("చికెన్ కర్రీ") in ("chicken", "curry") and art_for("zzqx") == ""
     assert [art_for(w) for w in ("Misc", "Mask", "మాస్క్", "Curd", "Church gate")] == [""] * 5
     assert (art_for("Shirts"), art_for("మటన్")) == ("shirt", "mutton")
+    assert [art_for(w) for w in ("మసాలా దోశ", "వడ", "డోలు", "పాన్", "బిర్యానీ")] == ["dosa", "vada", "", "", ""]
 
 
 def test_routes(tmp_path):
@@ -280,3 +281,20 @@ def test_routes(tmp_path):
     paths = [r.path for r in notices.router.routes]
     for fixed in ("/api/notices/home", "/api/notices/received", "/api/notices/mine"):
         assert paths.index(fixed) < paths.index("/api/notices/{notice_id}")
+
+
+def test_a_picture_by_the_other_names_and_never_a_wrong_thing(tmp_path, monkeypatch):
+    from app.services import poster_draw
+    from app.services.item_names import name_key
+
+    path, _, _, offers = _setup(tmp_path)
+    _item(path, name="ఉల్లిగడ్డ", te="")
+    drawn = []
+    monkeypatch.setattr(poster_draw, "build_png", lambda poster: drawn.append(poster["items"][0]["art"]) or b"")
+    offers.draft("owner", "b1")
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE item_name_words (name_key TEXT, words_json TEXT)")
+    conn.execute("INSERT INTO item_name_words VALUES (?, ?)", (name_key("ఉల్లిగడ్డ", ""), '["pyaz", "onion"]'))
+    conn.commit()
+    offers.draft("owner", "b1")
+    assert drawn == ["", "onion"]

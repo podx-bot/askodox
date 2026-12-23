@@ -34,7 +34,7 @@ def until(app: App, read, want, what: str, wait: float = 12) -> None:
 
 class Cards:
     def __init__(self, a: App, w: dict):
-        self.a, self.c, self.b, self.items = a, w["call"], w["b"], w["items"]
+        self.a, self.c, self.b, self.items, self.w = a, w["call"], w["b"], w["items"], w
 
     def _due(self, name: str) -> int:
         return next((p["due_paise"] for p in self.c("GET", self.b + "/dues")["people"] if p["name"] == name), 0)
@@ -51,7 +51,7 @@ class Cards:
         self.a.say("2 టీ, 1 ఇడ్లీ", "shop_new_bill")
         self.a.has("టీ", "₹50")
         yield "card"
-        self.a.tap(YES, "button")
+        self.a.tap("క్యాష్", "button")
         self.a.wait(8)
         yield "done"
         eq(self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "bills today")
@@ -168,7 +168,7 @@ class Cards:
         self.a.say("1 టీ", "shop_new_bill")
         self.a.has("టీ")
         yield "card"
-        self.a.tap(YES, "button")
+        self.a.tap("క్యాష్", "button")
         self.a.wait(8)
         yield "done"
         until(self.a, lambda: self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "the cashier's bill")
@@ -193,7 +193,8 @@ class Cards:
         assert self.c("GET", f"{self.b}/day/{date.today()}").get("closed"), "the day is not closed"
 
     # Agent button -> its work -> the card opens in the chat, no page (words = what the tile says, what the card says).
-    TILES = [("షాప్", "బిల్లు చేయి", "bill"), ("డబ్బు", "బాకీలు", "బాకీ"), ("స్టాఫ్", "ఈ రోజు హాజరు", "హాజరు")]
+    TILES = [("షాప్", "బిల్లు చేయి", "bill"), ("డబ్బు", "బాకీలు", "బాకీ"), ("స్టాఫ్", "ఈ రోజు హాజరు", "హాజరు"),
+             ("మార్కెటింగ్", "నా షాప్ లింక్", "లింక్")]
 
     def buttons(self):
         for agent, tile, _ in self.TILES:
@@ -229,6 +230,44 @@ class Cards:
         yield "card"
         self._in_chat()
 
+    def offer(self):
+        self.a.say("ఆఫర్ అందరికీ పంపు", "send_offer")
+        self.a.has("2 మందికి పంపనా", wait=20)  # needs day_server.py after 9 pm
+        yield "card"
+        before = len(self.c("GET", "/api/notices/mine")["notices"])
+        self.a.tap(YES, "button", wait=4)
+        yield "done"
+        eq(len(self.c("GET", "/api/notices/mine")["notices"]), before + 1, "offers sent")
+
+    def link(self):
+        self.a.say("నా షాప్ లింక్ ఇవ్వు", "shop_link")
+        self.a.has("askodox.com/s/", "తయారు చేయనా")
+        yield "card"
+        self.a.tap(YES, "button", wait=3)
+        self.a.has("పంపనా")
+        yield "done"
+        assert self.c("GET", self.b + "/link")["link"]["enabled"], "the link was not made"
+
+    def post(self):
+        self.a.say("సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు", "shop_post")
+        self.a.has("సంక్రాంతి శుభాకాంక్షలు", "పోస్ట్ చేయనా")
+        yield "card"
+        self.a.tap(YES, "button", wait=4)
+        self.a.has("పోస్ట్ అయింది")
+        yield "done"
+        assert any(c[1].endswith("/posts") and c[3] == 200 for c in self.a.calls), "no post reached the server"
+
+    def customers(self):
+        self.a.say("రమణ 9876501234 కస్టమర్ గా చేర్చు", "shop_customers")
+        self.a.has("రమణ", "9876501234")
+        yield "card"
+        self.a.tap(YES, "button", wait=3)
+        yield "done"
+        names = [c["name"] for c in self.c("GET", self.b + "/customers")["customers"]]
+        eq(names.count("రమణ"), 1, "customer added")
+        if self.a.find("సార్లు కొన్నారు"):  # then the ones who already ordered, one by one
+            yield "next"
+
     def side(self):
         self.a.say("మా షాప్ లో అమ్మకాలు ఎలా పెంచాలి")
         eq([x for x in self.a.asked["capabilities"] if x in ("seller_mode", "buyer_mode", "skill_cards")].count("buyer_mode"), 0, "side sent")
@@ -236,7 +275,7 @@ class Cards:
         yield "said"
 
     ALL = ["side", "buttons", "talk", "action", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
-           "catalog", "purchase", "day"]
+           "catalog", "purchase", "offer", "link", "post", "customers", "day"]
 
 
 def main() -> int:

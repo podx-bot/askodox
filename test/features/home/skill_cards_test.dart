@@ -9,6 +9,7 @@ import 'package:podx/features/camera_work/camera_work_screen.dart';
 import 'package:podx/features/home/presentation/chat_confirm_row.dart';
 import 'package:podx/features/home/presentation/skill_cards.dart';
 import 'package:podx/features/money_home/money_home_store.dart';
+import 'package:podx/features/notices/notice_repository.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 
 /// Agents instead of pages (design section 13). Made-up shop data only.
@@ -18,8 +19,80 @@ class _NoApi implements ApiClient {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 
+class _Offers implements AskodoxNoticeRepository {
+  _Offers({this.people = 240});
+  final int people;
+  final sent = <String>[];
+  final txns = <String>{};
+  bool broken = false;
+  @override
+  Future<AskodoxNoticeAnswer> draft(String shopId, {String say = '', String again = '', String lang = 'te'}) async =>
+      say.contains('?')
+          ? const AskodoxNoticeAnswer(data: {'want': 'question'})
+          : AskodoxNoticeAnswer(data: {
+              'title': say.isEmpty ? 'Dosa 10% off' : say, 'body': 'Sai Tiffins', 'ref': 'p1', 'auto': say.isEmpty, 'audience': 'both',
+              'radius_km': 3, 'people': people, 'per_day': 3, 'sent_today': 0,
+            });
+  @override
+  Future<AskodoxNoticeAnswer> send(
+      {required String title,
+      required String body,
+      required String audience,
+      required String clientTxnId,
+      String shopId = '',
+      double km = 3,
+      double? lat,
+      double? lon,
+      List<int>? image,
+      String imageMime = '',
+      String ref = '',
+      bool auto = false,
+      String lang = ''}) async {
+    txns.add(clientTxnId);
+    if (broken) return const AskodoxNoticeAnswer(code: 'network');
+    sent.add('$shopId $title $audience auto=$auto');
+    return AskodoxNoticeAnswer(data: {'people': people});
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 class _Repo extends AskodoxPosRepository {
   _Repo() : super(const _NoApi(), authToken: 't');
+  AskodoxJson? link;
+  final linkSaves = <AskodoxJson>[];
+  @override
+  Future<AskodoxJson> shopLink(String id) async =>
+      {'link': link, 'suggested_slug': 'sai-tiffins', 'can_change': true, 'whatsapp_default': '9000000001', 'shop': {'name': 'Sai Tiffins'}};
+  @override
+  Future<AskodoxJson> saveShopLink(String id, AskodoxJson body) async {
+    linkSaves.add(body);
+    return {'link': {'slug': body['slug'], 'url': 'https://askodox.com/s/${body['slug']}', 'enabled': true}};
+  }
+
+  final added = <String>[];
+  final skipped = <String>[];
+  @override
+  Future<List<AskodoxJson>> customers(String id, {String q = ''}) async => [
+        {'id': 'c1', 'name': 'Lakshmi', 'phone': '9000000002', 'balance_paise': 18000},
+      ];
+  @override
+  Future<List<AskodoxJson>> customerSuggestions(String id) async => [
+        {'phone': '9000000003', 'name': 'Anil', 'times': 3},
+      ];
+  @override
+  Future<AskodoxJson> addCustomer(String id, AskodoxJson body) async {
+    added.add('${body['name']} ${body['phone']}');
+    return {'id': 'c9'};
+  }
+
+  @override
+  Future<AskodoxJson> skipCustomerSuggestion(String id, String phone) async {
+    skipped.add(phone);
+    return {};
+  }
+
   final imported = <List<AskodoxJson>>[];
   @override
   Future<AskodoxJson> deskMenuParse(String biz, String text) async => {
@@ -709,5 +782,94 @@ void main() {
     await tester.enterText(find.byKey(const Key('askodoxSkillSalaryAmount')), '500');
     await tap(tester, 'askodoxSkillSalaryYes');
     expect(repo.paidOut, ['advance 1111 50000']);
+  });
+
+  Future<(_Offers, _Repo)> marketing(WidgetTester tester, Widget card, {_Offers? offers}) async {
+    final repo = _Repo(), notices = offers ?? _Offers();
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          askodoxPosRepositoryProvider.overrideWithValue(repo),
+          askodoxNoticeRepositoryProvider.overrideWithValue(notices),
+        ],
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: card)))));
+    await tester.pumpAndSettle();
+    return (notices, repo);
+  }
+
+  test('a post subject and a customer from the words', () {
+    expect(askodoxCardSubject('ఈ రోజు పోస్ట్ చూపించు'), '');
+    expect(askodoxCardSubject('సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు'), 'సంక్రాంతి శుభాకాంక్షలు');
+    expect(askodoxCardSubject('make a post for Sunday sale'), 'Sunday sale');
+    expect(askodoxSaidCustomer('రవి 98765 43210 కస్టమర్ గా చేర్చు'), (name: 'రవి', phone: '9876543210'));
+    expect(askodoxSaidCustomer('add customer Ravi Kumar +91 9876543210'), (name: 'Ravi Kumar', phone: '9876543210'));
+    expect(askodoxSaidCustomer('కస్టమర్ల లిస్ట్ చూపించు'), (name: '', phone: ''));
+  });
+
+  testWidgets('offer: nothing goes before yes; a broken network never sends it twice', (tester) async {
+    final (offers, _) = await marketing(tester, const AskodoxOfferSkillCard(businessId: 'b1', said: 'can I send?'));
+    expect(find.text('Dosa 10% off'), findsOneWidget); // a question names no offer: the shop's own best one
+    expect(offers.sent, isEmpty);
+    offers.broken = true;
+    await tap(tester, 'askodoxSkillOfferYes');
+    offers.broken = false;
+    await tap(tester, 'askodoxSkillOfferYes');
+    expect(offers.sent, ['b1 Dosa 10% off both auto=true']);
+    expect(offers.txns.length, 1);
+    expect(find.byKey(const Key('askodoxSkillOfferDone')), findsOneWidget);
+  });
+
+  testWidgets('offer: changed words are the owner own; No sends nothing', (tester) async {
+    final (offers, _) = await marketing(tester, const AskodoxOfferSkillCard(businessId: 'b1'));
+    await tap(tester, 'askodoxSkillOfferEdit');
+    await tester.enterText(find.byKey(const Key('askodoxSkillOfferTitle')), 'Vada free');
+    await tap(tester, 'askodoxSkillOfferYes');
+    expect(offers.sent, ['b1 Vada free both auto=false']);
+    final (none, _) = await marketing(tester, const AskodoxOfferSkillCard(key: Key('two'), businessId: 'b1'));
+    await tap(tester, 'askodoxSkillOfferNo');
+    expect(none.sent, isEmpty);
+  });
+
+  testWidgets('offer: nobody to reach is said before any tap', (tester) async {
+    await marketing(tester, const AskodoxOfferSkillCard(businessId: 'b1'), offers: _Offers(people: 0));
+    expect(find.byKey(const Key('askodoxSkillOfferYes')), findsNothing);
+    expect(find.byKey(const Key('askodoxSkillOfferLink')), findsOneWidget);
+  });
+
+  testWidgets('link: made with one yes, the number shown first; Change gives another name', (tester) async {
+    final (_, repo) = await marketing(tester, const AskodoxLinkSkillCard(businessId: 'b1'));
+    expect(find.byKey(const Key('askodoxSkillLinkNumber')), findsOneWidget);
+    expect(repo.linkSaves, isEmpty);
+    await tap(tester, 'askodoxSkillLinkEdit');
+    await tester.enterText(find.byKey(const Key('askodoxSkillLinkName')), 'Sai Hotel');
+    await tap(tester, 'askodoxSkillLinkYes');
+    expect(repo.linkSaves, [{'slug': 'sai-hotel'}]);
+    expect(find.byKey(const Key('askodoxSkillLinkCopy')), findsOneWidget);
+  });
+
+  testWidgets('customers: a said one is saved on yes only; a known number is not added again', (tester) async {
+    final (_, repo) = await marketing(tester, const AskodoxCustomersSkillCard(businessId: 'b1', said: 'రవి 9876543210 చేర్చు'));
+    expect(repo.added, isEmpty);
+    await tap(tester, 'askodoxSkillCustomersYes');
+    expect(repo.added, ['రవి 9876543210']);
+    final (_, again) = await marketing(tester, const AskodoxCustomersSkillCard(key: Key('two'), businessId: 'b1', said: 'Lakshmi 9000000002 add'));
+    expect(find.byKey(const Key('askodoxSkillCustomersFound-c1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillCustomersYes')), findsNothing);
+    expect(again.added, isEmpty);
+  });
+
+  testWidgets('customers: nothing said = who already ordered; No leaves them out', (tester) async {
+    final (_, repo) = await marketing(tester, const AskodoxCustomersSkillCard(businessId: 'b1', said: 'కస్టమర్ల లిస్ట్ చూపించు'));
+    expect(find.textContaining('Anil'), findsOneWidget);
+    await tap(tester, 'askodoxSkillCustomersNo');
+    expect(repo.added, isEmpty);
+    expect(repo.skipped, ['9000000003']);
+    expect(find.byKey(const Key('askodoxSkillCustomersCount')), findsOneWidget);
+  });
+
+  testWidgets('post: the shop best offer fills it; No posts nothing', (tester) async {
+    await marketing(tester, const AskodoxPostSkillCard(businessId: 'b1', shopName: 'Sai Tiffins'));
+    expect(find.textContaining('Dosa 10% off'), findsWidgets);
+    await tap(tester, 'askodoxSkillPostNo');
+    expect(find.byKey(const Key('askodoxSkillPostYes')), findsNothing);
   });
 }
