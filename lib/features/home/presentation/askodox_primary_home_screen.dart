@@ -2693,9 +2693,9 @@ class _AskodoxPrimaryHomeScreenState
     }
 
     // "2 కాఫీ 3 టీ బిల్ వేయి" with every word one of this shop's own items: the bill card at once, no AI wait (the
-    // shop's free core). Any doubt -> the AI reads it below.
-    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && ref.read(authSessionProvider).user != null &&
-        askodoxMayBeBill(typed)) {
+    // shop's free core). Any doubt -> the AI reads it below. On BOTH sides and in whichever of the person's shops sells
+    // these items (phone test 2026-12-24: said on the Me side, the old page came and asked which of two shops).
+    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null && askodoxMayBeBill(typed)) {
       setState(() => _sending = true);
       final spec = await _clearBill(typed);
       if (!mounted) return;
@@ -3102,7 +3102,8 @@ class _AskodoxPrimaryHomeScreenState
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     // A card the AI chose wins over a page on the same turn (design §2.3).
     // The AI named a shop page whose work has a card: the seller gets the card in the chat, not the old page.
-    final actionCard = aiUsable && askodoxSkillCardsOn && askodoxSellerMode && askodoxAutoOpenAppActions &&
+    // On both sides: the job is the same whichever side the person stands on (phone test 2026-12-24).
+    final actionCard = aiUsable && askodoxSkillCardsOn && askodoxAutoOpenAppActions &&
         decision!.chatCard.isEmpty && decision.shopMenu == null && !decision.transactional &&
         askodoxSkillCardKeys.contains(decision.appAction?.key);
     if (aiUsable && decision!.appAction != null && decision.chatCard.isEmpty &&
@@ -4375,13 +4376,18 @@ class _AskodoxPrimaryHomeScreenState
       final before = _turns.reversed.where((t) => t.isUser && t.text != said).take(1).map((t) => t.text).join();
       named = askodoxShopNamed(shops, said) ?? askodoxShopNamed(shops, before);
     }
-    final shop = named ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
-    if (!mounted || shop == null) return null;
+    // A bill goes to the shop that sells what was said, never "which shop?".
+    final bill = key == 'shop_new_bill' ? await _billSpec(shops, said) : null;
+    if (!mounted) return null;
+    final shop = named ?? bill?.business ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+    if (shop == null) return null;
     // What the AI answered beside the card is kept (it may be the answer to a question).
-    final line = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
+    final ownLine = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
+    // Several shops: say which one this is for (the bill card shows it itself).
+    final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : 'Shop'}: ${shop['name']}' : ownLine;
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
     _addCardTurns(null, line, (i) {
-      _skillCardByTurn[i] = AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
+      _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
       if (slot != null) _openSkillSlot = (turn: i, slot: slot);
     });
     if (!alreadyShown) {
@@ -4395,14 +4401,41 @@ class _AskodoxPrimaryHomeScreenState
   Future<AskodoxSkillCardSpec?> _clearBill(String said) async {
     try {
       final shops = await ref.read(askodoxMyShopsProvider.future);
-      final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
-      if (shop == null || !askodoxBizAllowed('sell', shop)) return null;
-      final menu = await AskodoxBillMenu.of(ref.read(askodoxPosRepositoryProvider), '${shop['id']}')
-          .timeout(const Duration(seconds: 4));
-      return askodoxClearBill(said, menu) ? AskodoxSkillCardSpec(key: 'shop_new_bill', business: shop, said: said) : null;
+      return await _billSpec(shops, said, clearOnly: true);
     } catch (_) {
       return null;
     }
+  }
+
+  /// The bill card for the shop whose own items explain the words best; the shop in view wins a tie. The words fit two
+  /// shops and none is in view = the card shows both names, and nothing is billed before the person's tap.
+  Future<AskodoxSkillCardSpec?> _billSpec(List<AskodoxJson> shops, String said, {bool clearOnly = false}) async {
+    final chosen = ref.read(askodoxMoneyShopProvider);
+    final repo = ref.read(askodoxPosRepositoryProvider);
+    final first = askodoxPickShop(shops, chosen);
+    final may = [
+      for (final s in [if (first != null) first, ...shops.where((s) => s['id'] != first?['id'])])
+        if (askodoxBizAllowed('sell', s)) s,
+    ];
+    final fits = await Future.wait([
+      for (final s in may)
+        AskodoxBillMenu.of(repo, '${s['id']}')
+            .timeout(const Duration(seconds: 4))
+            .then<int>((menu) => askodoxBillFit(said, menu), onError: (Object _) => 0),
+    ]);
+    final best = fits.fold(0, (a, b) => a > b ? a : b);
+    if (best == 0 || (clearOnly && best < askodoxBillFitClear)) return null;
+    final fit = [
+      for (var i = 0; i < may.length; i++)
+        if (fits[i] == best) may[i],
+    ];
+    return AskodoxSkillCardSpec(
+      key: 'shop_new_bill',
+      business: fit.first,
+      said: said,
+      shops: shops.length > 1 ? fit : const [],
+      sure: fit.length == 1 || '${fit.first['id']}' == chosen,
+    );
   }
 
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
