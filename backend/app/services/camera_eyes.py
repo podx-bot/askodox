@@ -1105,8 +1105,14 @@ class CameraEyes:
         if images is None or decimals is None:  # an older app does not say it: no read rather than a wrong one
             return {"kg": None}
         self._use(business_id, user, "asks")
-        payload = self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT)
-        return {"kg": clean_kg(payload, decimals)}
+        # read twice, trusted only when both agree: a speck of dirt on a real display turned 3.605 into 3.695 now and then
+        first: Optional[float] = None
+        for turn in range(2):
+            kg = clean_kg(self._ask(business_id, "scale_doubt", images, [(picture, mime)], ASK_PROMPT), decimals)
+            if kg is None or (turn and kg != first):
+                return {"kg": None}
+            first = kg
+        return {"kg": first}
 
 
 def _has(conn: sqlite3.Connection, table: str) -> bool:
