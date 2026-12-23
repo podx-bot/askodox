@@ -4089,7 +4089,7 @@ class _AskodoxPrimaryHomeScreenState
       case 'seller_catalogue':
         return _cardCatalogue(typed, aiChose: true);
       case 'order_rule':
-        return _cardOrderRule(typed, dryRun: true);
+        return _cardOrderRule(typed, dryRun: true, rule: _saidBefore(typed));
       case 'shop_agent':
         final agent = (decision.entityText('agent') ?? '').toLowerCase();
         const agents = {'owner', 'sales', 'support', 'finance', 'inventory', 'hr', 'tax'};
@@ -4243,13 +4243,30 @@ class _AskodoxPrimaryHomeScreenState
     return reply;
   }
 
+  /// The person's message just before this one ('' = none).
+  String _saidBefore(String typed) =>
+      _turns.where((t) => t.isUser && t.text.trim() != typed.trim()).map((t) => t.text).lastOrNull ?? '';
+
   /// A shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"). [dryRun] (the AI chose the card): the
   /// change is shown and saved only on the owner's yes; AI silent = saved at once, as before.
-  Future<String?> _cardOrderRule(String typed, {required bool dryRun}) async {
+  Future<String?> _cardOrderRule(String typed, {required bool dryRun, String rule = ''}) async {
     if (!askodoxSellerMode || ref.read(authSessionProvider).user == null) return null;
+    // Phone test 2026-12-23: the shop in view (never just the first one); a bare "yes" means the rule said just before it.
     AskodoxJson out = const {};
+    var shop = '';
+    var said = typed;
     try {
-      out = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te, dryRun: dryRun);
+      shop = await _shopInView() ?? '';
+    } catch (_) {} // shops not loaded: the server takes the person's own shop
+    if (!mounted) return null;
+    try {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      if (dryRun && rule.isNotEmpty && rule != typed && out['changed'] is List && (out['changed'] as List).isEmpty &&
+          out['would_change'] != false) {
+        said = rule;
+        out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      }
     } catch (_) {
       out = const {};
     }
@@ -4259,9 +4276,9 @@ class _AskodoxPrimaryHomeScreenState
     _addCardTurns(null, reply, (i) {
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
-          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(typed);
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(said);
           if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
-          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
+          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(said, businessId: shop, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
               ? (_te ? 'సేవ్ చేశాను.' : 'Saved.')
               : '${saved['reply']}';

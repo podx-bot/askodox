@@ -107,6 +107,23 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     }
 
 
+def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
+                 cards: tuple[str, ...] | list[str] | None = None) -> None:
+    """The shop job the AI named, wherever it wrote it (entities.skill, the action, its app_action): the app opens the
+    card only by the exact key in ``entities["skill"]``. Real-model check 2026-12-23: action "shop_attendance" with no
+    card, so the person got "open the page" words. The AI's own choice only -- never the person's words."""
+    data = data if isinstance(data, dict) else {}
+    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
+        return
+    page = data.get("app_action")
+    page = page.get("key") if isinstance(page, dict) else page
+    named = [entities.get("skill"), data.get("action")] + ([page] if chose.get("chat_card") == "skill" else [])
+    key = next((found for found in (_one(value, SKILL_CARD_KEYS) for value in named) if found), "")
+    chose["chat_card"] = "skill" if key else ""
+    if key:
+        entities["skill"] = key
+
+
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
                   assisted_on: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
@@ -187,7 +204,12 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
         "seller_catalogue": "a seller wants a ready item list for their kind of shop",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
-                       "with or without cash on delivery)"),
+                       "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'no "
+                       "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
+                       "NOW: choose this card, never action explain_steps, never describe where the setting is, never ask in "
+                       "words whether to set it (the card itself asks yes / change / no). Also when they answer yes to your "
+                       "own question about setting such a rule. A question (how does pay first "
+                       "work? what is cash on delivery?) is NOT this: chat_card \"\" and explain"),
         "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
         "sell_listing": "they want to sell / list a thing of their own",
         "several_needs": "one message names several DIFFERENT things to find",
@@ -205,9 +227,14 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
+    doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
+             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
+             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it.\n"
+             if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
         "line with no prices or numbers (the card brings the facts). A chat_card wins over app_action.\n"
+        + doing +
         "OPTIONS ON SCREEN: 'Already searched for' may hold options (the cards the person sees, with position) and "
         "actionable (how many can be ordered / booked / contacted). When the person asks about them (compare, cheapest, "
         "nearest, reviews, which is better), action answer_about_options, answer from those facts only, Not verified "
