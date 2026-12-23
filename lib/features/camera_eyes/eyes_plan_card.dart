@@ -18,7 +18,7 @@ String askodoxEyesPlanName(String key, bool te) => switch (key) {
 
 /// What one camera says under its picture.
 String askodoxEyesPlanRowText(AskodoxEyesPlanRow r, Object? shopPlan, bool te) {
-  if (r.private) return askodoxWords(te, 'ప్రైవేట్ గది: ఆపేశాను', 'Private room: off');
+  if (r.private) return askodoxWords(te, 'ప్రైవేట్ గది: చూడను', 'Private room: not watched');
   final t = r.task;
   if (r.off) return askodoxWords(te, 'పని లేదు', 'No work');
   if (t == null) return askodoxWords(te, '? మీరు చెప్పండి', '? You choose');
@@ -93,8 +93,8 @@ class AskodoxEyesPlanCard extends StatelessWidget {
     }
     if (unsure == 0) return askodoxWords(te, 'ఇలాగే పెట్టనా?', 'Shall I set it like this?');
     return te
-        ? '$ready కెమెరాలకు పని పెట్టాను. "?" ఉన్న $unsure ఆపి ఉంచుతాను, మీరు చెప్పే దాకా. ఇలాగే పెట్టనా?'
-        : 'Work given to $ready. The $unsure marked "?" stay off until you choose. Shall I set it like this?';
+        ? '$ready కెమెరాలకు పని పెట్టాను. "?" ఉన్న $unsure మీరు చెప్పాకే చూస్తాను. ఇలాగే పెట్టనా?'
+        : 'Work given to $ready. The $unsure marked "?" wait until you choose. Shall I set it like this?';
   }
 
   @override
