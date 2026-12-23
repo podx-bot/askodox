@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/media_picker.dart';
 import '../data/pos_hardware.dart';
 import '../data/pos_repository.dart';
+import '../domain/amount_words.dart';
 import '../domain/pos_money.dart';
 import '../domain/pos_scale.dart';
 import '../../../shared/widgets/askodox_field_guide.dart';
@@ -44,7 +45,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
   bool _busy = false;
   String? _error;
 
-  static const _units = ['pcs', 'kg', 'g', 'l', 'ml', 'm', 'dozen', 'box', 'plate', 'hour', 'service', 'pack'];
+  static final _units = askodoxUnitNames.keys.toList();
   static const _rates = [0, 10, 25, 100, 150, 300, 500, 600, 1200, 1800, 2800, 4000];
 
   @override
@@ -233,7 +234,7 @@ class _AskodoxPosItemFormState extends ConsumerState<AskodoxPosItemForm> {
             child: DropdownButtonFormField<String>(isExpanded: true, 
               initialValue: _unit,
               decoration: InputDecoration(labelText: askodoxWords(te, 'యూనిట్', 'Unit'), border: const OutlineInputBorder(), isDense: true),
-              items: [for (final u in _units) DropdownMenuItem(value: u, child: Text(u))],
+              items: [for (final u in _units) DropdownMenuItem(value: u, child: Text(askodoxUnitName(u, te ? 'te' : 'en')))],
               onChanged: (v) => setState(() => _unit = v ?? _unit),
             ),
           ),

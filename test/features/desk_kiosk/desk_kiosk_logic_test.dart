@@ -1,5 +1,6 @@
 import 'package:podx/core/ui/askodox_breakpoints.dart';
 import 'package:podx/features/desk_kiosk/desk_kiosk_logic.dart';
+import 'package:podx/features/pos/domain/amount_words.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -36,6 +37,43 @@ void main() {
       expect(cart.lines, {'idli': 2});
       cart.apply({'clear': true}, (_) => true);
       expect(cart.isEmpty, isTrue);
+    });
+
+    test('half a kilo stays half for a weighed item, a plate stays whole (owner 2026-12-24)', () {
+      final cart = AskodoxDeskCart()
+        ..apply({
+          'add': [
+            {'product_id': 'chicken', 'qty': 0.5},
+            {'product_id': 'idli', 'qty': 0.5},
+          ],
+        }, (_) => true, parts: (id) => id == 'chicken');
+      expect(cart.lines, {'chicken': 0.5, 'idli': 1});
+      expect(cart.total((id) => id == 'chicken' ? 24000 : 4000), 16000);
+      expect(cart.toItems().first, {'product_id': 'chicken', 'qty': 0.5});
+      cart.add('chicken', 1);
+      expect(cart.qtyOf('chicken'), 1.5);
+    });
+
+    test('the amount is said the way people say it', () {
+      expect(askodoxAmountWords(0.5, 'kg', 'te'), 'అర కిలో');
+      expect(askodoxAmountWords(0.25, 'kg', 'te'), 'పావు కిలో');
+      expect(askodoxAmountWords(0.3, 'kg', 'te'), '300 గ్రాములు');
+      expect(askodoxAmountWords(1, 'kg', 'te'), '1 కిలో');
+      expect(askodoxAmountWords(2.5, 'kg', 'te'), '2.5 కిలోలు');
+      expect(askodoxAmountWords(0.5, 'l', 'en'), 'half litre');
+      expect(askodoxAmountWords(2, 'plate', 'te'), '2');
+      expect(askodoxAmountWords(0.5, 'dozen', 'te'), 'అర డజను');
+      expect(askodoxAmountWords(0.25, 'dozen', 'te'), '3 పీసులు');
+      expect(askodoxAmountWords(2, 'moora', 'te'), '2 మూరలు');
+      expect(askodoxUnitName('moora', 'te'), 'మూర');
+    });
+
+    test('- and + go by half a kilo for weighed items, by one for the rest', () {
+      expect(askodoxNextQty(1, up: true, parts: true), 1.5);
+      expect(askodoxNextQty(1, up: false, parts: true), 0.5);
+      expect(askodoxNextQty(0.5, up: false, parts: true), 0.25);
+      expect(askodoxNextQty(0.25, up: false, parts: true), 0);
+      expect(askodoxNextQty(2, up: false, parts: false), 1);
     });
 
     test('order lines and the read-back follow the cart', () {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../pos/domain/amount_words.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart' show askodoxPayFirstAsk;
 import '../../pos/domain/pos_item_icons.dart';
@@ -31,7 +32,7 @@ class AskodoxChatShopMenuCard extends ConsumerStatefulWidget {
 }
 
 class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCard> {
-  final _qty = <String, int>{};
+  final _qty = <String, num>{};
   final _cardKey = GlobalKey();
   late String _kind;
   bool _busy = false;
@@ -146,7 +147,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     slot.state = AskodoxChatShopCart(
       owner: this,
       shopName: '${widget.card['name'] ?? ''}',
-      count: _qty.values.fold<int>(0, (a, b) => a + b),
+      count: _count,
       totalPaise: _total,
       kindLabel: _kindLabel(_kind),
       send: _send,
@@ -176,7 +177,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       if (!mounted) return null;
       final confirm = heard['confirm'] == true;
       setState(() {
-        final next = askodoxApplyHeard(_qty, heard);
+        final next = askodoxApplyHeard(_qty, heard, parts: _parts);
         _qty
           ..clear()
           ..addAll(next);
@@ -217,6 +218,18 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         : (askodoxWords(te, 'ఆర్డర్ పంపలేకపోయాను.', 'Could not send the order.'));
   }
 
+  AskodoxJson? _itemOf(String id) {
+    for (final m in _items) {
+      if ('${m['id']}' == id) return m;
+    }
+    return null;
+  }
+
+  bool _parts(String id) => askodoxTakesParts(_itemOf(id)?['unit']);
+
+  /// Things in the cart: a weighed line (half a kilo) counts as one.
+  int get _count => _qty.entries.fold<int>(0, (a, e) => a + (_parts(e.key) ? 1 : e.value.round()));
+
   int _priceOf(String id) {
     for (final m in _items) {
       if ('${m['id']}' == id) return askodoxPosInt(m['price_paise']);
@@ -228,7 +241,8 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     final live = {for (final m in _items) if (m['available'] == true) '${m['id']}'};
     for (final line in lines) {
       final id = '${line['product_id']}';
-      final qty = (line['qty'] is num) ? (line['qty'] as num).round() : 1;
+      final said = line['part_qty'] ?? line['qty']; // part_qty = "half a kilo" as said (owner 2026-12-24)
+      final qty = askodoxCartQty(said is num ? said : 1, parts: _parts(id));
       if (live.contains(id) && qty > 0) _qty[id] = qty;
     }
   }
@@ -239,7 +253,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
       final count = _qty['${m['id']}'] ?? 0;
       final price = askodoxPosInt(m['price_paise']);
       // the item's own offer comes off (the same rule the shop's bill uses)
-      sum += price * count - askodoxOfferDiscount(m, count * 1000, price);
+      sum += askodoxAmountPaise(price, count) - askodoxOfferDiscount(m, (count * 1000).round(), price);
     }
     return sum;
   }
@@ -254,7 +268,9 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
 
   void _change(String id, int by) {
     setState(() {
-      final next = (_qty[id] ?? 0) + by;
+      // A kilo item: the first tap is one kilo, then half a kilo at a time (down to a quarter).
+      final now = _qty[id] ?? 0;
+      final next = now == 0 ? by : askodoxNextQty(now, up: by > 0, parts: _parts(id));
       if (next <= 0) {
         _qty.remove(id);
       } else if (next <= 50) {
@@ -391,7 +407,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     final open = widget.card['open'] == true;
     final last = askodoxPosList(widget.card['last_items']);
     final more = askodoxPosInt(widget.card['more']);
-    final count = _qty.values.fold<int>(0, (a, b) => a + b);
+    final count = _count;
     return Card(
       key: _cardKey,
       margin: const EdgeInsets.only(bottom: 10),
@@ -566,8 +582,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                           ),
                         ),
                         SizedBox(
-                          width: 22,
-                          child: Text('${_qty['${m['id']}'] ?? 0}',
+                          width: _parts('${m['id']}') ? 62 : 22,
+                          child: Text(
+                              (_qty['${m['id']}'] ?? 0) == 0
+                                  ? '0'
+                                  : askodoxAmountWords(_qty['${m['id']}']!, m['unit'], te ? 'te' : 'en'),
                               textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
                         ),
                         InkWell(

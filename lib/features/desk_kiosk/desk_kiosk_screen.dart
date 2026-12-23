@@ -15,6 +15,7 @@ import '../../core/ui/askodox_breakpoints.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
+import '../pos/domain/amount_words.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
@@ -135,6 +136,8 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     return null;
   }
 
+  bool _parts(String id) => askodoxTakesParts(_item(id)?['unit']);
+  String _amount(String id, num q) => askodoxAmountWords(q, _item(id)?['unit'], _lang);
   int _price(String id) => askodoxPosInt(_item(id)?['price_paise']);
   bool _onMenu(String id) => _item(id)?['available'] == true;
 
@@ -223,7 +226,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
       final out = await _repo.deskCounterAssist(widget.businessId, said, _cart.toAssist(_price), te: _te);
       if (!mounted) return;
       setState(() {
-        _cart.apply(out, _onMenu);
+        _cart.apply(out, _onMenu, parts: _parts);
         _reply = '${out['reply'] ?? ''}';
         _txn = askodoxNewTxnId();
       });
@@ -234,13 +237,19 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     }
   }
 
-  void _tap(String id, int by) {
+  void _tap(String id, num by) {
     if (!_onMenu(id) && by > 0) return;
     setState(() {
       _cart.add(id, by);
       _txn = askodoxNewTxnId();
     });
     _touched();
+  }
+
+  /// - / + in the list: a kilo item goes by half a kilo (down to a quarter), everything else by one.
+  void _step(String id, {required bool up}) {
+    final q = _cart.qtyOf(id);
+    _tap(id, askodoxNextQty(q, up: up, parts: _parts(id)) - q);
   }
 
   /// Confirm = the order goes to the shop (kitchen / counter) with a token, then payment.
@@ -615,14 +624,14 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             ),
             Row(children: [
               Expanded(
-                child: Text(on ? askodoxPaise(askodoxPosInt(m['price_paise'])) : (askodoxWords(_te, 'అయిపోయింది', 'Finished')),
+                child: Text(on ? '${askodoxPaise(askodoxPosInt(m['price_paise']))}${const {'', 'pcs', 'plate'}.contains('${m['unit'] ?? ''}') ? '' : ' / ${askodoxUnitName(m['unit'], _lang)}'}' : (askodoxWords(_te, 'అయిపోయింది', 'Finished')),
                     style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
               ),
               if (q > 0)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: AskodoxLook.accentText, borderRadius: BorderRadius.circular(12)),
-                  child: Text('×$q', style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
+                  child: Text(_parts(id) ? _amount(id, q) : '×$q', style: TextStyle(color: AskodoxLook.sheet, fontWeight: FontWeight.w800)),
                 ),
             ]),
           ]),
@@ -655,12 +664,12 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
               Expanded(child: Text(_name(e.key), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
               IconButton(tooltip: askodoxIconTip(Icons.remove_circle_outline_rounded), 
                   key: Key('askodoxDeskLess-${e.key}'),
-                  onPressed: () => _tap(e.key, -1),
+                  onPressed: () => _step(e.key, up: false),
                   icon: const Icon(Icons.remove_circle_outline_rounded)),
-              Text('${e.value}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              Text(_amount(e.key, e.value), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
               IconButton(tooltip: askodoxIconTip(Icons.add_circle_outline_rounded), 
                   key: Key('askodoxDeskMore-${e.key}'),
-                  onPressed: () => _tap(e.key, 1),
+                  onPressed: () => _step(e.key, up: true),
                   icon: const Icon(Icons.add_circle_outline_rounded)),
             ]),
           ),
@@ -817,7 +826,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
                 for (final e in _cart.lines.entries)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('${_name(e.key)} × ${e.value}', style: const TextStyle(fontSize: 17)),
+                    child: Text('${_name(e.key)} × ${_amount(e.key, e.value)}', style: const TextStyle(fontSize: 17)),
                   ),
                 const Spacer(),
                 _cashButton(),

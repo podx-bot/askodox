@@ -397,7 +397,7 @@ class CounterCamera:
         for line in ask["lines"][:3]:
             p = by_id[line["product_id"]]
             name = p["name_te"] if lang == "te" and p.get("name_te") else p["name"]
-            names.append(f"{line['qty_milli'] // 1000} {name}")
+            names.append(f"{line['qty_milli'] / 1000:g} {name}")
         if len(ask["lines"]) > 3:
             names.append(w["more"].format(n=len(ask["lines"]) - 3))
         items = ", ".join(names)

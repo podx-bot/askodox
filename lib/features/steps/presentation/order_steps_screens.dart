@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../fast_bill/money_said.dart';
+import '../../pos/domain/amount_words.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart' show askodoxClockWords;
 import '../../pos/domain/pos_money.dart';
@@ -197,7 +198,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     contentPadding: EdgeInsets.zero,
                     value: decisions['${i['product_id']}'] ?? true,
                     onChanged: (v) => setLocal(() => decisions['${i['product_id']}'] = v),
-                    title: Text('${i['name']} × ${(i['qty'] as num?)?.round() ?? 1}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                    title: Text('${i['name']} × ${askodoxQtyNumber(i['qty'])}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                   ),
                 const SizedBox(height: 8),
                 FilledButton(
@@ -489,7 +490,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   key: Key('askodoxOrdersStepsLate-${o['id']}'), style: TextStyle(color: askodoxStepBad, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             for (final i in askodoxPosList(o['items']))
-              Text('${i['name']} × ${(i['qty'] as num?)?.round() ?? 1}'
+              Text('${i['name']} × ${askodoxQtyNumber(i['qty'])}'
                   '${'${i['note'] ?? ''}'.isEmpty ? '' : ' (${i['note']})'}',
                   style: TextStyle(fontSize: 16, decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
             if ('${o['notes'] ?? ''}'.isNotEmpty) Text('📝 ${o['notes']}'),
@@ -923,7 +924,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                         sub: [
                           if (o['escalated'] == true && o['stage'] == 'placed') askodoxWords(te, '⚠ 1 నిమిషం దాటింది', '⚠ over a minute'),
                           [_stage('${o['stage']}', te), _left(o)].where((s) => s.isNotEmpty).join(' '),
-                          askodoxPosList(o['items']).take(3).map((i) => '${(i['qty'] as num?)?.round() ?? 1} ${i['name']}').join(', '),
+                          askodoxPosList(o['items']).take(3).map((i) => '${askodoxQtyNumber(i['qty'])} ${i['name']}').join(', '),
                         ].where((s) => s.isNotEmpty).join(' · '),
                         amount: askodoxPaise(askodoxPosInt(o['estimate_paise'])),
                         amountColor: o['escalated'] == true && o['stage'] == 'placed'

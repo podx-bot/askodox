@@ -57,6 +57,8 @@ _FILLER = {"ధర", "రేటు", "రేట్", "price", "rate", "is", "are
 
 UNIT_OF = {"plate": "plate", "plates": "plate", "ప్లేట్": "plate", "ప్లేట్లు": "plate", "ప్లేటు": "plate",
            "kg": "kg", "కేజీ": "kg", "కిలో": "kg", "pcs": "pcs", "piece": "pcs", "pieces": "pcs", "ముక్క": "pcs",
+           "dozen": "dozen", "డజన్": "dozen", "డజను": "dozen", "మూర": "moora", "moora": "moora", "కట్ట": "bunch", "bunch": "bunch",
+           "జత": "pair", "pair": "pair",
            "glass": "pcs", "గ్లాస్": "pcs", "cup": "pcs", "కప్పు": "pcs", "packet": "pack", "ప్యాకెట్": "pack"}
 
 _TODAY = r"(?:ఈ ?రోజు(?:\s+(?:మాత్రమే|స్పెషల్))?|ఈరోజు(?:\s+(?:మాత్రమే|స్పెషల్))?|today'?s?\s+(?:only|special|menu)|today\s+only|స్పెషల్|special)"
@@ -275,8 +277,11 @@ def _match_items(query: List[str], menu: Sequence[Dict[str, Any]]) -> List[Dict[
     for item in menu:
         found = _match_one(query, item)
         if found:
-            hits.append({"item": item, "score": found[0], "matched": len(found[1]), "positions": found[1]})
-    hits.sort(key=lambda h: (-h["score"], -h["matched"], h["item"].get("price_paise", 0)))
+            own = set(_item_words(item))
+            hits.append({"item": item, "score": found[0], "matched": len(found[1]), "positions": found[1],
+                         "exact": sum(1 for i in found[1] if query[i] in own)})
+    # the very word wins over one that only sounds like it: "పాలు" is Milk, not "పాలకూర" (spinach)
+    hits.sort(key=lambda h: (-h["score"], -h["matched"], -h["exact"], h["item"].get("price_paise", 0)))
     return hits
 
 
@@ -296,7 +301,229 @@ def _quantity(query: List[str], positions: List[int]) -> int:
     return best[1] if best else 1
 
 
-def _line(item: Dict[str, Any], qty: int) -> Dict[str, Any]:
+# --------------------------------------------------------------------------------------------- amounts
+# Owner 2026-12-24 (ASKODOX Desk): "అర కిలో చికెన్" became 1 kg; then "not only half kilos: pieces, packets, dozen, half
+# dozen, flowers by the మూర -- every way people buy". An amount is read WITH the unit that was said and turned into the
+# item's own unit. Only for apps that ask for it (``parts``): older apps round the number.
+PART_UNITS = ("kg", "l", "m", "moora", "dozen")  # half / quarter of these is sold; the rest is whole
+_MEASURED = ("kg", "l", "m")
+_KILO = {"kg", "kgs", "kilo", "kilos", "kilogram", "కేజీ", "కేజీలు", "కేజీల", "కిలో", "కిలోలు", "కిలోల",
+         "l", "ltr", "litre", "liter", "litres", "liters", "లీటర్", "లీటరు", "లీటర్లు", "లీటర్ల",
+         "m", "metre", "meter", "metres", "meters", "మీటర్", "మీటరు", "మీటర్లు", "మీటర్ల"}
+_SMALL = {"g", "gm", "gms", "gram", "grams", "గ్రాము", "గ్రాములు", "గ్రాముల", "గ్రా", "ml", "ఎంఎల్"}
+_SAID_UNIT = {**{w: "base" for w in _KILO},
+              **{w: "dozen" for w in ("dozen", "dozens", "doz", "డజన్", "డజను", "డజన్లు", "డజన్ల", "డజనులు")},
+              **{w: "pair" for w in ("pair", "pairs", "జత", "జతలు", "జతల")},
+              **{w: "piece" for w in ("pcs", "pc", "piece", "pieces", "పీస్", "పీసు", "పీసులు", "పీసెస్", "పీసుల", "ముక్క", "ముక్కలు")},
+              **{w: "moora" for w in ("మూర", "మూరలు", "మూరల", "మూరెడు", "moora", "mura", "mooralu", "muralu")},
+              **{w: "own" for w in ("plate", "plates", "ప్లేట్", "ప్లేట్లు", "ప్లేటు", "pack", "packs", "packet", "packets", "ప్యాకెట్",
+                                    "ప్యాకెట్లు", "ప్యాకెట్ల", "box", "boxes", "బాక్స్", "బాక్సు", "బాక్సులు", "bunch", "bunches", "కట్ట",
+                                    "కట్టలు", "కట్టల", "bag", "bags", "బస్తా", "బస్తాలు", "సంచి", "సంచులు", "bottle", "bottles", "బాటిల్",
+                                    "బాటిల్స్", "బాటిళ్లు", "సీసా", "సీసాలు", "tray", "trays", "ట్రే", "ట్రేలు", "glass", "గ్లాస్", "cup", "కప్పు")}}
+_PART = {"అర": 500, "సగం": 500, "ara": 500, "half": 500, "aadha": 500, "adha": 500,
+         "పావు": 250, "pavu": 250, "paavu": 250, "quarter": 250, "paav": 250,
+         "ముప్పావు": 750, "muppavu": 750, "pauna": 750}
+_PART_WHOLE = {"dedh": 1500, "dhai": 2500, "sawa": 1250, "ఒకటిన్నర": 1500, "ఒకటినర": 1500, "రెండున్నర": 2500, "మూడున్నర": 3500,
+               "నాలుగున్నర": 4500, "ఐదున్నర": 5500, "ఆరున్నర": 6500, "ఏడున్నర": 7500, "ఎనిమిదిన్నర": 8500,
+               "తొమ్మిదిన్నర": 9500, "పదిన్నర": 10500}
+_ONE_WORD = {"అరకిలో": (500, "base"), "అరకేజీ": (500, "base"), "అరలీటర్": (500, "base"), "అరలీటరు": (500, "base"),
+             "పావుకిలో": (250, "base"), "పావుకేజీ": (250, "base"), "పావులీటర్": (250, "base"), "పావులీటరు": (250, "base"),
+             "ముప్పావుకిలో": (750, "base"), "కిలోన్నర": (1500, "base"), "కేజీన్నర": (1500, "base"), "లీటరున్నర": (1500, "base"),
+             "లీటర్నర": (1500, "base"), "మీటరున్నర": (1500, "base"), "కిలోంపావు": (1250, "base"), "కిలోంబావు": (1250, "base"),
+             "అరడజన్": (500, "dozen"), "అరడజను": (500, "dozen"), "డజనున్నర": (1500, "dozen"), "డజన్నర": (1500, "dozen"),
+             "మూరన్నర": (1500, "moora"), "మూరున్నర": (1500, "moora"), "అరమూర": (500, "moora")}
+_MORE_NUMBERS = {"పదకొండు": 11, "పన్నెండు": 12, "పదమూడు": 13, "పద్నాలుగు": 14, "పదిహేను": 15, "పదహారు": 16, "పదిహేడు": 17,
+                 "పద్దెనిమిది": 18, "పందొమ్మిది": 19, "ఇరవై": 20, "పాతిక": 25, "ముప్పై": 30, "నలభై": 40, "యాభై": 50, "eleven": 11, "twelve": 12,
+                 "fifteen": 15, "eighteen": 18, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
+# Hindi letters are not kept by ``normalize``: the amount words are read before it.
+_HINDI = {"आधा": "half", "आधी": "half", "आधे": "half", "पाव": "quarter", "पौना": "pauna", "पौन": "pauna", "डेढ़": "dedh",
+          "डेढ़": "dedh", "डेढ": "dedh", "ढाई": "dhai", "सवा": "sawa", "एक": "one", "दो": "two", "तीन": "three", "चार": "four",
+          "पांच": "five", "पाँच": "five", "छह": "six", "दस": "ten", "किलो": "kg", "केजी": "kg", "ग्राम": "gram", "लीटर": "litre",
+          "मीटर": "metre", "मिली": "ml", "दर्जन": "dozen", "जोड़ी": "pair", "जोड़ी": "pair", "पीस": "piece", "पैकेट": "packet"}
+_HINDI_WORD = re.compile(r"[\u0900-\u097F]+")
+_GLUED_SMALL = re.compile(r"^(\d{1,5})(g|gm|gms|grams?|ml|గ్రా|గ్రాములు|గ్రాముల)$")
+_GLUED_KILO = re.compile(r"^(\d{1,2})(kgs?|kilos?|ltr|l|m|కేజీ|కిలో|కిలోలు)$")
+MOST = 50  # of one item in one order (the order itself refuses more from a customer)
+
+
+def _unit_of(item: Dict[str, Any]) -> str:
+    return str(item.get("unit") or "").strip().lower()
+
+
+def takes_parts(item: Dict[str, Any]) -> bool:
+    return _unit_of(item) in PART_UNITS
+
+
+def part_tokens(text: str) -> List[str]:
+    """The sentence's words with a decimal number kept as one word ("1.5" -> "1d5")."""
+    plain = _HINDI_WORD.sub(lambda m: _HINDI.get(m.group(0), m.group(0)), _decimal_tokens(text))
+    return tokens(re.sub(r"(\d+)\.(\d+)", r"\1d\2", plain))
+
+
+def _amounts(query: List[str]) -> List[Tuple[int, int, int, str]]:
+    """Every amount said, as (first word, last word, thousandths, unit said: base / dozen / pair / piece / moora / own / "")."""
+    out: List[Tuple[int, int, int, str]] = []
+    i, n = 0, len(query)
+
+    def number(k: int) -> Optional[int]:
+        q = query[k] if k < n else ""
+        if re.fullmatch(r"\d{1,2}d\d{1,3}", q):
+            whole, part = q.split("d")
+            return int(whole) * 1000 + int(part.ljust(3, "0"))
+        if q.isdigit() and len(q) <= 4:
+            return int(q) * 1000
+        known = NUMBER_WORDS.get(q) or _MORE_NUMBERS.get(q)
+        return known * 1000 if known else None
+
+    while i < n:
+        q = query[i]
+        start, value, said = i, None, ""
+        small, kilo = _GLUED_SMALL.match(q), _GLUED_KILO.match(q)
+        if small:
+            value, said = int(small.group(1)), "base"
+        elif kilo:
+            value, said = int(kilo.group(1)) * 1000, "base"
+        elif q in _ONE_WORD:
+            value, said = _ONE_WORD[q]
+        elif q in _PART_WHOLE:
+            value = _PART_WHOLE[q]
+        elif q == "three" and i + 1 < n and query[i + 1] in ("quarter", "quarters"):
+            value, i = 750, i + 1
+        elif q in _PART:
+            value = _PART[q]
+        elif number(i) is not None:
+            value = number(i)
+            if i + 1 < n and query[i + 1] in _SMALL:  # "250 grams"
+                value, said, i = value // 1000, "base", i + 1
+            else:  # "two and a half", "one kilo and a quarter"
+                k = i + 1
+                if k < n and query[k] in _SAID_UNIT:
+                    said, k = _SAID_UNIT[query[k]], k + 1
+                if k + 1 < n and query[k] in ("and", "n") and value % 1000 == 0:
+                    k += 1
+                    if query[k] in ("a", "an") and k + 1 < n:
+                        k += 1
+                    if query[k] in _PART and not (said and k + 1 < n and query[k + 1] in _SAID_UNIT):
+                        value, i = value + _PART[query[k]], k
+        elif q in _SAID_UNIT and i + 1 < n and query[i + 1] in _PART and not (i + 2 < n and query[i + 2] in _SAID_UNIT):
+            value, said, i = 1000 + _PART[query[i + 1]], _SAID_UNIT[q], i + 1  # "కిలో పావు" = one and a quarter
+        elif _SAID_UNIT.get(q) in ("dozen", "pair"):  # "డజన్ గుడ్లు" = one dozen
+            value, said = 1000, _SAID_UNIT[q]
+        if value is not None:
+            k = i + 1
+            if k + 1 < n and query[k] in ("a", "an", "of") and query[k + 1] in _SAID_UNIT:  # "half a dozen"
+                k += 1
+            if k < n and query[k] in _SAID_UNIT:
+                said, i = _SAID_UNIT[query[k]], k
+            out.append((start, i, value, said))
+        i += 1
+    return out
+
+
+def _in_item_unit(value: int, said: str, unit: str) -> Optional[int]:
+    """Thousandths of the ITEM's unit: "half a dozen" of a pieces item = 6 pieces, "6" of a dozen item = half a dozen.
+    None = that amount cannot be sold in this unit (4 pieces of a kilo item, half a packet): the shop's desk asks."""
+    if unit in _MEASURED or unit == "moora":
+        fits = ("", "own", "base" if unit in _MEASURED else "moora")
+        return value if said in fits else None
+    if unit == "dozen":
+        if said in ("dozen", "own") or (not said and value % 1000):
+            return value
+        if said in ("", "piece", "pair") and value % 1000 == 0:
+            return round(value * (2 if said == "pair" else 1) / 12)
+        return None
+    if said == "dozen":
+        value *= 6 if unit == "pair" else 12
+    elif said == "pair" and unit != "pair":
+        value *= 2
+    elif said == "piece" and unit == "pair":
+        value //= 2
+    return value if value % 1000 == 0 and said != "moora" else None
+
+
+def _amount_for(query: List[str], positions: List[int], taken: Sequence[int], unit: str) -> Optional[int]:
+    """The amount said for this item, in thousandths of its unit (1000 = nothing was said); None = ask. ``taken`` = the
+    words of every item: an amount never crosses another item, and a sentence that starts with an amount ("half kilo
+    chicken, 2 kilos mutton") puts each amount before its item."""
+    amounts = [a for a in _amounts(query) if not set(range(a[0], a[1] + 1)) & set(positions)]
+    lo, hi = min(positions), max(positions)
+    others = [t for t in taken if t not in positions]
+    near = []
+    for first, last, value, said in amounts:
+        before = last < lo
+        gap = range(last + 1, lo) if before else range(hi + 1, first)
+        if value <= 0 or any(o in gap for o in others):
+            continue
+        far = sum(1 for k in gap if query[k] not in _FILLER and query[k] not in _SAID_UNIT)
+        if far <= 3:
+            near.append((far, before, value, said))
+    if not near:
+        return 1000
+    starts_with_amount = bool(amounts) and bool(taken) and amounts[0][0] < min(taken)
+    near.sort(key=lambda a: (a[1] != starts_with_amount, a[0]))
+    return _in_item_unit(near[0][2], near[0][3], unit)
+
+
+def ask_amount(items: Sequence[Dict[str, Any]], te: bool) -> str:
+    """The amount said does not fit how the shop sells it: say the unit and ask, never guess."""
+    out = []
+    for m in items[:3]:
+        unit = _unit_of(m)
+        name = (_TE_ONE if te else _EN_ONE).get(unit) or _t(te, "piece", "పీసు")
+        out.append(_t(te, f"{m['name']} is sold by the {name}. How many?", f"{m['name']} {name} లెక్కన ఇస్తారు. ఎన్ని కావాలి?"))
+    return " ".join(out)
+
+
+def too_many(te: bool) -> str:
+    return _t(te, f" I can take up to {MOST} here; for more, please tell the shop.",
+              f" ఇక్కడ {MOST} వరకే తీసుకోగలను; ఇంకా కావాలంటే షాప్ వాళ్లకి చెప్పండి.")
+
+
+def clean_qty(value: float) -> float:
+    """2.0 -> 2, 0.5 -> 0.5."""
+    value = round(float(value), 3)
+    return int(value) if value == int(value) else value
+
+
+def money_for(price_paise: Any, qty: Any) -> int:
+    """Price x amount in paise, the same rounding as the order itself."""
+    return int(price_paise or 0) * int(round(float(qty or 1) * 1000)) // 1000
+
+
+_TE_PARTS = {250: "పావు", 500: "అర", 750: "ముప్పావు"}
+_TE_ONE = {"kg": "కిలో", "l": "లీటరు", "m": "మీటరు", "moora": "మూర", "dozen": "డజను", "pack": "ప్యాకెట్", "box": "బాక్స్",
+           "plate": "ప్లేట్", "pcs": "పీసు", "pair": "జత", "bunch": "కట్ట", "bag": "బస్తా", "bottle": "బాటిల్", "tray": "ట్రే"}
+_TE_MANY = {"kg": "కిలోలు", "l": "లీటర్లు", "m": "మీటర్లు", "moora": "మూరలు", "dozen": "డజన్లు"}
+_EN_ONE = {"kg": "kg", "l": "litre", "m": "metre", "moora": "moora", "dozen": "dozen", "pack": "packet", "box": "box",
+           "plate": "plate", "pcs": "piece", "pair": "pair", "bunch": "bunch", "bag": "bag", "bottle": "bottle", "tray": "tray"}
+
+
+def amount_words(qty: Any, unit: str, te: bool) -> str:
+    """An amount as people say it: 0.5 kg -> "అర కిలో" / "half kg", 0.3 kg -> "300 గ్రాములు", 0.25 dozen -> "3 పీసులు"."""
+    unit = str(unit or "").strip().lower()
+    milli = int(round(float(qty or 1) * 1000))
+    whole, part = divmod(milli, 1000)
+    one = (_TE_ONE if te else _EN_ONE)[unit]
+    if unit == "dozen" and part not in (0, 500):
+        return f"{round(milli * 12 / 1000)} {'పీసులు' if te else 'pieces'}"
+    if not whole and part in _TE_PARTS:
+        names = _TE_PARTS if te else {250: "quarter", 500: "half", 750: "three quarter"}
+        return f"{names[part]} {one}"
+    if not whole and unit in ("kg", "l"):
+        small = ("గ్రాములు", "ఎంఎల్") if te else ("grams", "ml")
+        return f"{part} {small[unit == 'l']}"
+    return f"{milli / 1000:g} {_TE_MANY[unit] if te and milli != 1000 else one}"
+
+
+def said_line(line: Dict[str, Any], menu: Sequence[Dict[str, Any]], te: bool, parts: bool) -> str:
+    """One order line as the reply says it: "Chicken అర కిలో" for a weighed item, "Tea ×2" for the rest."""
+    item = next((m for m in menu if m["id"] == line["product_id"]), {})
+    if parts and takes_parts(item):
+        return f"{line['name']} {amount_words(line['qty'], item['unit'], te)}"
+    return f"{line['name']} ×{line['qty']}"
+
+
+def _line(item: Dict[str, Any], qty: float) -> Dict[str, Any]:
     return {"product_id": item["id"], "name": item["name"], "qty": qty, "price_paise": int(item.get("price_paise") or 0)}
 
 
@@ -314,15 +541,22 @@ def _describe(menu: Sequence[Dict[str, Any]], te: bool, limit: int = 8) -> str:
     return ", ".join(shown) + tail
 
 
+def _last_qty(value: Any, parts: bool) -> float:
+    """Last time's amount: the same half kilo for an app that knows part amounts, else a whole number (never 0)."""
+    qty = clean_qty(value or 1)
+    return qty if parts else max(1, int(qty))
+
+
 def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: Optional[Sequence[Dict[str, Any]]] = None,
-           last_items: Optional[Sequence[Dict[str, Any]]] = None, popular: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+           last_items: Optional[Sequence[Dict[str, Any]]] = None, popular: Optional[Dict[str, int]] = None,
+           parts: bool = False) -> Dict[str, Any]:
     """Reads one sentence. ``menu`` = items {id, name, name_te?, price_paise, today_only?, available?}.
 
     Returns {intent, reply, add: [{product_id, name, qty, price_paise}], remove: [product_id], suggest: [...],
     confirm: bool, clear: bool, name: str|None, options: [...]}. Never adds an unavailable item.
     """
     raw = str(text or "")
-    q = tokens(raw)
+    q = part_tokens(raw) if parts else tokens(raw)
     norm = " ".join(q)
     base: Dict[str, Any] = {"intent": "unknown", "reply": "", "add": [], "remove": [], "suggest": [], "confirm": False,
                             "clear": False, "name": None, "options": []}
@@ -348,7 +582,7 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
             base["reply"] = _t(te, "Your list is empty. Tell me what you would like first.", "మీ లిస్ట్ ఖాళీగా ఉంది. ముందు ఏం కావాలో చెప్పండి.")
             base["intent"] = "confirm_empty"
             return base
-        total = sum(int(c.get("price_paise", 0)) * int(c.get("qty", 1)) for c in cart)
+        total = sum(money_for(c.get("price_paise"), c.get("qty", 1)) for c in cart)
         base.update(intent="confirm", confirm=True,
                     reply=_t(te, f"Placing your order, total about {rupees(total)}.", f"మీ ఆర్డర్ పెడుతున్నాను, మొత్తం సుమారు {rupees(total)}."))
         return base
@@ -425,8 +659,8 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
     if set(q) & REPEAT_WORDS and last_items and not strong:
         usable = [l for l in last_items if any(m["id"] == l.get("product_id") for m in live)]
         if usable:
-            lines = [_line(next(m for m in live if m["id"] == l["product_id"]), int(l.get("qty") or 1)) for l in usable]
-            said = ", ".join(f"{l['name']} ×{l['qty']}" for l in lines)
+            lines = [_line(next(m for m in live if m["id"] == l["product_id"]), _last_qty(l.get("qty"), parts)) for l in usable]
+            said = ", ".join(said_line(l, live, te, parts) for l in lines)
             base.update(intent="repeat", add=lines, reply=_t(te, f"Same as last time: {said}. Anything else?", f"మునుపటిలాగే: {said}. ఇంకేమైనా?"))
             return base
 
@@ -449,8 +683,11 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
                                  "ఏది కావాలి? " + ", ".join(f"{o['name']} {rupees(o['price_paise'])}" for o in options)))
             return base
         consumed: set = set()
+        named = sorted({p for h in hits if h["score"] >= 0.99 or h is top for p in h["positions"]})
         add: List[Dict[str, Any]] = []
         asked: List[str] = []
+        unsure: List[Dict[str, Any]] = []
+        over = False
         for h in hits:
             found = _match_one(q, h["item"], consumed)
             if found is None:
@@ -461,11 +698,23 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True, cart: 
                 if h["item"].get("ask_price"):  # no fixed price: never put in a cart at Rs 0
                     asked.append(h["item"]["name"])
                     continue
+                if parts and _unit_of(h["item"]) not in ("g", "ml"):
+                    milli = _amount_for(q, positions, named, _unit_of(h["item"]))
+                    if milli is None or milli <= 0:
+                        unsure.append(h["item"])
+                        continue
+                    over = over or milli > MOST * 1000
+                    add.append(_line(h["item"], clean_qty(min(milli, MOST * 1000) / 1000)))
+                    continue
                 add.append(_line(h["item"], _quantity(q, positions)))
         if add:
-            said = ", ".join(f"{a['name']} ×{a['qty']}" for a in add)
-            base.update(intent="order", add=add, reply=_t(te, f"Added {said}. Anything else? Say 'that's all' to order.",
-                                                          f"చేర్చాను: {said}. ఇంకేమైనా? ఆర్డర్ చేయాలంటే 'అంతే' అనండి."))
+            said = ", ".join(said_line(a, live, te, parts) for a in add)
+            more = (too_many(te) if over else "") + (" " + ask_amount(unsure, te) if unsure else "")
+            base.update(intent="order", add=add, reply=_t(te, f"Added {said}.{more} Anything else? Say 'that's all' to order.",
+                                                          f"చేర్చాను: {said}.{more} ఇంకేమైనా? ఆర్డర్ చేయాలంటే 'అంతే' అనండి."))
+            return base
+        if unsure:
+            base.update(intent="clarify", reply=ask_amount(unsure, te))
             return base
         if asked:
             base.update(intent="price", reply=_t(te, f"{asked[0]} has no fixed price. Please call or ask the shop.",

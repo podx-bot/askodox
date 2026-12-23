@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../pos/domain/amount_words.dart';
+
 /// ASKODOX Desk (owner 2026-12-04): the shop's own phone / tablet on the entrance desk reads the menu to the customer,
 /// listens, takes the order, confirms it, shows the OWNER's UPI QR and gives a token. Pure rules only (tested).
 
@@ -25,17 +27,18 @@ Duration askodoxDeskIdleFor(AskodoxDeskStage stage) => switch (stage) {
       AskodoxDeskStage.done => askodoxDeskDoneShow,
     };
 
-/// The customer's cart: product id -> quantity (1..50). Never negative, never empty lines.
+/// The customer's cart: product id -> quantity (up to 50; half / quarter kilos for weighed items). Never negative,
+/// never empty lines.
 class AskodoxDeskCart {
-  final Map<String, int> _qty = {};
+  final Map<String, num> _qty = {};
 
-  Map<String, int> get lines => Map.unmodifiable(_qty);
+  Map<String, num> get lines => Map.unmodifiable(_qty);
   bool get isEmpty => _qty.isEmpty;
-  int get count => _qty.values.fold(0, (a, b) => a + b);
-  int qtyOf(String id) => _qty[id] ?? 0;
+  num get count => _qty.values.fold<num>(0, (a, b) => a + b);
+  num qtyOf(String id) => _qty[id] ?? 0;
 
-  void add(String id, [int by = 1]) {
-    final next = (_qty[id] ?? 0) + by;
+  void add(String id, [num by = 1]) {
+    final next = askodoxCleanQty((_qty[id] ?? 0) + by);
     if (next <= 0) {
       _qty.remove(id);
     } else {
@@ -49,12 +52,13 @@ class AskodoxDeskCart {
   /// Total in paise from each item's price ([priceOf] returns 0 for an item no longer on the menu).
   int total(int Function(String id) priceOf) {
     var sum = 0;
-    _qty.forEach((id, q) => sum += priceOf(id) * q);
+    _qty.forEach((id, q) => sum += askodoxAmountPaise(priceOf(id), q));
     return sum;
   }
 
   /// The receptionist's answer (`/desk/assist`): clear / remove / add lines.
-  void apply(Map<String, Object?> heard, bool Function(String id) onMenu) {
+  /// [parts] = the item is sold by the kilo / litre / metre, so "half" stays half (owner 2026-12-24).
+  void apply(Map<String, Object?> heard, bool Function(String id) onMenu, {bool Function(String id)? parts}) {
     if (heard['clear'] == true) _qty.clear();
     final remove = heard['remove'];
     if (remove is List) {
@@ -68,8 +72,8 @@ class AskodoxDeskCart {
         if (line is! Map) continue;
         final id = '${line['product_id']}';
         final q = line['qty'];
-        final n = q is num ? q.round() : int.tryParse('$q') ?? 1;
-        if (onMenu(id) && n > 0) this.add(id, n);
+        final n = q is num ? q : num.tryParse('$q') ?? 1;
+        if (onMenu(id) && n > 0) this.add(id, askodoxCartQty(n, parts: parts?.call(id) ?? false));
       }
     }
   }

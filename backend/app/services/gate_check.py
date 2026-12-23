@@ -22,7 +22,7 @@ from app.services import camera_jobs as cj
 BILL_BACK_HOURS = 2
 DIFF_LOOK = 2
 KEEP_DAYS = 30
-PIECE_UNITS = {"pcs": 1, "pack": 1, "box": 1, "dozen": 12}
+PIECE_UNITS = {"pcs": 1, "pack": 1, "box": 1, "dozen": 12, "pair": 2, "bunch": 1, "tray": 1, "bag": 1, "bottle": 1}
 
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS camera_gate_days (business_id TEXT NOT NULL, day TEXT NOT NULL,"

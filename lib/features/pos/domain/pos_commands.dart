@@ -165,7 +165,9 @@ const _unitWords = {
   'l': 'l', 'litre': 'l', 'liter': 'l', 'litres': 'l', 'లీటర్': 'l', 'లీటరు': 'l',
   'ml': 'ml',
   'pcs': 'pcs', 'pc': 'pcs', 'piece': 'pcs', 'pieces': 'pcs', 'nos': 'pcs', 'ముక్కలు': 'pcs',
-  'dozen': 'dozen', 'డజను': 'dozen', 'plate': 'plate', 'plates': 'plate', 'ప్లేట్': 'plate',
+  'dozen': 'dozen', 'డజను': 'dozen', 'డజన్': 'dozen', 'డజన్లు': 'dozen', 'డజన్ల': 'dozen', 'दर्जन': 'dozen',
+  'మూర': 'moora', 'మూరలు': 'moora', 'మూరల': 'moora', 'moora': 'moora', 'కట్ట': 'bunch', 'కట్టలు': 'bunch', 'కట్టల': 'bunch',
+  'జత': 'pair', 'జతలు': 'pair', 'జతల': 'pair', 'plate': 'plate', 'plates': 'plate', 'ప్లేట్': 'plate',
   'packet': 'pack', 'packets': 'pack', 'pack': 'pack',
   'కిలోల': 'kg', 'కేజీలు': 'kg', 'గ్రాముల': 'g', 'లీటర్లు': 'l', 'లీటర్ల': 'l', 'ప్యాకెట్లు': 'pack', 'ప్యాకెట్': 'pack',
   'పీస్': 'pcs', 'పీసులు': 'pcs', 'పీస్‌లు': 'pcs', 'ముక్క': 'pcs', 'ప్లేట్లు': 'plate', 'ప్లేటు': 'plate', 'ప్యాక్': 'pack',
@@ -182,7 +184,7 @@ const _fillerWords = {
 };
 
 /// Counted units are one count: "2 plates" of a pieces item is 2 pieces.
-const _countUnits = {'pcs', 'plate', 'pack', 'box'};
+const _countUnits = {'pcs', 'plate', 'pack', 'box', 'bunch', 'bag', 'bottle', 'tray'};
 
 /// Lower case, ASCII digits (౬౫ -> 65), no sentence marks: a spoken "పార్సెల్." loses its full stop, "1.5" keeps its point.
 String _plain(String text) => askodoxLatinDigits(text.toLowerCase())
@@ -222,6 +224,9 @@ int? askodoxConvertQty(int milli, String? spokenUnit, String itemUnit) {
     ('g', 'kg') || ('ml', 'l') => askodoxRoundDiv(milli, 1000),
     ('kg', 'g') || ('l', 'ml') => milli * 1000,
     ('dozen', 'pcs') => milli * 12,
+    ('pcs', 'dozen') => askodoxRoundDiv(milli, 12),
+    ('dozen', 'pair') => milli * 6,
+    ('pair', 'pcs') => milli * 2,
     _ => null,
   };
 }
