@@ -92,7 +92,7 @@ final _joined = <RegExp, String>{
 /// Words said around the way of paying or the bill, never part of an item.
 const _around = {
   'ఇచ్చారు', 'ఇచ్చాడు', 'ఇచ్చింది', 'కట్టారు', 'కట్టాడు', 'లో', 'తో', 'ద్వారా', 'పేరు', 'మీద', 'బిల్లు', 'బిల్', 'బిల్లులో', 'చేయి', 'చెయ్',
-  'చేయండి', 'వేసేయి', 'సరే', 'ok', 'okay', 'bill', 'paid', 'by', 'in', 'on', 'का', 'में', 'बिल', 'करो', 'दिया',
+  'చేయండి', 'వేసేయి', 'వేయి', 'వెయ్', 'వేయండి', 'వేసెయ్', 'కొట్టు', 'కొట్టండి', 'veyi', 'vey', 'veyandi', 'cheyi', 'chey', 'kottu', 'बनाओ', 'సరే', 'ok', 'okay', 'bill', 'paid', 'by', 'in', 'on', 'का', 'में', 'बिल', 'करो', 'दिया',
 };
 
 /// Said = a person should look before anything is billed.
@@ -155,6 +155,10 @@ AskodoxHeardBill askodoxHearBill(String said, List<AskodoxPosItemRef> items) {
   _joined.forEach((from, to) => text = text.replaceAll(from, to));
   // A pay word that is part of one of this shop's item names ("Cash box") is the item, not the way of paying.
   final named = {for (final i in items) ..._words('${i.name} ${i.nameTe}')};
+  // The mic writes "కాఫీ" as "కాపీ" (owner 2026-12-23: "2 కాపీ 3 టీ బిల్ వేయి"); a Xerox shop's own "copy" stays.
+  if (!named.any(const {'copy', 'copies', 'కాపీ', 'కాపి', 'కాపీలు', 'xerox', 'జిరాక్స్'}.contains)) {
+    text = text.replaceAll(RegExp('కాపీ|కాపి'), 'కాఫీ');
+  }
   final ways = <String>{};
   var unsure = false;
   final rest = text.replaceAllMapped(RegExp(r'[^\s,;!?।॥"“”]+'), (m) {

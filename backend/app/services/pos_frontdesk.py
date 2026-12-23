@@ -1664,14 +1664,23 @@ class PosFrontDesk:
                                                          "max_km", "no_delivery", "auto_steps", "pay_first")}, self._now().isoformat())
         return {**rules, "said": said or rules.get("said", ""), "summary": describe(rules, te)}
 
+    def _own_shop_prefix(self, business_id: str, user: str) -> str:
+        """The shop's name before the change when the person has more than one shop (which one is changing?)."""
+        with self.store._connect() as conn:
+            rows = conn.execute("SELECT id, name FROM pos_businesses WHERE owner_user_id = ?", (user,)).fetchall()
+        return next((f"{r['name']}: " for r in rows if r["id"] == business_id), "") if len(rows) > 1 else ""
+
     def say_order_rules(self, business_id: str, user: str, text: str, te: bool = True,
                         dry_run: bool = False) -> Dict[str, Any]:
         """The owner's chat sentence -> the rules it states; nothing heard = nothing changed (and the reply says so).
 
         dry_run = the chat card shows what WOULD change and saves only after the owner's yes (`dry_run` true, nothing
         written, `would_change` true)."""
-        from app.services.shop_order_rules import parse_said
+        from app.services.shop_order_rules import is_question, parse_said
 
+        if dry_run and is_question(text):  # "how does pay first work?": the AI's explanation stays, nothing is offered
+            return {**self.order_rules(business_id, user, te), "changed": [], "dry_run": True, "would_change": False,
+                    "reply": ""}
         got = parse_said(text)
         found = got.pop("found")
         if not found:
@@ -1681,9 +1690,18 @@ class PosFrontDesk:
                                                         "I could not find an order rule in that. e.g. 'no orders after "
                                                         "10 pm', 'minimum 200', 'no delivery beyond 5 km'.")}
         if dry_run:
-            out = self.set_order_rules(business_id, user, got, said=text, te=te, save=False)
-            return {**out, "changed": found, "dry_run": True, "would_change": True,
-                    "reply": ("ఇలా మారుస్తాను: " if te else "I will change it to: ") + out["summary"]}
+            try:
+                out = self.set_order_rules(business_id, user, got, said=text, te=te, save=False)
+            except PosError as error:
+                if error.code != "no_upi":
+                    raise
+                # Phone test 2026-12-23: the refusal was silent, the owner only saw the AI's words and no answer row.
+                return {**self.order_rules(business_id, user, te), "changed": [], "dry_run": True, "would_change": False,
+                        "reply": ("ముందే డబ్బు తీసుకోవాలంటే మీ UPI ID ముందు పెట్టాలి: నా QR / ఖాతాలు పేజీలో పెట్టి, మళ్ళీ చెప్పండి." if te
+                                  else "To take money first, add your UPI ID first (Payment methods page), then say it again.")}
+            return {**out, "changed": found, "dry_run": True, "would_change": True, "business_id": business_id,
+                    "reply": (f"{self._own_shop_prefix(business_id, user)}"
+                              + ("ఇలా మారుస్తాను: " if te else "I will change it to: ") + out["summary"])}
         out = self.set_order_rules(business_id, user, got, said=text, te=te)
         return {**out, "changed": found, "reply": ("సరే. " if te else "Done. ") + out["summary"]}
 

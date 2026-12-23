@@ -2324,6 +2324,7 @@ class UniversalAIAssistantService:
                 return None
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
             chose = ai_choice.read(data, chat_cards)
+            ai_choice.settle_skill(chose, data, entities, chat_cards)
             # Smart Answer chips: only the brain's own words for THIS reply; any
             # path below that replaces the reply text drops them.
             chips_wanted = reply_suggestions.wanted(capabilities)

@@ -2674,6 +2674,34 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
+    // The bill open in the chat (owner 2026-12-23: a whole order in 10-20 seconds): "UPI" / "one more tea" / "cancel".
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onBill = AskodoxOpenBill.hear(typed);
+      if (onBill != null) {
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, onBill);
+        await _finishCardTurn(onBill, typed, false); // the bill's own voice says the money
+        return;
+      }
+    }
+
+    // "2 కాఫీ 3 టీ బిల్ వేయి" with every word one of this shop's own items: the bill card at once, no AI wait (the
+    // shop's free core). Any doubt -> the AI reads it below.
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && ref.read(authSessionProvider).user != null &&
+        askodoxMayBeBill(typed)) {
+      setState(() => _sending = true);
+      final spec = await _clearBill(typed);
+      if (!mounted) return;
+      if (spec != null) {
+        final line = askodoxSkillCardLine('shop_new_bill', te: _te);
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, line, (i) => _skillCardByTurn[i] = spec);
+        await _finishCardTurn(line, typed, false);
+        return;
+      }
+      setState(() => _sending = false);
+    }
+
     // A shop's own staff billing by item NUMBERS ("బిల్ 1 2, 3 1", owner 2026-11-19): the bill is made right here from
     // the shop's own numbered items -- no AI call, no guessed items, no name questions. Not a seller / not a number
     // bill -> the server says "no card" and the chat carries on below.
@@ -4098,7 +4126,7 @@ class _AskodoxPrimaryHomeScreenState
       case 'seller_catalogue':
         return _cardCatalogue(typed, aiChose: true);
       case 'order_rule':
-        return _cardOrderRule(typed, dryRun: true);
+        return _cardOrderRule(typed, dryRun: true, rule: _saidBefore(typed));
       case 'shop_agent':
         final agent = (decision.entityText('agent') ?? '').toLowerCase();
         const agents = {'owner', 'sales', 'support', 'finance', 'inventory', 'hr', 'tax'};
@@ -4252,13 +4280,30 @@ class _AskodoxPrimaryHomeScreenState
     return reply;
   }
 
+  /// The person's message just before this one ('' = none).
+  String _saidBefore(String typed) =>
+      _turns.where((t) => t.isUser && t.text.trim() != typed.trim()).map((t) => t.text).lastOrNull ?? '';
+
   /// A shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"). [dryRun] (the AI chose the card): the
   /// change is shown and saved only on the owner's yes; AI silent = saved at once, as before.
-  Future<String?> _cardOrderRule(String typed, {required bool dryRun}) async {
+  Future<String?> _cardOrderRule(String typed, {required bool dryRun, String rule = ''}) async {
     if (!askodoxSellerMode || ref.read(authSessionProvider).user == null) return null;
+    // Phone test 2026-12-23: the shop in view (never just the first one); a bare "yes" means the rule said just before it.
     AskodoxJson out = const {};
+    var shop = '';
+    var said = typed;
     try {
-      out = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te, dryRun: dryRun);
+      shop = await _shopInView() ?? '';
+    } catch (_) {} // shops not loaded: the server takes the person's own shop
+    if (!mounted) return null;
+    try {
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      if (dryRun && rule.isNotEmpty && rule != typed && out['changed'] is List && (out['changed'] as List).isEmpty &&
+          out['would_change'] != false) {
+        said = rule;
+        out = await repo.sayOrderRule(said, businessId: shop, te: _te, dryRun: dryRun);
+      }
     } catch (_) {
       out = const {};
     }
@@ -4268,9 +4313,9 @@ class _AskodoxPrimaryHomeScreenState
     _addCardTurns(null, reply, (i) {
       if (dryRun && out['would_change'] == true) {
         _setConfirm(i, 'order_rule', (answer) async {
-          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(typed);
+          if (answer == AskodoxConfirmAnswer.edit) return _confirmEditReply(said);
           if (answer != AskodoxConfirmAnswer.yes) return _te ? 'సరే, రూల్ మార్చలేదు.' : 'Okay, the rule was not changed.';
-          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(typed, te: _te);
+          final saved = await ref.read(askodoxPosRepositoryProvider).sayOrderRule(said, businessId: shop, te: _te);
           return '${saved['reply'] ?? ''}'.trim().isEmpty
               ? (_te ? 'సేవ్ చేశాను.' : 'Saved.')
               : '${saved['reply']}';
@@ -4323,6 +4368,20 @@ class _AskodoxPrimaryHomeScreenState
       _scrollBottom();
     }
     return line;
+  }
+
+  /// The bill card for words the shop's own items explain completely; null = the AI should read them.
+  Future<AskodoxSkillCardSpec?> _clearBill(String said) async {
+    try {
+      final shops = await ref.read(askodoxMyShopsProvider.future);
+      final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+      if (shop == null || !askodoxBizAllowed('sell', shop)) return null;
+      final menu = await AskodoxBillMenu.of(ref.read(askodoxPosRepositoryProvider), '${shop['id']}')
+          .timeout(const Duration(seconds: 4));
+      return askodoxClearBill(said, menu) ? AskodoxSkillCardSpec(key: 'shop_new_bill', business: shop, said: said) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
