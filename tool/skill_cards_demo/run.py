@@ -51,7 +51,7 @@ class Cards:
         self.a.say("2 టీ, 1 ఇడ్లీ", "shop_new_bill")
         self.a.has("టీ", "₹50")
         yield "card"
-        self.a.tap(YES, "button")
+        self.a.tap("క్యాష్", "button")
         self.a.wait(8)
         yield "done"
         eq(self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "bills today")
@@ -168,7 +168,7 @@ class Cards:
         self.a.say("1 టీ", "shop_new_bill")
         self.a.has("టీ")
         yield "card"
-        self.a.tap(YES, "button")
+        self.a.tap("క్యాష్", "button")
         self.a.wait(8)
         yield "done"
         until(self.a, lambda: self.c("GET", f"{self.b}/day/{date.today()}")["invoices"], n + 1, "the cashier's bill")
