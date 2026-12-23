@@ -21,7 +21,7 @@ CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*",
 class App:
     def __init__(self, web: str, api: str, secret: str, phone: str, name: str, *, seller: bool = True, lang: str = "te",
                  size=(390, 844)):
-        self.web, self.api, self.errors, self.calls, self.next = web, api, [], [], None
+        self.web, self.api, self.errors, self.calls, self.next, self.shop_talk = web, api, [], [], None, None
         self.pw = sync_playwright().start()
         self.br = self.pw.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"),
                                           args=["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader"])
@@ -53,6 +53,9 @@ class App:
             self.next = None
             body = json.dumps({"type": "final", "decision": d}, ensure_ascii=False) + "\n"
             return route.fulfill(status=200, headers={**CORS, "content-type": "application/x-ndjson; charset=utf-8"}, body=body)
+        if self.shop_talk and r.method == "POST" and re.search(r"/businesses/[^/]+/ask$", path):
+            body, self.shop_talk = json.dumps(self.shop_talk, ensure_ascii=False), None
+            return route.fulfill(status=200, headers={**CORS, "content-type": "application/json; charset=utf-8"}, body=body)
         try:
             resp = route.fetch(url=self.api + path)
         except Exception:  # the page closed meanwhile
@@ -124,6 +127,21 @@ class App:
         """Type [words] in the chat and send; with [skill] the brain's answer is that card."""
         self.next = {"reply": "సరే.", "source": "universal_ai", "confidence": 0.95, "action": "none", "chat_card": "skill" if skill else "",
                      "entities": {**({"skill": skill} if skill else {}), **entities}}
+        self._send(words)
+
+    def say_talk(self, words: str, page: str) -> None:
+        """The shop talk that answers BEFORE the brain (`POST .../ask`) says "open this page"."""
+        self.shop_talk = {"intent": "open", "open": page, "reply": "తెరుస్తున్నాను."}
+        self._send(words)
+        assert self.shop_talk is None, "the shop talk was not asked: " + words
+
+    def say_action(self, words: str, key: str, route: str) -> None:
+        """The brain names a page (app_action) and no card."""
+        self.next = {"reply": "సరే.", "source": "universal_ai", "confidence": 0.95, "action": "none", "chat_card": "", "entities": {},
+                     "app_action": {"key": key, "route": route, "label": "తెరువు"}}
+        self._send(words)
+
+    def _send(self, words: str) -> None:
         box = [n for n in self.nodes() if n["role"] == "textarea"][-1]
         self.p.mouse.click(box["x"] + 60, box["y"] + box["h"] / 2)
         self.wait(0.5)
