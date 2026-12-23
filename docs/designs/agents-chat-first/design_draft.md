@@ -301,3 +301,12 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - A card opens from (1) the brain's `chat_card`, (2) a page the shop talk names (`askodoxSkillOfHubPage`), (3) a page the
   brain names as `app_action`. No card for that work = the page as before. A new card needs its row in that map too.
 - The shop talk now speaks of the shop in view (it took the first shop of the list).
+
+### 13.11 Marketing group (built 2026-12-24)
+- `skill_cards_marketing.dart`: offer (`send_offer`, owner only, the server's own draft, one txn id a card so a second yes
+  after a broken network never sends twice), shop link (`shop_link`, made with one yes, the public number shown first,
+  then WhatsApp), today's post (`shop_post`, owner only, words said or the best offer), customers (`shop_customers`, a said
+  name + number, a known number is never added twice, else people who already ordered, one at a time).
+- Sent to the AI only for apps with capability `marketing_cards` (gate `skill_marketing`); older apps keep their pages.
+  `shop_link` / `shop_post` are cards only: no `chat_actions` button, so no old app gets a route it lacks.
+- Still pages: enquiries, auto reels, shop page.
