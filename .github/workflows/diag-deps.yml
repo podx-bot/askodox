@@ -1,0 +1,37 @@
+name: Diag deps (which package is new)
+on:
+  push:
+    branches: ["claude/diag-deps"]
+permissions:
+  contents: read
+jobs:
+  deps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: |
+          flutter pub get > /dev/null
+          python3 - <<'P'
+          import json, re, urllib.request
+          s = open('pubspec.lock').read()
+          rows = re.findall(r'^  ([a-z_0-9]+):\n(?:    .*\n)*?    version: "([^"]+)"', s, re.M)
+          print('LOCKED', len(rows))
+          for name, ver in rows:
+              try:
+                  d = json.load(urllib.request.urlopen(f'https://pub.dev/api/packages/{name}', timeout=20))
+              except Exception:
+                  continue
+              vs = {v['version']: v['published'] for v in d['versions']}
+              at = vs.get(ver, '')
+              if at >= '2026-12-14':
+                  order = [v['version'] for v in d['versions']]
+                  i = order.index(ver)
+                  print('NEW', name, ver, at, 'before:', [(v, vs[v][:16]) for v in order[max(0, i-2):i]])
+          P
+          echo ----LOCK; cat pubspec.lock
