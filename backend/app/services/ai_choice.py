@@ -107,6 +107,23 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     }
 
 
+def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
+                 cards: tuple[str, ...] | list[str] | None = None) -> None:
+    """The shop job the AI named, wherever it wrote it (entities.skill, the action, its app_action): the app opens the
+    card only by the exact key in ``entities["skill"]``. Real-model check 2026-12-23: action "shop_attendance" with no
+    card, so the person got "open the page" words. The AI's own choice only -- never the person's words."""
+    data = data if isinstance(data, dict) else {}
+    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
+        return
+    page = data.get("app_action")
+    page = page.get("key") if isinstance(page, dict) else page
+    named = [entities.get("skill"), data.get("action")] + ([page] if chose.get("chat_card") == "skill" else [])
+    key = next((found for found in (_one(value, SKILL_CARD_KEYS) for value in named) if found), "")
+    chose["chat_card"] = "skill" if key else ""
+    if key:
+        entities["skill"] = key
+
+
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
                   assisted_on: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
@@ -190,9 +207,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
                        "NOW: choose this card, never action explain_steps, never describe where the setting is, never ask in "
-                       "words whether to set it (the card itself asks yes / change / no). entities.rule = the rule as one short "
-                       "sentence in the person's own words and language; when they answer yes to your own question about a rule, "
-                       "choose this card and take entities.rule from their earlier message. A question (how does pay first "
+                       "words whether to set it (the card itself asks yes / change / no). Also when they answer yes to your "
+                       "own question about setting such a rule. A question (how does pay first "
                        "work? what is cash on delivery?) is NOT this: chat_card \"\" and explain"),
         "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
         "sell_listing": "they want to sell / list a thing of their own",

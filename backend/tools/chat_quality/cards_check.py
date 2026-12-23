@@ -30,9 +30,9 @@ CASES: list[tuple[list[str], str]] = [
     (["డెలివరీకి కస్టమర్లు ముందే డబ్బు కట్టాలి", ASKED, "అవును"], "order_rule"),
     (["ముందే డబ్బు కట్టడం ఎలా పని చేస్తుంది?"], ""),
     (["What does cash on delivery mean?"], ""),
-    (["ఈ రోజు ఎవరు పనికి వచ్చారో వేయి"], "skill"),
-    (["రాము బాకీ 500 కట్టాడు"], "skill"),
-    (["టీ ధర 15 కి మార్చు"], "skill"),
+    (["ఈ రోజు ఎవరు పనికి వచ్చారో వేయి"], "skill:shop_attendance"),
+    (["రాము బాకీ 500 కట్టాడు"], "skill:shop_dues"),
+    (["టీ ధర 15 కి మార్చు"], "skill:shop_prices"),
     (["హాజరు ఎలా వేయాలి?"], ""),
     (["బాకీ అంటే ఏమిటి?"], ""),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
@@ -54,10 +54,11 @@ def main() -> int:
         response = client.post("/api/in-app/assistant", headers={"Authorization": f"Bearer {token}"}, json={
             "message": messages[-1], "locale": "te", "capabilities": CAPS, "history": history})
         got = response.json() if response.status_code == 200 else {}
-        ok = got.get("chat_card", "?") == want
+        skill = str((got.get("entities") or {}).get("skill") or "")
+        ok = got.get("chat_card", "?") == want.partition(":")[0] and (":" not in want or skill == want.partition(":")[2])
         bad += not ok
         print("OK  " if ok else "FAIL", "| want", want or "-", "| got", got.get("chat_card") or "-", "|", got.get("action"),
-              "|", messages[-1], "| rule:", (got.get("entities") or {}).get("rule", ""), "|",
+              "|", messages[-1], "| skill:", skill, "|",
               str(got.get("reply") or response.text)[:160].replace("\n", " "), flush=True)
     print(f"{len(CASES) - bad} of {len(CASES)} right")
     return 1 if bad else 0

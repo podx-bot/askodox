@@ -4089,7 +4089,7 @@ class _AskodoxPrimaryHomeScreenState
       case 'seller_catalogue':
         return _cardCatalogue(typed, aiChose: true);
       case 'order_rule':
-        return _cardOrderRule(typed, dryRun: true, rule: decision.entityText('rule') ?? '');
+        return _cardOrderRule(typed, dryRun: true, rule: _saidBefore(typed));
       case 'shop_agent':
         final agent = (decision.entityText('agent') ?? '').toLowerCase();
         const agents = {'owner', 'sales', 'support', 'finance', 'inventory', 'hr', 'tax'};
@@ -4243,11 +4243,15 @@ class _AskodoxPrimaryHomeScreenState
     return reply;
   }
 
+  /// The person's message just before this one ('' = none).
+  String _saidBefore(String typed) =>
+      _turns.where((t) => t.isUser && t.text.trim() != typed.trim()).map((t) => t.text).lastOrNull ?? '';
+
   /// A shop owner SAYS his order rule ("రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"). [dryRun] (the AI chose the card): the
   /// change is shown and saved only on the owner's yes; AI silent = saved at once, as before.
   Future<String?> _cardOrderRule(String typed, {required bool dryRun, String rule = ''}) async {
     if (!askodoxSellerMode || ref.read(authSessionProvider).user == null) return null;
-    // Phone test 2026-12-23: the shop in view (never just the first one); a bare "yes" uses the rule the AI kept.
+    // Phone test 2026-12-23: the shop in view (never just the first one); a bare "yes" means the rule said just before it.
     AskodoxJson out = const {};
     var shop = '';
     var said = typed;
