@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +27,8 @@ import 'eyes_keep.dart';
 import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
 import 'eyes_people.dart';
+import 'eyes_plan.dart';
+import 'eyes_plan_card.dart';
 import 'eyes_clips.dart';
 import 'eyes_recorder.dart';
 import 'eyes_recordings.dart';
@@ -79,7 +82,7 @@ class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
   ConsumerState<AskodoxEyesCameraPhone> createState() => _AskodoxEyesCameraPhoneState();
 }
 
-enum _Step { dvr, onvif, rtsp, phoneCam, frontCam, helpers, password, cams, spots, scale, perTrip, night, pair, run }
+enum _Step { dvr, onvif, rtsp, phoneCam, frontCam, helpers, password, planPick, plan, planEdit, planAsk, cams, spots, scale, perTrip, night, pair, run }
 
 class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone> with WidgetsBindingObserver {
   // phase 3 F: the page's state lives in [_EyesHold], kept by the app-level session while watching, so leaving the
@@ -128,7 +131,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// Cameras the spots step goes through: every day camera that is on.
   List<AskodoxEyesCam> get _spotCams => [
         for (final c in _h._phone.cams)
-          if (c.on && c.place != 'night') c
+          // after the plan card only the cameras that still need one empty look are shown, never all of them
+          if (_h._planOn ? _h._planEmpty.contains(c.no) : c.on && c.place != 'night') c
       ];
 
   /// Children / patients, or a shop with trial / treatment rooms (owner 2026-12-22): no setup picture goes to an AI.
@@ -1004,14 +1008,19 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h._pictures
       ..clear()
       ..[1] = first;
+    var empty = 0;
     for (var n = 2; n <= 16; n++) {
       final p = await dvr.picture(n, sub: false);
       if (p == null) {
-        if (n > 4) break; // past the first empty channel after 4: no more cameras
+        // one dead channel in the middle does not hide the cameras after it; three in a row after 4 = no more
+        if (++empty >= 3 && n > 4) break;
         continue;
       }
+      empty = 0;
       _h._pictures[n] = p;
     }
+    // this phone reads 16 cameras of one recorder: say so when there are more, never hide it
+    _h._dvrMore = _h._pictures.containsKey(16) && await dvr.picture(17, sub: false) != null;
     if (_h._usePhone) {
       final cam = _h._phoneCam ??= AskodoxEyesPhoneCamera(lowMemory: _h._phone.liveCams <= 1);
       final p = await cam.start() && await cam.firstFrame() ? await cam.picture(sub: false) : null;
@@ -1295,6 +1304,17 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       });
       return;
     }
+    // the one plan card (owner 2026-12-22): NEW cameras with a picture are looked at together, once
+    final fresh = [
+      for (final c in draft)
+        if (!old.containsKey(c.no) && _h._pictures.containsKey(c.no)) c.no
+    ];
+    _h._planOn = false;
+    if (startNo == null && fresh.isNotEmpty && widget.plan['no_guess'] != true && _planOptions.isNotEmpty) {
+      _h._draft = draft;
+      _planStart(fresh);
+      return;
+    }
     final at = startNo == null ? 0 : math.max(0, draft.indexWhere((c) => c.no == startNo));
     setState(() {
       _h._draft = draft;
@@ -1302,6 +1322,170 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _h._step = _Step.cams;
     });
     if (!old.containsKey(draft[at].no)) unawaited(_guess(at));
+  }
+
+  // ---------------------------------------------------------------------------------------------- the one plan card
+
+  List<AskodoxEyesPlanOption> get _planOptions => askodoxEyesPlanOptions(widget.plan['plan_options']);
+  Object? get _shopPlan => widget.plan['shop_plan'];
+
+  void _planStart(List<int> fresh) {
+    const letters = 'abcdefghjkmnpqrstuvwxyz23456789';
+    _h._planSetup = String.fromCharCodes([for (var i = 0; i < 16; i++) letters.codeUnitAt(_h._rand.nextInt(letters.length))]);
+    _h._planRows = [for (final no in fresh) AskodoxEyesPlanRow(no: no)];
+    _h._planMay.clear();
+    final private = widget.plan['private_rooms'] == true;
+    setState(() => _h._step = private ? _Step.planPick : _Step.plan);
+    if (!private) {
+      _h._planMay.addAll(fresh);
+      unawaited(_planLook());
+    }
+  }
+
+  /// One blurred picture of each camera not looked at yet, 8 a call. What came is kept when the net breaks midway;
+  /// a picture that could not be made safe never leaves this phone (that camera is "?").
+  Future<void> _planLook() async {
+    if (_h._busy) return;
+    final options = _planOptions;
+    void put(AskodoxEyesPlanRow row) => _h._planRows = [for (final r in _h._planRows) r.no == row.no ? row : r];
+    for (final r in _h._planRows) {
+      if (!r.asked && !_h._planMay.contains(r.no)) put(AskodoxEyesPlanRow(no: r.no, asked: true));
+    }
+    setState(() {
+      _h._busy = true;
+      _h._note = askodoxWords(_te, 'ఒక్కో కెమెరా ఏం చూపిస్తుందో చూస్తున్నాను...', 'Looking at what each camera shows...');
+    });
+    var note = '';
+    final todo = [for (final r in _h._planRows) if (!r.asked) r.no];
+    for (var i = 0; i < todo.length && note.isEmpty; i += askodoxEyesPlanBatch) {
+      final cams = <Map<String, Object?>>[];
+      for (final no in todo.skip(i).take(askodoxEyesPlanBatch)) {
+        await Future<void>.delayed(Duration.zero); // the page keeps drawing between two pictures
+        Uint8List? safe;
+        try {
+          safe = await askodoxEyesBlurForGuess(_h._pictures[no] ?? const []);
+        } catch (_) {
+          safe = null;
+        }
+        if (!mounted) return;
+        if (safe == null || safe.length > 200000) {
+          put(AskodoxEyesPlanRow(no: no, asked: true));
+          continue;
+        }
+        cams.add({'no': no, 'data': base64Encode(safe), 'picked': widget.plan['private_rooms'] == true});
+      }
+      if (cams.isEmpty) continue;
+      try {
+        final out = await _repo.eyesPlanLook(widget.businessId, _h._planSetup, cams, given: [
+          for (final r in _h._planRows)
+            if (r.ready) r.task!.key
+        ]);
+        if (!mounted) return;
+        if (out['read'] != true) {
+          note = askodoxWords(_te, 'కొన్ని కెమెరాలు చూడలేకపోయాను. మళ్ళీ చూడమనండి, లేదా మీరే చెప్పండి.', 'Some cameras could not be looked at. Look again, or choose yourself.');
+          break;
+        }
+        for (final raw in out['cams'] is List ? out['cams'] as List : const []) {
+          final no = raw is Map ? int.tryParse('${raw['no']}') : null;
+          if (no != null) put(askodoxEyesPlanRow(no, raw, options, _shopPlan));
+        }
+      } on AskodoxPosException catch (e) {
+        note = e.code == 'daily_cap'
+            ? askodoxWords(_te, 'ఈ రోజు కెమెరాలు చూసే పరిమితి అయిపోయింది. మిగిలినవి మీరే చెప్పండి.', 'Today\'s limit for looking at cameras is reached. Choose the rest yourself.')
+            : askodoxWords(_te, 'నెట్ రాలేదు. చూసినవి అలాగే ఉన్నాయి, మిగిలినవి మళ్ళీ చూడమనండి.', 'No net. What was looked at is kept; look at the rest again.');
+      } catch (_) {
+        note = askodoxWords(_te, 'నెట్ రాలేదు. చూసినవి అలాగే ఉన్నాయి, మిగిలినవి మళ్ళీ చూడమనండి.', 'No net. What was looked at is kept; look at the rest again.');
+      }
+      if (!mounted) return;
+    }
+    setState(() {
+      _h._busy = false;
+      _h._note = note;
+    });
+    if (mounted) _say('${AskodoxEyesPlanCard.title(_h._planRows.length, _te)}. ${AskodoxEyesPlanCard.line(_h._planRows, _te)}');
+  }
+
+  void _planEdit(int at) => setState(() {
+        _h._planAt = at;
+        _h._step = _Step.planEdit;
+      });
+
+  /// సరిచెయ్యి on the whole plan: the cameras marked "?" one after the other, else the first one.
+  void _planEditAll() {
+    _h._planWalk = true;
+    final i = _h._planRows.indexWhere((r) => r.unsure);
+    _planEdit(i < 0 ? math.max(0, _h._planRows.indexWhere((r) => !r.private)) : i);
+  }
+
+  void _planSet(int at, AskodoxEyesPlanRow row) =>
+      setState(() => _h._planRows = [for (final (i, r) in _h._planRows.indexed) i == at ? row : r]);
+
+  void _planRowDone(AskodoxEyesPlanRow row) {
+    _planSet(_h._planAt, row);
+    final next = _h._planWalk ? _h._planRows.indexWhere((r) => r.unsure, _h._planAt + 1) : -1;
+    if (next >= 0) return _planEdit(next);
+    setState(() {
+      _h._planWalk = false;
+      _h._step = _Step.plan;
+    });
+  }
+
+  /// అవును: the plan is saved. What needs its own answer (bill counter, a staff spot, tables, the scale's item) is
+  /// asked next and stays off until then.
+  Future<void> _planYes() async {
+    final fresh = {for (final r in _h._planRows) r.no};
+    final kept = [for (final c in _h._phone.cams) if (!fresh.contains(c.no) && _h._draft.any((d) => d.no == c.no)) c];
+    _h._nightOn = _places.any((p) => p['key'] == 'night' && p['default_on'] == true);
+    final made = askodoxEyesPlanCams(
+      _h._planRows,
+      places: _placeKeys,
+      night: _h._nightOn,
+      random: _h._rand,
+      tables: _planList('tables'),
+      products: _planList('products_kg'),
+      usedTables: {
+        for (final c in kept)
+          for (final s in c.allSpots)
+            if (s.tableId.isNotEmpty) s.tableId
+      },
+    );
+    _h._planOn = true;
+    _h._note = '';
+    _h._planAsks = askodoxEyesPlanAsks(_h._planRows, _placeKeys);
+    await _savePhone(_h._phone.copyWith(cams: [...kept, ...made]));
+    _planNext();
+  }
+
+  void _planNext() {
+    if (!mounted) return;
+    if (_h._planAsks.isNotEmpty) {
+      setState(() => _h._step = _Step.planAsk);
+      return;
+    }
+    final fresh = {for (final r in _h._planRows) r.no};
+    _h._planEmpty = askodoxEyesPlanEmptyNos([for (final c in _h._phone.cams) if (fresh.contains(c.no)) c]);
+    _h._spotAt = 0;
+    _h._spotSel = null;
+    if (_spotCams.isNotEmpty) {
+      setState(() => _h._step = _Step.spots);
+      return;
+    }
+    _afterSpots();
+  }
+
+  Future<void> _planAskDone(bool yes) async {
+    final ask = _h._planAsks.first;
+    _h._planAsks = _h._planAsks.sublist(1);
+    final cam = _h._phone.cams.where((c) => c.no == ask.no).firstOrNull;
+    if (yes && cam != null) {
+      await _saveCam(cam.withSpot(AskodoxEyesSpot(
+        id: askodoxEyesSpotId(_h._rand, [for (final s in cam.allSpots) s.id]),
+        place: ask.place,
+        box: ask.box,
+        mask: ask.mask,
+      )));
+    }
+    _planNext();
   }
 
   bool _onvifKept(int no) {
@@ -1371,6 +1555,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   void _afterSpots() {
     unawaited(_counterOnOff());
+    if (_h._planOn && !_h._phone.cams.any((c) => c.on && c.allSpots.any((s) => s.scale))) {
+      unawaited(_pair()); // the plan card already said the rest; birds a trip are asked at the first unloading
+      return;
+    }
     setState(
         () => _h._step = _h._phone.cams.any((c) => c.on && c.allSpots.any((s) => s.scale)) ? _Step.scale : _Step.perTrip);
     if (_h._step == _Step.scale) unawaited(_guessDecimals());
@@ -1462,7 +1650,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           if (!s.dwell) continue;
           final w = AskodoxEyesSpotWatch(s)..takeReference(grid);
           final ref = w.reference;
-          if (ref != null) c = c.withSpot(s.copyWith(ref: ref));
+          // after the plan card this yes also accepts the table's link and the scale's item: only now are they on
+          if (ref != null) c = c.withSpot(s.copyWith(ref: ref, on: _h._planOn ? true : null));
         }
         await _saveCam(c);
         if (jpeg != null) _h._pictures[cam.no] = jpeg;
@@ -1509,6 +1698,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   // ---------------------------------------------------------------------------------------------- pair + run
+
+  Future<void> _afterScale() async {
+    if (_h._planOn) return _pair();
+    setState(() => _h._step = _Step.perTrip);
+  }
 
   Future<void> _pair() async {
     setState(() => _h._busy = true);
@@ -2851,6 +3045,93 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
             decoration: InputDecoration(labelText: askodoxWords(te, 'పాస్వర్డ్', 'Password')),
           ),
         ));
+      case _Step.planPick:
+        cards.add(AskodoxEyesPlanPick(
+          te: te,
+          nos: [for (final r in _h._planRows) r.no],
+          picked: _h._planMay,
+          pictures: _h._pictures,
+          onPick: (no) => setState(() {
+            if (!_h._planMay.remove(no)) _h._planMay.add(no);
+          }),
+          onYes: () {
+            setState(() => _h._step = _Step.plan);
+            unawaited(_planLook());
+          },
+          // కాదు = no picture goes anywhere; the owner chooses for every camera himself
+          onNo: () => setState(() {
+            _h._planMay.clear();
+            _h._planRows = [for (final r in _h._planRows) AskodoxEyesPlanRow(no: r.no, asked: true)];
+            _h._step = _Step.plan;
+          }),
+        ));
+      case _Step.plan:
+        cards.add(AskodoxEyesPlanCard(
+          te: te,
+          rows: _h._planRows,
+          pictures: _h._pictures,
+          shopPlan: _shopPlan,
+          busy: _h._busy,
+          onYes: _planYes,
+          onEdit: _h._planRows.any((r) => !r.private) ? _planEditAll : null,
+          onNo: () => setState(() {
+            _h._step = _Step.dvr;
+            _h._note = askodoxWords(te, 'ఏమీ సేవ్ చేయలేదు. కావాలంటే మళ్ళీ మొదలుపెట్టండి.', 'Nothing was saved. Start again when you like.');
+          }),
+          onTap: _planEdit,
+          onAgain: _planLook,
+        ));
+        if (_h._dvrMore) {
+          cards.add(Text(
+              askodoxWords(te, 'ఈ DVR లో 16 కంటే ఎక్కువ కెమెరాలు ఉన్నాయి. మొదటి 16 మాత్రమే చూశాను.', 'This DVR has more than 16 cameras. I looked at the first 16 only.'),
+              key: const ValueKey('askodoxEyesPlanMore'),
+              style: TextStyle(color: AskodoxLook.warnStrong)));
+        }
+        if (_h._planRows.any((r) => r.ready && r.task!.runs == 'rack')) {
+          cards.add(Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ActionChip(
+                  key: const ValueKey('askodoxEyesPlanRacks'),
+                  label: Text(askodoxWords(te, 'ఖాళీ అరలు: షాప్ కెమెరాల పేజీ తెరువు', 'Empty shelves: open the shop cameras page')),
+                  onPressed: () => context.push('/pos/${widget.businessId}/cameras'))));
+        }
+      case _Step.planEdit:
+        final row = _h._planRows[_h._planAt];
+        cards.add(AskodoxEyesPlanEdit(
+          te: te,
+          row: row,
+          at: _h._planAt,
+          count: _h._planRows.length,
+          options: _planOptions,
+          shopPlan: _shopPlan,
+          picture: _h._pictures[row.no],
+          onRow: (r) => _planSet(_h._planAt, r),
+          onDone: _planRowDone,
+        ));
+      case _Step.planAsk:
+        final ask = _h._planAsks.first;
+        final pic = _h._pictures[ask.no];
+        final bill = ask.place == 'counter_bill';
+        cards.add(AskodoxEyesAsk(
+          key: ValueKey('askodoxEyesPlanAsk-${ask.no}-${ask.place}'),
+          te: te,
+          title: '${AskodoxEyesCam(no: ask.no).label(te)}: ${_placeName(ask.place)}',
+          line: bill
+              ? askodoxWords(te, 'ఈ కౌంటర్ మీద సరుకు పెట్టి ఆగినప్పుడు "బిల్లు వేయనా?" అని మీ ఫోన్‌లో అడగనా? మీ అవును లేకుండా బిల్లు పడదు.', 'When goods are put down on this counter and stay still, shall I ask "make the bill?" on your phone? No bill is made without your yes.')
+              : askodoxWords(te, 'ఈ చోటు ఎంతసేపు ఖాళీగా ఉందో లెక్క పెట్టనా? మనుషుల పేర్లు, ముఖాలు ఏమీ ఉండవు.', 'Shall I note how long this place is empty? No names and no faces.'),
+          yes: () => _planAskDone(true),
+          no: () => _planAskDone(false),
+          child: pic == null
+              ? null
+              : AskodoxEyesPicture(
+                  jpeg: pic, spots: [AskodoxEyesSpot(id: 'ask', place: ask.place, box: ask.box, ref: const [0])]),
+        ));
+        if (bill) {
+          cards.add(Text(
+              askodoxWords(te, 'అప్పుడు ఒక్క ఫోటో ఏఐకి వెళ్తుంది. PIN ప్యాడ్, ముఖాలు ఈ ఫోన్‌లోనే మసక చేస్తాను. ఫోటో దాచను.', 'One picture goes to the AI then. The PIN pad and faces are blurred on this phone first. The picture is not kept.'),
+              key: const ValueKey('askodoxEyesPlanAskPrivacy'),
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
+        }
       case _Step.cams:
         if (_h._draft.isNotEmpty) {
           final cam = _h._draft[_h._camAt];
@@ -2908,6 +3189,11 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           final pic = _h._pictures[cam.no];
           String name(AskodoxEyesSpot s) =>
               s.tableName.isNotEmpty ? s.tableName : _placeName(s.place == 'unload' ? 'unload' : s.place);
+          final links = [
+            for (final (i, s) in spots.indexed)
+              if (_h._planOn && (s.tableName.isNotEmpty || s.productName.isNotEmpty))
+                '${i + 1} = ${s.tableName.isNotEmpty ? s.tableName : s.productName}'
+          ].join(', ');
           cards.add(AskodoxEyesAsk(
             key: ValueKey('askodoxEyesSpots-${cam.no}'),
             te: te,
@@ -2921,8 +3207,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     ? (askodoxWords(te, 'ఈ కెమెరాలో ఏ చోటు చూడాలి? కింద ఎంచుకోండి, ఫోటో పై రెండు మూలలు నొక్కి డబ్బా పెట్టండి. ఏదీ వద్దంటే కాదు.', 'Which spot should this camera watch? Pick below, then tap two corners on the picture. None: No.'))
                     : noRef > 0
                         ? (te
-                            ? 'ఇప్పుడు ఈ $noRef చోట్లు ఖాళీగా ఉన్నాయా? అవును అంటే ఖాళీ ఫోటో గుర్తు పెట్టుకుంటాను (ఫోటో ఈ ఫోన్ లోనే).'
-                            : 'Are these $noRef spots empty right now? Yes: I remember the empty picture (it stays on this phone).')
+                            ? '${links.isEmpty ? '' : 'నేను అనుకున్నవి: $links. '}ఇప్పుడు ఈ $noRef చోట్లు ఖాళీగా ఉన్నాయా? అవును అంటే ఖాళీ ఫోటో గుర్తు పెట్టుకుంటాను (ఫోటో ఈ ఫోన్ లోనే).'
+                            : '${links.isEmpty ? '' : 'My guess: $links. '}Are these $noRef spots empty right now? Yes: I remember the empty picture (it stays on this phone).')
                         : (askodoxWords(te, 'ఈ చోట్లు సరేనా?', 'Are these spots right?')),
             yes: spots.isEmpty ? _nextSpotCam : (noRef > 0 ? _spotsEmpty : _nextSpotCam),
             yesLabel: spots.isNotEmpty && noRef > 0 ? (askodoxWords(te, 'అవును, ఖాళీ', 'Yes, empty')) : null,
@@ -3030,7 +3316,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                   spots: [for (final s in c.spots) s.scale ? s.copyWith(decimals: _decimals) : s],
                 )
             ]));
-            setState(() => _h._step = _Step.perTrip);
+            await _afterScale();
           },
           // సరిచెయ్యి = the next digits-after-the-point guess; కాదు = no scale reading
           edit: () => setState(() => _decimals = (_decimals + 1) % 4),
@@ -3042,7 +3328,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
                     if (!s.scale) s
                 ])
             ]));
-            setState(() => _h._step = _Step.perTrip);
+            await _afterScale();
           },
           chips: [
             for (final d in const [0, 1, 2, 3])
@@ -3427,6 +3713,15 @@ class _EyesHold {
   final Map<int, AskodoxEyesBox> _handover = {}, _pin = {};
   List<AskodoxEyesCam> _draft = const [];
   int _camAt = 0;
+
+  // the one plan card (owner 2026-12-22): the rows being shown, the cameras that may be looked at, what is still asked
+  List<AskodoxEyesPlanRow> _planRows = const [];
+  final Set<int> _planMay = {};
+  List<AskodoxEyesPlanAsk> _planAsks = const [];
+  List<int> _planEmpty = const [];
+  String _planSetup = '';
+  int _planAt = 0;
+  bool _planOn = false, _planWalk = false, _dvrMore = false;
 
   // spots step (phase 2): one camera at a time, the spot being drawn, and whether its digits are drawn next
   int _spotAt = 0;

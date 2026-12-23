@@ -29,9 +29,9 @@ import logging
 import math
 import sqlite3
 import threading
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 from urllib.parse import urlparse
 
 _log = logging.getLogger(__name__)
@@ -92,6 +92,20 @@ def reset_user(token: contextvars.Token) -> None:
 def current_user() -> str:
     bound = _USER.get()
     return bound.user if bound else ""
+
+
+_ROWS: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = contextvars.ContextVar("askodox_ai_usage_rows", default=None)
+
+
+@contextmanager
+def collect() -> Iterator[List[Dict[str, Any]]]:
+    """The metered provider calls made inside this block (same thread), e.g. to know what ONE camera look cost."""
+    rows: List[Dict[str, Any]] = []
+    token = _ROWS.set(rows)
+    try:
+        yield rows
+    finally:
+        _ROWS.reset(token)
 
 
 def carry(fn):  # type: ignore[no-untyped-def]
@@ -255,6 +269,9 @@ def observe(provider: str, request: Any, response: Any, *, streamed: bool = Fals
     elif provider == "serper":
         row["feature"], row["model"] = "web_search", path.strip("/") or "search"
     record(**row)
+    rows = _ROWS.get()
+    if rows is not None:
+        rows.append(row)
     return row
 
 

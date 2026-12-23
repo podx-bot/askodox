@@ -107,6 +107,21 @@ class PictureIn(BaseModel):
     mime: str = Field(default="image/jpeg", max_length=40)
 
 
+class LookCamIn(BaseModel):
+    no: int = Field(ge=0, le=100_000)
+    data: str = Field(max_length=280_000)
+    mime: Literal["image/jpeg", "image/png", "image/webp"] = "image/jpeg"
+    # a shop with trial / treatment rooms: the owner himself chose this camera (hall, counter, door)
+    picked: bool = False
+
+
+class PlanLookIn(BaseModel):
+    setup: str = Field(min_length=8, max_length=40)
+    cams: List[LookCamIn] = Field(min_length=1, max_length=8)
+    given: List[str] = Field(default_factory=list, max_length=300)
+    moved: bool = False
+
+
 @router.get("/api/pos/businesses/{business_id}/camera-eyes/plan")
 def plan(business_id: str, request: Request) -> dict:
     return _run(_service(request).plan, business_id, _user(request))
@@ -208,6 +223,25 @@ def guess(business_id: str, body: PictureIn, request: Request) -> dict:
     """ONE setup picture (faces blurred on the phone). ASKODOX pays (capped). The picture is dropped."""
     images = getattr(request.app.state.container, "universal_image_service", None)
     return _run(_service(request).guess, business_id, _user(request), _picture(body.data), body.mime, images)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/plan-look")
+def plan_look(business_id: str, body: PlanLookIn, request: Request) -> dict:
+    """The one plan card: a blurred picture of each camera (at most 8) -> the task each fits. ASKODOX pays (capped)."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    cams = [{"no": c.no, "picture": _picture(c.data), "mime": c.mime, "picked": c.picked} for c in body.cams]
+    return _run(_service(request).plan_look, business_id, _user(request), cams, images, setup=body.setup,
+                given=[str(g)[:60] for g in body.given], moved=body.moved)
+
+
+@router.get("/admin/cc/camera-costs")
+def camera_costs(request: Request, days: int = 30) -> dict:
+    """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""
+    from app.api.routes.command_center import _require
+    from app.services import camera_plan_look
+
+    _require(request, "analytics:view")
+    return camera_plan_look.costs(_service(request).db_path, camera_eyes._now(), days)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/ask")
