@@ -13,7 +13,7 @@ const _home = 'lib/features/home/presentation/askodox_primary_home_screen.dart';
 const _beforeTheAi = <String, String>{
   // A-list: the shop free core stays before the AI and free (rule shop-free-core.md).
   'askodoxLooksLikeNumberBill': 'a bill by item numbers ("బిల్ 1 2") = shop free core; the server answers "no card"',
-  'askodoxMayBeBill': 'the seller side only: a bill whose every word is the shop\'s own item = shop free core; any doubt = the AI',
+  'askodoxMayBeBill': 'a bill whose every word is an item of the person\'s own shop = shop free core; any doubt = the AI',
   'askodoxSkillCardLine': 'the line above that bill card',
   'askodoxLooksLikeCalc': 'a spoken sum / bill = shop free core; ordinary talk gets no card',
   'askodoxLooksLikeBusinessTalk': 'the seller side only (askodoxSellerMode) = shop free core',

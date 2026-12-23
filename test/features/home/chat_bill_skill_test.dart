@@ -59,7 +59,7 @@ class _Repo extends AskodoxPosRepository {
   }
 }
 
-Future<_Repo> _pump(WidgetTester tester, String said, {_Repo? with_}) async {
+Future<_Repo> _pump(WidgetTester tester, String said, {_Repo? with_, List<AskodoxJson> shops = const [], bool sure = true}) async {
   SharedPreferences.setMockInitialValues({});
   AskodoxFastBillDesk.resetForTests();
   tester.view.physicalSize = const Size(1080, 2340);
@@ -72,7 +72,7 @@ Future<_Repo> _pump(WidgetTester tester, String said, {_Repo? with_}) async {
         askodoxMoneySaidProvider.overrideWithValue(({int cash = 0, int online = 0}) {}),
       ],
       child: MaterialApp(
-          home: Scaffold(body: SingleChildScrollView(child: AskodoxBillSkillCard(businessId: 'b1', said: said))))));
+          home: Scaffold(body: SingleChildScrollView(child: AskodoxBillSkillCard(businessId: 'b1', said: said, shops: shops, sure: sure))))));
   await tester.pump(const Duration(milliseconds: 50));
   await tester.pump(const Duration(milliseconds: 50));
   return repo;
@@ -143,6 +143,30 @@ void main() {
     await _sent(tester);
     expect((repo.bills.single['lines']! as List).length, 2);
     await _over(tester);
+  });
+
+  testWidgets('the words fit two shops: both names, nothing billed before the tap', (tester) async {
+    const two = <AskodoxJson>[{'id': 'b1', 'name': 'Shop A'}, {'id': 'b2', 'name': 'Shop B'}];
+    final repo = await _pump(tester, '2 coffee 3 tea cash', shops: two, sure: false);
+    expect(find.byKey(const Key('askodoxSkillBillFast')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxSkillBillShop-b2')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(const Key('askodoxSkillBillFast')), findsNothing);
+    expect(repo.menus, 2);
+    await tester.tap(find.byKey(const Key('askodoxSkillBillYes')));
+    await tester.pump(const Duration(milliseconds: 50));
+    await _sent(tester);
+    expect(repo.bills, hasLength(1));
+    await _over(tester);
+  });
+
+  test('the shop that sells the items fits best', () {
+    final tea = AskodoxBillMenu(menu: _Repo.rows, full: const {}, gstShop: false);
+    final other = AskodoxBillMenu(menu: [{..._Repo.rows.first, 'name': 'Chicken'}], full: const {}, gstShop: false);
+    expect(askodoxBillFit('2 coffee 3 tea bill', tea), askodoxBillFitClear);
+    expect(askodoxBillFit('2 coffee 3 tea bill', other), 0);
+    expect(askodoxBillFit('2 coffee 3 xyz bill', tea), 1);
   });
 
   test('only a bill every word of which is the shop\'s own item goes past the AI', () {
