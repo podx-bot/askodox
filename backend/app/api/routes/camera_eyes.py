@@ -107,6 +107,10 @@ class PictureIn(BaseModel):
     mime: str = Field(default="image/jpeg", max_length=40)
 
 
+class AskIn(PictureIn):
+    decimals: Optional[int] = Field(default=None, ge=0, le=3)  # digits after the scale's point, said at setup
+
+
 class LookCamIn(BaseModel):
     no: int = Field(ge=0, le=100_000)
     data: str = Field(max_length=280_000)
@@ -245,7 +249,7 @@ def camera_costs(request: Request, days: int = 30) -> dict:
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/ask")
-def ask(business_id: str, body: PictureIn, request: Request) -> dict:
+def ask(business_id: str, body: AskIn, request: Request) -> dict:
     """ONE crop of a scale display the phone could not read: one AI Credits image use, given back when unread."""
     user = _user(request)
     data = _picture(body.data)
@@ -265,7 +269,8 @@ def ask(business_id: str, body: PictureIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(service.ask, business_id, user, _secret(request), data, body.mime, images)
+        out = _run(service.ask, business_id, user, _secret(request), data, body.mime, images,
+                   body.decimals)
     except Exception:
         credits.release(user, ref)
         raise

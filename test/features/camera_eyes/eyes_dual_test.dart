@@ -324,7 +324,7 @@ void main() {
             generation: (cam) => gen?.call() ?? 0,
             readDisplay: (jpeg, box, d) async => null,
             crop: (jpeg, box) => null,
-            ask: (b) async => null,
+            ask: (b, decimals) async => null,
             putBox: (box, {bool news = false, String? hint}) async => true,
             alert: (n) async {},
             alive: (f, t) async => null,

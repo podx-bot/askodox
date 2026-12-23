@@ -156,10 +156,10 @@ Future<Map<String, Object?>> _runScene(String name, Map<String, Object?> cfg, Ma
       // phone that cannot read the display. The runner then sends ONE crop to the AI (unload scale only).
       readDisplay: (jpeg, box, decimals) async => null,
       crop: (jpeg, box) => base64Encode(_cropJpeg(jpeg, box, maxW: 480)),
-      ask: (b64) async {
+      ask: (b64, decimals) async {
         askN++;
         File('${outDir.path}/scale_crop_$askN.jpg').writeAsBytesSync(base64Decode(b64));
-        final out = await api.post('/api/pos/businesses/$biz/camera-eyes/ask', {'data': b64}, secret: secret,
+        final out = await api.post('/api/pos/businesses/$biz/camera-eyes/ask', {'data': b64, 'decimals': decimals}, secret: secret,
             what: 'AI reads the scale digits the phone could not read');
         final kg = out['kg'];
         return kg is num ? kg.toDouble() : null;
