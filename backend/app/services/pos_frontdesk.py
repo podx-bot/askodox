@@ -1091,8 +1091,12 @@ class PosFrontDesk:
         prepared: List[Dict[str, Any]] = []
         named = self._named(business_id, [dict(m) for m in menu]) if text else menu  # copies: matching only
         if text and data["open"]:
-            heard = pos_menu_voice.assist(text, named, te=te, cart=[], last_items=data["last_items"])
-            prepared = [{"product_id": a["product_id"], "qty": a.get("qty", 1)} for a in heard.get("add") or []]
+            heard = pos_menu_voice.assist(text, named, te=te, cart=[], last_items=data["last_items"], parts=True)
+            # ``qty`` stays whole for older apps; ``part_qty`` is what was really said ("half a kilo").
+            for a in heard.get("add") or []:
+                qty = a.get("qty", 1)
+                whole = max(1, round(qty))
+                prepared.append({"product_id": a["product_id"], "qty": whole, **({} if qty == whole else {"part_qty": qty})})
         wanted = {p["product_id"] for p in prepared}
         # Owner 2026-11-19: asked for "biryani" -> the card shows the biryani items, not the whole menu (one link opens
         # the rest). Matched on the item's own words; a match on most of the menu (e.g. the shop's name) is no focus.
@@ -1107,7 +1111,7 @@ class PosFrontDesk:
         return {"business_id": business_id, "name": data["business"]["name"], "code": f"{QR_PREFIX}{business_id}",
                 "open": data["open"], "message": data["message"], "modes": data["modes"],
                 "items": [{"id": m["id"], "name": m["name"], "name_te": m["name_te"], "price_paise": m["price_paise"],
-                           "available": m["available"], "item_no": m.get("item_no"), "menu_group": m.get("menu_group", ""),
+                           "unit": m.get("unit") or "", "available": m["available"], "item_no": m.get("item_no"), "menu_group": m.get("menu_group", ""),
                            "food_type": m.get("food_type", ""), "rating": m.get("rating"), "offer": m.get("offer")}
                           for m in ordered[:limit]],
                 "rating": data["business"].get("rating"), "welcome": data.get("welcome"),
@@ -1219,18 +1223,20 @@ class PosFrontDesk:
                 for i in json.loads(row["items_json"])]
 
     def assist(self, code: str, user: str, text: str, cart: Optional[List[Dict[str, Any]]] = None,
-               te: bool = True) -> Dict[str, Any]:
-        """The receptionist for a customer who scanned the QR: one sentence in, a reply + cart changes out."""
-        return self._assist(parse_code(code)["business_id"], user, text, cart, te)
+               te: bool = True, parts: bool = False) -> Dict[str, Any]:
+        """The receptionist for a customer who scanned the QR: one sentence in, a reply + cart changes out.
+        ``parts`` = the app keeps part amounts (half a kilo); an older app rounds, so it gets whole numbers."""
+        return self._assist(parse_code(code)["business_id"], user, text, cart, te, parts)
 
     def assist_counter(self, business_id: str, user: str, text: str, cart: Optional[List[Dict[str, Any]]] = None,
-                       te: bool = True) -> Dict[str, Any]:
+                       te: bool = True, parts: bool = False) -> Dict[str, Any]:
         """The same receptionist for staff taking a walk-in's order at the counter."""
         with self.store._connect() as conn:
             self._floor(conn, business_id, user)
-        return self._assist(business_id, "", text, cart, te)
+        return self._assist(business_id, "", text, cart, te, parts)
 
-    def _assist(self, business_id: str, user: str, text: str, cart: Optional[List[Dict[str, Any]]], te: bool) -> Dict[str, Any]:
+    def _assist(self, business_id: str, user: str, text: str, cart: Optional[List[Dict[str, Any]]], te: bool,
+                parts: bool = False) -> Dict[str, Any]:
         with self.store._connect() as conn:
             menu = self._menu(conn, business_id)
             last = self._last_items(conn, business_id, user) if user else []
@@ -1240,12 +1246,12 @@ class PosFrontDesk:
         # customer's meaning against THIS menu and the reply's prices come from the menu only (`pos_menu_ai`). The word
         # matcher answers when no model does, and keeps "same as last time" / "for 4 people" (it knows the history).
         self._named(business_id, menu)
-        heard = pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular)
+        heard = pos_menu_voice.assist(text, menu, te=te, cart=cart or [], last_items=last, popular=popular, parts=parts)
         if heard.get("intent") in ("repeat", "suggest", "name"):
             return heard
         from app.services import pos_menu_ai
 
-        read = pos_menu_ai.assist(text, menu, te=te, cart=cart or [], writer=self.writer)
+        read = pos_menu_ai.assist(text, menu, te=te, cart=cart or [], writer=self.writer, parts=parts)
         return read if read is not None else heard
 
     # ------------------------------------------------------------------ placing
@@ -2632,7 +2638,7 @@ class PosFrontDesk:
         cooks = ((biz["template"] if biz else "") or "") in KITCHEN_TEMPLATES
         self._push([u for u in kitchen if u != user],
                    "వంటగదికి ఆర్డర్ · Kitchen order" if cooks else "ఆర్డర్ సిద్ధం చేయండి · Get the order ready",
-                   ", ".join(f"{i['name']} ×{i['qty_milli'] // 1000}" for i in kept)[:140], f"/desk/{business_id}", f"desk:{order_id}:kitchen")
+                   ", ".join(f"{i['name']} ×{i['qty_milli'] / 1000:g}" for i in kept)[:140], f"/desk/{business_id}", f"desk:{order_id}:kitchen")
 
     def _bill_on_accept(self, business_id: str, owner: str, row: Dict[str, Any]) -> None:
         """Owner 2026-11-16: a parcel / delivery order placed from the customer's app is BILLED the moment the shop accepts

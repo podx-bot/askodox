@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../pos/domain/amount_words.dart';
 import '../presentation/chat_confirm_row.dart';
 
 /// The ONE shop cart being filled in the chat (owner 2026-11-17: order without leaving the chat). The shop's menu card
@@ -42,8 +43,9 @@ class AskodoxChatShopCart {
 final askodoxChatShopCartProvider = StateProvider<AskodoxChatShopCart?>((ref) => null);
 
 /// Cart lines after one heard sentence: `clear`, then `remove`, then `add` (adds to what is there, max 50 each).
-Map<String, int> askodoxApplyHeard(Map<String, int> cart, Map<String, Object?> heard) {
-  final out = heard['clear'] == true ? <String, int>{} : Map<String, int>.of(cart);
+/// [parts] = the item is sold by the kilo / litre / metre, so "half a kilo" stays half (owner 2026-12-24).
+Map<String, num> askodoxApplyHeard(Map<String, num> cart, Map<String, Object?> heard, {bool Function(String id)? parts}) {
+  final out = heard['clear'] == true ? <String, num>{} : Map<String, num>.of(cart);
   for (final id in (heard['remove'] as List? ?? const [])) {
     out.remove('$id');
   }
@@ -51,8 +53,8 @@ Map<String, int> askodoxApplyHeard(Map<String, int> cart, Map<String, Object?> h
     if (a is! Map) continue;
     final id = '${a['product_id'] ?? ''}';
     if (id.isEmpty) continue;
-    final qty = a['qty'] is num ? (a['qty'] as num).round() : 1;
-    final next = (out[id] ?? 0) + (qty < 1 ? 1 : qty);
+    final qty = askodoxCartQty(a['qty'] is num ? a['qty'] as num : 1, parts: parts?.call(id) ?? false);
+    final next = askodoxCleanQty((out[id] ?? 0) + qty);
     out[id] = next > 50 ? 50 : next;
   }
   return out;

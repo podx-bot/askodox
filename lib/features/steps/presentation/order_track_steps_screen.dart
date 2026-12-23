@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../pos/domain/amount_words.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
 import '../../pos/domain/pos_money.dart';
@@ -445,7 +446,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${((i['qty'] as num?) ?? 0).round()} × ${i['name']}',
+                    Text('${askodoxQtyNumber(i['qty'])} × ${i['name']}',
                         style: TextStyle(fontSize: 15, decoration: i['status'] == 'unavailable' ? TextDecoration.lineThrough : null)),
                     if (i['status'] == 'unavailable')
                       Text(askodoxWords(te, 'ఇది ఈ రోజు లేదు', 'Not available today'), style: TextStyle(fontSize: 12, color: askodoxStepBad))
@@ -453,7 +454,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                       Text('${i['note']}', style: TextStyle(fontSize: 12, color: askodoxStepMuted)),
                   ]),
                 ),
-                Text(askodoxPaise(askodoxPosInt(i['price_paise']) * ((i['qty'] as num?) ?? 0).round()),
+                Text(askodoxPaise(askodoxAmountPaise(askodoxPosInt(i['price_paise']), (i['qty'] as num?) ?? 0)),
                     style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
             ),

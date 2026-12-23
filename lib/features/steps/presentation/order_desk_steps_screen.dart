@@ -8,6 +8,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../location/presentation/map_pin_picker.dart';
+import '../../pos/domain/amount_words.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_item_icons.dart';
@@ -212,11 +213,22 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     return sum;
   }
 
-  int get _count => _qty.values.fold<double>(0, (a, b) => a + b).round();
+  /// Things in the list: a weighed line (half a kilo) counts as one.
+  int get _count => _qty.entries.fold<int>(0, (a, e) => a + (_parts(e.key) ? 1 : e.value.round()));
+
+  bool _parts(String id) => askodoxTakesParts(_item(id)?['unit']);
+
+  /// "×2" for counted items, "అర కిలో" for weighed ones (owner 2026-12-24).
+  String _amount(String id) {
+    final q = _qty[id] ?? 0;
+    return _parts(id) && q > 0 ? askodoxAmountWords(q, _item(id)?['unit'], _te ? 'te' : 'en') : '×${q.round()}';
+  }
 
   void _change(String id, double by) {
     setState(() {
-      final next = (_qty[id] ?? 0) + by;
+      // A kilo item: the first tap is one kilo, then half a kilo at a time (down to a quarter).
+      final now = _qty[id] ?? 0;
+      final next = now == 0 ? by : askodoxNextQty(now, up: by > 0, parts: _parts(id)).toDouble();
       if (next <= 0) {
         _qty.remove(id);
         _itemNote.remove(id);
@@ -239,7 +251,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
 
   List<AskodoxJson> _cartJson() => [
         for (final e in _qty.entries)
-          {'product_id': e.key, 'qty': e.value.round(), 'price_paise': askodoxPosInt(_item(e.key)?['price_paise'])}
+          {'product_id': e.key, 'qty': askodoxCleanQty(e.value), 'price_paise': askodoxPosInt(_item(e.key)?['price_paise'])}
       ];
 
   /// The receptionist: the same call as the old page. It fills the list; only "that's all" sends the order.
@@ -258,7 +270,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         }
         for (final line in askodoxPosList(out['add'])) {
           final id = '${line['product_id']}';
-          if (_item(id) != null) _qty[id] = (_qty[id] ?? 0) + askodoxPosInt(line['qty']).toDouble();
+          if (_item(id) != null) _qty[id] = (_qty[id] ?? 0) + askodoxCartQty(line['qty'] is num ? line['qty'] as num : 1, parts: _parts(id)).toDouble();
         }
         final who = '${out['name'] ?? ''}';
         if (who.isNotEmpty && _name.text.trim().isEmpty) _name.text = who;
@@ -402,7 +414,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           child: StatefulBuilder(
             builder: (ctx, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_itemName(item), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''} · ×${(_qty[id] ?? 0).round()}',
+              Text('${askodoxPaise(askodoxPosInt(item['price_paise']))} / ${item['unit'] ?? ''} · ${_amount(id)}',
                   key: const Key('askodoxOrderDeskStepsSheetQty'), style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 12),
               Row(children: [
@@ -418,7 +430,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                       }
                     },
                     icon: const Icon(Icons.remove_rounded),
-                    label: Text(askodoxWords(te, 'ఒకటి తగ్గించు', 'One less')),
+                    label: Text(_parts(id) ? askodoxWords(te, 'తగ్గించు', 'Less') : askodoxWords(te, 'ఒకటి తగ్గించు', 'One less')),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -430,7 +442,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                       setSheet(() {});
                     },
                     icon: const Icon(Icons.add_rounded),
-                    label: Text(askodoxWords(te, 'ఒకటి పెంచు', 'One more')),
+                    label: Text(_parts(id) ? askodoxWords(te, 'పెంచు', 'More') : askodoxWords(te, 'ఒకటి పెంచు', 'One more')),
                   ),
                 ),
               ]),
@@ -584,7 +596,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
 
   Widget _menuRow(AskodoxJson m, bool te) {
     final id = '${m['id']}';
-    final q = (_qty[id] ?? 0).round();
+    final q = _qty[id] ?? 0;
     final available = m['available'] == true;
     // Owner 2026-12-04: an item the shop sells with no fixed price (shop video "CALL NOW") is shown, never put in a cart.
     final askPrice = m['ask_price'] == true;
@@ -618,7 +630,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                   '${m['today_only'] == true ? (askodoxWords(te, ' · ⭐ ఈ రోజు', ' · ⭐ today')) : ''}'
                   '${_stars(m['rating'])}'
               : (askodoxWords(te, 'ఈ రోజు అయిపోయింది', 'Finished for today')),
-          amount: q > 0 ? '×$q' : '+',
+          amount: q > 0 ? _amount(id) : '+',
           amountColor: q > 0 ? askodoxStepGreen : askodoxStepMuted,
           onTap: available ? () => _change(id, 1) : () {},
         ),
@@ -815,7 +827,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             key: Key('askodoxOrderDeskStepsLine-${e.key}'),
             photoUrl: _photoUrl(_item(e.key)!),
             action: _tryButton(_item(e.key)!, te),
-            name: '${_itemName(_item(e.key)!)} ×${e.value.round()}',
+            name: '${_itemName(_item(e.key)!)} ${_amount(e.key)}',
             sub: (_itemNote[e.key] ?? '').isEmpty ? (askodoxWords(te, 'నొక్కితే: తగ్గించు / పెంచు / నోట్', 'Tap: less / more / note')) : '✏️ ${_itemNote[e.key]}',
             amount: askodoxPaise((askodoxPosInt(_item(e.key)!['price_paise']) * e.value).round()),
             amountColor: askodoxStepInk,

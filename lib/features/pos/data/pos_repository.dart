@@ -313,7 +313,7 @@ class AskodoxPosRepository {
   // ---- Front desk (pos_frontdesk.py): QR menu -> customer order -> kitchen -> bill. Customer calls need only sign-in.
   Future<AskodoxJson> deskResolve(String code) => _send('GET', '/api/pos/order-desk/resolve', query: {'code': code});
   Future<AskodoxJson> deskAssist(String code, String text, List<AskodoxJson> cart, {bool te = true}) =>
-      _send('POST', '/api/pos/order-desk/assist', body: {'code': code, 'text': text, 'cart': cart, 'te': te});
+      _send('POST', '/api/pos/order-desk/assist', body: {'code': code, 'text': text, 'cart': cart, 'te': te, 'parts': true});
   /// Shops with a menu whose name contains [q] (the search box beside the QR photo).
   /// ASKODOX Shopping: shops on ASKODOX (name / menu) + the affiliate items for what was searched.
   /// [lat] / [lng] = the person's place: the nearest ASKODOX shops come first (owner 2026-11-19).
@@ -526,7 +526,7 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopSales(String biz, {String period = 'day', String date = ''}) =>
       _send('GET', '${_b(biz)}/sales', query: {'period': period, if (date.isNotEmpty) 'date': date});
   Future<AskodoxJson> deskCounterAssist(String biz, String text, List<AskodoxJson> cart, {bool te = true}) =>
-      _send('POST', '${_b(biz)}/desk/assist', body: {'text': text, 'cart': cart, 'te': te});
+      _send('POST', '${_b(biz)}/desk/assist', body: {'text': text, 'cart': cart, 'te': te, 'parts': true});
   Future<AskodoxJson> deskMenu(String biz) => _send('GET', '${_b(biz)}/desk/menu');
   /// Owner 2026-12-20 ("2 ఛాయ్" = Tea): what the said words mean on THIS shop's menu (ids only from the menu).
   Future<AskodoxJson> itemNameMeaning(String biz, List<String> phrases) =>

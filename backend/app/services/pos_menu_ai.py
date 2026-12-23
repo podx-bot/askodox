@@ -16,7 +16,7 @@ import logging
 import re
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from app.services.pos_menu_voice import _describe, _line, _price_of, _t, rupees
+from app.services.pos_menu_voice import _describe, _line, _price_of, _t, clean_qty, money_for, rupees, said_line, takes_parts
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +38,7 @@ Rules:
   కాఫీ = Coffee, బిస్కెట్ = Biscuit). Never pick a line that is a different thing.
 - Asking a price ("ఎంత", "rate", "kitna") or whether something is there is NOT an order: never put it in "add".
 - "add" only when they ask to have / give / order it. A number with the item is its quantity (default 1).
+- {amounts}
 - "remove" = take a line off their list. "clear" = start again. "confirm" = they are done ("అంతే", "that's all",
   "order it").
 - Something they want that is not on the MENU = intent "not_on_menu" with the thing in "missing". Never give a
@@ -51,6 +52,12 @@ Reply with ONE JSON object only:
 """
 
 
+WHOLE_AMOUNTS = "Quantities are whole numbers."
+PART_AMOUNTS = """A line priced "per kg", "per l" or "per m" takes part amounts, written as a decimal of that unit: అర కిలో /
+  half = 0.5, పావు / quarter = 0.25, ముప్పావు = 0.75, కిలోన్నర / one and a half = 1.5, రెండున్నర = 2.5, 250 grams = 0.25,
+  300 ml = 0.3. Never round it. Every other line takes whole numbers only."""
+
+
 def _json_object(text: str) -> Optional[dict]:
     match = re.search(r"\{.*\}", str(text or ""), re.DOTALL)
     if not match:
@@ -62,7 +69,7 @@ def _json_object(text: str) -> Optional[dict]:
     return value if isinstance(value, dict) else None
 
 
-def _menu_lines(menu: Sequence[Dict[str, Any]]) -> str:
+def _menu_lines(menu: Sequence[Dict[str, Any]], parts: bool = False) -> str:
     rows = []
     for m in menu[:150]:
         names = str(m.get("name") or "")
@@ -73,12 +80,19 @@ def _menu_lines(menu: Sequence[Dict[str, Any]]) -> str:
             names += " (also: " + ", ".join(str(a) for a in also) + ")"
         state = "finished today" if not m.get("available", True) else (
             "price on asking" if m.get("ask_price") else ("today's special" if m.get("today_only") else "available"))
-        rows.append(f"{m['id']} | {names[:140]} | {'-' if m.get('ask_price') else rupees(int(m.get('price_paise') or 0))}"
+        per = f" per {str(m['unit']).lower()}" if parts and takes_parts(m) else ""
+        rows.append(f"{m['id']} | {names[:140]} | {'-' if m.get('ask_price') else rupees(int(m.get('price_paise') or 0)) + per}"
                     f" | {state}")
     return "\n".join(rows) or "(empty)"
 
 
-def _qty(value: Any) -> int:
+def _qty(value: Any, part: bool = False) -> float:
+    if part:
+        try:
+            exact = float(value)
+        except (TypeError, ValueError):
+            return 1
+        return clean_qty(min(50.0, exact)) if exact >= 0.001 else 1  # NaN is not >= 0.001
     try:
         n = int(round(float(value)))
     except (TypeError, ValueError):
@@ -91,14 +105,14 @@ _MONEY = re.compile(r"(₹|rs\.?|inr|రూపాయ|రూ\.|रुपय|र�
 
 def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
            cart: Optional[Sequence[Dict[str, Any]]] = None,
-           writer: Optional[Callable[[str], str]] = None) -> Optional[Dict[str, Any]]:
+           writer: Optional[Callable[[str], str]] = None, parts: bool = False) -> Optional[Dict[str, Any]]:
     """Same answer shape as ``pos_menu_voice.assist``; None when the model gave nothing usable."""
     said = str(text or "").strip()
     if writer is None or not said or not menu:
         return None
     cart = list(cart or [])
     cart_line = ", ".join(f"{c.get('product_id')} x {c.get('qty', 1)}" for c in cart) or "(empty)"
-    prompt = PROMPT.format(menu=_menu_lines(menu), cart=cart_line, said=said[:400], intents=list(INTENTS))
+    prompt = PROMPT.format(menu=_menu_lines(menu, parts), amounts=PART_AMOUNTS if parts else WHOLE_AMOUNTS, cart=cart_line, said=said[:400], intents=list(INTENTS))
     try:
         raw = writer(prompt)
     except Exception:  # noqa: BLE001 -- the word matcher answers instead
@@ -134,9 +148,9 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
             elif m.get("ask_price"):
                 ask.append(m["name"])
             else:
-                add.append(_line(m, _qty(raw_line.get("qty"))))
+                add.append(_line(m, _qty(raw_line.get("qty"), parts and takes_parts(m))))
         if add:
-            said_lines = ", ".join(f"{a['name']} ×{a['qty']} ({rupees(a['price_paise'] * a['qty'])})" for a in add)
+            said_lines = ", ".join(f"{said_line(a, menu, te, parts)} ({rupees(money_for(a['price_paise'], a['qty']))})" for a in add)
             extra = ""
             if finished:
                 extra = _t(te, f" {finished[0]} is finished for today.", f" {finished[0]} ఈ రోజు అయిపోయింది.")
@@ -176,7 +190,7 @@ def assist(text: str, menu: Sequence[Dict[str, Any]], *, te: bool = True,
             base.update(intent="confirm_empty", reply=_t(te, "Your list is empty. Tell me what you would like first.",
                                                          "మీ లిస్ట్ ఖాళీగా ఉంది. ముందు ఏం కావాలో చెప్పండి."))
             return base
-        total = sum(int(c.get("price_paise", 0)) * int(c.get("qty", 1)) for c in cart)
+        total = sum(money_for(c.get("price_paise"), c.get("qty", 1)) for c in cart)
         base.update(confirm=True, reply=_t(te, f"Placing your order, total {rupees(total)}.",
                                            f"మీ ఆర్డర్ పెడుతున్నాను, మొత్తం {rupees(total)}."))
         return base

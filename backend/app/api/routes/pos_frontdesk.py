@@ -108,6 +108,7 @@ class AssistIn(BaseModel):
     text: str = Field(max_length=300)
     cart: List[Dict[str, Any]] = Field(default_factory=list, max_length=60)
     te: bool = True
+    parts: bool = False  # the app keeps half / quarter kilos (owner 2026-12-24)
 
 
 class ConfirmIn(BaseModel):
@@ -281,7 +282,7 @@ def resolve(code: str, request: Request) -> dict:
 @router.post("/order-desk/assist")
 def assist(body: AssistIn, request: Request) -> dict:
     user = _user(request, "desk-assist", 90)
-    return _call(_desk(request).assist, body.code or "", user, body.text, body.cart, body.te)
+    return _call(_desk(request).assist, body.code or "", user, body.text, body.cart, body.te, body.parts)
 
 
 @router.post("/order-desk/orders")
@@ -398,7 +399,7 @@ def desk_assign(business_id: str, order_id: str, body: AssigneeIn, request: Requ
 
 @router.post("/businesses/{business_id}/desk/assist")
 def desk_assist(business_id: str, body: AssistIn, request: Request) -> dict:
-    return _call(_desk(request).assist_counter, business_id, _user(request, "desk-assist", 120), body.text, body.cart, body.te)
+    return _call(_desk(request).assist_counter, business_id, _user(request, "desk-assist", 120), body.text, body.cart, body.te, body.parts)
 
 
 @router.get("/businesses/{business_id}/desk/people")
