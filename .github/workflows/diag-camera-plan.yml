@@ -23,7 +23,8 @@ jobs:
         run: |
           openssl genrsa -out /tmp/key.pem 3072 2>/dev/null && openssl rsa -in /tmp/key.pem -pubout -out pub.pem 2>/dev/null
           gh release create "$TAG" --prerelease --title "$TAG" --notes "One-time public key for a test run." --target "${{ github.sha }}" pub.pem
-          for i in $(seq 1 60); do gh release download "$TAG" -p 'sealed.*' -D /tmp/s 2>/dev/null && [ -f /tmp/s/sealed.key ] && [ -f /tmp/s/sealed.bin ] && break; rm -rf /tmp/s; sleep 10; done
+          for i in $(seq 1 60); do git fetch -q origin claude/diag-sealed 2>/dev/null && [ "$(git show FETCH_HEAD:for.txt)" = "${{ github.run_id }}" ] && break; sleep 8; done
+          mkdir /tmp/s && git show FETCH_HEAD:sealed.key > /tmp/s/sealed.key && git show FETCH_HEAD:sealed.bin > /tmp/s/sealed.bin
           openssl pkeyutl -decrypt -inkey /tmp/key.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/s/sealed.key -out /tmp/pass
           mkdir /tmp/own && openssl enc -d -aes-256-cbc -pbkdf2 -pass file:/tmp/pass -in /tmp/s/sealed.bin | tar x -C /tmp/own
       - env:
