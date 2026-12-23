@@ -18,7 +18,7 @@ String askodoxCardSubject(String said) {
 }
 
 final _askWord = RegExp(
-    r"^(పోస్ట్|పోస్టు|పోస్ట్‌|పెట్టు|పెట్టండి|పెట్టాలి|చేయి|చెయ్యి|చేయండి|చూపించు|చూపించండి|పంపు|పంపండి|post|make|put|create|show|please|karo|पोस्ट|डालो|बनाओ|करो|दिखाओ)[.,!?]*$");
+    r'^(పోస్ట్|పోస్టు|పోస్ట్‌|పెట్టు|పెట్టండి|పెట్టాలి|చేయి|చెయ్యి|చేయండి|చూపించు|చూపించండి|పంపు|పంపండి|post|make|put|create|show|please|karo|पोस्ट|डालो|बनाओ|करो|दिखाओ)[.,!?]*$');
 final _dayWord = RegExp(r"^(ఈ|రోజు|ఈరోజు|నేటి|today|todays|today's|आज|का|की)[.,!?]*$");
 
 /// A customer said in one line: the 10-digit number and the name left beside it. '' = not said.

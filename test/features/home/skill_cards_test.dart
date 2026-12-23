@@ -861,7 +861,8 @@ void main() {
     final (_, repo) = await marketing(tester, const AskodoxCustomersSkillCard(businessId: 'b1', said: 'కస్టమర్ల లిస్ట్ చూపించు'));
     expect(find.textContaining('Anil'), findsOneWidget);
     await tap(tester, 'askodoxSkillCustomersNo');
-    expect((repo.added, repo.skipped), (<String>[], ['9000000003']));
+    expect(repo.added, isEmpty);
+    expect(repo.skipped, ['9000000003']);
     expect(find.byKey(const Key('askodoxSkillCustomersCount')), findsOneWidget);
   });
 
