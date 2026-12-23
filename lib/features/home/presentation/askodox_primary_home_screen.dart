@@ -4363,7 +4363,7 @@ class _AskodoxPrimaryHomeScreenState
     // What the AI answered beside the card is kept (it may be the answer to a question).
     final ownLine = aiLine.isNotEmpty ? aiLine : askodoxSkillCardLine(key, te: _te);
     // Several shops: say which one this is for (the bill card shows it itself).
-    final line = shops.length > 1 && bill == null ? '$ownLine\n${askodoxWords(_te, 'షాప్: ${shop['name']}', 'Shop: ${shop['name']}')}' : ownLine;
+    final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : 'Shop'}: ${shop['name']}' : ownLine;
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
     _addCardTurns(null, line, (i) {
       _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);

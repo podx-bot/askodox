@@ -416,7 +416,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
   /// The counter page does what a card cannot (QR, బాకీ, prices by quantity ...), with the same items in it.
   void _toCounter(String pay) {
     final say = [_saidLines, pay].where((s) => s.trim().isNotEmpty).join(' ');
-    unawaited(context.push('/pos/${_biz}/sale?say=${Uri.encodeQueryComponent(say)}'));
+    unawaited(context.push('/pos/$_biz/sale?say=${Uri.encodeQueryComponent(say)}'));
   }
 
   void _no() => setState(() {
