@@ -203,9 +203,31 @@ class Cards:
             yield agent + "-work"
             self.a.tap(tile, "button", wait=4)
             yield agent + "-card"
-            assert self.a.p.url.rstrip("/").endswith(("8080", "/#")), "a page opened instead of the card: " + self.a.p.url
+            assert self.a.p.url.rstrip("/").endswith(("8080", "8090", "/#")), "a page opened instead of the card: " + self.a.p.url
             if self.a.find("కొత్త చాట్", "button"):
                 self.a.tap_xy("కొత్త చాట్")
+
+    # Owner's phone 2026-12-23: "బాకీలు చూపించు" was answered by the shop talk before the brain and opened the old page.
+    TALK = [("బాకీలు చూపించు", "money.dues", "మొత్తం బాకీ"), ("ఈ రోజు హాజరు చూపించు", "staff.attendance", "Kiran"),
+            ("జీతాలు చూపించు", "staff.salary", "Ravi"), ("ఆర్డర్లు చూపించు", "orders.incoming", "ఆర్డర్")]
+
+    def _in_chat(self):
+        assert self.a.p.url.rstrip("/").endswith(("8080", "8090", "/#")), "a page opened instead of the card: " + self.a.p.url
+        if self.a.find("కొత్త చాట్", "button"):
+            self.a.tap_xy("కొత్త చాట్")
+
+    def talk(self):
+        for words, page, want in self.TALK:
+            self.a.say_talk(words, page)
+            self.a.has(want)
+            yield page
+            self._in_chat()
+
+    def action(self):
+        self.a.say_action("స్టాక్ ఎంత ఉంది", "shop_stock_in", "/my-shop/stock")
+        self.a.wait(2)
+        yield "card"
+        self._in_chat()
 
     def side(self):
         self.a.say("మా షాప్ లో అమ్మకాలు ఎలా పెంచాలి")
@@ -213,7 +235,7 @@ class Cards:
         assert {"seller_mode", "skill_cards"} <= set(self.a.asked["capabilities"]), self.a.asked["capabilities"]
         yield "said"
 
-    ALL = ["side", "buttons", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
+    ALL = ["side", "buttons", "talk", "action", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
            "catalog", "purchase", "day"]
 
 

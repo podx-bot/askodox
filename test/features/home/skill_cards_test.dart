@@ -239,6 +239,13 @@ void main() {
     }
   });
 
+  test('a page the shop talk opens is a card when its work has one', () {
+    expect(askodoxSkillOfHubPage['money.dues'], 'shop_dues'); // owner's phone 2026-12-23: the old dues page opened
+    expect(askodoxSkillCardKeys.containsAll(askodoxSkillOfHubPage.values), isTrue);
+    expect(askodoxSkillCardKeys.containsAll(askodoxSkillOfPage.values), isTrue);
+    expect(askodoxSkillOfHubPage['staff.checkin'], isNull); // the live face check stays on its own page
+  });
+
   testWidgets('staff without the permission get one honest line, no card', (tester) async {
     await _pump(
         tester,
