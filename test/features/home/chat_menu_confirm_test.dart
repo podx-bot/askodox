@@ -171,9 +171,12 @@ void main() {
         routerConfig: GoRouter(routes: [
           GoRoute(
               path: '/',
-              builder: (_, __) => const Scaffold(
+              builder: (_, __) => Scaffold(
                   body: SingleChildScrollView(
-                      child: AskodoxChatShopMenuCard(card: {..._card, 'modes': ['takeaway', 'delivery']}, te: false)))),
+                      child: AskodoxChatShopMenuCard(card: {
+                ..._card,
+                'modes': const ['takeaway', 'delivery'],
+              }, te: false)))),
           GoRoute(path: '/order-desk', builder: (_, __) => const Scaffold(body: Text('ORDER PAGE'))),
         ]),
       ),
