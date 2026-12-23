@@ -663,7 +663,10 @@ class PosStore:
                 " JOIN pos_businesses b ON b.id = m.business_id WHERE m.active = 1 AND (m.app_user_id = ?"
                 " OR (length(?) >= 10 AND m.phone_key = ?)) ORDER BY b.created_at",
                 (user, key, key)).fetchall()
-            return [{**dict(r), "kit": self._kit(conn, r["id"], r["template"] or "")} for r in rows]
+            # What this person may do travels with the list: the chat cards open from it (demo test 2026-12-23: without
+            # it every staff member was told "ask your owner", even for work the owner had ticked).
+            return [{**dict(r), "kit": self._kit(conn, r["id"], r["template"] or ""),
+                     "permissions": sorted(self.permissions_of(conn, r["id"], user, r["role"]))} for r in rows]
 
     def update_settings(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         allowed = {"address": 240, "phone": 20, "name": 80}

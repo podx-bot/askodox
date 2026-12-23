@@ -60,3 +60,11 @@ def test_members_from_before_get_payment_alerts_only(tmp_path):
     assert store.business(biz, CASHIER)["tools"] == ["payalerts"]
     assert store.business(biz, "app-phone-9400000003")["tools"] is None, "managers keep everything"
     assert store.business(biz, "app-phone-9400000004")["tools"] == ["kitchen"]
+
+
+def test_the_shop_list_carries_what_this_person_may_do(shop):
+    """The chat cards open from the list: without permissions every staff member was refused (demo test 2026-12-23)."""
+    store, biz, _ = shop
+    store.set_member(biz, OWNER, "9400000002", "cashier", tools=["payalerts", "sale"])
+    assert store.my_businesses(CASHIER)[0]["permissions"] == store.business(biz, CASHIER)["permissions"]
+    assert "sell" in store.my_businesses(CASHIER)[0]["permissions"] and "members" in store.my_businesses(OWNER)[0]["permissions"]
