@@ -82,6 +82,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Owner canvas 2026-11-29 (StaffAdd): "Sujatha came today, mark attendance" opens today's attendance.
     ("shop_attendance", "/my-shop/attendance", "Today's attendance", "ఈ రోజు హాజరు",
      "mark today's staff attendance: a worker came today, who is absent, half day, staff present list"),
+    ("shop_salary", "/my-shop/salary", "Salary & advance", "జీతాలు & అడ్వాన్స్",
+     "salary / advance given to my shop's worker, how much salary to give this month"),
     # Owner phone test 2026-12-18 (tailoring shop, milk booth): the answer named Job cards / Monthly members but the
     # button opened Bills -- there was no button for the kit's ways 3-5.
     ("shop_jobs", "/my-shop/jobs", "Job cards", "జాబ్ కార్డ్స్",
@@ -401,6 +403,7 @@ AGENT_OF: dict[str, str] = {
     'shop_agents': 'people',
     'shop_staff': 'people',
     'shop_attendance': 'people',
+    'shop_salary': 'people',
     'shop_jobs': 'people',
     'opportunities': 'people',
     'roles': 'people',

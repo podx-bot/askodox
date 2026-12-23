@@ -34,6 +34,48 @@ class _Repo extends AskodoxPosRepository {
     return {'created': 1, 'updated': 1};
   }
 
+  final marked = <String>[];
+  final paidOut = <String>[];
+  final months = <String>[];
+  @override
+  Future<AskodoxJson> attendanceToday(String biz) async => {
+        'date': '2026-12-23',
+        'people': [
+          {'ref': '1111', 'name': 'Ravi', 'role': 'waiter', 'today': {'status': 'P'}},
+          {'ref': '2222', 'name': 'Sujatha', 'role': 'cashier', 'today': null},
+          {'ref': '3333', 'name': 'Kiran', 'role': 'kitchen', 'today': null},
+        ],
+      };
+  @override
+  Future<AskodoxJson> attendanceMark(String biz, String ref, String date, String status, {int otMin = 0}) async {
+    marked.add('$ref $date $status');
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> teamSalary(String biz, {String month = ''}) async {
+    months.add(month);
+    return {
+      'month': month,
+      'people': [
+        {'ref': '1111', 'name': 'Ravi', 'salary': {'set': true, 'net_paise': 900000, 'days': 30, 'base_paise': 1000000, 'advance_paise': 100000}, 'paid': null},
+        {'ref': '2222', 'name': 'Sujatha', 'salary': {'set': false, 'net_paise': 0}, 'paid': null},
+      ],
+    };
+  }
+
+  @override
+  Future<AskodoxJson> salaryPaid(String biz, String ref, String month) async {
+    paidOut.add('salary $ref $month');
+    return {};
+  }
+
+  @override
+  Future<AskodoxJson> staffAdvance(String biz, String ref, int paise, {String note = ''}) async {
+    paidOut.add('advance $ref $paise');
+    return {};
+  }
+
   List<AskodoxJson> orders = [];
   final did = <String>[];
   AskodoxJson? sentJob;
@@ -588,5 +630,77 @@ void main() {
     expect(repo.read, isEmpty);
     expect(slot.answer, isNull);
     expect(find.byKey(const Key('askodoxSkillPurchaseCamera')), findsOneWidget);
+  });
+
+  test('attendance said in one line, any script; nobody is guessed', () {
+    final people = [
+      {'ref': '1', 'name': 'Ravi'},
+      {'ref': '2', 'name': 'Sujatha'},
+      {'ref': '3', 'name': 'Kiran'},
+    ];
+    Map<String, String> said(String w) => askodoxSaidAttendance(people, w);
+    expect(said('రవి, సుజాత వచ్చారు, కిరణ్ రాలేదు'), {'1': 'P', '2': 'P', '3': 'A'});
+    expect(said('ravi came kiran did not come'), {'1': 'P', '3': 'A'});
+    expect(said('అందరూ వచ్చారు, కిరణ్ రాలేదు'), {'1': 'P', '2': 'P', '3': 'A'});
+    expect(said('కిరణ్ తప్ప అందరూ వచ్చారు'), {'1': 'P', '2': 'P', '3': 'A'});
+    expect(said('everyone came except Kiran'), {'1': 'P', '2': 'P', '3': 'A'});
+    expect(said('సుజాత సగం రోజు వచ్చింది'), {'2': 'half'});
+    expect(said('సుజాత హాజరు వేయి'), {'2': 'P'});
+    expect(said('absent: Ravi, Kiran'), {'1': 'A', '3': 'A'});
+    expect(said('ఈ రోజు హాజరు చూపించు'), isEmpty);
+    final two = [
+      {'ref': '1', 'name': 'Ravi Kumar'},
+      {'ref': '2', 'name': 'Ravi Teja'},
+    ];
+    expect(askodoxSaidAttendance(two, 'రవి వచ్చాడు'), isEmpty);
+    expect(askodoxSaidAttendance(two, 'రవి కుమార్ వచ్చాడు'), {'1': 'P'});
+  });
+
+  test('salary or advance from the words', () {
+    final people = [
+      {'ref': '1', 'name': 'Ravi'},
+      {'ref': '2', 'name': 'Sujatha'},
+    ];
+    final a = askodoxSaidPay(people, 'రవికి 2000 అడ్వాన్స్ ఇచ్చాను');
+    expect((a?.person['ref'], a?.advance, a?.paise), ('1', true, 200000));
+    final b = askodoxSaidPay(people, 'సుజాత జీతం ఇచ్చేశాను');
+    expect((b?.person['ref'], b?.advance, b?.paise), ('2', false, null));
+    expect(askodoxSaidPay(people, 'జీతాలు చూపించు'), isNull);
+  });
+
+  testWidgets('attendance: yes writes only what is new', (tester) async {
+    final repo = await _pump(tester, const AskodoxAttendanceSkillCard(businessId: 'b1', said: 'అందరూ వచ్చారు, కిరణ్ రాలేదు'));
+    expect(repo.marked, isEmpty);
+    await tap(tester, 'askodoxSkillAttendanceYes');
+    expect(repo.marked, ['2222 2026-12-23 P', '3333 2026-12-23 A']); // Ravi's own check-in stays
+    expect(find.byKey(const Key('askodoxSkillAttendanceDone')), findsOneWidget);
+  });
+
+  testWidgets('attendance: nothing said = the choices on each row; No writes nothing', (tester) async {
+    final repo = await _pump(tester, const AskodoxAttendanceSkillCard(businessId: 'b1'));
+    await tap(tester, 'askodoxSkillAttendanceMark-3333-leave');
+    await tap(tester, 'askodoxSkillAttendanceNo');
+    expect(repo.marked, isEmpty);
+  });
+
+  testWidgets('salary: till the 10th it is last month; yes writes it as given', (tester) async {
+    final repo = await _pump(tester, AskodoxSalarySkillCard(businessId: 'b1', said: 'రవి జీతం ఇచ్చాను', today: DateTime(2027, 1, 3)));
+    expect(find.text('₹9,000'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillSalaryEarly')), findsNothing);
+    await tap(tester, 'askodoxSkillSalaryYes');
+    expect(repo.paidOut, ['salary 1111 2026-12']);
+  });
+
+  testWidgets('salary: the middle of a month is said; an advance is its own amount', (tester) async {
+    final repo = await _pump(tester, AskodoxSalarySkillCard(businessId: 'b1', said: 'ravi salary', today: DateTime(2026, 12, 23)));
+    expect(repo.months.first, '2026-12');
+    expect(find.byKey(const Key('askodoxSkillSalaryEarly')), findsOneWidget);
+    await tap(tester, 'askodoxSkillSalaryEdit');
+    await tap(tester, 'askodoxSkillSalaryKind-advance');
+    await tap(tester, 'askodoxSkillSalaryYes');
+    expect(repo.paidOut, isEmpty); // no amount yet
+    await tester.enterText(find.byKey(const Key('askodoxSkillSalaryAmount')), '500');
+    await tap(tester, 'askodoxSkillSalaryYes');
+    expect(repo.paidOut, ['advance 1111 50000']);
   });
 }

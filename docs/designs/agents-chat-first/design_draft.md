@@ -278,3 +278,11 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - Orders card = ONE order, ONE question (`askodoxOrderStep`); a new order is refused only after a reason is picked; print
   orders and "nobody said yes to the delivery" go to the page. The card does not poll: "Look again" reads it anew.
 - A name said in one script finds a name saved in another (`askodoxNameHits`); two equal fits = the list, never a guess.
+
+### 13.8 Staff group (built 2026-12-23)
+- `shop_attendance` (owner / manager; a worker gets one button to the check-in page: live face + place, rule attendance.md)
+  and `shop_salary` (members; new chat key, page `/biz/<id>/staff/salary`).
+- Attendance: a person nobody named stays unmarked, never guessed; a check-in already there is rewritten only when the
+  owner said otherwise, and the row shows both. Overtime hours and other days = the page.
+- Salary: till the 10th it opens on last month; paying in the middle of a month says that it closes the month. An
+  advance has no idempotency key on the server, so a broken network tells the owner to look before writing it again.
