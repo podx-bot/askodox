@@ -93,6 +93,18 @@ def _unit_box(raw: Any, least: float) -> Optional[List[float]]:
     return b if None not in b and b[2] > b[0] + least and b[3] > b[1] + least else None
 
 
+def _no_doubles(boxes: List[List[float]]) -> List[List[float]]:
+    """One box a table: a box lying (80%) inside a bigger one is the same thing seen twice (real AI run 2026-12-23)."""
+    def area(b: Sequence[float]) -> float:
+        return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+    keep: List[List[float]] = []
+    for b in sorted(boxes, key=area, reverse=True):
+        if not any(area([max(b[0], k[0]), max(b[1], k[1]), min(b[2], k[2]), min(b[3], k[3])]) >= 0.8 * area(b) for k in keep):
+            keep.append(b)
+    return [b for b in boxes if b in keep]
+
+
 def _blank(no: int) -> Dict[str, Any]:
     return {"no": no, "task": None, "sure": False, "private": False, "line": None, "inside": None, "display": None,
             "handover": None, "pin": None, "boxes": [], "extra": []}
@@ -131,7 +143,7 @@ def clean_look(payload: Any, nos: Sequence[int], opts: Iterable[Dict[str, Any]])
         marks = clean_guess(raw, ())
         row.update({k: marks[k] for k in ("line", "inside", "display", "handover", "pin")})
         boxes = raw.get("boxes") if isinstance(raw.get("boxes"), list) else []
-        row["boxes"] = [b for b in (_unit_box(b, 0.05) for b in boxes[:MAX_BOXES]) if b]
+        row["boxes"] = _no_doubles([b for b in (_unit_box(b, 0.05) for b in boxes[:MAX_BOXES]) if b])
         row["task"] = task["key"]
         row["sure"] = raw.get("sure") is True and (not task["mark"] or bool(row[task["mark"]]))
     return out

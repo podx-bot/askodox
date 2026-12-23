@@ -98,6 +98,12 @@ def test_a_missing_mark_is_never_sure_and_a_private_room_gives_nothing():
         assert cpl.clean_look(junk, [5], opts) == [cpl._blank(5)]
 
 
+def test_a_box_inside_another_is_the_same_table():
+    big, small, other, beside = [0.3, 0.5, 0.7, 0.9], [0.4, 0.6, 0.55, 0.7], [0.0, 0.5, 0.2, 0.8], [0.6, 0.5, 0.95, 0.9]
+    assert cpl._no_doubles([small, big, other, beside]) == [big, other, beside]
+    assert cpl._no_doubles([]) == []
+
+
 def test_who_may_ask_and_what_is_refused(tmp_path, monkeypatch):
     eyes, biz, _ = _shop(tmp_path, monkeypatch)
     images = FakeImages([])
