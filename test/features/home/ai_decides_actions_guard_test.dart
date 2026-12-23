@@ -13,6 +13,8 @@ const _home = 'lib/features/home/presentation/askodox_primary_home_screen.dart';
 const _beforeTheAi = <String, String>{
   // A-list: the shop free core stays before the AI and free (rule shop-free-core.md).
   'askodoxLooksLikeNumberBill': 'a bill by item numbers ("బిల్ 1 2") = shop free core; the server answers "no card"',
+  'askodoxMayBeBill': 'the seller side only: a bill whose every word is the shop\'s own item = shop free core; any doubt = the AI',
+  'askodoxSkillCardLine': 'the line above that bill card',
   'askodoxLooksLikeCalc': 'a spoken sum / bill = shop free core; ordinary talk gets no card',
   'askodoxLooksLikeBusinessTalk': 'the seller side only (askodoxSellerMode) = shop free core',
   'askodoxLooksLikeFare': 'ONLY the answer to the fare card\'s own question (_farePending, pending: true)',
@@ -39,6 +41,7 @@ const _helpersBeforeTheAi = <String>{
   '_answerOpenConfirm', // the open confirm row (yes / no / stop)
   '_cardFare', // the fare card's own question (A2)
   '_cardBusiness', // seller side free core
+  '_clearBill', '_addCardTurns', // the bill card for a fully clear bill (seller side free core, owner 2026-12-23)
   '_reviewDraft', // the price ASKODOX asked for a photo draft (A2)
   '_catalogueAnswer', // the yes / no to ASKODOX's own catalogue offer (A2)
   '_answerFromVideo', '_imageStudioTurn', '_offlineTurn', // video study / photo AI / no net (held questions)

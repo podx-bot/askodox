@@ -2674,6 +2674,34 @@ class _AskodoxPrimaryHomeScreenState
       }
     }
 
+    // The bill open in the chat (owner 2026-12-23: a whole order in 10-20 seconds): "UPI" / "one more tea" / "cancel".
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onBill = AskodoxOpenBill.hear(typed);
+      if (onBill != null) {
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, onBill);
+        await _finishCardTurn(onBill, typed, false); // the bill's own voice says the money
+        return;
+      }
+    }
+
+    // "2 కాఫీ 3 టీ బిల్ వేయి" with every word one of this shop's own items: the bill card at once, no AI wait (the
+    // shop's free core). Any doubt -> the AI reads it below.
+    if (attachments.isEmpty && typed.isNotEmpty && askodoxSellerMode && ref.read(authSessionProvider).user != null &&
+        askodoxMayBeBill(typed)) {
+      setState(() => _sending = true);
+      final spec = await _clearBill(typed);
+      if (!mounted) return;
+      if (spec != null) {
+        final line = askodoxSkillCardLine('shop_new_bill', te: _te);
+        if (preset == null) _controller.clear();
+        _addCardTurns(typed, line, (i) => _skillCardByTurn[i] = spec);
+        await _finishCardTurn(line, typed, false);
+        return;
+      }
+      setState(() => _sending = false);
+    }
+
     // A shop's own staff billing by item NUMBERS ("బిల్ 1 2, 3 1", owner 2026-11-19): the bill is made right here from
     // the shop's own numbered items -- no AI call, no guessed items, no name questions. Not a seller / not a number
     // bill -> the server says "no card" and the chat carries on below.
@@ -4333,6 +4361,20 @@ class _AskodoxPrimaryHomeScreenState
       _scrollBottom();
     }
     return line;
+  }
+
+  /// The bill card for words the shop's own items explain completely; null = the AI should read them.
+  Future<AskodoxSkillCardSpec?> _clearBill(String said) async {
+    try {
+      final shops = await ref.read(askodoxMyShopsProvider.future);
+      final shop = askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
+      if (shop == null || !askodoxBizAllowed('sell', shop)) return null;
+      final menu = await AskodoxBillMenu.of(ref.read(askodoxPosRepositoryProvider), '${shop['id']}')
+          .timeout(const Duration(seconds: 4));
+      return askodoxClearBill(said, menu) ? AskodoxSkillCardSpec(key: 'shop_new_bill', business: shop, said: said) : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
