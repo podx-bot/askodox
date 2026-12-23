@@ -257,8 +257,10 @@ void main() {
     final said = AskodoxSaidAnswers();
     final repo = await _pump(tester,
         AskodoxSaidScope(answers: said, child: AskodoxItemsSkillCard(businessId: 'b1', said: 'tea 15', onDone: said.done)));
-    await _say(tester, said, 'సరిచెయ్యి');
-    expect(find.byKey(const Key('askodoxSkillItemsPrice-0')), findsOneWidget);
+    for (var i = 0; i < 2; i++) {
+      await _say(tester, said, 'సరిచెయ్యి'); // said again: the open edit never closes
+      expect(find.byKey(const Key('askodoxSkillItemsPrice-0')), findsOneWidget);
+    }
     await _say(tester, said, 'వద్దు');
     expect(repo.imported, isEmpty);
     expect(said.open, isFalse);

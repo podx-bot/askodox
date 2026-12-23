@@ -8,18 +8,19 @@ import '../../../core/i18n/app_words.dart';
 class AskodoxSaidAnswers {
   Object? _owner;
   VoidCallback? _yes, _edit, _no;
-  bool _busy = false;
+  bool _busy = false, _editing = false;
   String _line = '';
 
   /// The three answers are on the screen now.
   bool get open => _owner != null;
 
-  void attach(Object owner, {VoidCallback? yes, VoidCallback? edit, VoidCallback? no, bool busy = false}) {
+  void attach(Object owner, {VoidCallback? yes, VoidCallback? edit, VoidCallback? no, bool busy = false, bool editing = false}) {
     _owner = owner;
     _yes = yes;
     _edit = edit;
     _no = no;
     _busy = busy;
+    _editing = editing;
   }
 
   void detach(Object owner) {
@@ -40,7 +41,7 @@ class AskodoxSaidAnswers {
     final look = askodoxWords(te, 'పైన కార్డ్ ఒకసారి చూడండి.', 'Please look at the card above.');
     if (act == null) return look;
     _line = '';
-    act();
+    if (which != 'edit' || !_editing) act();
     if (which == 'edit') {
       return askodoxWords(te, 'సరే, పైన కార్డ్‌లో మార్చి అవును అనండి.', 'Okay, change it in the card above and say yes.');
     }
@@ -66,9 +67,9 @@ class AskodoxSaidScope extends InheritedWidget {
 
 /// Around an answer row: outside a chat card it does nothing.
 class AskodoxSaidLink extends StatefulWidget {
-  const AskodoxSaidLink({super.key, this.yes, this.edit, this.no, this.busy = false, required this.child});
+  const AskodoxSaidLink({super.key, this.yes, this.edit, this.no, this.busy = false, this.editing = false, required this.child});
   final VoidCallback? yes, edit, no;
-  final bool busy;
+  final bool busy, editing;
   final Widget child;
 
   @override
@@ -79,7 +80,7 @@ class _AskodoxSaidLinkState extends State<AskodoxSaidLink> {
   AskodoxSaidAnswers? _answers;
 
   void _attach() =>
-      _answers?.attach(this, yes: widget.yes, edit: widget.edit, no: widget.no, busy: widget.busy);
+      _answers?.attach(this, yes: widget.yes, edit: widget.edit, no: widget.no, busy: widget.busy, editing: widget.editing);
 
   @override
   void didChangeDependencies() {
