@@ -1,6 +1,6 @@
 name: Chat cards check (real model)
 
-# About 14 small chat calls with the real model: does a seller who SAYS a thing get the card (yes / change / no) instead
+# About 17 small chat calls with the real model: does a seller who SAYS a thing get the card (yes / change / no) instead
 # of an explanation? By hand, or when the check itself changes on a claude/ branch.
 on:
   workflow_dispatch:

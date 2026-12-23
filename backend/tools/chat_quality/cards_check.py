@@ -1,7 +1,7 @@
 """Real-model check of the in-chat cards a signed-in seller gets (owner phone test 2026-12-23: "customers must pay first
 for delivery" was explained instead of set, so no yes / change / no row came).
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/cards_check.py      (run in backend/, about 14 small chat calls)
+    ANTHROPIC_API_KEY=... python tools/chat_quality/cards_check.py      (run in backend/, about 17 small chat calls)
 
 A case = the messages so far (person, ASKODOX, person ...) -> the card expected ("" = words only)."""
 from __future__ import annotations
@@ -24,7 +24,7 @@ CASES: list[tuple[list[str], str]] = [
     (["delivery ki munde dabbulu kattali"], "order_rule"),
     (["Customers must pay first for delivery"], "order_rule"),
     (["ग्राहक डिलीवरी से पहले पैसे दें"], "order_rule"),
-    (["అందినప్పుడే డబ్బు చాలు"], "order_rule"),
+    (["కస్టమర్లు డెలివరీ అందాక డబ్బు కడితే చాలు"], "order_rule"),
     (["రాత్రి 10 తర్వాత ఆర్డర్లు వద్దు"], "order_rule"),
     (["కనీసం 200 ఆర్డర్ ఉండాలి"], "order_rule"),
     (["డెలివరీకి కస్టమర్లు ముందే డబ్బు కట్టాలి", ASKED, "అవును"], "order_rule"),
@@ -33,6 +33,9 @@ CASES: list[tuple[list[str], str]] = [
     (["ఈ రోజు ఎవరు పనికి వచ్చారో వేయి"], "skill"),
     (["రాము బాకీ 500 కట్టాడు"], "skill"),
     (["టీ ధర 15 కి మార్చు"], "skill"),
+    (["హాజరు ఎలా వేయాలి?"], ""),
+    (["బాకీ అంటే ఏమిటి?"], ""),
+    (["ఈ రోజు వర్షం పడుతుందా?"], ""),
 ]
 
 
@@ -47,7 +50,7 @@ def main() -> int:
     token = issue_token("app-phone-9000000001", os.environ["SESSION_TOKEN_SECRET"])
     bad = 0
     for messages, want in CASES:
-        history = [{"role": "assistant" if i % 2 else "user", "content": text} for i, text in enumerate(messages[:-1])]
+        history = [{"role": "assistant" if i % 2 else "user", "text": text} for i, text in enumerate(messages[:-1])]
         response = client.post("/api/in-app/assistant", headers={"Authorization": f"Bearer {token}"}, json={
             "message": messages[-1], "locale": "te", "capabilities": CAPS, "history": history})
         got = response.json() if response.status_code == 200 else {}

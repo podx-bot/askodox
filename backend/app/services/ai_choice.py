@@ -192,8 +192,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                        "NOW: choose this card, never action explain_steps, never describe where the setting is, never ask in "
                        "words whether to set it (the card itself asks yes / change / no). entities.rule = the rule as one short "
                        "sentence in the person's own words and language; when they answer yes to your own question about a rule, "
-                       "choose this card and take entities.rule from their earlier message. Only a question ABOUT it (how does "
-                       "pay first work?) is not this"),
+                       "choose this card and take entities.rule from their earlier message. A question (how does pay first "
+                       "work? what is cash on delivery?) is NOT this: chat_card \"\" and explain"),
         "shop_agent": f"a seller asks one of their shop's AI agents (entities.agent = one of {', '.join(AGENT_KEYS)})",
         "sell_listing": "they want to sell / list a thing of their own",
         "several_needs": "one message names several DIFFERENT things to find",
@@ -211,9 +211,14 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
+    doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
+             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
+             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it.\n"
+             if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
         "line with no prices or numbers (the card brings the facts). A chat_card wins over app_action.\n"
+        + doing +
         "OPTIONS ON SCREEN: 'Already searched for' may hold options (the cards the person sees, with position) and "
         "actionable (how many can be ordered / booked / contacted). When the person asks about them (compare, cheapest, "
         "nearest, reviews, which is better), action answer_about_options, answer from those facts only, Not verified "
