@@ -82,12 +82,28 @@ double askodoxEyesTilt(img.Image picture) {
       : picture;
   final w = pic.width, h = pic.height;
   if (w < 12 || h < 12) return 0;
-  final grey = List<int>.filled(w * h, 0);
+  var grey = List<int>.filled(w * h, 0);
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       final p = pic.getPixel(x, y);
       grey[y * w + x] = (p.r * 30 + p.g * 59 + p.b * 11) ~/ 100;
     }
+  }
+  // smoothed twice: the pixel steps of a sharp edge would otherwise look like level / 45 degree edges
+  for (var pass = 0; pass < 2; pass++) {
+    final soft = List<int>.of(grey);
+    for (var y = 1; y < h - 1; y++) {
+      for (var x = 1; x < w - 1; x++) {
+        var sum = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            sum += grey[(y + dy) * w + x + dx];
+          }
+        }
+        soft[y * w + x] = sum ~/ 9;
+      }
+    }
+    grey = soft;
   }
   int at(int x, int y) => grey[y * w + x];
   final hist = List<double>.filled(91, 0);
