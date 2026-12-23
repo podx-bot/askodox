@@ -1,0 +1,27 @@
+name: Diag camera plan (real AI, never merged)
+on:
+  push:
+    branches: ["claude/diag-camera-plan"]
+    paths: ["tool/camera_plan_real/**", ".github/workflows/diag-camera-plan.yml"]
+permissions:
+  contents: write
+concurrency: diag-camera-plan
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt opencv-python-headless pillow numpy
+      - env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tool/camera_plan_real/run.py
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && zip -qr plan.zip sheets result.json credits.json && cd ..
+          gh release create "diag-camera-plan-${{ github.run_id }}" --prerelease --title "Camera plan real AI ${{ github.run_id }}" --notes "Free Wikimedia photos (authors in credits.json), camera plan answers. Test data only." --target "${{ github.sha }}" out/plan.zip
