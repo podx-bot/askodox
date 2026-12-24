@@ -367,7 +367,7 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     exact |= {abs(a["price"] - b["price"]) for a in goods for b in goods}
     if shelf.get("offer"):
         exact |= {shelf["offer"]["off"], shelf["offer"]["min_total"]}
-        exact |= {n - shelf["offer"]["off"] for n in list(exact)}
+        exact |= {n - shelf["offer"]["off"] for n in list(exact) if n >= shelf["offer"]["min_total"]}
     if bill:
         exact |= {v for v in bill.values() if isinstance(v, int)}
         exact |= {v for line in bill["lines"] for v in line.values() if isinstance(v, int)}
