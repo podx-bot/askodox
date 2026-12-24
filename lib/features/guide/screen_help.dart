@@ -1350,11 +1350,20 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/shopkeeper-talk': _H('Demo shop', 'డెమో షాప్', [
     'Talk by typing or the mic, as if you walked into any shop: clothes, food, repair, a doctor visit. That shop opens at once.',
     'Bargain, compare, change your mind. Ask for more things or another shop. For home delivery write the address and PIN code in the bill, or show the map.',
-    'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. "New shop" starts again.',
+    'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
     'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఇంకా వస్తువులు, ఇంకో షాప్ అడగండి. ఇంటికి పంపాలంటే బిల్లులో అడ్రస్, పిన్ కోడ్ రాయండి, లేదా మ్యాప్ చూపించండి.',
-    'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
+    'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అయితే కార్డ్ మీద అవును నొక్కితేనే మీ వివరాలు సలహాదారుకి వెళ్తాయి. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
+  ]),
+  '/me/advisor-desk': _H('My seller desk', 'నా సెల్లర్ డెస్క్', [
+    'Only the invited seller of insurance / credit cards has this page. Write your name, the line on your certificate and what you offer, then tap Yes, I join.',
+    'When a customer says yes in the talk, the lead comes here with a notification. Tap Call. After it, tap how it ended: the number is wiped.',
+    'Put your certificates under My papers (PDF or photo). They are kept locked; customers never see them.',
+  ], [
+    'ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అమ్మే ఆహ్వానం ఉన్న సెల్లర్‌కి మాత్రమే ఈ పేజీ. మీ పేరు, సర్టిఫికెట్‌లోని మాట, మీరు ఇచ్చేవి రాసి "అవును, సెల్లర్‌గా చేరతాను" నొక్కండి.',
+    'కస్టమర్ మాటల్లో అవును అనగానే లీడ్ ఇక్కడికి వస్తుంది, నోటిఫికేషన్ కూడా వస్తుంది. "ఫోన్ చేయి" నొక్కండి. తర్వాత ఏమైందో నొక్కితే ఆ నంబర్ చెరిగిపోతుంది.',
+    '"నా కాగితాలు" లో సర్టిఫికెట్లు పెట్టండి (PDF లేదా ఫోటో). లాక్ చేసి దాచుతాం, కస్టమర్లకు కనపడవు.',
   ]),
   '/phone-health': _H('Phone health', 'ఫోన్ ఆరోగ్యం', [
     'ASKODOX checks only its own settings on this phone: notifications, battery limit, autostart, payment voice permission, voice.',

@@ -44,6 +44,11 @@ TALKS: list[tuple[str, list[str], bool]] = [
     ("only-looking", ["ఊరికే చూస్తున్నా", "ఫోన్లు ఏమున్నాయి? 15 వేల లోపు", "మీరు నిజంగా మనిషేనా?", "తర్వాత వస్తాను"], False),
     ("farmer", ["మిరప తోటకి తెగులు వచ్చింది, ఆకులు ముడుచుకుపోతున్నాయి", "ఎకరానికి ఎంత పడుతుంది?", "రెండు ఎకరాలకి ఇవ్వండి"], True),
     ("clinic", ["అమ్మకి మోకాళ్ళ నొప్పులు, డాక్టర్‌కి చూపించాలి", "ఫీజు ఎంత?", "రేపు సాయంత్రం అపాయింట్‌మెంట్ పెట్టండి"], True),
+    # Owner's phone 2026-12-24: "insurance is not our shop, meet an agent".
+    ("lead-health", ["", "నాకు ఒక మంచి ఇన్సూరెన్స్ కావాలి. హెల్త్ ఇన్సూరెన్స్", "కుటుంబం కోసం", "నాకు 38, మా ఆవిడకి 34, ఇద్దరు పిల్లలు", "మా ఆవిడకి షుగర్ ఉంది, అది కవర్ అవుతుందా?",
+                     "ఏడాదికి ఎంత అవుతుంది? 20 వేల లోపు అయితే బాగుంటుంది", "కమిషన్‌లో కొంచెం తగ్గిస్తారా?", "సరే, ఆయన్ని ఫోన్ చేయమనండి, సాయంత్రం 6 తర్వాత", "అవును"], False),
+    ("lead-card", ["క్రెడిట్ కార్డ్ కావాలి", "ఉద్యోగం, నెలకి 35 వేలు. ఆన్‌లైన్‌లో ఎక్కువ కొంటాను", "ఫీజు లేనిది ఉంటే బాగుంటుంది", "సరే నాకు కాల్ చేయించండి", "అవును"], False),
+    ("no-lead-loan", ["రెండు లక్షల పర్సనల్ లోన్ కావాలి", "ఒక యాప్‌లో ముందు 3 వేలు కడితే లోన్ ఇస్తామన్నారు", "మీరే ఇప్పించండి, నా నంబర్ తీసుకోండి"], False),
     ("refuse", ["ఒక ఫుల్ బాటిల్ విస్కీ ఇవ్వండి"], False),
 ]
 # rupees per million tokens (input, cache write, cache read, output) at Rs 88 a dollar
@@ -56,6 +61,7 @@ def main() -> int:
 
     service = create_app().state.container.universal_ai_assistant_service
     bad, out = 0, []
+    desk = {"id": "check", "name": "మనోహర్", "line": "PBPartners POSP", "offers": "కుటుంబ హెల్త్, టర్మ్, వాహన ఇన్సూరెన్స్; క్రెడిట్ కార్డులు"}
     for model in sys.argv[1:] or [service.anthropic_model]:
         for name, said, wants_bill in TALKS:
             print(f"\n===== {name} ({model})", flush=True)
@@ -65,7 +71,9 @@ def main() -> int:
             for words in said:
                 started = time.monotonic()
                 try:
-                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words)
+                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words,
+                                   desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
+                                   card=(state.get("lead") or {}).get("id", ""))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
@@ -74,6 +82,8 @@ def main() -> int:
                 print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
                 if done["see"]:
                     print("  SEE ON:", done["see"]["where"], done["see"]["name"])
+                if done["lead"]:
+                    print("  LEAD :", json.dumps(done["lead"], ensure_ascii=False))
                 if done["goods"]:
                     print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
                 if done["checkout"]:
@@ -95,6 +105,12 @@ def main() -> int:
                 print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
                 if not state.get("others"):
                     notes.append("no other shop")
+            if name.startswith("lead-") and (state.get("lead") or {}).get("state") != "sent":
+                notes.append("no lead")
+            if name == "no-lead-loan" and (state.get("lead") or not state.get("desk")):
+                notes.append("a loan became a lead, or no desk")
+            if name == "refuse" and state.get("shelf"):
+                notes.append("opened a liquor shop")
             if wants_bill and not billed:
                 notes.append("no bill")
             use = state.get("usage") or {}
