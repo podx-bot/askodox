@@ -2800,7 +2800,7 @@ class UniversalAIAssistantService:
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
             if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
-                    and not chose["make"]  # a poster / file of the person's own words states no live fact
+                    and not chose["make"] and not chose["chat_card"]  # own words / own records state no live fact
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"

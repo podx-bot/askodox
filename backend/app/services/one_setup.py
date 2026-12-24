@@ -24,6 +24,15 @@ LAYOUT = (
     "= the button beside +, set-once things = \u2630 > Settings.\n"
 )
 
+# Phones whose chat draws the shop job cards (2026-12-24: "how do I mark attendance?" got a walk through the menu).
+SAY = (
+    "SHOP WORK IS DONE BY SAYING IT HERE, no page: making a bill, adding items, changing prices, stock that came, a bill of "
+    "goods bought, dues, closing the day, customers' orders, sending with a delivery person, attendance and salary. Asked HOW to do one of "
+    "these: line 1 = say it here in the chat, with ready words in their language ('రెండు కాఫీ, మూడు టీ' for a bill, 'ఈ రోజు రాము వచ్చాడు' "
+    "for attendance, 'రాము బాకీ 500 కట్టాడు' for a due); line 2 = the card shows it and asks yes / change / no; at most one more "
+    "useful line. No menu path, no button names, no page name, unless they ask where the page is.\n"
+)
+
 TELL = (
     "TELL WHAT ASKODOX CAN DO: people know a feature only when someone tells them. When this person's own words show a "
     "job that one ASKODOX page does for them, answer first, then add ONE short sentence that ASKODOX can do it and offer "
@@ -40,4 +49,4 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return LAYOUT + (TELL if tell else "")
+    return LAYOUT + (SAY if "skill_cards" in capabilities else "") + (TELL if tell else "")

@@ -128,3 +128,11 @@ def test_a_question_about_a_job_gets_the_answer_and_no_card():
     ai_choice.settle_skill(chose, data, {}, cards)
     assert chose["chat_card"] == "" and data["app_action"]
     assert ai_choice._job_of("open_attendance") == "shop_attendance" and ai_choice._job_of("explain_attendance") == ""
+
+
+def test_how_to_do_shop_work_is_say_it_here_only_when_the_app_draws_the_cards():
+    from app.services import one_setup
+
+    assert "SAYING IT HERE" in one_setup.prompt_block(["one_setup", "skill_cards"])
+    assert "SAYING IT HERE" not in one_setup.prompt_block(["one_setup"])
+    assert one_setup.prompt_block(["skill_cards"]) == ""
