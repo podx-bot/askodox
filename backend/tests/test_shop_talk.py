@@ -341,8 +341,7 @@ def test_an_order_is_taken_made_and_given_by_talk(shop, monkeypatch):
     look = desk.look()
     assert "Sita" in look and "NEW, waiting" in look and "2 బియ్యం" in look, look
     ref = next(iter(desk.orders))
-    with pytest.raises(st.ToolError, match="not taken yet"):
-        desk.check({"kind": "order_given", "id": ref})
+    assert desk.check({"kind": "order_given", "id": ref})["kind"] == "order_yes", "ready said for a new order: taking it is asked first"
     asked, done = ask_and_yes(shop, [{"kind": "order_yes", "id": ref, "without": ["oil"]}])
     assert asked == "Sita ఆర్డర్ తీసుకుంటున్నాం: 2 బియ్యం. లేనివి: Oil. కస్టమర్‌కి చెప్పనా?" and done["reply"].startswith("చెప్పాను."), done["reply"]
     assert stage() in ("accepted", "preparing")

@@ -568,7 +568,7 @@ class Desk:
             return {**base, "goods": [f"{g['qty']:g} {g['name']}" for g in o["goods"] if g not in off], "off": [g["name"] for g in off],
                     "off_ids": [g["product_id"] for g in off]}
         if fresh:
-            raise ToolError(f"The order of {o['name']} is not taken yet: order_yes comes first. Tell them it is new and propose order_yes.")
+            return self._check_order("order_yes", ref, change)  # not taken yet: that is asked first, by its own line
         to = {"order_ready": "ready", "order_out": "out_for_delivery", "order_given": GIVEN.get(o["kind"], "handed")}.get(kind)
         if to is None:
             raise ToolError("Unknown kind.")
