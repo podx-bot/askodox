@@ -81,6 +81,11 @@ def check(db_path: str, seller: str, fields: Dict[str, Any], *, prohibited: Iter
         recent, others = 0, 0
     if max_per_hour and recent >= max_per_hour:
         return {"decision": "block", "reasons": [f"too many new listings in an hour ({recent} >= {max_per_hour})"]}
+    from app.services.advisor_desk import sector_reason
+
+    sector = sector_reason(seller, str(fields.get("subject") or ""))
+    if sector:
+        reasons.append(sector)
     if PHONE.search(text_fields) or EMAIL.search(text_fields):
         reasons.append("contact details in the listing text (shared only after a request is accepted)")
     if URL.search(text_fields):

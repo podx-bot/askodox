@@ -1,7 +1,10 @@
 """Shopkeeper talk API (services/shopkeeper_talk.py, owner 2026-12-24): a DEMO shop, Claude sells, the tester buys.
 
   POST /api/me/shopkeeper-talk        {talk_id?, text, language, place?, stars?, enter?} -> the seller's words, pictures, checkout (staff + testers)
-  GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)"""
+  GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)
+  GET|PUT /api/me/advisor-desk        the invited seller's desk: name, licence line, papers, leads (services/advisor_desk.py)
+  POST /api/me/advisor-desk/papers    {name, mime, data (base64)}; DELETE .../papers/{id}
+  POST /api/me/advisor-desk/leads/{id}  {outcome}: the number is wiped"""
 from __future__ import annotations
 
 import logging
@@ -10,7 +13,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import rate_limit
+from app.services import advisor_desk, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -46,6 +49,29 @@ def _shopping(container: Any) -> Any:
                  and getattr(p, "configured", True)), None)
 
 
+def desks(request: Request) -> advisor_desk.AdvisorDesks:
+    container: Any = request.app.state.container
+    existing = getattr(container, "advisor_desks", None)
+    if existing is None or existing.db_path != container.settings.database_path:
+        existing = advisor_desk.AdvisorDesks(container.settings.database_path)
+        container.advisor_desks = existing
+    return existing
+
+
+def _send_lead(request: Request, user: str, desk: dict, lead: dict) -> str:
+    made = desks(request).send(user, desk, lead)
+    if made:
+        from app.services.push_service import push_service
+
+        topic = advisor_desk.TOPICS[lead["topic"]]
+        # No detail of the customer on the lock screen.
+        push_service(request.app.state.container).notify_async(
+            desk["id"], title=f"కొత్త లీడ్: {topic['te']} / New lead: {topic['en']}", body="వివరాలు చూసి ఫోన్ చేయండి. / See the details and call.",
+            route="/me/advisor-desk", event_key=f"advisor_lead:{made}")
+    print(f"ASKODOX ADVISOR LEAD: topic={lead['topic']} sent={bool(made)}", flush=True)
+    return made
+
+
 @router.post("/api/me/shopkeeper-talk")
 def talk(body: TalkBody, request: Request) -> dict:
     from app.api.routes.in_app_deal import _authenticated_app_user
@@ -75,7 +101,8 @@ def talk(body: TalkBody, request: Request) -> dict:
     try:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
-                       place=body.place.model_dump() if body.place else None)
+                       place=body.place.model_dump() if body.place else None,
+                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead))
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")
@@ -84,7 +111,8 @@ def talk(body: TalkBody, request: Request) -> dict:
     use = done["state"]["usage"]
     print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
           f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop")}}
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead")},
+            "my_desk": advisor_desk.may_join(user)}
 
 
 @router.get("/admin/cc/shopkeeper-talks")
@@ -93,3 +121,72 @@ def talks(request: Request, limit: int = 20) -> dict:
 
     _require(request, "analytics:view")
     return {"items": store(request).recent(limit)}
+
+
+# ------------------------------------------------------------- the invited seller --
+class DeskBody(BaseModel):
+    name: str = Field(max_length=100)
+    line: str = Field(default="", max_length=200)
+    topics: list[str] = Field(max_length=5)
+    offers: str = Field(default="", max_length=3000)
+    open: bool = True
+
+
+class PaperBody(BaseModel):
+    name: str = Field(default="", max_length=200)
+    mime: str = Field(max_length=40)
+    data: str = Field(max_length=9_000_000)
+
+
+class LeadBody(BaseModel):
+    outcome: str = Field(max_length=20)
+
+
+def _seller(request: Request) -> str:
+    from app.api.routes.in_app_deal import _authenticated_app_user
+
+    user = _authenticated_app_user(request)
+    if not advisor_desk.may_join(user):
+        raise HTTPException(status_code=403, detail="This desk is by invitation only.")
+    rate_limit.check(request, "advisor_desk", limit=60)
+    return user
+
+
+def _desk(call: Any, *args: Any) -> dict:
+    try:
+        return call(*args)
+    except advisor_desk.DeskError as error:
+        raise HTTPException(status_code=error.status, detail=str(error)) from None
+
+
+@router.get("/api/me/advisor-desk")
+def my_desk(request: Request) -> dict:
+    return desks(request).mine(_seller(request))
+
+
+@router.put("/api/me/advisor-desk")
+def save_desk(body: DeskBody, request: Request) -> dict:
+    return _desk(desks(request).join, _seller(request), body.model_dump())
+
+
+@router.post("/api/me/advisor-desk/papers")
+def add_paper(body: PaperBody, request: Request) -> dict:
+    import base64
+    import binascii
+
+    user = _seller(request)
+    try:
+        data = base64.b64decode(body.data, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Send a PDF or a photo, up to 6 MB.") from None
+    return _desk(desks(request).add_paper, user, body.name, body.mime, data)
+
+
+@router.delete("/api/me/advisor-desk/papers/{paper}")
+def remove_paper(paper: str, request: Request) -> dict:
+    return _desk(desks(request).remove_paper, _seller(request), paper)
+
+
+@router.post("/api/me/advisor-desk/leads/{lead}")
+def close_lead(lead: str, body: LeadBody, request: Request) -> dict:
+    return _desk(desks(request).close_lead, _seller(request), lead, body.outcome)

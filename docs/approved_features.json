@@ -26904,6 +26904,54 @@
       ]
     },
     {
+      "id": "advisor_desk_leads",
+      "name": "Advisor desk: insurance / card leads to the one invited seller",
+      "purpose": "The owner sells insurance / credit cards as a seller in his own name: the AI talks, the customer agrees, the lead comes to him and he closes it outside.",
+      "expected_behavior": "In the demo shop talk insurance / a credit card / a loan opens an advisor's desk (no shelf, bill or bargain; no rupee figure the advisor did not write). pass_lead shows one card; only yes on that card sends it, any other words void it. /me/advisor-desk for invited numbers only: name, licence line, sealed papers, leads with the number until closed. Loans are explained and never become a lead. Other people's listings of this sector wait for staff.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "finance"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/advisor-desk"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/me/advisor-desk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkLead",
+          "askodoxDeskSave",
+          "askodoxDeskAddPaper"
+        ],
+        "symbols": [
+          "AskodoxAdvisorDeskScreen"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "shopkeeper_talk_demo"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_advisor_desk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/advisor_desk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-24 owner: ASKODOX does not sell, I join as a seller in my name with my certificates; not everybody may join"
+      ]
+    },
+    {
       "id": "shopkeeper_talk_demo",
       "name": "Demo shop: Claude sells, the tester buys",
       "purpose": "Test the free shopkeeper talk (no fixed cards; only the bill is fixed) with any kind of shop before it reaches real shops.",
