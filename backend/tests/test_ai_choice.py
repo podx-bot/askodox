@@ -16,7 +16,10 @@ def test_skill_cards_match_the_app_and_only_reach_sellers_whose_app_draws_them()
     seller = ["chat_cards", "seller_mode", "skill_cards"]
     assert "skill" in ai_choice.allowed_cards(seller, signed_in=True)
     assert "skill" not in ai_choice.allowed_cards(["chat_cards", "seller_mode"], signed_in=True)  # older app
-    assert "skill" not in ai_choice.allowed_cards(["chat_cards", "buyer_mode", "skill_cards"], signed_in=True)
+    me = ["chat_cards", "buyer_mode", "skill_cards"]
+    assert "skill" not in ai_choice.allowed_cards(me, signed_in=True)
+    assert "skill" in ai_choice.allowed_cards(me, signed_in=True, has_shop=True)  # a shop keeper on the Me side
+    assert ai_choice._job_of("share_shop_link") == "shop_link" and ai_choice._job_of("show_link_help") == ""
     assert "skill" not in ai_choice.allowed_cards(seller, signed_in=False)
     assert "entities.skill" in ai_choice.cards_block(("skill",))
 
@@ -49,3 +52,30 @@ def test_old_bills_and_gst_cards_only_for_apps_that_draw_them():
             chose = ai_choice.read(data, cards)
             ai_choice.settle_skill(chose, data, {"skill": key}, cards)
             assert chose["chat_card"] == want
+
+
+def test_has_shop_is_an_active_member_only(tmp_path):
+    import sqlite3
+    from types import SimpleNamespace as N
+
+    from app.api.routes.in_app_assistant import _has_shop
+
+    path = str(tmp_path / "s.db")
+    request = N(app=N(state=N(container=N(settings=N(database_path=path)))))
+    assert _has_shop(request, "a") is False  # no table yet
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE pos_members (app_user_id TEXT, active INTEGER)")
+    conn.executemany("INSERT INTO pos_members VALUES (?, ?)", [("a", 1), ("b", 0)])
+    conn.commit()
+    assert (_has_shop(request, "a"), _has_shop(request, "b"), _has_shop(request, "c")) == (True, False, False)
+
+
+def test_a_key_the_ai_wrote_in_another_place_still_opens_its_card():
+    from app.services import ai_choice
+
+    cards = ai_choice.allowed_cards(["chat_cards", "skill_cards", "seller_mode"], signed_in=True)
+    for data in ({"chat_card": "shop_items"}, {"skill": "shop_items", "action": "skill"},
+                 {"app_action": {"key": "shop_items"}, "action": "skill_card"}):
+        chose, entities = ai_choice.read(data, cards), {}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_items"}), data
