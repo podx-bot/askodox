@@ -449,7 +449,7 @@ class PosBills:
         return {"invoice_id": invoice_id, "printed": True, "printed_at": row["printed_at"]}
 
     def history(self, business_id: str, user: str, *, date_from: str = "", date_to: str = "", only_due: bool = False,
-                query: str = "", limit: int = 300) -> Dict[str, Any]:
+                query: str = "", limit: int = 300, customer_id: str = "") -> Dict[str, Any]:
         """Bills with how each was paid, what is still due, and whether it was sent; totals per way of paying."""
         q = re.sub(r"\s+", "", str(query or "")).lower()
         with self.store._connect() as conn:
@@ -462,7 +462,14 @@ class PosBills:
             if date_to:
                 sql += " AND local_date <= ?"
                 args.append(date_to)
-            rows = conn.execute(sql + " ORDER BY issued_at DESC LIMIT ?", (*args, max(1, min(limit, 1000)))).fetchall()
+            if customer_id:
+                sql += " AND customer_id = ?"
+                args.append(customer_id)
+            limit = max(1, min(limit, 1000))
+            # A looked-for number or an unpaid bill may be older than the newest ``limit`` bills: read further back.
+            scan = 5000 if q or only_due else limit + 1
+            rows = conn.execute(sql + " ORDER BY issued_at DESC, rowid DESC LIMIT ?", (*args, scan)).fetchall()
+            more = False
             totals = {k: 0 for k in MODE_KEYS}
             totals["due"] = 0
             bills = []
@@ -477,6 +484,9 @@ class PosBills:
                 due = self._due(conn, inv)
                 if only_due and due <= 0:
                     continue
+                if len(bills) >= limit:
+                    more = True
+                    break
                 try:
                     pays = conn.execute("SELECT method, app, amount_paise FROM pos_payments WHERE invoice_id = ?",
                                         (inv["id"],)).fetchall()
@@ -494,9 +504,9 @@ class PosBills:
                     "id": inv["id"], "number": inv["number"], "issued_at": inv["issued_at"], "local_date": inv["local_date"],
                     "status": inv["status"], "total_paise": int(json.loads(inv["totals"]).get("grand_total_paise") or 0),
                     "due_paise": due, "modes": list(dict.fromkeys(mode_of(p["method"], p["app"] or "") for p in pays)),
-                    "customer_name": customer.get("name") or "", "customer_phone_last4": _digits(phone)[-4:],
+                    "customer_id": inv["customer_id"] or "", "customer_name": customer.get("name") or "", "customer_phone_last4": _digits(phone)[-4:],
                     "sent": share["channel"] if share else "", "seen": bool(share and share["seen_at"]),
                     "customer_says_paid": bool(share and share["customer_says_paid_at"]),
                     "printed": bool(_col(inv, "printed_at")),
                 })
-        return {"bills": bills, "totals": totals, "labels": APP_LABELS}
+        return {"bills": bills, "totals": totals, "labels": APP_LABELS, "more": more}

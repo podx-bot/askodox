@@ -124,6 +124,25 @@ def test_history_totals_per_way_of_paying(env):
         bills.history(biz, "app-phone-9999999999")
 
 
+def test_history_of_one_customer_and_an_old_bill_past_the_limit(env):
+    store, bills, biz, *_ = env
+    q = PosQuickBill(store)
+    old = q.make(biz, OWNER, {"lines": [{"item_no": 2, "count": 1}], "advance_paise": 7000, "method": "cash",
+                              "phone": "9400000299", "client_txn_id": "o-000001"})
+    for n in range(3):
+        q.make(biz, OWNER, {"lines": [{"item_no": 1, "count": 1}], "advance_paise": 1000, "method": "cash",
+                            "client_txn_id": f"o-1{n:05d}"})
+    newest = bills.history(biz, OWNER, limit=2)
+    assert len(newest["bills"]) == 2 and newest["more"] is True and newest["totals"]["cash"] == 2000
+    assert bills.history(biz, OWNER, limit=4)["more"] is False
+    for found in (bills.history(biz, OWNER, limit=1, query="0299"), bills.history(biz, OWNER, limit=1, only_due=True)):
+        assert [b["id"] for b in found["bills"]] == [old["id"]]
+    person = store.invoice(biz, OWNER, old["id"])["customer_id"]
+    mine = bills.history(biz, OWNER, customer_id=person)["bills"]
+    assert [(b["id"], b["customer_id"]) for b in mine] == [(old["id"], person)]
+    assert bills.history(biz, OWNER, customer_id="someone-else")["bills"] == []
+
+
 def test_bill_routes_and_public_page(monkeypatch):
     """HTTP: quick bill by number -> send -> the public page shows the bill; a wrong token is 404."""
     from fastapi.testclient import TestClient

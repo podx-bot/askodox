@@ -14,7 +14,7 @@ from typing import Any
 
 # ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
 MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
-        "idea_check")
+        "idea_check", "stock_check")
 LENGTHS = ("word", "short", "1", "2", "3", "4", "5")
 INFO_CARDS = ("income_tax", "gst", "fraud", "smart_tricks")
 UNSAFE = ("fraud", "tax_evasion")
@@ -35,6 +35,7 @@ CHAT_CARDS: dict[str, str] = {
     "message_seller": "open_order",
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
+    "skill_history": "history_cards",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -57,9 +58,14 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_link",
     "shop_post",
     "shop_customers",
+    "shop_bills",
+    "shop_gst",
 )
 # Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
+# The same for ``history_cards`` (owner 2026-12-24: old bills and GST in the chat, no page).
+HISTORY_KEYS: tuple[str, ...] = ("shop_bills", "shop_gst")
+_KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history")}
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -67,9 +73,12 @@ CHIPS = {
     "picture": {"te": "బొమ్మగా చూపించు", "tl": "Bomma ga chupinchu", "en": "Show it as a picture"},
     "poster_story": {"te": "స్టేటస్ సైజులో ఇవ్వు", "tl": "Status size lo ivvu", "en": "Make it status size"},
     "poster_a4": {"te": "ప్రింట్ (A4) సైజులో ఇవ్వు", "tl": "Print A4 size lo ivvu", "en": "Make it A4 print size"},
+    "stock_other": {"te": "ఇంకేం పెట్టొచ్చు?", "tl": "Inkem pettochu?", "en": "What else can I keep?"},
+    "stock_small": {"te": "తక్కువ ఖర్చుతో ఏం పెట్టొచ్చు?", "tl": "Takkuva kharchu tho em pettochu?",
+                    "en": "What can I keep at low cost?"},
 }
 CHIP_MAKE: dict[str, str] = {
-    text.casefold(): ("poster" if key.startswith("poster") else key)
+    text.casefold(): ("poster" if key.startswith("poster") else "stock_check" if key.startswith("stock") else key)
     for key, texts in CHIPS.items() for text in texts.values()
 }
 
@@ -97,7 +106,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card == "skill_marketing" else card  # a gate name, never a card of its own
+    card = "skill" if card in ("skill_marketing", "skill_history") else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -110,6 +119,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
         "asked_length": _one(length, LENGTHS),
         "info_card": info,
         "unsafe": unsafe,
+        "letters": _one(data.get("letters"), ("native", "latin")),
         "chat_card": card if card and card in tuple(cards or ()) else "",
     }
 
@@ -121,6 +131,10 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
     ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
     ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+    ("make|create|get|give|show|share|send|open", "(?:my_)?(?:link|web_link|page_link)", "shop_link"),
+    ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
+    ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
+    ("add|save|find|show|list|new", "(?:new_)?(?:customer|customers|customer_list)", "shop_customers"),
 ))
 
 
@@ -139,8 +153,11 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
-    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
-    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
+    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))]
+    # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
+    named += [data.get("chat_card"), data.get("skill")]
+    named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
+    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
@@ -148,15 +165,18 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
 
 
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
-                  assisted_on: bool = False) -> tuple[str, ...]:
+                  assisted_on: bool = False, has_shop: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
     caps = set(capabilities or ())
     if CAPABILITY not in caps:
         return ()
     seller = "seller_mode" in caps and signed_in
+    # Their own shop's jobs open on the Me side too, for someone who has a shop (phone tests 2026-12-24).
+    keeper = seller or (signed_in and has_shop)
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
-            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps,
-            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps}
+            "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
+            "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
+            "history_cards": keeper and {"skill_cards", "history_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -188,8 +208,15 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "- make: what the person asks you to MAKE or HAND OVER now: poster (price board / offer / greeting / status "
         "picture), pdf, word (a Word file), slides (a presentation file), sheet (Excel), picture (a drawing or chart), "
         "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
-        "works / how-to answer best SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
-        "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
+        "works / how-to answer, an experiment to try, or anything they ask you to TEACH or explain WITH pictures, best "
+        "SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
+        "video of the picture story you gave), idea_check (check a new business idea), "
+        "stock_check (someone who SELLS or will sell asks whether an ITEM is worth keeping in the shop, what new "
+        "things to keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
+        "shop lo kotha ga em pettali?', 'నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?', 'will phone covers sell in my shop?' -- this wins over advise and over asking "
+        "back: never ask which shop or place first, the check finds that itself; then reply = ONE short neutral line, no verdict and no number, chat_card \"\"; "
+        "NOT when they already decided and say add it / put it in my shop at a price, and NOT a buyer asking for their "
+        "own use), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
         "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "
         "size, A4, again) = the same make.\n"
@@ -205,6 +232,10 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "job or payment request and asks is it real / can I buy it / should I pay, or who already lost money, is the one "
         "to PROTECT: unsafe \"\", info_card fraud, and the reply says first whether it looks like a scam, why, what not "
         "to do (no link, no advance money, no OTP) and how to check; money already lost = 1930 / cybercrime.gov.in.\n"
+        "- letters: ONLY when the person tells you which letters to write their language in, or that they cannot read these "
+        "letters: native (Telugu / Hindi ... own script: 'telugu lo rayi', 'naku english lo chadavadam radu') or latin "
+        "(their language in English letters); else \"\". The letters a message is merely TYPED in are never a choice: \"\". Then give your last answer again in those letters. A text to "
+        "translate or write for someone else is \"\".\n"
         "- chat_card: \"\" unless chat cards are listed further below.\n"
     )
     return lines + cards_block(cards)
@@ -221,7 +252,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
-        "seller_catalogue": "a seller wants a ready item list for their kind of shop",
+        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link: that is skill shop_link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
@@ -234,29 +265,37 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "several_needs": "one message names several DIFFERENT things to find",
         "message_seller": "a message meant for the shop of the open order",
         "skill": ("a seller wants to DO one of these shop jobs now, in the chat (entities.skill = shop_new_bill to make a "
-                  "bill for a customer / shop_items to add new items / shop_prices to change the rates of items they already have / "
+                  "bill for a customer / shop_items to add new items (also 'steel bottle \u20b9510 na shop lo pettu', '... add to my shop': they decided, so the card, never explain_steps) / shop_prices to change the rates of items they already have / "
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "
-                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki) or to remind who owes / shop_day to see today's "
+                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / shop_day to see today's "
                   "count and close the day / shop_orders to go through the orders customers placed (accept, ready, given) / "
                   "shop_send to send something to a place with their delivery person / shop_attendance to mark which of their "
                   "workers came, did not come, half day or leave today / shop_salary when they gave a worker salary or an "
                   "advance, or to see salaries to give" + (
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
-                      "offer) / shop_customers to add a customer, find one's number, or see the customer list"
-                      if "skill_marketing" in cards else "") + "); a question ABOUT the "
+                      "offer: 'Sankranti wishes post pettu'; PUTTING UP a post = this with make \"\", while a poster / picture to KEEP = make poster) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
+                      if "skill_marketing" in cards else "") + (
+                      " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
+                      "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
+                      if "skill_history" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
-             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
-             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it.\n"
+             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
+             "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
+             "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
+             "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
+             "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
-        "line with no prices or numbers (the card brings the facts). A chat_card wins over app_action.\n"
+        "line with no prices or numbers (the card brings the facts). The card still ASKS and nothing is made, sent or saved "
+        "yet: say what you are opening ('షాప్ లింక్ కార్డ్ తెరుస్తున్నాను.'), never 'here is your link' or 'done'. "
+        "A chat_card wins over app_action.\n"
         + doing +
         "OPTIONS ON SCREEN: 'Already searched for' may hold options (the cards the person sees, with position) and "
         "actionable (how many can be ordered / booked / contacted). When the person asks about them (compare, cheapest, "
