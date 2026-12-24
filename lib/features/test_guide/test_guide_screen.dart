@@ -174,6 +174,12 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 ),
               if (_who.allowed) ...[
                 const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenShopkeeperTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk'),
+                  child: Text(askodoxWords(te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('askodoxTesterInterview'),
                   onPressed: () => context.push('/guide-session?tester=1'),

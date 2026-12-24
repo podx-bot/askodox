@@ -1347,6 +1347,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'కార్డ్ ప్రతి స్టెప్ చదివి చెబుతుంది, నొక్కాల్సిన బటన్ చుట్టూ నారింజ గీత వస్తుంది. "అయింది" = తర్వాతి స్టెప్; "ఇలా కాదు" = ఏం తప్పు జరిగిందో చెప్పండి; ప్రతి టెస్ట్ చివర పాస్ / ఫెయిల్.',
     'స్టాఫ్ కింద టెస్టర్ నంబర్లు చేర్చవచ్చు (చివరి 4 అంకెలే కనపడతాయి). ఫలితాలు, ఈ ఫోన్ Test Mode రికార్డ్ టీమ్‌కి వెళ్తాయి.',
   ]),
+  '/shopkeeper-talk': _H('Demo shop', 'డెమో షాప్', [
+    'Talk by typing or the mic, as if you walked into any shop: clothes, food, repair, a doctor visit. That shop opens at once.',
+    'Bargain, compare, change your mind. When you agree, the bill comes; answer Yes, Change or No.',
+    'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. "New shop" starts again.',
+  ], [
+    'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
+    'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఒప్పుకున్నాక బిల్లు వస్తుంది; అవును, సరిచెయ్యి లేదా కాదు చెప్పండి.',
+    'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
+  ]),
   '/phone-health': _H('Phone health', 'ఫోన్ ఆరోగ్యం', [
     'ASKODOX checks only its own settings on this phone: notifications, battery limit, autostart, payment voice permission, voice.',
     'A red or orange line: tap "Open that page" and do what the bold line says for your phone. Come back and it turns green by itself.',
