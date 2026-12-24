@@ -639,7 +639,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                                 shelf = {**shelf, "goods": goods_now}
                                 lowered.add(g["id"])
                             told = f"You may give {g['name']} at ₹{now_price(g)} for one. " + (
-                                "This is your last price." if now_price(g) <= g["lowest"] else "Not your last price yet: never say it is.")
+                                "This is your last price." if now_price(g) <= g["lowest"] else "Do not say whether a lower price is possible: only this price, and why it is fair.")
                     elif call.get("name") == "keep_aside":
                         ids = [g["id"] for g in (shelf or {}).get("goods", []) if g["id"] in [str(i) for i in given.get("ids") or []]]
                         if not ids:
