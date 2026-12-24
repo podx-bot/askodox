@@ -268,6 +268,48 @@ class Cards:
         if self.a.find("సార్లు కొన్నారు"):  # then the ones who already ordered, one by one
             yield "next"
 
+    def find(self):
+        self.a.say("ఇడ్లీ స్టాక్ ఎంత ఉంది", "shop_find")
+        self.a.has("ఇడ్లీ:", "ఉన్నాయి")
+        assert "కెమెరా ర్యాక్" not in self.a.text(), "talks of racks in a shop with no rack camera"
+        yield "card"
+
+    def count(self):
+        self.a.say("ఫోటో తీసి ఇడ్లీ లెక్కపెట్టు", "shop_count")
+        self.a.has("ఇడ్లీ అన్నీ కనిపించేలా")
+        yield "card"
+        with self.a.p.expect_file_chooser(timeout=15000) as fc:
+            self.a.tap("గ్యాలరీ నుండి", "button")
+        fc.value.set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shelf.jpg"))
+        self.a.has("స్టాక్ 12 గా పెట్టనా", wait=20)
+        yield "counted"
+        self.a.tap(YES, "button", wait=3)
+        yield "done"
+        until(self.a, lambda: self._stock(self.items["ఇడ్లీ"]), 12000, "idli stock")
+
+    def _camera(self) -> list:
+        return [i for i in self.c("GET", self.b + "/camera-jobs")["items"] if i["status"] in ("open", "going")]
+
+    def camera(self):
+        eq(len(self._camera()), 1, "work the camera found")
+        self.a.say("ఈ రోజు కెమెరాలు ఏం చూశాయి", "camera_today")
+        self.a.has("సరుకు వచ్చింది", "ఈ పని అయిందా")
+        yield "card"
+        self.a.tap(YES, "button", wait=3)
+        yield "done"
+        until(self.a, lambda: len(self._camera()), 0, "work left")
+
+    def camera_people(self):
+        self.a.say("కెమెరా పనులు స్టాఫ్‌కి ఇవ్వు", "camera_people")
+        self.a.has("ఇలా ఇవ్వనా", "సుజాత")
+        yield "card"
+        self.a.tap(EDIT, "button")
+        yield "change"
+        self.a.tap("సెక్యూరిటీ")
+        self.a.tap(YES, "button", wait=3)
+        yield "done"
+        until(self.a, lambda: sum(len(p["jobs"]) for p in self.c("GET", self.b + "/camera-jobs")["people"]), 2, "jobs given")
+
     def side(self):
         self.a.say("మా షాప్ లో అమ్మకాలు ఎలా పెంచాలి")
         eq([x for x in self.a.asked["capabilities"] if x in ("seller_mode", "buyer_mode", "skill_cards")].count("buyer_mode"), 0, "side sent")
@@ -275,7 +317,7 @@ class Cards:
         yield "said"
 
     ALL = ["side", "buttons", "talk", "action", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
-           "catalog", "purchase", "offer", "link", "post", "customers", "day"]
+           "catalog", "purchase", "offer", "link", "post", "customers", "find", "count", "camera", "camera_people", "day"]
 
 
 def main() -> int:

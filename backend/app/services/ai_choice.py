@@ -35,6 +35,7 @@ CHAT_CARDS: dict[str, str] = {
     "message_seller": "open_order",
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
+    "skill_camera": "camera_cards",
     "skill_history": "history_cards",
 }
 
@@ -58,6 +59,10 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_link",
     "shop_post",
     "shop_customers",
+    "shop_find",
+    "shop_count",
+    "camera_today",
+    "camera_people",
     "shop_bills",
     "shop_gst",
 )
@@ -65,7 +70,10 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
 # The same for ``history_cards`` (owner 2026-12-24: old bills and GST in the chat, no page).
 HISTORY_KEYS: tuple[str, ...] = ("shop_bills", "shop_gst")
-_KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history")}
+CAMERA_KEYS: tuple[str, ...] = ("shop_find", "shop_count", "camera_today", "camera_people")  # ``camera_cards``
+_KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history"),
+             **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
+_GATES = tuple(set(_KEY_GATE.values()))
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -106,7 +114,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card in ("skill_marketing", "skill_history") else card  # a gate name, never a card of its own
+    card = "skill" if card in _GATES else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -126,7 +134,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
 
 # Action names the routing AI writes for a shop job when it leaves the key out (seen in the real-model check). Only a
 # DOING verb + the job: "explain_price" / "show_attendance" stay an answer.
-_JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
+_JOB_ACTIONS = tuple((re.compile(rf"^(?:shop_)?(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
     ("change|update|set|edit", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
     ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
     ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
@@ -135,6 +143,11 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
     ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
     ("add|save|find|show|list|new", "(?:new_)?(?:customer|customers|customer_list)", "shop_customers"),
+    ("find|check|show|get", "(?:item_)?(?:stock|stock_level|item_location)", "shop_find"),
+    ("count", "(?:items|stock|things|photo|from_photo)", "shop_count"),
+    ("show|get|check", "(?:camera_report|cameras_today|camera_work|camera_jobs)", "camera_today"),
+    ("assign|give|set", "camera_(?:job|jobs|work)", "camera_people"),
+    ("camera", "(?:assign|people|jobs_assign)", "camera_people"),
 ))
 
 
@@ -157,6 +170,9 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
     named += [data.get("chat_card"), data.get("skill")]
     named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
+    # Counting from a photo has a page of its own (``photo_count``); a shop keeper gets the card, which also sets the stock.
+    named = ["shop_count" if value == "photo_count" else value for value in [*named, page]] \
+        if "photo_count" in (page, data.get("action")) else named
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
@@ -176,6 +192,7 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
             "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
             "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
+            "camera_cards": keeper and {"skill_cards", "camera_cards"} <= caps,
             "history_cards": keeper and {"skill_cards", "history_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
@@ -278,6 +295,12 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
                       "offer: 'Sankranti wishes post pettu'; PUTTING UP a post = this with make \"\", while a poster / picture to KEEP = make poster) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
                       if "skill_marketing" in cards else "") + (
+                      " / shop_find when they ask where one of THEIR OWN shop's items is kept or how much of it is left ('oil stock entha undi', "
+                      "'where is the 5 litre oil') / shop_count to count things on the shelf from a photo and set the stock "
+                      "('count the eggs from a photo') / camera_today for what the shop's cameras saw today or the work they found ('what did the cameras see today': "
+                      "you do not know it, the card does) / camera_people to give the camera jobs to their workers ('camera "
+                      "panulu evariki', 'who gets the camera work')"
+                      if "skill_camera" in cards else "") + (
                       " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
                       "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
                       if "skill_history" in cards else "") + "); a question ABOUT the "
@@ -288,7 +311,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
              "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
              "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
-             "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
+             "'today's post', 'who owes me', 'what did my cameras see' = its card, NEVER action answer_app_question and never a fact about the "
              "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
