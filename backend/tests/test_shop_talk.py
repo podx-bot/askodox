@@ -297,9 +297,54 @@ def test_a_cashier_never_hears_the_total_of_the_day(shop):
     desk = shop.desk(CASHIER)
     look = desk.look()
     assert "STAFF: not allowed" in look and "changing prices is not allowed" in look
+    assert "TODAY: the count of the day is not allowed" in look and "not allowed" in desk.gst("")
+    with pytest.raises(st.ToolError):
+        desk.check({"kind": "day_close", "id": st._id("h", shop.id)})
     assert "in all" not in desk.bills_of({}) and "not allowed" in desk.salaries("")
     with pytest.raises(st.ToolError):
         desk.check({"kind": "price", "id": next(iter(desk.items)), "rupees": 5})
+
+
+def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
+    day = shop.store._local(shop.store.clock())
+    paid = {"client_txn_id": "talk-cash-0001", "payments": [{"method": "cash", "amount_paise": 12000}], "lines": [{"product_id": shop.rice, "qty_milli": 2000}]}
+    desk = shop.desk()
+    assert "no bills made yet" in desk.look()
+    shop.store.create_invoice(shop.id, OWNER, paid)
+    assert "TODAY: 1 bills, sold ₹120; money that came in today: cash ₹120; the day is not closed yet" in shop.desk().look()
+    ref = st._id("h", shop.id)
+    asked = st.turn({}, "రోజు ముగించు, డ్రాయర్ లో 100 ఉంది", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "day_close", "id": ref, "rupees": 100}])]))
+    assert asked["reply"] == ("Sai Kirana: ఈ రోజు 1 బిల్లులు, అమ్మకం ₹120, డ్రాయర్‌లో క్యాష్ ₹100 (₹20 తక్కువ). రోజు ముగించనా? ముగిస్తే తర్వాత మార్చలేం.")
+    assert shop.store.day_summary(shop.id, OWNER, day)["closed"] is None
+    # a bill came in between: never closed with old figures
+    shop.store.create_invoice(shop.id, OWNER, {**paid, "client_txn_id": "talk-cash-0002"})
+    late = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert late["wrote"] == 0 and "ఇంకోసారి" in late["reply"]
+    # no cash said: what the books say should be there is asked
+    asked = st.turn({}, "రోజు ముగించు", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "day_close", "id": ref}])]))
+    assert "క్యాష్ ₹240. రోజు" in asked["reply"]
+    done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert done["wrote"] == 1 and done["reply"].startswith("రోజు ముగించాను. Sai Kirana")
+    assert shop.store.day_summary(shop.id, OWNER, day)["closed"]["counted_cash_paise"] == 24000
+    assert st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())["wrote"] == 1, "the same yes twice is harmless"
+    desk = shop.desk()
+    assert "the day is CLOSED, cash counted ₹240" in desk.look()
+    with pytest.raises(st.ToolError):
+        desk.check({"kind": "day_close", "id": ref})
+
+
+def test_gst_of_a_month_and_the_message_for_the_accountant(shop):
+    shop.owes("రమేష్", "9300000041", 5)
+    desk = shop.desk()
+    desk.look()
+    told = desk.gst("")
+    assert "1 bills, sales before GST ₹300, GST in all ₹0" in told and "GST on SALES" in told
+    ready = desk.gst_message("", "", "te")
+    assert "wa.me/?text=" in ready and "9300000041" not in ready
+    with pytest.raises(st.ToolError):
+        desk.gst("2099-01")
+    with pytest.raises(st.ToolError):
+        desk.gst_message("", "2020-01", "te")
 
 
 def test_salary_and_advance(shop):
@@ -393,6 +438,8 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
                  {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "shop_payment_note"}, {"action": "record_stock_loss"}, {"action": "confirm_shop_dues_update"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
+                 {"action": "shop_day"}, {"action": "close_day"}, {"action": "show_today_sales"}, {"chat_card": "skill", "entities": {"skill": "shop_day"}},
+                 {"action": "show_gst_report"}, {"chat_card": "skill", "entities": {"skill": "shop_gst"}},
                  {"chat_card": "skill", "entities": {"skill": "shop_orders"}}, {"action": "give_salary_advance"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)

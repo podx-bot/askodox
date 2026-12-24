@@ -25,7 +25,7 @@ from app.services.pos_store import PosError
 IST = timezone(timedelta(hours=5, minutes=30))
 CARD = "shop_talk"  # the routing AI's choice (``ai_choice.CHAT_CARDS``); no app draws anything for it
 PAGES = ("money.dues", "staff.attendance", "money.stock", "menu.stock", "money.history", "money.sales", "staff.salary", "orders",
-         "orders.incoming")  # hub pages whose work is talked about here
+         "orders.incoming", "money.day", "money.gst", "settings.gst")  # hub pages whose work is talked about here
 MAX_ROUNDS = 4
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
@@ -53,7 +53,8 @@ GIVEN = {"dine_in": "served", "takeaway": "handed", "delivery": "delivered"}
 
 SYSTEM = """You are the trusted helper of a shop keeper in India, inside ASKODOX. You look after these in their shop: DUES (baaki:
 who owes, who paid, when they will pay), STOCK (how much is left, what came in, counted, wasted), PRICES of the items they
-sell, OLD BILLS (a day, a month, one customer, one number), running ORDERS from customers, STAFF ATTENDANCE and SALARIES.
+sell, TODAY'S COUNT and closing the day, OLD BILLS (a day, a month, one customer, one number), GST of a month, running ORDERS from
+customers, STAFF ATTENDANCE and SALARIES.
 
 HOW YOU TALK
 - Like a person in the shop who knows the books: one to three short spoken sentences, in %(language)s
@@ -85,6 +86,10 @@ DOING THINGS
   from `salaries`, never from your own sum.
 - Old bills, sales of a day or month, what one customer bought = `bills` first, then answer from what it gives. Cancelling a bill or
   taking goods back cannot be done in this talk yet: say so.
+- TODAY: "how much did we sell today" = the TODAY lines, never a question back (no shop named = SHOP IN VIEW first, then the others in
+  a few words). They want to KNOW: never offer to close the day. "Close the day" / "finish today" = day_close alone with the shop's id;
+  the cash they counted in the drawer goes in `rupees` (not said = leave it out, never ask first).
+- GST of a month = `gst` first, then answer from what it gives. "Send it to my accountant" = `gst_message`.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
@@ -98,7 +103,7 @@ WHAT IS TRUE
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
-- Their words are about something else (making a NEW bill ("make a bill for 2 kg rice", also when an order holds the same goods), adding a new item or worker, buying, GST, a general question) = call `leave` at once,
+- Their words are about something else (making a NEW bill ("make a bill for 2 kg rice", also when an order holds the same goods), adding a new item or worker, buying, a general question) = call `leave` at once,
   without any words. A thing they only want to understand about these you answer yourself, shortly.
 
 TODAY: %(today)s
@@ -117,10 +122,11 @@ TOOLS: list[dict[str, Any]] = [
          "type": "object", "required": ["kind", "id"], "properties": {
              "kind": {"type": "string", "enum": ["due_paid", "due_date", "stock_in", "stock_count", "stock_waste", "attendance", "price",
                                                  "price_all", "advance", "bonus", "salary_given", "salary_set", "order_yes", "order_no", "order_ready",
-                                                 "order_out", "order_given"]},
-             "id": {"type": "string", "description": "the id of the person, item or order in the records; price_all: the id of the shop"},
+                                                 "order_out", "order_given", "day_close"]},
+             "id": {"type": "string", "description": "the id of the person, item or order in the records; price_all, day_close: the id of the shop"},
              "rupees": {"type": "number", "description": "due_paid: the money that came (left out = the whole due); price: the new price; advance, bonus, "
-                                                         "salary_set: the money; salary_given: only when they said an amount"},
+                                                         "salary_set: the money; salary_given: only when they said an amount; day_close: the cash counted in the drawer, only when they said it"},
+             "opening_rupees": {"type": "number", "description": "day_close: cash that was in the drawer in the morning, only when they said it"},
              "add_rupees": {"type": "number", "description": "price, price_all: so much more (minus = less)"},
              "percent": {"type": "number", "description": "price, price_all: so many percent more (minus = less)"},
              "per": {"type": "string", "enum": ["month", "day"], "description": "salary_set"},
@@ -139,6 +145,11 @@ TOOLS: list[dict[str, Any]] = [
                                                        "customer": {"type": "string"}, "number": {"type": "string"}}}},
     {"name": "salaries", "description": "Every worker's month: days worked, advance taken, and what is to be given.",
      "input_schema": {"type": "object", "properties": {"month": {"type": "string", "description": "YYYY-MM, left out = this month"}}}},
+    {"name": "gst", "description": "The GST on a month's sales of each shop.",
+     "input_schema": {"type": "object", "properties": {"month": {"type": "string", "description": "YYYY-MM, left out = this month"}}}},
+    {"name": "gst_message", "description": "Make the GST figures of a month ready to send on WhatsApp. Only when they ask to send them to somebody.",
+     "input_schema": {"type": "object", "properties": {"id": {"type": "string", "description": "the id of the shop, left out = the shop in view"},
+                                                       "month": {"type": "string", "description": "YYYY-MM, left out = this month"}}}},
     {"name": "month_of", "description": "One worker's attendance of a month.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "month": {"type": "string", "description": "YYYY-MM"}}}},
     {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
@@ -220,9 +231,31 @@ class Desk:
         for shop in self.shops:
             shop.pop("_rows", None)
             view = " (SHOP IN VIEW)" if shop["id"] == self.in_view or len(self.shops) == 1 else ""
-            parts += [f"\nSHOP {shop['name']} ({_id('h', shop['id'])}){view}", self._orders_words(shop), self._dues_words(shop), self._stock_words(shop),
+            parts += [f"\nSHOP {shop['name']} ({_id('h', shop['id'])}){view}", self._today_words(shop), self._orders_words(shop), self._dues_words(shop), self._stock_words(shop),
                       self._staff_words(shop)]
         return "\n".join(parts)
+
+    def _count(self, shop: dict[str, Any], day: str) -> dict[str, Any]:
+        """The day's own figures, as the day close keeps them."""
+        got = self.store.day_summary(shop["id"], self.user, day)
+        ways = {k: int(v["net_paise"]) for k, v in got["payments"].items() if v["net_paise"]}
+        return {**got, "cash": ways.get("cash", 0), "ways": ways}
+
+    def _today_words(self, shop: dict[str, Any]) -> str:
+        if not self._may(shop, "reports|day_close"):
+            return "TODAY: the count of the day is not allowed"
+        d = self._count(shop, self.now().date().isoformat())
+        if not d["invoices"] and not d["ways"] and not d["credit_notes"]:
+            out = "TODAY: no bills made yet, nothing sold"
+        else:
+            out = f"TODAY: {d['invoices']} bills, sold {rupees(d['sales_paise'])}; money that came in today: " + (
+                ", ".join(f"{k} {'minus ' if v < 0 else ''}{rupees(v)}" for k, v in d["ways"].items()) or "nothing")
+            out += f"; goods taken back {rupees(d['credit_notes_paise'])}" if d["credit_notes"] else ""
+            out += f"; {d['cancelled']} bills cancelled" if d["cancelled"] else ""
+        if d["unpaid"]["count"]:
+            out += f"; goods given but money not in: {d['unpaid']['count']} ({rupees(d['unpaid']['paise'])})"
+        c = d["closed"]
+        return out + (f"; the day is CLOSED, cash counted {rupees(c['counted_cash_paise'])}" if c else "; the day is not closed yet")
 
     def _orders_words(self, shop: dict[str, Any]) -> str:
         if self.front is None or not self._may(shop, "tables|kitchen|sell|deliver"):
@@ -408,6 +441,53 @@ class Desk:
                 out.append("  no workers added yet")
         return "\n".join(out) or "Salaries are not allowed for this person."
 
+    def _gst(self, shop: dict[str, Any], month: Any) -> tuple[str, dict[str, Any]]:
+        """The month and its GST figures, summed."""
+        now = self.now().strftime("%Y-%m")
+        month = str(month or "")[:7] or now
+        if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", month) or month > now:
+            raise ToolError("The month must be YYYY-MM and not a coming one.")
+        g = self.store.gst_summary(shop["id"], self.user, f"{month}-01", f"{month}-31")
+        total = {k: g["b2b"][k] + g["b2c"][k] for k in ("taxable_paise", "cgst_paise", "sgst_paise", "igst_paise", "cess_paise")}
+        return month, {**g, "total": total, "gst": sum(v for k, v in total.items() if k != "taxable_paise")}
+
+    def gst(self, month: Any) -> str:
+        out = []
+        for shop in self.shops:
+            if not self._may(shop, "reports"):
+                out.append(f"SHOP {shop['name']}: GST not allowed for this person")
+                continue
+            month_, g = self._gst(shop, month)
+            t = g["total"]
+            if not g["register"]:
+                out.append(f"SHOP {shop['name']}, {month_}: no bills")
+                continue
+            out.append(f"SHOP {shop['name']}, {month_}: {len(g['register'])} bills, sales before GST {rupees(t['taxable_paise'])}, GST in all {rupees(g['gst'])} "
+                       f"(CGST {rupees(t['cgst_paise'])}, SGST {rupees(t['sgst_paise'])}, IGST {rupees(t['igst_paise'])}, cess {rupees(t['cess_paise'])}); "
+                       + "; ".join(f"at {r['rate_bp'] / 100:g}%: sales {rupees(r['taxable_paise'])}, GST "
+                                   f"{rupees(r['cgst_paise'] + r['sgst_paise'] + r['igst_paise'])}" for r in g["by_rate"]))
+        return "\n".join(out + ["Only GST on SALES as billed here; GST on what the shop bought is not taken off. The accountant checks it before filing."])
+
+    def gst_message(self, ref: Any, month: Any, language: str) -> str:
+        """The figures ready for the owner's own WhatsApp; nothing is sent from here."""
+        may = [s for s in self.shops if self._may(s, "reports")]
+        shop = self.shop_ids.get(str(ref or "")) or next((s for s in may if s["id"] == self.in_view), may[0] if len(may) == 1 else None)
+        if shop is None:
+            raise ToolError("Which shop? Ask them.")
+        if shop not in may:
+            raise ToolError("This person's role may not see GST.")
+        month_, g = self._gst(shop, month)
+        if not g["register"]:
+            raise ToolError(f"{shop['name']} has no bills in {month_}: tell them there is nothing to send.")
+        t = g["total"]
+        text = "\n".join([f"{shop['name']} - GST on sales, {month_[5:]}/{month_[:4]}", f"Bills: {len(g['register'])}", f"Taxable: {rupees(t['taxable_paise'])}",
+                          f"CGST: {rupees(t['cgst_paise'])}", f"SGST: {rupees(t['sgst_paise'])}", f"IGST: {rupees(t['igst_paise'])}", f"Cess: {rupees(t['cess_paise'])}",
+                          *[f"{r['rate_bp'] / 100:g}%: {rupees(r['taxable_paise'])}" for r in g["by_rate"]], f"GST total: {rupees(g['gst'])}"])
+        words = (("GST లెక్క సిద్ధం. కింద నొక్కితే WhatsApp తెరుచుకుంటుంది, ఎవరికి పంపాలో మీరే ఎంచుకోండి.", "WhatsApp తెరువు"),
+                 ("GST का हिसाब तैयार है। नीचे दबाएँ, WhatsApp खुलेगा, किसे भेजना है आप चुनें।", "WhatsApp खोलें"),
+                 ("The GST figures are ready. Tap below: WhatsApp opens and you choose who gets them.", "Open WhatsApp"))[_at(language)]
+        return f"{words[0]}\n[{words[1]}](https://wa.me/?text={quote(text)})"
+
     def month_of(self, ref: Any, month: Any) -> str:
         who = self.staff.get(str(ref))
         if who is None:
@@ -466,6 +546,8 @@ class Desk:
             return self._check_price(kind, ref, change)
         if kind in ("advance", "bonus", "salary_given", "salary_set"):
             return self._check_pay(kind, ref, change)
+        if kind == "day_close":
+            return self._check_day(ref, change, today)
         if kind.startswith("order_"):
             return self._check_order(kind, ref, change)
         raise ToolError("Unknown kind.")
@@ -542,6 +624,24 @@ class Desk:
         if kind == "salary_set":
             return {**base, "paise": paise, "per": "day" if change.get("per") == "day" else "month"}
         return {**base, "paise": paise}
+
+    def _check_day(self, ref: str, change: dict[str, Any], today: Any) -> dict[str, Any]:
+        shop = self.shop_ids.get(ref)
+        if shop is None:
+            raise ToolError("Give the id beside the shop's name.")
+        if not self._may(shop, "day_close"):
+            raise ToolError("This person's role may not close the day.")
+        day = self._day(change.get("date") or today.isoformat(), today, future=False)
+        d = self._count(shop, day)
+        if d["closed"]:
+            raise ToolError(f"The day {day} of {shop['name']} is already closed. Tell them.")
+        opening = max(0, _milli(change.get("opening_rupees")) // 10)
+        should = opening + d["cash"]
+        counted = _milli(change.get("rupees")) // 10 if change.get("rupees") is not None else max(0, should)
+        if counted < 0:
+            raise ToolError("The cash counted cannot be less than nothing.")
+        return {"kind": "day_close", "business": shop["id"], "name": shop["name"], "date": day, "bills": d["invoices"], "sales": d["sales_paise"],
+                "opening": opening, "should": should, "paise": counted}
 
     def _check_order(self, kind: str, ref: str, change: dict[str, Any]) -> dict[str, Any]:
         o = self.orders.get(ref)
@@ -667,6 +767,15 @@ class Desk:
         elif c["kind"] == "salary_set":
             pay = self.att.month(c["business"], self.user, c["ref"])["pay"]
             self.att.set_pay(c["business"], self.user, c["ref"], {**pay, "salary_kind": c["per"], "salary_paise": c["paise"]})
+        elif c["kind"] == "day_close":
+            d = self.store.day_summary(c["business"], self.user, c["date"])
+            if d["closed"]:
+                if int(d["closed"]["counted_cash_paise"]) == c["paise"]:
+                    return  # the same yes twice
+            elif (d["invoices"], d["sales_paise"], c["opening"] + d["payments"].get("cash", {}).get("net_paise", 0)) != (c["bills"], c["sales"], c["should"]):
+                raise PosError(409, "day_changed", "A new bill or payment came meanwhile. Say it once more to close the day.")
+            self.store.close_day(c["business"], self.user, {"local_date": c["date"], "opening_float_paise": c["opening"], "counted_cash_paise": c["paise"],
+                                                            "note": "said in the chat"})
         elif c["kind"] == "order_yes":
             if self.front.order(c["business"], self.user, c["order"])["stage"] in ("placed", "accepting"):
                 self.front.confirm(c["business"], self.user, c["order"], {i: False for i in c["off_ids"]})
@@ -745,6 +854,13 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
         some = ", ".join(f"{n} {rupees(a)} → {rupees(b)}" for n, a, b in c["sample"])
         return (f"{name}: {c['count']} ఐటమ్స్ ధరలు మారతాయి. {some}", f"{name}: {c['count']} चीज़ों के दाम बदलेंगे। {some}",
                 f"{name}: {c['count']} prices change. {some}")[at] + (" ..." if c["count"] > len(c["sample"]) else "")
+    if c["kind"] == "day_close":
+        when, sold, much, gap = _date_words(c["date"], today, language), rupees(c["sales"]), rupees(c["paise"]), c["paise"] - c["should"]
+        odd = (f" ({rupees(gap)} {'ఎక్కువ' if gap > 0 else 'తక్కువ'})", f" ({rupees(gap)} {'ज़्यादा' if gap > 0 else 'कम'})",
+               f" ({rupees(gap)} {'more' if gap > 0 else 'less'})")[at] if gap else ""
+        return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
+                f"{name}: {when} {c['bills']} बिल, बिक्री {sold}, दराज में कैश {much}{odd}",
+                f"{name}: {when} {c['bills']} bills, sold {sold}, cash in the drawer {much}{odd}")[at]
     if c["kind"] in ("advance", "bonus", "salary_given", "salary_set"):
         much, month = rupees(c["paise"]), _month_words(c["month"], language)
         return {"advance": (f"{name}: {much} అడ్వాన్స్ ఇచ్చారు", f"{name}: {much} एडवांस दिया", f"{name}: {much} advance given"),
@@ -776,6 +892,8 @@ def question(changes: list[dict[str, Any]], language: str, today: Any) -> str:
     tells = [c["kind"].startswith("order_") for c in changes]
     ask = (("ఇలా రాయనా?", "ऐसे लिख दूँ?", "Shall I write this?") if not all(tells) else
            ("కస్టమర్‌కి చెప్పనా?", "ग्राहक को बता दूँ?", "Shall I tell the customer?"))[_at(language)]
+    if any(c["kind"] == "day_close" for c in changes):
+        ask = ("రోజు ముగించనా? ముగిస్తే తర్వాత మార్చలేం.", "दिन बंद कर दूँ? बाद में बदल नहीं सकते।", "Shall I close the day? It cannot be changed later.")[_at(language)]
     return f"{lines[0]}. {ask}" if len(lines) == 1 else "\n".join(lines) + f"\n{ask}"
 
 
@@ -855,7 +973,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         reply = ""
         if good:
             told = all(c["kind"].startswith("order_") for c in good)
-            reply = ((("చెప్పాను. ", "बता दिया। ", "Told. ") if told else ("రాశాను. ", "लिख दिया। ", "Done. "))[at] + lines[0]) if len(good) == 1 else \
+            if all(c["kind"] == "day_close" for c in good):
+                lines[0] = ("రోజు ముగించాను. ", "दिन बंद कर दिया। ", "The day is closed. ")[at] + lines[0]
+            reply = lines[0] if good[0]["kind"] == "day_close" and len(good) == 1 else ((("చెప్పాను. ", "बता दिया। ", "Told. ") if told else ("రాశాను. ", "लिख दिया। ", "Done. "))[at] + lines[0]) if len(good) == 1 else \
                 (("అన్నీ అయ్యాయి." if told else "అన్నీ రాశాను.", "सब हो गया।" if told else "सब लिख दिया।", "All done." if told else "All written.")[at] if not bad else ("ఇవి రాశాను:\n", "ये लिख दिए:\n", "These are written:\n")[at] + "\n".join(lines))
         if bad:
             from app.services.error_words import telugu
@@ -916,6 +1036,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     changes = [desk.check(c) for c in given.get("changes") or [] if isinstance(c, dict)]
                     if not changes:
                         raise ToolError("Give the changes.")
+                    if len({c["kind"] == "day_close" for c in changes}) > 1:
+                        raise ToolError("The day is closed last, on its own: propose the other changes first and say the day comes after them.")
                     paid = [c for c in changes if c["kind"] == "due_paid"]
                     heard = [int(n.replace(",", "")) * 100 for n in re.findall(r"(?<!\d)\d[\d,]*(?!\d)", words) if n.strip(",")]
                     if len(paid) == len(changes) == 1 and len(heard) == 1 and heard[0] > paid[0]["paise"] + paid[0]["left"]:
@@ -937,12 +1059,16 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     return done(("సరే, ఏమీ రాయలేదు.", "ठीक है, कुछ नहीं लिखा।", "Okay, nothing was written.")[at])
                 if name == "remind":
                     return done(desk.remind(given.get("id"), language), waits=waiting)
+                if name == "gst_message":
+                    return done(desk.gst_message(given.get("id"), given.get("month"), language), waits=waiting)
                 if name == "find_items":
                     told = desk.find_items(given.get("names"))
                 elif name == "bills":
                     told = desk.bills_of(given)
                 elif name == "salaries":
                     told = desk.salaries(given.get("month"))
+                elif name == "gst":
+                    told = desk.gst(given.get("month"))
                 elif name == "month_of":
                     told = desk.month_of(given.get("id"), given.get("month"))
                 else:

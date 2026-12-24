@@ -1,7 +1,7 @@
 """Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock, prices, old bills, orders, attendance and salaries through the chat itself
 (routing + talk), printed for a person to read. Fails when the books end up wrong or a card comes instead of words.
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 110 small calls)"""
+    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 130 small calls)"""
 from __future__ import annotations
 
 import os
@@ -19,7 +19,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
-         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed"}
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -59,6 +59,15 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఆర్డర్ తీసుకుంటున్నా అని చెప్పు", "అవును", "ఆర్డర్ రెడీ అయ్యింది", "అవును"], {"order": "ready", "stock బియ్యం": 98}, TALK),
     (["కొత్త ఐటమ్ పెట్టు, గోధుమ పిండి 55"], {}, OTHER),
     (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
+    (["ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),
+    (["me: ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),  # owner's phone 2026-12-24: the Me side asked back, then a card came
+    (["me: ఈ రోజు లెక్క ఎంత?", "me: చికెన్ షాప్"], {}, TALK),
+    (["me: ivala entha vachindi shop lo?"], {}, TALK),
+    (["ఈ రోజు లెక్క చూపించు", "రోజు ముగించు", "అవును"], {"day": 0}, TALK),
+    (["ఈ రోజు క్లోజ్ చెయ్యి, డ్రాయర్ లో 500 ఉంది", "వద్దు"], {}, TALK),
+    (["షాప్ మూసేస్తున్నా, డ్రాయర్ లో 300 ఉంది", "అవును"], {"day": 300}, TALK),
+    (["ఈ నెల GST ఎంత?", "ఆడిటర్ కి పంపు"], {}, TALK),
+    (["GST అంటే ఏమిటి?"], {}, OTHER),
 ]
 
 
@@ -108,7 +117,9 @@ def main() -> int:
         history, last, problems = [], {}, []
         for words in said:
             begun = time.monotonic()
-            answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": CAPS, "history": history})
+            me, words = words.startswith("me: "), words.removeprefix("me: ")
+            caps = [{"seller_mode": "buyer_mode"}.get(c, c) for c in CAPS if c != "shopping_tools"] if me else CAPS
+            answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": caps, "history": history})
             last = answer.json() if answer.status_code == 200 else {}
             reply = str(last.get("reply") or "")
             print(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]", flush=True)
@@ -128,6 +139,8 @@ def main() -> int:
         rows = {p["id"]: p["stock_milli"] for p in store.products(shop, owner)}
         books |= {f"stock {n}": (rows[i] or 0) / 1000 for n, i in goods.items()}
         books |= {f"work {p['name']}": (p["today"] or {}).get("status", "") for p in work.today(shop, owner)["people"]}
+        closed = store.day_summary(shop, owner, store._local(store.clock()))["closed"]
+        books["day"] = closed["counted_cash_paise"] / 100 if closed else None
         for key, want in {**START, **change}.items():
             if books.get(key) != want:
                 problems.append(f"{key} is {books.get(key)!r}, not {want!r}")
