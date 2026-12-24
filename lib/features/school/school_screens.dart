@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/estimate_note.dart';
 import '../pos/data/pos_repository.dart';
@@ -31,7 +32,7 @@ String _problem(Object error, bool te) =>
 Future<void> _open(BuildContext context, Object? url) async {
   final te = _te(context);
   final link = Uri.tryParse('${url ?? ''}');
-  final opened = link != null && link.hasScheme && await launchUrl(link, mode: LaunchMode.externalApplication);
+  final opened = link != null && link.hasScheme && await askodoxLaunchOut(link, mode: LaunchMode.externalApplication);
   if (!opened && context.mounted) _say(context, askodoxWords(te, 'తెరవలేకపోయాం', 'Could not open it'));
 }
 

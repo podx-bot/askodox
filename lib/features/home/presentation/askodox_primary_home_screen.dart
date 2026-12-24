@@ -4976,7 +4976,7 @@ class _AskodoxPrimaryHomeScreenState
       unawaited(Clipboard.setData(ClipboardData(text: referral.shareText)).catchError((_) {}));
       // WhatsApp (or the phone's share/browser) opens with the invite ready;
       // the reply never waits on the other app.
-      unawaited(launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(referral.shareText)}'),
+      unawaited(askodoxLaunchOut(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(referral.shareText)}'),
               mode: LaunchMode.externalApplication)
           .then((_) {}, onError: (_) {}));
       reply = _te

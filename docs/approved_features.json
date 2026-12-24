@@ -18828,6 +18828,7 @@
         ]
       }
     },
+    {"id": "whatsapp_opens_own_app", "name": "A WhatsApp link opens in the person's own WhatsApp; an empty shop page is not sent unasked", "purpose": "Owner 2026-12-24: 'I do not have WhatsApp Business' -- the phone gave the link to an unused app.", "roles": ["seller", "buyer"], "status": "approved", "domains": ["any"], "expected_behavior": "On Android every https://wa.me/ link opens as whatsapp://send, so any WhatsApp on the phone can take it (two = Android asks which); the web link only when none did. The shop link card asks to add items first when the shop has none; No still lets it be sent.", "history": [{"approved_by": "owner", "change": "new (2026-12-24); NOT PHONE VERIFIED", "date": "2026-12-24"}], "tests": {"backend": ["tests/test_shop_links.py"], "flutter": ["test/core/outbound_clicks_test.dart", "test/features/home/skill_cards_test.dart"]}, "ui": {"keys": [], "symbols": ["askodoxLaunchOut", "askodoxWhatsAppAppLink"]}},
     {
       "id": "selfshop_pages_three_steps_batch37",
       "name": "Self-shopping pages (shop, exit check, customer scan & shop) in 3 steps",

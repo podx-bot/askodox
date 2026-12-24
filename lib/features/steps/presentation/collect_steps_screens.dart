@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -148,7 +149,7 @@ class _CollectState extends ConsumerState<AskodoxCollectStepsScreen> {
     final uri = channel == 'sms'
         ? Uri.parse('sms:${number.isEmpty ? '' : '+$number'}?body=${Uri.encodeComponent(text)}')
         : Uri.parse('https://wa.me/$number?text=${Uri.encodeComponent(text)}');
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    final ok = await askodoxLaunchOut(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) askodoxPosSnack(context, askodoxWords(te, 'యాప్ తెరవలేదు — లింక్ కాపీ చేశాను.', 'Could not open the app — link copied.'));

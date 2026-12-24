@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../business/presentation/biz_money.dart' show AskodoxCashEntrySheet, askodoxCashCategory;
 import '../../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../../pos/data/pos_repository.dart';
@@ -74,7 +75,7 @@ class _DuesRemindersState extends ConsumerState<AskodoxDuesRemindersStepsScreen>
   Future<void> _whatsApp(AskodoxJson r) async {
     final te = _te;
     final uri = Uri.parse('https://wa.me/${r['whatsapp_to'] ?? ''}?text=${Uri.encodeComponent('${r['text'] ?? ''}')}');
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    final ok = await askodoxLaunchOut(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!mounted) return;
     if (!ok) {
       askodoxPosSnack(context, askodoxWords(te, 'WhatsApp తెరవలేకపోయాను.', 'Could not open WhatsApp.'));

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
@@ -373,7 +374,7 @@ class _JobStepsState extends ConsumerState<AskodoxJobStepsScreen> {
                       if (s == 'ready' && j['in_app'] == true) {
                         askodoxPosSnack(context, askodoxWords(te, 'కస్టమర్‌కి ASKODOX లో చెప్పాను.', 'The customer was told in ASKODOX.'));
                       } else if (s == 'ready' && wa.isNotEmpty) {
-                        unawaited(launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication));
+                        unawaited(askodoxLaunchOut(Uri.parse(wa), mode: LaunchMode.externalApplication));
                       }
                     } on AskodoxPosException catch (e) {
                       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -1010,7 +1011,7 @@ class _MonthlyStepsState extends ConsumerState<AskodoxMonthlyStepsScreen> {
                 key: Key('askodoxMemberRemind-${m['id']}'),
                 icon: const Icon(Icons.chat_outlined),
                 label: Text(askodoxWords(te, 'WhatsApp లో గుర్తు చేయి', 'Remind on WhatsApp')),
-                onPressed: () => unawaited(launchUrl(Uri.parse(wa), mode: LaunchMode.externalApplication)),
+                onPressed: () => unawaited(askodoxLaunchOut(Uri.parse(wa), mode: LaunchMode.externalApplication)),
               ),
             TextButton(
               key: const Key('askodoxMonthlyStepsMember'),

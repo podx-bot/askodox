@@ -141,9 +141,10 @@ class _Repo extends AskodoxPosRepository {
   _Repo() : super(const _NoApi(), authToken: 't');
   AskodoxJson? link;
   final linkSaves = <AskodoxJson>[];
+  int? itemsCount;
   @override
   Future<AskodoxJson> shopLink(String id) async =>
-      {'link': link, 'suggested_slug': 'sai-tiffins', 'can_change': true, 'whatsapp_default': '9000000001', 'shop': {'name': 'Sai Tiffins'}};
+      {'link': link, 'suggested_slug': 'sai-tiffins', if (itemsCount != null) 'items_count': itemsCount, 'can_change': true, 'whatsapp_default': '9000000001', 'shop': {'name': 'Sai Tiffins'}};
   @override
   Future<AskodoxJson> saveShopLink(String id, AskodoxJson body) async {
     linkSaves.add(body);
@@ -952,8 +953,8 @@ void main() {
     expect(repo.paidOut, ['advance 1111 50000']);
   });
 
-  Future<(_Offers, _Repo)> marketing(WidgetTester tester, Widget card, {_Offers? offers}) async {
-    final repo = _Repo(), notices = offers ?? _Offers();
+  Future<(_Offers, _Repo)> marketing(WidgetTester tester, Widget card, {_Offers? offers, int? itemsCount}) async {
+    final repo = _Repo()..itemsCount = itemsCount, notices = offers ?? _Offers();
     await tester.pumpWidget(ProviderScope(
         overrides: [
           askodoxPosRepositoryProvider.overrideWithValue(repo),
@@ -1012,6 +1013,16 @@ void main() {
     await tap(tester, 'askodoxSkillLinkYes');
     expect(repo.linkSaves, [{'slug': 'sai-hotel'}]);
     expect(find.byKey(const Key('askodoxSkillLinkCopy')), findsOneWidget);
+  });
+
+  testWidgets('link: an empty shop is asked for items before it is sent; No still lets it be sent', (tester) async {
+    final (_, empty) = await marketing(tester, const AskodoxLinkSkillCard(businessId: 'b1'), itemsCount: 0);
+    await tap(tester, 'askodoxSkillLinkYes');
+    expect(empty.linkSaves, [{'slug': 'sai-tiffins'}]);
+    expect(find.textContaining('no items yet'), findsOneWidget);
+    await tap(tester, 'askodoxSkillLinkNo');
+    expect(find.textContaining('no items yet'), findsNothing);
+    expect(find.text('Send it to customers on WhatsApp?'), findsOneWidget);
   });
 
   testWidgets('customers: a said one is saved on yes only; a known number is not added again', (tester) async {

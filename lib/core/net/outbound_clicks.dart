@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -165,8 +166,33 @@ Future<bool> askodoxOpenOutside(
   askodoxCountOutside(context, countUri ?? uri,
       source: source, category: category, search: search, place: place, partner: partner);
   try {
-    return await launchUrl(uri, mode: mode);
+    return await askodoxLaunchOut(uri, mode: mode);
   } catch (_) {
     return false;
   }
+}
+
+/// A `https://wa.me/` link as WhatsApp's own `whatsapp://send`, else null. The https link belongs to ONE app only: on a
+/// phone with an unused WhatsApp Business it ends in "Can't open link with WhatsApp Business" (owner 2026-12-24). The
+/// app link goes to every WhatsApp on the phone: one = it opens, two = Android asks which, once or always.
+Uri? askodoxWhatsAppAppLink(Uri uri) {
+  if (uri.scheme != 'https' && uri.scheme != 'http') return null;
+  if (uri.host.toLowerCase() != 'wa.me') return null;
+  final to = uri.path.replaceAll('/', '');
+  if (to.isNotEmpty && !RegExp(r'^\d{8,15}$').hasMatch(to)) return null; // wa.me/message/.. and the like stay links
+  final parts = [if (to.isNotEmpty) 'phone=$to', if (uri.query.isNotEmpty) uri.query];
+  return parts.isEmpty ? null : Uri.parse('whatsapp://send?${parts.join('&')}');
+}
+
+/// `launchUrl`, with a WhatsApp link opened in the person's own WhatsApp (Android). Use it for every WhatsApp link.
+Future<bool> askodoxLaunchOut(Uri uri, {LaunchMode mode = LaunchMode.externalApplication}) async {
+  final app = !kIsWeb && defaultTargetPlatform == TargetPlatform.android ? askodoxWhatsAppAppLink(uri) : null;
+  if (app != null) {
+    try {
+      if (await launchUrl(app, mode: LaunchMode.externalApplication)) return true;
+    } catch (_) {
+      // no WhatsApp took it: the web link below
+    }
+  }
+  return launchUrl(uri, mode: mode);
 }

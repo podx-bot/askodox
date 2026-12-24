@@ -1,3 +1,4 @@
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -1180,7 +1181,7 @@ class _AskodoxBillStepsScreenState extends ConsumerState<AskodoxBillStepsScreen>
       }
       final text = '${out['text'] ?? ''}';
       final uri = Uri.parse('https://wa.me/${out['whatsapp_to']}?text=${Uri.encodeComponent(text)}');
-      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+      final opened = await askodoxLaunchOut(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
       if (!opened) {
         await Clipboard.setData(ClipboardData(text: text));
         if (mounted) askodoxPosSnack(context, askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));

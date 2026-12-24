@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
@@ -165,7 +166,7 @@ class _AskodoxTableWatchScreenState extends ConsumerState<AskodoxTableWatchScree
       final out = await _repo.tableWaitCall(widget.businessId, '${n['wait_id']}', '${n['table_id']}');
       final link = askodoxTableWaitWhatsApp('${out['whatsapp_to'] ?? ''}', '${out['whatsapp_text'] ?? ''}');
       if (link != null) {
-        await launchUrl(link, mode: LaunchMode.externalApplication);
+        await askodoxLaunchOut(link, mode: LaunchMode.externalApplication);
       } else if (mounted) {
         askodoxPosSnack(context,
             te ? '${n['name']} గారిని టేబుల్ ${n['table_name']} కి పిలవండి.' : 'Call ${n['name']} to table ${n['table_name']}.');

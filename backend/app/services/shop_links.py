@@ -322,11 +322,16 @@ class ShopLinks:
             row = self._link_row(conn, business_id)
             suggested = row["slug"] if row else self.suggest(conn, business_id, biz["name"], biz["template"])
             stats = self._stats(conn, business_id)
+            try:  # what customers will really see there: 0 = an empty page, the card says so before it is sent
+                items_count: Optional[int] = sum(1 for i in self.menu(conn, business_id) if i.get("name"))
+            except Exception:
+                items_count = None
         upi = self.upi(biz["owner_user_id"]) or {}
         # The WhatsApp box starts with the shop phone, else the owner's own sign-in number (shown to the owner only):
         # a shop made from the short setup card has no phone, and an empty box meant no WhatsApp orders.
         own = ten_digits(biz["owner_user_id"]) if role == "owner" else ""
         return {"link": self._out(row) if row else None, "suggested_slug": suggested, "base": PUBLIC_BASE,
+                "items_count": items_count,
                 "whatsapp_default": ten_digits(biz["phone"]) or own,
                 "my_role": role, "can_change": role == "owner", "has_upi": bool(upi.get("upi_id")),
                 "upi_id": upi.get("upi_id", ""), "shop": {"name": biz["name"], "phone": biz["phone"],

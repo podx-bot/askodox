@@ -44,6 +44,8 @@ def test_owner_makes_the_link_manager_reads_it(env):
     first = links.get(biz, OWNER)
     assert first["link"] is None and first["suggested_slug"] == "sai-tiffins" and first["has_upi"]
     assert links.get(biz, MANAGER)["can_change"] is False
+    assert first["items_count"] == 3
+    assert ShopLinks(store, menu=lambda conn, b: []).get(biz, OWNER)["items_count"] == 0  # the card asks for items first
     with pytest.raises(PosError) as refused:
         links.save(biz, MANAGER, {"slug": "sai-tiffins"})
     assert refused.value.status == 403
