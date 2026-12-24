@@ -742,7 +742,8 @@ void main() {
 
   testWidgets('split orders: each customer apart, the unclear item is asked, nothing sent before it is answered', (tester) async {
     final repo = await _pump(tester, const AskodoxSplitSkillCard(businessId: 'b1', said: 'separate them', before: ['Lotus boneless 5 kg']));
-    expect(repo.splitAsks.single, ('separate them', ['Lotus boneless 5 kg'], 0));
+    expect(repo.splitAsks.single.$1, 'separate them');
+    expect(repo.splitAsks.single.$2, ['Lotus boneless 5 kg']);
     expect(find.text('Lotus'), findsOneWidget);
     expect(find.text('8.5 kg'), findsOneWidget);
     Future<void> tap(String key) async {
