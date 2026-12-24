@@ -716,7 +716,7 @@ def walked_in(now: Optional[datetime] = None) -> str:
     hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
     part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
     return (f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} "
-            f"in India. Wish them and welcome them warmly; add {random.choice(_BEGIN_FROM)}.)")
+            f"in India. Wish them (శుభ సాయంత్రం and the like, or in their own language; with a namaste leave the hour out) and welcome them warmly; add {random.choice(_BEGIN_FROM)}.)")
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
