@@ -18,6 +18,10 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secre
 
 # (name, what the buyer says, must a bill be on the screen at some point)
 TALKS: list[tuple[str, list[str], bool]] = [
+    ("visit", ["", "నమస్తే", "చీరలు చూద్దామని వచ్చాం", "మా చెల్లి పెళ్ళికి, మా ఆవిడకి", "ఒక 5 వేలు అనుకుంటున్నాం", "ఆమెకి ఆకుపచ్చ ఇష్టం",
+               "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
+    ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
+    ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
                "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "గాంధీ నగర్, ఉయ్యూరు 521165", "అవును"], True),
     ("change-mind", ["naaku manchi mixer grinder kavali", "intlo 4 members untam", "aa cheap di ela untundi?",
@@ -57,7 +61,7 @@ def main() -> int:
             for words in said:
                 started = time.monotonic()
                 try:
-                    done = st.turn(state, words, ask=ask, shopping=pictures)
+                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words)
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break

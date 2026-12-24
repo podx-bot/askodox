@@ -75,6 +75,35 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_walkIn()));
+  }
+
+  /// The seller speaks first, as in a real shop. No answer = the page waits quietly for the person's own words.
+  Future<void> _walkIn() async {
+    if (!mounted || _busy || _lines.isNotEmpty) return;
+    final lang = Localizations.localeOf(context).languageCode;
+    final visit = _visit;
+    setState(() => _busy = true);
+    ApiResult<Map<String, Object?>>? result;
+    try {
+      result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/shopkeeper-talk',
+          body: {'enter': true, 'text': '', 'language': lang}, options: const ApiRequestOptions(timeout: Duration(seconds: 20)));
+    } catch (_) {
+      result = null;
+    }
+    if (!mounted || visit != _visit) return;
+    setState(() {
+      _busy = false;
+      if (result case ApiSuccess<Map<String, Object?>>(:final data)) {
+        _talk = '${data['talk_id'] ?? ''}';
+        _lines.add(AskodoxTalkLine(false, '${data['reply'] ?? ''}'));
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _box.dispose();
     _address.dispose();
@@ -189,16 +218,19 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     });
   }
 
-  void _newShop() => setState(() {
-        _visit++;
-        _stars = 0;
-        _placeMissing = false;
-        _lines.clear();
-        _talk = '';
-        _shop = '';
-        _note = '';
-        _busy = false;
-      });
+  void _newShop() {
+    setState(() {
+      _visit++;
+      _stars = 0;
+      _placeMissing = false;
+      _lines.clear();
+      _talk = '';
+      _shop = '';
+      _note = '';
+      _busy = false;
+    });
+    unawaited(_walkIn());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -226,7 +258,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
           Expanded(
-            child: _lines.isEmpty
+            child: _lines.isEmpty && !_busy
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),

@@ -141,6 +141,9 @@ def test_route_is_for_staff_and_testers_only(tmp_path, monkeypatch):
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 503
     brain.rounds.append([say("చెప్పండి.")])
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 200
+    brain.rounds.append([say("రండి అండి.")])
+    assert client.post(url, json={"enter": True}, headers=head).json()["reply"] == "రండి అండి."
+    assert client.post(url, json={"text": " "}, headers=head).status_code == 422
     assert client.get("/admin/cc/shopkeeper-talks").status_code in (401, 403)
 
 
@@ -293,3 +296,19 @@ def test_the_bill_comes_before_the_address_question():
     brain = Brain([say("అడ్రస్, పిన్ కోడ్ చెప్పండి.")], [use("checkout", HOME)], [say("బిల్లు ఇదిగో. ఎక్కడికి పంపాలి? పిన్ కోడ్ చెప్పండి.")])
     done = st.turn(opened(), "సరే ఇంటికి పంపండి", ask=brain)
     assert done["checkout"]["needs_place"] is True and "బిల్లు" in done["reply"]
+
+
+def test_the_seller_speaks_first_when_somebody_walks_in():
+    brain = Brain([say("నమస్కారం అండి, రండి. ఏం చూద్దామని వచ్చారు?")])
+    done = st.turn({}, "", ask=brain, enter=True)
+    assert done["reply"].startswith("నమస్కారం") and "just walked in" in brain.seen[0][1][0]["content"]
+    assert done["state"]["log"][0]["text"] == ""  # nobody spoke: never shown as the buyer's words
+    from datetime import datetime, timezone
+    assert "morning" in st.walked_in(datetime(2026, 12, 24, 3, tzinfo=timezone.utc))
+    assert "evening" in st.walked_in(datetime(2026, 12, 24, 13, tzinfo=timezone.utc))
+    assert "night" in st.walked_in(datetime(2026, 12, 24, 20, tzinfo=timezone.utc))
+
+
+def test_the_shops_own_rules_are_facts():
+    shelf = st.make_shelf({**SHOP, "rules": "7 రోజుల్లో మార్చుకోవచ్చు"})
+    assert "The shop's rules: 7 రోజుల్లో మార్చుకోవచ్చు" in st.shelf_words(shelf)

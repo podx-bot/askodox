@@ -16,10 +16,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Seller extends MockApiClient {
   final sent = <Map<String, Object?>>[];
   final answers = <Object>[];
+  int walkIns = 0;
 
   @override
   Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
-    sent.add({'path': path, ...(body! as Map).cast<String, Object?>()});
+    if ((body! as Map)['enter'] == true) {
+      walkIns++;
+      return ApiSuccess<T>({'talk_id': 't0', 'reply': 'Welcome, please sit.', 'goods': const <Object?>[], 'shop': ''} as T);
+    }
+    sent.add({'path': path, ...(body as Map).cast<String, Object?>()});
     final next = answers.removeAt(0);
     if (next is ApiFailure) return ApiError<T>(next);
     return ApiSuccess<T>(next as T);
@@ -80,7 +85,9 @@ void main() {
       _answer('Here is your bill.', bill: _bill),
       _answer('Done.', bill: {..._bill, 'state': 'done'}),
     ]);
+    expect(find.text('Welcome, please sit.'), findsOneWidget); // the seller speaks first
     await say(tester, 'a shirt for my father');
+    expect(seller.sent.last['talk_id'], 't0');
     expect(find.text('Look at this one.'), findsOneWidget);
     expect(find.text('₹1,250'), findsOneWidget);
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing);
@@ -110,6 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Come in.'), findsNothing);
     expect(find.text('Demo shop'), findsOneWidget);
+    expect(seller.walkIns, 2); // welcomed again in the new shop
   });
 
   testWidgets('see it on me: the photo goes from the talk, the picture comes into the talk', (tester) async {

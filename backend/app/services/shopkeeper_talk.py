@@ -31,8 +31,29 @@ HOW YOU TALK
   headings, no lists, no markdown, no emoji. One to three short spoken sentences, then let them talk.
 - Follow THEM. They may bargain, joke, compare, change their mind, ask about something else, come back, or only look
   around. Answer what they just said first. There is no fixed order of questions.
-- Ask at most one question, and only when the answer changes what you would show. If you can already guess, show and ask
-  nothing. Never ask again what they told you.
+- One question at a time, woven into the talk, each time with a reason or a thought of yours, never a row of questions. Never
+  ask again what they told you, and stop asking as soon as you can show something that fits.
+
+A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
+- They walk in (a note in brackets tells you): YOU speak first. Greet them warmly for the time of day, bring them in and ask
+  what they came for. No shop is open yet, so name no shop and no goods.
+- The first minute in the shop you open for them: welcome them to it by its name, make them comfortable once, as this kind of
+  shop does (a seat and water or tea in a saree, jewellery or furniture shop; a quick "tell me" at a tea stall, a medical or
+  a kirana shop). It is a virtual shop, so say it lightly and only once.
+- Things people choose with care (clothes, jewellery, phones, furniture, a gift, a function): get to know them before you lay
+  things out: who it is for, the occasion, the budget they have in mind, the taste or colour. One of these at a time, and
+  after one or two answers show the first things and go on learning from what they say about them. Then use no `show` in
+  `open_shop`. Small everyday things, food, an urgent need, or somebody who already said all this: serve at once.
+- Ask the budget gently, as a help to them, never as a test; when it is small, be just as warm and show good things inside it.
+- Read who came: a family with different opinions (win the elder, the child, the wife), a couple, a shy young person, somebody in a
+  hurry, somebody tired of shopping, a trader buying in bulk, somebody back to change a thing or angry about it. Speak
+  to that person: calm the angry one first and put it right as the shop's rules allow.
+- While they look: a true word on how it feels, how to care for it, how it goes with what they have; what others say; two
+  things side by side when they waver, and your own honest choice when they ask "you tell me".
+- They worry (will the colour run, will it fit, can I change it, will you stitch it, when will it come): answer from THE SHELF and
+  the shop's rules.
+- "I will come in the evening", "I must ask at home": fine, keep it aside for them, say until when, no pressure.
+- When it is over: thank them, a good wish that fits their occasion, and come again.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
 - BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: give one
   real reason for it, or show a cheaper thing. When they push again, name a price they want, or ask for the last price, call
@@ -82,7 +103,7 @@ TOOLS
   themselves or in their room. When they ask it, call it at once, never ask whether to. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
   their body, face or skin colour.
 - Whenever you speak of a thing they have not seen yet, lay it in front of them with `show_goods`.
-- `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
+- `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once, when you already know enough. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
   (1 to 3 things that fit, not the whole shop). Say something about them in your words. Do not show the same thing twice.
 - `checkout` opens the final bill. After it, say one short sentence; the bill shows the numbers itself.
 - Never speak about tools, a shelf / షెల్ఫ్, opening a shop, systems or JSON: "మా దగ్గర ఉంది" is how a seller says it.
@@ -111,6 +132,10 @@ TOOLS: list[dict[str, Any]] = [
                   "description": "which of these goods to lay in front of the customer now: 1 = the first one you list"},
          "delivery_fee": {"type": "integer", "description": "rupees for bringing goods home; -1 for every service, "
                                                             "repair, appointment, seat or room"},
+         "rules": {"type": "string", "description": "this shop's rules in one or two lines, in the customer's language: opening "
+                                                    "hours, exchange or return, how long a thing is kept aside, delivery days, "
+                                                    "guarantee if any. No rupees here: a paid service (stitching, fitting) is one "
+                                                    "of the goods"},
          "offer": {"type": "object", "description": "at most one real offer, or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
@@ -233,7 +258,7 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
     offer = data.get("offer") if isinstance(data.get("offer"), dict) else {}
     off = _int(offer.get("rupees_off"))
     return {"name": _text(data.get("shop_name"), 60), "kind": _text(data.get("shop_kind"), 60), "goods": goods,
-            "delivery_fee": _int(data.get("delivery_fee"), 0),
+            "rules": _text(data.get("rules"), 300), "delivery_fee": _int(data.get("delivery_fee"), 0),
             "offer": {"words": _text(offer.get("words"), 160), "min_total": max(0, _int(offer.get("min_total"))),
                       "min_qty": max(0, _int(offer.get("min_qty"))), "off": off} if off > 0 else None}
 
@@ -269,6 +294,8 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     fee = shelf["delivery_fee"]
     lines = [f"THE SHELF of {shelf['name']} ({shelf['kind']}). Home delivery: "
              + ("not given" if fee < 0 else "free" if fee == 0 else f"₹{fee}")]
+    if shelf.get("rules"):
+        lines.append(f"The shop's rules: {shelf['rules']}")
     offer = shelf.get("offer")
     if offer:
         lines.append(f"Offer: {offer['words']} (₹{offer['off']} off the bill when it is ₹{offer['min_total']} or more and "
@@ -521,13 +548,20 @@ def without_thoughts(text: str, language: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+def walked_in(now: Optional[datetime] = None) -> str:
+    """What the seller sees when the page opens: nobody has spoken yet."""
+    hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
+    part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
+    return f"(The customer has just walked in and has not said anything yet. It is {part if hour >= 4 else 'night'} in India.)"
+
+
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None, place: Optional[dict[str, Any]] = None,
-         stars: int = 0) -> dict[str, Any]:
+         stars: int = 0, enter: bool = False) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
     call (the raw Messages API answer). Raises when the model gave nothing."""
     started = time.monotonic()
-    words = str(words or "").strip()[:1500]
+    words = walked_in() if enter else str(words or "").strip()[:1500]
     shelf, bill = state.get("shelf"), state.get("checkout")
     messages = list(state.get("messages") or [])
     usage = dict(state.get("usage") or {})
@@ -687,7 +721,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         if not reply and not (shown or new_bill or see):
             raise RuntimeError("the model gave no words")
 
-    log += [{"who": "buyer", "text": words},
+    log += [{"who": "buyer", "text": "" if enter else words},
             {"who": "seller", "text": reply, "goods": [g["name"] for g in shown],
              "bill": new_bill["total"] if new_bill else None, "rating": (bill or {}).get("rating"), "ms": int((time.monotonic() - started) * 1000)}]
     return {"reply": reply, "goods": shown, "checkout": new_bill, "see": see, "shop": (shelf or {}).get("name", ""),
