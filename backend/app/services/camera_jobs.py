@@ -309,6 +309,13 @@ class CameraJobs:
         return bool(row and row["on_"])
 
     # ------------------------------------------------------------------------------------------ what the shop can get
+    def _has_camera(self, business_id: str) -> bool:
+        """A DVR / IP camera is set up, or a camera phone is paired (the chat card says "no camera yet" otherwise)."""
+        with self._connect() as conn:
+            return any(_has(conn, table) and conn.execute(f"SELECT 1 FROM {table} WHERE business_id = ? LIMIT 1",
+                                                          (business_id,)).fetchone() is not None
+                       for table in ("shop_cameras", "camera_eye_devices"))
+
     def _offered(self, business_id: str) -> Dict[str, Any]:
         places: List[str] = []
         try:
@@ -439,6 +446,7 @@ class CameraJobs:
             "items": [self._item_out(i) for i in shown],
             "not_yet": [{"te": te, "en": en} for te, en in NOT_YET],
             "gate_ok": boss or "security" in my_jobs,
+            "has_camera": self._has_camera(business_id),
         }
         if boss:
             try:
@@ -687,7 +695,7 @@ class CameraJobs:
             elif counts:
                 n = qty / 1000
                 num = str(int(n)) if n == int(n) else f"{n:.2f}".rstrip("0")
-                stock_te, stock_en = f"{num} {p['unit']} ఉన్నాయి", f"{num} {p['unit']} in stock"
+                stock_te, stock_en = " ".join(x for x in (num, "" if p["unit"] == "pcs" else p["unit"], "ఉన్నాయి") if x), f"{num} {p['unit']} in stock"
             elif qty <= 0:
                 stock_te, stock_en = "లేదు", "none left"
             elif qty <= int(p["low_stock_milli"] or 0):
@@ -698,8 +706,8 @@ class CameraJobs:
             r_te, r_en = rack_words(racks)
             name_te = p["name_te"] or p["name"]
             found.append({"name": p["name"], "racks": racks,
-                          "te": f"{name_te}: {stock_te}" + (f" · {r_te}" if r_te else " · ఏ కెమెరా ర్యాక్ పేరులోనూ లేదు"),
-                          "en": f"{p['name']}: {stock_en}" + (f" · {r_en}" if r_en else " · not in any camera rack name")})
+                          "te": f"{name_te}: {stock_te}" + (f" · {r_te}" if r_te else " · ఏ కెమెరా ర్యాక్ పేరులోనూ లేదు" if cams else ""),
+                          "en": f"{p['name']}: {stock_en}" + (f" · {r_en}" if r_en else " · not in any camera rack name" if cams else "")})
         if not found:
             racks = racks_for(q)
             r_te, r_en = rack_words(racks)

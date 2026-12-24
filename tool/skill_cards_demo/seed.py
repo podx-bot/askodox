@@ -45,6 +45,10 @@ def seed(base: str, secret: str) -> dict:
     for who in (BUYER, "7000000005"):
         c("POST", f"/api/shops/{biz}/follow", who)
         c("POST", "/api/me/push-token", who, json={"token": f"demo-token-of-{who}-only-for-the-test"})
+    # A camera phone is paired and it saw goods arrive (the same calls the camera phone makes).
+    c("POST", f"{b}/camera-jobs/assign", json={"answer": "yes", "members": {}})
+    eyes = c("POST", f"{b}/camera-eyes/device", json={})["secret"]
+    c("POST", f"{b}/camera-eyes/relay", json={"box": "demo-box", "hint": "arrival"}, headers={"X-Eyes-Device": eyes})
     # The owner takes orders by hand here, so the card has something to ask.
     c("PUT", f"{b}/order-rules", json={"auto_accept": False})
     for who, kind, item, qty, name in ((BUYER, "takeaway", "ఇడ్లీ", 2, "Anil"), ("7000000005", "delivery", "మసాలా దోశ", 1, "పద్మ")):
