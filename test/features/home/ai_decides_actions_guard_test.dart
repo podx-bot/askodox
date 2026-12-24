@@ -41,6 +41,7 @@ const _helpersBeforeTheAi = <String>{
   '_answerOpenConfirm', // the open confirm row (yes / no / stop)
   '_cardFare', // the fare card's own question (A2)
   '_cardBusiness', // seller side free core
+  '_shopIsTalked', // the server's own mark: this person's shop is talked about, so no bill card before the AI (2026-12-25)
   '_clearBill', '_addCardTurns', // the bill card for a fully clear bill (seller side free core, owner 2026-12-23)
   '_reviewDraft', // the price ASKODOX asked for a photo draft (A2)
   '_catalogueAnswer', // the yes / no to ASKODOX's own catalogue offer (A2)

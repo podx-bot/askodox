@@ -25,7 +25,7 @@ from app.services.pos_store import PosError
 IST = timezone(timedelta(hours=5, minutes=30))
 CARD = "shop_talk"  # the routing AI's choice (``ai_choice.CHAT_CARDS``); no app draws anything for it
 PAGES = ("money.dues", "staff.attendance", "money.stock", "menu.stock", "money.history", "money.sales", "staff.salary", "orders",
-         "orders.incoming", "money.day", "money.gst", "settings.gst")  # hub pages whose work is talked about here
+         "orders.incoming", "money.day", "money.gst", "settings.gst", "money.bill", "menu.add", "staff.add")  # hub pages whose work is talked about here
 MAX_ROUNDS = 4
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
@@ -41,6 +41,9 @@ STATUS = {"P": ("వచ్చారు", "आए", "came"), "A": ("రాలే�
           "leave": ("సెలవు", "छुट्टी", "on leave"), "OT": ("వచ్చారు, ఎక్కువ పని", "आए, ओवरटाइम", "came, extra work")}
 UNITS = {"kg": "కిలోలు", "g": "గ్రాములు", "l": "లీటర్లు", "litre": "లీటర్లు", "ml": "మి.లీ", "piece": "", "pcs": "", "nos": "", "pc": "",
          "packet": "ప్యాకెట్లు", "pack": "ప్యాకెట్లు", "box": "బాక్సులు", "bottle": "బాటిళ్లు", "dozen": "డజన్లు"}
+# What a new worker may do, in words (the owner hears it before the yes).
+ROLE = {"attendant": ("సహాయకుడు", "सहायक", "helper"), "cashier": ("బిల్లులు వేసేవారు", "बिल बनाने वाले", "cashier"), "waiter": ("వెయిటర్", "वेटर", "waiter"),
+        "kitchen": ("వంట", "रसोई", "kitchen"), "delivery": ("డెలివరీ", "डिलीवरी", "delivery"), "manager": ("మేనేజర్", "मैनेजर", "manager")}
 PAY = {"cash": ("క్యాష్", "कैश", "cash"), "upi": ("UPI", "UPI", "UPI"), "card": ("కార్డ్", "कार्ड", "card"),
        "bank_transfer": ("బ్యాంక్", "बैंक", "bank transfer"), "cheque": ("చెక్", "चेक", "cheque")}
 
@@ -51,7 +54,7 @@ STAGE = {"placed": "NEW, waiting for the shop's yes", "accepting": "NEW, being a
 KIND = {"dine_in": "at a table", "takeaway": "parcel, they collect it", "delivery": "delivery"}
 GIVEN = {"dine_in": "served", "takeaway": "handed", "delivery": "delivered"}
 
-SYSTEM = """You are the trusted helper of a shop keeper in India, inside ASKODOX. You look after these in their shop: DUES (baaki:
+SYSTEM = """You are the trusted helper of a shop keeper in India, inside ASKODOX. You look after these in their shop: NEW BILLS, DUES (baaki:
 who owes, who paid, when they will pay), STOCK (how much is left, what came in, counted, wasted), PRICES of the items they
 sell, TODAY'S COUNT and closing the day, OLD BILLS (a day, a month, one customer, one number), GST of a month, running ORDERS from
 customers, STAFF ATTENDANCE and SALARIES.
@@ -81,11 +84,19 @@ DOING THINGS
 - ORDERS: "take it" / "yes to it" = order_yes (an item they do not have goes in `without`); "it is ready" = order_ready; "he took it" /
   "given" = order_given; the delivery person left with it = order_out with `who`; they cannot take it = order_no with the reason. One
   order fits what they say = that one, never ask which. The customer is told by ASKODOX after the yes.
+- A NEW BILL: goods named to be billed or sold ("2 kg rice", "bill for 2 rice 1 milk") = bill with the shop's id, ALL the goods in `goods`, at once.
+  No way of paying said = cash, never ask. "On credit" / "baaki" = how due with the customer's name (`rupees` = the part paid now, if any).
+  "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. Goods that are not in the shop's
+  items: say which one is missing and ask its price, then item_new comes first. While a bill waits, "one more milk" / "UPI" / "make it
+  3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
+- A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by. A NEW WORKER = worker_new;
+  the name and the 10-digit phone number are needed. Removing a worker or an item cannot be done in this talk yet: say so.
+- "Cancel that bill" = bill_cancel with the bill's number (the newest one when they mean the last; use `bills` to see it).
 - SALARIES: money given before the month is over, or a part = advance; the month's whole salary given = salary_given; extra
   gift = bonus; "Ramu's salary is 12000" = salary_set. "Gave Ramu 500" about a worker = advance. What is still to give comes
   from `salaries`, never from your own sum.
-- Old bills, sales of a day or month, what one customer bought = `bills` first, then answer from what it gives. Cancelling a bill or
-  taking goods back cannot be done in this talk yet: say so.
+- Old bills, sales of a day or month, what one customer bought = `bills` first, then answer from what it gives. Taking some goods of a
+  bill back cannot be done in this talk yet: say so.
 - TODAY: "how much did we sell today" = the TODAY lines, never a question back (no shop named = SHOP IN VIEW first, then the others in
   a few words). They want to KNOW: never offer to close the day. "Close the day" / "finish today" = day_close alone with the shop's id;
   the cash they counted in the drawer goes in `rupees` (not said = leave it out, never ask first).
@@ -103,7 +114,7 @@ WHAT IS TRUE
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
-- Their words are about something else (making a NEW bill ("make a bill for 2 kg rice", also when an order holds the same goods), adding a new item or worker, buying, a general question) = call `leave` at once,
+- Their words are about something else (goods the shop BOUGHT, their shop link, offers, cameras, a sum of plain numbers, a general question) = call `leave` at once,
   without any words. A thing they only want to understand about these you answer yourself, shortly.
 
 TODAY: %(today)s
@@ -122,9 +133,20 @@ TOOLS: list[dict[str, Any]] = [
          "type": "object", "required": ["kind", "id"], "properties": {
              "kind": {"type": "string", "enum": ["due_paid", "due_date", "stock_in", "stock_count", "stock_waste", "attendance", "price",
                                                  "price_all", "advance", "bonus", "salary_given", "salary_set", "order_yes", "order_no", "order_ready",
-                                                 "order_out", "order_given", "day_close"]},
-             "id": {"type": "string", "description": "the id of the person, item or order in the records; price_all, day_close: the id of the shop"},
-             "rupees": {"type": "number", "description": "due_paid: the money that came (left out = the whole due); price: the new price; advance, bonus, "
+                                                 "order_out", "order_given", "day_close", "bill", "bill_cancel", "item_new", "worker_new"]},
+             "id": {"type": "string", "description": "the id of the person, item or order in the records; price_all, day_close, bill, bill_cancel, item_new, worker_new: the id of the shop"},
+             "goods": {"type": "array", "maxItems": 60, "description": "bill: everything on it", "items": {"type": "object", "required": ["id"], "properties": {
+                 "id": {"type": "string", "description": "the item's id"}, "qty": {"type": "number", "description": "in the item's own unit"},
+                 "worth": {"type": "number", "description": "goods for this much money, instead of qty"},
+                 "rupees": {"type": "number", "description": "the price of ONE unit, only when they said another price for this bill"}}}},
+             "name": {"type": "string", "description": "bill: the customer, when they said one; item_new, worker_new: the name, as they said it"},
+             "name_en": {"type": "string", "description": "item_new: the same name in English letters"},
+             "phone": {"type": "string", "description": "worker_new, bill on credit: the 10-digit number they said"},
+             "unit": {"type": "string", "enum": ["pcs", "kg", "g", "l", "ml", "m", "dozen", "box", "plate", "hour", "service", "pack"], "description": "item_new"},
+             "gst": {"type": "number", "description": "item_new: GST percent, only when they said it"},
+             "role": {"type": "string", "enum": ["attendant", "cashier", "waiter", "kitchen", "delivery", "manager"], "description": "worker_new: left out = attendant"},
+             "number": {"type": "string", "description": "bill_cancel: the bill number"},
+             "rupees": {"type": "number", "description": "due_paid: the money that came (left out = the whole due); price: the new price; item_new: its price; bill on credit: the part paid now; advance, bonus, "
                                                          "salary_set: the money; salary_given: only when they said an amount; day_close: the cash counted in the drawer, only when they said it"},
              "opening_rupees": {"type": "number", "description": "day_close: cash that was in the drawer in the morning, only when they said it"},
              "add_rupees": {"type": "number", "description": "price, price_all: so much more (minus = less)"},
@@ -133,11 +155,11 @@ TOOLS: list[dict[str, Any]] = [
              "month": {"type": "string", "description": "YYYY-MM. salary_given, bonus: which month (left out = this month)"},
              "without": {"type": "array", "items": {"type": "string"}, "description": "order_yes: items of the order they do not have"},
              "who": {"type": "string", "description": "order_out, order_given of a delivery: who takes it"},
-             "how": {"type": "string", "enum": ["cash", "upi", "card", "bank_transfer", "cheque"]},
-             "qty": {"type": "number", "description": "stock: how much, in the item's own unit"},
-             "reason": {"type": "string", "description": "stock_waste, order_no: why, in their words"},
+             "how": {"type": "string", "enum": ["cash", "upi", "card", "bank_transfer", "cheque", "due"], "description": "due: only for a bill"},
+             "qty": {"type": "number", "description": "stock: how much, in the item's own unit; item_new: how much is in the shop now, if said"},
+             "reason": {"type": "string", "description": "stock_waste, order_no, bill_cancel: why, in their words"},
              "status": {"type": "string", "enum": ["P", "A", "half", "leave", "OT"]},
-             "date": {"type": "string", "description": "YYYY-MM-DD. attendance: the day (left out = today); due_date: when they will pay"}}}}}}},
+             "date": {"type": "string", "description": "YYYY-MM-DD. attendance: the day (left out = today); due_date, bill on credit: when they will pay"}}}}}}},
     {"name": "find_items", "description": "Look up items of the shop by name when they are not all in the records.",
      "input_schema": {"type": "object", "required": ["names"], "properties": {"names": {"type": "array", "items": {"type": "string"}, "maxItems": 12}}}},
     {"name": "bills", "description": "Bills already made, newest first, with totals. Give what they asked for: days, a customer, or a bill number.",
@@ -208,9 +230,11 @@ class Desk:
     (and permission check) as the old page did."""
 
     def __init__(self, user: str, *, store: Any, bills: Any, attendance: Any, dues: Any, front: Any = None, in_view: str = "",
-                 today: Optional[Callable[[], datetime]] = None, after: Optional[Callable[[str, list[str] | None], None]] = None) -> None:
+                 today: Optional[Callable[[], datetime]] = None, after: Optional[Callable[[str, list[str] | None], None]] = None,
+                 qr: Optional[Callable[[str, int], str]] = None) -> None:
         self.user, self.store, self.bills, self.att, self.followup, self.front = user, store, bills, attendance, dues, front
         self.after = after or (lambda _shop, _items: None)  # the online listing follows a changed price or stock
+        self.qr = qr  # (shop, paise) -> a page with the shop's own UPI QR for that amount
         self.now = today or (lambda: datetime.now(IST))
         self.shops = [b for b in store.my_businesses(user) if b.get("status") != "closed"][:8]
         self.in_view = in_view if any(b["id"] == in_view for b in self.shops) else ""
@@ -327,13 +351,13 @@ class Desk:
                 "also": row["name"] if row.get("name_te") and row["name_te"] != row["name"] else "", "unit": row.get("unit") or "",
                 "stock": int(row.get("stock_milli") or 0), "low": int(row.get("low_stock_milli") or 0),
                 "tracked": bool(row.get("track_stock")), "batches": bool(row.get("track_batches")),
-                "price": 0 if row.get("buy_only") or row.get("ask_price") else int(row.get("price_paise") or 0), "rates": bool(row.get("tiers"))}
+                "price": 0 if row.get("buy_only") or row.get("ask_price") else int(row.get("price_paise") or 0), "rates": bool(row.get("tiers")), "no": row.get("item_no") or 0}
         self.items[item["id"]] = item
         return item
 
     @staticmethod
     def _item_line(i: dict[str, Any]) -> str:
-        name = i["name"] + (f" / {i['also']}" if i["also"] else "")
+        name = i["name"] + (f" / {i['also']}" if i["also"] else "") + (f" [no {i['no']}]" if i.get("no") else "")
         name += f" ({rupees(i['price'])} a {i['unit'] or 'piece'})" if i["price"] else " (no price set)"
         if not i["tracked"]:
             return f"  {i['id']}: {name}: stock is not counted for it"
@@ -546,6 +570,12 @@ class Desk:
             return self._check_price(kind, ref, change)
         if kind in ("advance", "bonus", "salary_given", "salary_set"):
             return self._check_pay(kind, ref, change)
+        if kind in ("bill", "bill_cancel", "item_new", "worker_new"):
+            shop = self.shop_ids.get(ref)
+            if shop is None:
+                raise ToolError("Give the id beside the shop's name.")
+            return {"kind": kind, "business": shop["id"], "shop": shop["name"] if len(self.shops) > 1 else "",
+                    **{"bill": self._check_bill, "bill_cancel": self._check_cancel, "item_new": self._check_item, "worker_new": self._check_worker}[kind](shop, change, today)}
         if kind == "day_close":
             return self._check_day(ref, change, today)
         if kind.startswith("order_"):
@@ -624,6 +654,147 @@ class Desk:
         if kind == "salary_set":
             return {**base, "paise": paise, "per": "day" if change.get("per") == "day" else "month"}
         return {**base, "paise": paise}
+
+    def _check_bill(self, shop: dict[str, Any], change: dict[str, Any], today: Any) -> dict[str, Any]:
+        if not self._may(shop, "sell"):
+            raise ToolError("This person's role may not make bills.")
+        lines: dict[tuple[str, Any], dict[str, Any]] = {}
+        for g in [g for g in change.get("goods") or [] if isinstance(g, dict)]:
+            i = self.items.get(str(g.get("id")))
+            if i is None or i["shop"]["id"] != shop["id"]:
+                raise ToolError(f"{g.get('id')} is not an item of {shop['name']}. Use find_items, or tell them it is not in the shop's items.")
+            own = _milli(g.get("rupees")) // 10 if g.get("rupees") is not None else 0
+            own = 0 if own == i["price"] else own
+            if own <= 0 and not i["price"]:
+                raise ToolError(f"{i['name']} has no fixed price: ask at what price it was sold.")
+            milli = _milli(g.get("qty"))
+            if g.get("worth") is not None and not milli:
+                milli = int(round(_milli(g["worth"]) * 100 / (own or i["price"])))
+            if milli <= 0:
+                raise ToolError(f"How much {i['name']}? Ask them.")
+            row = lines.setdefault((i["id"], own), {"item": i, "milli": 0, "own": own})
+            row["milli"] += milli
+        if not lines:
+            raise ToolError("What was sold? Give the goods.")
+        merged: dict[str, int] = {}
+        for x in lines.values():
+            merged[x["item"]["product"]] = merged.get(x["item"]["product"], 0) + x["milli"]
+        with self.store._connect() as conn:  # the shop's own offers, as on the counter page
+            off = self.store.order_discounts(conn, shop["id"], merged)
+        rows = []
+        for x in lines.values():
+            i = x["item"]
+            less = 0 if x["own"] else off.pop(i["product"], 0)
+            rows.append({"product_id": i["product"], "qty_milli": x["milli"], **({"unit_price_paise": x["own"]} if x["own"] else {}),
+                         **({"discount_paise": less} if less else {})})
+        total = self.store.price_preview(shop["id"], self.user, {"lines": rows})["grand_total_paise"]
+        if total <= 0:
+            raise ToolError("The bill comes to nothing.")
+        how = change.get("how") if change.get("how") in (*PAY, "due") else "cash"
+        name = " ".join(str(change.get("name") or "").split())[:60]
+        phone = re.sub(r"\D", "", str(change.get("phone") or ""))[-10:]
+        paid = total
+        customer, when, fresh = "", "", False
+        if how == "due":
+            paid = max(0, _milli(change.get("rupees")) // 10)
+            if paid >= total:
+                raise ToolError("They paid the whole bill: then it is not on credit.")
+            if change.get("date"):
+                when = self._day(change["date"], today, future=True)
+            if not name:
+                raise ToolError("On credit to whom? Ask the name.")
+        if name:
+            said = sounds(name)
+            hits = [c for c in self.store.customers(shop["id"], self.user) if (phone and str(c.get("phone") or "")[-10:] == phone) or (
+                not phone and said and all(any(same(have, w) for have in sounds(c["name"])) for w in said))]
+            exact = [c for c in hits if c["name"].strip().casefold() == name.casefold()]
+            hits = exact if len(exact) == 1 else hits
+            if len(hits) > 1 and how == "due":
+                raise ToolError("Which one? " + "; ".join(f"{c['name']} (phone ending {str(c.get('phone') or '')[-4:] or 'none'})" for c in hits[:5])
+                                + ". Ask them, then give the full name.")
+            if len(hits) == 1:
+                customer, name = hits[0]["id"], hits[0]["name"]
+            elif how == "due":
+                if not self._may(shop, "customers"):
+                    raise ToolError(f"{name} is not a customer yet, and this person's role may not add one.")
+                fresh = True
+        return {"name": name or shop["name"], "who": name, "customer": customer, "fresh": fresh, "phone": phone if fresh else "", "lines": rows, "total": total,
+                "how": how, "paid": paid, "less": sum(x.get("discount_paise", 0) for x in rows), "date": when,
+                "goods": [{"name": x["item"]["name"], "unit": x["item"]["unit"], "milli": x["milli"], "own": x["own"]} for x in lines.values()],
+                "short": [{"name": x["item"]["name"], "unit": x["item"]["unit"], "stock": x["item"]["stock"]} for x in lines.values()
+                          if x["item"]["tracked"] and merged[x["item"]["product"]] > x["item"]["stock"]]}
+
+    def _check_cancel(self, shop: dict[str, Any], change: dict[str, Any], today: Any) -> dict[str, Any]:
+        if not self._may(shop, "cancel"):
+            raise ToolError("This person's role may not cancel bills.")
+        number = str(change.get("number") or "").strip()
+        rows = [b for b in self.bills.history(shop["id"], self.user, query=number, limit=1000)["bills"] if b["number"].casefold() == number.casefold()] if number else []
+        if not rows:
+            raise ToolError("No bill with that number. Use `bills` to see the numbers.")
+        b = rows[0]
+        if b["status"] != "issued":
+            raise ToolError(f"Bill {b['number']} is already cancelled. Tell them.")
+        if b["local_date"] != today.isoformat():
+            raise ToolError("Only a bill of today can be cancelled. Tell them.")
+        return {"name": b["number"], "who": b["customer_name"] or "", "invoice": b["id"], "total": b["total_paise"], "reason": str(change.get("reason") or "").strip()[:120]}
+
+    def _check_item(self, shop: dict[str, Any], change: dict[str, Any], _today: Any) -> dict[str, Any]:
+        if not self._may(shop, "products"):
+            raise ToolError("This person's role may not add items.")
+        name, english = (" ".join(str(change.get(k) or "").split())[:80] for k in ("name", "name_en"))
+        if not name:
+            raise ToolError("What is the item called? Ask them.")
+        paise = _milli(change.get("rupees")) // 10
+        if paise <= 0:
+            raise ToolError(f"At what price is {name} sold? Ask them.")
+        for p in self._products(shop):
+            if {name.casefold(), english.casefold()} & {p["name"].casefold(), str(p.get("name_te") or "-").casefold()}:
+                raise ToolError(f"{name} is already in the shop's items at {rupees(p.get('price_paise') or 0)}: tell them. A new rate is `price`.")
+        if shop.get("registration_type") == "regular" and change.get("gst") is None:
+            raise ToolError(f"This shop charges GST: how many percent on {name}? Ask them, never guess it.")
+        rate = int(round(float(change.get("gst") or 0) * 100))
+        if rate not in self._gst_rates():
+            raise ToolError("There is no such GST rate. Ask them.")
+        unit = str(change.get("unit") or "pcs")
+        return {"name": name, "english": english if english and english.casefold() != name.casefold() else "", "paise": paise, "rate": rate, "unit": unit,
+                "milli": max(0, _milli(change.get("qty")))}
+
+    @staticmethod
+    def _gst_rates() -> tuple[int, ...]:
+        from app.services import pos_tax
+
+        return tuple(pos_tax.ALLOWED_RATES_BP)
+
+    def _check_worker(self, shop: dict[str, Any], change: dict[str, Any], _today: Any) -> dict[str, Any]:
+        if not self._may(shop, "members"):
+            raise ToolError("Only the owner may add workers.")
+        name, phone = " ".join(str(change.get("name") or "").split())[:40], re.sub(r"\D", "", str(change.get("phone") or ""))[-10:]
+        if not name:
+            raise ToolError("What is the worker's name? Ask them.")
+        if len(phone) != 10:
+            raise ToolError(f"The 10-digit phone number of {name} is needed: ask it.")
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT label FROM pos_members WHERE business_id = ? AND phone_key = ? AND active = 1", (shop["id"], phone)).fetchone()
+        if row is not None:
+            raise ToolError(f"That number is already in the shop's staff ({row['label'] or 'no name'}). Tell them.")
+        return {"name": name, "phone": phone, "role": change.get("role") if change.get("role") in ROLE else "attendant"}
+
+    def _make_bill(self, c: dict[str, Any], txn: str) -> None:
+        with self.store._connect() as conn:  # the same yes twice: the bill is there already
+            row = conn.execute("SELECT number FROM pos_invoices WHERE business_id = ? AND client_txn_id = ?", (c["business"], txn)).fetchone()
+        if row is None:
+            if self.store.price_preview(c["business"], self.user, {"lines": c["lines"]})["grand_total_paise"] != c["total"]:
+                raise PosError(409, "price_changed", "The prices changed meanwhile.")
+            who = c["customer"]
+            if c["fresh"]:
+                who = self.store.add_customer(c["business"], self.user, {"name": c["who"], "phone": c["phone"]})["id"]
+            pay = {"pay_full_method": c["how"]} if c["how"] != "due" else {"payments": [{"method": "cash", "amount_paise": c["paid"]}] if c["paid"] else []}
+            made = self.store.create_invoice(c["business"], self.user, {"client_txn_id": txn, "lines": c["lines"], "customer_id": who or None, **pay})
+            row = {"number": made["number"]}
+            if c["date"]:
+                self.followup.set_date(c["business"], self.user, made["id"], c["date"])
+            self.after(c["business"], [x["product_id"] for x in c["lines"]])
+        c["number"] = row["number"]
 
     def _check_day(self, ref: str, change: dict[str, Any], today: Any) -> dict[str, Any]:
         shop = self.shop_ids.get(ref)
@@ -767,6 +938,20 @@ class Desk:
         elif c["kind"] == "salary_set":
             pay = self.att.month(c["business"], self.user, c["ref"])["pay"]
             self.att.set_pay(c["business"], self.user, c["ref"], {**pay, "salary_kind": c["per"], "salary_paise": c["paise"]})
+        elif c["kind"] == "bill":
+            self._make_bill(c, txn)
+        elif c["kind"] == "bill_cancel":
+            if self.store.invoice(c["business"], self.user, c["invoice"])["status"] == "issued":
+                self.store.cancel_invoice(c["business"], self.user, c["invoice"], c["reason"] or "said in the chat")
+                self.after(c["business"], None)
+        elif c["kind"] == "item_new":
+            if not any(c["name"] in (p["name"], p.get("name_te")) for p in self.store.products(c["business"], self.user)):
+                made = self.store.add_product(c["business"], self.user, {
+                    "name": c["english"] or c["name"], "name_te": c["name"] if re.search(r"[\u0c00-\u0c7f]", c["name"]) else "", "unit": c["unit"],
+                    "price_paise": c["paise"], "rate_bp": c["rate"], "track_stock": bool(c["milli"]), "opening_stock_milli": c["milli"]})
+                self.after(c["business"], [made["id"]])
+        elif c["kind"] == "worker_new":
+            self.store.set_member(c["business"], self.user, c["phone"], c["role"], label=c["name"])
         elif c["kind"] == "day_close":
             d = self.store.day_summary(c["business"], self.user, c["date"])
             if d["closed"]:
@@ -834,6 +1019,36 @@ def _date_words(day: str, today: Any, language: str) -> str:
 def say(c: dict[str, Any], language: str, today: Any) -> str:
     """One change in words, with its exact figures."""
     at, name = _at(language), c["name"]
+    if c["kind"] == "bill":
+        goods = ", ".join(f"{amount(g['milli'], g['unit'], language)} {g['name']}" + (f" ({rupees(g['own'])})" if g["own"] else "") for g in c["goods"])
+        head = ", ".join(x for x in (c["shop"], c["who"]) if x)
+        less = (f", ఆఫర్ {rupees(c['less'])} తగ్గింది", f", ऑफ़र {rupees(c['less'])} कम", f", {rupees(c['less'])} off")[at] if c["less"] else ""
+        if c["how"] == "due":
+            left = rupees(c["total"] - c["paid"])
+            how = (f"{left} బాకీ", f"{left} बकाया", f"{left} on credit")[at]
+            if c["paid"]:
+                how = f"{rupees(c['paid'])} {PAY['cash'][at]}, {how}"
+            if c["date"]:
+                when = _date_words(c["date"], today, language)
+                how += (f", {when} కడతారు", f", {when} देंगे", f", will pay {when}")[at]
+        else:
+            how = PAY[c["how"]][at]
+        short = "".join((f" (స్టాక్‌లో {g['name']} {amount(max(0, g['stock']), g['unit'], language)} మాత్రమే ఉంది)", f" (स्टॉक में {g['name']} सिर्फ {amount(max(0, g['stock']), g['unit'])})",
+                         f" (only {amount(max(0, g['stock']), g['unit'])} {g['name']} in stock)")[at] for g in c["short"]) if not c.get("number") else ""
+        number = (f". బిల్లు నంబర్ {c['number']}", f"। बिल नंबर {c['number']}", f". Bill number {c['number']}")[at] if c.get("number") else ""
+        return (f"{head}: " if head else "") + f"{goods}{less}. " + (f"మొత్తం {rupees(c['total'])}", f"कुल {rupees(c['total'])}", f"Total {rupees(c['total'])}")[at] + f", {how}{short}{number}"
+    if c["kind"] == "bill_cancel":
+        who = f", {c['who']}" if c["who"] else ""
+        return (f"బిల్లు {name}{who}, {rupees(c['total'])} రద్దు", f"बिल {name}{who}, {rupees(c['total'])} रद्द", f"Bill {name}{who}, {rupees(c['total'])} cancelled")[at]
+    if c["kind"] == "item_new":
+        unit = {"kg": ("కిలో ", "किलो ", "a kg "), "l": ("లీటర్ ", "लीटर ", "a litre "), "dozen": ("డజను ", "दर्जन ", "a dozen ")}.get(c["unit"], ("", "", ""))[at]
+        gst = f", GST {c['rate'] / 100:g}%" if c["rate"] else ""
+        stock = (f", స్టాక్ {amount(c['milli'], c['unit'], language)}", f", स्टॉक {amount(c['milli'], c['unit'])}", f", {amount(c['milli'], c['unit'])} in stock")[at] if c["milli"] else ""
+        return (f"{c['shop']}: " if c["shop"] else "") + (f"కొత్త ఐటమ్ {name}, {unit}{rupees(c['paise'])}", f"नई चीज़ {name}, {unit}{rupees(c['paise'])}",
+                                                          f"New item {name}, {rupees(c['paise'])} {unit}".strip())[at] + gst + stock
+    if c["kind"] == "worker_new":
+        return (f"{c['shop']}: " if c["shop"] else "") + (f"కొత్త వర్కర్ {name}, {ROLE[c['role']][at]}, ఫోన్ {c['phone']}", f"नया कर्मचारी {name}, {ROLE[c['role']][at]}, फ़ोन {c['phone']}",
+                                                          f"New worker {name}, {ROLE[c['role']][at]}, phone {c['phone']}")[at]
     if c["kind"] == "due_paid":
         how, left = PAY[c["how"]][at], c["left"]
         return ((f"{name}: {rupees(c['paise'])} కట్టారు ({how})" + (f", ఇంకా {rupees(left)} బాకీ" if left else ", బాకీ పూర్తి")),
@@ -892,6 +1107,14 @@ def question(changes: list[dict[str, Any]], language: str, today: Any) -> str:
     tells = [c["kind"].startswith("order_") for c in changes]
     ask = (("ఇలా రాయనా?", "ऐसे लिख दूँ?", "Shall I write this?") if not all(tells) else
            ("కస్టమర్‌కి చెప్పనా?", "ग्राहक को बता दूँ?", "Shall I tell the customer?"))[_at(language)]
+    only = changes[0]["kind"] if len({c["kind"] for c in changes}) == 1 else ""
+    if only == "bill":
+        ask = (("డబ్బు వచ్చిందా? వస్తే బిల్లు వేస్తాను.", "पैसे आ गए? आ गए तो बिल बना देता हूँ।", "Did the money come? Then I make the bill.") if any(c["how"] == "upi" for c in changes)
+               else ("బిల్లు వేయనా?", "बिल बना दूँ?", "Shall I make the bill?"))[_at(language)]
+    elif only == "bill_cancel":
+        ask = ("రద్దు చేయనా?", "रद्द कर दूँ?", "Shall I cancel it?")[_at(language)]
+    elif only in ("item_new", "worker_new"):
+        ask = ("చేర్చనా?", "जोड़ दूँ?", "Shall I add it?")[_at(language)]
     if any(c["kind"] == "day_close" for c in changes):
         ask = ("రోజు ముగించనా? ముగిస్తే తర్వాత మార్చలేం.", "दिन बंद कर दूँ? बाद में बदल नहीं सकते।", "Shall I close the day? It cannot be changed later.")[_at(language)]
     return f"{lines[0]}. {ask}" if len(lines) == 1 else "\n".join(lines) + f"\n{ask}"
@@ -975,7 +1198,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             told = all(c["kind"].startswith("order_") for c in good)
             if all(c["kind"] == "day_close" for c in good):
                 lines[0] = ("రోజు ముగించాను. ", "दिन बंद कर दिया। ", "The day is closed. ")[at] + lines[0]
-            reply = lines[0] if good[0]["kind"] == "day_close" and len(good) == 1 else ((("చెప్పాను. ", "बता दिया। ", "Told. ") if told else ("రాశాను. ", "लिख दिया। ", "Done. "))[at] + lines[0]) if len(good) == 1 else \
+            mine = {"bill": ("బిల్లు వేశాను. ", "बिल बना दिया। ", "The bill is made. "), "bill_cancel": ("రద్దు చేశాను. ", "रद्द कर दिया। ", "Cancelled. "),
+                    "item_new": ("చేర్చాను. ", "जोड़ दिया। ", "Added. "), "worker_new": ("చేర్చాను. ", "जोड़ दिया। ", "Added. "), "day_close": ("", "", "")}.get(good[0]["kind"])
+            reply = mine[at] + lines[0] if mine and len(good) == 1 else ((("చెప్పాను. ", "बता दिया। ", "Told. ") if told else ("రాశాను. ", "लिख दिया। ", "Done. "))[at] + lines[0]) if len(good) == 1 else \
                 (("అన్నీ అయ్యాయి." if told else "అన్నీ రాశాను.", "सब हो गया।" if told else "सब लिख दिया।", "All done." if told else "All written.")[at] if not bad else ("ఇవి రాశాను:\n", "ये लिख दिए:\n", "These are written:\n")[at] + "\n".join(lines))
         if bad:
             from app.services.error_words import telugu
@@ -1046,11 +1271,15 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     if waiting and changes == waiting["changes"] and asked:
                         raise ToolError("That is the same as before, and they did not simply agree. Read their last words again: what did they "
                                         "change? A number they gave replaces the old one.")
-                    spots = [(c["kind"].split("_")[0], c["business"], c.get("ref") or c.get("product") or c.get("order") or str(c.get("bills")),
+                    spots = [(c["kind"].split("_")[0], c["business"], c.get("ref") or c.get("product") or c.get("order") or json.dumps(c.get("goods") or c.get("bills") or c["name"], ensure_ascii=False),
                               c.get("date", "") or c.get("month", "")) for c in changes]
                     if len(set(spots)) != len(spots):
                         raise ToolError("The same person or item is there twice: give each one once.")
-                    return done(question(changes, language, today), asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": changes})
+                    owed = [c for c in changes if c["kind"] == "bill" and c["how"] == "upi"]
+                    show = desk.qr(owed[0]["business"], owed[0]["total"]) if desk.qr and len(owed) == 1 else ""
+                    if show:  # their own UPI QR with the amount, for the customer to scan
+                        show = "\n[" + ("QR చూపించు", "QR दिखाएँ", "Show the QR")[at] + f"]({show})"
+                    return done(question(changes, language, today) + show, asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": changes})
                 if name == "confirm":
                     if not asked:
                         raise ToolError("Nothing is waiting for a yes. Use propose first.")

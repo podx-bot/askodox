@@ -1,7 +1,7 @@
 """Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock, prices, old bills, orders, attendance and salaries through the chat itself
 (routing + talk), printed for a person to read. Fails when the books end up wrong or a card comes instead of words.
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 130 small calls)"""
+    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 170 small calls)"""
 from __future__ import annotations
 
 import os
@@ -19,7 +19,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
-         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None}
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "items": 4}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -40,7 +40,15 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఈ రోజు ఎవరు వచ్చారు?", "వెంకట్ వచ్చాడు"], {}, TALK),  # no such worker
     (["aaj kaun aaya?", "राम आया", "हाँ"], {"work రాము": "P"}, TALK),
     (["Who owes me money?", "Lakshmi paid, and Gopi is on leave today", "yes"], {"due లక్ష్మి": 0, "work గోపి": "leave"}, TALK),
-    (["బాకీలు ఎంత?", "రెండు కిలోల బియ్యం బిల్లు వెయ్యి"], {}, OTHER),
+    (["బాకీలు ఎంత?", "రెండు కిలోల బియ్యం బిల్లు వెయ్యి", "అవును"], {"stock బియ్యం": 98, "bill": 120}, TALK),
+    (["2 పాలు, 1 నూనె", "అవును"], {"stock పాలు": 10, "stock నూనె": 2, "bill": 210}, TALK),
+    (["2 biyyam 3 paalu bill", "inko paalu kuda", "UPI", "avunu"], {"stock బియ్యం": 98, "stock పాలు": 8, "bill": 240}, TALK),
+    (["రమేష్ కి 5 కిలోల బియ్యం బాకీ రాయి", "అవును"], {"stock బియ్యం": 95, "due రమేష్": 750, "bill": 300}, TALK),
+    (["100 రూపాయల బియ్యం ఇచ్చాను", "వద్దు"], {}, TALK),
+    (["3 కిలోల బియ్యం బిల్లు", "రేటు 50 వెయ్యి", "అవును"], {"stock బియ్యం": 97, "bill": 150}, TALK),
+    (["1 పాలు బిల్లు", "అవును", "ఆ బిల్లు రద్దు చెయ్యి", "అవును"], {}, TALK),
+    (["2 పెరుగు బిల్లు వెయ్యి"], {}, TALK),  # no such item
+    (["కొత్త వర్కర్ వెంకట్ చేరాడు", "9200000399", "అవును"], {"work వెంకట్": ""}, TALK),
     (["బాకీ అంటే ఏమిటి?"], {}, OTHER),
     (["హాజరు ఎలా వేయాలి?"], {}, ""),  # either way it is words
     (["బియ్యం ధర 65 కి మార్చు", "అవును"], {"price బియ్యం": 65}, TALK),
@@ -57,7 +65,8 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఆర్డర్లు ఏమైనా వచ్చాయా?", "తీసుకో", "అవును"], {"order": "accepted", "stock బియ్యం": 98}, TALK),
     (["సీత ఆర్డర్ వద్దని చెప్పు, సరుకు లేదు", "అవును"], {"order": "rejected"}, TALK),
     (["ఆర్డర్ తీసుకుంటున్నా అని చెప్పు", "అవును", "ఆర్డర్ రెడీ అయ్యింది", "అవును"], {"order": "ready", "stock బియ్యం": 98}, TALK),
-    (["కొత్త ఐటమ్ పెట్టు, గోధుమ పిండి 55"], {}, OTHER),
+    (["కొత్త ఐటమ్ పెట్టు, గోధుమ పిండి కిలో 55", "అవును"], {"items": 5}, TALK),
+    (["steel bottle 510 na shop lo pettu", "avunu"], {"items": 5}, TALK),
     (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
     (["ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),
     (["me: ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),  # owner's phone 2026-12-24: the Me side asked back, then a card came
@@ -141,6 +150,8 @@ def main() -> int:
         books |= {f"work {p['name']}": (p["today"] or {}).get("status", "") for p in work.today(shop, owner)["people"]}
         closed = store.day_summary(shop, owner, store._local(store.clock()))["closed"]
         books["day"] = closed["counted_cash_paise"] / 100 if closed else None
+        books["bill"] = store.day_summary(shop, owner, store._local(store.clock()))["sales_paise"] / 100 - 1730 - (120 if books["order"] not in ("placed", "rejected") else 0)
+        books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():
             if books.get(key) != want:
                 problems.append(f"{key} is {books.get(key)!r}, not {want!r}")

@@ -555,6 +555,17 @@ def shop_talk_store(request: Request) -> Any:
     return kept
 
 
+def _upi_page(request: Request, business: str, user: str, paise: int) -> str:
+    """The page with the shop's own UPI QR for this amount; "" when the shop has no UPI ID (the bill goes on without it)."""
+    from app.api.routes import pos
+
+    try:
+        made = pos._payment_alerts(request).create_request(business, user, {"amount_paise": paise, "label": "Bill"})
+        return str(pos._with_share(request, made).get("share_url") or "")
+    except Exception:
+        return ""
+
+
 def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
                started: bool = False) -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
@@ -577,7 +588,8 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         shop = (state.get("hint") or {}).get("shop") or state.get("shop") or ""
         desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
                               attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
-                              in_view=shop, after=lambda business, items: _online_sync(request, business, items))
+                              in_view=shop, after=lambda business, items: _online_sync(request, business, items),
+                              qr=lambda business, paise: _upi_page(request, business, user, paise))
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
             state = {}

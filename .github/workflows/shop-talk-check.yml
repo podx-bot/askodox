@@ -1,6 +1,6 @@
 name: Shop talk check (real model)
 
-# About 110 small calls with the real model: talks about the shop's books, and what the books hold after them.
+# About 170 small calls with the real model: talks about the shop's books, and what the books hold after them.
 on:
   workflow_dispatch:
   push:

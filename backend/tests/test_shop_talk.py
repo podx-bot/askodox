@@ -301,8 +301,9 @@ def test_a_cashier_never_hears_the_total_of_the_day(shop):
     with pytest.raises(st.ToolError):
         desk.check({"kind": "day_close", "id": st._id("h", shop.id)})
     assert "in all" not in desk.bills_of({}) and "not allowed" in desk.salaries("")
-    with pytest.raises(st.ToolError):
-        desk.check({"kind": "price", "id": next(iter(desk.items)), "rupees": 5})
+    for kind in ("price", "item_new", "worker_new", "bill_cancel"):
+        with pytest.raises(st.ToolError):
+            desk.check({"kind": kind, "id": next(iter(desk.items)) if kind == "price" else st._id("h", shop.id), "rupees": 5, "name": "x", "phone": "9300000099"})
 
 
 def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
@@ -331,6 +332,87 @@ def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
     assert "the day is CLOSED, cash counted ₹240" in desk.look()
     with pytest.raises(st.ToolError):
         desk.check({"kind": "day_close", "id": ref})
+
+
+def bill_of(shop, **given):
+    return [use("propose", changes=[{"kind": "bill", "id": st._id("h", shop.id), **given}])]
+
+
+def sold(shop):
+    return shop.store.day_summary(shop.id, OWNER, shop.store._local(shop.store.clock()))
+
+
+def test_a_bill_by_talk_one_yes_never_twice(shop):
+    rice = {"id": shop.ref("i", "బియ్యం"), "qty": 2}
+    asked = st.turn({}, "2 కిలోల బియ్యం బిల్లు", shop.desk(), ask=Brain(bill_of(shop, goods=[rice])))
+    assert asked["reply"] == "2 కిలోలు బియ్యం. మొత్తం ₹120, క్యాష్. బిల్లు వేయనా?" and sold(shop)["invoices"] == 0
+    for _ in range(2):
+        done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+        assert done["reply"].startswith("బిల్లు వేశాను. ") and "బిల్లు నంబర్" in done["reply"]
+    assert sold(shop)["invoices"] == 1 and sold(shop)["payments"]["cash"]["net_paise"] == 12000 and shop.stock() == 98_000
+    # the price moved before the yes: nothing is billed with the old figure
+    asked = st.turn({}, "1 కిలో", shop.desk(), ask=Brain(bill_of(shop, goods=[{**rice, "qty": 1}])))
+    shop.store.update_product(shop.id, OWNER, shop.rice, {"price_paise": 7000})
+    assert st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())["wrote"] == 0 and sold(shop)["invoices"] == 1
+    # for this much money, another price, too much for the stock
+    desk = shop.desk()
+    desk.look()
+    ref = st._id("h", shop.id)
+    assert desk.check({"kind": "bill", "id": ref, "goods": [{"id": rice["id"], "worth": 140}]})["lines"][0]["qty_milli"] == 2000
+    dear = desk.check({"kind": "bill", "id": ref, "goods": [{**rice, "rupees": 50}]})
+    assert dear["total"] == 10000 and "(₹50)" in st.say(dear, "te", desk.now().date())
+    assert "మాత్రమే ఉంది" in st.say(desk.check({"kind": "bill", "id": ref, "goods": [{**rice, "qty": 500}]}), "te", desk.now().date())
+    for bad in ([], [{"id": "i00000", "qty": 1}], [{"id": rice["id"]}]):
+        with pytest.raises(st.ToolError):
+            desk.check({"kind": "bill", "id": ref, "goods": bad})
+
+
+def test_a_bill_on_credit_and_by_upi(shop):
+    rice = {"id": shop.ref("i", "బియ్యం"), "qty": 5}
+    asked = st.turn({}, "కృష్ణకి 5 కిలోలు బాకీ, 100 ఇచ్చాడు", shop.desk(), ask=Brain(bill_of(shop, goods=[rice], how="due", name="కృష్ణ", rupees=100)))
+    assert "కృష్ణ: " in asked["reply"] and "₹100 క్యాష్, ₹200 బాకీ" in asked["reply"] and not shop.store.customers(shop.id, OWNER)
+    for _ in range(2):
+        st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert shop.due("కృష్ణ") == 20000 and len(shop.store.customers(shop.id, OWNER)) == 1
+    asked = st.turn({}, "కృష్ణ ఇంకో 5", shop.desk(), ask=Brain(bill_of(shop, goods=[rice], how="due", name="కృష్ణ")))
+    st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert shop.due("కృష్ణ") == 50000 and len(shop.store.customers(shop.id, OWNER)) == 1, "the customer who is there already"
+    desk = shop.desk()
+    desk.qr = lambda business, paise: f"https://x/pay?{paise}"
+    asked = st.turn({}, "UPI", desk, ask=Brain(bill_of(shop, goods=[rice], how="upi")))
+    assert "డబ్బు వచ్చిందా?" in asked["reply"] and asked["reply"].endswith("[QR చూపించు](https://x/pay?30000)")
+    st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert sold(shop)["payments"]["upi"]["net_paise"] == 30000
+    desk.look()
+    with pytest.raises(st.ToolError):
+        desk.check({"kind": "bill", "id": st._id("h", shop.id), "goods": [rice], "how": "due"})
+
+
+def test_cancel_a_bill_new_item_new_worker(shop):
+    ref, rice = st._id("h", shop.id), {"id": shop.ref("i", "బియ్యం"), "qty": 5}
+    made = st.turn(st.turn({}, "x", shop.desk(), ask=Brain(bill_of(shop, goods=[rice])))["state"], "అవును", shop.desk(), ask=Brain())
+    number = made["reply"].rsplit(" ", 1)[1]
+    asked = st.turn({}, "రద్దు", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "bill_cancel", "id": ref, "number": number}])]))
+    assert "రద్దు చేయనా?" in asked["reply"]
+    for _ in range(2):
+        st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert sold(shop)["cancelled"] == 1 and shop.stock() == 100_000
+    asked = st.turn({}, "x", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "item_new", "id": ref, "name": "గోధుమ పిండి", "name_en": "Wheat flour",
+                                                                                "rupees": 55, "unit": "kg", "qty": 20}])]))
+    assert asked["reply"] == "కొత్త ఐటమ్ గోధుమ పిండి, కిలో ₹55, స్టాక్ 20 కిలోలు. చేర్చనా?"
+    for _ in range(2):
+        st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    new = [p for p in shop.store.products(shop.id, OWNER) if p["name"] == "Wheat flour"]
+    assert len(new) == 1 and new[0]["stock_milli"] == 20000 and new[0]["name_te"] == "గోధుమ పిండి"
+    asked = st.turn({}, "x", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "worker_new", "id": ref, "name": "వెంకట్", "phone": "93000 00039"}])]))
+    assert "9300000039" in asked["reply"] and "సహాయకుడు" in asked["reply"]
+    st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    desk = shop.desk()
+    assert "వెంకట్ (attendant)" in desk.look()
+    for bad in ({"kind": "worker_new", "name": "x", "phone": "9300000039"}, {"kind": "worker_new", "name": "x"}, {"kind": "item_new", "name": "Rice", "rupees": 5},
+                {"kind": "item_new", "name": "Dal"}, {"kind": "bill_cancel", "number": number}):
+        with pytest.raises(st.ToolError):
+            desk.check({"id": ref, **bad})
 
 
 def test_gst_of_a_month_and_the_message_for_the_accountant(shop):
@@ -439,7 +521,7 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
                  {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "shop_payment_note"}, {"action": "record_stock_loss"}, {"action": "confirm_shop_dues_update"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
                  {"action": "shop_day"}, {"action": "close_day"}, {"action": "show_today_sales"}, {"chat_card": "skill", "entities": {"skill": "shop_day"}},
-                 {"action": "show_gst_report"}, {"chat_card": "skill", "entities": {"skill": "shop_gst"}},
+                 {"action": "show_gst_report"}, {"action": "make_bill"}, {"action": "add_item"}, {"action": "add_worker"}, {"action": "cancel_bill"}, {"chat_card": "skill", "entities": {"skill": "shop_gst"}},
                  {"chat_card": "skill", "entities": {"skill": "shop_orders"}}, {"action": "give_salary_advance"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)
@@ -498,6 +580,7 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
         bar = client.post(f"/api/pos/businesses/{made.json()['id']}/ask", headers=head, json={"text": "ఈ రోజు అమ్మకం ఎంత?", "page": "chat", "lang": "te"})
         assert bar.status_code == 200 and bar.json()["intent"] == "unknown", bar.text
     client.app.state.container.shop_talk_store.save(OWNER, {**client.app.state.container.shop_talk_store.get(OWNER), "hint": None})
+    assert client.get("/api/pos/businesses", headers=head).json()["businesses"][0]["shop_talk"] is True
     # the next words follow the talk: no routing
     routed = len(asked)
     brain.rounds.append([say("స్టాక్‌లో ఇంకా ఏ ఐటమ్ లేదు.")])
