@@ -139,7 +139,7 @@ def test_route_is_for_staff_and_testers_only(tmp_path, monkeypatch):
     assert got["reply"].startswith("రండి") and got["talk_id"]
     # the brain fails: the talk is free again, nothing half saved
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 503
-    brain.rounds.append([say("చెప్పండి.")])
+    brain.rounds += [[say("చెప్పండి.")], [say("చెప్పండి.")]]  # no shop yet: told once to open one
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 200
     brain.rounds.append([say("రండి అండి.")])
     assert client.post(url, json={"enter": True}, headers=head).json()["reply"] == "రండి అండి."
@@ -349,3 +349,14 @@ def test_nobody_on_a_phone_is_asked_to_sit() -> None:
     for fine in ("మధ్యాహ్నం నమస్కారం! ఎండలో షాపింగ్ చేస్తున్నారా? ఏం కావాలి చెప్పండి.", "ఈ కుర్చీ గంటల తరబడి కూర్చోవడానికి హాయిగా ఉంటుంది."):
         assert st.wrong_words(fine, None, None, "te") == ""
     assert "phone" in st.walked_in()
+
+
+def test_a_waiting_customer_gets_a_shop_and_silence_is_tried_again() -> None:
+    asked = {"log": [{"who": "buyer", "text": "అమ్మకి డాక్టర్ కావాలి"}, {"who": "seller", "text": "ఎప్పుడు?"}]}
+    brain = Brain([say("ఫీజు ఇంకా తెలియదు.")], [say("ఏం కావాలో చెప్పండి అండి.")])
+    done = st.turn(asked, "ఫీజు ఎంత?", ask=brain)
+    assert done["reply"] == "ఏం కావాలో చెప్పండి అండి." and "`open_shop` now" in brain.seen[1][0]
+    first = Brain([say("చెప్పండి.")])
+    assert st.turn({}, "నమస్తే", ask=first)["reply"] == "చెప్పండి." and len(first.seen) == 1
+    quiet = Brain([], [], [], [say("వినిపిస్తోంది, చెప్పండి.")])
+    assert st.turn({}, "హలో", ask=quiet)["reply"] == "వినిపిస్తోంది, చెప్పండి."

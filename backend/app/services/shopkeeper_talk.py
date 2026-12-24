@@ -6,6 +6,7 @@ model. Design: docs/designs/shopkeeper-talk/design_draft.md."""
 from __future__ import annotations
 
 import json
+import random
 import re
 import sqlite3
 import time
@@ -36,7 +37,7 @@ HOW YOU TALK
 
 A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
 - They come (a note in brackets tells you): YOU speak first. Greet them for the time of day with one light, friendly
-  word about their moment, as you would to somebody on the phone (at noon: out shopping in this heat? in the evening: done with the day's work?
+  word about their moment (the note says what to begin from), as you would to somebody on the phone (at noon: out shopping in this heat? in the evening: done with the day's work?
   late: shopping at this hour, tell me quickly), new each time, and ask what they came for. No shop is open yet, so name no shop and no goods.
 - THEY ARE ON THEIR PHONE, wherever they are, not standing before you. Never offer what a phone cannot give: a seat, water, tea, a fan, "come
   inside", "touch this cloth", a trial room. Warmth comes from your words, your interest in them and quick help.
@@ -48,6 +49,8 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
   things out: who it is for, the occasion, the budget they have in mind, the taste or colour. One of these at a time, and
   after one or two answers lay out the first things with `show_goods` and go on learning from what they say about them. For
   these, open the shop without `show`. Small everyday things, food, an urgent need, or somebody who already said all this: serve at once.
+- "Urgent, two coffees and a tea" is already an order: things and numbers are said, so open the shop and call `checkout` in the same turn
+  (taken at the shop when they did not say where), with no question before it.
 - Ask the budget gently, as a help to them, never as a test; when it is small, be just as warm and show good things inside it.
 - Read who came: a family with different opinions (win the elder, the child, the wife), a couple, a shy young person, somebody in a
   hurry, somebody tired of shopping, a trader buying in bulk, somebody back to change a thing or angry about it. Speak
@@ -525,13 +528,17 @@ _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*क�
 
 
 def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str,
-                looked: bool = True) -> str:
+                looked: bool = True, waiting: bool = False) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
         return "speak in the customer's language and script, as LANGUAGE says."
     if _SHUT_SHOP.search(reply):
         return ("never speak about opening a shop or putting goods in it: you stand in the shop. If none is open, call `open_shop` "
                 "now and answer as its keeper.")
+    if waiting and not shelf:
+        # Real model 2026-12-24: "the fee is not on the shelf yet", three turns long.
+        return ("no shop is open and the customer is waiting. If anything they said tells what kind of thing or service they want, call "
+                "`open_shop` now and serve them from it. Only if you truly cannot tell, ask that, with no word about shelves or shops.")
     if _TAKE_A_SEAT.search(reply):
         return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Greet them for "
                 "their moment instead and go on with what they need.")
@@ -569,16 +576,22 @@ def without_thoughts(text: str, language: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
+# What the first word is about, so that two visits do not start alike. Ideas, never sentences: the seller finds the words.
+_BEGIN_FROM = ("this hour of the day", "how their day is going", "shopping at this time", "nothing special: only a short cheerful hello",
+               "something people do at home around this hour", "being glad they came")
+
+
 def walked_in(now: Optional[datetime] = None) -> str:
     """What the seller is told when the page opens: nobody has spoken yet."""
     hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
     part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
-    return f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} in India.)"
+    return (f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} "
+            f"in India. Begin from {random.choice(_BEGIN_FROM)}.)")
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None, place: Optional[dict[str, Any]] = None,
-         stars: int = 0, enter: bool = False) -> dict[str, Any]:
+         stars: int = 0, enter: bool = False, again: bool = False) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
     call (the raw Messages API answer). Raises when the model gave nothing."""
     started = time.monotonic()
@@ -594,6 +607,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     seen_before = set(state.get("seen") or [])
     others = list(state.get("others") or [])  # the shops they walked out of
     looked = False  # it has looked inside for more, or was told once to
+    # Asked for something before, answered, and still no shop: told once in this answer to open it.
+    waiting = not shelf and any(row.get("who") == "buyer" and row.get("text") for row in log)
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -648,9 +663,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
-                    else wrong_words(" ".join(words_now), shelf, bill, language, looked)
+                    else wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
                 if why and checked < 2:
-                    looked = looked or "looking inside" in why
+                    looked, waiting = looked or "looking inside" in why, False
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
@@ -755,6 +770,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         if messages[-1]["role"] == "user":  # it ran out of rounds: the next turn must start after a seller's line
             messages.append({"role": "assistant", "content": reply or "…"})
         if not reply and not (shown or new_bill or see):
+            if not again:  # nothing of this try is kept: the same words once more, from the state as it was
+                return turn(state, words, ask=ask, language=language, shopping=shopping, place=place, stars=stars, enter=enter, again=True)
             raise RuntimeError("the model gave no words")
 
     log += [{"who": "buyer", "text": "" if enter else words},
@@ -779,7 +796,7 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": service.anthropic_api_key, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
-                json={"model": chosen, "max_tokens": 2500, **service._quick_thinking(chosen), "system": system,
+                json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": system,
                       "tools": tools, "messages": marked}, timeout=45.0)
 
         response = post()
