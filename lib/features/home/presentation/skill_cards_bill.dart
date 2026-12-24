@@ -50,11 +50,49 @@ class AskodoxBillMenu {
   }
 }
 
-/// "బిల్" / a way of paying is in the words: worth reading as a bill on the phone before the AI is asked.
-bool askodoxMayBeBill(String said) =>
+final _billWord = RegExp(r'\bbill?u?\b|బిల్|बिल', caseSensitive: false);
+
+/// "బిల్" / a way of paying is in the words: worth reading as a bill on the phone before the AI is asked. [counted]:
+/// things with a count ("2 coffee, 3 tea") are worth it too.
+bool askodoxMayBeBill(String said, {bool counted = false}) =>
     said.length <= 300 &&
     !askodoxFastIsQuestion(said) &&
-    (RegExp(r'\bbill?u?\b|బిల్|बिल', caseSensitive: false).hasMatch(said) || askodoxHearBill(said, const []).pay != null);
+    (_billWord.hasMatch(said) || askodoxHearBill(said, const []).pay != null || (counted && askodoxPhraseHasQty(said)));
+
+/// "బిల్లు వెయ్యాలి" and nothing else (maybe the way of paying): no item in the words.
+bool askodoxOnlyBillWords(String said) {
+  final heard = askodoxHearBill(said, const []);
+  return _billWord.hasMatch(said) && heard.order.isEmpty && !heard.unsure;
+}
+
+/// Which of the person's shops (indexes, in the given order) get the bill, and the words it starts with. [clear] = the
+/// phone is sure without the AI; [empty] = no item was said; [fresh] = the items were said now or just before.
+typedef AskodoxBillPlan = ({List<int> shops, String said, bool clear, bool empty, bool fresh});
+
+/// The shop whose own items explain the words best. "Make the bill" alone (phone test 2026-12-24) takes the items said
+/// in the messages before it ([before], newest first). No item anywhere = the shops that HAVE items, never an empty one.
+AskodoxBillPlan? askodoxBillPlan(String said, List<AskodoxBillMenu?> menus, {List<String> before = const []}) {
+  (int, List<int>) fit(String words) {
+    final fits = [for (final m in menus) m == null ? 0 : askodoxBillFit(words, m)];
+    final best = fits.fold(0, (a, b) => a > b ? a : b);
+    return (best, [for (var i = 0; i < fits.length; i++) if (best > 0 && fits[i] == best) i]);
+  }
+
+  final (now, shops) = fit(said);
+  if (now > 0) return (shops: shops, said: said, clear: now >= askodoxBillFitClear, empty: false, fresh: true);
+  final only = askodoxOnlyBillWords(said);
+  if (only) {
+    for (final (i, earlier) in before.indexed) {
+      if (!askodoxMayBeBill(earlier, counted: true)) continue;
+      final (best, where) = fit(earlier);
+      if (best >= askodoxBillFitClear) {
+        return (shops: where, said: '$earlier, $said', clear: true, empty: false, fresh: i == 0);
+      }
+    }
+  }
+  final stocked = [for (var i = 0; i < menus.length; i++) if (menus[i]?.menu.isNotEmpty ?? false) i];
+  return stocked.isEmpty ? null : (shops: stocked, said: said, clear: only, empty: true, fresh: true);
+}
 
 /// Every word is explained by this shop's own items and a way of paying: the bill card opens with no AI call (the
 /// shop's free core, before the AI). Any doubt = the AI reads it.

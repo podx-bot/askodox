@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/features/fast_bill/fast_bill_desk.dart';
+import 'package:podx/features/fast_bill/fast_bill_logic.dart' show askodoxHearBill;
 import 'package:podx/features/fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import 'package:podx/features/home/presentation/skill_cards.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -167,6 +168,27 @@ void main() {
     expect(askodoxBillFit('2 coffee 3 tea bill', tea), askodoxBillFitClear);
     expect(askodoxBillFit('2 coffee 3 tea bill', other), 0);
     expect(askodoxBillFit('2 coffee 3 xyz bill', tea), 1);
+  });
+
+  test('"make the bill" takes the items said just before, and never an empty shop (phone test 2026-12-24)', () {
+    final tea = AskodoxBillMenu(menu: _Repo.rows, full: const {}, gstShop: false);
+    const none = AskodoxBillMenu(menu: [], full: {}, gstShop: false);
+    expect(askodoxMayBeBill('2 coffee, 3 tea', counted: true), isTrue);
+    expect(askodoxOnlyBillWords('బిల్లు వెయ్యాలి'), isTrue);
+    expect(askodoxOnlyBillWords('current bill 500'), isFalse);
+    // The chicken shop with no items stands first (it was in view).
+    final items = askodoxBillPlan('రెండు కాఫీ, మూడు టీ', [none, tea])!;
+    expect(items.shops, [1]);
+    expect(items.clear, isTrue);
+    final bill = askodoxBillPlan('బిల్లు వెయ్యాలి', [none, tea], before: ['రెండు కాఫీ, మూడు టీ'])!;
+    expect(bill.shops, [1]);
+    expect(bill.clear && bill.fresh, isTrue);
+    expect(askodoxHearBill(bill.said, tea.refs).lines.map((l) => l.qtyMilli), unorderedEquals([2000, 3000]));
+    expect(askodoxHearBill(bill.said, tea.refs).clear, isTrue);
+    final empty = askodoxBillPlan('బిల్లు వెయ్యాలి', [none, tea], before: ['హలో'])!;
+    expect(empty.shops, [1]);
+    expect(empty.empty, isTrue);
+    expect(askodoxBillPlan('బిల్లు వెయ్యాలి', [none]), isNull);
   });
 
   test('only a bill every word of which is the shop\'s own item goes past the AI', () {
