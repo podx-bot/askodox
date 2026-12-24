@@ -20,7 +20,7 @@ const askodoxEarlyAccessOpen = <String>[
   '/me/payment-alerts', '/me/payment-methods', '/me/payments', '/my-shop/payment-alerts', '/payment-voice',
   '/phone-health', '/phone-os', '/launcher', '/write-for-app',
   // talking to us: introduction / interview, business story, advice, testing
-  '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/beta-feedback',
+  '/me/interview', '/me/tell-business', '/me/business', '/guide-session', '/test-guide', '/shopkeeper-talk', '/beta-feedback',
   '/privacy', '/me/ai-credits', '/my-shop/plans',
   // finished learning pages (owner 2026-12-11, tester advice 26: "డబ్బు చదువు" showed 🚧 though it works)
   '/learn/money', '/learn/agents',

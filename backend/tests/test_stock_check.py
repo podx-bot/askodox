@@ -173,7 +173,7 @@ def test_shopping_rows():
             {"title": "Bottle", "source": "Shop", "price": "₹499.00", "rating": 4.1, "ratingCount": 12, "link": "https://s/1"},
             {"title": "No price"}]})
     rows = SerperWebSearchProvider("k", http_post=post).shopping("bottle rows test")
-    assert rows == [{"title": "Bottle", "price": "₹499.00", "shop": "Shop", "rating": 4.1, "reviews": 12, "url": "https://s/1"}]
+    assert rows == [{"title": "Bottle", "price": "₹499.00", "shop": "Shop", "rating": 4.1, "reviews": 12, "url": "https://s/1", "image": ""}]
     assert seen[0][0].endswith("/shopping") and seen[0][1]["gl"] == "in"
 
 

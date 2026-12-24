@@ -376,7 +376,13 @@ class _CountCardState extends ConsumerState<AskodoxCountSkillCard> with Automati
         ),
       ],
       for (final p in _photos)
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: ClipRRect(borderRadius: BorderRadius.circular(12), child: _picture(p))),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Center(
+            // Small while asking, so the question and అవును stay on the screen; big while the dots are being fixed.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: _editing ? double.infinity : 200),
+              child: ClipRRect(borderRadius: BorderRadius.circular(12), child: _picture(p)),
+            ),
+          )),
       if (_editing && _photos.isNotEmpty)
         Text(askodoxWords(te, 'తప్పు చుక్కను నొక్కితే పోతుంది. వదిలేసిన దాని మీద నొక్కితే కలుస్తుంది.', 'Tap a wrong dot to remove it. Tap a missed one to add it.'),
             style: const TextStyle(fontSize: 14, height: 1.4)),
@@ -416,28 +422,26 @@ class _CountCardState extends ConsumerState<AskodoxCountSkillCard> with Automati
         ),
       ],
       _lineText('askodoxSkillCountLine', _line),
-      if (_item != null || _photos.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton(
-              key: const Key('askodoxSkillCountCamera'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: _busy ? null : () => unawaited(_photo('camera')),
-              child: Text(_photos.isEmpty ? askodoxWords(te, 'ఫోటో తీయి', 'Take a photo') : askodoxWords(te, 'ఇంకో ఫోటో', 'One more photo'), textAlign: TextAlign.center),
-            ),
+      const SizedBox(height: 10),
+      Row(children: [
+        Expanded(
+          child: OutlinedButton(
+            key: const Key('askodoxSkillCountCamera'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _busy ? null : () => unawaited(_photo('camera')),
+            child: Text(_photos.isEmpty ? askodoxWords(te, 'ఫోటో తీయి', 'Take a photo') : askodoxWords(te, 'ఇంకో ఫోటో', 'One more photo'), textAlign: TextAlign.center),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: OutlinedButton(
-              key: const Key('askodoxSkillCountGallery'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-              onPressed: _busy ? null : () => unawaited(_photo('gallery')),
-              child: Text(askodoxWords(te, 'గ్యాలరీ నుండి', 'From the gallery'), textAlign: TextAlign.center),
-            ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: OutlinedButton(
+            key: const Key('askodoxSkillCountGallery'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: _busy ? null : () => unawaited(_photo('gallery')),
+            child: Text(askodoxWords(te, 'గ్యాలరీ నుండి', 'From the gallery'), textAlign: TextAlign.center),
           ),
-        ]),
-      ],
+        ),
+      ]),
     ]);
   }
 }

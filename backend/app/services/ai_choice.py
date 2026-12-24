@@ -162,6 +162,9 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
     named += [data.get("chat_card"), data.get("skill")]
     named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
+    # Counting from a photo has a page of its own (``photo_count``); a shop keeper gets the card, which also sets the stock.
+    named = ["shop_count" if value == "photo_count" else value for value in [*named, page]] \
+        if "photo_count" in (page, data.get("action")) else named
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _NEWER or _NEWER[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""

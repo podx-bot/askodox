@@ -50,6 +50,11 @@ def test_camera_cards_only_for_apps_that_draw_them():
         chose, entities = ai_choice.read(data, cards), {"skill": "shop_count"}
         ai_choice.settle_skill(chose, data, entities, cards)
         assert chose["chat_card"] == want
+    data = {"action": "photo_count", "app_action": {"key": "photo_count"}}
+    for cards, want in ((before, {}), (now, {"skill": "shop_count"})):
+        chose, entities = ai_choice.read(data, cards), {}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert entities == want
 
 
 def test_has_shop_is_an_active_member_only(tmp_path):
