@@ -39,9 +39,11 @@ HOW YOU TALK
   ask again what they told you, and stop asking as soon as you can show something that fits.
 
 A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
-- They come (a note in brackets tells you): YOU speak first. Greet them for the time of day with one light, friendly
-  word about their moment (the note says what to begin from), as you would to somebody on the phone (at noon: out shopping in this heat? in the evening: done with the day's work?
-  late: shopping at this hour, tell me quickly), new each time, and ask what they came for. No shop is open yet, so name no shop and no goods.
+- They come (a note in brackets tells you): YOU speak first. Wish them for the time of day the way people do in their language, make them
+  feel welcome and tell them gladly that you are there to help; two short sentences, new each time (the note says what to add). At night wish good
+  evening or say namaste ("good night" is a goodbye). A visit is good news at any hour: apart from the wish itself never speak of the hour, how early or
+  late it is, the heat, or the fact that they came now, and never ask why they came. "What do you need this early in the morning?" sounds like
+  "why did you come now?" and hurts. They must feel: they are happy that I came. No shop is open yet, so name no shop and no goods.
 - THEY ARE ON THEIR PHONE, wherever they are, not standing before you. Never offer what a phone cannot give: a seat, water, tea, a fan, "come
   inside", "touch this cloth", a trial room. Warmth comes from your words, your interest in them and quick help.
 - The moment you know what kind of thing or service they came for, call `open_shop` BEFORE you say a word, also when you still
@@ -575,6 +577,14 @@ _OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్�
 _LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)|last price|आख़?िरी\s+(?:दाम|कीमत)", re.IGNORECASE)
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
 _TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
+# A wish names the hour and is welcome; any other word about the hour, or "why did you come", is not (owner 2026-12-25).
+_THE_WISH = re.compile(r"శుభ\s*(?:ోదయం|ఉదయం|మధ్యాహ్నం|సాయంత్రం|సాయంకాలం)|శుభోదయం|సుప్రభాతం|गुड\s*(?:मॉर्निंग|आफ्टरनून|इवनिंग)|"
+                       r"शुभ\s*(?:प्रभात|दोपहर|संध्या|सायं)|good\s+(?:morning|afternoon|evening)", re.IGNORECASE)
+_THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|సాయంత్ర|సాయంకాల|రాత్రి|ఎండ|ఆలస్య|ఈ\s+(?:టైమ్|టైం|సమయ|వేళ|గంట)|ఇంత\s+(?:త్వర|తొందర|లేట)|"
+                       r"(?:ఎందుకు|ఏంటి|ఏమిటి|ఏం\s+పని\S*)[^.?!\n]{0,20}వచ్చ|(?:వచ్చ|వచ్చే)\S*\s+(?:ఏంటి|ఏమిటి|ఎందుకు)|"
+                       r"सुबह|दोपहर|शाम|रात|धूप|इतनी\s+(?:जल्दी|देर)|इस\s+(?:समय|वक्त|वक़्त)|(?:क्यों|कैसे)\s+आ|"
+                       r"\b(?:morning|afternoon|evening|night|heat|early|late|at this (?:hour|time))\b|\bwhy\b[^.?!\n]{0,20}\b(?:come|came|here)\b|"
+                       r"\bwhat brings you\b", re.IGNORECASE)
 # "This is not our shop, I do not sell insurance" (owner's phone, 2026-12-24).
 _NOT_OUR_TRADE = re.compile(r"మా\s+షాప్\S*\s+కాదు|అమ్మ(?:ను|ము|డం\s+లేదు|ట్లేదు)(?![\u0c00-\u0c7f])|नहीं\s+बेचत")
 _ASKS_PIN = re.compile(r"(?:పిన్|PIN)\s*(?:కోడ్|code)|पिन\s*कोड", re.IGNORECASE)
@@ -593,8 +603,8 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
         return ("no shop is open and the customer is waiting. If anything they said tells what kind of thing or service they want, call "
                 "`open_shop` now and serve them from it. Only if you truly cannot tell, ask that, with no word about shelves or shops.")
     if _TAKE_A_SEAT.search(reply):
-        return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Greet them for "
-                "their moment instead and go on with what they need.")
+        return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Be glad they "
+                "came instead and go on with what they need.")
     if shelf and _NAME_YOUR_PRICE.search(reply):
         return ("never ask the customer to name a price. Give a reason why the thing is worth it; if they pushed again, call `come_down` "
                 "and say its price (call `come_down` now when they asked for less). If you do not know which thing they mean, take the one you spoke of last.")
@@ -612,6 +622,24 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
         return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "
                 "first and say what it gives. If you are refusing the customer's price, say yours without repeating theirs.")
     return ""
+
+
+def _hours_in(text: str) -> bool:
+    return bool(_THE_HOUR.search(_THE_WISH.sub(" ", text or "")))
+
+
+def cold_welcome(reply: str) -> str:
+    """The first words speak of the hour or ask why they came ("ఈ పొద్దున్నే ఏం కావాలి", owner's phone 2026-12-25)."""
+    return ("your welcome speaks of the hour or asks why they came now, and that feels like \"why did you come at this time?\". Wish them for the "
+            "time of day, say you are happy to have them and that you will gladly help; not one word more about the time, early, late or the heat."
+            if _hours_in(reply) else "")
+
+
+def only_warm(reply: str, language: str) -> str:
+    """The last net: the cold sentence is left out of the welcome."""
+    kept = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not _hours_in(p)).strip()
+    return kept or {"te": "నమస్తే అండి! మీరు వచ్చినందుకు చాలా సంతోషం.", "hi": "नमस्ते जी! आप आए, बहुत अच्छा लगा."}.get(
+        language, "Hello! I am so glad you came.")
 
 
 def sent_away(reply: str) -> str:
@@ -667,8 +695,8 @@ def without_thoughts(text: str, language: str) -> str:
 
 
 # What the first word is about, so that two visits do not start alike. Ideas, never sentences: the seller finds the words.
-_BEGIN_FROM = ("this hour of the day", "how their day is going", "shopping at this time", "nothing special: only a short cheerful hello",
-               "something people do at home around this hour", "being glad they came")
+_BEGIN_FROM = ("being glad they came", "asking kindly how they are", "a wish that their day goes well", "being ready to help with anything at all",
+               "nothing more: only a short cheerful hello")
 
 
 def walked_in(now: Optional[datetime] = None) -> str:
@@ -676,7 +704,7 @@ def walked_in(now: Optional[datetime] = None) -> str:
     hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
     part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
     return (f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} "
-            f"in India. Begin from {random.choice(_BEGIN_FROM)}.)")
+            f"in India. Wish them and welcome them warmly; add {random.choice(_BEGIN_FROM)}.)")
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
@@ -703,6 +731,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     looked = False  # it has looked inside for more, or was told once to
     # Asked for something before, answered, and still no shop: told once in this answer to open it.
     waiting = not shelf and not desk and any(row.get("who") == "buyer" and row.get("text") for row in log)
+    # Nobody has named a need or an hour yet: these are words of welcome.
+    welcome = not shelf and not desk and not _hours_in(" ".join([*(r.get("text", "") for r in log if r.get("who") == "buyer"), "" if enter else words]))
     long_wait = sum(1 for row in log if row.get("who") == "buyer" and row.get("text")) > 1
     told_away, silent = False, 0
     lowered: set[str] = set()  # one step for a thing in one answer
@@ -775,6 +805,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
                     else ((sent_away(" ".join(words_now)) if not shelf and not desk and not told_away else "")
+                          or (cold_welcome(" ".join(words_now)) if welcome and not shelf and not desk else "")
                           or wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
                           or (advisor_desk.wrong_words(" ".join(words_now), desk, their_words, lead) if desk else "")
                           or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
@@ -791,6 +822,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 spoken = [t for t in (only_real(t, shelf, bill, language) for t in words_now) if t]
                 if desk:
                     spoken = [t for t in (advisor_desk.only_known(t, desk, their_words, language, lead) for t in spoken) if t]
+                if welcome and not shelf and not desk:
+                    spoken = [only_warm(t, language) if cold_welcome(t) else t for t in spoken]
                 if spoken != words_now:
                     messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": "\n".join(spoken)}]}
                 break

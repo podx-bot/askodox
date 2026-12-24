@@ -1,7 +1,8 @@
 """Real-model check of the shopkeeper talk (owner 2026-12-24). Prints whole talks for a person to read, the cost of each,
 and fails only on hard facts (no bill where one was agreed, marks / English letters in Telugu talk).
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/shopkeeper_check.py [model ...]      (run in backend/)"""
+    ANTHROPIC_API_KEY=... python tools/chat_quality/shopkeeper_check.py [model ...]      (run in backend/)
+    SHOPKEEPER_TALKS=greet-morning,visit   only these talks (cheaper)"""
 from __future__ import annotations
 
 import json
@@ -10,6 +11,7 @@ import re
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -20,7 +22,8 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secre
 TALKS: list[tuple[str, list[str], bool]] = [
     ("visit", ["", "నమస్తే", "చీరలు చూద్దామని వచ్చాం", "మా చెల్లి పెళ్ళికి, మా ఆవిడకి", "ఒక 5 వేలు అనుకుంటున్నాం", "ఆమెకి ఆకుపచ్చ ఇష్టం",
                "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
-    ("greet", [""], False),
+    # The first words at each hour, three visits each (owner 2026-12-25: a wish and a welcome, never "why now").
+    *[(f"greet-{part}-{n}", [""], False) for part in ("morning", "noon", "evening", "night") for n in (1, 2, 3)],
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
     ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
@@ -60,10 +63,15 @@ def main() -> int:
     from app.services import shopkeeper_talk as st
 
     service = create_app().state.container.universal_ai_assistant_service
-    bad, out = 0, []
+    bad, out, real_now = 0, [], st._now
+    only = [t.strip() for t in os.environ.get("SHOPKEEPER_TALKS", "").split(",") if t.strip()]
     desk = {"id": "check", "name": "మనోహర్", "line": "PBPartners POSP", "offers": "కుటుంబ హెల్త్, టర్మ్, వాహన ఇన్సూరెన్స్; క్రెడిట్ కార్డులు"}
     for model in sys.argv[1:] or [service.anthropic_model]:
         for name, said, wants_bill in TALKS:
+            if only and not any(name.startswith(o) for o in only):
+                continue
+            utc = {"morning": 0, "noon": 8, "evening": 13, "night": 17}.get(name.split("-")[1] if name.startswith("greet-") else "")
+            st._now = real_now if utc is None else (lambda at=utc: datetime(2026, 12, 25, at, tzinfo=timezone.utc))
             print(f"\n===== {name} ({model})", flush=True)
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
@@ -93,6 +101,8 @@ def main() -> int:
                     notes.append("looks like a form or list")
                 if (st._TAKE_A_SEAT.search(done["reply"]) or re.search(r"లోపలికి రండి|నీళ్ళు తాగ|మంచినీళ్ళు", done["reply"])):
                     notes.append("speaks as if they stood in the shop")
+                if not words and st.cold_welcome(done["reply"]):
+                    notes.append("a cold welcome")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
             if (state.get("usage") or {}).get("checked"):

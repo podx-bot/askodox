@@ -310,6 +310,22 @@ def test_the_seller_speaks_first_when_somebody_walks_in():
     assert "night" in st.walked_in(datetime(2026, 12, 24, 20, tzinfo=timezone.utc))
 
 
+def test_a_welcome_never_asks_why_they_came_at_this_hour():
+    """Owner's phone 2026-12-25, 5 in the morning: it felt like "why did you come now"."""
+    cold = "సుప్రభాతం! మీరు రావడం చాలా సంతోషం. ఈ పొద్దున్నే ఏం కావాలి చెప్పండి, ఏ వస్తువు కోసం చూస్తున్నారు?"
+    warm = "శుభోదయం అండి! మీరు వచ్చినందుకు చాలా సంతోషం, ఏం కావాలన్నా ఆనందంగా చూపిస్తాను."
+    brain = Brain([say(cold)], [say(warm)])
+    assert st.turn({}, "", ask=brain, enter=True)["reply"] == warm
+    assert st.turn({}, "", ask=Brain(*[[say(cold)]] * 3), enter=True)["reply"] == "సుప్రభాతం! మీరు రావడం చాలా సంతోషం."  # the last net
+    for fine in ("శుభ సాయంత్రం అండి! రండి.", "శుభ మధ్యాహ్నం! మీకోసమే ఉన్నాను.", "నమస్తే! ఎలా ఉన్నారు?", "Good evening! So happy to have you.", "शुभ प्रभात! आपका स्वागत है."):
+        assert st.cold_welcome(fine) == ""
+    for bad in ("ఈ సాయంకాలం వచ్చారేంటి?", "ఇంత రాత్రి షాపింగా?", "ఈ ఎండలో వచ్చారా?", "What brings you here so early?", "इतनी सुबह क्या चाहिए?", "ఎందుకు వచ్చారు?"):
+        assert st.cold_welcome(bad), bad
+    # The person's own hour may be spoken of.
+    asks = say("రేపు ఉదయం ఏ పని కోసం రావాలి?")
+    assert st.turn({}, "రేపు ఉదయం రాగలరా?", ask=Brain([asks]))["reply"].startswith("రేపు ఉదయం")
+
+
 def test_the_shops_own_rules_are_facts():
     shelf = st.make_shelf({**SHOP, "rules": "7 రోజుల్లో మార్చుకోవచ్చు"})
     assert "The shop's rules: 7 రోజుల్లో మార్చుకోవచ్చు" in st.shelf_words(shelf)
