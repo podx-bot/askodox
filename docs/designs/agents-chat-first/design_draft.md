@@ -318,3 +318,11 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - Sent to the AI only for apps with capability `marketing_cards` (gate `skill_marketing`); older apps keep their pages.
   `shop_link` / `shop_post` are cards only: no `chat_actions` button, so no old app gets a route it lacks.
 - Still pages: enquiries, auto reels, shop page.
+
+### 13.13 A sent order stays in the chat (2026-12-24, owner "no half features")
+- `chat_order_live_card.dart` replaces the "track the order" button on the shop menu card: stage, items, bill, cash / the
+  shop's own UPI, pay-first ("I have paid" only tells the shop), "I got it", rating, map, cancel. Same server calls as the
+  order page; the full page stays one small button (returns, print, safe pay stay there).
+- Said words: `AskodoxOpenOrder.hear`, after the open bill, before the AI. Whole message only and only for what the card
+  asks now. Online opens the UPI app; the person pays there. ASKODOX never says "paid" before the shop's record does.
+- Change on cancel = the order is cancelled and the same items open again on the card.
