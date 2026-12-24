@@ -1699,8 +1699,8 @@ def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
     out["intent"] = intent["action"]
     from app.services import shop_talk
 
-    if body.page == "chat" and (intent["action"] == "att_mark" or out.get("open") in shop_talk.PAGES):
-        # Dues, stock, attendance in the chat are TALKED about (owner 2026-12-24): these words go on to the chat's own turn.
+    if body.page == "chat" and (intent["action"] in ("att_mark", "item_price", "staff_advance") or out.get("open") in shop_talk.PAGES):
+        # The shop's books in the chat are TALKED about (owner 2026-12-24): these words go on to the chat's own turn.
         from app.api.routes.in_app_assistant import shop_talk_on, shop_talk_store
 
         if shop_talk_on(request, user):

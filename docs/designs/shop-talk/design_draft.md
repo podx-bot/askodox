@@ -1,4 +1,4 @@
-# Shop talk: dues, stock, attendance without cards (owner 2026-12-24)
+# Shop talk: the shop's books without cards (owner 2026-12-24)
 
 Owner: "if the card system comes back everything becomes cards"; earlier the same day: no fixed cards, no fixed words, for
 My Business too; only the final bill is fixed. He said yes to doing dues, stock and attendance first and seeing them on his phone.
@@ -24,6 +24,16 @@ Failure anywhere = the old card or answer, so no work stops.
 ## Who gets it
 Staff and tester numbers first (`ASKODOX_SHOP_TALK` = testers | all | off). Server only: no phone patch.
 
+## Second part (2026-12-24 evening, owner "Yes" again): prices, old bills, orders, salaries
+- Prices: one item (`price`: the price itself, + rupees, or percent) and every item (`price_all`, the same rules as the bulk price
+  page). The same yes twice never raises twice: the old and new prices are marked. The online listing follows.
+- Old bills: `bills` reads days, one customer or one number. The total of a day is only for roles with `reports`.
+- Salaries: `salaries` reads; advance, bonus, salary given (the whole month's sum worked out by the books) and the salary amount.
+- Orders: running ones are in the records; take (some items may be missing), ready, on the way with whom, given, turn down.
+  The question ends "shall I tell the customer?" because the customer is told. Print orders stay on their screen.
+- A due paid for an order's bill moves that order on, as from the Bills page.
+
 ## Not in it yet
-Adding a new worker or a new item inside the talk, items kept by batch, salary / advance, streaming the words. The other
-cards (bill, orders, prices, marketing, camera, history) stay until the owner has seen these three.
+Adding a new worker or a new item, cancelling a bill or taking goods back, GST, closing the day, items kept by batch, taking the
+money of an order while giving it, streaming the words. Cards that stay for now: new bill, new items, day close, marketing,
+camera, GST.
