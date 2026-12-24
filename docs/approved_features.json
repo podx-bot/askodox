@@ -23852,6 +23852,27 @@
       }
     },
     {
+      "api": [
+        {"method": "POST", "path": "/api/pos/businesses/{business_id}/order-split/read"},
+        {"method": "POST", "path": "/api/pos/businesses/{business_id}/order-split/send"},
+        {"method": "GET", "path": "/api/pos/businesses/{business_id}/order-split/today"},
+        {"method": "POST", "path": "/api/pos/businesses/{business_id}/order-split/{order_id}/cancel"},
+        {"method": "POST", "path": "/api/pos/businesses/{business_id}/order-split/{order_id}/billed"}
+      ],
+      "dependencies": ["chat_order_split_tasks"],
+      "domains": ["seller", "chat"],
+      "expected_behavior": "Orders of several customers said / typed / pasted in the chat open one card (key shop_order_split): each customer apart, items with quantities, totals by unit. A quantity nobody said, or a quantity with no item, is asked, never guessed. Yes = one task per customer on one worker's phone with ONE spoken ring; ready comes back to the sender; ready -> the chat bill card. Change = boxes or say the change; No = nothing sent. Same as yesterday works. The same order twice in a day asks first. Owner or manager only. Never a PDF in its place. Apps without capability split_card keep the page.",
+      "flags": {},
+      "history": ["2026-12-24: owner's restaurant orders came as one mixed PDF; he approved the picture of this card"],
+      "id": "chat_order_split_card",
+      "name": "Several customers' orders separated in the chat and given to one worker",
+      "purpose": "Owner 2026-12-24: one spoken list of many restaurants' orders must reach his worker customer by customer.",
+      "roles": ["seller"],
+      "status": "approved",
+      "tests": {"backend": ["tests/test_order_split.py"], "flutter": ["test/features/home/skill_cards_test.dart"]},
+      "ui": {"keys": ["askodoxSkillSplit", "askodoxSkillSplitAsk"], "symbols": ["AskodoxSplitSkillCard", "askodoxSplitDoubt", "askodoxSplitTotal"]}
+    },
+    {
       "api": [],
       "dependencies": [
         "task chips (rank_task_chips usual person)"

@@ -4398,8 +4398,12 @@ class _AskodoxPrimaryHomeScreenState
     // Several shops: say which one this is for (the bill card shows it itself).
     final line = shops.length > 1 && bill == null ? '$ownLine\n${_te ? 'షాప్' : 'Shop'}: ${shop['name']}' : ownLine;
     final slot = key == 'shop_purchase_bill' ? AskodoxSkillCardSlot() : null;
+    // "Separate them restaurant by restaurant" speaks of the orders said just before.
+    final before = key == 'shop_order_split'
+        ? _turns.reversed.where((t) => t.isUser && t.text != said && t.text.trim().isNotEmpty).take(3).map((t) => t.text).toList().reversed.toList()
+        : const <String>[];
     _addCardTurns(null, line, (i) {
-      _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot);
+      _skillCardByTurn[i] = bill ?? AskodoxSkillCardSpec(key: key, business: shop, said: said, slot: slot, before: before);
       if (slot != null) _openSkillSlot = (turn: i, slot: slot);
     });
     if (!alreadyShown) {

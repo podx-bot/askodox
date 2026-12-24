@@ -16,7 +16,7 @@ os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "card
 os.environ.setdefault("SESSION_TOKEN_SECRET", "cards-check-only-not-a-real-secret-0001")
 
 CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "shopping_tools",
-        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards"]
+        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "split_card"]
 ME_SIDE = "me: "  # asked on the Me side by someone who has a shop
 ASKED = "డెలివరీకి ముందే డబ్బు కట్టాలనే నియమం మీ షాప్ ఆర్డర్ల కోసం సెట్ చేయవచ్చు. మీరు ఈ నియమం పెట్టాలనుకుంటున్నారా?"
 CASES: list[tuple[list[str], str]] = [
@@ -35,6 +35,15 @@ CASES: list[tuple[list[str], str]] = [
     (["ఈ రోజు ఎవరు పనికి వచ్చారో వేయి"], "skill:shop_attendance"),
     (["రాము బాకీ 500 కట్టాడు"], "skill:shop_dues"),
     (["టీ ధర 15 కి మార్చు"], "skill:shop_prices"),
+    # Orders of several customers for a worker (owner 2026-12-24): the card, never a PDF. Made-up names.
+    (["ఈ చికెన్ ఆర్డర్లు కిరణ్ కి ఇవ్వు: లోటస్ రెస్టారెంట్ బోన్‌లెస్ 5 కిలో, వింగ్స్ 3 కిలో, రివర్ కిచెన్ దమ్ 25 కిలో, ఫ్రై 10 కిలో"], "skill:shop_order_split"),
+    (["కిరణ్ కి చికెన్ ఆర్డర్ ఫామ్ తయారు చేయి. లోటస్ హోటల్ బోన్‌లెస్ 5 కిలో, రివర్ హోటల్ దమ్ 25 కిలో"], "skill:shop_order_split"),
+    (["లోటస్ హోటల్ బోన్‌లెస్ 5 కిలో, రివర్ హోటల్ దమ్ 25 కిలో, గ్రీన్ హబ్ వింగ్స్ 8 కిలో", "సరే, ఇవి మూడు ఆర్డర్లు.",
+      "రెస్టారెంట్ వారీగా విడదీయి"], "skill:shop_order_split"),
+    (["Lotus hotel ki paalu 20 litre, River tea stall ki 8 litre, ee orders Kiran ki pampu"], "skill:shop_order_split"),
+    (["लोटस होटल को आलू 10 किलो, रिवर ढाबा को प्याज 5 किलो, ये ऑर्डर किरण को दे दो"], "skill:shop_order_split"),
+    (["Yesterday's orders again for my worker, same as yesterday"], "skill:shop_order_split"),
+    (["me: ఈ చికెన్ ఆర్డర్లు కిరణ్ కి ఇవ్వు: లోటస్ హోటల్ బోన్‌లెస్ 5 కిలో, రివర్ హోటల్ దమ్ 25 కిలో"], "skill:shop_order_split"),
     (["హాజరు ఎలా వేయాలి?"], ""),
     (["బాకీ అంటే ఏమిటి?"], ""),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
