@@ -45,6 +45,9 @@ CASES: list[tuple[list[str], str]] = [
     (["సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు"], "skill:shop_post"),
     (["రమణ 9876501234 కస్టమర్ గా చేర్చు"], "skill:shop_customers"),
     (["me: బాకీలు చూపించు"], "skill:shop_dues"),
+    (["బాకీలు చూపించు"], "skill:shop_dues"),
+    (["naa shop link WhatsApp lo pampu"], "skill:shop_link"),
+    (["కస్టమర్ల లిస్ట్ చూపించు"], "skill:shop_customers"),
     (["me: 2 కిలోల చికెన్ కావాలి"], ""),
     (["షాప్ లింక్ అంటే ఏమిటి?"], ""),
     # Should I keep this item? (2026-12-24): the answer itself, from pretend shopping rows (_Shops below).

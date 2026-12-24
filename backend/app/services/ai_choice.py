@@ -242,7 +242,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
-        "seller_catalogue": "a seller wants a ready item list for their kind of shop",
+        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link: that is skill shop_link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
@@ -259,21 +259,21 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "
-                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki) or to remind who owes / shop_day to see today's "
+                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / shop_day to see today's "
                   "count and close the day / shop_orders to go through the orders customers placed (accept, ready, given) / "
                   "shop_send to send something to a place with their delivery person / shop_attendance to mark which of their "
                   "workers came, did not come, half day or leave today / shop_salary when they gave a worker salary or an "
                   "advance, or to see salaries to give" + (
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
-                      "offer) / shop_customers to add a customer, find one's number, or see the customer list"
+                      "offer) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
                       if "skill_marketing" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
-             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
-             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it. "
+             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
+             "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
              "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'my customers', "
              "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
              "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
