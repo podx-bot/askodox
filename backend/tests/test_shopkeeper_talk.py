@@ -301,7 +301,7 @@ def test_the_bill_comes_before_the_address_question():
 def test_the_seller_speaks_first_when_somebody_walks_in():
     brain = Brain([say("నమస్కారం అండి, రండి. ఏం చూద్దామని వచ్చారు?")])
     done = st.turn({}, "", ask=brain, enter=True)
-    assert done["reply"].startswith("నమస్కారం") and "just walked in" in brain.seen[0][1][0]["content"]
+    assert done["reply"].startswith("నమస్కారం") and "just opened your shop" in brain.seen[0][1][0]["content"]
     assert done["state"]["log"][0]["text"] == ""  # nobody spoke: never shown as the buyer's words
     from datetime import datetime, timezone
     assert "morning" in st.walked_in(datetime(2026, 12, 24, 3, tzinfo=timezone.utc))
