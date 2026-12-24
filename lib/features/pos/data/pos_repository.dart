@@ -1461,6 +1461,11 @@ class AskodoxPosRepository {
       _send('POST', '${_b(id)}/counter-asks/$askId/price', body: {'lines': lines});
   Future<AskodoxJson> counterAnswer(String id, String askId, AskodoxJson body) =>
       _send('POST', '${_b(id)}/counter-asks/$askId/answer', body: body);
+  // ---- Goods given, money not in (unpaid_watch.py, owner 2026-12-24).
+  Future<AskodoxJson> unpaid() => _send('GET', '/api/pos/me/unpaid');
+  Future<AskodoxJson> unpaidAnswer(String id, String askId, AskodoxJson body) => _send('POST', '${_b(id)}/unpaid/$askId', body: body);
+  Future<AskodoxJson> unpaidSettings(String id, {bool? on, int? waitMin}) =>
+      _send('PUT', '${_b(id)}/unpaid-settings', body: {if (on != null) 'on': on, if (waitMin != null) 'wait_min': waitMin});
   /// Board 12: "looks like onion, remember it at Rs 40 a kilo?" -> said 'yes' (with the price the owner said) / 'no'.
   Future<AskodoxJson> counterNewItem(String id, String askId, String name, String said, {int? pricePaise}) =>
       _send('POST', '${_b(id)}/counter-asks/$askId/new-item',

@@ -62,6 +62,7 @@ import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodo
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
+import '../../unpaid/unpaid_card.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
 import '../../catalog/application/conversation_turn_store.dart';
@@ -2661,6 +2662,21 @@ class _AskodoxPrimaryHomeScreenState
     if (attachments.isEmpty && typed.isNotEmpty) {
       final bare = askodoxBareConfirmAnswer(typed);
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
+    }
+
+    // Money not in (owner 2026-12-24): "yes" / "gave 500, rest on credit" answers that card's own question, nothing else.
+    // Its line is never spoken: the customer may be standing there.
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onUnpaid = AskodoxUnpaid.hear(typed, te: _te, chatOpen: _active);
+      if (onUnpaid != null) {
+        setState(() => _sending = true);
+        if (preset == null) _controller.clear();
+        final reply = await onUnpaid;
+        if (!mounted) return;
+        _addCardTurns(typed, reply);
+        await _finishCardTurn(reply, typed, false);
+        return;
+      }
     }
 
     // A shop's menu is open in the chat with a cart being filled: "ఇంకో బిర్యానీ" / "one cool drink too" changes THAT
@@ -6151,7 +6167,8 @@ class _AskodoxPrimaryHomeScreenState
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
-              if (!keyboard)
+              // The money-not-in card keeps its own box on the screen while the person types in it.
+              if (!keyboard || AskodoxUnpaid.instance.step.isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip(chatOpen: _active)),
               _shoppingModeBanner(te),
