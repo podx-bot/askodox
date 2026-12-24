@@ -4,7 +4,7 @@ The owner never wants "this word -> this action". Design: `docs/designs/ai-decid
 
 - An action, tool, card, file or reply swap happens only when the AI chose it:
   - routing JSON fields (`ai_choice.py`): `make` (poster / pdf / word / slides / sheet / picture / real_photo /
-    video / story / story_video / idea_check), `asked_length`, `info_card`, `unsafe`, `chat_card`, plus `action`
+    video / story / story_video / idea_check / stock_check), `asked_length`, `info_card`, `unsafe`, `chat_card`, plus `action`
     (`advise`, `explain_steps`, `answer_about_options`, `act_on_option`, `answer_app_question` ...);
   - the planner: `redo` (deeper / a lens key) + `redo_question`, and `steps` (how-to guide).
   - or the person tapped a chip ASKODOX itself showed (`ai_choice.CHIPS`, `deep_think.CHIPS`, a bare yes right after

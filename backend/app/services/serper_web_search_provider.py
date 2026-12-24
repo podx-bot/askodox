@@ -50,6 +50,7 @@ def parse_date(text: Any, now: Optional[datetime] = None) -> Optional[str]:
 class SerperWebSearchProvider:
     API_URL = "https://google.serper.dev/search"
     VIDEO_URL = "https://google.serper.dev/videos"
+    SHOPPING_URL = "https://google.serper.dev/shopping"
     name = "serper"
 
     def __init__(self, api_key: str, *, country: str = "IN", timeout_seconds: int = 8,
@@ -60,6 +61,7 @@ class SerperWebSearchProvider:
         self._http_post = http_post
         self._local = threading.local()
         self._open_until = 0.0
+        self._shop: Optional["SerperWebSearchProvider"] = None
         self.health: dict[str, Any] = {"state": "unknown" if self.configured else "not_configured"}
 
     # ------------------------------------------------------------- state --
@@ -248,3 +250,25 @@ class SerperWebSearchProvider:
                         "duration": str(row.get("duration") or "").strip() or None,
                         "host": re.sub(r"^https?://(www\.)?", "", url).split("/")[0] or None})
         return out[:count]
+
+    def shopping(self, query: str, limit: int = 20) -> List[dict]:
+        """Google Shopping rows (title, shop, price words, rating, review count). Its own instance = its own pause: a
+        refused shopping call never stops ordinary web search."""
+        q = " ".join(str(query or "").split())
+        if not q or not self.configured:
+            return []
+        if self._shop is None:
+            self._shop = SerperWebSearchProvider(self.api_key, country=self.country,
+                                                 timeout_seconds=self.timeout_seconds, http_post=self._http_post)
+        payload = self._shop._post(self.SHOPPING_URL, self._body(q, limit))
+        out: List[dict] = []
+        for row in (payload or {}).get("shopping") or []:
+            if not isinstance(row, dict):
+                continue
+            title, price = str(row.get("title") or "").strip(), str(row.get("price") or "").strip()
+            if not (title and price):
+                continue
+            out.append({"title": title, "price": price, "shop": str(row.get("source") or "").strip(),
+                        "rating": row.get("rating"), "reviews": row.get("ratingCount"),
+                        "url": str(row.get("link") or "").strip()})
+        return out[:limit]
