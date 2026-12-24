@@ -39,7 +39,7 @@ import '../../pos/presentation/pos_sale_screen.dart' show askodoxDefaultUpi;
 import '../../steps/presentation/desk_menu_steps_screens.dart' show askodoxDeskMenuSavable;
 import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAttendanceCard;
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
-import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop, askodoxAskYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 import 'question_mic.dart' show AskodoxQuestionMic;
 

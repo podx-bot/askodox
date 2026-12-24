@@ -525,6 +525,7 @@ class _SplitCardState extends ConsumerState<AskodoxSplitSkillCard> with Automati
             keyPrefix: 'askodoxSkillSplit',
             busy: _busy,
             onYes: () => unawaited(_send()),
+            editing: _editing,
             onEdit: () => setState(() {
               _editing = !_editing;
               _version++;
