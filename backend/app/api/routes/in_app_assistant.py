@@ -593,7 +593,8 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         logger.exception("shop_talk: turn failed")
         return None
     return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0,
-                             source="shop_talk", chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
+                             source="universal_ai",  # the app shows only the sources it knows as the AI's answer
+                             chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
                              reply_language=str(locale or ""))
 
 

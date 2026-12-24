@@ -1,7 +1,10 @@
 """Owner 2026-12-24 ("no fixed cards, it goes by whatever is asked"): dues, stock and attendance are talked about. The books
 change only after the person's own yes, with figures worked out in code."""
+import json
 import re
 from datetime import datetime, timedelta, timezone
+
+from pathlib import Path
 
 import pytest
 
@@ -438,6 +441,16 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     brain.rounds.append([say("ఎవరూ బాకీ లేరు.")])
     got = chat("బాకీలు చూపించు")
     assert got["reply"] == "ఎవరూ బాకీ లేరు." and got["chat_card"] == "shop_talk" and got["app_action"] is None and "shop_talk" in asked[-1]
+    # Owner's phone 2026-12-24: the source was a new word, the app threw the answer away and showed the old fixed line.
+    dart = (Path(__file__).resolve().parents[2] / "lib/services/in_app_assistant_service.dart").read_text(encoding="utf-8")
+    known = re.search(r"bool get aiDecided => \((.*?)\)", dart).group(1)
+    assert f"'{got['source']}'" in known, "the app shows only the sources it knows"
+    # My Business side: the shop's ask bar hands a question about today's sales over too, never its own fixed line
+    for intent in ("answer", "report"):
+        monkeypatch.setattr(service, "write_text", lambda *_a, **_k: json.dumps({"action": intent}), raising=False)
+        bar = client.post(f"/api/pos/businesses/{made.json()['id']}/ask", headers=head, json={"text": "ఈ రోజు అమ్మకం ఎంత?", "page": "chat", "lang": "te"})
+        assert bar.status_code == 200 and bar.json()["intent"] == "unknown", bar.text
+    client.app.state.container.shop_talk_store.save(OWNER, {**client.app.state.container.shop_talk_store.get(OWNER), "hint": None})
     # the next words follow the talk: no routing
     routed = len(asked)
     brain.rounds.append([say("స్టాక్‌లో ఇంకా ఏ ఐటమ్ లేదు.")])
