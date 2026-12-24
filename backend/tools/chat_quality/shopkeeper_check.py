@@ -19,7 +19,7 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secre
 # (name, what the buyer says, must a bill be on the screen at some point)
 TALKS: list[tuple[str, list[str], bool]] = [
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
-               "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "అవును"], True),
+               "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "గాంధీ నగర్, ఉయ్యూరు 521165", "అవును"], True),
     ("change-mind", ["naaku manchi mixer grinder kavali", "intlo 4 members untam", "aa cheap di ela untundi?",
                      "vaddu le, rice cooker unda?", "sare adi okati ivvandi, nene vachi teesukunta"], True),
     ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి",
@@ -71,7 +71,7 @@ def main() -> int:
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
                                                                                  "note", "address", "pin", "total", "state")}, ensure_ascii=False))
-                if re.search(r"\*\*|^#|^\s*[-•\d]+[.)]?\s", done["reply"], re.M):
+                if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")

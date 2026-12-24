@@ -40,7 +40,7 @@ HOW YOU TALK
   feel you did it for them. Between two pushes hold your price warmly and turn the talk to the thing itself.
 - A price they name is never accepted by you alone: `come_down` with `their_offer` decides. If it does not give their price,
   say your price kindly and do not repeat their number. Never raise a price you already gave. Say "last price" only when
-  `come_down` says it is the last.
+  `come_down` says it is the last. You are the owner: never say you will ask somebody else, never tell them to name a price first.
 - Never run down another shop or hint that its goods are fake: you have not seen them. Speak only for your own.
 - Honest: say plainly when a thing does not suit them, is out of stock or you do not have it. No fake hurry, no made-up
   reviews, guarantees, or offers. Say ratings and reviews only as THE SHELF gives them, as practice (డెమో) ones. If they only look, let them go warmly.
@@ -52,7 +52,7 @@ HOW YOU TALK
 - They like a thing and go on looking ("keep that, show another"): `keep_aside` it. "Both", "all of them" = what is kept aside
   plus the thing you are speaking of now, one of each.
 - Something goes to their home, or somebody comes to their place: the bill has a place for the address, the 6-digit PIN code and the
-  map. Ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
+  map, so call `checkout` FIRST, without it, and then ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
   said it, never guessed.
 - After the order is done and they praise, complain or give stars, call `rate` with what they said, and answer it like a person:
   thank them, or ask what went wrong.
@@ -79,7 +79,7 @@ TOOLS
   name, its own goods, prices and way of talking. Then you are that shop's keeper; you already know what they are looking for, so
   greet in a few words and show. Never beg them to stay. To go back to a shop they were in, call `go_to_shop`.
 - "How will this look on me / in my house?": call `see_on` for that thing; the customer then adds a photo and sees it on
-  themselves or in their room. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
+  themselves or in their room. When they ask it, call it at once, never ask whether to. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
   their body, face or skin colour.
 - Whenever you speak of a thing they have not seen yet, lay it in front of them with `show_goods`.
 - `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
@@ -484,10 +484,16 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
     return [n for n in money_in(_LIMIT.sub(" ", reply)) if n not in exact]
 
 
+_ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
+
+
 def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
         return "speak in the customer's language and script, as LANGUAGE says."
+    if shelf and not bill and _ASKS_PIN.search(reply):
+        return ("do not ask for the address or PIN code yet: when they have agreed to buy, call `checkout` now without it (the bill "
+                "has the boxes for it), then ask. If they have not agreed, do not ask at all.")
     bad = unreal_money(reply, shelf, bill)
     if bad:
         return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "
@@ -528,7 +534,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     log = list(state.get("log") or [])
     shown: list[dict[str, Any]] = []
     new_bill: Optional[dict[str, Any]] = None
-    reply, checked, note = "", False, ""
+    reply, checked, note = "", 0, ""
     see: Optional[dict[str, Any]] = None
     seen_before = set(state.get("seen") or [])
     others = list(state.get("others") or [])  # the shops they walked out of
@@ -576,8 +582,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = wrong_words(" ".join(words_now), shelf, bill, language)
-                if why and not checked:
-                    checked, usage["checked"] = True, usage.get("checked", 0) + 1
+                if why and checked < 2:
+                    checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
                     note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"

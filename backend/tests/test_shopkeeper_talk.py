@@ -158,7 +158,7 @@ def test_a_price_nobody_gave_never_reaches_the_buyer():
     assert done["reply"] == "₹880 కి ఇస్తాను." and "₹700 కి" not in str(done["state"]["messages"])
     assert "BEFORE YOU ANSWER" in brain.seen[1][0]
     # said twice: the sentence is taken out, never promised
-    stubborn = st.turn(opened(), "700 కి ఇస్తారా?", ask=Brain([say("₹700 ఓకే. బట్ట బాగుంటుంది.")], [say("₹700 ఓకే. బట్ట బాగుంటుంది.")]))
+    stubborn = st.turn(opened(), "700 కి ఇస్తారా?", ask=Brain(*[[say("₹700 ఓకే. బట్ట బాగుంటుంది.")]] * 3))
     assert stubborn["reply"] == "బట్ట బాగుంటుంది."
 
 
@@ -287,3 +287,9 @@ def test_practice_reviews_go_with_the_thing():
     shelf = st.make_shelf({"goods": [{"name": "A", "price": 100, "rating": 4.26, "review": "రంగు బాగుంది"}, {"name": "B", "price": 1, "rating": 9}]})
     assert st.public_goods(shelf["goods"][0])["rating"] == 4.3 and shelf["goods"][1]["rating"] == 0
     assert "practice rating 4.3/5: రంగు బాగుంది" in st.shelf_words(shelf)
+
+
+def test_the_bill_comes_before_the_address_question():
+    brain = Brain([say("అడ్రస్, పిన్ కోడ్ చెప్పండి.")], [use("checkout", HOME)], [say("బిల్లు ఇదిగో. ఎక్కడికి పంపాలి? పిన్ కోడ్ చెప్పండి.")])
+    done = st.turn(opened(), "సరే ఇంటికి పంపండి", ask=brain)
+    assert done["checkout"]["needs_place"] is True and "బిల్లు" in done["reply"]
