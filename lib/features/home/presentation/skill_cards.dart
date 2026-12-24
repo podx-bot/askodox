@@ -43,6 +43,7 @@ import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 
 part 'skill_cards_bill.dart';
+part 'skill_cards_history.dart';
 part 'skill_cards_marketing.dart';
 part 'skill_cards_orders.dart';
 part 'skill_cards_staff.dart';
@@ -68,6 +69,8 @@ const askodoxSkillCardKeys = <String>{
   'shop_link',
   'shop_post',
   'shop_customers',
+  'shop_bills',
+  'shop_gst',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -86,6 +89,9 @@ const askodoxSkillOfPage = <String, String>{
   's.link': 'shop_link',
   's.post': 'shop_post',
   's.customers': 'shop_customers',
+  's.history': 'shop_bills',
+  's.bills': 'shop_bills',
+  's.gst': 'shop_gst',
 };
 
 /// A page the shop talk (`pos_hub.PAGES`, answered before the AI) would open whose work has a card: the card opens in the
@@ -101,6 +107,9 @@ const askodoxSkillOfHubPage = <String, String>{
   'staff.salary': 'shop_salary',
   'customers.post': 'shop_post',
   'customers.list': 'shop_customers',
+  'money.history': 'shop_bills',
+  'money.gst': 'shop_gst',
+  'settings.gst': 'shop_gst',
 };
 
 /// What each card needs on the shop, any one of a `|` list (staff see only the cards their role allows).
@@ -122,6 +131,8 @@ const _permOf = {
   'shop_link': 'reports',
   'shop_post': 'owner',
   'shop_customers': 'customers',
+  'shop_bills': 'sell|return|cancel|reports',
+  'shop_gst': 'reports',
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -170,6 +181,8 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_link' => askodoxWords(te, 'మీ షాప్ లింక్ ఇదిగో.', 'Here is your shop link.'),
       'shop_post' => askodoxWords(te, 'ఈ రోజు పోస్ట్ ఇక్కడే పెడదాం.', "Let's put up today's post right here."),
       'shop_customers' => askodoxWords(te, 'కస్టమర్లని ఇక్కడే చూద్దాం.', "Let's see your customers right here."),
+      'shop_bills' => askodoxWords(te, 'మీ పాత బిల్లులు ఇవిగో.', 'Here are your old bills.'),
+      'shop_gst' => askodoxWords(te, 'మీ అమ్మకాల GST ఇదిగో.', 'Here is the GST on your sales.'),
       _ => '',
     };
 
@@ -214,6 +227,9 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_post' =>
       AskodoxPostSkillCard(businessId: spec.businessId, shopName: '${spec.business['name'] ?? ''}', said: spec.said, onDone: onDone),
     'shop_customers' => AskodoxCustomersSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_bills' => AskodoxBillsSkillCard(businessId: spec.businessId, said: spec.said, onSay: onSay),
+    'shop_gst' =>
+      AskodoxGstSkillCard(businessId: spec.businessId, shopName: '${spec.business['name'] ?? ''}', said: spec.said, onSay: onSay),
     _ => const SizedBox.shrink(),
   };
 }

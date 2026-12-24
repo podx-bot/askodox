@@ -764,8 +764,14 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$orderId/override', body: {'action': action, 'reason': reason});
   /// The phone printed this bill (owner 2026-11-19: history flags bills never printed).
   Future<AskodoxJson> billPrinted(String biz, String invoiceId) => _send('POST', '${_b(biz)}/bills/$invoiceId/printed');
-  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = ''}) =>
-      _send('GET', '${_b(biz)}/bills', query: {'date_from': from, 'date_to': to, 'due': due ? 'true' : 'false', 'q': q});
+  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) =>
+      _send('GET', '${_b(biz)}/bills', query: {
+        'date_from': from,
+        'date_to': to,
+        'due': due ? 'true' : 'false',
+        'q': q,
+        if (customer.isNotEmpty) 'customer': customer,
+      });
   /// Returns at any hour (owner 2026-12-05): customer side + shop side.
   Future<AskodoxJson> myReturns() => _send('GET', '/api/me/returns');
   Future<AskodoxJson> returnOptions(String invoiceId) => _send('GET', '/api/me/returns/options/$invoiceId');
