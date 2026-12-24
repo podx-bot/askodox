@@ -36,10 +36,10 @@ def opened():
 
 
 def test_first_words_open_a_shop_and_show_pictures_in_one_answer():
-    brain = Brain([use("open_shop", SHOP)], [say("ఇవి చూడండి."), use("show_goods", {"ids": ["g1"]}, 2)],
+    brain = Brain([use("open_shop", SHOP)], [say("I should show g1."), use("show_goods", {"ids": ["g1"]}, 2)],
                   [say("నాన్నగారికి చల్లగా ఉంటుంది.")])
     done = st.turn({}, "నాన్నకి చొక్కా కావాలి", ask=brain, shopping=lambda q, n: [{"image": f"https://img.example/{q[:5]}"}])
-    assert done["reply"] == "ఇవి చూడండి.\nనాన్నగారికి చల్లగా ఉంటుంది."
+    assert done["reply"] == "నాన్నగారికి చల్లగా ఉంటుంది."  # thinking aloud beside a tool is never shown
     assert done["goods"] == [{"id": "g1", "name": "క్రీమ్ చొక్కా", "price": 900, "unit": "ఒక్కటి",
                               "image": "https://img.example/cream"}]
     assert "lowest" not in str(done["goods"]) and done["checkout"] is None
@@ -140,3 +140,11 @@ def test_route_is_for_staff_and_testers_only(tmp_path, monkeypatch):
     brain.rounds.append([say("చెప్పండి.")])
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 200
     assert client.get("/admin/cc/shopkeeper-talks").status_code in (401, 403)
+
+
+def test_open_shop_lays_the_best_things_at_once():
+    brain = Brain([use("open_shop", {**SHOP, "show": [2, 9]})], [say("ఇది చూడండి.")])
+    done = st.turn({}, "పంచె", ask=brain)
+    assert [g["id"] for g in done["goods"]] == ["g2"]
+    brain = Brain([use("open_shop", {"add": True, "goods": [{"name": "టై", "price": 200}], "show": [1]})], [say("టై ఇదిగో.")])
+    assert [g["name"] for g in st.turn(done["state"], "టై ఉందా?", ask=brain)["goods"]] == ["టై"]

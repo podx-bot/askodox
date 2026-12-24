@@ -19,7 +19,7 @@ concurrency:
 jobs:
   talks:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,4 +29,4 @@ jobs:
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python tools/chat_quality/shopkeeper_check.py
+        run: python tools/chat_quality/shopkeeper_check.py claude-haiku-5-5 claude-sonnet-5-5

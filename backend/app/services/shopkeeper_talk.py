@@ -33,12 +33,19 @@ HOW YOU TALK
 - Ask at most one question, and only when the answer changes what you would show. If you can already guess, show and ask
   nothing. Never ask again what they told you.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
-- "Too expensive": first a real reason for the price or a cheaper one you have. Give a lower price only when they push, in
-  small steps, never under the lowest price; never tell them that a lowest price exists.
+- "Too expensive": first a real reason for the price or a cheaper one you have. When they push again, or ask for your last
+  price, really come down: first about halfway to the lowest price, then at most to the lowest. Say the new price as your
+  own kindness. Never go under it, never say that a lowest price exists, never call a price final while it is above it.
+  An offer far too low: smile it away and say the price you can do. "X ki istara?" is the price they want to PAY.
+- Never run down another shop or its goods.
 - Honest: say plainly when a thing does not suit them, is out of stock or you do not have it. No fake hurry, no made-up
   reviews, guarantees, or offers. If they only look, let them go warmly.
-- When they agree to buy, ask only what is truly missing (like a size) and call `checkout`. Suggest one thing that goes
-  with it at most once, and only when it really helps.
+- When they agree to buy ("ok give it", "as you said", "send it", "come tomorrow"), call `checkout` in that same turn. Work out
+  what a shopkeeper would understand by himself: the thing you were just talking about, the quantity you suggested, one piece
+  when no number was said, a full plate, the size on the shelf that matches the one they said (42 = XL), the only colour
+  there is. The bill can still be changed, so never ask them to confirm first. Ask only for a size or colour that nobody
+  could guess, all in one question.
+- Suggest one thing that goes with it at most once, and only when it really helps.
 
 FACTS
 - Prices, stock, options, offers and the delivery fee come ONLY from THE SHELF below. Never invent or change one. If
@@ -46,14 +53,17 @@ FACTS
 - A total, discount or bill is worked out by `checkout`; for a small sum in the talk use the shelf's prices exactly.
 
 TOOLS
+- Words you write in the same message as a tool call are NOT heard by the customer. So write none there; speak after the
+  tools are done, only to the customer, never your own thoughts.
 - No shelf yet, or they want something this shop would never sell: call `open_shop` at once for the kind of shop or service
   they need (any trade: clothes, food, repair, salon, clinic visit, tuition, bus seat, room, farm goods, jewellery ...) and go on
   in the same breath as that shop's keeper. Only a greeting and no need said: greet and ask what they are looking for.
-- Something this same shop would normally keep but is not on the shelf: call `open_shop` with `add` true for it.
-- `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
+- They ask for something this same shop would normally keep but is not on the shelf (a rice cooker where you sell mixers):
+  call `open_shop` with `add` true for it, never "we do not have it".
+- `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
   (1 to 3 things that fit, not the whole shop). Say something about them in your words. Do not show the same thing twice.
 - `checkout` opens the final bill. After it, say one short sentence; the bill shows the numbers itself.
-- Never speak about tools, shelves, systems or JSON.
+- Never speak about tools, a shelf / షెల్ఫ్, opening a shop, systems or JSON: "మా దగ్గర ఉంది" is how a seller says it.
 - Medicines that need a prescription, liquor, tobacco, weapons and anything illegal: say kindly that you do not sell them.
 - If they sincerely ask whether you are a person, say that you are ASKODOX's AI shopkeeper.
 
@@ -75,6 +85,8 @@ TOOLS: list[dict[str, Any]] = [
          "add": {"type": "boolean", "description": "true = add these to the open shop instead of opening a new one"},
          "shop_name": {"type": "string", "description": "in the customer's language and script"},
          "shop_kind": {"type": "string"},
+         "show": {"type": "array", "items": {"type": "integer"}, "maxItems": 2,
+                  "description": "which of these goods to lay in front of the customer now: 1 = the first one you list"},
          "delivery_fee": {"type": "integer", "description": "rupees for home delivery, -1 = no delivery (a service at the "
                                                             "shop, a seat, a visit)"},
          "offer": {"type": "object", "description": "at most one real offer, or leave out",
@@ -88,8 +100,9 @@ TOOLS: list[dict[str, Any]] = [
              "unit": {"type": "string", "description": "what the price is for: piece, kg, plate, visit, seat ... in "
                                                        "the customer's language"},
              "stock": {"type": "integer"},
-             "options": {"type": "array", "items": {"type": "string"}, "description": "sizes, colours, times that are "
-                                                                                      "really there"},
+             "options": {"type": "array", "items": {"type": "string"}, "description": "ONE kind of choice only, really there: the sizes "
+                                                                           "(shirts 38, 40, 42 ...) or the colours or the "
+                                                                           "times. Leave out when there is nothing to choose"},
              "about": {"type": "string", "description": "true things a seller would know: material, care, who it suits"},
              "picture": {"type": "string", "description": "3-6 English words to find its picture, e.g. cream cotton "
                                                           "shirt men"}}}}}}},
@@ -367,9 +380,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not blocks:
                 break
             messages.append({"role": "assistant", "content": blocks})
-            spoken += [t for t in (plain(str(b.get("text") or "")) for b in blocks if b.get("type") == "text") if t]
+            words_now = [t for t in (plain(str(b.get("text") or "")) for b in blocks if b.get("type") == "text") if t]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
+                spoken = words_now  # beside a tool call it thinks aloud (real model 2026-12-24): never shown
                 break
             answers = []
             for call in calls:
@@ -377,11 +391,16 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 failed = False
                 try:
                     if call.get("name") == "open_shop":
+                        had = len(shelf["goods"]) if shelf and given.get("add") else 0
                         shelf = make_shelf(given, shelf)
                         find_pictures(shelf["goods"], shopping)
                         if not given.get("add"):
                             bill = None
-                        told = "The shop is open.\n" + shelf_words(shelf)
+                        lay = [i for i in (given.get("show") or []) if isinstance(i, int) and i > 0][:2]
+                        fresh = [shelf["goods"][had + i - 1] for i in lay if had + i <= len(shelf["goods"])]
+                        shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
+                        told = "The shop is open.\n" + shelf_words(shelf) + (
+                            "\nThey are looking at: " + ", ".join(g["name"] for g in fresh) if fresh else "")
                     elif call.get("name") == "show_goods":
                         ids = [str(i) for i in (given.get("ids") or [])][:3]
                         found = [g for g in (shelf or {}).get("goods", []) if g["id"] in ids]
@@ -400,8 +419,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told,
                                 **({"is_error": True} if failed else {})})
             messages.append({"role": "user", "content": answers})
-        # What was said before a tool and after it is one person talking; the same line twice is said once.
-        reply = "\n".join(dict.fromkeys(spoken))
+        reply = "\n".join(spoken)
         if messages[-1]["role"] == "user":  # it ran out of rounds: the next turn must start after a seller's line
             messages.append({"role": "assistant", "content": reply or "…"})
         if not reply and not (shown or new_bill):
