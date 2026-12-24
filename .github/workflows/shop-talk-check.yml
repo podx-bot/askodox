@@ -8,6 +8,7 @@ on:
     paths:
       - "backend/tools/chat_quality/shop_talk_check.py"
       - "backend/app/services/shop_talk.py"
+      - "backend/app/services/ai_choice.py"
 
 permissions:
   contents: read

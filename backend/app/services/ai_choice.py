@@ -366,7 +366,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     }
     if "shop_talk" in cards:
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
-                                  "'the order is ready', 'say no to the order' = shop_talk, which tells the customer: never say you cannot")
+                                  "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
             "anything about the DUES (baaki), STOCK, PRICES, OLD BILLS and sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
