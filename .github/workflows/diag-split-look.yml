@@ -1,0 +1,15 @@
+name: diag split look (throwaway)
+on: {push: {branches: [claude/diag-order-split-look]}}
+permissions: {contents: read}
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: 3.47.0, channel: stable, cache: true}
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/diag_split_look_test.dart || true
+      - run: |
+          for f in test/look-*.png; do echo "IMG $(basename $f)"; base64 -w 3000 $f; echo ENDIMG; done
