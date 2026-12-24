@@ -121,9 +121,8 @@ def test_no_and_change_write_nothing(shop):
     assert change["state"]["waiting"] == asked["state"]["waiting"]
     # other words in between: a yes no longer writes the old thing
     between = st.turn(asked["state"], "ఎప్పటి బాకీ?", shop.desk(), ask=Brain([say("ఈ రోజుదే.")]))
-    brain = Brain([use("confirm")], [use("propose", changes=[{"kind": "due_paid", "id": ref}])])
-    assert between["chips"] == [] and st.turn(between["state"], "అవును", shop.desk(), ask=brain)["wrote"] == 0
-    assert "NOT AGREED YET" in brain.seen[0][0]
+    again = st.turn(between["state"], "అవును", shop.desk(), ask=Brain())
+    assert between["chips"] == [] and again["wrote"] == 0 and again["reply"] == asked["reply"] and again["chips"], "the figures once more"
     brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref, "rupees": 200}])])
     again = st.turn(change["state"], "200 మాత్రమే", shop.desk(), ask=brain)
     assert "₹200" in again["reply"] and "NOT AGREED YET: రమేష్: paid ₹300" in brain.seen[0][0]
@@ -262,7 +261,7 @@ def test_a_new_price_and_all_prices_at_once(shop):
     desk = shop.desk()
     desk.look()
     asked, _ = ask_and_yes(shop, [{"kind": "price_all", "id": next(iter(desk.shop_ids)), "percent": 10}])
-    assert "1 ఐటమ్స్ ధరలు మారతాయి. బియ్యం" not in asked and "₹60 → ₹66" in asked
+    assert "1 ఐటమ్స్ ధరలు మారతాయి. బియ్యం ₹60 → ₹66" in asked, "the item as the shop calls it"
     assert price() == 6600, "the same yes twice never adds 10% on top of 10%"
     desk = shop.desk()
     desk.look()
@@ -340,12 +339,12 @@ def test_an_order_is_taken_made_and_given_by_talk(shop, monkeypatch):
     stage = lambda: shop.front.order(shop.id, OWNER, oid)["stage"]  # noqa: E731
     desk = shop.desk()
     look = desk.look()
-    assert "Sita" in look and "NEW, waiting" in look and "2 Rice" in look, look
+    assert "Sita" in look and "NEW, waiting" in look and "2 బియ్యం" in look, look
     ref = next(iter(desk.orders))
     with pytest.raises(st.ToolError, match="not taken yet"):
         desk.check({"kind": "order_given", "id": ref})
     asked, done = ask_and_yes(shop, [{"kind": "order_yes", "id": ref, "without": ["oil"]}])
-    assert asked == "Sita ఆర్డర్ తీసుకుంటున్నాం: 2 Rice. లేనివి: Oil. కస్టమర్‌కి చెప్పనా?" and done["reply"].startswith("చెప్పాను."), done["reply"]
+    assert asked == "Sita ఆర్డర్ తీసుకుంటున్నాం: 2 బియ్యం. లేనివి: Oil. కస్టమర్‌కి చెప్పనా?" and done["reply"].startswith("చెప్పాను."), done["reply"]
     assert stage() in ("accepted", "preparing")
     ask_and_yes(shop, [{"kind": "order_ready", "id": ref}])
     assert stage() in ("ready", "packed")

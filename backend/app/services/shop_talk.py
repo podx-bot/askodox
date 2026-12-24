@@ -141,7 +141,8 @@ TOOLS: list[dict[str, Any]] = [
      "input_schema": {"type": "object", "properties": {"month": {"type": "string", "description": "YYYY-MM, left out = this month"}}}},
     {"name": "month_of", "description": "One worker's attendance of a month.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "month": {"type": "string", "description": "YYYY-MM"}}}},
-    {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp.",
+    {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
+                                      "person; a question (how much, when will he pay) is answered in words.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
     {"name": "confirm", "description": "The shop keeper agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "drop", "description": "The shop keeper does not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
@@ -217,6 +218,7 @@ class Desk:
         self.shop_ids = {_id("h", s["id"]): s for s in self.shops}
         parts = []
         for shop in self.shops:
+            shop.pop("_rows", None)
             view = " (SHOP IN VIEW)" if shop["id"] == self.in_view or len(self.shops) == 1 else ""
             parts += [f"\nSHOP {shop['name']} ({_id('h', shop['id'])}){view}", self._orders_words(shop), self._dues_words(shop), self._stock_words(shop),
                       self._staff_words(shop)]
@@ -228,10 +230,11 @@ class Desk:
         rows = self.front.orders(shop["id"], self.user)["orders"]
         if not rows:
             return "ORDERS: none running"
+        names = {p["id"]: p.get("name_te") or p["name"] for p in self._products(shop)}
         out = [f"ORDERS running, newest first: {len(rows)}"]
         for o in rows[:MAX_ORDERS]:
             row = {"id": _id("o", o["id"]), "shop": shop, "order": o["id"], "kind": o["kind"], "stage": o["stage"], "print": bool(o.get("print")),
-                   "name": o["customer_name"] or o["table_name"] or "customer", "goods": [dict(i) for i in o["items"] if i["status"] != "unavailable"],
+                   "name": o["customer_name"] or o["table_name"] or "customer", "goods": [{**i, "name": names.get(i["product_id"], i["name"]), "also": i["name"]} for i in o["items"] if i["status"] != "unavailable"],
                    "who": o["assignee"] or ""}
             self.orders[row["id"]] = row
             bill = o.get("invoice") or {}
@@ -310,7 +313,6 @@ class Desk:
         return shop["_rows"]
 
     def _stock_words(self, shop: dict[str, Any]) -> str:
-        shop.pop("_rows", None)
         rows = self._products(shop)
         if not rows:
             return "STOCK: no items in this shop yet"
@@ -432,7 +434,10 @@ class Desk:
                 return {**base, "paise": paise, "left": p["due"] - paise, "how": change.get("how") if change.get("how") in PAY else "cash"}
             if not self._may(p["shop"], "sell"):
                 raise ToolError("This person's role may not change the pay date.")
-            return {**base, "date": self._day(change.get("date"), today, future=True)}
+            given = change.get("date") or next((v for v in change.values() if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v))), "")
+            if not given:
+                raise ToolError("Give the day in `date`, as YYYY-MM-DD from THE COMING DAYS.")
+            return {**base, "date": self._day(given, today, future=True)}
         if kind in ("stock_in", "stock_count", "stock_waste"):
             i = self.items.get(ref)
             if i is None:
@@ -487,10 +492,11 @@ class Desk:
             mode, value = self._way(change)
             data = {"scope": "all", "mode": mode, "value": value, "round_paise": 100}
             lines = [x for x in pos_bulk_price.preview(self.store, shop["id"], self.user, data)["items"] if x["changes"]]
+            names = {p["id"]: p.get("name_te") or p["name"] for p in self._products(shop)}
             if not lines:
                 raise ToolError("No price would change.")
             return {"kind": kind, "business": shop["id"], "name": shop["name"], "data": data, "count": len(lines), "was": _marks(lines, "old_paise"),
-                    "will": _marks(lines, "new_paise"), "sample": [[x["name"], x["old_paise"], x["new_paise"]] for x in lines[:3]]}
+                    "will": _marks(lines, "new_paise"), "sample": [[names.get(x["id"], x["name"]), x["old_paise"], x["new_paise"]] for x in lines[:3]]}
         i = self.items.get(ref)
         if i is None:
             raise ToolError(f"{ref} is not a known item. Use find_items, or say it is not in the shop's items.")
@@ -552,7 +558,8 @@ class Desk:
                 raise ToolError(f"The order of {o['name']} was already taken: {STAGE.get(o['stage'], o['stage'])}. Tell them.")
             off: list[dict[str, Any]] = []
             for word in [str(w)[:60] for w in change.get("without") or []][:20]:
-                hits = [g for g in o["goods"] if word.casefold() in g["name"].casefold() or any(same(a, b) for a in sounds(word) for b in sounds(g["name"]))]
+                hits = [g for g in o["goods"] if word.casefold() in f"{g['name']} {g['also']}".casefold()
+                        or any(same(a, b) for a in sounds(word) for b in sounds(f"{g['name']} {g['also']}"))]
                 if not hits:
                     raise ToolError(f"{word} is not in that order.")
                 off += [g for g in hits if g not in off]
@@ -783,7 +790,7 @@ def _figures(text: str) -> set[float]:
 
 
 # "Shall I write it?" in the model's own words: the person would have to say yes twice (real model 2026-12-24).
-_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
+_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|తీసుకోవ|అంగీకరించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
                             r"\b(?:shall|should|may|can) I (?:write|record|mark|note|add|update|enter)\b", re.IGNORECASE)
 _SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u097f]")}
 
@@ -801,6 +808,16 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     if language in _SCRIPT and not _SCRIPT[language].search(reply):
         return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
+
+
+def _spoken_dates(reply: str, language: str, today: Any) -> str:
+    """2026-12-24 is never said that way."""
+    def words(found: Any) -> str:
+        try:
+            return _date_words(found.group(0), today, language)
+        except ValueError:
+            return found.group(0)
+    return re.sub(r"\b\d{4}-\d{2}-\d{2}\b", words, reply)
 
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
@@ -833,6 +850,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             except PosError as error:
                 bad.append((c, error))
         lines = [say(c, language, today) for c in good]
+        for before, now in (("ధరలు మారతాయి", "ధరలు మారాయి"), ("दाम बदलेंगे", "दाम बदल गए"), ("prices change.", "prices changed."), ("వద్దని చెప్తాం", "వద్దని చెప్పాం")):
+            lines = [line.replace(before, now) for line in lines]
         reply = ""
         if good:
             told = all(c["kind"].startswith("order_") for c in good)
@@ -847,6 +866,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
 
     if asked and said in _YES:
         return write()
+    if waiting and said in _YES:  # a yes after other words in between: the exact figures once more, never a guess
+        return done(question(waiting["changes"], language, today), waits=waiting, asks=True)
     if waiting and said in _NO:
         return done(("సరే, ఏమీ రాయలేదు.", "ठीक है, कुछ नहीं लिखा।", "Okay, nothing was written.")[at])
     if waiting and said in _EDIT:
@@ -878,7 +899,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         if not uses:
             why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
             if not why or (checked >= 2 and why.startswith("you answered in another language")):
-                return done(reply, waits=waiting)
+                return done(_spoken_dates(reply, language, today), waits=waiting)
             if checked >= 2:
                 break
             checked += 1
