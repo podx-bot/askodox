@@ -62,6 +62,7 @@ import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodo
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
+import '../../unpaid/unpaid_card.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
 import '../../catalog/application/conversation_turn_store.dart';
@@ -2663,6 +2664,21 @@ class _AskodoxPrimaryHomeScreenState
       if (bare != null && await _answerOpenConfirm(bare, typed, speakResponse, clearComposer: preset == null)) return;
     }
 
+    // Money not in (owner 2026-12-24): "yes" / "gave 500, rest on credit" answers that card's own question, nothing else.
+    // Its line is never spoken: the customer may be standing there.
+    if (attachments.isEmpty && typed.isNotEmpty) {
+      final onUnpaid = AskodoxUnpaid.hear(typed, te: _te, chatOpen: _active);
+      if (onUnpaid != null) {
+        setState(() => _sending = true);
+        if (preset == null) _controller.clear();
+        final reply = await onUnpaid;
+        if (!mounted) return;
+        _addCardTurns(typed, reply);
+        await _finishCardTurn(reply, typed, false);
+        return;
+      }
+    }
+
     // A shop's menu is open in the chat with a cart being filled: "ఇంకో బిర్యానీ" / "one cool drink too" changes THAT
     // cart (owner 2026-11-17: the whole order happens in the chat). Anything else goes on to the normal assistant.
     final shopCart = ref.read(askodoxChatShopCartProvider);
@@ -2707,7 +2723,11 @@ class _AskodoxPrimaryHomeScreenState
     // "2 కాఫీ 3 టీ బిల్ వేయి" with every word one of this shop's own items: the bill card at once, no AI wait (the
     // shop's free core). Any doubt -> the AI reads it below. On BOTH sides and in whichever of the person's shops sells
     // these items (phone test 2026-12-24: said on the Me side, the old page came and asked which of two shops).
-    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null && askodoxMayBeBill(typed)) {
+    // On the seller side "2 coffee, 3 tea" alone is a sale too (phone test 2026-12-24), but never while ASKODOX's own
+    // question is open: "tea 15" may be the answer to it.
+    final asked = _turns.isNotEmpty && !_turns.last.isUser && _turns.last.text.trimRight().endsWith('?');
+    if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
+        askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
       setState(() => _sending = true);
       final spec = await _clearBill(typed);
       if (!mounted) return;
@@ -3177,6 +3197,22 @@ class _AskodoxPrimaryHomeScreenState
     if (aiUsable) {
       // C1: the in-chat card the AI chose. No card from its endpoint -> the AI's answer stays (no word fallback).
       final chosenCard = decision!.chatCard;
+      // The AI only answered (or opened the orders list) while every word is a counted item of the person's own shop:
+      // the bill card, never a "noted" with nothing under it (phone test 2026-12-24).
+      if (attachments.isEmpty && !decision.transactional && decision.shopMenu == null &&
+          (chosenCard.isEmpty || '${decision.entities['skill'] ?? ''}' == 'shop_orders') &&
+          (ref.read(askodoxSellerModeProvider) || !decision.reply.trimRight().endsWith('?')) &&
+          askodoxMayBeBill(typed, counted: true)) {
+        final spec = await _clearBill(typed);
+        if (!mounted) return;
+        if (spec != null) {
+          _appActionByTurn.remove(userTurnIndex);
+          final line = askodoxSkillCardLine('shop_new_bill', te: _te);
+          _addCardTurns(null, line, (i) => _skillCardByTurn[i] = spec);
+          await _finishCardTurn(line, text, speakResponse);
+          return;
+        }
+      }
       if (chosenCard.isNotEmpty) {
         final cardReply = await _aiCardTurn(chosenCard, decision, typed: typed, text: text,
             speakResponse: speakResponse, mediaImage: mediaImage, mediaVideo: mediaVideo);
@@ -4429,25 +4465,37 @@ class _AskodoxPrimaryHomeScreenState
       for (final s in [if (first != null) first, ...shops.where((s) => s['id'] != first?['id'])])
         if (askodoxBizAllowed('sell', s)) s,
     ];
-    final fits = await Future.wait([
+    final menus = await Future.wait([
       for (final s in may)
         AskodoxBillMenu.of(repo, '${s['id']}')
             .timeout(const Duration(seconds: 4))
-            .then<int>((menu) => askodoxBillFit(said, menu), onError: (Object _) => 0),
+            .then<AskodoxBillMenu?>((menu) => menu, onError: (Object _) => null),
     ]);
-    final best = fits.fold(0, (a, b) => a > b ? a : b);
-    if (best == 0 || (clearOnly && best < askodoxBillFitClear)) return null;
-    final fit = [
-      for (var i = 0; i < may.length; i++)
-        if (fits[i] == best) may[i],
-    ];
+    final plan = askodoxBillPlan(said, menus, before: _saidBeforeBill(said));
+    if (plan == null || (clearOnly && !plan.clear)) return null;
+    // Nothing said about items: only the shop side may open an empty bill before the AI has read the words.
+    if (clearOnly && plan.said == said && plan.empty && !ref.read(askodoxSellerModeProvider)) return null;
+    final fit = [for (final i in plan.shops) may[i]];
     return AskodoxSkillCardSpec(
       key: 'shop_new_bill',
       business: fit.first,
-      said: said,
+      said: plan.said,
       shops: shops.length > 1 ? fit : const [],
-      sure: fit.length == 1 || '${fit.first['id']}' == chosen,
+      sure: plan.fresh && (fit.length == 1 || '${fit.first['id']}' == chosen),
     );
+  }
+
+  /// What the person said just before "make the bill", newest first; a bill card already shown ends it (its items are
+  /// billed or dropped).
+  List<String> _saidBeforeBill(String said) {
+    final out = <String>[];
+    var i = _turns.length - 1;
+    if (i >= 0 && _turns[i].isUser && _turns[i].text == said) i--; // the words of this very turn
+    for (; i >= 0 && out.length < 3; i--) {
+      if (_skillCardByTurn[i]?.key == 'shop_new_bill') break;
+      if (_turns[i].isUser) out.add(_turns[i].text);
+    }
+    return out;
   }
 
   /// The person's own business ("ఈ రోజు ఎంత అమ్మాం?"): the answer, a page, or ONE change waiting for ✓.
@@ -6119,7 +6167,8 @@ class _AskodoxPrimaryHomeScreenState
               if (_active) _shopCartBar(te),
               // The person's own pinned shortcuts (max 3, owner 2026-11-19); folds to a handle, never over the keyboard.
               // The same side margin as the greeting and the ask chips (owner phone 2026-12-15: they touched the edge).
-              if (!keyboard)
+              // The money-not-in card keeps its own box on the screen while the person types in it.
+              if (!keyboard || AskodoxUnpaid.instance.step.isNotEmpty)
                 Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12), child: AskodoxChatPinStrip(chatOpen: _active)),
               _shoppingModeBanner(te),

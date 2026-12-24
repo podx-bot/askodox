@@ -92,7 +92,7 @@ final _joined = <RegExp, String>{
 /// Words said around the way of paying or the bill, never part of an item.
 const _around = {
   'ఇచ్చారు', 'ఇచ్చాడు', 'ఇచ్చింది', 'కట్టారు', 'కట్టాడు', 'లో', 'తో', 'ద్వారా', 'పేరు', 'మీద', 'బిల్లు', 'బిల్', 'బిల్లులో', 'చేయి', 'చెయ్',
-  'చేయండి', 'వేసేయి', 'వేయి', 'వెయ్', 'వేయండి', 'వేసెయ్', 'కొట్టు', 'కొట్టండి', 'veyi', 'vey', 'veyandi', 'cheyi', 'chey', 'kottu', 'बनाओ', 'సరే', 'ok', 'okay', 'bill', 'paid', 'by', 'in', 'on', 'का', 'में', 'बिल', 'करो', 'दिया',
+  'చేయండి', 'వేసేయి', 'వేయి', 'వెయ్', 'వేయండి', 'వేసెయ్', 'వెయ్యాలి', 'వేయాలి', 'వెయ్యండి', 'వేద్దాం', 'చెయ్యాలి', 'చేయాలి', 'కొట్టు', 'కొట్టండి', 'కొట్టాలి', 'veyyali', 'veyali', 'veyyi', 'veyi', 'vey', 'veyandi', 'cheyi', 'chey', 'kottu', 'बनाओ', 'సరే', 'ok', 'okay', 'bill', 'paid', 'by', 'in', 'on', 'का', 'में', 'बिल', 'करो', 'दिया',
 };
 
 /// Said = a person should look before anything is billed.

@@ -20,7 +20,9 @@ import '../../features/home/application/conversation_archive.dart';
 import '../../features/home/presentation/question_mic.dart';
 import '../../features/location/application/location_controller.dart';
 import '../../features/notifications/application/askodox_notifications.dart';
+import '../../features/pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
 import '../../features/pos/presentation/payment_alert_banner.dart';
+import '../../features/unpaid/unpaid_card.dart';
 import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
 import 'askodox_hub_icons.dart';
@@ -141,6 +143,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     } catch (_) {}
     await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
     await askodoxRefreshFlowAsks(ref.read(askodoxSignedApiProvider));
+    if (ref.read(askodoxSignedApiProvider).signedIn) unawaited(AskodoxUnpaid.instance.refresh(ref.read(askodoxPosRepositoryProvider)));
   }
 
   /// FCM: register this phone's token (idempotent). A tapped notification is opened by AskodoxNotificationOpener.

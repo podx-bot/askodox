@@ -365,6 +365,16 @@ def _desk_escalate(container: Any) -> Any:
     return {"owners_told": desk.escalate_due()}
 
 
+def _unpaid_watch(container: Any) -> Any:
+    """Owner 2026-12-24: goods given and the money did not come -> one silent message to the owner and the cashier."""
+    from app.services import unpaid_watch
+
+    desk = getattr(container, "pos_frontdesk", None)
+    if desk is None:
+        return {"skipped": "no order desk yet"}
+    return unpaid_watch.service(container, desk).tick()
+
+
 def _service_requests(container: Any) -> Any:
     """Recharge / bill requests by shops: 2 min accept -> next shop, 10 min reminders, 24 h refund -> strike."""
     from app.api.routes.assisted_services import services
@@ -583,6 +593,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("field_seal", 3600.0, _field_seal), ("camera_lessons", 86400.0, _camera_lessons),
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
+            ("unpaid_watch", 30.0, _unpaid_watch),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
