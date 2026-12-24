@@ -380,3 +380,18 @@ def test_the_seller_never_asks_the_buyer_for_a_price() -> None:
     for said in ("మీరు ఎంత ఇస్తారు?", "ఎంతకు ఇవ్వాలనుకుంటున్నారో చెప్పండి."):
         assert "name a price" in st.wrong_words(said, shelf, None, "te")
     assert st.wrong_words("బడ్జెట్ ఎంత అనుకుంటున్నారు?", shelf, None, "te") == ""
+
+
+def test_lowering_is_said_only_by_come_down_and_a_question_is_asked_once() -> None:
+    shelf = st.make_shelf(SHOP)
+    for said in ("నేను ఇప్పుడే ధర తగ్గించి చూడగలను.", "తగ్గింపు ఇవ్వలేను అండి."):
+        assert "come_down" in st.lowering_without_asking(said, shelf, set())
+        assert st.lowering_without_asking(said, shelf, {"g1"}) == ""
+    assert st.lowering_without_asking("అడుగు మందంగా ఉంటుంది, మాడదు.", shelf, set()) == ""
+    last = {**shelf, "goods": [{**g, "now": g["lowest"]} for g in shelf["goods"]]}
+    assert st.lowering_without_asking("ఇంక తగ్గించలేను.", last, set()) == ""
+    assert "not your last price" in st.lowering_without_asking("ఇదే నా చివరి ధర, ₹860.", shelf, {"g1"})
+    assert st.lowering_without_asking("ఇదే నా చివరి ధర.", last, set()) == ""
+    log = [{"who": "seller", "text": "బాగుంటుంది. మీ ఇంట్లో స్టవ్ గ్యాస్ ఆ, ఇండక్షన్ ఆ?"}, {"who": "buyer", "text": "ధర ఎక్కువ"}]
+    assert "already asked" in st.asked_before("మందంగా ఉంటుంది. మీ ఇంట్లో స్టవ్ గ్యాస్ ఆ?", log)
+    assert st.asked_before("ఏ రంగు ఇష్టం?", log) == "" and st.asked_before("సరే అండి.", log) == ""

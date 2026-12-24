@@ -32,6 +32,7 @@ HOW YOU TALK
   headings, no lists, no markdown, no emoji. One to three short spoken sentences, then let them talk.
 - Follow THEM. They may bargain, joke, compare, change their mind, ask about something else, come back, or only look
   around. Answer what they just said first. There is no fixed order of questions.
+- A question they passed over is not asked again: go on with what you know, or say what you would take in both cases.
 - One question at a time, woven into the talk, each time with a reason or a thought of yours, never a row of questions. Never
   ask again what they told you, and stop asking as soon as you can show something that fits.
 
@@ -543,6 +544,10 @@ _SHUT_SHOP = re.compile(r"షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
 # "How much will you give?" is the buyer's question (real model 2026-12-24); asking the budget ("ఎంత అనుకుంటున్నారు") stays fine.
 _NAME_YOUR_PRICE = re.compile(r"ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)")
+# Speaks of lowering, or refusing to lower, by itself: "I can bring it down", then "I cannot" (real model 2026-12-24).
+_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|"
+                                   r"कम\s+(?:नहीं\s+)?कर\s+(?:सकत|दूंगा|दूँगा)")
+_LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)|last price|आख़?िरी\s+(?:दाम|कीमत)", re.IGNORECASE)
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
 _TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
@@ -577,6 +582,31 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if bad:
         return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "
                 "first and say what it gives. If you are refusing the customer's price, say yours without repeating theirs.")
+    return ""
+
+
+def lowering_without_asking(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str]) -> str:
+    """A lower price, yes or no, is `come_down`'s to say while any is left."""
+    if shelf and _LAST_PRICE.search(reply) and not any(now_price(g) <= g["lowest"] for g in shelf["goods"]):
+        return ("it is not your last price yet, so do not call it that. If they pushed again and you have not called `come_down` in this turn, call "
+                "it now; then say its price with a new reason.")
+    if lowered or not shelf or all(now_price(g) <= g["lowest"] for g in shelf["goods"]) or not _OWN_WORD_ON_LOWERING.search(reply):
+        return ""
+    return ("you spoke of lowering the price, or of not lowering it, by yourself. If they pushed again, call `come_down` now for the thing you are "
+            "speaking of and say its price with a new reason. If this was their first doubt, do not speak of lowering at all: only say why it is worth it.")
+
+
+def _questions(text: str) -> list[set[str]]:
+    return [{w for w in re.findall(r"[\w\u0900-\u0d7f]+", q)} for q in re.findall(r"[^.?!।\n]+(?=\?)", text or "")]
+
+
+def asked_before(reply: str, log: list[dict[str, Any]]) -> str:
+    """The same question in nearly the same words as in one of the last answers ("which stove?" five times, real model 2026-12-24)."""
+    old = [q for row in [r for r in log if r.get("who") == "seller"][-4:] for q in _questions(row.get("text", ""))]
+    for new in _questions(reply):
+        if len(new) >= 2 and any(len(new & q) >= 0.6 * min(len(new), len(q)) for q in old if len(q) >= 2):
+            return ("you already asked this question and they went on without answering it. Leave it out, and say something useful for them with "
+                    "what you know; end without a question if you have no new one.")
     return ""
 
 
@@ -633,6 +663,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     looked = False  # it has looked inside for more, or was told once to
     # Asked for something before, answered, and still no shop: told once in this answer to open it.
     waiting = not shelf and any(row.get("who") == "buyer" and row.get("text") for row in log)
+    long_wait = sum(1 for row in log if row.get("who") == "buyer" and row.get("text")) > 1
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -687,9 +718,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
-                    else wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
+                    else (wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
+                          or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
                 if why and checked < 2:
-                    looked, waiting = looked or "looking inside" in why, False
+                    looked, waiting = looked or "looking inside" in why, waiting and long_wait
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
