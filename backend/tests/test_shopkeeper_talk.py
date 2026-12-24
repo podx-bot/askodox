@@ -332,3 +332,11 @@ def test_the_keeper_never_says_the_shop_is_not_open():
 def test_an_empty_answer_is_asked_once_more():
     assert st.turn(opened(), "చివరి ధర?", ask=Brain([], [say("ఇదే మంచి ధర అండి.")]))["reply"] == "ఇదే మంచి ధర అండి."
     assert st.turn(opened(), "చివరి ధర?", ask=Brain([say(" ")], [say("ఇదే మంచి ధర అండి.")]))["reply"] == "ఇదే మంచి ధర అండి."
+
+
+def test_words_only_beside_the_tool_still_reach_the_buyer():
+    talk = [say("సరే, మీ కోసం ₹880 కి ఇస్తాను."), use("come_down", {"id": "g1"})]
+    brain = Brain(talk, [], [say("₹880 కి ఇస్తాను అండి.")])
+    assert st.turn(opened(), "చివరి ధర?", ask=brain)["reply"] == "₹880 కి ఇస్తాను అండి."
+    assert "NOT heard" in brain.seen[2][0]
+    assert st.turn(opened(), "చివరి ధర?", ask=Brain(talk, [], [], []))["reply"] == "సరే, మీ కోసం ₹880 కి ఇస్తాను."

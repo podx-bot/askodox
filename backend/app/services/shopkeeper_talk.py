@@ -615,6 +615,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     else:
         messages = _recent_messages(messages) + [{"role": "user", "content": words}]
         spoken: list[str] = []
+        beside: list[str] = []
         for _round in range(MAX_ROUNDS):
             data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                         "shelf": shelf_words(shelf) + other_shops_words(others)} + note, tools=TOOLS, messages=messages)
@@ -624,9 +625,15 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             usage["calls"] = usage.get("calls", 0) + 1
             blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
             if not blocks:
-                if checked < 2:  # an empty answer now and then: asked once more
+                # It wrote its words beside the tool call and thinks they were heard (real model 2026-12-24).
+                if checked < 2:
                     checked += 1
+                    note = ("\n\nBEFORE YOU ANSWER THIS TIME: the words you wrote beside the tool were NOT heard. Say to the customer "
+                            "now, in their language, what you want them to hear.")
                     continue
+                spoken = [t for t in beside if not wrong_words(t, shelf, bill, language)]
+                if spoken:
+                    messages.append({"role": "assistant", "content": [{"type": "text", "text": "\n".join(spoken)}]})
                 break
             messages.append({"role": "assistant", "content": blocks})
             words_now = [t for t in (without_thoughts(plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t]
@@ -646,7 +653,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 if spoken != words_now:
                     messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": "\n".join(spoken)}]}
                 break
-            answers = []
+            answers, beside = [], words_now or beside
             for call in calls:
                 given = call.get("input") if isinstance(call.get("input"), dict) else {}
                 failed = False
@@ -736,6 +743,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         if not new_bill:
             shown += [public_goods(g) for g in shelf["goods"] if g["id"] not in seen and g["name"] in reply][:max(0, 2 - len(shown))] \
                 if shelf else []
+        if messages[-1]["role"] == "user" and beside and not reply:
+            reply = "\n".join(t for t in beside if not wrong_words(t, shelf, bill, language))
         if messages[-1]["role"] == "user":  # it ran out of rounds: the next turn must start after a seller's line
             messages.append({"role": "assistant", "content": reply or "…"})
         if not reply and not (shown or new_bill or see):
