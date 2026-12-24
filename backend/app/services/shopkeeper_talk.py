@@ -530,7 +530,7 @@ _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*क�
 def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str,
                 looked: bool = True, waiting: bool = False) -> str:
     """Why this answer may not go out ("" = it may)."""
-    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
+    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 6 and not re.search(r"[\u0900-\u0d7f]", reply):
         return "speak in the customer's language and script, as LANGUAGE says."
     if _SHUT_SHOP.search(reply):
         return ("never speak about opening a shop or putting goods in it: you stand in the shop. If none is open, call `open_shop` "

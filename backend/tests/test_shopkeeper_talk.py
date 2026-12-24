@@ -349,6 +349,7 @@ def test_nobody_on_a_phone_is_asked_to_sit() -> None:
     for fine in ("మధ్యాహ్నం నమస్కారం! ఎండలో షాపింగ్ చేస్తున్నారా? ఏం కావాలి చెప్పండి.", "ఈ కుర్చీ గంటల తరబడి కూర్చోవడానికి హాయిగా ఉంటుంది."):
         assert st.wrong_words(fine, None, None, "te") == ""
     assert "phone" in st.walked_in()
+    assert "language" in st.wrong_words('Customer agrees: "both" =', None, None, "te")  # real model 2026-12-24
 
 
 def test_a_waiting_customer_gets_a_shop_and_silence_is_tried_again() -> None:
