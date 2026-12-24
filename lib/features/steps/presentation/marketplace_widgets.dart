@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../pos/data/pos_repository.dart';
+import 'said_answers.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -21,12 +22,16 @@ class AskodoxYesNoStop extends StatelessWidget {
     required this.onEdit,
     required this.onNo,
     this.busy = false,
+    this.editing = false,
   });
   final String keyPrefix;
   final VoidCallback? onYes;
   final VoidCallback? onEdit;
   final VoidCallback? onNo;
   final bool busy;
+
+  /// The edit is open already: a SAID change keeps it open (the tap closes it).
+  final bool editing;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +40,8 @@ class AskodoxYesNoStop extends StatelessWidget {
     final te = Localizations.localeOf(context).languageCode == 'te';
     Widget word(String t, String e) =>
         FittedBox(fit: BoxFit.scaleDown, child: Text(askodoxWords(te, t, e), maxLines: 1, softWrap: false));
-    return Row(children: [
+    // In a chat card the same three answers may be said (owner 2026-12-24).
+    return AskodoxSaidLink(yes: onYes, edit: onEdit, no: onNo, busy: busy, editing: editing, child: Row(children: [
       Expanded(
         child: FilledButton(
           key: Key('${keyPrefix}Yes'),
@@ -67,7 +73,7 @@ class AskodoxYesNoStop extends StatelessWidget {
           ),
         ),
       ),
-    ]);
+    ]));
   }
 }
 

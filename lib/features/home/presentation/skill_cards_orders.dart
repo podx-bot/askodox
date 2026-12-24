@@ -374,6 +374,7 @@ class _OrdersCardState extends ConsumerState<AskodoxOrdersSkillCard> {
             busy: _busy,
             onYes: () => unawaited(_yes(o, step)),
             // Nothing to change on a plain step in the card = the order itself, on its page.
+            editing: canEdit && _editing,
             onEdit: () => canEdit ? setState(() => _editing = !_editing) : unawaited(context.push('/desk/${widget.businessId}')),
             onNo: () => step.kind == 'accept' ? setState(() => _refusing = true) : _skip(o),
           ),
@@ -614,6 +615,7 @@ class _SendCardState extends ConsumerState<AskodoxSendSkillCard> {
             keyPrefix: 'askodoxSkillSend',
             busy: _busy,
             onYes: () => unawaited(_send()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() => _no = true),
           ),

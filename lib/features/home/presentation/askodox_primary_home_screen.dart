@@ -159,6 +159,7 @@ import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'skill_cards.dart';
+import '../../steps/presentation/said_answers.dart';
 
 Color get _ink => AskodoxLook.adapt(const Color(0xFF2B1A0B));
 /// ON in the real app (main.dart): typed turns are answered with voice too. Widget tests keep it OFF.
@@ -1660,6 +1661,10 @@ class _AskodoxPrimaryHomeScreenState
   /// Agents instead of pages (design section 13): the skill card drawn under an assistant turn.
   final Map<int, AskodoxSkillCardSpec> _skillCardByTurn = {};
   ({int turn, AskodoxSkillCardSlot slot})? _openSkillSlot;
+
+  /// Said answers of each skill card (owner 2026-12-24); [_saidCard] = the card a said answer went to last, still open.
+  final Map<AskodoxSkillCardSpec, AskodoxSaidAnswers> _saidBySkill = {};
+  ({int turn, AskodoxSkillCardSpec skill})? _saidCard;
   bool _farePending = false;
   bool _calcPending = false;
   // A named ASKODOX shop's menu, drawn as a card under that reply (replaces the "open" button of the same turn).
@@ -1692,6 +1697,8 @@ class _AskodoxPrimaryHomeScreenState
     _joinByTurn.clear();
     _skillCardByTurn.clear();
     _openSkillSlot = null;
+    _saidBySkill.clear();
+    _saidCard = null;
     _calcPending = false;
     _shopMenuByTurn.clear();
     _suggestionsByTurn.clear();
@@ -4015,6 +4022,20 @@ class _AskodoxPrimaryHomeScreenState
       if (!mounted) return true;
       _addCardTurns(typed, reply, (i) => _openSkillSlot = (turn: i, slot: skill.slot));
       await _finishCardTurn(reply, typed, speakResponse);
+      return true;
+    }
+    // Any other skill card on the last message: the said word does what its button does. The bill card hears its own
+    // words first ("వచ్చింది", "cancel").
+    final skill = _skillCardByTurn[open] ?? (_saidCard?.turn == open ? _saidCard!.skill : null);
+    final said = skill == null ? null : _saidBySkill[skill];
+    if (skill != null && said != null && said.open) {
+      setState(() => _sending = true);
+      if (clearComposer) _controller.clear();
+      final own = skill.key == 'shop_new_bill' ? AskodoxOpenBill.hear(typed) : null;
+      final reply = own ?? await said.answer(answer.name, te: _te);
+      if (!mounted) return true;
+      _addCardTurns(typed, reply, (i) => _saidCard = (turn: i, skill: skill));
+      await _finishCardTurn(reply, typed, speakResponse && own == null); // the bill's own voice says the money
       return true;
     }
     if (!_confirmByTurn.containsKey(open)) return false;
@@ -7569,9 +7590,15 @@ class _AskodoxPrimaryHomeScreenState
               // Keyed as the list's own child: a new message moves the cards, and a card must keep what it holds.
               KeyedSubtree(
                 key: ObjectKey(skill),
-                child: askodoxSkillCard(skill, te: te, onDone: (line) => unawaited(_store.save(_turns)), onSay: (line) {
-                  if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
-                }),
+                child: AskodoxSaidScope(
+                  answers: _saidBySkill.putIfAbsent(skill, AskodoxSaidAnswers.new),
+                  child: askodoxSkillCard(skill, te: te, onDone: (line) {
+                    _saidBySkill[skill]?.done(line);
+                    unawaited(_store.save(_turns));
+                  }, onSay: (line) {
+                    if (mounted && !_speechMuted && !_sending) unawaited(_speakCardReply(line, ''));
+                  }),
+                ),
               ),
             // Owner 2026-12-11: a step that sends / publishes / changes a setting waits for అవును / సరిచెయ్యి / కాదు here.
             if (_confirmByTurn[index] case final confirm? when !turn.isUser)
