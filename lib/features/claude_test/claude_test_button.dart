@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -112,7 +113,7 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
     final (pattern, path) = askodoxTopRoute(widget.router);
     if (!mounted || !navContext.mounted) return;
     final lang = Localizations.maybeLocaleOf(navContext)?.languageCode ?? 'en';
-    await showModalBottomSheet<void>(
+    final next = await showModalBottomSheet<String>(
       context: navContext,
       showDragHandle: true,
       isScrollControlled: true,
@@ -125,6 +126,7 @@ class _AskodoxClaudeTestLayerState extends ConsumerState<AskodoxClaudeTestLayer>
       ),
     );
     if (mounted) setState(() => _busy = false);
+    if (next != null) unawaited(widget.router.push(next));
   }
 
   @override
@@ -275,6 +277,12 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
             style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(askodoxWords(_te, 'ఏం తప్పుగా ఉందో, ఎలా రావాలో చెప్పండి.', 'Say what is wrong and how it should be.')),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestShop'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk'),
+          child: Text(askodoxWords(_te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),
+        ),
         const SizedBox(height: 8),
         Container(
           key: const ValueKey('askodoxClaudeTestMicState'),
