@@ -172,7 +172,9 @@ _ON_ME = (
     "only where the product is worn: clothes replace that piece of clothing (modest, fully covering as in image 2), "
     "footwear on the feet, glasses / frames on the eyes, jewellery or a watch where it is worn, a hairstyle only the "
     "hair, makeup only the face's makeup. Keep the product's colour, pattern, print and design exactly as in image 2. "
-    "Never make clothing more revealing, never change the body, add no text, logos or watermarks."
+    "Never make clothing more revealing, never change the body, add no text, logos or watermarks. A saree is draped the "
+    "usual way (Nivi), pleats in front, pallu over the left shoulder, with a full plain blouse; show border and pallu as "
+    "in image 2. Only adults: when the person looks under 18, leave image 1 exactly as it is."
 )
 _IN_HOME = (
     "Image 1 is a photo of a real place (a room, wall, floor, table, kitchen counter, shop or vehicle). Image 2 shows a "

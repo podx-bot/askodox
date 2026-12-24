@@ -1,11 +1,11 @@
 """Shopkeeper talk API (services/shopkeeper_talk.py, owner 2026-12-24): a DEMO shop, Claude sells, the tester buys.
 
-  POST /api/me/shopkeeper-talk        {talk_id?, text, language} -> the seller's words, pictures, checkout (staff + testers)
+  POST /api/me/shopkeeper-talk        {talk_id?, text, language, place?, stars?, enter?} -> the seller's words, pictures, checkout (staff + testers)
   GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)"""
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -17,10 +17,18 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["shopkeeper-talk"])
 
 
+class Place(BaseModel):
+    address: str = Field(default="", max_length=300)
+    pin: str = Field(default="", max_length=10)
+
+
 class TalkBody(BaseModel):
     talk_id: str = Field(default="", max_length=40)
-    text: str = Field(min_length=1, max_length=1500)
+    text: str = Field(default="", max_length=1500)
+    enter: bool = False  # the page just opened: the seller speaks first
     language: str = Field(default="te", max_length=8)
+    place: Optional[Place] = None  # from the bill's own boxes
+    stars: int = Field(default=0, ge=0, le=5)  # tapped after the order
 
 
 def store(request: Request) -> st.TalkStore:
@@ -47,7 +55,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo shop")
     rate_limit.check(request, "shopkeeper_talk", limit=20)
-    if not body.text.strip():
+    if not body.text.strip() and not body.enter:
         raise HTTPException(status_code=422, detail="Say something")
     container = request.app.state.container
     service = getattr(container, "universal_ai_assistant_service", None)
@@ -66,7 +74,8 @@ def talk(body: TalkBody, request: Request) -> dict:
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
     try:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
-                       shopping=_shopping(container))
+                       shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
+                       place=body.place.model_dump() if body.place else None)
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")
@@ -75,7 +84,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     use = done["state"]["usage"]
     print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
           f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "shop")}}
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop")}}
 
 
 @router.get("/admin/cc/shopkeeper-talks")

@@ -18,12 +18,24 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secre
 
 # (name, what the buyer says, must a bill be on the screen at some point)
 TALKS: list[tuple[str, list[str], bool]] = [
+    ("visit", ["", "నమస్తే", "చీరలు చూద్దామని వచ్చాం", "మా చెల్లి పెళ్ళికి, మా ఆవిడకి", "ఒక 5 వేలు అనుకుంటున్నాం", "ఆమెకి ఆకుపచ్చ ఇష్టం",
+               "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
+    ("greet", [""], False),
+    ("greet", [""], False),
+    ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
+    ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
-               "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "అవును"], True),
+               "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "గాంధీ నగర్, ఉయ్యూరు 521165", "అవును"], True),
     ("change-mind", ["naaku manchi mixer grinder kavali", "intlo 4 members untam", "aa cheap di ela untundi?",
                      "vaddu le, rice cooker unda?", "sare adi okati ivvandi, nene vachi teesukunta"], True),
     ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి",
                       "ఇంకో రెండు వేలు తగ్గించండి, ఇప్పుడే తీసుకుంటా"], False),
+    ("two-sarees", ["మా ఆవిడకి ఒక చీర కావాలి", "ఫంక్షన్‌కి కట్టుకోవాలి", "ధర ఎక్కువ చెప్తున్నారు", "ఇంకా తగ్గించండి", "మీ చివరి ధర ఎంత?",
+                    "ఈ చీర నాకు ఎలా ఉంటుంది?", "సరే అది ఉంచండి, రోజూ కట్టుకోవడానికి ఇంకోటి చూపించండి", "అది కూడా తగ్గించండి",
+                    "ఇంకో వంద తగ్గించండి", "సరే రెండూ ఇవ్వండి, రంగు మీ ఇష్టం, ఇంటికి పంపండి",
+                    "గాంధీ నగర్ 3వ వీధి, ఇంటి నంబర్ 12, ఉయ్యూరు, పిన్ 521165", "అవును", "5 స్టార్లు, మాట బాగుంది"], True),
+    ("other-shop", ["పండక్కి చీర కావాలి, 2 వేల లోపు", "వేరే చీరలు లేవా?", "ఇంకా వేరే రకం చూపించండి", "వీటి మీద రివ్యూలు ఏమున్నాయి?",
+                    "ఇక్కడ నచ్చలేదు, ఇంకో షాప్ చూపించండి", "మొదటి షాప్‌లో చూసిందే బాగుంది, అక్కడికే వెళ్దాం"], False),
     ("food", ["బిర్యానీ ఏం ఉన్నాయి?", "నలుగురికి సరిపోవాలి, ఇద్దరు కారం తినరు", "సరే మీరు చెప్పినట్టే ఇంటికి పంపండి"], True),
     ("service", ["ఏసీ చల్లగా రావట్లేదు", "రెండేళ్ళ క్రితం కొన్నా, ఒకసారి కూడా సర్వీస్ చేయలేదు", "రేపు ఉదయం రాగలరా? ఎంత అవుతుంది?",
                  "సరే రండి"], True),
@@ -47,27 +59,40 @@ def main() -> int:
             print(f"\n===== {name} ({model})", flush=True)
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
+            pictures = lambda query, limit: [{"image": "https://img.example/x.jpg"}]  # noqa: E731
             for words in said:
                 started = time.monotonic()
                 try:
-                    done = st.turn(state, words, ask=ask)
+                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words)
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
                 state = done["state"]
                 billed = billed or bool(done["checkout"])
                 print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
+                if done["see"]:
+                    print("  SEE ON:", done["see"]["where"], done["see"]["name"])
                 if done["goods"]:
                     print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
-                                                                                 "note", "total", "state")}, ensure_ascii=False))
-                if re.search(r"\*\*|^#|^\s*[-•\d]+[.)]?\s", done["reply"], re.M):
+                                                                                 "note", "address", "pin", "total", "state")}, ensure_ascii=False))
+                if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
+                if re.search(r"కూర్చ|లోపలికి|మంచినీళ్ళు|మంచి నీళ్ళు", done["reply"]):
+                    notes.append("speaks as if they stood in the shop")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
             if (state.get("usage") or {}).get("checked"):
                 print("  refused before the buyer saw it:", state["usage"]["checked"])
+            bill = state.get("checkout") or {}
+            if name == "two-sarees" and (bill.get("state") != "done" or len(bill.get("lines") or []) != 2
+                                         or bill.get("pin") != "521165" or not bill.get("rating")):
+                notes.append(f"not finished: {json.dumps(bill, ensure_ascii=False)[:300]}")
+            if name == "other-shop":
+                print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
+                if not state.get("others"):
+                    notes.append("no other shop")
             if wants_bill and not billed:
                 notes.append("no bill")
             use = state.get("usage") or {}
