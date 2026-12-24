@@ -159,12 +159,12 @@ TOOLS: list[dict[str, Any]] = [
          "offer": {"type": "object", "description": "at most one real offer, or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
-         "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "lowest_price", "stock",
+         "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "usual_price", "lowest_price", "stock",
                                                                                "about", "highlights", "compare", "picture"], "properties": {
              "name": {"type": "string", "description": "short, in the customer's language and script"},
              "price": {"type": "integer", "description": "rupees for one unit"},
-             "usual_price": {"type": "integer", "description": "its usual / printed price when this shop now sells it for a little less (5 to 25 percent "
-                                                               "more than price); leave out for tea, meals, medicines, visits, seats and the like"},
+             "usual_price": {"type": "integer", "description": "its usual / printed price: this shop sells nearly everything a little under it, so 5 to "
+                                                               "25 percent more than price. 0 only for tea, meals, medicines, visits, seats and the like"},
              "lowest_price": {"type": "integer", "description": "the least the seller accepts"},
              "unit": {"type": "string", "description": "what the price is for: piece, kg, plate, visit, seat ... in "
                                                        "the customer's language"},
