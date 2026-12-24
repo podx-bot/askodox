@@ -57,7 +57,8 @@ DOING THINGS
 - When they tell you something that happened or should change, call `propose` with ALL of it at once (three workers = one call).
   Their yes is asked with the exact figures by ASKODOX itself: NEVER ask in words whether to write it, call `propose`
   instead. A reason for spoiled goods is not needed.
-- "X paid" with no amount = the whole due of X. No way of paying said = cash. Never guess an amount, a count or a person:
+- "X paid" with no amount = the whole due of X, in cash: `propose` it at once, never ask how much or how first (they see the
+  figures and correct them). Never guess an amount, a count or a person:
   two people who fit = ask which one, with something that tells them apart.
 - Workers who are not named are left alone, except when they say "everybody", "all others", "only X did not come".
 - Stock that came in = stock_in; "only 5 left" / "I counted 5" = stock_count; spoiled, broken, thrown = stock_waste. The unit
@@ -117,7 +118,11 @@ class ToolError(Exception):
 
 
 class TooMuch(ToolError):
-    """More money than the due: the shop keeper hears it before anything is proposed."""
+    """More money than the due: the shop keeper hears it before anything is written. ``only`` = the whole due instead."""
+
+    def __init__(self, words: str, said: int, only: dict[str, Any]) -> None:
+        super().__init__(words)
+        self.said, self.only = said, only
 
 
 def _at(language: str) -> int:
@@ -299,8 +304,8 @@ class Desk:
                 if paise <= 0:
                     raise ToolError("The money must be more than zero.")
                 if paise > p["due"]:
-                    raise TooMuch(f"{base['name']} owes only {rupees(p['due'])}, less than what they said came. Do not propose now: tell the shop "
-                                  "keeper that, and ask whether to write only the due.")
+                    raise TooMuch(f"{base['name']} owes only {rupees(p['due'])}, less than what they said came. Propose that person alone.", paise,
+                                  {**base, "paise": p["due"], "left": 0, "how": change.get("how") if change.get("how") in PAY else "cash"})
                 return {**base, "paise": paise, "left": p["due"] - paise, "how": change.get("how") if change.get("how") in PAY else "cash"}
             if not self._may(p["shop"], "sell"):
                 raise ToolError("This person's role may not change the pay date.")
@@ -441,7 +446,7 @@ def _figures(text: str) -> set[float]:
 
 
 # "Shall I write it?" in the model's own words: the person would have to say yes twice (real model 2026-12-24).
-_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
+_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
                             r"\b(?:shall|should|may|can) I (?:write|record|mark|note|add|update|enter)\b", re.IGNORECASE)
 _SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u097f]")}
 
@@ -522,7 +527,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     if messages and messages[-1]["role"] == "user":
         messages.append({"role": "assistant", "content": "…"})
     messages.append({"role": "user", "content": words})
-    known, note, checked, too_much = look, "", 0, False
+    known, note, checked = look, "", 0
     for _round in range(MAX_ROUNDS):
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                     "today": today.strftime("%Y-%m-%d, %A"),
@@ -549,16 +554,14 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 if name == "leave":
                     return None
                 if name == "propose":
-                    if too_much:
-                        raise ToolError("Not now: first tell them how much is really owed and ask.")
                     changes = [desk.check(c) for c in given.get("changes") or [] if isinstance(c, dict)]
                     if not changes:
                         raise ToolError("Give the changes.")
                     paid = [c for c in changes if c["kind"] == "due_paid"]
                     heard = [int(n.replace(",", "")) * 100 for n in re.findall(r"(?<!\d)\d[\d,]*(?!\d)", words) if n.strip(",")]
                     if len(paid) == len(changes) == 1 and len(heard) == 1 and heard[0] > paid[0]["paise"] + paid[0]["left"]:
-                        raise TooMuch(f"They said {rupees(heard[0])} came, but {paid[0]['name']} owes only {rupees(paid[0]['paise'] + paid[0]['left'])}. "
-                                      "Do not propose now: tell them that, and ask whether to write only the due.")
+                        raise TooMuch(f"They said {rupees(heard[0])} came, but {paid[0]['name']} owes only {rupees(paid[0]['paise'] + paid[0]['left'])}.",
+                                      heard[0], {**paid[0], "paise": paid[0]["paise"] + paid[0]["left"], "left": 0})
                     if waiting and changes == waiting["changes"] and asked:
                         raise ToolError("That is the same as before, and they did not simply agree. Read their last words again: what did they "
                                         "change? A number they gave replaces the old one.")
@@ -581,10 +584,17 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 else:
                     raise ToolError("No such tool.")
                 known += "\n" + told
+            except TooMuch as more:
+                if len(given.get("changes") or []) == 1:
+                    name, due = more.only["name"], rupees(more.only["paise"])
+                    tell = (f"{name} బాకీ {due} మాత్రమే ఉంది, {rupees(more.said)} కాదు.", f"{name} का बकाया सिर्फ {due} है, {rupees(more.said)} नहीं।",
+                            f"{name} owes only {due}, not {rupees(more.said)}.")[at]
+                    return done(tell + " " + question([more.only], language, today), asks=True,
+                                waits={"id": uuid.uuid4().hex[:12], "changes": [more.only]})
+                told, failed = str(more), True
             except ToolError as error:
                 told, failed = str(error), True
                 known += "\n" + told
-                too_much = too_much or isinstance(error, TooMuch)
             except PosError as error:
                 told, failed = error.message, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": told, **({"is_error": True} if failed else {})})

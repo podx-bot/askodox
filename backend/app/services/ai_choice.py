@@ -160,7 +160,9 @@ _TALK_ACTIONS = re.compile(
     r"^(?:(?:record|collect|receive|add|enter|note|save|mark)_\w*(?:payment|paid|due|dues|baaki|attendance)\w*|"
     r"(?:show|check|list|get|view|remind)_\w*(?:dues|due|baaki|attendance|who_owes)\w*|"
     r"(?:show|check|get|view|record|add|update|enter)_(?:shop_|item_|low_)?stock(?:_(?:level|in|entry|status|wastage|loss))?|"
-    r"(?:record|enter|note)_\w*(?:wastage|waste|spoil\w*|damage\w*))$")
+    r"(?:record|enter|note)_\w*(?:wastage|waste|spoil\w*|damage\w*)|"
+    r"stock_(?:in|note|update|entry|arrival|arrived|received|waste|wastage|loss)\w*|"
+    r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
 
 def _job_of(action: Any) -> str:

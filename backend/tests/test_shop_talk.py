@@ -100,7 +100,7 @@ def test_a_due_is_written_only_after_the_yes_oldest_bill_first(shop):
     # the same yes again (a double tap, a retry) takes nothing twice
     st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
     assert shop.due("రమేష్") == 7000
-    exact = st.turn({}, "300", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "due_paid", "id": shop.ref("d", "రమేష్"), "rupees": 70}])]))
+    exact = st.turn({}, "70", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "due_paid", "id": shop.ref("d", "రమేష్"), "rupees": 70}])]))
     shop.owes("రమేష్", "9300000041", 1)
     for _ in range(2):
         st.turn(exact["state"], "అవును", shop.desk(), ask=Brain())
@@ -148,16 +148,14 @@ def test_more_than_the_due_and_strangers_are_refused(shop):
             desk.check(bad)
 
 
-def test_more_money_than_the_due_is_told_before_anything_is_proposed(shop):
+def test_more_money_than_the_due_is_told_before_anything_is_written(shop):
     shop.owes("రమేష్", "9300000041", 5)
     ref = shop.ref("d", "రమేష్")
-    brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref, "rupees": 500}])], [use("propose", changes=[{"kind": "due_paid", "id": ref}])],
-                  [say("రమేష్ బాకీ ₹300 మాత్రమే. అంతవరకే రాయాలా, మిగతాది ఏం చేద్దాం?")])
-    done = st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=brain)
-    assert done["state"]["waiting"] is None and "₹300 మాత్రమే" in done["reply"]
-    # the model quietly takes the due instead of what was said: stopped as well
-    brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref}])], [say("బాకీ ₹300 మాత్రమే.")])
-    assert st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=brain)["state"]["waiting"] is None
+    for rupees in (500, None):  # what was said, or the model quietly taking the due instead
+        change = {"kind": "due_paid", "id": ref, **({"rupees": rupees} if rupees else {})}
+        done = st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=Brain([use("propose", changes=[change])]))
+        assert done["reply"].startswith("రమేష్ బాకీ ₹300 మాత్రమే ఉంది, ₹500 కాదు. రమేష్: ₹300 కట్టారు"), done["reply"]
+        assert done["chips"] and shop.due("రమేష్") == 30000
 
 
 def test_three_workers_in_one_yes(shop):
@@ -264,7 +262,7 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
         assert line in old and line not in new, line
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
-                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "check_stock"}):
+                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "check_stock"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)
         ai_choice.settle_skill(chose, data, entities, cards)
