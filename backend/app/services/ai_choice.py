@@ -285,7 +285,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
-        "line with no prices or numbers (the card brings the facts). A chat_card wins over app_action.\n"
+        "line with no prices or numbers (the card brings the facts). The card still ASKS and nothing is made, sent or saved "
+        "yet: say what you are opening ('షాప్ లింక్ కార్డ్ తెరుస్తున్నాను.'), never 'here is your link' or 'done'. "
+        "A chat_card wins over app_action.\n"
         + doing +
         "OPTIONS ON SCREEN: 'Already searched for' may hold options (the cards the person sees, with position) and "
         "actionable (how many can be ordered / booked / contacted). When the person asks about them (compare, cheapest, "

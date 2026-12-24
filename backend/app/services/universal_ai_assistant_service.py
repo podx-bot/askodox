@@ -2544,6 +2544,8 @@ class UniversalAIAssistantService:
             # Smart Answer chips: only the brain's own words for THIS reply; any
             # path below that replaces the reply text drops them.
             chips_wanted = reply_suggestions.wanted(capabilities)
+            # A shop job's card asks its own question: chips under it offered to send a link that was not made yet.
+            chips_wanted = chips_wanted and chose.get("chat_card") != "skill"
             suggestions_raw: Any = data.get("suggestions") if chips_wanted else None
             user_text, _app_context, about_shown = self.split_app_context(clean)
             # Deterministic rules read ONLY the user's own words -- never the
