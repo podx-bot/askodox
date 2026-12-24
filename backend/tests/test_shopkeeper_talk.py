@@ -327,3 +327,8 @@ def test_the_keeper_never_says_the_shop_is_not_open():
     brain = Brain([say("నేను ఇంకా షాప్ తెరవలేదు.")], [use("open_shop", SHOP)], [say("రండి, చూడండి.")])
     assert st.turn({}, "చొక్కా కావాలి", ask=brain)["shop"] == "శ్రీ బట్టల షాప్"
     assert "call `open_shop` now" in brain.seen[0][0].replace("\n", " ").replace('" "', "")
+
+
+def test_an_empty_answer_is_asked_once_more():
+    assert st.turn(opened(), "చివరి ధర?", ask=Brain([], [say("ఇదే మంచి ధర అండి.")]))["reply"] == "ఇదే మంచి ధర అండి."
+    assert st.turn(opened(), "చివరి ధర?", ask=Brain([say(" ")], [say("ఇదే మంచి ధర అండి.")]))["reply"] == "ఇదే మంచి ధర అండి."

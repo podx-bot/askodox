@@ -624,13 +624,17 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             usage["calls"] = usage.get("calls", 0) + 1
             blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
             if not blocks:
+                if checked < 2:  # an empty answer now and then: asked once more
+                    checked += 1
+                    continue
                 break
             messages.append({"role": "assistant", "content": blocks})
             words_now = [t for t in (without_thoughts(plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
-                why = wrong_words(" ".join(words_now), shelf, bill, language, looked)
+                why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
+                    else wrong_words(" ".join(words_now), shelf, bill, language, looked)
                 if why and checked < 2:
                     looked = looked or "looking inside" in why
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
