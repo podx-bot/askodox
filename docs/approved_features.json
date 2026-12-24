@@ -26904,7 +26904,7 @@
       "id": "shopkeeper_talk_demo",
       "name": "Demo shop: Claude sells, the tester buys",
       "purpose": "Test the free shopkeeper talk (no fixed cards; only the bill is fixed) with any kind of shop before it reaches real shops.",
-      "expected_behavior": "/shopkeeper-talk for staff + testers. shopkeeper_talk.py: the model talks and uses open_shop / show_goods / checkout in a loop; prices, stock, options, offer and the bill come from the frozen shelf and are worked out in code; a lower price comes only from come_down (small steps, never up, never under the lowest) and goes to the bill by itself; out of stock or a missing size goes back to the seller. see_on opens a photo box in the talk (see_on_me.dart, /api/images/try-on). Yes on the bill ends the demo without a model call: no order, no money. Talks kept 30 days, erased with the account; staff read them at GET /admin/cc/shopkeeper-talks.",
+      "expected_behavior": "/shopkeeper-talk for staff + testers. shopkeeper_talk.py: the model talks and uses open_shop / show_goods / checkout in a loop; prices, stock, options, offer and the bill come from the frozen shelf and are worked out in code; a lower price comes only from come_down (small steps, never up, never under the lowest) and goes to the bill by itself; out of stock or a missing size goes back to the seller. see_on opens a photo box in the talk (see_on_me.dart, /api/images/try-on). Home delivery / a visit needs address + 6-digit PIN code in the bill (boxes, map or said) before yes; stars after the order (tap or said); open_shop add = more goods, a new name = another shop, go_to_shop = back (agreed prices stand); practice ratings are labelled demo. Yes on the bill ends the demo without a model call: no order, no money. Talks kept 30 days, erased with the account; staff read them at GET /admin/cc/shopkeeper-talks.",
       "roles": [
         "staff"
       ],
@@ -26921,7 +26921,10 @@
         "keys": [
           "askodoxTalkBox",
           "askodoxTalkBill",
-          "askodoxSeeGallery"
+          "askodoxSeeGallery",
+          "askodoxTalkAddress",
+          "askodoxTalkPin",
+          "askodoxTalkMap"
         ],
         "symbols": [
           "AskodoxShopkeeperTalkScreen"

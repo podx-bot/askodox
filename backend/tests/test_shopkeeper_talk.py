@@ -41,7 +41,7 @@ def test_first_words_open_a_shop_and_show_pictures_in_one_answer():
     done = st.turn({}, "నాన్నకి చొక్కా కావాలి", ask=brain, shopping=lambda q, n: [{"image": f"https://img.example/{q[:5]}"}])
     assert done["reply"] == "నాన్నగారికి చల్లగా ఉంటుంది."  # thinking aloud beside a tool is never shown
     assert done["goods"] == [{"id": "g1", "name": "క్రీమ్ చొక్కా", "price": 900, "unit": "ఒక్కటి",
-                              "image": "https://img.example/cream"}]
+                              "image": "https://img.example/cream", "rating": 0, "review": ""}]
     assert "lowest" not in str(done["goods"]) and done["checkout"] is None
     assert "g1: క్రీమ్ చొక్కా | ₹900" in brain.seen[1][0]  # the shelf is a fact from the next call on
     assert done["state"]["usage"] == {"input_tokens": 30, "output_tokens": 15, "calls": 3}
@@ -226,3 +226,64 @@ def test_an_english_thought_beside_telugu_is_taken_out():
     quoting = 'The customer said "సరే రండి", so I should ask for the size before the bill is made.\n\nసైజ్ చెప్పండి.'
     assert st.without_thoughts(quoting, "te") == "సైజ్ చెప్పండి."
     assert st.without_thoughts("We do not sell that here, sorry.", "en") == "We do not sell that here, sorry."
+
+
+HOME = {"lines": [{"id": "g2", "qty": 1}], "delivery": True}
+
+
+def test_home_delivery_needs_an_address_and_a_real_pin_code():
+    state = opened()
+    state["checkout"] = st.work_out(state["shelf"], HOME)
+    asked = st.turn(state, "అవును", ask=Brain())
+    assert "పిన్ కోడ్" in asked["reply"] and asked["checkout"]["state"] == "open"
+    bad = st.turn(asked["state"], "అవును", ask=Brain(), place={"address": "గాంధీ నగర్", "pin": "02116"})
+    assert bad["checkout"]["state"] == "open" and bad["checkout"]["pin"] == ""
+    done = st.turn(bad["state"], "అవును", ask=Brain(), place={"address": "గాంధీ నగర్, ఉయ్యూరు", "pin": "521 165"})
+    assert done["checkout"]["state"] == "done" and done["checkout"]["pin"] == "521165"
+    # said in the talk instead of written in the boxes
+    told = st.work_out(state["shelf"], {**HOME, "address": "ఉయ్యూరు", "pin": "521165"})
+    assert st.turn({**state, "checkout": told}, "అవును", ask=Brain())["checkout"]["state"] == "done"
+    # a repair visit needs the place too; taking it at the counter does not
+    assert st.work_out(state["shelf"], {**HOME, "delivery": False, "visit": True})["needs_place"] is True
+    assert st.work_out(state["shelf"], {**HOME, "delivery": False})["needs_place"] is False
+
+
+def test_stars_are_kept_only_after_the_order():
+    state = opened()
+    state["checkout"] = {**st.work_out(state["shelf"], {**HOME, "delivery": False}), "state": "done"}
+    good = st.turn(state, "★★★★★", ask=Brain(), stars=5)
+    assert good["checkout"]["rating"] == {"stars": 5, "words": ""}
+    said = st.turn(good["state"], "4 స్టార్లు, మాట బాగుంది", ask=Brain([use("rate", {"stars": 4, "words": "మాట బాగుంది"})], [say("థాంక్యూ అండీ.")]))
+    assert said["state"]["checkout"]["rating"] == {"stars": 4, "words": "మాట బాగుంది"}
+    early = st.turn(opened(), "5 స్టార్లు", ask=Brain([use("rate", {"stars": 5})], [say("ముందు చూడండి.")]))
+    assert early["state"]["checkout"] is None
+
+
+def test_another_shop_and_back_again():
+    other = {**SHOP, "shop_name": "లక్ష్మి వస్త్రాలయం"}
+    state = opened()
+    state["shelf"]["goods"][0]["now"] = 850
+    there = st.turn(state, "ఇంకో షాప్ చూపించండి", ask=Brain([use("open_shop", SHOP)], [use("open_shop", other)], [say("రండి.")]))
+    assert there["shop"] == "లక్ష్మి వస్త్రాలయం" and [s["name"] for s in there["state"]["others"]] == ["శ్రీ బట్టల షాప్"]
+    brain = Brain([use("go_to_shop", {"shop_name": "శ్రీ బట్టల షాప్"})], [say("మళ్ళీ రండి.")])
+    back = st.turn(there["state"], "మొదటి షాప్‌కే వెళ్దాం", ask=brain)
+    assert "OTHER SHOPS" in brain.seen[0][0] and back["shop"] == "శ్రీ బట్టల షాప్"
+    assert back["state"]["shelf"]["goods"][0]["now"] == 850  # the price agreed there still stands
+
+
+def test_more_goods_must_really_be_new():
+    with pytest.raises(st.ToolError, match="Nothing new"):
+        st.make_shelf({"add": True, "goods": SHOP["goods"]}, opened()["shelf"])
+
+
+def test_kept_aside_is_remembered_and_can_go_back():
+    kept = st.turn(opened(), "అది ఉంచండి", ask=Brain([use("keep_aside", {"ids": ["g1"]})], [say("ఉంచాను.")]))["state"]
+    assert "KEPT ASIDE for this customer: g1" in st.shelf_words(kept["shelf"])
+    back = st.turn(kept, "వద్దు", ask=Brain([use("keep_aside", {"ids": ["g1"], "put_back": True})], [say("సరే.")]))["state"]
+    assert "KEPT ASIDE" not in st.shelf_words(back["shelf"])
+
+
+def test_practice_reviews_go_with_the_thing():
+    shelf = st.make_shelf({"goods": [{"name": "A", "price": 100, "rating": 4.26, "review": "రంగు బాగుంది"}, {"name": "B", "price": 1, "rating": 9}]})
+    assert st.public_goods(shelf["goods"][0])["rating"] == 4.3 and shelf["goods"][1]["rating"] == 0
+    assert "practice rating 4.3/5: రంగు బాగుంది" in st.shelf_words(shelf)

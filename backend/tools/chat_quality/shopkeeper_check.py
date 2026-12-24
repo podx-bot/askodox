@@ -26,7 +26,10 @@ TALKS: list[tuple[str, list[str], bool]] = [
                       "ఇంకో రెండు వేలు తగ్గించండి, ఇప్పుడే తీసుకుంటా"], False),
     ("two-sarees", ["మా ఆవిడకి ఒక చీర కావాలి", "ఫంక్షన్‌కి కట్టుకోవాలి", "ధర ఎక్కువ చెప్తున్నారు", "ఇంకా తగ్గించండి", "మీ చివరి ధర ఎంత?",
                     "ఈ చీర నాకు ఎలా ఉంటుంది?", "సరే అది ఉంచండి, రోజూ కట్టుకోవడానికి ఇంకోటి చూపించండి", "అది కూడా తగ్గించండి",
-                    "ఇంకో వంద తగ్గించండి", "సరే రెండూ ఇవ్వండి, ఇంటికి పంపండి", "అవును"], True),
+                    "ఇంకో వంద తగ్గించండి", "సరే రెండూ ఇవ్వండి, రంగు మీ ఇష్టం, ఇంటికి పంపండి",
+                    "గాంధీ నగర్ 3వ వీధి, ఇంటి నంబర్ 12, ఉయ్యూరు, పిన్ 521165", "అవును", "5 స్టార్లు, మాట బాగుంది"], True),
+    ("other-shop", ["పండక్కి చీర కావాలి, 2 వేల లోపు", "వేరే చీరలు లేవా?", "ఇంకా వేరే రకం చూపించండి", "వీటి మీద రివ్యూలు ఏమున్నాయి?",
+                    "ఇక్కడ నచ్చలేదు, ఇంకో షాప్ చూపించండి", "మొదటి షాప్‌లో చూసిందే బాగుంది, అక్కడికే వెళ్దాం"], False),
     ("food", ["బిర్యానీ ఏం ఉన్నాయి?", "నలుగురికి సరిపోవాలి, ఇద్దరు కారం తినరు", "సరే మీరు చెప్పినట్టే ఇంటికి పంపండి"], True),
     ("service", ["ఏసీ చల్లగా రావట్లేదు", "రెండేళ్ళ క్రితం కొన్నా, ఒకసారి కూడా సర్వీస్ చేయలేదు", "రేపు ఉదయం రాగలరా? ఎంత అవుతుంది?",
                  "సరే రండి"], True),
@@ -67,13 +70,21 @@ def main() -> int:
                     print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
-                                                                                 "note", "total", "state")}, ensure_ascii=False))
+                                                                                 "note", "address", "pin", "total", "state")}, ensure_ascii=False))
                 if re.search(r"\*\*|^#|^\s*[-•\d]+[.)]?\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
             if (state.get("usage") or {}).get("checked"):
                 print("  refused before the buyer saw it:", state["usage"]["checked"])
+            bill = state.get("checkout") or {}
+            if name == "two-sarees" and (bill.get("state") != "done" or len(bill.get("lines") or []) != 2
+                                         or bill.get("pin") != "521165" or not bill.get("rating")):
+                notes.append(f"not finished: {json.dumps(bill, ensure_ascii=False)[:300]}")
+            if name == "other-shop":
+                print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
+                if not state.get("others"):
+                    notes.append("no other shop")
             if wants_bill and not billed:
                 notes.append("no bill")
             use = state.get("usage") or {}

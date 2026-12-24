@@ -18,7 +18,8 @@ from typing import Any, Callable, Optional
 KEEP_DAYS = 30
 MAX_ROUNDS = 6  # model calls in one turn
 MAX_TURNS = 80  # messages the buyer may send in one talk
-MAX_GOODS = 12
+MAX_GOODS = 24
+MAX_OTHER_SHOPS = 4
 KEEP_MESSAGES = 60
 _YES = {"అవును", "అవును అవును", "సరే అవును", "ఓకే అవును", "yes", "yes yes", "avunu", "हाँ", "हां", "जी हाँ"}
 
@@ -42,12 +43,19 @@ HOW YOU TALK
   `come_down` says it is the last.
 - Never run down another shop or hint that its goods are fake: you have not seen them. Speak only for your own.
 - Honest: say plainly when a thing does not suit them, is out of stock or you do not have it. No fake hurry, no made-up
-  reviews, guarantees, or offers. If they only look, let them go warmly.
+  reviews, guarantees, or offers. Say ratings and reviews only as THE SHELF gives them, as practice (డెమో) ones. If they only look, let them go warmly.
 - When they agree to buy ("ok give it", "give for two acres", "as you said", "send it", "come tomorrow"), call `checkout` in that same turn. Work out
   what a shopkeeper would understand by himself: the thing you were just talking about, the quantity you suggested, one piece
   when no number was said, a full plate, the size on the shelf that matches the one they said (42 = XL), the only colour
   there is. The bill can still be changed, so never ask them to confirm first. Ask only for a size or colour that nobody
   could guess, all in one question.
+- They like a thing and go on looking ("keep that, show another"): `keep_aside` it. "Both", "all of them" = what is kept aside
+  plus the thing you are speaking of now, one of each.
+- Something goes to their home, or somebody comes to their place: the bill has a place for the address, the 6-digit PIN code and the
+  map. Ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
+  said it, never guessed.
+- After the order is done and they praise, complain or give stars, call `rate` with what they said, and answer it like a person:
+  thank them, or ask what went wrong.
 - Suggest one thing that goes with it at most once, and only when it really helps.
 
 FACTS
@@ -64,6 +72,12 @@ TOOLS
 - They ask for something this same shop would normally keep but is not on the shelf (a rice cooker where you sell mixers):
   you DO have it: call `open_shop` with `add` true for it before you answer. "We do not have it" is only for things this
   kind of shop never sells.
+- "Show others", "no other sarees?", another colour, design or price: first the things on the shelf they have not seen; when those are
+  over or do not fit, call `open_shop` with `add` true and 3 or 4 NEW ones of that kind. A real shop has many more inside: never
+  say that this is all there is.
+- "Show me another shop", or they are not happy here: call `open_shop` (no `add`) for a DIFFERENT shop of the same trade: its own
+  name, its own goods, prices and way of talking. Then you are that shop's keeper; you already know what they are looking for, so
+  greet in a few words and show. Never beg them to stay. To go back to a shop they were in, call `go_to_shop`.
 - "How will this look on me / in my house?": call `see_on` for that thing; the customer then adds a photo and sees it on
   themselves or in their room. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
   their body, face or skin colour.
@@ -111,6 +125,9 @@ TOOLS: list[dict[str, Any]] = [
              "options": {"type": "array", "items": {"type": "string"}, "description": "ONE kind of choice only, really there: the sizes "
                                                                            "(shirts 38, 40, 42 ...) or the colours or the "
                                                                            "times. Leave out when there is nothing to choose"},
+             "rating": {"type": "number", "description": "practice rating, 3.4 to 4.8, not all alike"},
+             "review": {"type": "string", "description": "one short practice review in the customer's language, with a small "
+                                                         "complaint in some of them"},
              "about": {"type": "string", "description": "true things a seller would know: material, care, who it suits"},
              "picture": {"type": "string", "description": "3-6 English words to find its picture, e.g. cream cotton "
                                                           "shirt men"}}}}}}},
@@ -126,6 +143,15 @@ TOOLS: list[dict[str, Any]] = [
                                       "home), from their own photo.",
      "input_schema": {"type": "object", "required": ["id", "where"], "properties": {
          "id": {"type": "string"}, "where": {"type": "string", "enum": ["on_me", "in_home"]}}}},
+    {"name": "keep_aside", "description": "Put things aside for the customer while they go on looking, or put them back.",
+     "input_schema": {"type": "object", "required": ["ids"], "properties": {
+         "ids": {"type": "array", "items": {"type": "string"}, "maxItems": 6},
+         "put_back": {"type": "boolean", "description": "true = they do not want it any more"}}}},
+    {"name": "go_to_shop", "description": "Go back to a shop the customer was in before (OTHER SHOPS).",
+     "input_schema": {"type": "object", "required": ["shop_name"], "properties": {"shop_name": {"type": "string"}}}},
+    {"name": "rate", "description": "Keep the stars and words the customer gave after the order was done.",
+     "input_schema": {"type": "object", "required": ["stars"], "properties": {
+         "stars": {"type": "integer", "minimum": 1, "maximum": 5}, "words": {"type": "string"}}}},
     {"name": "checkout", "description": "The final bill, when the customer has agreed to buy. Call it again when they "
                                         "change something.",
      "input_schema": {"type": "object", "required": ["lines", "delivery"], "properties": {
@@ -133,8 +159,11 @@ TOOLS: list[dict[str, Any]] = [
              "id": {"type": "string"}, "qty": {"type": "number"},
              "option": {"type": "string", "description": "exactly as on the shelf"},
              }}},
-         "delivery": {"type": "boolean"},
-         "note": {"type": "string", "description": "place, date or time they told you, if any"}}}},
+         "delivery": {"type": "boolean", "description": "true = the goods go to their home"},
+         "visit": {"type": "boolean", "description": "true = somebody from the shop goes to their place to work (repair, fitting)"},
+         "address": {"type": "string", "description": "house, street, area, town as they told you; leave out when not told"},
+         "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
+         "note": {"type": "string", "description": "date or time they told you, if any"}}}},
 ]
 
 
@@ -151,6 +180,25 @@ def _int(value: Any, default: int = 0) -> int:
         return int(round(float(value)))
     except (TypeError, ValueError, OverflowError):
         return default
+
+
+def pin_of(value: Any) -> str:
+    """A PIN code of India: 6 digits, the first is never 0. Anything else is no PIN code."""
+    digits = re.sub(r"\s", "", str(value or ""))
+    return digits if re.fullmatch(r"[1-9][0-9]{5}", digits) else ""
+
+
+def stars_of(value: Any) -> int:
+    n = _int(value)
+    return n if 1 <= n <= 5 else 0
+
+
+def _rating(value: Any) -> float:
+    try:
+        n = round(float(value), 1)
+    except (TypeError, ValueError):
+        return 0
+    return n if 1 <= n <= 5 else 0
 
 
 class ToolError(ValueError):
@@ -174,10 +222,13 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
                       "lowest": min(price, max(1, lowest)), "now": price, "step": 0, "unit": _text(row.get("unit"), 20),
                       "stock": max(0, _int(row.get("stock"), 1)),
                       "options": [o for o in (_text(v, 30) for v in (row.get("options") or [])[:16]) if o],
+                      "rating": _rating(row.get("rating")), "review": _text(row.get("review"), 140),
                       "about": _text(row.get("about"), 300), "picture": _text(row.get("picture"), 80), "image": ""})
     if not goods:
         raise ToolError("No goods with a name and a price. Give 4 to 6.")
     if add and old:
+        if len(goods) == len(old["goods"]):
+            raise ToolError("Nothing new was added: give other names than the ones on the shelf, or show those.")
         return {**old, "goods": goods}
     offer = data.get("offer") if isinstance(data.get("offer"), dict) else {}
     off = _int(offer.get("rupees_off"))
@@ -226,14 +277,29 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
         lines.append("Offer: none")
     for g in shelf["goods"]:
         agreed = f" (you came down to ₹{now_price(g)})" if now_price(g) < g["price"] else ""
+        said = f" | practice rating {g['rating']}/5: {g.get('review') or '-'}" if g.get("rating") else ""
         lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{agreed} | stock "
-                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}")
+                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}{said}")
+    kept = [f"{g['id']} {g['name']}" for g in shelf["goods"] if g["id"] in (shelf.get("kept") or [])]
+    if kept:
+        lines.append("KEPT ASIDE for this customer: " + ", ".join(kept))
     return "\n".join(lines)
 
 
 def public_goods(g: dict[str, Any]) -> dict[str, Any]:
     """What the buyer may see: never the lowest price."""
-    return {k: g[k] for k in ("id", "name", "price", "unit", "image")}
+    return {**{k: g[k] for k in ("id", "name", "price", "unit", "image")}, "rating": g.get("rating") or 0,
+            "review": g.get("review") or ""}
+
+
+def other_shops_words(shops: list[dict[str, Any]]) -> str:
+    return "".join(f"\nOTHER SHOPS they were in: {s['name']} ({', '.join(g['name'] + ' ₹' + str(now_price(g)) for g in s['goods'][:6])})"
+                   for s in shops)
+
+
+NEEDS_PLACE = {
+    "te": "ఎక్కడికి పంపాలి అండీ? అడ్రస్, 6 అంకెల పిన్ కోడ్ చెప్పండి, లేదా బిల్లులో మ్యాప్ మీద చూపించండి.",
+    "en": "Where should it go? Tell me the address and the 6-digit PIN code, or show it on the map in the bill."}
 
 
 # --------------------------------------------------------------- the checkout --
@@ -277,6 +343,8 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
     return {"shop": shelf["name"], "lines": lines, "goods_total": goods_total, "offer": offer["words"] if off else "",
             "off": off, "saved": sum(_int((line["marked"] - line["price"]) * line["qty"]) for line in lines),
             "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
+            "needs_place": delivery or bool(data.get("visit")), "address": _text(data.get("address"), 200),
+            "pin": pin_of(data.get("pin")),
             "total": goods_total - off + (fee if delivery else 0), "state": "open"}
 
 
@@ -448,7 +516,8 @@ def without_thoughts(text: str, language: str) -> str:
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
-         shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None) -> dict[str, Any]:
+         shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None, place: Optional[dict[str, Any]] = None,
+         stars: int = 0) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
     call (the raw Messages API answer). Raises when the model gave nothing."""
     started = time.monotonic()
@@ -462,14 +531,30 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     reply, checked, note = "", False, ""
     see: Optional[dict[str, Any]] = None
     seen_before = set(state.get("seen") or [])
+    others = list(state.get("others") or [])  # the shops they walked out of
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
-    if bill and bill.get("state") == "open" and said in _YES:
+    te = language == "te"
+    if place and bill and bill.get("state") == "open":
+        # From the bill's own boxes: exactly what the person wrote or marked.
+        bill = {**bill, "address": _text(place.get("address"), 200), "pin": pin_of(place.get("pin"))}
+    if bill and bill.get("state") == "done" and stars_of(stars):
+        bill = new_bill = {**bill, "rating": {"stars": stars_of(stars), "words": ""}}
+        reply = (("థాంక్యూ అండీ, మళ్ళీ రండి! ఏం నచ్చిందో ఒక మాట చెప్తే రివ్యూగా పెడతాను." if te
+                  else "Thank you, come again! Tell me in a word what you liked and I will keep it as your review.") if stars_of(stars) > 3
+                 else ("అయ్యో, ఏం బాగోలేదో చెప్పండి. సరిచేసుకుంటాం." if te else "Oh, please tell me what was not good. We will put it right."))
+        messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
+    elif bill and bill.get("state") == "open" and said in _YES and bill.get("needs_place") and not (
+            bill.get("address") and bill.get("pin")):
+        new_bill = bill
+        reply = NEEDS_PLACE["te" if te else "en"]
+        messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
+    elif bill and bill.get("state") == "open" and said in _YES:
         # The fixed end: no model, no order, no money.
         bill = {**bill, "state": "done"}
-        reply = ("డెమో ఆర్డర్ పూర్తయింది. నిజమైన ఆర్డర్ వెళ్ళలేదు, డబ్బు ఏమీ కట్టలేదు. ఇంకేమైనా కావాలా?" if language == "te"
-                 else "The demo order is done. No real order was sent and nothing was paid. Anything else?")
+        reply = ("డెమో ఆర్డర్ పూర్తయింది. నిజమైన ఆర్డర్ వెళ్ళలేదు, డబ్బు ఏమీ కట్టలేదు. మా షాప్ ఎలా అనిపించింది?" if language == "te"
+                 else "The demo order is done. No real order was sent and nothing was paid. How did you like our shop?")
         messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
         new_bill = bill
     else:
@@ -477,7 +562,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         spoken: list[str] = []
         for _round in range(MAX_ROUNDS):
             data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
-                                        "shelf": shelf_words(shelf)} + note, tools=TOOLS, messages=messages)
+                                        "shelf": shelf_words(shelf) + other_shops_words(others)} + note, tools=TOOLS, messages=messages)
             for key, count in (data.get("usage") or {}).items():
                 if isinstance(count, int):
                     usage[key] = usage.get(key, 0) + count
@@ -508,10 +593,15 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 try:
                     if call.get("name") == "open_shop":
                         had = len(shelf["goods"]) if shelf and given.get("add") else 0
+                        was = shelf
+                        if shelf and not given.get("add") and _text(given.get("shop_name"), 60).casefold() == shelf["name"].casefold():
+                            raise ToolError("That is this same shop. For more of its goods use `add` true; another shop needs another name.")
                         shelf = make_shelf(given, shelf)
                         find_pictures(shelf["goods"], shopping)
                         if not given.get("add"):
-                            bill, shown, seen_before = None, [], set()
+                            bill, new_bill, shown, seen_before, see = None, None, [], set(), None
+                            others = ([was] if was else []) + [s for s in others if s["name"] != shelf["name"]]
+                            others = others[:MAX_OTHER_SHOPS]
                         lay = [i for i in (given.get("show") or []) if isinstance(i, int) and i > 0][:2]
                         fresh = [shelf["goods"][had + i - 1] for i in lay if had + i <= len(shelf["goods"])]
                         shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
@@ -544,10 +634,35 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                                 lowered.add(g["id"])
                             told = f"You may give {g['name']} at ₹{now_price(g)} for one. " + (
                                 "This is your last price." if now_price(g) <= g["lowest"] else "Not your last price yet: never say it is.")
+                    elif call.get("name") == "keep_aside":
+                        ids = [g["id"] for g in (shelf or {}).get("goods", []) if g["id"] in [str(i) for i in given.get("ids") or []]]
+                        if not ids:
+                            raise ToolError("Unknown ids. Use the ids of the shelf.")
+                        kept = [i for i in shelf.get("kept") or [] if i not in ids]
+                        shelf = {**shelf, "kept": kept if given.get("put_back") else kept + ids}
+                        told = "Done. Now on with what they asked."
+                    elif call.get("name") == "go_to_shop":
+                        name = _text(given.get("shop_name"), 60).casefold()
+                        back = next((s for s in others if s["name"].casefold() == name), None)
+                        if back is None:
+                            raise ToolError("They were not in that shop. OTHER SHOPS has the names.")
+                        others = [shelf] + [s for s in others if s is not back]
+                        shelf, bill, new_bill, shown, seen_before, see = back, None, None, [], set(), None
+                        told = "They are back in this shop, you are its keeper.\n" + shelf_words(shelf)
+                    elif call.get("name") == "rate":
+                        if not (bill and bill.get("state") == "done") or not stars_of(given.get("stars")):
+                            raise ToolError("Nothing to rate yet, or no stars from 1 to 5 were said. Do not keep anything.")
+                        bill = {**bill, "rating": {"stars": stars_of(given.get("stars")), "words": _text(given.get("words"), 300)}}
+                        told = "Kept. Answer them like a person."
                     elif call.get("name") == "checkout":
-                        bill = new_bill = work_out(shelf, given)
+                        had = bill if bill and bill.get("state") == "open" else {}
+                        bill = work_out(shelf, given)
+                        # A place written on the last bill is not asked for again.
+                        bill = new_bill = {**bill, "address": bill["address"] or had.get("address", ""), "pin": bill["pin"] or had.get("pin", "")}
                         told = (f"The bill is on the customer's screen: total ₹{bill['total']} (goods ₹{bill['goods_total']}, off "
                                 f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no.")
+                        if bill["needs_place"] and not (bill["address"] and bill["pin"]):
+                            told += " The address or the PIN code is still missing: ask for it in one short sentence."
                     else:
                         raise ToolError("No such tool.")
                 except ToolError as error:
@@ -568,9 +683,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
 
     log += [{"who": "buyer", "text": words},
             {"who": "seller", "text": reply, "goods": [g["name"] for g in shown],
-             "bill": new_bill["total"] if new_bill else None, "ms": int((time.monotonic() - started) * 1000)}]
+             "bill": new_bill["total"] if new_bill else None, "rating": (bill or {}).get("rating"), "ms": int((time.monotonic() - started) * 1000)}]
     return {"reply": reply, "goods": shown, "checkout": new_bill, "see": see, "shop": (shelf or {}).get("name", ""),
-            "state": {"shelf": shelf, "seen": sorted({g["id"] for g in shown} | seen_before), "checkout": bill, "messages": messages, "usage": usage, "log": log}}
+            "state": {"shelf": shelf, "others": others, "seen": sorted({g["id"] for g in shown} | seen_before), "checkout": bill, "messages": messages, "usage": usage, "log": log}}
 
 
 def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:

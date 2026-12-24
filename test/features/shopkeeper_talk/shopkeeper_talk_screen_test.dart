@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,6 +56,7 @@ void main() {
       overrides: [
         askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
         askodoxMediaPickerProvider.overrideWithValue(_Photos()),
+        askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
       ],
       child: const MaterialApp(home: AskodoxShopkeeperTalkScreen()),
@@ -133,6 +133,46 @@ void main() {
     expect(find.byKey(const Key('askodoxSeePicture')), findsOneWidget);
     expect(find.text('AI picture'), findsOneWidget);
     expect(find.byKey(const Key('askodoxSeeProblem')), findsNothing);
+  });
+
+  testWidgets('home delivery: address, PIN code and map in the bill, then stars', (tester) async {
+    final seller = await pump(tester);
+    const home = {..._bill, 'needs_place': true};
+    seller.answers.addAll([
+      _answer('Here is your bill.', bill: home),
+      _answer('Done. How was it?', bill: {...home, 'state': 'done', 'address': '12, Gandhi Nagar', 'pin': '521165'}),
+      _answer('Thank you.', bill: {
+        ...home,
+        'state': 'done',
+        'rating': {'stars': 4, 'words': ''}
+      }),
+    ]);
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await say(tester, 'send it home');
+    await tap('askodoxTalkYes');
+    expect(seller.sent, hasLength(1)); // nothing goes without a place
+    expect(find.byKey(const Key('askodoxTalkPlaceMissing')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxTalkAddress')), '12');
+    await tap('askodoxTalkMap');
+    expect(find.text('521165'), findsOneWidget);
+    await tap('askodoxTalkYes');
+    expect(seller.sent.last['place'],
+        {'address': '12, Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India', 'pin': '521165'});
+    await tap('askodoxTalkStar-4');
+    expect(seller.sent.last['stars'], 4);
+    expect(find.text('★'), findsNWidgets(4));
+  });
+
+  test('a PIN code is read out of a map address', () {
+    expect(askodoxPinIn('Vuyyuru 521165, India'), '521165');
+    expect(askodoxPinIn('Door 1234567'), '');
+    expect(askodoxPinIn('Main road'), '');
   });
 
   test('rupees in Indian groups', () {
