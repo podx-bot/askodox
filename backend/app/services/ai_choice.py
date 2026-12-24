@@ -35,6 +35,7 @@ CHAT_CARDS: dict[str, str] = {
     "message_seller": "open_order",
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
+    "skill_camera": "camera_cards",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -57,9 +58,15 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_link",
     "shop_post",
     "shop_customers",
+    "shop_find",
+    "shop_count",
+    "camera_today",
+    "camera_people",
 )
 # Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
+CAMERA_KEYS: tuple[str, ...] = ("shop_find", "shop_count", "camera_today", "camera_people")  # capability ``camera_cards``
+_NEWER = {**{key: "skill_marketing" for key in MARKETING_KEYS}, **{key: "skill_camera" for key in CAMERA_KEYS}}
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -100,7 +107,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card == "skill_marketing" else card  # a gate name, never a card of its own
+    card = "skill" if card in ("skill_marketing", "skill_camera") else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -129,6 +136,10 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
     ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
     ("add|save|find|show|list|new", "(?:new_)?(?:customer|customers|customer_list)", "shop_customers"),
+    ("find|check|show|get", "(?:item_)?(?:stock|stock_level|item_location)", "shop_find"),
+    ("count", "(?:items|stock|things|photo|from_photo)", "shop_count"),
+    ("show|get|check", "(?:camera_report|cameras_today|camera_work|camera_jobs)", "camera_today"),
+    ("assign|give|set", "camera_(?:job|jobs|work)", "camera_people"),
 ))
 
 
@@ -151,7 +162,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
     named += [data.get("chat_card"), data.get("skill")]
     named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
-    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
+    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _NEWER or _NEWER[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
@@ -169,7 +180,8 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
     keeper = seller or (signed_in and has_shop)
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
             "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
-            "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps}
+            "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
+            "camera_cards": keeper and {"skill_cards", "camera_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -270,7 +282,12 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
                       "offer: 'Sankranti wishes post pettu'; PUTTING UP a post = this with make \"\", while a poster / picture to KEEP = make poster) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
-                      if "skill_marketing" in cards else "") + "); a question ABOUT the "
+                      if "skill_marketing" in cards else "") + (
+                      " / shop_find when they ask where one of THEIR OWN shop's items is kept or how much of it is left ('oil stock entha undi', "
+                      "'where is the 5 litre oil') / shop_count to count things on the shelf from a photo and set the stock "
+                      "('count the eggs from a photo') / camera_today for what the shop's cameras saw today or the work they found / "
+                      "camera_people to choose which worker gets which camera job"
+                      if "skill_camera" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

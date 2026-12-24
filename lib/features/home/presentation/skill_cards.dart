@@ -13,6 +13,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../core/i18n/app_words.dart';
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed;
+import '../../camera_jobs/camera_jobs_screen.dart' show askodoxJobsRoleWord;
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
@@ -25,6 +26,7 @@ import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../../notices/notice_repository.dart';
 import '../../notices/offer_home_card.dart' show askodoxOfferHomeProvider;
 import '../../pos/application/catalog_video_handoff.dart';
+import '../../smart_tools/domain/photo_count.dart';
 import '../../shops/presentation/shop_post_screens.dart' show AskodoxBrandedPostCard, askodoxShopPostDesignPrompt;
 import '../../steps/domain/shop_link_logic.dart';
 import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
@@ -43,6 +45,7 @@ import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
 
 part 'skill_cards_bill.dart';
+part 'skill_cards_camera.dart';
 part 'skill_cards_marketing.dart';
 part 'skill_cards_orders.dart';
 part 'skill_cards_staff.dart';
@@ -68,6 +71,10 @@ const askodoxSkillCardKeys = <String>{
   'shop_link',
   'shop_post',
   'shop_customers',
+  'shop_find',
+  'shop_count',
+  'camera_today',
+  'camera_people',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -86,6 +93,7 @@ const askodoxSkillOfPage = <String, String>{
   's.link': 'shop_link',
   's.post': 'shop_post',
   's.customers': 'shop_customers',
+  's.camerajobs': 'camera_today',
 };
 
 /// A page the shop talk (`pos_hub.PAGES`, answered before the AI) would open whose work has a card: the card opens in the
@@ -122,6 +130,10 @@ const _permOf = {
   'shop_link': 'reports',
   'shop_post': 'owner',
   'shop_customers': 'customers',
+  'shop_find': 'sell|stock|kitchen|tables|products', // staff without `stock` see "there / a little / none", never a number
+  'shop_count': 'stock',
+  'camera_today': 'sell|members|stock', // the server gives a worker only their own camera work
+  'camera_people': 'members',
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -167,9 +179,13 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'shop_attendance' => askodoxWords(te, 'హాజరు ఇక్కడే వేద్దాం.', "Let's mark the attendance right here."),
       'shop_salary' => askodoxWords(te, 'జీతం, అడ్వాన్స్ ఇక్కడే రాద్దాం.', "Let's write the salary or advance right here."),
       'send_offer' => askodoxWords(te, 'ఆఫర్ తయారు చేస్తున్నాను.', 'Making your offer.'),
-      'shop_link' => askodoxWords(te, 'మీ షాప్ లింక్ ఇదిగో.', 'Here is your shop link.'),
+      'shop_link' => askodoxWords(te, 'షాప్ లింక్ ఇక్కడే చూద్దాం.', "Let's see your shop link right here."),
       'shop_post' => askodoxWords(te, 'ఈ రోజు పోస్ట్ ఇక్కడే పెడదాం.', "Let's put up today's post right here."),
       'shop_customers' => askodoxWords(te, 'కస్టమర్లని ఇక్కడే చూద్దాం.', "Let's see your customers right here."),
+      'shop_find' => askodoxWords(te, 'మీ స్టాక్‌లో చూస్తున్నాను.', 'Looking in your stock.'),
+      'shop_count' => askodoxWords(te, 'ఫోటో తీస్తే నేను లెక్కపెడతాను.', 'Take a photo and I will count.'),
+      'camera_today' => askodoxWords(te, 'కెమెరాలు ఏం చూశాయో ఇక్కడే చూద్దాం.', "Let's see what the cameras saw, right here."),
+      'camera_people' => askodoxWords(te, 'కెమెరా పనులు ఎవరికో ఇక్కడే చూద్దాం.', "Let's give out the camera jobs right here."),
       _ => '',
     };
 
@@ -214,6 +230,10 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_post' =>
       AskodoxPostSkillCard(businessId: spec.businessId, shopName: '${spec.business['name'] ?? ''}', said: spec.said, onDone: onDone),
     'shop_customers' => AskodoxCustomersSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'shop_find' => AskodoxFindSkillCard(businessId: spec.businessId, said: spec.said, canCount: askodoxBizAllowed('stock', spec.business)),
+    'shop_count' => AskodoxCountSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
+    'camera_today' => AskodoxCameraTodaySkillCard(businessId: spec.businessId, onDone: onDone),
+    'camera_people' => AskodoxCameraPeopleSkillCard(businessId: spec.businessId, onDone: onDone),
     _ => const SizedBox.shrink(),
   };
 }

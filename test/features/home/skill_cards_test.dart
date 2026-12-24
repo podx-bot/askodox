@@ -13,10 +13,87 @@ import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:podx/features/notices/notice_repository.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/said_answers.dart';
+import 'package:podx/services/chat_attachment_service.dart';
+import 'package:podx/services/media_picker.dart';
 
 /// Agents instead of pages (design section 13). Made-up shop data only.
 class _NoApi implements ApiClient {
   const _NoApi();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
+/// The camera cards' shop: eggs by the piece, chicken by weight, one job the camera found.
+class _CamRepo extends _Repo {
+  final counted = <String>[], marked = <String>[], asked = <String>[];
+  Map<String, List<String>>? given;
+  bool camera = true;
+  @override
+  Future<AskodoxJson> deskMenu(String biz) async => {
+        'items': [
+          {'id': 'p1', 'name': 'Eggs', 'unit': 'pcs'},
+          {'id': 'p2', 'name': 'Chicken', 'unit': 'kg'},
+        ],
+      };
+  @override
+  Future<AskodoxJson> cameraJobsWhere(String id, String q) async {
+    asked.add(q);
+    return {
+      'found': [
+        {'name': 'Eggs', 'en': 'Eggs: 40 pcs in stock', 'te': 'Eggs: 40'},
+      ],
+      'none_en': 'No item', 'none_te': 'x',
+    };
+  }
+
+  @override
+  Future<AskodoxJson> photoCountRead(AskodoxJson photo) async => {
+        'points': [
+          [100, 100],
+          [500, 500],
+          [900, 900],
+        ],
+      };
+  @override
+  Future<AskodoxJson> stockFromCount(String id, String productId, double seen, {bool save = false}) async {
+    if (save) counted.add('$productId ${seen.round()}');
+    return {'stock_now': 40, 'stock_new': seen, 'billed_waiting': 0};
+  }
+
+  AskodoxJson get _view => {
+        'boss': true, 'on': false, 'has_camera': camera, 'has_staff': true,
+        'items': [
+          if (camera) {'id': 7, 'job': 'stock', 'kind': 'rack_empty', 'en': 'Rack is empty', 'te': 'x', 'status': marked.isEmpty ? 'open' : 'done', 'red': false, 'opened_at': '2026-12-24T05:00:00+00:00'},
+        ],
+        'totals': {'made': camera ? 1 : 0, 'open': marked.isEmpty && camera ? 1 : 0},
+        'jobs': [
+          {'key': 'bill', 'en': 'Billing', 'te': 'x'},
+          {'key': 'stock', 'en': 'Racks', 'te': 'x'},
+        ],
+        'offered': ['bill', 'stock'],
+        'people': [
+          {'id': 'm1', 'label': 'Sujatha', 'role': 'cashier', 'last4': '2222', 'jobs': <String>[], 'suggest': ['bill'], 'can_change': true, 'signed_in': true},
+        ],
+      };
+  @override
+  Future<AskodoxJson> cameraJobs(String id) async => _view;
+  @override
+  Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
+    marked.add('$item $what');
+    return _view;
+  }
+
+  @override
+  Future<AskodoxJson> cameraJobsAssign(String id, String answer, Map<String, List<String>> members) async {
+    given = members;
+    return _view;
+  }
+}
+
+class _Photo implements AskodoxMediaPicker {
+  @override
+  Future<List<ChatAttachment>> pick(String source) async =>
+      [ChatAttachment(name: 'shelf.jpg', bytes: Uint8List.fromList(const [1, 2, 3]), mimeType: 'image/jpeg')];
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
@@ -931,5 +1008,68 @@ void main() {
     expect(find.textContaining('Dosa 10% off'), findsWidgets);
     await tap(tester, 'askodoxSkillPostNo');
     expect(find.byKey(const Key('askodoxSkillPostYes')), findsNothing);
+  });
+
+  Future<_CamRepo> camera(WidgetTester tester, Widget card, {bool set = true}) async {
+    final repo = _CamRepo()..camera = set;
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          askodoxPosRepositoryProvider.overrideWithValue(repo),
+          askodoxMediaPickerProvider.overrideWithValue(_Photo()),
+        ],
+        child: MaterialApp(home: Scaffold(body: SingleChildScrollView(child: card)))));
+    await tester.pumpAndSettle();
+    return repo;
+  }
+
+  testWidgets('find: the said item in any script; nothing named = it asks which', (tester) async {
+    final repo = await camera(tester, const AskodoxFindSkillCard(businessId: 'b1', said: 'chicken stock entha undi', canCount: true));
+    expect(repo.asked, ['Chicken']);
+    final other = await camera(tester, const AskodoxFindSkillCard(key: Key('two'), businessId: 'b1', said: 'stock chudu'));
+    expect(other.asked, isEmpty);
+    expect(find.byKey(const Key('askodoxSkillFindWords')), findsOneWidget);
+  });
+
+  testWidgets('count: the photo fills it, a tap fixes a dot, the stock changes on yes only', (tester) async {
+    final repo = await camera(tester, const AskodoxCountSkillCard(businessId: 'b1', said: 'count the eggs'));
+    await tap(tester, 'askodoxSkillCountCamera');
+    expect(find.text('Set the stock of Eggs to 3?'), findsOneWidget);
+    expect(repo.counted, isEmpty);
+    await tap(tester, 'askodoxSkillCountEdit');
+    await tester.ensureVisible(find.byKey(const Key('askodoxSkillCountPicture-0')));
+    await tester.tap(find.byKey(const Key('askodoxSkillCountPicture-0'))); // the middle dot goes
+    await tester.pumpAndSettle();
+    await tap(tester, 'askodoxSkillCountYes');
+    expect(repo.counted, ['p1 2']);
+  });
+
+  testWidgets('count: a thing sold by weight is only counted', (tester) async {
+    final repo = await camera(tester, const AskodoxCountSkillCard(businessId: 'b1', said: 'count chicken'));
+    await tap(tester, 'askodoxSkillCountCamera');
+    expect(find.text('Total 3'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillCountYes')), findsNothing);
+    expect(repo.counted, isEmpty);
+  });
+
+  testWidgets('cameras today: No leaves the work, yes closes it; no camera = set one up', (tester) async {
+    final repo = await camera(tester, const AskodoxCameraTodaySkillCard(businessId: 'b1'));
+    await tap(tester, 'askodoxSkillCameraNo');
+    expect(repo.marked, isEmpty);
+    final second = await camera(tester, const AskodoxCameraTodaySkillCard(key: Key('two'), businessId: 'b1'));
+    await tap(tester, 'askodoxSkillCameraYes');
+    expect(second.marked, ['7 done']);
+    expect(find.byKey(const Key('askodoxSkillCameraGive')), findsOneWidget);
+    await camera(tester, const AskodoxCameraTodaySkillCard(key: Key('three'), businessId: 'b1'), set: false);
+    expect(find.byKey(const Key('askodoxSkillCameraSetup')), findsOneWidget);
+  });
+
+  testWidgets('camera jobs: the suggestion, changed by a chip, is given on yes', (tester) async {
+    final repo = await camera(tester, const AskodoxCameraPeopleSkillCard(businessId: 'b1'));
+    expect(find.text('Billing'), findsOneWidget);
+    await tap(tester, 'askodoxSkillCameraPeopleEdit');
+    await tap(tester, 'askodoxSkillCameraChip-m1-stock');
+    expect(repo.given, isNull);
+    await tap(tester, 'askodoxSkillCameraPeopleYes');
+    expect(repo.given, {'m1': ['bill', 'stock']});
   });
 }
