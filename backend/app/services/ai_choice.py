@@ -10,7 +10,7 @@ ASKODOX showed (exact text, ``CHIP_MAKE``). Word lists may only STOP (crisis, il
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
 # ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
 MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
@@ -274,13 +274,8 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     return lines + cards_block(cards)
 
 
-def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
-    """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
-    options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
-    cards = tuple(cards or ())
-    if not cards:
-        return ""
-    meaning = {
+def _meanings(cards: tuple[str, ...]) -> dict[str, str]:
+    return {
         "fare": "a ride / auto / cab / parcel price or a trip between two places",
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
@@ -323,6 +318,41 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       if "skill_history" in cards else "") + "); a question ABOUT the "
                   "job is not this (see asks)"),
     }
+
+
+def missing_key(chose: dict[str, str], data: Any, cards: tuple[str, ...] | list[str] | None = None) -> bool:
+    """The AI chose to do a shop job but left out WHICH one, so no card would open (real-model check 2026-12-24: action
+    "skill" for "Ravi paid 1000 of his due", about one run in ten)."""
+    data = data if isinstance(data, dict) else {}
+    if "skill" not in tuple(cards or ()) or chose.get("chat_card") or chose.get("make") or _asks_about(data):
+        return False
+    return (_one(data.get("asks"), ("how", "do")) == "do" or _one(data.get("chat_card"), CHAT_CARDS) == "skill"
+            or str(data.get("action") or "").strip().lower().startswith("skill"))
+
+
+def ask_key(writer: Callable[..., str], said: str, before: str = "",
+            cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """ONE tiny question to the AI: which job is it? "" = none of them (or no answer)."""
+    cards = tuple(cards or ())
+    drawn = [k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in cards]
+    try:
+        got = writer("A shop keeper wrote to the ASKODOX app. Which ONE of these shop jobs do they want done or shown now?\n"
+                     f"{_meanings(cards)['skill']}\n"
+                     + (f"Just before: {before[-400:]}\n" if before else "") + f"Their message: {said[:500]}\n"
+                     f"Answer with the key only, or none when no job fits or they only ask what it is: {', '.join(drawn)}, none",
+                     max_tokens=20)
+    except Exception:
+        return ""
+    return _one(str(got or "").strip().strip("`'\". "), tuple(drawn))
+
+
+def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
+    options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
+    cards = tuple(cards or ())
+    if not cards:
+        return ""
+    meaning = _meanings(cards)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "

@@ -137,3 +137,25 @@ def test_how_to_do_shop_work_is_say_it_here_only_when_the_app_draws_the_cards():
     assert "SAYING IT HERE" not in one_setup.prompt_block(["one_setup"])
     assert one_setup.prompt_block(["skill_cards"]) == ""
     assert "today's post" in one_setup.prompt_block(["one_setup", "skill_cards", "marketing_cards"])
+
+
+def test_a_job_chosen_without_its_name_is_asked_once():
+    from app.services import ai_choice
+
+    cards = ai_choice.allowed_cards(["chat_cards", "skill_cards", "seller_mode"], signed_in=True)
+    for data, want in (({"action": "skill"}, True), ({"asks": "do", "action": "stock_in"}, True), ({"chat_card": "skill"}, True),
+                       ({"asks": "how", "action": "skill"}, False), ({"action": "chat"}, False)):
+        chose = ai_choice.read(data, cards)
+        ai_choice.settle_skill(chose, data, {}, cards)
+        assert ai_choice.missing_key(chose, data, cards) is want, data
+    assert not ai_choice.missing_key({"chat_card": ""}, {"action": "skill"}, ())
+    seen = []
+
+    def writer(prompt, max_tokens=0):
+        seen.append(prompt)
+        return " shop_dues.\n"
+
+    assert ai_choice.ask_key(writer, "Ravi paid 1000 of his due", cards=cards) == "shop_dues"
+    assert "shop_link" not in seen[0]  # this app does not draw it
+    assert ai_choice.ask_key(lambda *a, **k: "none", "hello", cards=cards) == ""
+    assert ai_choice.ask_key(lambda *a, **k: 1 / 0, "hello", cards=cards) == ""
