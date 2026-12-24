@@ -278,3 +278,26 @@ def _owner_accepts_by_hand(monkeypatch):
     from app.services import shop_order_rules
 
     monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)
+
+
+@pytest.mark.parametrize("name, slug", [
+    ("చికెన్ మరియు మటన్ షాప్", "chicken-mutton-shop"),  # owner's phone 2026-12-24: it said meat-fish-7835
+    ("శ్రీ లక్ష్మి కిరాణా", "sri-lakshmi-kirana"),
+    ("రాజు టీ సెంటర్", "raju-tea-center"),
+    ("विग्नेश ज़ेरॉक्स", "vignesh-xerox"),
+    ("శంకర్ మొబైల్స్", "shankar-mobiles"),
+    ("రామ్దేవ్ స్వీట్స్", "ramdev-sweets"),
+    ("అంబికా బేకరీ", "ambika-bakery"),
+    ("Sai Tiffins & Meals", "sai-tiffins-meals"),
+    ("మురళి Mobiles 65", "murali-mobiles-65"),
+])
+def test_link_name_comes_from_the_shops_own_name(name, slug):
+    from app.services.shop_links import slug_from_name
+    assert slug_from_name(name) == slug
+
+
+def test_link_name_never_cuts_a_word():
+    from app.services.shop_links import slug_from_name
+    out = slug_from_name("శ్రీ వెంకటేశ్వర ఎలక్ట్రానిక్స్ మరియు ఫర్నిచర్ షోరూమ్")
+    assert len(out) <= 26 and slug_problem(out) == "" and out.startswith("sri-venkateshvara")
+    assert slug_from_name("***") == ""

@@ -20,9 +20,11 @@ import threading
 import time
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
+from app.services.name_sound import latin, sound
 from app.services.pos_store import PosError, PosStore
 
 PUBLIC_BASE = "https://askodox.com/s/"
@@ -83,6 +85,69 @@ def clean_slug(text: str) -> str:
     s = re.sub(r"[^a-z0-9-]", "", s)
     s = re.sub(r"-{2,}", "-", s).strip("-")
     return s[:30].strip("-")
+
+
+# English words shops write in Indian letters ("చికెన్ మరియు మటన్ షాప్"), spelled the English way in the link name.
+# Only the spelling of a suggested name (the owner may change it); every other word is written as it sounds.
+_ENGLISH = ("chicken mutton fish eggs shop store stores center tea coffee hotel tiffin tiffins bakery sweets juice "
+            "restaurant biryani fast food foods mess curry point corner house home general super market mart medical "
+            "medicals pharmacy clinic hospital dental optical lab xerox print prints printing studio photo digital mobile "
+            "mobiles electronics electrical electricals computers computer hardware steel furniture paints tiles glass "
+            "cement motors auto garage tyres service services bike car travels tours tailor tailors ladies gents beauty "
+            "parlour saloon spa gym fitness fashion textiles boutique collections footwear shoes jewellery gold fancy "
+            "gift gifts toys books stationery school tuition institute academy college kirana provision provisions "
+            "vegetables fruits flowers dairy milk water rice traders trading enterprises agency agencies wholesale "
+            "finance financial utility real estate decorators events caterers catering laundry dry cleaning fresh new "
+            "showroom").split()
+# Heard spellings whose sound is too far from (or too short for) the English word.
+_HEARD = {"ti": "tea", "shri": "sri", "jiraks": "xerox", "jeraks": "xerox", "jeroks": "xerox", "jhiraks": "xerox",
+          "sentar": "center", "sentara": "center", "phyashan": "fashion", "phyashans": "fashions", "phaishan": "fashion",
+          "sayi": "sai", "kaphe": "cafe", "photo": "photo", "jyus": "juice", "phast": "fast", "phud": "food"}
+_JOIN_WORDS = {"mariyu", "aur", "tatha", "mattu", "marrum", "ani", "ane", "and"}
+
+
+def _english_word(word: str) -> str:
+    """One word as it sounds -> its English spelling when it is plainly one of ``_ENGLISH``, else itself."""
+    if word in _HEARD:
+        return _HEARD[word]
+    best, score = word, 0.0
+    for known in _ENGLISH:
+        if known[0] == word[0] or sound(known)[:1] == sound(word)[:1]:
+            if sound(known) == sound(word):
+                close = SequenceMatcher(None, known, word).ratio()
+                if close > score:
+                    best, score = known, close
+    return best if score >= 0.5 else word
+
+
+def _as_said(word: str) -> str:
+    """An Indian-script word in Latin letters the way people write it: సెంటర్ -> sentar (not semtar), राम -> ram."""
+    word = word.replace("\u200c", "").replace("\u200d", "")
+    # The dot (anusvara) is an "n" before every sound but p / b / m: శంకర్ -> shankar, అంబికా stays ambika.
+    word = "".join(chr(ord(ch) - 0x02 + 0x28) + chr(ord(ch) - 0x02 + 0x4D)
+                   if (0x0900 <= ord(ch) <= 0x0D7F and ord(ch) % 0x80 == 0x02 and i + 1 < len(word)
+                       and not 0x2A <= ord(word[i + 1]) % 0x80 <= 0x2E) else ch for i, ch in enumerate(word))
+    out = latin(word)
+    # Hindi / Marathi / Bengali / Punjabi / Gujarati do not say the last bare consonant's "a".
+    if len(out) > 3 and "\u0900" <= word[-1] < "\u0b00" and (ord(word[-1]) - 0x0900) % 0x80 in range(0x15, 0x3A):
+        out = out[:-1]
+    return out
+
+
+def slug_from_name(name: str) -> str:
+    """The shop's name in English letters: Latin words stay as written, Indian letters are written as they sound.
+    Whole words only, up to 26 letters (a cut word looks like a mistake on a poster)."""
+    words: List[str] = []
+    for raw in re.split(r"[\s._/&,()-]+", str(name or "")):
+        indic = any("\u0900" <= ch <= "\u0d7f" for ch in raw)
+        word = clean_slug(_as_said(raw) if indic else raw)
+        if not word or (indic and word in _JOIN_WORDS):
+            continue
+        word = _english_word(word) if indic and word.isalpha() else word
+        if words and len("-".join([*words, word])) > 26:
+            break
+        words.append(word)
+    return "-".join(words)[:26].strip("-")
 
 
 def slug_problem(slug: str) -> str:
@@ -218,8 +283,8 @@ class ShopLinks:
         return bool(alias and alias["business_id"] != business_id)
 
     def suggest(self, conn: sqlite3.Connection, business_id: str, name: str, template: str) -> str:
-        """A free slug from the shop's English letters; a Telugu-only name -> the shop kind + a short number."""
-        base = clean_slug(name)
+        """A free slug from the shop's own name in any Indian script; no usable name -> the shop kind + a short number."""
+        base = slug_from_name(name)
         if slug_problem(base):
             kind = clean_slug(KIND_LABELS.get(template, ("shop",))[0]) or "shop"
             base = f"{kind}-{secrets.randbelow(9000) + 1000}"
