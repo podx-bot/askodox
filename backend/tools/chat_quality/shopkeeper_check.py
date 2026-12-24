@@ -64,6 +64,14 @@ def main() -> int:
 
     service = create_app().state.container.universal_ai_assistant_service
     bad, out, real_now = 0, [], st._now
+    judge = st.cold_welcome
+
+    def told(reply: str) -> str:
+        why = judge(reply)
+        if why:
+            print("  REFUSED:", reply)
+        return why
+    st.cold_welcome = told
     only = [t.strip() for t in os.environ.get("SHOPKEEPER_TALKS", "").split(",") if t.strip()]
     desk = {"id": "check", "name": "మనోహర్", "line": "PBPartners POSP", "offers": "కుటుంబ హెల్త్, టర్మ్, వాహన ఇన్సూరెన్స్; క్రెడిట్ కార్డులు"}
     for model in sys.argv[1:] or [service.anthropic_model]:

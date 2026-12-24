@@ -524,8 +524,12 @@ def _recent_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return cut
 
 
+_DIGITS = {start + n: str(n) for start in (0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66) for n in range(10)}
+
+
 def plain(text: str) -> str:
     """Spoken words only: a heading / bullet / bold mark the model still wrote is taken out."""
+    text = (text or "").translate(_DIGITS)  # "౬౫౦ గ్రాములు": prices and sizes are read in 0-9 everywhere
     text = re.sub(r"[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}", "", text or "")
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^\s*(?:[-•]\s+)", "", text)).strip()
 
@@ -578,7 +582,8 @@ _LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
 _TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
 # A wish names the hour and is welcome; any other word about the hour, or "why did you come", is not (owner 2026-12-25).
-_THE_WISH = re.compile(r"శుభ\s*(?:ోదయం|ఉదయం|మధ్యాహ్నం|సాయంత్రం|సాయంకాలం)|శుభోదయం|సుప్రభాతం|गुड\s*(?:मॉर्निंग|आफ्टरनून|इवनिंग)|"
+_THE_WISH = re.compile(r"(?:శుభ|మంచి)(?:ప్రదమైన|మైన|కరమైన)?\s*(?:ఉదయ|మధ్యాహ్న|సాయంత్ర|సాయంకాల)\S*|(?:ఉదయ|మధ్యాహ్న|సాయంత్ర|సాయంకాల)\S*\s+(?:నమస్|శుభ|వందన)|శుభోదయం|సుప్రభాతం|"
+                       r"గుడ్\s*(?:మార్నింగ్|ఆఫ్టర్‌?నూన్|ఈవెనింగ్|ఈవినింగ్)|गुड\s*(?:मॉर्निंग|आफ्टरनून|इवनिंग)|"
                        r"शुभ\s*(?:प्रभात|दोपहर|संध्या|सायं)|good\s+(?:morning|afternoon|evening)", re.IGNORECASE)
 _THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|సాయంత్ర|సాయంకాల|రాత్రి|ఎండ|ఆలస్య|ఈ\s+(?:టైమ్|టైం|సమయ|వేళ|గంట)|ఇంత\s+(?:త్వర|తొందర|లేట)|"
                        r"(?:ఎందుకు|ఏంటి|ఏమిటి|ఏం\s+పని\S*)[^.?!\n]{0,20}వచ్చ|(?:వచ్చ|వచ్చే)\S*\s+(?:ఏంటి|ఏమిటి|ఎందుకు)|"
@@ -628,11 +633,18 @@ def _hours_in(text: str) -> bool:
     return bool(_THE_HOUR.search(_THE_WISH.sub(" ", text or "")))
 
 
+_A_WISH = re.compile(r"నమస్|వందన|హలో|హాయ్|नमस्|नमस्कार|प्रणाम|हेलो|\b(?:hello|hi|namaste|welcome)\b", re.IGNORECASE)
+
+
 def cold_welcome(reply: str) -> str:
     """The first words speak of the hour or ask why they came ("ఈ పొద్దున్నే ఏం కావాలి", owner's phone 2026-12-25)."""
     return ("your welcome speaks of the hour or asks why they came now, and that feels like \"why did you come at this time?\". Wish them for the "
             "time of day, say you are happy to have them and that you will gladly help; not one word more about the time, early, late or the heat."
             if _hours_in(reply) else "")
+
+
+def without_a_wish(reply: str, language: str) -> bool:
+    return language in ("te", "hi", "en") and not _THE_WISH.search(reply) and not _A_WISH.search(reply)
 
 
 def only_warm(reply: str, language: str) -> str:
@@ -806,6 +818,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
                     else ((sent_away(" ".join(words_now)) if not shelf and not desk and not told_away else "")
                           or (cold_welcome(" ".join(words_now)) if welcome and not shelf and not desk else "")
+                          or ("begin with a wish for the time of day (good morning, afternoon, evening) or a namaste, then the welcome."
+                              if enter and without_a_wish(" ".join(words_now), language) else "")
                           or wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
                           or (advisor_desk.wrong_words(" ".join(words_now), desk, their_words, lead) if desk else "")
                           or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
@@ -824,6 +838,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     spoken = [t for t in (advisor_desk.only_known(t, desk, their_words, language, lead) for t in spoken) if t]
                 if welcome and not shelf and not desk:
                     spoken = [only_warm(t, language) if cold_welcome(t) else t for t in spoken]
+                if enter and spoken and without_a_wish(" ".join(spoken), language):
+                    spoken = [{"te": "నమస్తే అండి! ", "hi": "नमस्ते जी! "}.get(language, "Hello! ") + spoken[0], *spoken[1:]]
                 if spoken != words_now:
                     messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": "\n".join(spoken)}]}
                 break

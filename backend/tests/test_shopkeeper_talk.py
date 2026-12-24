@@ -319,6 +319,11 @@ def test_a_welcome_never_asks_why_they_came_at_this_hour():
     assert st.turn({}, "", ask=Brain(*[[say(cold)]] * 3), enter=True)["reply"] == "సుప్రభాతం! మీరు రావడం చాలా సంతోషం."  # the last net
     for fine in ("శుభ సాయంత్రం అండి! రండి.", "శుభ మధ్యాహ్నం! మీకోసమే ఉన్నాను.", "నమస్తే! ఎలా ఉన్నారు?", "Good evening! So happy to have you.", "शुभ प्रभात! आपका स्वागत है."):
         assert st.cold_welcome(fine) == ""
+    for fine in ("మధ్యాహ్న నమస్కారాలు! రండి.", "శుభమధ్యాహ్నం అండి!", "గుడ్ ఈవినింగ్ అండి!", "శుభప్రదమైన సాయంత్రం!"):
+        assert st.cold_welcome(fine) == ""
+    assert st.cold_welcome("శుభ రాత్రి అండి!") and st.plain("బరువు ౬౫౦ గ్రాములు, ३ दिन") == "బరువు 650 గ్రాములు, 3 दिन"
+    no_wish = "మీరు వచ్చినందుకు చాలా సంతోషం."
+    assert st.turn({}, "", ask=Brain(*[[say(no_wish)]] * 3), enter=True)["reply"] == "నమస్తే అండి! " + no_wish
     for bad in ("ఈ సాయంకాలం వచ్చారేంటి?", "ఇంత రాత్రి షాపింగా?", "ఈ ఎండలో వచ్చారా?", "What brings you here so early?", "इतनी सुबह क्या चाहिए?", "ఎందుకు వచ్చారు?"):
         assert st.cold_welcome(bad), bad
     # The person's own hour may be spoken of.
