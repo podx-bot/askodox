@@ -2487,7 +2487,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "asks", "app_action", "suggestions") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2541,6 +2541,12 @@ class UniversalAIAssistantService:
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
             chose = ai_choice.read(data, chat_cards)
             ai_choice.settle_skill(chose, data, entities, chat_cards)
+            if ai_choice.missing_key(chose, data, chat_cards):
+                job = ai_choice.ask_key(self.write_text, self.own_words(clean),
+                                        str(compact_history[-1].get("text") or "") if compact_history else "", chat_cards)
+                print(f"ASKODOX SKILL KEY ASKED: {job or 'none'}", flush=True)
+                if job:
+                    chose["chat_card"], entities["skill"] = "skill", job
             # Smart Answer chips: only the brain's own words for THIS reply; any
             # path below that replaces the reply text drops them.
             chips_wanted = reply_suggestions.wanted(capabilities)
@@ -2800,7 +2806,7 @@ class UniversalAIAssistantService:
                 for reason in honesty:
                     assistant_health.record(f"honesty_{reason}")
             if (grounding is not None and not grounding["verified"] and self._needs_lookup(clean)
-                    and not chose["make"]  # a poster / file of the person's own words states no live fact
+                    and not chose["make"] and not chose["chat_card"]  # own words / own records state no live fact
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"

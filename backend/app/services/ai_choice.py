@@ -10,7 +10,7 @@ ASKODOX showed (exact text, ``CHIP_MAKE``). Word lists may only STOP (crisis, il
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Callable
 
 # ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
 MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
@@ -135,10 +135,10 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
 # Action names the routing AI writes for a shop job when it leaves the key out (seen in the real-model check). Only a
 # DOING verb + the job: "explain_price" / "show_attendance" stay an answer.
 _JOB_ACTIONS = tuple((re.compile(rf"^(?:shop_)?(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
-    ("change|update|set|edit", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
-    ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
-    ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
-    ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+    ("change|update|set|edit|open", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
+    ("mark|record|enter|add|open|start|take", "(?:staff_|worker_)?attendance", "shop_attendance"),
+    ("record|collect|receive|add|enter|open", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
+    ("make|create|new|generate|open|start", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
     ("make|create|get|give|show|share|send|open", "(?:my_)?(?:link|web_link|page_link)", "shop_link"),
     ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
     ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
@@ -156,16 +156,31 @@ def _job_of(action: Any) -> str:
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
 
 
+def _asks_about(data: dict[str, Any]) -> bool:
+    """The AI says the person asks ABOUT a shop job (what it is, how it works), not to do it or see their own records."""
+    asks = _one(data.get("asks"), ("how", "do"))
+    return asks == "how" or (not asks and str(data.get("action") or "").strip().lower() == "explain_steps")
+
+
 def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
                  cards: tuple[str, ...] | list[str] | None = None) -> None:
     """The shop job the AI named, wherever it wrote it (entities.skill, the action, its app_action): the app opens the
     card only by the exact key in ``entities["skill"]``. Real-model check 2026-12-23: action "shop_attendance" with no
     card, so the person got "open the page" words. The AI's own choice only -- never the person's words."""
     data = data if isinstance(data, dict) else {}
-    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
-        return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
+    if set(cards or ()) & {"skill", "order_rule"} and _asks_about(data):
+        # "How is attendance marked?" / "what is a shop link?" (real-model check 2026-12-24): the answer came with the job's
+        # card under it. The AI's own ``asks`` says the person wants to KNOW; the job's page must not open by itself either.
+        if chose.get("chat_card") in ("skill", "order_rule"):
+            chose["chat_card"] = ""
+        entities.pop("skill", None)
+        if page in SKILL_CARD_KEYS or page == "photo_count":
+            data.pop("app_action", None)
+        return
+    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
+        return
     named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))]
     # The key written as the card itself, or beside action "skill" / "skill_card" / "open_app_screen" (real-model check
     # 2026-12-24: "make the bill" opened the page).
@@ -259,13 +274,8 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     return lines + cards_block(cards)
 
 
-def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
-    """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
-    options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
-    cards = tuple(cards or ())
-    if not cards:
-        return ""
-    meaning = {
+def _meanings(cards: tuple[str, ...]) -> dict[str, str]:
+    return {
         "fare": "a ride / auto / cab / parcel price or a trip between two places",
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
@@ -306,8 +316,43 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
                       "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
                       if "skill_history" in cards else "") + "); a question ABOUT the "
-                  "job is not this"),
+                  "job is not this (see asks)"),
     }
+
+
+def missing_key(chose: dict[str, str], data: Any, cards: tuple[str, ...] | list[str] | None = None) -> bool:
+    """The AI chose to do a shop job but left out WHICH one, so no card would open (real-model check 2026-12-24: action
+    "skill" for "Ravi paid 1000 of his due", about one run in ten)."""
+    data = data if isinstance(data, dict) else {}
+    if "skill" not in tuple(cards or ()) or chose.get("chat_card") or chose.get("make") or _asks_about(data):
+        return False
+    return (_one(data.get("asks"), ("how", "do")) == "do" or _one(data.get("chat_card"), CHAT_CARDS) == "skill"
+            or str(data.get("action") or "").strip().lower().startswith("skill"))
+
+
+def ask_key(writer: Callable[..., str], said: str, before: str = "",
+            cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """ONE tiny question to the AI: which job is it? "" = none of them (or no answer)."""
+    cards = tuple(cards or ())
+    drawn = [k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in cards]
+    try:
+        got = writer("A shop keeper wrote to the ASKODOX app. Which ONE of these shop jobs do they want done or shown now?\n"
+                     f"{_meanings(cards)['skill']}\n"
+                     + (f"Just before: {before[-400:]}\n" if before else "") + f"Their message: {said[:500]}\n"
+                     f"Answer with the key only, or none when no job fits or they only ask what it is: {', '.join(drawn)}, none",
+                     max_tokens=20)
+    except Exception:
+        return ""
+    return _one(str(got or "").strip().strip("`'\". "), tuple(drawn))
+
+
+def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
+    """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
+    options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
+    cards = tuple(cards or ())
+    if not cards:
+        return ""
+    meaning = _meanings(cards)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
@@ -315,6 +360,14 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
              "'today's post', 'who owes me', 'what did my cameras see' = its card, NEVER action answer_app_question and never a fact about the "
              "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
+             "- asks: decide this FIRST, whenever the message touches one of these shop jobs. how = they want to KNOW: what a "
+             "thing is or means, how it works, how it is done, what it costs ('haajaru ela veyali?', 'shop link ante enti?', "
+             "'how do I send an offer?', 'bill kaise banaye?') -> chat_card \"\", no entities.skill, no app_action; "
+             "reply explains it in 2-4 short lines; the way to do it is to SAY it here in this chat (give the exact words), the card then asks "
+             "yes / change / no -- never a menu path, a page name or a button you are not sure of; and the first suggestion is the person's own words to do it now ('ఈ రోజు హాజరు వేయి', "
+             "'నా షాప్ లింక్ ఇవ్వు'). do = they want it done, or want to SEE their own shop's facts, even as a question "
+             "('who owes me?', 'oil stock entha undi?', 'who came today?', 'how much did I sell?') -> its card AND its exact key in entities.skill "
+             "('Ramu paid 500 of his due' -> entities.skill shop_dues). Else \"\".\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
