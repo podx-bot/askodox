@@ -10,6 +10,9 @@ from app.services.pos_attendance import PosAttendance
 from app.services.pos_bills import PosBills
 from app.services.pos_dues_followup import PosDuesFollowup
 from app.services.pos_store import PosStore
+from app.services import shop_order_rules
+from app.services.pos_frontdesk import PosFrontDesk, QR_PREFIX
+from app.services.pos_restaurant import PosRestaurant
 
 OWNER, CASHIER = "app-phone-9300000031", "app-phone-9300000032"
 
@@ -118,9 +121,8 @@ def test_no_and_change_write_nothing(shop):
     assert change["state"]["waiting"] == asked["state"]["waiting"]
     # other words in between: a yes no longer writes the old thing
     between = st.turn(asked["state"], "ఎప్పటి బాకీ?", shop.desk(), ask=Brain([say("ఈ రోజుదే.")]))
-    brain = Brain([use("confirm")], [use("propose", changes=[{"kind": "due_paid", "id": ref}])])
-    assert between["chips"] == [] and st.turn(between["state"], "అవును", shop.desk(), ask=brain)["wrote"] == 0
-    assert "NOT AGREED YET" in brain.seen[0][0]
+    again = st.turn(between["state"], "అవును", shop.desk(), ask=Brain())
+    assert between["chips"] == [] and again["wrote"] == 0 and again["reply"] == asked["reply"] and again["chips"], "the figures once more"
     brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref, "rupees": 200}])])
     again = st.turn(change["state"], "200 మాత్రమే", shop.desk(), ask=brain)
     assert "₹200" in again["reply"] and "NOT AGREED YET: రమేష్: paid ₹300" in brain.seen[0][0]
@@ -238,6 +240,131 @@ def test_a_long_item_list_is_looked_up_by_sound(shop):
     assert "బియ్యం" in found and "no such item" in found and len(desk.items) >= 1
 
 
+def ask_and_yes(shop, changes, words="మాట", times=2, language="te"):
+    """Propose -> the question; then the yes (twice: the second must change nothing)."""
+    asked = st.turn({}, words, shop.desk(), ask=Brain([use("propose", changes=changes)]), language=language)
+    assert asked["chips"], asked["reply"]
+    done = [st.turn(asked["state"], CHIP[language], shop.desk(), ask=Brain(), language=language) for _ in range(times)]
+    return asked["reply"], done[0]
+
+
+CHIP = {"te": "అవును", "en": "yes", "hi": "हाँ"}
+
+
+def test_a_new_price_and_all_prices_at_once(shop):
+    ref = shop.ref("i", "బియ్యం")
+    price = lambda: shop.store.products(shop.id, OWNER)[0]["price_paise"]  # noqa: E731
+    asked, done = ask_and_yes(shop, [{"kind": "price", "id": ref, "rupees": 65}])
+    assert asked == "బియ్యం: ₹60 → ₹65 (కిలో). ఇలా రాయనా?" and done["wrote"] == 1 and price() == 6500
+    ask_and_yes(shop, [{"kind": "price", "id": ref, "add_rupees": -5}])
+    assert price() == 6000
+    desk = shop.desk()
+    desk.look()
+    asked, _ = ask_and_yes(shop, [{"kind": "price_all", "id": next(iter(desk.shop_ids)), "percent": 10}])
+    assert "1 ఐటమ్స్ ధరలు మారతాయి. బియ్యం ₹60 → ₹66" in asked, "the item as the shop calls it"
+    assert price() == 6600, "the same yes twice never adds 10% on top of 10%"
+    desk = shop.desk()
+    desk.look()
+    for bad in ({"kind": "price", "id": ref}, {"kind": "price", "id": ref, "rupees": 66}, {"kind": "price", "id": ref, "rupees": 0}):
+        with pytest.raises(st.ToolError):
+            desk.check(bad)
+
+
+def test_old_bills_are_read_by_day_customer_and_number(shop):
+    shop.owes("రమేష్", "9300000041", 5)
+    last = shop.owes("లక్ష్మి", "9300000042", 2)
+    number = shop.store.invoice(shop.id, OWNER, last)["number"]
+    today = shop.bills.history(shop.id, OWNER)["bills"][0]["local_date"]
+    brain = Brain([use("bills", date_from=today, date_to=today)], [say("ఈ రోజు 2 బిల్లులు, మొత్తం ₹420.")])
+    done = st.turn({}, "ఈ రోజు ఎంత అమ్మాం?", shop.desk(), ask=brain)
+    assert done["reply"].endswith("₹420.") and done["wrote"] == 0
+    told = brain.seen[1][1][-1]["content"][0]["content"]
+    assert "2 bills, in all ₹420" in told and "5 kg Rice" in told
+    desk = shop.desk()
+    assert "₹300" in desk.bills_of({"customer": "ramesh"}) and "లక్ష్మి" not in desk.bills_of({"customer": "ramesh"})
+    assert number in desk.bills_of({"number": number}) and "0 bills" in desk.bills_of({"date_to": "2020-01-01"})
+    with pytest.raises(st.ToolError):
+        desk.bills_of({"date_from": "yesterday"})
+
+
+def test_a_cashier_never_hears_the_total_of_the_day(shop):
+    shop.owes("రమేష్", "9300000041", 5)
+    with shop.store._tx() as conn:
+        conn.execute("UPDATE pos_members SET app_user_id = ? WHERE phone_key = '9300000032'", (CASHIER,))
+    desk = shop.desk(CASHIER)
+    look = desk.look()
+    assert "STAFF: not allowed" in look and "changing prices is not allowed" in look
+    assert "in all" not in desk.bills_of({}) and "not allowed" in desk.salaries("")
+    with pytest.raises(st.ToolError):
+        desk.check({"kind": "price", "id": next(iter(desk.items)), "rupees": 5})
+
+
+def test_salary_and_advance(shop):
+    ref = shop.ref("s", "రాము")
+    desk = shop.desk()
+    desk.look()
+    with pytest.raises(st.ToolError, match="is not in the books"):
+        desk.check({"kind": "salary_given", "id": ref})
+    asked, _ = ask_and_yes(shop, [{"kind": "salary_set", "id": ref, "rupees": 900, "per": "day"}])
+    assert asked.startswith("రాము: రోజుకు ₹900 జీతం")
+    ask_and_yes(shop, [{"kind": "attendance", "id": ref, "status": "P"}])
+    asked, _ = ask_and_yes(shop, [{"kind": "advance", "id": ref, "rupees": 200}])
+    assert asked.startswith("రాము: ₹200 అడ్వాన్స్ ఇచ్చారు")
+    ask_and_yes(shop, [{"kind": "bonus", "id": ref, "rupees": 100}])
+    month = shop.att.month(shop.id, OWNER, shop.desk() and "0033")
+    assert month["advance_paise"] == 20000 and month["salary"]["bonus_paise"] == 10000, "a second yes gives nothing twice"
+    assert "to give ₹800" in shop.desk().salaries("") or "to give ₹800" in (lambda d: (d.look(), d.salaries(""))[1])(shop.desk())
+    desk = shop.desk()
+    desk.look()
+    with pytest.raises(st.ToolError, match="they said ₹500"):
+        desk.check({"kind": "salary_given", "id": ref, "rupees": 500})
+    asked, _ = ask_and_yes(shop, [{"kind": "salary_given", "id": ref}])
+    assert "₹800" in asked and shop.att.month(shop.id, OWNER, "0033")["paid"]["amount_paise"] == 80000
+    desk.look()
+    with pytest.raises(st.ToolError, match="already given"):
+        desk.check({"kind": "salary_given", "id": ref})
+
+
+def test_an_order_is_taken_made_and_given_by_talk(shop, monkeypatch):
+    real = shop.desk
+    shop.front = PosFrontDesk(shop.store, PosRestaurant(shop.store))
+    monkeypatch.setattr(shop, "desk", lambda user=OWNER: st.Desk(user, store=shop.store, bills=shop.bills, attendance=shop.att, dues=shop.dues, front=shop.front))
+    assert "ORDERS: not allowed" in real().look() and "ORDERS: none running" in shop.desk().look()
+    monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)
+    oil = shop.store.add_product(shop.id, OWNER, {"name": "Oil", "unit": "pcs", "price_paise": 15000, "rate_bp": 0, "track_stock": False})["id"]
+    code = f"{QR_PREFIX}{shop.id}"
+    placed = shop.front.place("app-phone-9300000077", code, {"kind": "takeaway", "client_txn_id": "order-talk-0001", "name": "Sita", "phone": "9300000077", "items": [
+        {"product_id": shop.rice, "qty": 2}, {"product_id": oil, "qty": 1}]})
+    oid = placed["id"]
+    stage = lambda: shop.front.order(shop.id, OWNER, oid)["stage"]  # noqa: E731
+    desk = shop.desk()
+    look = desk.look()
+    assert "Sita" in look and "NEW, waiting" in look and "2 బియ్యం" in look, look
+    ref = next(iter(desk.orders))
+    assert desk.check({"kind": "order_given", "id": ref})["kind"] == "order_yes", "ready said for a new order: taking it is asked first"
+    asked, done = ask_and_yes(shop, [{"kind": "order_yes", "id": ref, "without": ["oil"]}])
+    assert asked == "Sita ఆర్డర్ తీసుకుంటున్నాం: 2 బియ్యం. లేనివి: Oil. కస్టమర్‌కి చెప్పనా?" and done["reply"].startswith("చెప్పాను."), done["reply"]
+    assert stage() in ("accepted", "preparing")
+    ask_and_yes(shop, [{"kind": "order_ready", "id": ref}])
+    assert stage() in ("ready", "packed")
+    ask_and_yes(shop, [{"kind": "order_given", "id": ref}])
+    assert stage() in ("handed", "done")
+
+
+def test_a_turned_down_order_tells_why_once(shop, monkeypatch):
+    shop.front = PosFrontDesk(shop.store, PosRestaurant(shop.store))
+    monkeypatch.setattr(shop, "desk", lambda user=OWNER: st.Desk(user, store=shop.store, bills=shop.bills, attendance=shop.att, dues=shop.dues, front=shop.front))
+    monkeypatch.setitem(shop_order_rules.DEFAULTS, "auto_accept", False)
+    code = f"{QR_PREFIX}{shop.id}"
+    placed = shop.front.place("app-phone-9300000077", code, {"kind": "takeaway", "client_txn_id": "order-talk-0002", "name": "Sita", "phone": "9300000077",
+                                                             "items": [{"product_id": shop.rice, "qty": 2}]})
+    desk = shop.desk()
+    desk.look()
+    asked, done = ask_and_yes(shop, [{"kind": "order_no", "id": next(iter(desk.orders)), "reason": "షాప్ మూసేశాం"}])
+    assert "వద్దని చెప్తాం (షాప్ మూసేశాం)" in asked and done["wrote"] == 1
+    assert shop.front.order(shop.id, OWNER, placed["id"])["stage"] == "rejected"
+
+
 def test_the_talk_goes_on_only_right_after_its_own_words():
     state = {"last": "రమేష్‌కి మెసేజ్ సిద్ధం.\n[WhatsApp తెరువు](https://wa.me/91?text=x)"}
     assert st.goes_on(state, "అవును", [{"role": "user", "text": "x"}, {"role": "assistant", "text": state["last"]}])
@@ -262,7 +389,8 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
         assert line in old and line not in new, line
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
-                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "check_stock"}, {"action": "stock_in_note"}):
+                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "shop_payment_note"}, {"action": "record_stock_loss"}, {"action": "confirm_shop_dues_update"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
+                 {"chat_card": "skill", "entities": {"skill": "shop_orders"}}, {"action": "give_salary_advance"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)
         ai_choice.settle_skill(chose, data, entities, cards)
@@ -319,3 +447,9 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill" and "shop_talk" not in asked[-1]
     monkeypatch.setenv("ASKODOX_SHOP_TALK", "off")
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill"
+
+
+def test_names_that_are_not_the_books_stay_with_the_chat() -> None:
+    for name in ("explain_stock", "open_dues_page", "search_products", "show_market_price", "payment_voice_setup", "check_bank_payment", "show_payment_history",
+                 "compare_prices", "add_new_item_price", "answer_app_question", "advise", ""):
+        assert not ai_choice._talk_name(name), name

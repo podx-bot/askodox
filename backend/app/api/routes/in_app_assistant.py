@@ -278,7 +278,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
-    # A shop talk that is going on (dues, stock, attendance): their next words go straight there, no routing first.
+    # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     talked = _shop_talk(request, service, user_words, locale, history, started=True)
     if talked:
         return talked
@@ -530,7 +530,7 @@ def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tupl
 
 
 def shop_talk_on(request: Request, user: str) -> bool:
-    """Dues, stock and attendance by talk instead of cards: staff and tester numbers first (owner sees it on his phone before
+    """The shop's books by talk instead of cards: staff and tester numbers first (owner sees it on his phone before
     everybody gets it); ``ASKODOX_SHOP_TALK`` = all | off changes that. Never raises."""
     mode = (os.getenv("ASKODOX_SHOP_TALK") or "testers").strip().lower()
     if mode == "off" or not user or not _has_shop(request, user):
@@ -572,10 +572,12 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         if not shop_talk_on(request, user):
             return None
         from app.api.routes import pos_frontdesk as desk_routes
+        from app.api.routes.pos import _online_sync
 
         shop = (state.get("hint") or {}).get("shop") or state.get("shop") or ""
         desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
-                              attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), in_view=shop)
+                              attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
+                              in_view=shop, after=lambda business, items: _online_sync(request, business, items))
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
             state = {}

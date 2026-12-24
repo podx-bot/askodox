@@ -37,7 +37,7 @@ CHAT_CARDS: dict[str, str] = {
     "skill_marketing": "marketing_cards",
     "skill_camera": "camera_cards",
     "skill_history": "history_cards",
-    "shop_talk": "shop_talk",  # no card at all: dues, stock and attendance are talked about (services/shop_talk.py)
+    "shop_talk": "shop_talk",  # no card at all: dues, stock, prices, old bills, orders, attendance, salaries are talked about (services/shop_talk.py)
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -76,7 +76,7 @@ _KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys
              **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
 _GATES = tuple(set(_KEY_GATE.values()))
 # With the talk these jobs have no card (owner 2026-12-24: no fixed cards, it goes by whatever is asked).
-TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance")
+TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders")
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -162,7 +162,26 @@ _TALK_ACTIONS = re.compile(
     r"(?:show|check|get|view|record|add|update|enter)_(?:shop_|item_|low_)?stock(?:_(?:level|in|entry|status|wastage|loss))?|"
     r"(?:record|enter|note)_\w*(?:wastage|waste|spoil\w*|damage\w*)|"
     r"stock_(?:in|note|update|entry|arrival|arrived|received|waste|wastage|loss)\w*|"
+    r"(?:change|update|set|edit|increase|decrease|raise|reduce)_(?:\w+_)?(?:price|prices|rate|rates|salary)|"
+    r"(?:show|check|list|get|view|find)_(?:\w+_)?(?:old_bills?|bill_history|sales(?:_\w+)?|past_bills?|customer_bills?|salary|salaries|(?:incoming|shop|new|customer|running)_orders?)|"
+    r"(?:give|record|pay|add|note|enter)_(?:\w+_)?(?:salary|salaries|advance|bonus)(?:_\w+)?|(?:accept|reject|decline|complete)_(?:\w+_)?order|"
+    r"mark_order_\w+|"
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
+
+
+# Any other name the AI makes up for them ("record_stock_loss", "shop_payment_note", "confirm_shop_dues_update"): a thing of the books
+# + something done with it. Explaining, opening or a thing the talk does not do is left alone; the talk hands back what is not its own.
+_TALK_THINGS = frozenset("payment paid due dues baaki stock attendance advance salary salaries bonus wastage sales price prices rate rates".split())
+_TALK_DOING = frozenset("record note add enter save mark update set change confirm collect receive received log loss entry show check list get view "
+                        "remind today increase decrease raise reduce give paid".split())
+_NOT_TALK = frozenset("explain how open page help search find product products online setup settings bill invoice link new item alert alerts voice "
+                      "sound photo camera report gst compare market bank upi qr history".split())
+
+
+def _talk_name(action: Any) -> bool:
+    name = str(action or "").strip().lower()
+    words = set(name.split("_"))
+    return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
 
 
 def _job_of(action: Any) -> str:
@@ -191,7 +210,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
-        chose.get("chat_card") == "" and not data.get("transactional") and _TALK_ACTIONS.match(str(data.get("action") or "").strip().lower()))
+        chose.get("chat_card") == "" and not data.get("transactional") and _talk_name(data.get("action")))
     if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)
@@ -286,6 +305,12 @@ _WITHOUT_TALK_KEYS = (
     ("shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / ", ""),
     ("shop_attendance to mark which of their workers came, did not come, half day or leave today / ", ""),
     (" or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil')", " ('where is the 5 litre oil'; how much is left = shop_talk)"),
+    ("shop_prices to change the rates of items they already have / ", ""),
+    ("shop_orders to go through the orders customers placed (accept, ready, given) / ", ""),
+    (" / shop_salary when they gave a worker salary or an advance, or to see salaries to give", ""),
+    ("shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer bought and when / ", ""),
+    ("they decided, so the card, never explain_steps) / ", "they decided, so the card, never explain_steps; a new RATE of an item they have = shop_talk) / "),
+    ("sold them: this card, never shop_orders and never", "sold them: this card, never shop_talk and never"),
     (" (never dues: that is shop_dues)", " (never dues: that is shop_talk)"),
 )
 
@@ -340,15 +365,19 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     if "shop_talk" in cards:
+        meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
+                                  "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "anything about the DUES (baaki), the STOCK or the workers' ATTENDANCE of their own shop, said or asked: who owes, "
+            "anything about the DUES (baaki), STOCK, PRICES, OLD BILLS and sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
-            "counted or spoiled; who came to work, who did not, leave, half day, one worker's month. A seller who just says somebody paid or gave money ('Ramesh 200 kattadu', 'రమేష్ డబ్బులిచ్చేశాడు') "
-            "means the due of that person, and goods that came, got wet, broke or spoiled mean the stock; 'పాలు ఎన్ని ఉన్నాయి?', 'ఈ రోజు ఎవరు వచ్చారు?' ask about THEIR shop's books, "
+            "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold on a day, "
+            "a bill number, what a customer bought; which orders came, take one, it is ready, it was given, turn it down; salary or advance given to a worker, what is to be given. A seller who just says somebody paid or gave money ('Ramesh 200 kattadu', 'రమేష్ డబ్బులిచ్చేశాడు') "
+            "means the due of that person, 'gave Ramu 500 advance' is a worker's advance, 'ramu ki 300 icha' (gave somebody money) goes there too: the talk knows the names, never ask who it is, 'tell them I take the order' answers a waiting order (order_rule is only a standing rule for all orders), and goods that came, got wet, broke or spoiled ('బియ్యం 500 గ్రాములు తడిసిపోయింది') mean the stock: write it down, no advice; 'పాలు ఎన్ని ఉన్నాయి?', 'నూనె రేటు ఎంత?', 'ఈ రోజు ఎవరు వచ్చారు?' ask about THEIR shop's books, "
             "which you cannot see (never action answer_app_question, never 'look at the page'): chat_card shop_talk at once, never ask "
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
-            "in general, a bill, an order, a price, salary or advance, WHERE an item is kept, counting from a photo, a purchase bill")
+            "in general, making a NEW bill, adding a NEW item, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, closing the day, GST, "
+            "WHERE an item is kept, counting from a photo, a purchase bill")
         for old, new in _WITHOUT_TALK_KEYS:
             meaning["skill"] = meaning["skill"].replace(old, new)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
