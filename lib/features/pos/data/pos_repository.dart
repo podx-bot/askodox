@@ -879,6 +879,19 @@ class AskodoxPosRepository {
   Future<AskodoxJson> teamSalary(String biz, {String month = ''}) => _send('GET', '${_b(biz)}/salary', query: {'month': month});
   Future<AskodoxJson> salaryPaid(String biz, String ref, String month) =>
       _send('POST', '${_b(biz)}/staff/$ref/salary/$month/paid');
+  /// Orders of several customers separated and given to one worker (owner 2026-12-24).
+  Future<AskodoxJson> splitRead(String biz, String text, {List<String> before = const [], List<AskodoxJson> current = const [], String lang = 'te'}) =>
+      _send('POST', '${_b(biz)}/order-split/read', body: {
+        'text': text.length > 4000 ? text.substring(0, 4000) : text,
+        'before': before,
+        'current': current,
+        'lang': lang,
+      });
+  Future<AskodoxJson> splitSend(String biz, String txn, List<AskodoxJson> orders, String ref, {bool again = false}) =>
+      _send('POST', '${_b(biz)}/order-split/send', body: {'txn': txn, 'orders': orders, 'ref': ref, 'again': again});
+  Future<AskodoxJson> splitToday(String biz) => _send('GET', '${_b(biz)}/order-split/today');
+  Future<AskodoxJson> splitCancel(String biz, String id) => _send('POST', '${_b(biz)}/order-split/$id/cancel');
+  Future<AskodoxJson> splitBilled(String biz, String id) => _send('POST', '${_b(biz)}/order-split/$id/billed');
   Future<AskodoxJson> tasks(String biz) => _send('GET', '${_b(biz)}/tasks');
   /// One-tap chips learned from the tasks given most often (owner 2026-11-24).
   Future<List<AskodoxJson>> taskChips(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/tasks/chips'))['chips']);

@@ -41,10 +41,12 @@ import '../../steps/presentation/said_attendance_card.dart' show AskodoxSaidAtte
 import '../../steps/domain/step_logic.dart' show askodoxLinePaise, askodoxQtyShort, askodoxWeighable, askodoxSplitDuePayment, askodoxSpokenRupees, askodoxStepRupees;
 import '../../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'chat_confirm_row.dart' show AskodoxConfirmAnswer;
+import 'question_mic.dart' show AskodoxQuestionMic;
 
 part 'skill_cards_bill.dart';
 part 'skill_cards_marketing.dart';
 part 'skill_cards_orders.dart';
+part 'skill_cards_split.dart';
 part 'skill_cards_staff.dart';
 
 /// Agents instead of pages (design `docs/designs/agents-chat-first/` section 13): a Shop skill opens as a CARD inside
@@ -68,6 +70,7 @@ const askodoxSkillCardKeys = <String>{
   'shop_link',
   'shop_post',
   'shop_customers',
+  'shop_order_split',
 };
 
 /// Side-page tiles whose skill opens as a card (page id -> chat key).
@@ -86,6 +89,7 @@ const askodoxSkillOfPage = <String, String>{
   's.link': 'shop_link',
   's.post': 'shop_post',
   's.customers': 'shop_customers',
+  's.split': 'shop_order_split',
 };
 
 /// A page the shop talk (`pos_hub.PAGES`, answered before the AI) would open whose work has a card: the card opens in the
@@ -101,6 +105,7 @@ const askodoxSkillOfHubPage = <String, String>{
   'staff.salary': 'shop_salary',
   'customers.post': 'shop_post',
   'customers.list': 'shop_customers',
+  'staff.split': 'shop_order_split',
 };
 
 /// What each card needs on the shop, any one of a `|` list (staff see only the cards their role allows).
@@ -122,6 +127,7 @@ const _permOf = {
   'shop_link': 'reports',
   'shop_post': 'owner',
   'shop_customers': 'customers',
+  'shop_order_split': 'boss', // the owner or a manager gives orders to a worker (the server checks the same)
 };
 
 /// A tile tap on the side page asks the chat to open a skill's card (only while `askodoxSkillCardsOn`).
@@ -135,7 +141,7 @@ final askodoxSkillCardRequestProvider = StateProvider<AskodoxSkillCardRequest?>(
 
 /// One open card in the chat, tied to the shop it opened with.
 class AskodoxSkillCardSpec {
-  const AskodoxSkillCardSpec({required this.key, required this.business, this.said = '', this.slot, this.shops = const [], this.sure = true});
+  const AskodoxSkillCardSpec({required this.key, required this.business, this.said = '', this.slot, this.shops = const [], this.sure = true, this.before = const []});
   final String key;
   final AskodoxJson business;
   final String said;
@@ -148,6 +154,9 @@ class AskodoxSkillCardSpec {
 
   /// False = the words fit two shops and none is in view: a bill said with "cash" still waits for the tap.
   final bool sure;
+
+  /// The person's own messages just before (the order split card).
+  final List<String> before;
   String get businessId => '${business['id']}';
 }
 
@@ -169,6 +178,7 @@ String askodoxSkillCardLine(String key, {required bool te}) => switch (key) {
       'send_offer' => askodoxWords(te, 'ఆఫర్ తయారు చేస్తున్నాను.', 'Making your offer.'),
       'shop_link' => askodoxWords(te, 'మీ షాప్ లింక్ ఇదిగో.', 'Here is your shop link.'),
       'shop_post' => askodoxWords(te, 'ఈ రోజు పోస్ట్ ఇక్కడే పెడదాం.', "Let's put up today's post right here."),
+      'shop_order_split' => askodoxWords(te, 'ఒక్కొక్కరి ఆర్డర్ విడిగా పెడుతున్నాను.', "Putting each customer's order apart."),
       'shop_customers' => askodoxWords(te, 'కస్టమర్లని ఇక్కడే చూద్దాం.', "Let's see your customers right here."),
       _ => '',
     };
@@ -189,7 +199,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
       ),
     );
   }
-  if (!(_permOf[spec.key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, spec.business))) {
+  final boss = _permOf[spec.key] == 'boss' && '${spec.business['my_role'] ?? spec.business['role'] ?? ''}' == 'manager';
+  if (!boss && !(_permOf[spec.key] ?? '').split('|').any((perm) => askodoxBizAllowed(perm, spec.business))) {
     return _Note(askodoxWords(te, 'ఇది చేయడానికి మీ ఓనర్ అనుమతి కావాలి.', "This needs your owner's permission."),
         key: Key('askodoxSkillCardNoPerm-${spec.key}'));
   }
@@ -213,6 +224,8 @@ Widget askodoxSkillCard(AskodoxSkillCardSpec spec, {required bool te, ValueChang
     'shop_link' => AskodoxLinkSkillCard(businessId: spec.businessId, onDone: onDone),
     'shop_post' =>
       AskodoxPostSkillCard(businessId: spec.businessId, shopName: '${spec.business['name'] ?? ''}', said: spec.said, onDone: onDone),
+    'shop_order_split' =>
+      AskodoxSplitSkillCard(businessId: spec.businessId, said: spec.said, before: spec.before, onDone: onDone),
     'shop_customers' => AskodoxCustomersSkillCard(businessId: spec.businessId, said: spec.said, onDone: onDone),
     _ => const SizedBox.shrink(),
   };

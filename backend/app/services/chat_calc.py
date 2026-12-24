@@ -244,6 +244,10 @@ def parse_items(text: str) -> Optional[Dict[str, Any]]:
         return None
     if all(ln["qty"] is None for ln in lines):
         return None  # "చికెన్ ₹220 kg, మటన్ ₹800 kg" = rates only: a price list, never a bill (owner 2026-12-03)
+    if len(lines) > 1 and not _RUPEE.search(raw) and not _BILL_WORDS.search(raw) and not _SUM_WORDS.search(raw) and all(
+            ln["amount_paise"] is None and ln["rate_paise"] is None for ln in lines) and (
+            not customer or len(re.findall(r"(?:కి|కు|को|\bki|\bku|\bfor)(?=[\s:,\-]|$)", raw, re.IGNORECASE)) > 1):
+        return None  # items with weights and no money word anywhere = orders to pack / give (owner 2026-12-24), not a sum
     if len(lines) == 1 and not customer and lines[0]["amount_paise"] is None and not _BILL_WORDS.search(raw):
         return None  # "2 కేజీ చికెన్ ఎంత ఉంది?" is a question, not a bill
     return {"customer": customer, "lines": lines[:MAX_LINES]}

@@ -64,6 +64,7 @@ PAGES: Dict[str, tuple] = {
     "staff.attendance": ("Today's attendance", "ఈ రోజు హాజరు"),
     "staff.salary": ("Salary & advance", "జీతాలు & అడ్వాన్స్"),
     "staff.tasks": ("Tasks", "పనులు"),
+    "staff.split": ("Split an order", "ఆర్డర్ పంచు"),
     "staff.add": ("Add staff", "సిబ్బందిని చేర్చు"),
     "staff.checkin": ("Check in / out", "హాజరు వేయి"),
     "customers": ("Customers & shop page", "కస్టమర్లు & షాప్ పేజీ"),
@@ -103,6 +104,8 @@ PROMPT = (
     "came to work / are leaving), att_mark (the owner marks ANOTHER person's attendance for today: person = name, "
     "status = P present, A absent, OT extra hours (price = the hours), leave, half), unknown (anything else, e.g. shopping, general talk, a question not about this "
     "business).\n"
+    "Items with quantities ordered by customers (hotels, shops, houses) to be given to a worker, or to be separated customer "
+    "by customer = open with page staff.split, never task_add or orders.\n"
     "when = today, yesterday, week or month (for report; else today).\n"
     "page = one key from this list when action is open (else \"\"): {pages}\n"
     "item = the item name exactly as said (for item_* actions), else \"\". question = the question in short English "

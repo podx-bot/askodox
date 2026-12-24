@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../steps/presentation/live_face_screen.dart';
@@ -527,8 +528,21 @@ class _AskodoxBizTasksScreenState extends ConsumerState<AskodoxBizTasksScreen> {
                     await ref.read(askodoxPosRepositoryProvider).taskDone(widget.businessId, '${t['id']}', undo: v != true);
                     await _load();
                   },
-                  title: Text('${t['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  title: Text(t['lines'] is List && '${t['who']}'.isNotEmpty ? '${t['who']}' : t['lines'] is List ? askodoxWords(te, 'ఆర్డర్', 'Order') : '${t['title']}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  // A customer's order (owner 2026-12-24): every item on its own line, read aloud for who cannot read.
+                  secondary: t['lines'] is! List
+                      ? null
+                      : IconButton(
+                          key: Key('askodoxTaskHear-${t['id']}'),
+                          tooltip: askodoxWords(te, 'చదివి వినిపించు', 'Read it aloud'),
+                          icon: const Icon(Icons.volume_up_outlined),
+                          onPressed: () => unawaited(ref
+                              .read(askodoxGuideSpeakerProvider)('${t['who']}. ${(t['lines'] as List).join(', ')}', te ? 'te' : 'en')
+                              .catchError((_) {})),
+                        ),
                   subtitle: Text([
+                    if (t['lines'] is List) ...[(t['lines'] as List).join('\n'), '\n'],
+                  ].join() + [
                     '${t['assignee_name']}'.isEmpty ? '••${t['assignee']}' : '${t['assignee_name']}',
                     if (t['due_at'] != null) _clock(t['due_at']),
                     if (t['late'] == true) te ? 'ఆలస్యం' : 'late',

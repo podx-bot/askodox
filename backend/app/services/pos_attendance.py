@@ -69,6 +69,13 @@ SCHEMA = (
     # Task chips the owner pinned / removed (owner 2026-11-24: chips learned from the tasks given most often).
     "CREATE TABLE IF NOT EXISTS pos_task_chips (business_id TEXT NOT NULL, chip TEXT NOT NULL, state TEXT NOT NULL,"
     " title TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, PRIMARY KEY (business_id, chip))",
+    # Orders of several customers given to a worker, one task each (owner 2026-12-24, order_split.py).
+    "CREATE TABLE IF NOT EXISTS pos_split_orders (id TEXT PRIMARY KEY, business_id TEXT NOT NULL, txn TEXT NOT NULL,"
+    " n INTEGER NOT NULL, day TEXT NOT NULL, who TEXT NOT NULL DEFAULT '', items TEXT NOT NULL, assignee TEXT NOT NULL,"
+    " task_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'given', by_user TEXT NOT NULL, created_at TEXT NOT NULL,"
+    " ready_at TEXT, billed_at TEXT, UNIQUE (business_id, txn, n))",
+    "CREATE INDEX IF NOT EXISTS idx_pos_split_day ON pos_split_orders(business_id, day)",
+    "CREATE INDEX IF NOT EXISTS idx_pos_split_task ON pos_split_orders(task_id)",
 )
 
 # Day-one chips per kind of shop (before any task was given); they fade once real tasks exist.
@@ -158,6 +165,7 @@ MIGRATIONS = (
     "ALTER TABLE pos_att_settings ADD COLUMN outside_needs_ok INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE pos_att_settings ADD COLUMN pin_lat REAL",
     "ALTER TABLE pos_att_settings ADD COLUMN pin_lng REAL",
+    "ALTER TABLE pos_tasks ADD COLUMN kind TEXT NOT NULL DEFAULT ''",  # 'order' = a customer's order (order_split.py)
     # Camera eyes phase 2 (owner 2026-12-11): "remind the ones not checked in" -- at most once a person a day.
     "CREATE TABLE IF NOT EXISTS pos_att_reminders (business_id TEXT NOT NULL, phone_key TEXT NOT NULL,"
     " day TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (business_id, phone_key, day))",
@@ -736,10 +744,19 @@ class PosAttendance:
             if role not in ("owner", "manager"):
                 mine = self._me(conn, business_id, user)["key"]
                 rows = [r for r in rows if r["assignee"] == mine]
+            orders = {r["task_id"]: r for r in conn.execute(
+                "SELECT task_id, who, items FROM pos_split_orders WHERE business_id = ? AND created_at >= ?",
+                (business_id, (self.clock() - timedelta(days=90)).isoformat()))}
         now = self.clock().isoformat()
         out = [{"id": r["id"], "title": r["title"], "assignee": r["assignee"][-4:], "assignee_name": names.get(r["assignee"], ""),
                 "due_at": r["due_at"], "status": r["status"], "done_at": r["done_at"],
                 "late": bool(r["status"] == "open" and r["due_at"] and r["due_at"] < now)} for r in rows]
+        if orders:
+            from app.services.order_split import lines_of
+
+            for t in out:
+                if t["id"] in orders:  # a customer's order: every line, never the short title
+                    t["who"], t["lines"] = orders[t["id"]]["who"], lines_of(json.loads(orders[t["id"]]["items"]))
         return {"tasks": out, "counts": {"open": sum(1 for t in out if t["status"] == "open"),
                                          "done": sum(1 for t in out if t["status"] == "done"),
                                          "late": sum(1 for t in out if t["late"])}}
@@ -748,7 +765,7 @@ class PosAttendance:
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "members")
             rows = conn.execute("SELECT title, assignee, created_at FROM pos_tasks WHERE business_id = ? AND created_at >= ?"
-                                " ORDER BY created_at DESC LIMIT 1000",
+                                " AND kind != 'order' ORDER BY created_at DESC LIMIT 1000",
                                 (business_id, (self.clock() - timedelta(days=90)).isoformat())).fetchall()
             prefs = {r["chip"]: {"state": r["state"], "title": r["title"]} for r in conn.execute(
                 "SELECT chip, state, title FROM pos_task_chips WHERE business_id = ?", (business_id,))}
@@ -802,4 +819,15 @@ class PosAttendance:
                 raise PosError(403, "task", "Only the person it is given to can finish it.")
             conn.execute("UPDATE pos_tasks SET status = ?, done_at = ? WHERE id = ?",
                          ("done" if done else "open", self.clock().isoformat() if done else None, task_id))
+            order = conn.execute("SELECT id, who, by_user, assignee FROM pos_split_orders WHERE task_id = ? AND business_id = ?",
+                                 (task_id, business_id)).fetchone()
+            if order:  # a customer's order: ready / not ready, and the one who gave it hears of it once
+                conn.execute("UPDATE pos_split_orders SET status = ?, ready_at = ? WHERE id = ?",
+                             ("ready" if done else "given", self.clock().isoformat() if done else None, order["id"]))
+        if order and done and self.notify and order["by_user"] != user:
+            try:
+                self.notify(order["by_user"], "ఆర్డర్ రెడీ", order["who"] or "ఆర్డర్ రెడీ అయింది", f"/biz/{business_id}/staff/tasks",
+                            f"split:ready:{order['id']}")
+            except Exception:
+                pass
         return {"ok": True}

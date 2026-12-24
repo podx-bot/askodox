@@ -35,6 +35,7 @@ CHAT_CARDS: dict[str, str] = {
     "message_seller": "open_order",
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
+    "skill_split": "split_card",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -57,9 +58,11 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_link",
     "shop_post",
     "shop_customers",
+    "shop_order_split",
 )
 # Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
+SPLIT_KEY = "shop_order_split"  # only apps with capability ``split_card``; an older app keeps its page
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -100,7 +103,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card == "skill_marketing" else card  # a gate name, never a card of its own
+    card = "skill" if card in ("skill_marketing", "skill_split") else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -144,11 +147,15 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
     named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
-    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
+    drawn = tuple(k for k in SKILL_CARD_KEYS if (k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
+                  and (k != SPLIT_KEY or "skill_split" in tuple(cards or ())))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
         entities["skill"] = key
+    if key == SPLIT_KEY and chose.get("make") in ("pdf", "word", "sheet"):
+        # Owner 2026-12-24: his restaurants' orders came as one mixed PDF. The card gives the list to the worker's phone.
+        chose["make"] = ""
 
 
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
@@ -160,7 +167,8 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
     seller = "seller_mode" in caps and signed_in
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
             "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps,
-            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps}
+            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps,
+            "split_card": seller and {"skill_cards", "split_card"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -261,7 +269,13 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
                       "offer) / shop_customers to add a customer, find one's number, or see the customer list"
-                      if "skill_marketing" in cards else "") + "); a question ABOUT the "
+                      if "skill_marketing" in cards else "") + (
+                      " / shop_order_split when they tell what one or more customers (hotels, restaurants, shops, houses) ordered, "
+                      "item by item with quantities, to hand to a worker or to separate customer by customer; also 'separate "
+                      "them restaurant by restaurant', 'send these to my worker', 'same orders as yesterday', and when they "
+                      "call it an order form or list for the worker (make stays \"\": never a file or a table in words, "
+                      "unless they ask for a PDF or a print). Making the customer's BILL is shop_new_bill"
+                      if "skill_split" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

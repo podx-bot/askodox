@@ -128,6 +128,13 @@ class Cards:
         yield "done"
         assert self.c("GET", "/api/me/delivery-jobs", RIDER), "the delivery person was not asked"
 
+    def split(self):
+        # No model on the test server: the reading itself is checked with the real model (cards_check.py). Here the card
+        # is given its orders through the server's own reader stand-in when there is one, else it must say so plainly.
+        self.a.say("లోటస్ హోటల్ చికెన్ 5 కిలో, రివర్ హోటల్ చికెన్ 8 కిలో రవికి ఇవ్వు", "shop_order_split")
+        self.a.has("ఆర్డర్")
+        yield "card"
+
     def attendance(self):
         self.a.say("అందరూ వచ్చారు, కిరణ్ రాలేదు", "shop_attendance")
         self.a.has("Kiran", "రాలేదు")
@@ -274,7 +281,7 @@ class Cards:
         assert {"seller_mode", "skill_cards"} <= set(self.a.asked["capabilities"]), self.a.asked["capabilities"]
         yield "said"
 
-    ALL = ["side", "buttons", "talk", "action", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "attendance", "advance", "salary",
+    ALL = ["side", "buttons", "talk", "action", "bill", "items_", "prices", "stock", "dues", "dues_no", "orders", "send", "split", "attendance", "advance", "salary",
            "catalog", "purchase", "offer", "link", "post", "customers", "day"]
 
 

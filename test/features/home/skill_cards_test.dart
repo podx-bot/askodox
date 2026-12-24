@@ -107,6 +107,42 @@ class _Repo extends AskodoxPosRepository {
     return {'created': 1, 'updated': 1};
   }
 
+  final splitSends = <(String, String, bool, String)>[];
+  final splitAsks = <(String, List<String>, int)>[];
+  bool splitTwice = false;
+  @override
+  Future<AskodoxJson> splitRead(String biz, String text,
+      {List<String> before = const [], List<AskodoxJson> current = const [], String lang = 'te'}) async {
+    splitAsks.add((text, before, current.length));
+    return {
+      'read': true,
+      'ref': '3333',
+      'left': <String>[],
+      'workers': [{'ref': '3333', 'name': 'Kiran', 'role': 'kitchen'}, {'ref': '1111', 'name': 'Ravi', 'role': 'waiter'}],
+      'orders': [
+        {'who': 'Lotus', 'items': [{'name': 'Boneless', 'qty': 5, 'unit': 'kg'}, {'name': 'Wings', 'qty': 3.5, 'unit': 'kg'}]},
+        {'who': 'Hub', 'items': [{'name': '', 'qty': 8, 'unit': 'kg'}]},
+      ],
+    };
+  }
+
+  @override
+  Future<AskodoxJson> splitSend(String biz, String txn, List<AskodoxJson> orders, String ref, {bool again = false}) async {
+    splitSends.add((txn, ref, again, askodoxSplitMessage(orders)));
+    if (splitTwice && !again) throw const AskodoxPosException('conflict', '', 'sent_today', {'who': ['Lotus']});
+    return {
+      'worker': 'Kiran',
+      'reached': false,
+      'orders': [
+        {'id': 's1', 'who': 'Lotus', 'items': orders.first['items'], 'status': 'ready', 'worker': 'Kiran', 'billed': false},
+        {'id': 's2', 'who': 'Hub', 'items': orders.last['items'], 'status': 'given', 'worker': 'Kiran', 'billed': false},
+      ],
+    };
+  }
+
+  @override
+  Future<AskodoxJson> splitToday(String biz) async => {'orders': <AskodoxJson>[], 'workers': <AskodoxJson>[]};
+
   final marked = <String>[];
   final paidOut = <String>[];
   final months = <String>[];
@@ -635,6 +671,62 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxSkillPurchaseYes')));
     await tester.pumpAndSettle();
     expect(repo.bought.single.$1, 't1');
+  });
+
+  test('split orders: totals by unit, the words for the bill', () {
+    final o = <String, Object?>{'who': 'A', 'items': [{'name': 'Milk', 'qty': 2.5, 'unit': 'litre'}, {'name': 'Curd', 'qty': 3, 'unit': 'packet'}, {'name': 'Ghee', 'qty': 1.5, 'unit': 'litre'}]};
+    expect(askodoxSplitTotal(o), '4 litre + 3 packet');
+    expect(askodoxSplitBillWords(o), 'Milk 2.5 litre, Curd 3 packet, Ghee 1.5 litre');
+    expect(askodoxSplitDoubt([o]), isNull);
+  });
+
+  testWidgets('split orders: each customer apart, the unclear item is asked, nothing sent before it is answered', (tester) async {
+    final repo = await _pump(tester, const AskodoxSplitSkillCard(businessId: 'b1', said: 'separate them', before: ['Lotus boneless 5 kg']));
+    expect(repo.splitAsks.single, ('separate them', ['Lotus boneless 5 kg'], 0));
+    expect(find.text('Lotus'), findsOneWidget);
+    expect(find.text('8.5 kg'), findsOneWidget);
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('askodoxSkillSplitYes');
+    expect(repo.splitSends, isEmpty);
+    await tap('askodoxSkillSplitPick-Wings');
+    expect(find.byKey(const Key('askodoxSkillSplitAsk')), findsNothing);
+    repo.splitTwice = true;
+    await tap('askodoxSkillSplitYes');
+    expect(repo.splitSends.single.$3, isFalse); // told it was already sent today
+    await tap('askodoxSkillSplitYes');
+    expect(repo.splitSends.last.$3, isTrue);
+    expect(repo.splitSends.last.$2, '3333');
+    expect(repo.splitSends.last.$1, repo.splitSends.first.$1);
+    expect(repo.splitSends.last.$4, contains('Wings - 8 kg'));
+    expect(find.byKey(const Key('askodoxSkillSplitWhatsApp')), findsOneWidget); // no app on that phone: said, not hidden
+    expect(find.byKey(const Key('askodoxSkillSplitBill-s1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillSplitTakeBack-s2')), findsOneWidget);
+  });
+
+  testWidgets('split orders: Change edits a quantity, No sends nothing; a waiter gets no card', (tester) async {
+    final repo = await _pump(tester, const AskodoxSplitSkillCard(businessId: 'b1', said: 'orders'));
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await tap('askodoxSkillSplitEdit');
+    await tester.enterText(find.byWidgetPredicate((w) => '${w.key}'.contains('askodoxSkillSplitQty-0-0')), '7');
+    await tap('askodoxSkillSplitEdit');
+    expect(find.text('10.5 kg'), findsOneWidget);
+    await tap('askodoxSkillSplitNo');
+    expect(repo.splitSends, isEmpty);
+    for (final (role, shown) in [('waiter', false), ('manager', true)]) {
+      await _pump(tester,
+          askodoxSkillCard(AskodoxSkillCardSpec(key: 'shop_order_split', business: {'id': 'b1', 'role': role, 'permissions': const ['view']}), te: false));
+      expect(find.byKey(const Key('askodoxSkillSplit')), shown ? findsOneWidget : findsNothing);
+    }
   });
 
   testWidgets('purchase bill: a missing price is asked in the card before anything is saved', (tester) async {

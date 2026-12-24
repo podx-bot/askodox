@@ -9,6 +9,8 @@ on:
     paths:
       - "backend/tools/chat_quality/cards_check.py"
       - "backend/app/services/ai_choice.py"
+      - "backend/app/services/order_split.py"
+      - "backend/tools/chat_quality/order_split_check.py"
 
 permissions:
   contents: read
@@ -30,4 +32,4 @@ jobs:
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python tools/chat_quality/cards_check.py
+        run: python tools/chat_quality/order_split_check.py && python tools/chat_quality/cards_check.py
