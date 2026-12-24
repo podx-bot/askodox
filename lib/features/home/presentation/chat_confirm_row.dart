@@ -21,7 +21,7 @@ enum AskodoxConfirmAnswer { yes, edit, no, stop }
 AskodoxConfirmAnswer? askodoxBareConfirmAnswer(String message) {
   final text = message.trim().toLowerCase().replaceAll(RegExp(r'[.!?।,]+$'), '').trim();
   if (text.isEmpty || text.split(RegExp(r'\s+')).length > 3) return null;
-  if (RegExp(r'^(yes|yeah|yep|ok|okay|sure|send|send it|go ahead|avunu|avnu|sare|haa|ha|అవును|సరే|ఓకే|హా|పంపు|పంపండి|'
+  if (RegExp(r'^(yes|yeah|yep|ok|okay|sure|send|send it|go ahead|avunu|avnu|sare|haa|ha|అవును|అవునండి|ఔను|ఆ|సరే|సరేనండి|అలాగే|ఓకే|హా|పంపు|పంపండి|'
           r'हाँ|हां|हा|ठीक है|ठीक|भेजो|भेज दो)$')
       .hasMatch(text)) {
     return AskodoxConfirmAnswer.yes;
@@ -30,7 +30,7 @@ AskodoxConfirmAnswer? askodoxBareConfirmAnswer(String message) {
       .hasMatch(text)) {
     return AskodoxConfirmAnswer.edit;
   }
-  if (RegExp(r'^(no|nope|not now|kaadu|vaddu|కాదు|వద్దు|नहीं|नही|nahi|nahin)$').hasMatch(text)) {
+  if (RegExp(r'^(no|nope|not now|kaadu|vaddu|ledu|కాదు|కాదండి|వద్దు|వద్దండి|లేదు|नहीं|नही|nahi|nahin)$').hasMatch(text)) {
     return AskodoxConfirmAnswer.no;
   }
   // People may still say "stop": heard as కాదు (no, nothing lost).

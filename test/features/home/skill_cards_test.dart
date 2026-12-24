@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:podx/features/home/presentation/skill_cards.dart';
 import 'package:podx/features/money_home/money_home_store.dart';
 import 'package:podx/features/notices/notice_repository.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/features/steps/presentation/said_answers.dart';
 
 /// Agents instead of pages (design section 13). Made-up shop data only.
 class _NoApi implements ApiClient {
@@ -333,7 +335,65 @@ Future<_Repo> _pump(WidgetTester tester, Widget card) async {
   return repo;
 }
 
+/// A said word answers the card (owner 2026-12-24); the clock runs until the reply is there.
+Future<String> _say(WidgetTester tester, AskodoxSaidAnswers said, String word) async {
+  String? reply;
+  unawaited(said.answer(askodoxBareConfirmAnswer(word)!.name, te: false).then((r) => reply = r));
+  for (var i = 0; i < 30 && reply == null; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
+  return reply!;
+}
+
 void main() {
+  testWidgets('said yes = the tap: refused while a rate is missing, saved after it, told in the words of the card', (tester) async {
+    final said = AskodoxSaidAnswers();
+    final repo = await _pump(tester,
+        AskodoxSaidScope(answers: said, child: AskodoxItemsSkillCard(businessId: 'b1', said: 'tea 15, bun', onDone: said.done)));
+    expect(said.open, isTrue);
+    expect(await _say(tester, said, 'అవును'), contains('card above')); // never "done" when nothing was saved
+    expect(repo.imported, isEmpty);
+    await tester.enterText(find.byKey(const Key('askodoxSkillItemsPrice-1')), '10');
+    await tester.pump();
+    final line = await _say(tester, said, 'సరే');
+    expect(repo.imported, hasLength(1));
+    expect(find.text(line), findsOneWidget);
+    expect(said.open, isFalse, reason: 'a second yes has nothing to answer');
+  });
+
+  testWidgets('said change opens the edit, said no saves nothing', (tester) async {
+    final said = AskodoxSaidAnswers();
+    final repo = await _pump(tester,
+        AskodoxSaidScope(answers: said, child: AskodoxItemsSkillCard(businessId: 'b1', said: 'tea 15', onDone: said.done)));
+    for (var i = 0; i < 2; i++) {
+      await _say(tester, said, 'సరిచెయ్యి'); // said again: the open edit never closes
+      expect(find.byKey(const Key('askodoxSkillItemsPrice-0')), findsOneWidget);
+    }
+    await _say(tester, said, 'వద్దు');
+    expect(repo.imported, isEmpty);
+    expect(said.open, isFalse);
+  });
+
+  testWidgets('a card that has no code of its own for it closes the day by a said yes', (tester) async {
+    final said = AskodoxSaidAnswers();
+    final repo = await _pump(
+        tester, AskodoxSaidScope(answers: said, child: AskodoxDaySkillCard(businessId: 'b1', onDone: said.done)));
+    expect(said.open, isTrue);
+    await _say(tester, said, 'avunu');
+    expect(repo.closeBody, isNotNull);
+  });
+
+  test('short everyday words are the three answers, longer talk is not', () {
+    for (final w in ['అవును', 'ఆ', 'సరే', 'అవునండి']) {
+      expect(askodoxBareConfirmAnswer(w), AskodoxConfirmAnswer.yes, reason: w);
+    }
+    for (final w in ['కాదు', 'వద్దు', 'లేదు', 'వద్దండి']) {
+      expect(askodoxBareConfirmAnswer(w), AskodoxConfirmAnswer.no, reason: w);
+    }
+    expect(askodoxBareConfirmAnswer('అవును రవి బాకీ కూడా చూపించు'), isNull);
+  });
+
   test('price words: all up / down by percent or rupees, else item by item', () {
     expect(askodoxBulkPriceWords('అన్నీ 10% పెంచు'), (mode: 'up_percent', value: 10));
     expect(askodoxBulkPriceWords('all items down 5 percent'), (mode: 'down_percent', value: 5));

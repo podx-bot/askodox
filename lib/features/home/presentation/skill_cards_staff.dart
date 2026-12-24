@@ -271,6 +271,7 @@ class _AttendanceCardState extends ConsumerState<AskodoxAttendanceSkillCard> {
               keyPrefix: 'askodoxSkillAttendance',
               busy: _busy,
               onYes: () => unawaited(_save()),
+              editing: _editing,
               onEdit: () => setState(() => _editing = !_editing),
               onNo: () => setState(() {
                 _marks = {};
@@ -627,6 +628,7 @@ class _SalaryCardState extends ConsumerState<AskodoxSalarySkillCard> {
           keyPrefix: 'askodoxSkillSalary',
           busy: _busy,
           onYes: () => unawaited(_save(p)),
+          editing: _editing,
           onEdit: () => setState(() => _editing = !_editing),
           onNo: () => setState(() {
             _person = null;

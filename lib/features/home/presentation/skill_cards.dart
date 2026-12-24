@@ -399,6 +399,7 @@ class _ItemsCardState extends ConsumerState<AskodoxItemsSkillCard> {
             keyPrefix: 'askodoxSkillItems',
             busy: _busy,
             onYes: () => unawaited(_save()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _done = true;
@@ -681,6 +682,7 @@ class _PricesCardState extends ConsumerState<AskodoxPricesSkillCard> {
             keyPrefix: 'askodoxSkillPrices',
             busy: _busy,
             onYes: () => unawaited(_save()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _done = true;
@@ -871,6 +873,7 @@ class _StockInCardState extends ConsumerState<AskodoxStockInSkillCard> {
             keyPrefix: 'askodoxSkillStock',
             busy: _busy,
             onYes: () => unawaited(_save()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _done = true;
@@ -1130,6 +1133,7 @@ class _CatalogCardState extends ConsumerState<AskodoxCatalogSkillCard> {
             keyPrefix: 'askodoxSkillCatalog',
             busy: _busy,
             onYes: () => unawaited(_save()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _done = true;
@@ -1558,6 +1562,7 @@ class _DuesCardState extends ConsumerState<AskodoxDuesSkillCard> {
             keyPrefix: 'askodoxSkillDues',
             busy: _busy,
             onYes: () => unawaited(_collect()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _person = null;
@@ -1781,6 +1786,7 @@ class _DayCardState extends ConsumerState<AskodoxDaySkillCard> {
               keyPrefix: 'askodoxSkillDay',
               busy: _busy,
               onYes: () => unawaited(_close()),
+              editing: _editing,
               onEdit: () => setState(() => _editing = !_editing),
               onNo: () => setState(() => _no = true),
             ),
@@ -2297,6 +2303,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
         keyPrefix: 'askodoxSkillPurchase',
         busy: _busy,
         onYes: () => unawaited(_save()),
+        editing: _editing,
         onEdit: () => setState(() => _editing = !_editing),
         onNo: _no,
       ),
