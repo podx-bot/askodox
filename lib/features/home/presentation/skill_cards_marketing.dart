@@ -233,6 +233,7 @@ class _OfferCardState extends ConsumerState<AskodoxOfferSkillCard> with Automati
             keyPrefix: 'askodoxSkillOffer',
             busy: _busy,
             onYes: () => unawaited(_send()),
+            editing: _editing,
             onEdit: () => setState(() => _editing = !_editing),
             onNo: () => setState(() {
               _closed = true;
@@ -416,6 +417,7 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
           keyPrefix: 'askodoxSkillLink',
           busy: _busy,
           onYes: () => unawaited(_editing || !_isMade || _isOff ? _save() : _share()),
+          editing: _editing,
           onEdit: owner ? () => setState(() => _editing = !_editing) : null,
           onNo: () => setState(() {
             if (_editing && _isMade) {
@@ -623,6 +625,7 @@ class _PostCardState extends ConsumerState<AskodoxPostSkillCard> with AutomaticK
           keyPrefix: 'askodoxSkillPost',
           busy: _busy || _drawing,
           onYes: () => unawaited(_post()),
+          editing: _editing,
           onEdit: () => setState(() => _editing = !_editing),
           onNo: () => setState(() {
             _closed = true;
@@ -847,6 +850,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
           keyPrefix: 'askodoxSkillCustomers',
           busy: _busy,
           onYes: () => unawaited(_save()),
+          editing: _editing,
           onEdit: () => setState(() => _editing = !_editing),
           onNo: () => unawaited(_no()),
         ),
