@@ -695,7 +695,7 @@ class CameraJobs:
             elif counts:
                 n = qty / 1000
                 num = str(int(n)) if n == int(n) else f"{n:.2f}".rstrip("0")
-                stock_te, stock_en = f"{num} {p['unit']} ఉన్నాయి", f"{num} {p['unit']} in stock"
+                stock_te, stock_en = " ".join(x for x in (num, "" if p["unit"] == "pcs" else p["unit"], "ఉన్నాయి") if x), f"{num} {p['unit']} in stock"
             elif qty <= 0:
                 stock_te, stock_en = "లేదు", "none left"
             elif qty <= int(p["low_stock_milli"] or 0):

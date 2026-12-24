@@ -278,7 +278,7 @@ class Cards:
         self.a.say("ఫోటో తీసి ఇడ్లీ లెక్కపెట్టు", "shop_count")
         self.a.has("ఇడ్లీ అన్నీ కనిపించేలా")
         yield "card"
-        with self.a.page.expect_file_chooser(timeout=15000) as fc:
+        with self.a.p.expect_file_chooser(timeout=15000) as fc:
             self.a.tap("గ్యాలరీ నుండి", "button")
         fc.value.set_files(os.path.join(os.path.dirname(os.path.abspath(__file__)), "shelf.jpg"))
         self.a.has("స్టాక్ 12 గా పెట్టనా", wait=20)
@@ -305,10 +305,10 @@ class Cards:
         yield "card"
         self.a.tap(EDIT, "button")
         yield "change"
-        self.a.tap("బిల్లు / కౌంటర్", "button")
+        self.a.tap("సెక్యూరిటీ")
         self.a.tap(YES, "button", wait=3)
         yield "done"
-        until(self.a, lambda: sum(len(p["jobs"]) for p in self.c("GET", self.b + "/camera-jobs")["people"]), 1, "jobs given")
+        until(self.a, lambda: sum(len(p["jobs"]) for p in self.c("GET", self.b + "/camera-jobs")["people"]), 2, "jobs given")
 
     def side(self):
         self.a.say("మా షాప్ లో అమ్మకాలు ఎలా పెంచాలి")

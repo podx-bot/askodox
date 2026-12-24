@@ -25,7 +25,7 @@ class _NoApi implements ApiClient {
 
 /// The camera cards' shop: eggs by the piece, chicken by weight, one job the camera found.
 class _CamRepo extends _Repo {
-  final counted = <String>[], marked = <String>[], asked = <String>[];
+  final counted = <String>[], closedWork = <String>[], asked = <String>[];
   Map<String, List<String>>? given;
   bool camera = true;
   @override
@@ -63,9 +63,9 @@ class _CamRepo extends _Repo {
   AskodoxJson get _view => {
         'boss': true, 'on': false, 'has_camera': camera, 'has_staff': true,
         'items': [
-          if (camera) {'id': 7, 'job': 'stock', 'kind': 'rack_empty', 'en': 'Rack is empty', 'te': 'x', 'status': marked.isEmpty ? 'open' : 'done', 'red': false, 'opened_at': '2026-12-24T05:00:00+00:00'},
+          if (camera) {'id': 7, 'job': 'stock', 'kind': 'rack_empty', 'en': 'Rack is empty', 'te': 'x', 'status': closedWork.isEmpty ? 'open' : 'done', 'red': false, 'opened_at': '2026-12-24T05:00:00+00:00'},
         ],
-        'totals': {'made': camera ? 1 : 0, 'open': marked.isEmpty && camera ? 1 : 0},
+        'totals': {'made': camera ? 1 : 0, 'open': closedWork.isEmpty && camera ? 1 : 0},
         'jobs': [
           {'key': 'bill', 'en': 'Billing', 'te': 'x'},
           {'key': 'stock', 'en': 'Racks', 'te': 'x'},
@@ -79,7 +79,7 @@ class _CamRepo extends _Repo {
   Future<AskodoxJson> cameraJobs(String id) async => _view;
   @override
   Future<AskodoxJson> cameraJobsMark(String id, String item, String what) async {
-    marked.add('$item $what');
+    closedWork.add('$item $what');
     return _view;
   }
 
@@ -1054,10 +1054,10 @@ void main() {
   testWidgets('cameras today: No leaves the work, yes closes it; no camera = set one up', (tester) async {
     final repo = await camera(tester, const AskodoxCameraTodaySkillCard(businessId: 'b1'));
     await tap(tester, 'askodoxSkillCameraNo');
-    expect(repo.marked, isEmpty);
+    expect(repo.closedWork, isEmpty);
     final second = await camera(tester, const AskodoxCameraTodaySkillCard(key: Key('two'), businessId: 'b1'));
     await tap(tester, 'askodoxSkillCameraYes');
-    expect(second.marked, ['7 done']);
+    expect(second.closedWork, ['7 done']);
     expect(find.byKey(const Key('askodoxSkillCameraGive')), findsOneWidget);
     await camera(tester, const AskodoxCameraTodaySkillCard(key: Key('three'), businessId: 'b1'), set: false);
     expect(find.byKey(const Key('askodoxSkillCameraSetup')), findsOneWidget);

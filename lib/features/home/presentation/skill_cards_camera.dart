@@ -118,7 +118,7 @@ class _FindCardState extends ConsumerState<AskodoxFindSkillCard> with AutomaticK
     return _marketingBox('askodoxSkillFind', [
       if (_busy) const LinearProgressIndicator(),
       for (final f in _found)
-        Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(f, style: _askStyle)),
+        Padding(padding: const EdgeInsets.only(bottom: 6), child: Semantics(container: true, child: Text(f, style: _askStyle))),
       if (!_busy && _found.isEmpty && _line.isEmpty)
         Text(askodoxWords(te, 'ఏ సరుకు గురించి? పేరు చెప్పండి.', 'Which item? Say its name.'), style: _askStyle),
       _lineText('askodoxSkillFindLine', _line),
@@ -393,6 +393,9 @@ class _CountCardState extends ConsumerState<AskodoxCountSkillCard> with Automati
                 : askodoxWords(te, 'లెక్క $_total. పుస్తకంలో ${_num(now)}.', 'Counted $_total. The book says ${_num(now)}.'),
             key: const Key('askodoxSkillCountTotal'),
             style: const TextStyle(fontSize: 15, height: 1.4)),
+        if (now != null && _total * 2 < (num.tryParse('$now') ?? 0))
+          Text(askodoxWords(te, 'పుస్తకం కంటే చాలా తక్కువ. ఇంకో చోట ఉన్నవి ఉంటే ఇంకో ఫోటో తీయండి.', 'Far below the book. If some are kept elsewhere, take one more photo.'),
+              key: const Key('askodoxSkillCountLow'), style: TextStyle(fontSize: 14, height: 1.4, color: AskodoxLook.bad)),
         if (waiting > 0)
           Text(askodoxWords(te, 'బిల్లు అయి ఇంకా ఇవ్వనివి ${_num(waiting)}, అవి తీసేశాను.', '${_num(waiting)} are billed but not handed over, so I took them off.'),
               style: const TextStyle(fontSize: 14, height: 1.4)),
@@ -564,7 +567,8 @@ class _CameraTodayState extends ConsumerState<AskodoxCameraTodaySkillCard> with 
     final made = askodoxPosInt(t['made']), open = askodoxPosInt(t['open']);
     final lines = <String>[
       if (made == 0) askodoxWords(te, 'ఈ రోజు కెమెరాలు పని ఏమీ చూపించలేదు.', 'The cameras found no work today.'),
-      if (made > 0) askodoxWords(te, 'ఈ రోజు కెమెరాలు $made పనులు చూశాయి, $open మిగిలాయి.', 'The cameras found $made jobs today, $open are left.'),
+      if (made > 0 && open == 0) askodoxWords(te, 'ఈ రోజు కెమెరాలు చూపించిన పనులు: $made. అన్నీ అయ్యాయి.', 'Work the cameras found today: $made. All done.'),
+      if (made > 0 && open > 0) askodoxWords(te, 'ఈ రోజు కెమెరాలు చూపించిన పనులు: $made. ఇంకా మిగిలినవి: $open.', 'Work the cameras found today: $made. Still left: $open.'),
       for (final r in askodoxPosList(team['rows']))
         if (r['key'] == 'stock' && askodoxPosInt(r['racks']) > 0)
           askodoxWords(te, 'ర్యాక్‌లు: ${r['racks']} లో ${r['racks_empty']} ఖాళీ.', 'Racks: ${r['racks_empty']} of ${r['racks']} are empty.')
@@ -670,8 +674,10 @@ class _CameraPeopleState extends ConsumerState<AskodoxCameraPeopleSkillCard> wit
   Future<void> _open() async {
     try {
       _view = await _repo.cameraJobs(widget.businessId);
-      final decided = _view['on'] == true || _view['decided'] == true;
-      for (final p in askodoxPosList(_view['people'])) {
+      final people = askodoxPosList(_view['people']);
+      // Nobody holds a job yet: the suggestion by role, never an empty list to say yes to.
+      final decided = people.any((p) => _words(p['jobs']).isNotEmpty);
+      for (final p in people) {
         _picks['${p['id']}'] = {..._words(decided ? p['jobs'] : p['suggest'])};
       }
     } on AskodoxPosException catch (e) {
