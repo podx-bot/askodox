@@ -266,7 +266,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "advance, or to see salaries to give" + (
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
-                      "offer) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
+                      "offer: 'Sankranti wishes post pettu'; PUTTING UP a post = this with make \"\", while a poster / picture to KEEP = make poster) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
                       if "skill_marketing" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
@@ -274,7 +274,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
              "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
-             "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'my customers', "
+             "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
              "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
              "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
