@@ -704,7 +704,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     # Asked for something before, answered, and still no shop: told once in this answer to open it.
     waiting = not shelf and not desk and any(row.get("who") == "buyer" and row.get("text") for row in log)
     long_wait = sum(1 for row in log if row.get("who") == "buyer" and row.get("text")) > 1
-    told_away = False
+    told_away, silent = False, 0
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -759,8 +759,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
             if not blocks:
                 # It wrote its words beside the tool call and thinks they were heard (real model 2026-12-24).
-                if checked < 2:
-                    checked += 1
+                if silent < 2:  # its own count: after two refusals and a forced tool it may still need one nudge
+                    silent += 1
                     note = ("\n\nBEFORE YOU ANSWER THIS TIME: the words you wrote beside the tool were NOT heard. Say to the customer "
                             "now, in their language, what you want them to hear.")
                     continue

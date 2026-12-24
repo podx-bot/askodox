@@ -111,6 +111,7 @@ def test_no_made_up_premium_and_no_passing_on_without_the_card(desks):
     for made_up in ("సుమారు 14,500 పడుతుంది.", "14 వేలు అవుతుంది.", "నెలకి ₹38,000", "వడ్డీ 77.5 శాతం"):
         assert ad.wrong_words(made_up, state["desk"], "నాకు 38, 20 వేల లోపు", None), made_up
     assert ad.only_known("కొంతకాలం ఆగాలి.\n\nఇది కేవలం అవగాహన కోసం మాత్రమే, ఆర్థిక లేదా బీమా సలహా కాదు.", state["desk"], "", "te") == "కొంతకాలం ఆగాలి."
+    assert ad.only_known("సరే.\n\n(ఇది సలహా కాదు, అవగాహన కోసం.)", state["desk"], "", "te") == "సరే."
     told = Brain([say("మీ వివరాలు ఆయనకి పంపనా?")], [use("pass_lead", {"need": "హెల్త్"})], [say("కార్డ్ చూడండి.")])
     assert talk(state, "ఆయనతో మాట్లాడాలి", told, desks)["lead"]["state"] == "open"
 

@@ -128,7 +128,7 @@ _AMOUNT = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:ర�
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|శాతం|percent|प्रतिशत)", re.IGNORECASE)
 _PASSING_ON = re.compile(r"(?:వివరాలు|నంబర్|నెంబర్|जानकारी|नंबर|details|number)[^.?!।]{0,70}(?:పంప|ఇచ్చ|ఇవ్వ|ఇస్తా|అందజే|అందిం|అందాయి|చేరాయి|చేరి|వెళ్|भेज|दे दी|दे दूँ|दे दूं|sen[dt]|gave|give|pass)",
                          re.IGNORECASE)
-_NOT_ADVICE = re.compile(r"[^.?!\n]*(?:అవగాహన కోసం|సలహా కాదు)[^.?!\n]*[.?!]?\s*")
+_NOT_ADVICE = re.compile(r"[^.?!\n]*(?:అవగాహన కోసం|సలహా కాదు)[^.?!\n]*[.?!]?[)\s]*")
 
 
 def _rupees(text: str) -> set[float]:
