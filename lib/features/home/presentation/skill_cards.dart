@@ -33,7 +33,7 @@ import '../../fast_bill/money_said.dart' show askodoxMoneySaidProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart' show askodoxPosToday;
 import '../../pos/domain/pos_name_sound.dart' show askodoxLatin, askodoxLatinDigits, askodoxSameSound, askodoxSound, askodoxSoundWords;
-import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef;
+import '../../pos/domain/pos_commands.dart' show AskodoxPosItemRef, askodoxPhraseHasQty;
 import '../../pos/domain/pos_money.dart' show askodoxParseMilli, askodoxParsePaise;
 import '../../pos/presentation/pos_bill_photo_screen.dart';
 import '../../pos/presentation/pos_frontdesk_staff_screens.dart' show AskodoxMasterThumb;

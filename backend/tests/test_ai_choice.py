@@ -97,3 +97,13 @@ def test_a_key_the_ai_wrote_in_another_place_still_opens_its_card():
         chose, entities = ai_choice.read(data, cards), {}
         ai_choice.settle_skill(chose, data, entities, cards)
         assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_items"}), data
+
+
+def test_opening_the_page_of_a_job_with_a_card_opens_the_card():
+    from app.services import ai_choice
+
+    entities: dict = {}
+    data = {"action": "open_app_screen", "app_action": {"key": "shop_new_bill", "route": "/my-shop/sale"}}
+    chose = {"chat_card": ""}
+    ai_choice.settle_skill(chose, data, entities, ("skill",))
+    assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_new_bill"})
