@@ -136,3 +136,4 @@ def test_how_to_do_shop_work_is_say_it_here_only_when_the_app_draws_the_cards():
     assert "SAYING IT HERE" in one_setup.prompt_block(["one_setup", "skill_cards"])
     assert "SAYING IT HERE" not in one_setup.prompt_block(["one_setup"])
     assert one_setup.prompt_block(["skill_cards"]) == ""
+    assert "today's post" in one_setup.prompt_block(["one_setup", "skill_cards", "marketing_cards"])

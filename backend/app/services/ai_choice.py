@@ -336,7 +336,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              "reply explains it in 2-4 short lines; the way to do it is to SAY it here in this chat (give the exact words), the card then asks "
              "yes / change / no -- never a menu path, a page name or a button you are not sure of; and the first suggestion is the person's own words to do it now ('ఈ రోజు హాజరు వేయి', "
              "'నా షాప్ లింక్ ఇవ్వు'). do = they want it done, or want to SEE their own shop's facts, even as a question "
-             "('who owes me?', 'oil stock entha undi?', 'who came today?', 'how much did I sell?') -> its card. Else \"\".\n"
+             "('who owes me?', 'oil stock entha undi?', 'who came today?', 'how much did I sell?') -> its card AND its exact key in entities.skill "
+             "('Ramu paid 500 of his due' -> entities.skill shop_dues). Else \"\".\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "

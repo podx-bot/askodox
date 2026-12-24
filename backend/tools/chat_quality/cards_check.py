@@ -34,6 +34,8 @@ CASES: list[tuple[list[str], str]] = [
     (["What does cash on delivery mean?"], ""),
     (["ఈ రోజు ఎవరు పనికి వచ్చారో వేయి"], "skill:shop_attendance"),
     (["రాము బాకీ 500 కట్టాడు"], "skill:shop_dues"),
+    (["సీత 200 ఇచ్చింది, బాకీలో వేసుకో"], "skill:shop_dues"),
+    (["Ravi paid 1000 of his due"], "skill:shop_dues"),
     (["టీ ధర 15 కి మార్చు"], "skill:shop_prices"),
     (["రెండు కాఫీ, మూడు టీ"], "skill:shop_new_bill"),
     (["రెండు కాఫీ, మూడు టీ", "సరే.", "బిల్లు వెయ్యాలి"], "skill:shop_new_bill"),

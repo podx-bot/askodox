@@ -49,4 +49,7 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return LAYOUT + (SAY if "skill_cards" in capabilities else "") + (TELL if tell else "")
+    say = SAY if "skill_cards" in capabilities else ""
+    if say and "marketing_cards" in capabilities:
+        say = say.replace("attendance and salary.", "attendance, salary, an offer to customers, the shop link and today's post.")
+    return LAYOUT + say + (TELL if tell else "")
