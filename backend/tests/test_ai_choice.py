@@ -53,3 +53,14 @@ def test_has_shop_is_an_active_member_only(tmp_path):
     conn.executemany("INSERT INTO pos_members VALUES (?, ?)", [("a", 1), ("b", 0)])
     conn.commit()
     assert (_has_shop(request, "a"), _has_shop(request, "b"), _has_shop(request, "c")) == (True, False, False)
+
+
+def test_a_key_the_ai_wrote_in_another_place_still_opens_its_card():
+    from app.services import ai_choice
+
+    cards = ai_choice.allowed_cards(["chat_cards", "skill_cards", "seller_mode"], signed_in=True)
+    for data in ({"chat_card": "shop_items"}, {"skill": "shop_items", "action": "skill"},
+                 {"app_action": {"key": "shop_items"}, "action": "skill_card"}):
+        chose, entities = ai_choice.read(data, cards), {}
+        ai_choice.settle_skill(chose, data, entities, cards)
+        assert (chose["chat_card"], entities) == ("skill", {"skill": "shop_items"}), data

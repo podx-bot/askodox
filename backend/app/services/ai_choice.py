@@ -147,7 +147,10 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
-    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
+    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))]
+    # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
+    named += [data.get("chat_card"), data.get("skill")]
+    named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""

@@ -116,7 +116,7 @@ def main() -> int:
             ok = got.get("chat_card", "?") in want.partition(":")[0].split("|") and (":" not in want or skill == want.partition(":")[2])
         bad += not ok
         print("OK  " if ok else "FAIL", "| want", want or "-", "| got", got.get("chat_card") or "-", "|", got.get("action"),
-              "|", messages[-1], "| skill:", skill, "|",
+              "|", messages[-1], "| skill:", skill or [got.get("app_action"), got.get("entities")] if not ok else skill, "|",
               str(got.get("reply") or response.text)[:420 if want.startswith('do:') else 160].replace("\n", " "), flush=True)
     print(f"{len(CASES) - bad} of {len(CASES)} right")
     return 1 if bad > 2 else 0  # the model's words vary from run to run; every FAIL line is still printed
