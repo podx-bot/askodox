@@ -302,10 +302,19 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
   brain names as `app_action`. No card for that work = the page as before. A new card needs its row in that map too.
 - The shop talk now speaks of the shop in view (it took the first shop of the list).
 
-### 13.11 The three answers are said too (2026-12-24, owner)
+### 13.12 The three answers are said too (2026-12-24, owner)
 - `AskodoxYesNoStop` tells the chat card around it (`AskodoxSaidScope`, one per card in Home) what each answer does:
   a said or typed yes / change / no on the last message does what the tap does, on EVERY card, with no code in the card.
 - The reply is the card's own result line (`onDone`). A card that asks for something first or refuses = "look at the card
   above", never "done". While it saves, a second yes only hears "still working".
 - No AI call and no AI Credits for these words. The words are still turned into text by the usual speech reader.
 - The bill card's own words ("వచ్చింది", "cancel") come first; the purchase bill card keeps its slot (13.6).
+
+### 13.11 Marketing group (built 2026-12-24)
+- `skill_cards_marketing.dart`: offer (`send_offer`, owner only, the server's own draft, one txn id a card so a second yes
+  after a broken network never sends twice), shop link (`shop_link`, made with one yes, the public number shown first,
+  then WhatsApp), today's post (`shop_post`, owner only, words said or the best offer), customers (`shop_customers`, a said
+  name + number, a known number is never added twice, else people who already ordered, one at a time).
+- Sent to the AI only for apps with capability `marketing_cards` (gate `skill_marketing`); older apps keep their pages.
+  `shop_link` / `shop_post` are cards only: no `chat_actions` button, so no old app gets a route it lacks.
+- Still pages: enquiries, auto reels, shop page.

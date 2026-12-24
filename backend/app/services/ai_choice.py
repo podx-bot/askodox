@@ -14,7 +14,7 @@ from typing import Any
 
 # ``make``: the person asks ASKODOX to make / hand over this thing NOW (a question ABOUT it is "").
 MAKE = ("poster", "pdf", "word", "slides", "sheet", "picture", "real_photo", "video", "story", "story_video",
-        "idea_check")
+        "idea_check", "stock_check")
 LENGTHS = ("word", "short", "1", "2", "3", "4", "5")
 INFO_CARDS = ("income_tax", "gst", "fraud", "smart_tricks")
 UNSAFE = ("fraud", "tax_evasion")
@@ -34,6 +34,7 @@ CHAT_CARDS: dict[str, str] = {
     "several_needs": "any",
     "message_seller": "open_order",
     "skill": "skill_cards",
+    "skill_marketing": "marketing_cards",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -52,7 +53,13 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_send",
     "shop_attendance",
     "shop_salary",
+    "send_offer",
+    "shop_link",
+    "shop_post",
+    "shop_customers",
 )
+# Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
+MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -60,9 +67,12 @@ CHIPS = {
     "picture": {"te": "బొమ్మగా చూపించు", "tl": "Bomma ga chupinchu", "en": "Show it as a picture"},
     "poster_story": {"te": "స్టేటస్ సైజులో ఇవ్వు", "tl": "Status size lo ivvu", "en": "Make it status size"},
     "poster_a4": {"te": "ప్రింట్ (A4) సైజులో ఇవ్వు", "tl": "Print A4 size lo ivvu", "en": "Make it A4 print size"},
+    "stock_other": {"te": "ఇంకేం పెట్టొచ్చు?", "tl": "Inkem pettochu?", "en": "What else can I keep?"},
+    "stock_small": {"te": "తక్కువ ఖర్చుతో ఏం పెట్టొచ్చు?", "tl": "Takkuva kharchu tho em pettochu?",
+                    "en": "What can I keep at low cost?"},
 }
 CHIP_MAKE: dict[str, str] = {
-    text.casefold(): ("poster" if key.startswith("poster") else key)
+    text.casefold(): ("poster" if key.startswith("poster") else "stock_check" if key.startswith("stock") else key)
     for key, texts in CHIPS.items() for text in texts.values()
 }
 
@@ -90,6 +100,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
+    card = "skill" if card == "skill_marketing" else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -133,7 +144,8 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
     named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
-    key = next((found for found in (_one(value, SKILL_CARD_KEYS) for value in named) if found), "")
+    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
+    key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
         entities["skill"] = key
@@ -147,7 +159,8 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
         return ()
     seller = "seller_mode" in caps and signed_in
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
-            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps}
+            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps,
+            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -181,7 +194,13 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "real_photo (a photo-like picture), video (a video made from THEIR photos), story (any how / why / how-it-"
         "works / how-to answer, an experiment to try, or anything they ask you to TEACH or explain WITH pictures, best "
         "SHOWN as picture steps -- then also write the @@ step lines), story_video (a "
-        "video of the picture story you gave), idea_check (check a new business idea), else \"\". A question ABOUT "
+        "video of the picture story you gave), idea_check (check a new business idea), "
+        "stock_check (someone who SELLS or will sell asks whether an ITEM is worth keeping in the shop, what new "
+        "things to keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
+        "shop lo kotha ga em pettali?', 'నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?', 'will phone covers sell in my shop?' -- this wins over advise and over asking "
+        "back: never ask which shop or place first, the check finds that itself; then reply = ONE short neutral line, no verdict and no number, chat_card \"\"; "
+        "NOT when they already decided and say add it / put it in my shop at a price, and NOT a buyer asking for their "
+        "own use), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
         "'how do people earn from YouTube videos?'. A change asked right after you made one (colour, size, status "
         "size, A4, again) = the same make.\n"
@@ -230,7 +249,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "several_needs": "one message names several DIFFERENT things to find",
         "message_seller": "a message meant for the shop of the open order",
         "skill": ("a seller wants to DO one of these shop jobs now, in the chat (entities.skill = shop_new_bill to make a "
-                  "bill for a customer / shop_items to add new items / shop_prices to change the rates of items they already have / "
+                  "bill for a customer / shop_items to add new items (also 'steel bottle \u20b9510 na shop lo pettu', '... add to my shop': they decided, so the card, never explain_steps) / shop_prices to change the rates of items they already have / "
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "
@@ -238,7 +257,11 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "count and close the day / shop_orders to go through the orders customers placed (accept, ready, given) / "
                   "shop_send to send something to a place with their delivery person / shop_attendance to mark which of their "
                   "workers came, did not come, half day or leave today / shop_salary when they gave a worker salary or an "
-                  "advance, or to see salaries to give); a question ABOUT the "
+                  "advance, or to see salaries to give" + (
+                      " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
+                      "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
+                      "offer) / shop_customers to add a customer, find one's number, or see the customer list"
+                      if "skill_marketing" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
