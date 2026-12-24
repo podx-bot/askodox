@@ -29,7 +29,7 @@ final _upiWords = RegExp(r'(upi|యూపీఐ|యుపిఐ|phone\s?pe|ఫ�
 final _cashWords = RegExp(r'(క్యాష్|నగదు|cash|नकद|कैश)');
 final _dueWords = RegExp(r'(బాకీ|బాకి|అప్పు|ఉద్దర|ఖాతా|baaki|baki|credit|\bdue\b|udhaar|उधार|बाकी)');
 final _gaveWords = RegExp(r'(ఇచ్చ|వచ్చ|కట్ట|పంప|వేశ|చేశ|అయ్యింది|అయింది|gave|paid|given|came|sent|received|ichad|ichar|vacchin|vachin|दिया|दिए|आया|आ गया)');
-final _fillers = RegExp(r"(కస్టమర్|డబ్బులు|డబ్బు|money|paisa|पैसे|పైసలు|అతను|ఆయన|ఆమె|వాళ్ళు|వాళ్లు|వాడు|మొత్తం|అంతా|మిగతాది|మిగతా|మిగిలింది|మిగిలినది|లోనే|లో|గా|కే|కి|రాయి|రాసుకో|పెట్టు|ఇంకా|రూపాయలు|రూపాయల|రూపాయి|రూ\.?|₹|he|she|they|customer|all|full|the|rest|is|on|in|by|it|as|rupees|rs\.?|and|balance|remaining|sab|pura|बाकी|रुपये|पूरा|सब|में|से|ने|है)");
+final _fillers = RegExp(r'(కస్టమర్|డబ్బులు|డబ్బు|money|paisa|पैसे|పైసలు|అతను|ఆయన|ఆమె|వాళ్ళు|వాళ్లు|వాడు|మొత్తం|అంతా|మిగతాది|మిగతా|మిగిలింది|మిగిలినది|లోనే|లో|గా|కే|కి|రాయి|రాసుకో|పెట్టు|ఇంకా|రూపాయలు|రూపాయల|రూపాయి|రూ\.?|₹|he|she|they|customer|all|full|the|rest|is|on|in|by|it|as|rupees|rs\.?|and|balance|remaining|sab|pura|बाकी|रुपये|पूरा|सब|में|से|ने|है)');
 
 AskodoxUnpaidWord? askodoxUnpaidWordOf(String words) {
   final w = words.trim().toLowerCase().replaceAll(RegExp(r'[.!?,।]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
