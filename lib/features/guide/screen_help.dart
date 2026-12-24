@@ -1349,11 +1349,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/shopkeeper-talk': _H('Demo shop', 'డెమో షాప్', [
     'Talk by typing or the mic, as if you walked into any shop: clothes, food, repair, a doctor visit. That shop opens at once.',
-    'Bargain, compare, change your mind. When you agree, the bill comes; answer Yes, Change or No.',
+    'Bargain, compare, change your mind. Ask for more things or another shop. For home delivery write the address and PIN code in the bill, or show the map.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
-    'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఒప్పుకున్నాక బిల్లు వస్తుంది; అవును, సరిచెయ్యి లేదా కాదు చెప్పండి.',
+    'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఇంకా వస్తువులు, ఇంకో షాప్ అడగండి. ఇంటికి పంపాలంటే బిల్లులో అడ్రస్, పిన్ కోడ్ రాయండి, లేదా మ్యాప్ చూపించండి.',
     'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
   ]),
   '/phone-health': _H('Phone health', 'ఫోన్ ఆరోగ్యం', [

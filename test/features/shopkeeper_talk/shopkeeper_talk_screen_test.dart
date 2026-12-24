@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,20 +7,36 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/shopkeeper_talk/see_on_me.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
+import 'package:podx/services/chat_attachment_service.dart';
+import 'package:podx/services/media_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Seller extends MockApiClient {
   final sent = <Map<String, Object?>>[];
   final answers = <Object>[];
+  int walkIns = 0;
 
   @override
   Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) async {
-    sent.add({'path': path, ...(body! as Map).cast<String, Object?>()});
+    if ((body! as Map)['enter'] == true) {
+      walkIns++;
+      return ApiSuccess<T>({'talk_id': 't0', 'reply': 'Welcome, please sit.', 'goods': const <Object?>[], 'shop': ''} as T);
+    }
+    sent.add({'path': path, ...(body as Map).cast<String, Object?>()});
     final next = answers.removeAt(0);
     if (next is ApiFailure) return ApiError<T>(next);
     return ApiSuccess<T>(next as T);
   }
+}
+
+final _png = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+class _Photos implements AskodoxMediaPicker {
+  @override
+  Future<List<ChatAttachment>> pick(String source) async => [ChatAttachment(name: 'me.png', bytes: _png)];
 }
 
 Map<String, Object?> _answer(String reply, {List<Object?> goods = const [], Map<String, Object?>? bill}) =>
@@ -26,7 +44,7 @@ Map<String, Object?> _answer(String reply, {List<Object?> goods = const [], Map<
 
 const _bill = <String, Object?>{
   'lines': [
-    {'name': 'Cream shirt', 'option': '42', 'qty': 1, 'amount': 1250}
+    {'name': 'Cream shirt', 'option': '42', 'qty': 1, 'amount': 1250, 'price': 1250, 'marked': 1500}
   ],
   'off': 50, 'offer': 'Festival offer', 'delivery': true, 'delivery_fee': 40, 'saved': 0, 'total': 1240, 'note': '', 'state': 'open',
 };
@@ -40,7 +58,12 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(360, 720));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ProviderScope(
-      overrides: [askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok'))],
+      overrides: [
+        askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
+        askodoxMediaPickerProvider.overrideWithValue(_Photos()),
+        askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
+        askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
+      ],
       child: const MaterialApp(home: AskodoxShopkeeperTalkScreen()),
     ));
     await tester.pumpAndSettle();
@@ -62,7 +85,9 @@ void main() {
       _answer('Here is your bill.', bill: _bill),
       _answer('Done.', bill: {..._bill, 'state': 'done'}),
     ]);
+    expect(find.text('Welcome, please sit.'), findsOneWidget); // the seller speaks first
     await say(tester, 'a shirt for my father');
+    expect(seller.sent.last['talk_id'], 't0');
     expect(find.text('Look at this one.'), findsOneWidget);
     expect(find.text('₹1,250'), findsOneWidget);
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing);
@@ -70,6 +95,7 @@ void main() {
     expect(seller.sent.last['talk_id'], 't1');
     expect(find.text('₹1,240'), findsOneWidget);
     expect(find.text('-₹50'), findsOneWidget);
+    expect(find.text('₹1,250 instead of ₹1,500'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
     await tester.tap(find.byKey(const Key('askodoxTalkYes')));
     await tester.pumpAndSettle();
@@ -91,6 +117,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Come in.'), findsNothing);
     expect(find.text('Demo shop'), findsOneWidget);
+    expect(seller.walkIns, 2); // welcomed again in the new shop
+  });
+
+  testWidgets('see it on me: the photo goes from the talk, the picture comes into the talk', (tester) async {
+    final seller = await pump(tester);
+    seller.answers.addAll([
+      {
+        ..._answer('Add your photo here.'),
+        'see': {'id': 'g1', 'name': 'Cream shirt', 'image': 'https://img.example/a.png', 'where': 'on_me'},
+      },
+      {'ok': false, 'code': 'daily_limit'},
+      {'ok': true, 'image_base64': base64Encode(_png), 'label': 'AI picture'},
+    ]);
+    await say(tester, 'how will it look on me');
+    await tester.tap(find.byKey(const Key('askodoxSeeGallery')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxSeeProblem')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSeeGallery')));
+    await tester.pumpAndSettle();
+    expect(seller.sent.last['path'], '/api/images/try-on');
+    expect(seller.sent.last['mode'], 'on_me');
+    expect(find.byKey(const Key('askodoxSeePicture')), findsOneWidget);
+    expect(find.text('AI picture'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSeeProblem')), findsNothing);
+  });
+
+  testWidgets('home delivery: address, PIN code and map in the bill, then stars', (tester) async {
+    final seller = await pump(tester);
+    const home = {..._bill, 'needs_place': true};
+    seller.answers.addAll([
+      _answer('Here is your bill.', bill: home),
+      _answer('Done. How was it?', bill: {...home, 'state': 'done', 'address': '12, Gandhi Nagar', 'pin': '521165'}),
+      _answer('Thank you.', bill: {
+        ...home,
+        'state': 'done',
+        'rating': {'stars': 4, 'words': ''}
+      }),
+    ]);
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await say(tester, 'send it home');
+    await tap('askodoxTalkYes');
+    expect(seller.sent, hasLength(1)); // nothing goes without a place
+    expect(find.byKey(const Key('askodoxTalkPlaceMissing')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxTalkAddress')), '12');
+    await tap('askodoxTalkMap');
+    expect(find.text('521165'), findsOneWidget);
+    await tap('askodoxTalkYes');
+    expect(seller.sent.last['place'],
+        {'address': '12, Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India', 'pin': '521165'});
+    await tap('askodoxTalkStar-4');
+    expect(seller.sent.last['stars'], 4);
+    expect(find.text('★'), findsNWidgets(4));
+  });
+
+  test('a PIN code is read out of a map address', () {
+    expect(askodoxPinIn('Vuyyuru 521165, India'), '521165');
+    expect(askodoxPinIn('Door 1234567'), '');
+    expect(askodoxPinIn('Main road'), '');
   });
 
   test('rupees in Indian groups', () {
