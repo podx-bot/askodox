@@ -16,7 +16,7 @@ os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "card
 os.environ.setdefault("SESSION_TOKEN_SECRET", "cards-check-only-not-a-real-secret-0001")
 
 CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "shopping_tools",
-        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards"]
+        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards"]
 ME_SIDE = "me: "  # asked on the Me side by someone who has a shop
 ASKED = "డెలివరీకి ముందే డబ్బు కట్టాలనే నియమం మీ షాప్ ఆర్డర్ల కోసం సెట్ చేయవచ్చు. మీరు ఈ నియమం పెట్టాలనుకుంటున్నారా?"
 CASES: list[tuple[list[str], str]] = [
@@ -48,6 +48,12 @@ CASES: list[tuple[list[str], str]] = [
     (["బాకీలు చూపించు"], "skill:shop_dues"),
     (["naa shop link WhatsApp lo pampu"], "skill:shop_link"),
     (["కస్టమర్ల లిస్ట్ చూపించు"], "skill:shop_customers"),
+    (["మన షాప్‌లో ఆయిల్ స్టాక్ ఎంత ఉంది?"], "skill:shop_find"),
+    (["5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?"], "skill:shop_find"),
+    (["ఫోటో తీసి గుడ్లు లెక్కపెట్టు"], "skill:shop_count"),
+    (["ఈ రోజు షాప్ కెమెరాలు ఏం చూశాయి?"], "skill:camera_today"),
+    (["కెమెరా పనులు ఎవరికి ఇవ్వాలో పెట్టు"], "skill:camera_people"),
+    (["పాలు 20 ప్యాకెట్లు వచ్చాయి"], "skill:shop_stock_in"),
     (["me: 2 కిలోల చికెన్ కావాలి"], ""),
     (["షాప్ లింక్ అంటే ఏమిటి?"], ""),
     # Should I keep this item? (2026-12-24): the answer itself, from pretend shopping rows (_Shops below).
