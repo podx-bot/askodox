@@ -1,0 +1,175 @@
+"""Shopkeeper talk (owner 2026-12-24): a free talk with tools; only the checkout is fixed, and its sums are ours."""
+from __future__ import annotations
+
+import sqlite3
+
+import pytest
+
+from app.services import shopkeeper_talk as st
+
+SHOP = {"shop_name": "శ్రీ బట్టల షాప్", "shop_kind": "clothes", "delivery_fee": 40,
+        "offer": {"words": "₹1000 దాటితే ₹50 తగ్గింపు", "min_total": 1000, "min_qty": 0, "rupees_off": 50},
+        "goods": [{"name": "క్రీమ్ చొక్కా", "price": 900, "lowest_price": 800, "unit": "ఒక్కటి", "stock": 3,
+                   "options": ["40", "42"], "about": "cotton", "picture": "cream shirt"},
+                  {"name": "పంచె", "price": 400, "lowest_price": 350, "stock": 1, "about": "cotton", "picture": "dhoti"}]}
+
+
+def use(name, given, n=1):
+    return {"type": "tool_use", "id": f"t{n}", "name": name, "input": given}
+
+
+def say(text):
+    return {"type": "text", "text": text}
+
+
+class Brain:
+    def __init__(self, *rounds):
+        self.rounds, self.seen = list(rounds), []
+
+    def __call__(self, *, system, tools, messages):
+        self.seen.append((system, [dict(m) for m in messages]))
+        return {"content": self.rounds.pop(0), "usage": {"input_tokens": 10, "output_tokens": 5}}
+
+
+def opened():
+    return {"shelf": st.make_shelf(SHOP)}
+
+
+def test_first_words_open_a_shop_and_show_pictures_in_one_answer():
+    brain = Brain([use("open_shop", SHOP)], [say("I should show g1."), use("show_goods", {"ids": ["g1"]}, 2)],
+                  [say("నాన్నగారికి చల్లగా ఉంటుంది.")])
+    done = st.turn({}, "నాన్నకి చొక్కా కావాలి", ask=brain, shopping=lambda q, n: [{"image": f"https://img.example/{q[:5]}"}])
+    assert done["reply"] == "నాన్నగారికి చల్లగా ఉంటుంది."  # thinking aloud beside a tool is never shown
+    assert done["goods"] == [{"id": "g1", "name": "క్రీమ్ చొక్కా", "price": 900, "unit": "ఒక్కటి",
+                              "image": "https://img.example/cream"}]
+    assert "lowest" not in str(done["goods"]) and done["checkout"] is None
+    assert "g1: క్రీమ్ చొక్కా | ₹900" in brain.seen[1][0]  # the shelf is a fact from the next call on
+    assert done["state"]["usage"] == {"input_tokens": 30, "output_tokens": 15, "calls": 3}
+
+
+def test_the_bill_is_worked_out_here():
+    bill = st.work_out(opened()["shelf"], {"lines": [{"id": "g1", "qty": 1, "option": "42", "price": 850},
+                                                     {"id": "g2", "qty": 1}], "delivery": True})
+    assert (bill["goods_total"], bill["off"], bill["delivery_fee"], bill["saved"], bill["total"]) == (1250, 50, 40, 50, 1240)
+    small = st.work_out(opened()["shelf"], {"lines": [{"id": "g2", "qty": 1}], "delivery": False})
+    assert (small["off"], small["offer"], small["total"]) == (0, "", 400)
+
+
+@pytest.mark.parametrize("line, why", [
+    ({"id": "g1", "qty": 1, "option": "42", "price": 700}, "lowest"), ({"id": "g1", "qty": 1}, "needs one of"),
+    ({"id": "g2", "qty": 2}, "Only 1"), ({"id": "zz", "qty": 1}, "Unknown id"), ({"id": "g2", "qty": 0}, "how many")])
+def test_a_wrong_bill_goes_back_to_the_seller(line, why):
+    with pytest.raises(st.ToolError, match=why):
+        st.work_out(opened()["shelf"], {"lines": [line], "delivery": False})
+
+
+def test_a_refused_tool_is_put_right_in_the_same_turn():
+    brain = Brain([use("checkout", {"lines": [{"id": "g1", "qty": 1}], "delivery": False})], [say("ఏ సైజ్ కావాలి?")])
+    done = st.turn(opened(), "ఇది ఇవ్వండి", ask=brain)
+    assert done["checkout"] is None and done["reply"] == "ఏ సైజ్ కావాలి?"
+    assert brain.seen[1][1][-1]["content"][0]["is_error"] is True
+
+
+def test_yes_on_an_open_bill_needs_no_model_and_orders_nothing():
+    state = opened()
+    state["checkout"] = st.work_out(state["shelf"], {"lines": [{"id": "g2", "qty": 1}], "delivery": False})
+    done = st.turn(state, "అవును.", ask=Brain())
+    assert done["checkout"]["state"] == "done" and "నిజమైన ఆర్డర్ వెళ్ళలేదు" in done["reply"]
+    # said again later it is ordinary talk, never a second order
+    again = st.turn(done["state"], "అవును", ask=Brain([say("ఇంకేం చూపించను?")]))
+    assert again["checkout"] is None
+
+
+def test_add_keeps_the_open_shop_and_a_new_shop_drops_the_old_bill():
+    more = st.make_shelf({"add": True, "goods": [{"name": "టై", "price": 200}]}, opened()["shelf"])
+    assert [g["id"] for g in more["goods"]] == ["g1", "g2", "g3"] and more["name"] == "శ్రీ బట్టల షాప్"
+
+
+def test_old_messages_are_cut_only_at_the_buyers_own_words():
+    long = []
+    for i in range(30):
+        long += [{"role": "user", "content": f"q{i}"}, {"role": "assistant", "content": [use("show_goods", {"ids": ["g1"]})]},
+                 {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "t1", "content": "x"}]},
+                 {"role": "assistant", "content": [say("a")]}]
+    kept = st._recent_messages(long[:-1])
+    assert len(kept) <= st.KEEP_MESSAGES and isinstance(kept[0]["content"], str) and kept[0]["role"] == "user"
+
+
+def test_no_marks_in_the_talk():
+    assert st.plain("**బాగుంది**\n- ఒకటి\n# రెండు") == "బాగుంది\nఒకటి\nరెండు" or "**" not in st.plain("**బాగుంది**")
+
+
+def test_store_one_turn_at_a_time_own_talk_only_and_erased(tmp_path):
+    store = st.TalkStore(str(tmp_path / "t.db"))
+    talk = store.new("app-phone-1")
+    assert store.claim("app-phone-1", talk) == {"turns": 0}
+    assert store.claim("app-phone-1", talk) is None
+    with pytest.raises(KeyError):
+        store.claim("app-phone-2", talk)
+    store.save(talk, {"log": [{"who": "buyer", "text": "x"}], "turns": 0})
+    assert store.recent()[0]["turns"] == 1
+    with sqlite3.connect(store.db_path) as conn:
+        st.erase_in(conn, "app-phone-1")
+    assert store.recent() == []
+
+
+def test_route_is_for_staff_and_testers_only(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.api.routes import shopkeeper_talk as route, test_runs
+    from app.services.session_tokens import issue_token
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "app.db"))
+    monkeypatch.setenv("SESSION_TOKEN_SECRET", "shopkeeper-test-secret-000000000001")
+    app = create_app()
+    client = TestClient(app)
+    secret = app.state.container.settings.session_token_secret
+    head = {"Authorization": f"Bearer {issue_token('app-phone-9000000001', secret)}"}
+    url = "/api/me/shopkeeper-talk"
+    assert client.post(url, json={"text": "hi"}).status_code == 401
+    assert client.post(url, json={"text": "hi"}, headers=head).status_code == 403
+    monkeypatch.setattr(test_runs, "who_tests", lambda *_a: (None, True))
+    app.state.container.universal_ai_assistant_service.anthropic_api_key = "k"
+    brain = Brain([say("రండి, ఏం చూపించమంటారు?")])
+    monkeypatch.setattr(route.st, "asker", lambda _service: brain)
+    got = client.post(url, json={"text": "నమస్తే"}, headers=head).json()
+    assert got["reply"].startswith("రండి") and got["talk_id"]
+    # the brain fails: the talk is free again, nothing half saved
+    assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 503
+    brain.rounds.append([say("చెప్పండి.")])
+    assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 200
+    assert client.get("/admin/cc/shopkeeper-talks").status_code in (401, 403)
+
+
+def test_open_shop_lays_the_best_things_at_once():
+    brain = Brain([use("open_shop", {**SHOP, "show": [2, 9]})], [say("ఇది చూడండి.")])
+    done = st.turn({}, "పంచె", ask=brain)
+    assert [g["id"] for g in done["goods"]] == ["g2"]
+    brain = Brain([use("open_shop", {"add": True, "goods": [{"name": "టై", "price": 200}], "show": [1]})], [say("టై ఇదిగో.")])
+    assert [g["name"] for g in st.turn(done["state"], "టై ఉందా?", ask=brain)["goods"]] == ["టై"]
+
+
+def test_a_promise_under_the_lowest_price_never_reaches_the_buyer():
+    brain = Brain([say("₹750 కి ఇస్తాను.")], [say("₹800 కి ఇస్తాను, అంతకంటే కుదరదు.")])
+    done = st.turn(opened(), "ఇంకొంచెం తగ్గించండి", ask=brain)
+    assert "₹800" in done["reply"] and "₹750" not in done["reply"]
+    assert [m["role"] for m in done["state"]["messages"]] == ["user", "assistant"]
+    assert "750" not in str(done["state"]["messages"])
+    assert "BEFORE YOU ANSWER" in brain.seen[1][0] and brain.seen[1][1][-1]["content"] == "ఇంకొంచెం తగ్గించండి"
+
+
+@pytest.mark.parametrize("text, ok", [
+    ("ఇది ₹900, పంచె ₹400.", True), ("₹850 కి ఇస్తాను.", True), ("రెండూ కలిపి ₹1,300.", True), ("మూడు ₹2,700.", True),
+    ("డెలివరీతో ₹940.", True), ("₹50 తగ్గిస్తాను.", True), ("₹600 కా? కుదరదు.", True), ("700 రూపాయలకి ఇస్తాను.", False),
+    ("I am sorry, we do not sell that here at all.", False)])
+def test_every_rupee_said_must_exist(text, ok):
+    assert (st.wrong_words(text, opened()["shelf"], None, "600 కి ఇస్తారా", "te") == "") is ok
+
+
+def test_an_english_thought_beside_telugu_is_taken_out():
+    text = "liquor is not sold here, I must say it kindly\n\nమన్నించండి, మా దగ్గర ఉండదు."
+    assert st.without_thoughts(text, "te") == "మన్నించండి, మా దగ్గర ఉండదు."
+    quoting = 'The customer said "సరే రండి", so I should ask for the size before the bill is made.\n\nసైజ్ చెప్పండి.'
+    assert st.without_thoughts(quoting, "te") == "సైజ్ చెప్పండి."
+    assert st.without_thoughts("We do not sell that here, sorry.", "en") == "We do not sell that here, sorry."

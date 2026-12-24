@@ -1,0 +1,343 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_models.dart';
+import '../../core/i18n/app_words.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../home/presentation/question_mic.dart';
+import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+
+/// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
+/// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
+/// fixed. A demo: nothing is ordered and nothing is paid. Design: docs/designs/shopkeeper-talk/.
+class AskodoxShopkeeperTalkScreen extends ConsumerStatefulWidget {
+  const AskodoxShopkeeperTalkScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxShopkeeperTalkScreen> createState() => _AskodoxShopkeeperTalkScreenState();
+}
+
+/// One line of the talk.
+class AskodoxTalkLine {
+  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill});
+  final bool mine;
+  final String text;
+  final List<Map<String, Object?>> goods;
+  final Map<String, Object?>? bill;
+}
+
+/// "₹1,240" (Indian grouping); a missing number is ₹0.
+String askodoxTalkRupees(Object? value) {
+  var n = value is num ? value.round() : 0;
+  final minus = n < 0;
+  if (minus) n = -n;
+  var s = '$n';
+  if (s.length > 3) {
+    final tail = s.substring(s.length - 3);
+    final head = s.substring(0, s.length - 3).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
+    s = '$head,$tail';
+  }
+  return '${minus ? '-' : ''}₹$s';
+}
+
+class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperTalkScreen> {
+  final _box = TextEditingController();
+  final _scroll = ScrollController();
+  final _lines = <AskodoxTalkLine>[];
+  String _talk = '';
+  String _shop = '';
+  String _note = '';
+  bool _busy = false;
+  int _visit = 0;
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
+  @override
+  void dispose() {
+    _box.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, Object?>> _maps(Object? list) =>
+      (list as List?)?.whereType<Map>().map((m) => m.cast<String, Object?>()).toList() ?? const [];
+
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      });
+
+  /// [spoken] = said by mic, so the seller answers by voice too (typed = words only).
+  Future<void> _say(String words, {bool spoken = false}) async {
+    final text = words.trim();
+    if (text.isEmpty || _busy) return;
+    final te = _te;
+    final lang = Localizations.localeOf(context).languageCode;
+    final visit = _visit;
+    setState(() {
+      _busy = true;
+      _note = '';
+      _lines.add(AskodoxTalkLine(true, text));
+      _box.clear();
+    });
+    _toEnd();
+    ApiResult<Map<String, Object?>>? result;
+    try {
+      result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/shopkeeper-talk',
+          body: {'talk_id': _talk, 'text': text, 'language': lang},
+          options: const ApiRequestOptions(timeout: Duration(seconds: 90)));
+    } catch (_) {
+      result = null;
+    }
+    if (!mounted || visit != _visit) return; // a new shop was opened meanwhile
+    if (result is ApiSuccess<Map<String, Object?>>) {
+      final data = result.data;
+      final reply = '${data['reply'] ?? ''}';
+      final bill = data['checkout'];
+      setState(() {
+        _busy = false;
+        _talk = '${data['talk_id'] ?? _talk}';
+        _shop = '${data['shop'] ?? _shop}';
+        _lines.add(AskodoxTalkLine(false, reply,
+            goods: _maps(data['goods']), bill: bill is Map ? bill.cast<String, Object?>() : null));
+      });
+      _toEnd();
+      if (spoken && reply.isNotEmpty) {
+        unawaited(ref.read(askodoxGuideSpeakerProvider)(reply, lang).catchError((_) {}));
+      }
+      return;
+    }
+    final failure = result is ApiError<Map<String, Object?>> ? result.failure : null;
+    setState(() {
+      _busy = false;
+      _lines.removeLast(); // not heard: the words go back to the box, nothing is lost
+      if (_box.text.isEmpty) _box.text = text;
+      _note = switch (failure?.statusCode) {
+        403 => askodoxWords(te, 'ఈ డెమో షాప్ ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo shop is only for ASKODOX staff and testers.'),
+        404 => askodoxWords(te, 'ఆ సంభాషణ ముగిసింది. పైన "కొత్త షాప్" నొక్కండి.', 'That talk is over. Tap "New shop" on top.'),
+        409 => askodoxWords(te, 'సెల్లర్ ఇంకా జవాబు చెప్తున్నారు, లేదా ఈ సంభాషణ చాలా పెద్దదైంది. కాసేపు ఆగండి, లేదా "కొత్త షాప్" నొక్కండి.',
+            'The seller is still answering, or this talk got too long. Wait a moment, or tap "New shop".'),
+        _ => askodoxWords(te, 'జవాబు రాలేదు. మళ్ళీ పంపండి.', 'No answer came. Send it again.'),
+      };
+    });
+  }
+
+  void _newShop() => setState(() {
+        _visit++;
+        _lines.clear();
+        _talk = '';
+        _shop = '';
+        _note = '';
+        _busy = false;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    return Scaffold(
+      appBar: AskodoxAppBar(
+        title: Text(_shop.isEmpty ? askodoxWords(te, 'డెమో షాప్', 'Demo shop') : _shop),
+        actions: [
+          TextButton(
+            key: const Key('askodoxTalkNewShop'),
+            onPressed: _lines.isEmpty ? null : _newShop,
+            child: Text(askodoxWords(te, 'కొత్త షాప్', 'New shop'),
+                style: TextStyle(color: _lines.isEmpty ? AskodoxLook.sheet54 : AskodoxLook.headerInk)),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          Container(
+            key: const Key('askodoxTalkDemoLine'),
+            width: double.infinity,
+            color: AskodoxLook.warnBg,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(askodoxWords(te, 'డెమో: సెల్లర్ Claude. నిజమైన ఆర్డర్, డబ్బు లేవు.', 'Demo: Claude is the seller. No real order, no money.'),
+                style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
+          ),
+          Expanded(
+            child: _lines.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                          askodoxWords(te, 'ఏ షాప్‌కి వెళ్ళినట్టయినా మాట్లాడండి.\nమీరు అడిగిన షాప్ వెంటనే తెరుచుకుంటుంది.',
+                              'Talk as if you walked into any shop.\nThe shop you ask for opens at once.'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AskodoxLook.muted, fontSize: 16, height: 1.5)),
+                    ),
+                  )
+                : ListView(
+                    key: const Key('askodoxTalkList'),
+                    controller: _scroll,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    children: [
+                      for (final (i, line) in _lines.indexed) _line(line, i == _lines.length - 1),
+                      if (_busy)
+                        const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: EdgeInsets.all(8),
+                            child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+          if (_note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(_note, key: const Key('askodoxTalkNote'), style: TextStyle(color: AskodoxLook.bad)),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('askodoxTalkBox'),
+                  controller: _box,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (words) => unawaited(_say(words)),
+                  decoration: InputDecoration(hintText: askodoxWords(te, 'సెల్లర్‌తో మాట్లాడండి', 'Talk to the seller')),
+                ),
+              ),
+              const SizedBox(width: 6),
+              AskodoxQuestionMic(
+                key: const Key('askodoxTalkMic'),
+                lang: Localizations.localeOf(context).languageCode,
+                always: true,
+                followCentre: false,
+                onText: (words) => unawaited(_say(words, spoken: true)),
+              ),
+              IconButton(
+                key: const Key('askodoxTalkSend'),
+                tooltip: askodoxWords(te, 'పంపు', 'Send'),
+                onPressed: _busy ? null : () => unawaited(_say(_box.text)),
+                icon: Icon(Icons.send_rounded, color: AskodoxLook.accentInk),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _line(AskodoxTalkLine line, bool last) {
+    if (line.mine) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          margin: const EdgeInsetsDirectional.only(start: 48, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(16)),
+          child: Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.4)),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        if (line.goods.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final g in line.goods.take(3))
+                Expanded(child: Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: _thing(g))),
+              if (line.goods.length == 1) const Spacer(),
+            ]),
+          ),
+        if (line.bill != null) _bill(line.bill!, last),
+      ]),
+    );
+  }
+
+  /// A thing laid on the counter: its picture, name and price. Not a button -- the person says what they think of it.
+  Widget _thing(Map<String, Object?> g) {
+    final url = '${g['image'] ?? ''}';
+    final none = Container(
+        height: 110,
+        color: AskodoxLook.raised,
+        alignment: Alignment.center,
+        child: Icon(Icons.storefront_rounded, color: AskodoxLook.accentInk));
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: url.isEmpty
+            ? none
+            : Image.network(url, height: 110, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => none),
+      ),
+      const SizedBox(height: 4),
+      Text('${g['name'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 14)),
+      Text(askodoxTalkRupees(g['price']), style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700)),
+    ]);
+  }
+
+  Widget _row(String name, String value, {bool strong = false, Color? color}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: Text(name,
+                  style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w800 : null))),
+          const SizedBox(width: 12),
+          Text(value,
+              style: TextStyle(color: color ?? AskodoxLook.text, fontSize: strong ? 17 : 15, fontWeight: strong ? FontWeight.w800 : null)),
+        ]),
+      );
+
+  /// The one fixed thing: the bill, always in the same order.
+  Widget _bill(Map<String, Object?> b, bool last) {
+    final te = _te;
+    int n(String key) => b[key] is num ? (b[key]! as num).round() : 0;
+    final note = '${b['note'] ?? ''}';
+    return Container(
+      key: const Key('askodoxTalkBill'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(askodoxWords(te, 'మీ బిల్లు (డెమో)', 'Your bill (demo)'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        const SizedBox(height: 4),
+        for (final l in _maps(b['lines']))
+          _row(['${l['name'] ?? ''}', if ('${l['option'] ?? ''}'.isNotEmpty) '${l['option']}', '× ${l['qty'] ?? 1}'].join('  '),
+              askodoxTalkRupees(l['amount'])),
+        if (n('off') > 0) _row('${b['offer'] ?? ''}', askodoxTalkRupees(-n('off')), color: AskodoxLook.good),
+        if (b['delivery'] == true)
+          _row(askodoxWords(te, 'ఇంటికి డెలివరీ', 'Home delivery'),
+              n('delivery_fee') == 0 ? askodoxWords(te, 'ఉచితం', 'Free') : askodoxTalkRupees(n('delivery_fee'))),
+        const Divider(),
+        _row(askodoxWords(te, 'కట్టాల్సింది', 'To pay'), askodoxTalkRupees(n('total')), strong: true),
+        if (n('saved') > 0)
+          _row(askodoxWords(te, 'బేరంలో తగ్గింది', 'Saved by bargaining'), askodoxTalkRupees(n('saved')), color: AskodoxLook.good),
+        if (note.isNotEmpty) Text(note, style: TextStyle(color: AskodoxLook.muted)),
+        if (b['state'] == 'done')
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(askodoxWords(te, 'డెమో ఆర్డర్ పూర్తయింది', 'Demo order done'),
+                key: const Key('askodoxTalkDone'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+          )
+        else if (last) ...[
+          const SizedBox(height: 10),
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxTalk',
+            busy: _busy,
+            onYes: () => unawaited(_say(askodoxWords(te, 'అవును', 'Yes'))),
+            onEdit: () => unawaited(_say(askodoxWords(te, 'ఇందులో కొంచెం మార్చాలి', 'I want to change something in this'))),
+            onNo: () => unawaited(_say(askodoxWords(te, 'కాదు, ఇప్పుడు వద్దు', 'No, not now'))),
+          ),
+        ],
+      ]),
+    );
+  }
+}
