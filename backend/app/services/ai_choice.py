@@ -350,12 +350,14 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     if "shop_talk" in cards:
+        meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
+                                  "'the order is ready', 'say no to the order' = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
             "anything about the DUES (baaki), STOCK, PRICES, OLD BILLS and sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold on a day, "
             "a bill number, what a customer bought; which orders came, take one, it is ready, it was given, turn it down; salary or advance given to a worker, what is to be given. A seller who just says somebody paid or gave money ('Ramesh 200 kattadu', 'రమేష్ డబ్బులిచ్చేశాడు') "
-            "means the due of that person, 'gave Ramu 500 advance' is a worker's advance, 'tell them I take the order' answers a waiting order (order_rule is only a standing rule for all orders), and goods that came, got wet, broke or spoiled ('బియ్యం 500 గ్రాములు తడిసిపోయింది') mean the stock: write it down, no advice; 'పాలు ఎన్ని ఉన్నాయి?', 'నూనె రేటు ఎంత?', 'ఈ రోజు ఎవరు వచ్చారు?' ask about THEIR shop's books, "
+            "means the due of that person, 'gave Ramu 500 advance' is a worker's advance, 'ramu ki 300 icha' (gave somebody money) goes there too: the talk knows the names, never ask who it is, 'tell them I take the order' answers a waiting order (order_rule is only a standing rule for all orders), and goods that came, got wet, broke or spoiled ('బియ్యం 500 గ్రాములు తడిసిపోయింది') mean the stock: write it down, no advice; 'పాలు ఎన్ని ఉన్నాయి?', 'నూనె రేటు ఎంత?', 'ఈ రోజు ఎవరు వచ్చారు?' ask about THEIR shop's books, "
             "which you cannot see (never action answer_app_question, never 'look at the page'): chat_card shop_talk at once, never ask "
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
