@@ -127,3 +127,4 @@ def test_a_question_about_a_job_gets_the_answer_and_no_card():
     chose = ai_choice.read(data, cards)
     ai_choice.settle_skill(chose, data, {}, cards)
     assert chose["chat_card"] == "" and data["app_action"]
+    assert ai_choice._job_of("open_attendance") == "shop_attendance" and ai_choice._job_of("explain_attendance") == ""

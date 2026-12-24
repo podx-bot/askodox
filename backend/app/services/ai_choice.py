@@ -135,10 +135,10 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
 # Action names the routing AI writes for a shop job when it leaves the key out (seen in the real-model check). Only a
 # DOING verb + the job: "explain_price" / "show_attendance" stay an answer.
 _JOB_ACTIONS = tuple((re.compile(rf"^(?:shop_)?(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
-    ("change|update|set|edit", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
-    ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
-    ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
-    ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+    ("change|update|set|edit|open", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
+    ("mark|record|enter|add|open|start|take", "(?:staff_|worker_)?attendance", "shop_attendance"),
+    ("record|collect|receive|add|enter|open", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
+    ("make|create|new|generate|open|start", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
     ("make|create|get|give|show|share|send|open", "(?:my_)?(?:link|web_link|page_link)", "shop_link"),
     ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
     ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
@@ -333,7 +333,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              "- asks: decide this FIRST, whenever the message touches one of these shop jobs. how = they want to KNOW: what a "
              "thing is or means, how it works, how it is done, what it costs ('haajaru ela veyali?', 'shop link ante enti?', "
              "'how do I send an offer?', 'bill kaise banaye?') -> chat_card \"\", no entities.skill, no app_action; "
-             "reply explains it in 2-4 short lines, and the first suggestion is the person's own words to do it now ('ఈ రోజు హాజరు వేయి', "
+             "reply explains it in 2-4 short lines; the way to do it is to SAY it here in this chat (give the exact words), the card then asks "
+             "yes / change / no -- never a menu path, a page name or a button you are not sure of; and the first suggestion is the person's own words to do it now ('ఈ రోజు హాజరు వేయి', "
              "'నా షాప్ లింక్ ఇవ్వు'). do = they want it done, or want to SEE their own shop's facts, even as a question "
              "('who owes me?', 'oil stock entha undi?', 'who came today?', 'how much did I sell?') -> its card. Else \"\".\n"
              if {"order_rule", "skill"} & set(cards) else "")
