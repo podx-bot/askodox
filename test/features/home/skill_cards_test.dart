@@ -95,6 +95,37 @@ class _Repo extends AskodoxPosRepository {
     return {};
   }
 
+  final asked = <String>[];
+  @override
+  Future<AskodoxJson> billHistory(String biz, {String from = '', String to = '', bool due = false, String q = '', String customer = ''}) async {
+    asked.add('$from|$to|$due|$q|$customer');
+    return {
+      'bills': [
+        {'id': 'i2', 'number': 'A/2', 'local_date': '2026-12-20', 'status': 'issued', 'total_paise': 50000, 'due_paise': 18000, 'modes': ['cash'], 'customer_name': 'Lakshmi'},
+        {'id': 'i1', 'number': 'A/1', 'local_date': '2026-12-19', 'status': 'cancelled', 'total_paise': 90000, 'due_paise': 0, 'modes': <String>[], 'customer_name': ''},
+      ],
+      'labels': <String, Object?>{},
+      'more': false,
+    };
+  }
+
+  @override
+  Future<AskodoxJson> invoice(String id, String invoiceId) async => {
+        'lines': [
+          {'name': 'Rice', 'qty_milli': 2000, 'total_paise': 50000},
+        ],
+      };
+  @override
+  Future<AskodoxJson> gstReport(String id, String from, String to) async {
+    asked.add('gst $from $to');
+    return {
+      'b2b': {'taxable_paise': 100000, 'cgst_paise': 2500, 'sgst_paise': 2500},
+      'b2c': {'taxable_paise': 200000, 'cgst_paise': 5000, 'sgst_paise': 5000},
+      'by_rate': <AskodoxJson>[],
+      'disclaimer': 'From your own bills.',
+    };
+  }
+
   final imported = <List<AskodoxJson>>[];
   @override
   Future<AskodoxJson> deskMenuParse(String biz, String text) async => {
@@ -931,5 +962,55 @@ void main() {
     expect(find.textContaining('Dosa 10% off'), findsWidgets);
     await tap(tester, 'askodoxSkillPostNo');
     expect(find.byKey(const Key('askodoxSkillPostYes')), findsNothing);
+  });
+
+  test('the days a seller says for old bills, and a bill number', () {
+    final now = DateTime(2026, 12, 24); // a Thursday
+    ({String from, String to}) p(String a, [String? b]) => (from: a, to: b ?? a);
+    expect(askodoxSaidPeriod('నిన్నటి బిల్లులు చూపించు', now), p('2026-12-23'));
+    expect(askodoxSaidPeriod('ఈ రోజు బిల్లులు', now), p('2026-12-24'));
+    expect(askodoxSaidPeriod('పోయిన నెల బిల్లులు', now), p('2026-11-01', '2026-11-30'));
+    expect(askodoxSaidPeriod('ఈ నెల బిల్లులు', now), p('2026-12-01', '2026-12-24'));
+    expect(askodoxSaidPeriod('last week bills', now), p('2026-12-14', '2026-12-20'));
+    expect(askodoxSaidPeriod('10 రోజుల బిల్లులు', now), p('2026-12-15', '2026-12-24'));
+    expect(askodoxSaidPeriod('12వ తేదీ బిల్లులు', now), p('2026-12-12'));
+    expect(askodoxSaidPeriod('30 తారీఖు బిల్లులు', now), p('2026-11-30'));
+    expect(askodoxSaidPeriod('అక్టోబర్ బిల్లులు', now), p('2026-10-01', '2026-10-31'));
+    expect(askodoxSaidPeriod('bills of 5 november', now), p('2026-11-05'));
+    expect(askodoxSaidPeriod('december 2025 bills', now), p('2025-12-01', '2025-12-31'));
+    expect(askodoxSaidPeriod('రవి ఏం కొన్నాడు', now), isNull);
+    expect(askodoxSaidPeriod('last month bills', DateTime(2027, 1, 5)), p('2026-12-01', '2026-12-31'));
+    expect(askodoxSaidBillNo('బిల్లు నంబర్ A/45 చూపించు'), 'a/45');
+    expect(askodoxSaidBillNo('show bill no 12'), '12');
+    expect(askodoxSaidBillNo('10 రోజుల బిల్లులు'), '');
+  });
+
+  testWidgets('old bills of one customer: all days, a cancelled bill is not counted, a tap shows the items', (tester) async {
+    final said = <String>[];
+    final repo = await _pump(tester, AskodoxBillsSkillCard(businessId: 'b1', said: 'what did lakshmi buy', onSay: said.add));
+    expect(repo.asked, ['||false||c1']);
+    expect(find.text('Lakshmi: Bills 1, total ₹500. Still due ₹180.'), findsOneWidget);
+    expect(said, ['Lakshmi: Bills 1, total ₹500. Still due ₹180.']);
+    expect(find.textContaining('Cancelled'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillBillsRow-i2')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rice × 2'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxSkillBillsDue')));
+    await tester.pumpAndSettle();
+    expect(repo.asked.last, '||true||c1');
+  });
+
+  testWidgets('a bill number is looked for in all days', (tester) async {
+    final repo = await _pump(tester, const AskodoxBillsSkillCard(businessId: 'b1', said: 'bill number 2'));
+    expect(repo.asked, ['||false|2|']);
+  });
+
+  testWidgets('GST of the asked month from the bills, with the way to send it', (tester) async {
+    final repo = await _pump(tester, const AskodoxGstSkillCard(businessId: 'b1', said: 'december 2025 GST'));
+    expect(repo.asked, ['gst 2025-12-01 2025-12-31']);
+    expect(find.text('12/2025: GST on sales ₹150.'), findsOneWidget);
+    expect(find.text('₹3,000'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSkillGstSend')), findsOneWidget);
+    expect(find.text('From your own bills.'), findsOneWidget);
   });
 }

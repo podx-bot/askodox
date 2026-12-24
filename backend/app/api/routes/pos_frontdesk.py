@@ -883,9 +883,9 @@ def bill_printed(business_id: str, invoice_id: str, request: Request) -> dict:
 
 @router.get("/businesses/{business_id}/bills")
 def bill_history(business_id: str, request: Request, date_from: str = "", date_to: str = "", due: bool = False,
-                 q: str = "") -> dict:
+                 q: str = "", customer: str = "") -> dict:
     return _call(_bills(request).history, business_id, _user(request, "bills", 300), date_from=date_from[:10],
-                 date_to=date_to[:10], only_due=due, query=q[:40])
+                 date_to=date_to[:10], only_due=due, query=q[:40], customer_id=customer[:80])
 
 
 @router.get("/me/bills")
