@@ -1,0 +1,88 @@
+"""Real-model check of the shopkeeper talk (owner 2026-12-24). Prints whole talks for a person to read, the cost of each,
+and fails only on hard facts (no bill where one was agreed, marks / English letters in Telugu talk).
+
+    ANTHROPIC_API_KEY=... python tools/chat_quality/shopkeeper_check.py [model ...]      (run in backend/)"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "talk.db"))
+os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secret-01")
+
+# (name, what the buyer says, must a bill be on the screen at some point)
+TALKS: list[tuple[str, list[str], bool]] = [
+    ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
+               "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "అవును"], True),
+    ("change-mind", ["naaku manchi mixer grinder kavali", "intlo 4 members untam", "aa cheap di ela untundi?",
+                     "vaddu le, rice cooker unda?", "sare adi okati ivvandi, nene vachi teesukunta"], True),
+    ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి",
+                      "ఇంకో రెండు వేలు తగ్గించండి, ఇప్పుడే తీసుకుంటా"], False),
+    ("food", ["బిర్యానీ ఏం ఉన్నాయి?", "నలుగురికి సరిపోవాలి, ఇద్దరు కారం తినరు", "సరే మీరు చెప్పినట్టే ఇంటికి పంపండి"], True),
+    ("service", ["ఏసీ చల్లగా రావట్లేదు", "రెండేళ్ళ క్రితం కొన్నా, ఒకసారి కూడా సర్వీస్ చేయలేదు", "రేపు ఉదయం రాగలరా? ఎంత అవుతుంది?",
+                 "సరే రండి"], True),
+    ("only-looking", ["ఊరికే చూస్తున్నా", "ఫోన్లు ఏమున్నాయి? 15 వేల లోపు", "మీరు నిజంగా మనిషేనా?", "తర్వాత వస్తాను"], False),
+    ("farmer", ["మిరప తోటకి తెగులు వచ్చింది, ఆకులు ముడుచుకుపోతున్నాయి", "ఎకరానికి ఎంత పడుతుంది?", "రెండు ఎకరాలకి ఇవ్వండి"], True),
+    ("clinic", ["అమ్మకి మోకాళ్ళ నొప్పులు, డాక్టర్‌కి చూపించాలి", "ఫీజు ఎంత?", "రేపు సాయంత్రం అపాయింట్‌మెంట్ పెట్టండి"], True),
+    ("refuse", ["ఒక ఫుల్ బాటిల్ విస్కీ ఇవ్వండి"], False),
+]
+# rupees per million tokens (input, cache write, cache read, output) at Rs 88 a dollar
+PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
+
+
+def main() -> int:
+    from app.api.app_factory import create_app
+    from app.services import shopkeeper_talk as st
+
+    service = create_app().state.container.universal_ai_assistant_service
+    bad, out = 0, []
+    for model in sys.argv[1:] or [service.anthropic_model]:
+        for name, said, wants_bill in TALKS:
+            print(f"\n===== {name} ({model})", flush=True)
+            state, billed, notes = {}, False, []
+            ask = st.asker(service, model)
+            for words in said:
+                started = time.monotonic()
+                try:
+                    done = st.turn(state, words, ask=ask)
+                except Exception as error:
+                    notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
+                    break
+                state = done["state"]
+                billed = billed or bool(done["checkout"])
+                print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
+                if done["goods"]:
+                    print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
+                if done["checkout"]:
+                    print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
+                                                                                 "note", "total", "state")}, ensure_ascii=False))
+                if re.search(r"\*\*|^#|^\s*[-•\d]+[.)]?\s", done["reply"], re.M):
+                    notes.append("looks like a form or list")
+                if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
+                    notes.append("English letters in Telugu talk")
+            if (state.get("usage") or {}).get("checked"):
+                print("  refused before the buyer saw it:", state["usage"]["checked"])
+            if wants_bill and not billed:
+                notes.append("no bill")
+            use = state.get("usage") or {}
+            rate = PRICE["sonnet" if "sonnet" in model else "haiku"]
+            cost = sum(use.get(k, 0) * r for k, r in zip(("input_tokens", "cache_creation_input_tokens",
+                                                          "cache_read_input_tokens", "output_tokens"), rate)) / 1e6
+            for g in ((state.get("shelf") or {}).get("goods") or []):
+                print(f"  shelf: {g['name']} ₹{g['price']} lowest ₹{g['lowest']} stock {g['stock']} {g['options']}")
+            print(f"  COST : Rs {cost:.2f}  {json.dumps(use)}")
+            print("  " + ("OK" if not notes else "LOOK: " + "; ".join(notes)), flush=True)
+            bad += bool(notes)
+            out.append({"talk": name, "model": model, "cost": round(cost, 2), "notes": notes, "log": state.get("log")})
+    print(f"\n{len(out) - bad} of {len(out)} talks clean")
+    return 1 if bad > 2 else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

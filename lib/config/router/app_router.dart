@@ -7,6 +7,7 @@ import '../../core/flags/askodox_release_phase.dart';
 import '../../core/auth/route_guard.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../features/print/print_logic.dart';
+import '../../features/shopkeeper_talk/shopkeeper_talk_screen.dart';
 import '../../features/test_guide/test_guide_screen.dart';
 import '../../features/home/presentation/chat_first_home_host.dart';
 import '../../features/catalog/presentation/product_details_screen.dart';
@@ -326,6 +327,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/write-for-app', builder: (context, state) => const AskodoxWriteForAppScreen()),
       // Voice test guide (owner 2026-12-05): start a test run / add testers; the run goes on over every screen.
       GoRoute(path: '/test-guide', builder: (context, state) => const AskodoxTestGuideScreen()),
+      // Claude sells, the tester buys (owner 2026-12-24): a demo shop, a free talk, only the bill is fixed.
+      GoRoute(path: '/shopkeeper-talk', builder: (context, state) => const AskodoxShopkeeperTalkScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),
       GoRoute(
