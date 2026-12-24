@@ -26,8 +26,9 @@ class Brain:
     def __init__(self, *rounds):
         self.rounds, self.seen = list(rounds), []
 
-    def __call__(self, *, system, tools, messages):
+    def __call__(self, *, system, tools, messages, force=""):
         self.seen.append((system, [dict(m) for m in messages]))
+        self.forced = getattr(self, "forced", []) + ([force] if force else [])
         return {"content": self.rounds.pop(0), "usage": {"input_tokens": 10, "output_tokens": 5}}
 
 
@@ -41,7 +42,7 @@ def test_first_words_open_a_shop_and_show_pictures_in_one_answer():
     done = st.turn({}, "నాన్నకి చొక్కా కావాలి", ask=brain, shopping=lambda q, n: [{"image": f"https://img.example/{q[:5]}"}])
     assert done["reply"] == "నాన్నగారికి చల్లగా ఉంటుంది."  # thinking aloud beside a tool is never shown
     assert done["goods"] == [{"id": "g1", "name": "క్రీమ్ చొక్కా", "price": 900, "unit": "ఒక్కటి",
-                              "image": "https://img.example/cream", "rating": 0, "review": ""}]
+                              "image": "https://img.example/cream", "usual": 0, "rating": 0, "review": ""}]
     assert "lowest" not in str(done["goods"]) and done["checkout"] is None
     assert "g1: క్రీమ్ చొక్కా | ₹900" in brain.seen[1][0]  # the shelf is a fact from the next call on
     assert done["state"]["usage"] == {"input_tokens": 30, "output_tokens": 15, "calls": 3}
@@ -395,3 +396,28 @@ def test_lowering_is_said_only_by_come_down_and_a_question_is_asked_once() -> No
     log = [{"who": "seller", "text": "బాగుంటుంది. మీ ఇంట్లో స్టవ్ గ్యాస్ ఆ, ఇండక్షన్ ఆ?"}, {"who": "buyer", "text": "ధర ఎక్కువ"}]
     assert "already asked" in st.asked_before("మందంగా ఉంటుంది. మీ ఇంట్లో స్టవ్ గ్యాస్ ఆ?", log)
     assert st.asked_before("ఏ రంగు ఇష్టం?", log) == "" and st.asked_before("సరే అండి.", log) == ""
+
+
+def test_the_offer_price_and_everything_taken_off_stand_in_the_bill() -> None:
+    """Owner 2026-12-24: sell at an offer price from the start and show in the bill how much came off already."""
+    shelf = st.make_shelf({"shop_name": "S", "delivery_fee": 0, "offer": {"words": "x", "min_total": 1000, "rupees_off": 50}, "goods": [
+        {"name": "చీర", "price": 2000, "usual_price": 2400, "lowest_price": 1700, "stock": 5}, {"name": "టీ", "price": 10, "usual_price": 500}]})
+    saree = shelf["goods"][0]
+    assert (saree["usual"], shelf["goods"][1]["usual"]) == (2400, 0)  # an unbelievable usual price is none
+    assert st.public_goods(saree)["usual"] == 2400 and "usually ₹2400, so ₹400 is already off" in st.shelf_words(shelf)
+    shelf["goods"][0] = {**saree, "now": 1900}
+    bill = st.work_out(shelf, {"lines": [{"id": "g1", "qty": 2}], "delivery": False})
+    assert (bill["saved"], bill["off"], bill["saved_all"], bill["total"]) == (200, 50, 1050, 3750)
+    assert st.unreal_money("మామూలుగా ₹2400, మీకు ₹500 తగ్గించాను.", shelf, None) == []
+    assert st.unreal_money("మామూలుగా ₹2600.", shelf, None) == [2600]
+
+
+def test_told_twice_the_tool_itself_is_asked_for() -> None:
+    brain = Brain([say("మీరు ఎంత అనుకుంటున్నారు?")], [say("సరే, మీరు అనుకుంటున్న ధర చెప్పండి.")], [use("come_down", {"id": "g1"})],
+                  [say("మీ కోసం ₹880కి ఇస్తాను.")])
+    done = st.turn(opened(), "ఇంకా తగ్గించండి", ask=brain)
+    assert brain.forced == ["come_down"] and done["reply"].startswith("మీ కోసం")
+
+
+def test_the_address_is_the_customers_own() -> None:
+    assert "own address" in st.wrong_words("మీ షాప్ అడ్రస్ చెప్పండి.", st.make_shelf(SHOP), {"lines": []}, "te")

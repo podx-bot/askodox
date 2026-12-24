@@ -78,10 +78,10 @@ def main() -> int:
                     print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
-                                                                                 "note", "address", "pin", "total", "state")}, ensure_ascii=False))
+                                                                                 "note", "saved_all", "address", "pin", "total", "state")}, ensure_ascii=False))
                 if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
-                if re.search(r"కూర్చ|లోపలికి|మంచినీళ్ళు|మంచి నీళ్ళు", done["reply"]):
+                if (st._TAKE_A_SEAT.search(done["reply"]) or re.search(r"లోపలికి రండి|నీళ్ళు తాగ|మంచినీళ్ళు", done["reply"])):
                     notes.append("speaks as if they stood in the shop")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
