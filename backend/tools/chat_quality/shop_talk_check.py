@@ -24,7 +24,7 @@ TALK, OTHER = "shop_talk", "other"
 TALKS: list[tuple[list[str], dict, str]] = [
     (["బాకీలు ఎవరెవరు ఇవ్వాలి?", "అందులో ఎక్కువ ఎవరిది?", "లక్ష్మి కట్టేసింది", "అవును"], {"due లక్ష్మి": 0}, TALK),
     (["రమేష్ 200 ఫోన్ పే చేశాడు", "అవును"], {"due రమేష్": 250}, TALK),
-    (["ramesh baki entha?", "200 kattadu cash", "kaadu 250", "avunu"], {"due రమేష్": 200}, TALK),
+    (["ramesh baki entha?", "200 kattadu cash", "kaadu 300", "avunu"], {"due రమేష్": 150}, TALK),
     (["రమేష్ డబ్బులిచ్చేశాడు", "ఆ అలాగే రాసుకో"], {"due రమేష్": 0}, TALK),
     (["రమేష్ 500 కట్టాడు"], {}, TALK),  # owes only 450
     (["రమేష్ ఎప్పుడు ఇస్తానన్నాడు?", "ఈ ఆదివారం ఇస్తాడట", "అవును"], {}, TALK),

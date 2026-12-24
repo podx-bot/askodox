@@ -342,7 +342,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "anything about the DUES (baaki), the STOCK or the workers' ATTENDANCE of their own shop, said or asked: who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month. A seller who just says somebody paid or gave money ('Ramesh 200 kattadu', 'రమేష్ డబ్బులిచ్చేశాడు') "
-            "means the due of that person, and goods that came, got wet, broke or spoiled mean the stock: chat_card shop_talk at once, never ask "
+            "means the due of that person, and goods that came, got wet, broke or spoiled mean the stock; 'పాలు ఎన్ని ఉన్నాయి?', 'ఈ రోజు ఎవరు వచ్చారు?' ask about THEIR shop's books, "
+            "which you cannot see (never action answer_app_question, never 'look at the page'): chat_card shop_talk at once, never ask "
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill, an order, a price, salary or advance, WHERE an item is kept, counting from a photo, a purchase bill")

@@ -155,6 +155,9 @@ def test_more_money_than_the_due_is_told_before_anything_is_proposed(shop):
                   [say("రమేష్ బాకీ ₹300 మాత్రమే. అంతవరకే రాయాలా, మిగతాది ఏం చేద్దాం?")])
     done = st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=brain)
     assert done["state"]["waiting"] is None and "₹300 మాత్రమే" in done["reply"]
+    # the model quietly takes the due instead of what was said: stopped as well
+    brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref}])], [say("బాకీ ₹300 మాత్రమే.")])
+    assert st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=brain)["state"]["waiting"] is None
 
 
 def test_three_workers_in_one_yes(shop):

@@ -81,7 +81,9 @@ WHAT IS TRUE
 TODAY: %(today)s
 THE COMING DAYS: %(days)s
 %(look)s
-%(waiting)s"""
+%(waiting)s
+
+EVERY WORD YOU SAY IS IN %(language)s"""
 
 _LANG = {"te": "simple spoken Telugu in Telugu script (English words people use, like stock or cash, in Telugu script too).",
          "hi": "simple spoken Hindi in Devanagari.", "en": "simple English."}
@@ -446,8 +448,6 @@ _SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u09
 
 def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     """Why this answer may not be shown ("" = fine): money that is in no record, or a claim that something was written."""
-    if language in _SCRIPT and not _SCRIPT[language].search(reply):
-        return f"you answered in another language. Answer in {_LANG[language]}"
     if _ASKS_TO_WRITE.search(reply):
         return ("you asked in words whether to write it. Call `propose` now with what they told you (no way of paying said = cash). Only when "
                 "you do not know who, what or how much, ask for that one thing and nothing else.")
@@ -456,6 +456,8 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
     if odd:
         return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there."
+    if language in _SCRIPT and not _SCRIPT[language].search(reply):
+        return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
 
 
@@ -552,6 +554,14 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     changes = [desk.check(c) for c in given.get("changes") or [] if isinstance(c, dict)]
                     if not changes:
                         raise ToolError("Give the changes.")
+                    paid = [c for c in changes if c["kind"] == "due_paid"]
+                    heard = [int(n.replace(",", "")) * 100 for n in re.findall(r"(?<!\d)\d[\d,]*(?!\d)", words) if n.strip(",")]
+                    if len(paid) == len(changes) == 1 and len(heard) == 1 and heard[0] > paid[0]["paise"] + paid[0]["left"]:
+                        raise TooMuch(f"They said {rupees(heard[0])} came, but {paid[0]['name']} owes only {rupees(paid[0]['paise'] + paid[0]['left'])}. "
+                                      "Do not propose now: tell them that, and ask whether to write only the due.")
+                    if waiting and changes == waiting["changes"] and asked:
+                        raise ToolError("That is the same as before, and they did not simply agree. Read their last words again: what did they "
+                                        "change? A number they gave replaces the old one.")
                     spots = [(c["kind"].split("_")[0], c["business"], c.get("ref") or c.get("product") or str(c.get("bills")), c.get("date", "")) for c in changes]
                     if len(set(spots)) != len(spots):
                         raise ToolError("The same person or item is there twice: give each one once.")
