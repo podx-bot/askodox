@@ -1,7 +1,7 @@
-"""Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock and attendance through the chat itself
+"""Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock, prices, old bills, orders, attendance and salaries through the chat itself
 (routing + talk), printed for a person to read. Fails when the books end up wrong or a card comes instead of words.
 
-    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 60 small calls)"""
+    ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 110 small calls)"""
 from __future__ import annotations
 
 import os
@@ -18,7 +18,8 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shop-talk-check-not-a-real-secret
 CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "shopping_tools", "seller_mode", "answer_card",
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
-         "work రాము": "", "work సీత": "", "work గోపి": ""}
+         "work రాము": "", "work సీత": "", "work గోపి": "",
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed"}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -42,7 +43,21 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["బాకీలు ఎంత?", "రెండు కిలోల బియ్యం బిల్లు వెయ్యి"], {}, OTHER),
     (["బాకీ అంటే ఏమిటి?"], {}, OTHER),
     (["హాజరు ఎలా వేయాలి?"], {}, ""),  # either way it is words
-    (["బియ్యం ధర 65 కి మార్చు"], {}, OTHER),
+    (["బియ్యం ధర 65 కి మార్చు", "అవును"], {"price బియ్యం": 65}, TALK),
+    (["నూనె రేటు ఎంత?", "10 పెంచు", "అవును"], {"price నూనె": 160}, TALK),
+    (["అన్ని ఐటమ్స్ ధర 10% పెంచు", "అవును"], {"price బియ్యం": 66, "price పాలు": 33, "price నూనె": 165}, TALK),
+    (["పాల ప్యాకెట్ 32, బియ్యం 62 చెయ్యి", "వద్దు"], {}, TALK),
+    (["ఈ రోజు ఎంత అమ్మకం అయ్యింది?"], {}, TALK),
+    (["రమేష్ ఏమేం కొన్నాడు?"], {}, TALK),
+    (["నిన్నటి బిల్లులు చూపించు"], {}, TALK),
+    (["రాముకి 500 అడ్వాన్స్ ఇచ్చాను", "అవును"], {"advance రాము": 500}, TALK),
+    (["ఈ నెల జీతాలు ఎంత ఇవ్వాలి?"], {}, TALK),
+    (["రాము జీతం నెలకి 15000 చెయ్యి", "అవును"], {"salary రాము": 15000}, TALK),
+    (["ramu ki 300 icha", "avunu"], {"advance రాము": 300}, TALK),
+    (["ఆర్డర్లు ఏమైనా వచ్చాయా?", "తీసుకో", "అవును"], {"order": "accepted", "stock బియ్యం": 98}, TALK),
+    (["సీత ఆర్డర్ వద్దని చెప్పు, సరుకు లేదు", "అవును"], {"order": "rejected"}, TALK),
+    (["ఆర్డర్ తీసుకుంటున్నా అని చెప్పు", "అవును", "ఆర్డర్ రెడీ అయ్యింది", "అవును"], {"order": "ready", "stock బియ్యం": 98}, TALK),
+    (["కొత్త ఐటమ్ పెట్టు, గోధుమ పిండి 55"], {}, OTHER),
     (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
 ]
 
@@ -52,7 +67,8 @@ def main() -> int:
 
     from app.api.app_factory import create_app
     from app.api.routes import test_runs
-    from app.services import shop_talk
+    from app.services import shop_order_rules, shop_talk
+    from app.services import pos_frontdesk as pos_frontdesk_service
     from app.services.pos_attendance import PosAttendance
     from app.services.pos_bills import PosBills
     from app.services.session_tokens import issue_token
@@ -66,14 +82,15 @@ def main() -> int:
         pass
 
     _Req.app = app
+    shop_order_rules.DEFAULTS["auto_accept"] = False
     store = pos_frontdesk._store(_Req)
     bills, work, bad = PosBills(store), PosAttendance(store), 0
     for index, (said, change, who) in enumerate(TALKS):
         owner = f"app-phone-92000001{index:02d}"
         shop = store.create_business(owner, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37"})["id"]
         goods = {}
-        for name, te, unit, count, low in (("Rice", "బియ్యం", "kg", 100, 10), ("Milk packet", "పాలు", "pcs", 12, 5), ("Oil 1 litre", "నూనె", "pcs", 3, 5)):
-            goods[te] = store.add_product(shop, owner, {"name": name, "name_te": te, "unit": unit, "price_paise": 1000, "rate_bp": 0, "track_stock": True,
+        for name, te, unit, count, low, price in (("Rice", "బియ్యం", "kg", 100, 10, 60), ("Milk packet", "పాలు", "pcs", 12, 5, 30), ("Oil 1 litre", "నూనె", "pcs", 3, 5, 150)):
+            goods[te] = store.add_product(shop, owner, {"name": name, "name_te": te, "unit": unit, "price_paise": price * 100, "rate_bp": 0, "track_stock": True,
                                                         "opening_stock_milli": count * 1000, "low_stock_milli": low * 1000})["id"]
         due_item = store.add_product(shop, owner, {"name": "Old due", "unit": "pcs", "price_paise": 1000, "rate_bp": 0, "track_stock": False})["id"]
         for n, (name, phone, tens) in enumerate((("రమేష్", "9200000201", 45), ("సురేష్ కిరాణా", "9200000202", 120), ("లక్ష్మి", "9200000203", 8))):
@@ -82,6 +99,10 @@ def main() -> int:
                                                "lines": [{"product_id": due_item, "qty_milli": tens * 1000}]})
         for phone, name in (("9200000301", "రాము"), ("9200000302", "సీత"), ("9200000303", "గోపి")):
             store.set_member(shop, owner, phone, "waiter", label=name)
+        work.set_pay(shop, owner, "0301", {"salary_kind": "month", "salary_paise": 1200000})
+        front = pos_frontdesk._desk(_Req)
+        order = front.place("app-phone-9200000401", f"{pos_frontdesk_service.QR_PREFIX}{shop}", {
+            "kind": "takeaway", "client_txn_id": f"check-order-{index:03d}", "name": "సీత", "phone": "9200000401", "items": [{"product_id": goods["బియ్యం"], "qty": 2}]})["id"]
         head = {"Authorization": f"Bearer {issue_token(owner, app.state.container.settings.session_token_secret)}"}
         print(f"\n===== {index + 1}", flush=True)
         history, last, problems = [], {}, []
@@ -98,7 +119,12 @@ def main() -> int:
             history += [{"role": "user", "text": words}, {"role": "assistant", "text": reply}]
         books = {f"due {n}": 0 for n in ("రమేష్", "సురేష్ కిరాణా", "లక్ష్మి")}
         for bill in bills.history(shop, owner, only_due=True)["bills"]:
-            books[f"due {bill['customer_name']}"] += bill["due_paise"] / 100
+            if f"due {bill['customer_name']}" in books:  # the order's own bill is not one of them
+                books[f"due {bill['customer_name']}"] += bill["due_paise"] / 100
+        month = work.month(shop, owner, "0301")
+        books |= {"advance రాము": month["advance_paise"] / 100, "salary రాము": month["pay"]["salary_paise"] / 100, "given రాము": bool(month["paid"])}
+        books["order"] = {"preparing": "accepted", "packed": "ready"}.get(got := front.order(shop, owner, order)["stage"], got)
+        books |= {f"price {n}": next(p["price_paise"] for p in store.products(shop, owner) if p["id"] == i) / 100 for n, i in goods.items()}
         rows = {p["id"]: p["stock_milli"] for p in store.products(shop, owner)}
         books |= {f"stock {n}": (rows[i] or 0) / 1000 for n, i in goods.items()}
         books |= {f"work {p['name']}": (p["today"] or {}).get("status", "") for p in work.today(shop, owner)["people"]}
@@ -110,7 +136,7 @@ def main() -> int:
         bad += bool(problems)
         print("  " + ("OK" if not problems else "FAIL: " + "; ".join(problems)), flush=True)
     print(f"\n{len(TALKS) - bad} of {len(TALKS)} right ({shop_talk.CARD})")
-    return 1 if bad > 2 else 0  # the model's words vary from run to run; every FAIL line is still printed
+    return 1 if bad > 3 else 0  # the model's words vary from run to run; every FAIL line is still printed
 
 
 if __name__ == "__main__":

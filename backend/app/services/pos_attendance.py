@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import base64
 import calendar
+import hashlib
 import json
 import math
 import re
@@ -643,7 +644,8 @@ class PosAttendance:
              "salary": p["salary"], "paid": p["paid"]} for p in people]}
 
     # ------------------------------------------------------------------------------------------------ money (recorded only)
-    def advance(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "") -> Dict[str, Any]:
+    def advance(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", txn: str = "") -> Dict[str, Any]:
+        """``txn`` = the same yes twice gives the advance once."""
         from app.services.pos_cashbook import PosCashbook
 
         if int(amount_paise or 0) <= 0:
@@ -652,7 +654,9 @@ class PosAttendance:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
             key = self._staff_key(conn, business_id, ref)
-            adv_id = "adv_" + uuid.uuid4().hex[:14]
+            adv_id = "adv_" + (hashlib.sha1(f"{business_id}|{key}|{txn}".encode()).hexdigest() if txn else uuid.uuid4().hex)[:14]
+            if txn and conn.execute("SELECT 1 FROM pos_staff_advances WHERE id = ?", (adv_id,)).fetchone():
+                return {"id": adv_id}
             conn.execute("INSERT INTO pos_staff_advances (id, business_id, phone_key, amount_paise, local_date, note, by_user,"
                          " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                          (adv_id, business_id, key, int(amount_paise), now.strftime("%Y-%m-%d"), str(note or "")[:120], user,
@@ -664,7 +668,8 @@ class PosAttendance:
                                                         "source": "salary", "ref": adv_id, "client_txn_id": adv_id})
         return {"id": adv_id}
 
-    def bonus(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", month: str = "") -> Dict[str, Any]:
+    def bonus(self, business_id: str, user: str, ref: str, amount_paise: int, note: str = "", month: str = "",
+              txn: str = "") -> Dict[str, Any]:
         """Extra money for a month (festival bonus, good work): added to that month's salary."""
         if int(amount_paise or 0) <= 0:
             raise PosError(400, "amount", "Write the amount.")
@@ -673,7 +678,9 @@ class PosAttendance:
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "members")
             key = self._staff_key(conn, business_id, ref)
-            bonus_id = "bon_" + uuid.uuid4().hex[:14]
+            bonus_id = "bon_" + (hashlib.sha1(f"{business_id}|{key}|{txn}".encode()).hexdigest() if txn else uuid.uuid4().hex)[:14]
+            if txn and conn.execute("SELECT 1 FROM pos_staff_bonus WHERE id = ?", (bonus_id,)).fetchone():
+                return {"id": bonus_id, "month": month}
             conn.execute("INSERT INTO pos_staff_bonus (id, business_id, phone_key, month, amount_paise, note, by_user,"
                          " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                          (bonus_id, business_id, key, month, int(amount_paise), str(note or "")[:120], user, now.isoformat()))
