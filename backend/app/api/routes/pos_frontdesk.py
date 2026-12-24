@@ -1697,6 +1697,15 @@ def business_ask(business_id: str, body: BizAskIn, request: Request) -> dict:
             report = None  # no reports permission: the page itself explains
     out = pos_hub.plan(intent, items, numbers, body.lang == "te", people=people, report=report)
     out["intent"] = intent["action"]
+    from app.services import shop_talk
+
+    if body.page == "chat" and (intent["action"] == "att_mark" or out.get("open") in shop_talk.PAGES):
+        # Dues, stock, attendance in the chat are TALKED about (owner 2026-12-24): these words go on to the chat's own turn.
+        from app.api.routes.in_app_assistant import shop_talk_on, shop_talk_store
+
+        if shop_talk_on(request, user):
+            shop_talk_store(request).hint(user, body.text, business_id)
+            return {"intent": "unknown", "reply": "", "open": None}
     return out
 
 

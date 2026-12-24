@@ -2536,6 +2536,13 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            if "shop_talk" in tuple(chat_cards or ()):
+                # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
+                picked = ai_choice.read(data, chat_cards)
+                ai_choice.settle_skill(picked, data, entities, chat_cards)
+                if picked["chat_card"] == "shop_talk":
+                    return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
+                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk"}
             if not reply:
                 return None
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
