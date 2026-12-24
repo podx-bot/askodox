@@ -125,6 +125,10 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
     ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
     ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+    ("make|create|get|give|show|share|send|open", "(?:my_)?(?:link|web_link|page_link)", "shop_link"),
+    ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
+    ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
+    ("add|save|find|show|list|new", "(?:new_)?(?:customer|customers|customer_list)", "shop_customers"),
 ))
 
 
@@ -152,15 +156,17 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
 
 
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
-                  assisted_on: bool = False) -> tuple[str, ...]:
+                  assisted_on: bool = False, has_shop: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
     caps = set(capabilities or ())
     if CAPABILITY not in caps:
         return ()
     seller = "seller_mode" in caps and signed_in
+    # Their own shop's jobs open on the Me side too, for someone who has a shop (phone tests 2026-12-24).
+    keeper = seller or (signed_in and has_shop)
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
-            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps,
-            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps}
+            "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
+            "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -267,7 +273,10 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
-             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it.\n"
+             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it. "
+             "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'my customers', "
+             "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
+             "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "

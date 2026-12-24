@@ -484,6 +484,17 @@ def _signed_user(request: Request) -> str:
         return ""
 
 
+def _has_shop(request: Request, user: str) -> bool:
+    """Whether this person owns or works in a shop (never raises)."""
+    try:
+        from app.database.reader import read_conn
+
+        return read_conn(request.app.state.container.settings.database_path).execute(
+            "SELECT 1 FROM pos_members WHERE app_user_id = ? AND active = 1 LIMIT 1", (user,)).fetchone() is not None
+    except Exception:
+        return False
+
+
 def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tuple[str, ...]:
     """The in-chat cards this caller may get (design ai-decides-actions §2.3): none for older apps."""
     from app.services import ai_choice
@@ -500,7 +511,8 @@ def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tupl
         except Exception:
             assisted = False
     open_order = bool((getattr(payload, "searched_for", None) or {}).get("open_order"))
-    return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted)
+    return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted,
+                                   has_shop=bool(user) and _has_shop(request, user))
 
 
 def _user_words(service: Any, message: str) -> str:
