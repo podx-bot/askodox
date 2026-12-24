@@ -50,6 +50,7 @@ def test_camera_cards_only_for_apps_that_draw_them():
         chose, entities = ai_choice.read(data, cards), {"skill": "shop_count"}
         ai_choice.settle_skill(chose, data, entities, cards)
         assert chose["chat_card"] == want
+    assert ai_choice._job_of("camera_assign") == "camera_people" and ai_choice._job_of("explain_camera") == ""
     data = {"action": "photo_count", "app_action": {"key": "photo_count"}}
     for cards, want in ((before, {}), (now, {"skill": "shop_count"})):
         chose, entities = ai_choice.read(data, cards), {}

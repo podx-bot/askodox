@@ -134,7 +134,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
 
 # Action names the routing AI writes for a shop job when it leaves the key out (seen in the real-model check). Only a
 # DOING verb + the job: "explain_price" / "show_attendance" stay an answer.
-_JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
+_JOB_ACTIONS = tuple((re.compile(rf"^(?:shop_)?(?:{verbs})_(?:shop_)?(?:{things})$"), key) for verbs, things, key in (
     ("change|update|set|edit", "(?:item_)?(?:price|prices|rate|rates)", "shop_prices"),
     ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
     ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
@@ -147,6 +147,7 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("count", "(?:items|stock|things|photo|from_photo)", "shop_count"),
     ("show|get|check", "(?:camera_report|cameras_today|camera_work|camera_jobs)", "camera_today"),
     ("assign|give|set", "camera_(?:job|jobs|work)", "camera_people"),
+    ("camera", "(?:assign|people|jobs_assign)", "camera_people"),
 ))
 
 
@@ -296,8 +297,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       if "skill_marketing" in cards else "") + (
                       " / shop_find when they ask where one of THEIR OWN shop's items is kept or how much of it is left ('oil stock entha undi', "
                       "'where is the 5 litre oil') / shop_count to count things on the shelf from a photo and set the stock "
-                      "('count the eggs from a photo') / camera_today for what the shop's cameras saw today or the work they found / "
-                      "camera_people to choose which worker gets which camera job"
+                      "('count the eggs from a photo') / camera_today for what the shop's cameras saw today or the work they found ('what did the cameras see today': "
+                      "you do not know it, the card does) / camera_people to give the camera jobs to their workers ('camera "
+                      "panulu evariki', 'who gets the camera work')"
                       if "skill_camera" in cards else "") + (
                       " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
                       "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
@@ -309,7 +311,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
              "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
              "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
-             "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
+             "'today's post', 'who owes me', 'what did my cameras see' = its card, NEVER action answer_app_question and never a fact about the "
              "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (

@@ -25,7 +25,7 @@ class _NoApi implements ApiClient {
 
 /// The camera cards' shop: eggs by the piece, chicken by weight, one job the camera found.
 class _CamRepo extends _Repo {
-  final counted = <String>[], closedWork = <String>[], asked = <String>[];
+  final counted = <String>[], closedWork = <String>[], looked = <String>[];
   Map<String, List<String>>? given;
   bool camera = true;
   @override
@@ -37,7 +37,7 @@ class _CamRepo extends _Repo {
       };
   @override
   Future<AskodoxJson> cameraJobsWhere(String id, String q) async {
-    asked.add(q);
+    looked.add(q);
     return {
       'found': [
         {'name': 'Eggs', 'en': 'Eggs: 40 pcs in stock', 'te': 'Eggs: 40'},
@@ -1055,9 +1055,9 @@ void main() {
 
   testWidgets('find: the said item in any script; nothing named = it asks which', (tester) async {
     final repo = await camera(tester, const AskodoxFindSkillCard(businessId: 'b1', said: 'chicken stock entha undi', canCount: true));
-    expect(repo.asked, ['Chicken']);
+    expect(repo.looked, ['Chicken']);
     final other = await camera(tester, const AskodoxFindSkillCard(key: Key('two'), businessId: 'b1', said: 'stock chudu'));
-    expect(other.asked, isEmpty);
+    expect(other.looked, isEmpty);
     expect(find.byKey(const Key('askodoxSkillFindWords')), findsOneWidget);
   });
 
