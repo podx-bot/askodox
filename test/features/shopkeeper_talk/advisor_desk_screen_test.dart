@@ -52,7 +52,7 @@ class _Desk extends MockApiClient {
     final said = (body! as Map).cast<String, Object?>();
     if (path == '/api/me/shopkeeper-talk') {
       if (said['enter'] == true) return ApiSuccess<T>({'talk_id': 't', 'reply': 'Hello', 'my_desk': true} as T);
-      calls.add('${said['text']}');
+      calls.add('${said['text']} ${said['card'] ?? '-'} ${said['yes'] ?? '-'}');
       return ApiSuccess<T>(talk.removeAt(0) as T);
     }
     calls.add(path);
@@ -109,7 +109,7 @@ void main() {
     final api = _Desk()
       ..desk = {'name': 'Manohar', 'line': '', 'topics': ['insurance'], 'offers': '', 'open': true}
       ..leads.add({
-        'id': 'l1', 'topic': 'insurance', 'status': 'new', 'phone': '9000000002',
+        'id': 'l1', 'topic': 'insurance', 'status': 'new', 'tries': 0, 'phone': '9000000002',
         'facts': {'need': 'Health insurance', 'budget': 'under 20,000'},
       });
     await pump(tester, api, const AskodoxAdvisorDeskScreen());
@@ -117,12 +117,15 @@ void main() {
     expect(find.textContaining('9000000002'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxLeadEnd-closed-l1')));
     await tester.pumpAndSettle();
+    expect(api.calls, isEmpty); // it wipes the number, so it asks first
+    await tester.tap(find.byKey(const Key('askodoxLeadWipeYes')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxLead-l1')), findsNothing);
     expect(find.textContaining('Closed (in 90 days): 1'), findsOneWidget);
   });
 
   testWidgets('in the talk the card asks once, and only the newest card can be answered', (tester) async {
-    final lead = {'to': 'Manohar', 'line': 'PBPartners POSP', 'real': true, 'state': 'open', 'facts': {'need': 'Health insurance', 'people': 'four'}};
+    final lead = {'to': 'Manohar', 'line': 'PBPartners POSP', 'real': true, 'state': 'open', 'id': 'c1', 'facts': {'need': 'Health insurance', 'people': 'four'}};
     final api = _Desk()
       ..talk.addAll([
         {'talk_id': 't', 'reply': 'See the card.', 'lead': lead},
@@ -137,7 +140,7 @@ void main() {
     expect(find.textContaining('Your phone number goes too'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxTalkLeadYes')));
     await tester.pumpAndSettle();
-    expect(api.calls, ['ask him to call', 'Yes']);
+    expect(api.calls, ['ask him to call - -', 'Yes c1 true']);
     expect(find.byKey(const Key('askodoxTalkLeadDone')), findsOneWidget);
     expect(find.byKey(const Key('askodoxTalkLeadYes')), findsNothing);
   });

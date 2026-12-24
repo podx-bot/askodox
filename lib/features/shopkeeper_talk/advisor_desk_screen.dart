@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -12,6 +14,7 @@ import '../../core/net/outbound_clicks.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/media_picker.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
 
 /// `/me/advisor-desk` (owner 2026-12-24): the ONE invited seller of insurance / credit cards. Leads first (call, then
 /// say how it ended), then his name and licence line as customers see them, then his papers (only he sees them).
@@ -157,6 +160,47 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
     }
   }
 
+  /// Not reached = the lead stays for another call. Anything else wipes the number, so it asks first.
+  Future<void> _end(String id, String outcome) async {
+    final te = _te;
+    if (outcome != 'no_answer') {
+      final answer = await askodoxAskYesNoStop(context,
+          keyPrefix: 'askodoxLeadWipe',
+          text: askodoxWords(te, 'ఈ లీడ్ ముగించనా? కస్టమర్ నంబర్, వివరాలు చెరిగిపోతాయి, మళ్ళీ రావు.',
+              'End this lead? The customer\'s number and details are wiped for good.'));
+      if (answer != 'yes' || !mounted) return;
+    }
+    await _ask((api) => api.post<Map<String, Object?>>('$_path/leads/$id', body: {'outcome': outcome}),
+        done: outcome == 'no_answer'
+            ? askodoxWords(te, 'సరే, లీడ్ ఇక్కడే ఉంటుంది. తర్వాత మళ్ళీ చేయండి.', 'Fine, the lead stays here. Call again later.')
+            : askodoxWords(te, 'అయింది. ఆ కస్టమర్ నంబర్ చెరిపేశాం.', 'Done. That customer\'s number is wiped.'));
+  }
+
+  /// His own paper, opened from the lock and handed to the phone's share sheet (to send it when somebody asks for it).
+  Future<void> _openPaper(String id) async {
+    final te = _te;
+    setState(() => _busy = true);
+    var ok = false;
+    try {
+      final got = await ref.read(askodoxSignedApiProvider).get<Map<String, Object?>>('$_path/papers/$id');
+      if (got is ApiSuccess<Map<String, Object?>>) {
+        final mime = '${got.data['mime']}';
+        final file = File('${Directory.systemTemp.path}/askodox-paper.${mime == 'application/pdf' ? 'pdf' : mime == 'image/png' ? 'png' : 'jpg'}');
+        await file.writeAsBytes(base64Decode('${got.data['data']}'), flush: true);
+        ok = await const MethodChannel('com.askodox.app/device').invokeMethod<bool>(
+                'shareFile', <String, Object?>{'path': file.path, 'mime': mime, 'title': '${got.data['name']}'}) ??
+            false;
+      }
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = ok ? '' : askodoxWords(te, 'కాగితం తెరవలేదు. మళ్ళీ ప్రయత్నించండి.', 'The paper did not open. Try again.');
+    });
+  }
+
   Widget _card(List<Widget> children, {Key? key}) => Container(
         key: key,
         margin: const EdgeInsets.only(bottom: 12),
@@ -183,13 +227,14 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
         style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
         onPressed: _busy
             ? null
-            : () => unawaited(_ask((api) => api.post<Map<String, Object?>>('$_path/leads/$id', body: {'outcome': outcome}),
-                done: askodoxWords(te, 'అయింది. ఆ కస్టమర్ నంబర్ చెరిపేశాం.', 'Done. That customer\'s number is wiped.'))),
+            : () => unawaited(_end(id, outcome)),
         child: Text(words));
     return _card(key: Key('askodoxLead-$id'), [
       Text(_topicName('${lead['topic']}'), style: TextStyle(color: AskodoxLook.text, fontSize: 16, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
       AskodoxLeadFacts(facts: lead['facts'], te: te),
+      if (lead['tries'] is num && (lead['tries']! as num) > 0)
+        Text('${askodoxWords(te, 'ఎత్తలేదు', 'No answer')}: ${lead['tries']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
       const SizedBox(height: 10),
       FilledButton(
           key: Key('askodoxLeadCall-$id'),
@@ -296,6 +341,9 @@ class _AskodoxAdvisorDeskScreenState extends ConsumerState<AskodoxAdvisorDeskScr
                   for (final p in _maps(data['papers']))
                     Row(key: Key('askodoxPaper-${p['id']}'), children: [
                       Expanded(child: Text('${p['name']}', style: TextStyle(color: AskodoxLook.text, fontSize: 15))),
+                      TextButton(
+                          onPressed: _busy ? null : () => unawaited(_openPaper('${p['id']}')),
+                          child: Text(askodoxWords(te, 'పంపు', 'Send'))),
                       TextButton(
                           onPressed: _busy ? null : () => unawaited(_ask((api) => api.delete<Map<String, Object?>>('$_path/papers/${p['id']}'))),
                           child: Text(askodoxWords(te, 'తీసేయి', 'Remove'))),

@@ -26,8 +26,10 @@ def desks(tmp_path, monkeypatch):
     field_crypt.reset_for_tests()
 
 
-def talk(state, words, brain, desks, user=BUYER):
-    return st.turn(state, words, ask=brain, desk_for=desks.desk_for, send_lead=lambda d, l: desks.send(user, d, l))
+def talk(state, words, brain, desks, user=BUYER, card=None, yes=False):
+    """The app sends the id of the card it shows now (``card`` None = the newest one)."""
+    seen = (state.get("lead") or {}).get("id", "") if card is None else card
+    return st.turn(state, words, ask=brain, desk_for=desks.desk_for, send_lead=lambda d, l: desks.send(user, d, l), card=seen, yes=yes)
 
 
 def asked(desks):
@@ -64,6 +66,26 @@ def test_a_later_yes_to_something_else_sends_nothing(desks):
     assert desks.mine(OWNER)["leads"] == []
 
 
+def test_a_card_the_person_never_saw_is_not_sent(desks):
+    """The answer with the card was lost on the way; the app sends the same "yes" again, without a card id."""
+    desks.join(OWNER, JOIN)
+    done = asked(desks)
+    lost = talk(done["state"], "అవును", Brain([use("pass_lead", {"need": "హెల్త్"})], [say("కార్డ్ చూడండి.")]), desks, card="")
+    assert lost["lead"]["state"] == "open" and desks.mine(OWNER)["leads"] == []
+    talk(done["state"], "అవును", Brain([say("సరే.")]), desks, card="another", yes=True)
+    assert desks.mine(OWNER)["leads"] == []
+    # the button says yes in any language
+    assert talk(done["state"], "ஆம்", Brain(), desks, yes=True)["lead"]["state"] == "sent"
+
+
+def test_it_never_claims_something_was_sent(desks):
+    desks.join(OWNER, JOIN)
+    done = asked(desks)
+    brain = Brain([say("మీ వివరాలు ఆయనకి పంపాను.")], [say("ఇంకేం తెలుసుకోవాలి?")])
+    after = talk(done["state"], "షుగర్ ఉంటే?", brain, desks)
+    assert after["reply"] == "ఇంకేం తెలుసుకోవాలి?" and "an earlier one is gone" in brain.seen[0][0]
+
+
 def test_nobody_joined_is_practice_and_sends_nothing(desks):
     done = talk({}, "ఇన్సూరెన్స్", Brain([use("open_desk", {"topic": "insurance"})], [use("pass_lead", {"need": "ఇన్సూరెన్స్"})], [say("ఇదిగో కార్డ్.")]), desks)
     assert done["lead"]["real"] is False
@@ -85,7 +107,10 @@ def test_no_made_up_premium_and_no_passing_on_without_the_card(desks):
     assert "14,500" not in talk(state, "ఎంత అవుతుంది?", brain, desks)["reply"]
     stubborn = talk(state, "ఎంత?", Brain(*[[say("ఏడాదికి ₹14,500. కవర్ ముఖ్యం.")]] * 3), desks)
     assert stubborn["reply"] == "కవర్ ముఖ్యం."
-    assert ad.wrong_words("₹5 లక్షల కవర్ చాలు, మీ ₹20,000 లోపు చూద్దాం.", state["desk"], "20 వేల లోపు", False) == ""
+    assert ad.wrong_words("₹5 లక్షల కవర్ చాలు, మీ ₹20,000 లోపు చూద్దాం.", state["desk"], "20 వేల లోపు", None) == ""
+    for made_up in ("సుమారు 14,500 పడుతుంది.", "14 వేలు అవుతుంది.", "నెలకి ₹38,000", "వడ్డీ 77.5 శాతం"):
+        assert ad.wrong_words(made_up, state["desk"], "నాకు 38, 20 వేల లోపు", None), made_up
+    assert ad.only_known("కొంతకాలం ఆగాలి.\n\nఇది కేవలం అవగాహన కోసం మాత్రమే, ఆర్థిక లేదా బీమా సలహా కాదు.", state["desk"], "", "te") == "కొంతకాలం ఆగాలి."
     told = Brain([say("మీ వివరాలు ఆయనకి పంపనా?")], [use("pass_lead", {"need": "హెల్త్"})], [say("కార్డ్ చూడండి.")])
     assert talk(state, "ఆయనతో మాట్లాడాలి", told, desks)["lead"]["state"] == "open"
 
@@ -118,6 +143,9 @@ def test_by_invitation_only_true_words_and_sealed_papers(desks, monkeypatch):
         desks.add_paper(OWNER, "x", "application/pdf", b"MZ not a pdf")
     [paper] = desks.add_paper(OWNER, "POS certificate.pdf", "application/pdf", b"%PDF-1.4 secret words")["papers"]
     raw = sqlite3.connect(desks.db_path).execute("SELECT data FROM advisor_papers").fetchone()[0]
+    assert base64.b64decode(desks.paper(OWNER, paper["id"])["data"]).endswith(b"secret words")
+    with pytest.raises(ad.DeskError):
+        desks.paper(BUYER, paper["id"])
     assert b"secret words" not in raw and field_crypt.open_bytes(raw).endswith(b"secret words")
     assert desks.remove_paper(OWNER, paper["id"])["papers"] == []
     # the invitation is taken back: the desk takes no more leads
@@ -131,6 +159,8 @@ def test_closing_a_lead_wipes_it_and_accounts_are_erased(desks):
     lead = {"topic": "insurance", "facts": {"need": "హెల్త్"}}
     first = desks.send(BUYER, desk, lead)
     assert desks.send(BUYER, desk, {**lead, "facts": {"need": "టర్మ్"}}) == first  # asked again = the same lead, new words
+    [row] = desks.close_lead(OWNER, first, "no_answer")["leads"]
+    assert (row["status"], row["tries"], row["phone"]) == ("new", 1, "9000000002")  # one missed call loses nothing
     [row] = desks.close_lead(OWNER, first, "closed")["leads"]
     assert (row["phone"], row["facts"], row["status"]) == ("", {}, "closed")
     with pytest.raises(ad.DeskError):
@@ -147,6 +177,17 @@ def test_others_listings_of_this_sector_wait_for_staff(desks):
 
     assert look(BUYER, "Health insurance plans") == look(BUYER, "పర్సనల్ లోన్ ఇస్తాం") == "review"
     assert look(OWNER, "Health insurance plans") == look(BUYER, "Cotton saree") == look(BUYER, "Phone on EMI") == "allow"
+    assert look(BUYER, "Honda Activa 2019 with insurance") == look(BUYER, "Credit card holder wallet") == "allow"
+
+
+def test_the_talk_at_the_desk_is_sealed_and_not_shown_to_the_team(desks):
+    desks.join(OWNER, JOIN)
+    store = st.TalkStore(desks.db_path)
+    talk_id = store.new(BUYER)
+    store.save(talk_id, asked(desks)["state"])
+    raw = sqlite3.connect(desks.db_path).execute("SELECT state FROM shopkeeper_talks").fetchone()[0]
+    assert raw.startswith("enc:") and store.claim(BUYER, talk_id)["lead"]["state"] == "open"
+    assert "34" not in str(store.recent()[0]["log"])
 
 
 def test_routes(tmp_path, monkeypatch):

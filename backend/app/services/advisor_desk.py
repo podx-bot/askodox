@@ -2,6 +2,7 @@
 name, with his own papers) gets the lead after the customer's yes and closes it outside. Design: docs/designs/advisor-desk/design_draft.md."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -67,15 +68,18 @@ def may_join(user: str) -> bool:
 
 
 # --------------------------------------------------------------------- the talk --
-def desk_words(desk: dict[str, Any], said: str) -> str:
-    """What the model knows at the desk; it stands where the shelf stands in a shop."""
-    topic = TOPICS[desk["topic"]]
+def _facts(desk: dict[str, Any], said: str) -> str:
     try:
         from app.services.money_library import prompt_block
 
-        facts = prompt_block(f"{topic['en']} {said}")
+        return prompt_block(f"{TOPICS[desk['topic']]['en']} {said}")
     except Exception:
-        facts = ""
+        return ""
+
+
+def desk_words(desk: dict[str, Any], said: str, lead: Optional[dict[str, Any]] = None) -> str:
+    """What the model knows at the desk; it stands where the shelf stands in a shop."""
+    topic, facts, state = TOPICS[desk["topic"]], _facts(desk, said), (lead or {}).get("state")
     lines = [f"THE DESK: {topic['en']}. You are the AI helper of the advisor {desk['name']}"
              + (f" ({desk['line']})" if desk.get("line") else "") + ". There is no shelf, bill, delivery, stock, offer or bargain here: what is said "
              "above about those does not hold now, all the rest does.",
@@ -90,13 +94,16 @@ def desk_words(desk: dict[str, Any], said: str) -> str:
     if topic["leads"]:
         lines.append(f"- When you know enough, or they want a call or say they are interested, call `pass_lead`. Then say in one short sentence that with their "
                      f"yes these details and their number go to {desk['name']}, who will call them. Never say that anything was sent.")
+        lines.append("NOW: " + ("the card is on their screen, waiting for their yes there." if state == "open"
+                                else f"their details were given to {desk['name']} after their yes." if state == "sent"
+                                else "nothing has been given to anybody and no card is on their screen (an earlier one is gone)."))
     else:
         lines.append("- ASKODOX passes no loan requests to anybody yet: never offer a call or ask for their number. Help them fully in words: what to compare, "
                      "what papers, how to ask a bank, how to check that a lender is genuine.")
     if desk.get("offers"):
         lines.append(f"WHAT HE OFFERS (his own words): {desk['offers']}")
     if facts:
-        lines.append(facts)
+        lines.append(facts + "\n(At this desk: no line that this is only for awareness or not advice; the page says so by itself.)")
     return "\n".join(lines)
 
 
@@ -111,35 +118,55 @@ def make_lead(desk: Optional[dict[str, Any]], given: dict[str, Any]) -> dict[str
     if not facts["need"]:
         raise ToolError("Say what they want (`need`).")
     return {"topic": desk["topic"], "to": desk["name"], "line": desk.get("line") or "", "real": bool(desk.get("id")),
-            "facts": {k: v for k, v in facts.items() if v}, "state": "open"}
+            "facts": {k: v for k, v in facts.items() if v}, "state": "open", "id": uuid.uuid4().hex}
 
 
+# An amount in rupees: "₹14,500", "14,500", "14 వేలు", "₹20 వేల", "3000 రూపాయలు". A cover in lakhs is general knowledge, not a price.
 _LAKH = re.compile(r"(?:₹|Rs\.?|రూ\.?)?\s*\d[\d,.]*\s*(?:లక్ష|కోట్|lakh|crore|लाख|करोड़)", re.IGNORECASE)
-_ASKS_TO_PASS = re.compile(r"(?:వివరాలు|నంబర్|నెంబర్)[^.?!]{0,60}(?:ఇవ్వనా|ఇవ్వమంటారా|పంపనా|పంపమంటారా|చెప్పనా|పంపిస్తాను|పంపించనా|అందిస్తాను)|"
-                           r"(?:फ़ोन|फोन|जानकारी|नंबर)[^.?!।]{0,60}(?:दे दूँ|दे दूं|भेज दूँ|भेज दूं)\??", re.IGNORECASE)
+_THOUSAND = re.compile(r"(\d[\d,.]*)\s*(?:వేల|వేలు|thousand|k\b|हज़ार|हजार)", re.IGNORECASE)
+_AMOUNT = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:రూపాయ|rupees|रुपय)|(?<![\d,])(\d{1,3}(?:,\d{2,3})+)", re.IGNORECASE)
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|శాతం|percent|प्रतिशत)", re.IGNORECASE)
+_PASSING_ON = re.compile(r"(?:వివరాలు|నంబర్|నెంబర్|जानकारी|नंबर|details|number)[^.?!।]{0,70}(?:పంప|ఇచ్చ|ఇవ్వ|ఇస్తా|అందజే|అందిం|అందాయి|చేరాయి|చేరి|వెళ్|भेज|दे दी|दे दूँ|दे दूं|sen[dt]|gave|give|pass)",
+                         re.IGNORECASE)
+_NOT_ADVICE = re.compile(r"[^.?!\n]*(?:అవగాహన కోసం|సలహా కాదు)[^.?!\n]*[.?!]?\s*")
 
 
-def wrong_words(reply: str, desk: dict[str, Any], said: str, card: bool) -> str:
+def _rupees(text: str) -> set[float]:
+    def num(t: str) -> float:
+        try:
+            return float(t.replace(",", "").strip(".") or 0)
+        except ValueError:
+            return 0
+
+    text = _LAKH.sub(" ", text or "")
+    thousands = {num(n) * 1000 for n in _THOUSAND.findall(text)}
+    return (thousands | {num(a or b or c) for a, b, c in _AMOUNT.findall(_THOUSAND.sub(" ", text))}) - {0}
+
+
+def wrong_words(reply: str, desk: dict[str, Any], said: str, lead: Optional[dict[str, Any]]) -> str:
     """Why this answer may not go out ("" = it may)."""
-    from app.services.shopkeeper_talk import money_in
-
     known = f"{said} {desk.get('offers') or ''}"
-    numbers = {int(n) for n in re.findall(r"\d+", known.replace(",", ""))}
-    # "20 వేల" said by the customer is 20,000 in an answer.
-    numbers |= {n * 1000 for n in numbers} | {n * 100000 for n in numbers}
-    bad = [n for n in money_in(_LAKH.sub(" ", reply)) if n and n not in numbers]
+    # The customer may say "20000", "20 వేల" or "35": only what was said as money counts, or a bare number of a thousand and more.
+    bare = {float(n) for n in re.findall(r"\d+", _LAKH.sub(" ", known).replace(",", "")) if int(n) >= 1000}
+    bad = sorted(_rupees(reply) - _rupees(known) - bare)
     if bad:
-        return f"do not say ₹{bad[0]}: you do not know any price here. Say that it depends on age and cover, and that the advisor tells the exact amount."
-    if TOPICS[desk["topic"]]["leads"] and not card and _ASKS_TO_PASS.search(reply):
-        return "you asked to pass their details on without the card. Call `pass_lead` now with what they told you, then say it in one sentence."
+        return f"do not say ₹{bad[0]:.0f}: you do not know any price here. Say that it depends on the person, and that the advisor tells the exact amount."
+    rates = set(_PERCENT.findall(reply)) - set(_PERCENT.findall(f"{known} {_facts(desk, said)}"))
+    if rates:
+        return f"do not say {sorted(rates)[0]} percent: you do not know this rate. Say that it differs and where it is written."
+    state = (lead or {}).get("state")
+    if TOPICS[desk["topic"]]["leads"] and state not in ("open", "sent") and _PASSING_ON.search(reply):
+        return ("nothing was given to the advisor and no card is on their screen. If they want him to call, call `pass_lead` now with what they told "
+                "you, then say it in one sentence. If they did not ask for that, do not speak of giving their details or number.")
     return ""
 
 
-def only_known(reply: str, desk: dict[str, Any], said: str, language: str) -> str:
-    """The last net: a sentence with a made-up price is taken out."""
-    if not wrong_words(reply, desk, said, True):
+def only_known(reply: str, desk: dict[str, Any], said: str, language: str, lead: Optional[dict[str, Any]] = None) -> str:
+    """The last net: a sentence with a made-up price, or a claim that something was sent, is taken out."""
+    reply = _NOT_ADVICE.sub("", reply).strip() or reply
+    if not wrong_words(reply, desk, said, lead):
         return reply
-    kept = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, desk, said, True)).strip()
+    kept = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, desk, said, lead)).strip()
     return kept or (f"దాని ఖచ్చితమైన మొత్తం వయసు, కవర్‌ని బట్టి ఉంటుంది. {desk['name']} గారే సరిగ్గా చెప్తారు." if language == "te"
                     else f"The exact amount depends on age and cover. {desk['name']} will tell it.")
 
@@ -156,8 +183,8 @@ class AdvisorDesks:
                     size INTEGER NOT NULL, data BLOB NOT NULL, created_at TEXT NOT NULL);
                 CREATE INDEX IF NOT EXISTS idx_advisor_papers ON advisor_papers(user_id);
                 CREATE TABLE IF NOT EXISTS advisor_leads (id TEXT PRIMARY KEY, desk_user TEXT NOT NULL, customer TEXT NOT NULL, phone TEXT NOT NULL,
-                    topic TEXT NOT NULL, facts TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL,
-                    done_at TEXT NOT NULL DEFAULT '');
+                    topic TEXT NOT NULL, facts TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', tries INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL, done_at TEXT NOT NULL DEFAULT '');
                 CREATE INDEX IF NOT EXISTS idx_advisor_leads ON advisor_leads(desk_user, created_at);""")
             conn.commit()
 
@@ -172,7 +199,7 @@ class AdvisorDesks:
 
     # ---------------------------------------------------------------- the seller
     def mine(self, user: str) -> dict[str, Any]:
-        self._purge()
+        self.purge()
         with closing(self._connect()) as conn:
             row = conn.execute("SELECT * FROM advisor_desks WHERE user_id=?", (user,)).fetchone()
             papers = conn.execute("SELECT id, name, mime, size, created_at FROM advisor_papers WHERE user_id=? ORDER BY created_at", (user,)).fetchall()
@@ -183,7 +210,7 @@ class AdvisorDesks:
                 "topics": [{"id": k, "en": t["en"], "te": t["te"]} for k, t in TOPICS.items() if t["leads"]],
                 "papers": [dict(p) for p in papers],
                 "leads": [{"id": r["id"], "topic": r["topic"], "facts": json.loads(field_crypt.open_(r["facts"]) or "{}"),
-                           "phone": field_crypt.open_(r["phone"]) if r["status"] == "new" else "", "status": r["status"],
+                           "tries": r["tries"], "phone": field_crypt.open_(r["phone"]) if r["status"] == "new" else "", "status": r["status"],
                            "created_at": r["created_at"]} for r in leads]}
 
     def join(self, user: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -233,8 +260,9 @@ class AdvisorDesks:
         if outcome not in OUTCOMES:
             raise DeskError(400, "Say what happened.")
         with closing(self._connect()) as conn:
-            # The number and what they told are not needed any more.
-            got = conn.execute("UPDATE advisor_leads SET status=?, phone='', customer='', facts='{}', done_at=? WHERE id=? AND desk_user=? AND status='new'",
+            # Not reached = he calls again. Otherwise the number and what they told are not needed any more.
+            got = conn.execute("UPDATE advisor_leads SET tries=tries+1 WHERE id=? AND desk_user=? AND status='new'", (lead, user)).rowcount \
+                if outcome == "no_answer" else conn.execute("UPDATE advisor_leads SET status=?, phone='', customer='', facts='{}', done_at=? WHERE id=? AND desk_user=? AND status='new'",
                                (outcome, self._now().isoformat(), lead, user)).rowcount
             conn.commit()
         if not got:
@@ -271,7 +299,16 @@ class AdvisorDesks:
             conn.commit()
         return made
 
-    def _purge(self) -> None:
+    def paper(self, user: str, paper: str) -> dict[str, Any]:
+        """His own paper back, only for him."""
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT * FROM advisor_papers WHERE id=? AND user_id=?", (paper, user)).fetchone()
+        data = field_crypt.open_bytes(row["data"]) if row else b""
+        if not data:
+            raise DeskError(404, "That paper is not here.")
+        return {"name": row["name"], "mime": row["mime"], "data": base64.b64encode(data).decode()}
+
+    def purge(self) -> None:
         with closing(self._connect()) as conn:
             conn.execute("DELETE FROM advisor_leads WHERE created_at < ?", ((self._now() - timedelta(days=KEEP_DAYS)).isoformat(),))
             conn.commit()
@@ -288,8 +325,12 @@ def erase_in(conn: sqlite3.Connection, user: str) -> None:
 # ------------------------------------------------------------ others' listings --
 _SECTOR = re.compile(r"\b(?:insurance|(?:personal|home|gold|business|instant|car|vehicle)\s+loans?|credit\s*cards?|mutual\s+funds?)\b|"
                      r"ఇన్సూరెన్స్|బీమా|(?:పర్సనల్|హోమ్|గోల్డ్|బిజినెస్)\s+లోన్|క్రెడిట్\s*కార్డ్|बीमा|क्रेडिट\s*कार्ड", re.IGNORECASE)
+# A thing that only mentions it: "Activa 2019 with insurance", "credit card holder wallet", "swipe machine".
+_ONLY_NAMED = re.compile(r"\b(?:with|incl\w*|valid|full|holder|wallet|purse|case|cover for|machine|swipe|reader|accepted|payment|on credit card|\d{4})\b|"
+                         r"ఇన్సూరెన్స్\s*(?:తో|ఉంది)|హోల్డర్|పర్స్|మెషిన్", re.IGNORECASE)
 
 
 def sector_reason(seller: str, subject: str) -> str:
     """A listing that IS insurance / a loan / a card, by somebody not invited, waits for staff."""
-    return "insurance / loans / cards are by invitation" if _SECTOR.search(subject or "") and not may_join(seller) else ""
+    subject = subject or ""
+    return "insurance / loans / cards are by invitation" if _SECTOR.search(subject) and not _ONLY_NAMED.search(subject) and not may_join(seller) else ""

@@ -72,7 +72,8 @@ def main() -> int:
                 started = time.monotonic()
                 try:
                     done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words,
-                                   desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent")
+                                   desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
+                                   card=(state.get("lead") or {}).get("id", ""))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break

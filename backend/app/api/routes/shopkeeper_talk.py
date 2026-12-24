@@ -4,7 +4,7 @@
   GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)
   GET|PUT /api/me/advisor-desk        the invited seller's desk: name, licence line, papers, leads (services/advisor_desk.py)
   POST /api/me/advisor-desk/papers    {name, mime, data (base64)}; DELETE .../papers/{id}
-  POST /api/me/advisor-desk/leads/{id}  {outcome}: the number is wiped"""
+  POST /api/me/advisor-desk/leads/{id}  {outcome}: the number is wiped, except when nobody answered"""
 from __future__ import annotations
 
 import logging
@@ -32,6 +32,8 @@ class TalkBody(BaseModel):
     language: str = Field(default="te", max_length=8)
     place: Optional[Place] = None  # from the bill's own boxes
     stars: int = Field(default=0, ge=0, le=5)  # tapped after the order
+    card: str = Field(default="", max_length=40)  # the lead card on the screen now
+    yes: bool = False  # its Yes button
 
 
 def store(request: Request) -> st.TalkStore:
@@ -102,7 +104,7 @@ def talk(body: TalkBody, request: Request) -> dict:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
                        place=body.place.model_dump() if body.place else None,
-                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead))
+                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes)
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")
@@ -112,7 +114,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
           f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead")},
-            "my_desk": advisor_desk.may_join(user)}
+            "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
 
 
 @router.get("/admin/cc/shopkeeper-talks")
@@ -180,6 +182,11 @@ def add_paper(body: PaperBody, request: Request) -> dict:
     except (binascii.Error, ValueError):
         raise HTTPException(status_code=400, detail="Send a PDF or a photo, up to 6 MB.") from None
     return _desk(desks(request).add_paper, user, body.name, body.mime, data)
+
+
+@router.get("/api/me/advisor-desk/papers/{paper}")
+def see_paper(paper: str, request: Request) -> dict:
+    return _desk(desks(request).paper, _seller(request), paper)
 
 
 @router.delete("/api/me/advisor-desk/papers/{paper}")
