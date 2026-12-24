@@ -165,3 +165,9 @@ def test_a_promise_under_the_lowest_price_never_reaches_the_buyer():
     ("I am sorry, we do not sell that here at all.", False)])
 def test_every_rupee_said_must_exist(text, ok):
     assert (st.wrong_words(text, opened()["shelf"], None, "600 కి ఇస్తారా", "te") == "") is ok
+
+
+def test_an_english_thought_beside_telugu_is_taken_out():
+    text = "liquor is not sold here, I must say it kindly\n\nమన్నించండి, మా దగ్గర ఉండదు."
+    assert st.without_thoughts(text, "te") == "మన్నించండి, మా దగ్గర ఉండదు."
+    assert st.without_thoughts("We do not sell that here, sorry.", "en") == "We do not sell that here, sorry."

@@ -382,6 +382,14 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     return ""
 
 
+def without_thoughts(text: str, language: str) -> str:
+    """An English line beside Telugu / Hindi ones is the model thinking aloud (real model 2026-12-24): taken out."""
+    if language not in ("te", "hi") or not re.search(r"[\u0900-\u0d7f]", text):
+        return text
+    lines = [t for t in text.split("\n") if re.search(r"[\u0900-\u0d7f]", t) or len(re.findall(r"[A-Za-z]", t)) <= 20]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
@@ -418,7 +426,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not blocks:
                 break
             messages.append({"role": "assistant", "content": blocks})
-            words_now = [t for t in (plain(str(b.get("text") or "")) for b in blocks if b.get("type") == "text") if t]
+            words_now = [t for t in (without_thoughts(plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
