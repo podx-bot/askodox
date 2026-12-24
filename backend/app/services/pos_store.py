@@ -2109,6 +2109,8 @@ class PosStore:
             row["net_paise"] += p["amount_paise"]
             if p["verification"] == "cashier_confirmed":
                 row["cashier_confirmed_paise"] += p["amount_paise"]
+        from app.services.unpaid_watch import day_unpaid
+
         closed = conn.execute("SELECT * FROM pos_day_close WHERE business_id = ? AND local_date = ?",
                               (business_id, local_date)).fetchone()
         # camera eyes phase 3: bills paid (at least partly) in cash today, next to the drawer's camera count
@@ -2130,6 +2132,7 @@ class PosStore:
             "note": "UPI / card / bank amounts are what the cashier confirmed; match them with your bank statement.",
             "closed": dict(closed) if closed else None,
             "bill_speed": self._bill_speed(conn, business_id, local_date=local_date),
+            "unpaid": day_unpaid(conn, business_id, local_date),  # goods given, money not in (unpaid_watch.py)
         }
 
     def close_day(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:

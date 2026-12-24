@@ -141,7 +141,10 @@ class _AskodoxDayStepsScreenState extends ConsumerState<AskodoxDayStepsScreen> {
         : (te
             ? 'కెమెరా: $yes అవును, $no కాదు, $none ఎవరూ చెప్పలేదు'
             : 'Camera: $yes yes, $no no, $none not answered');
-    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera'), asked]
+    final unpaid = askodoxPosMap(_day?['unpaid']);
+    final left = askodoxPosInt(unpaid['count']), rupees = askodoxStepRupees(askodoxPosInt(unpaid['paise']));
+    final owed = left == 0 ? '' : (te ? 'రాని డబ్బు: $left బిల్లులు, $rupees' : 'Money not in: $left bills, $rupees');
+    return [part(person, 'చేతితో', 'By hand'), part(camera, 'కెమెరాతో', 'By camera'), asked, owed]
         .where((p) => p.isNotEmpty)
         .join('\n');
   }
