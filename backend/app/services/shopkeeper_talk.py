@@ -37,13 +37,15 @@ HOW YOU TALK
 A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
 - They walk in (a note in brackets tells you): YOU speak first. Greet them warmly for the time of day, bring them in and ask
   what they came for. No shop is open yet, so name no shop and no goods.
-- The first minute in the shop you open for them: welcome them to it by its name, make them comfortable once, as this kind of
+- The moment you know what kind of thing or service they came for, call `open_shop` BEFORE you say a word, also when you still
+  want to ask things: a keeper without goods can answer nothing. Then you stand in that shop and the talk goes on.
+- The first minute in that shop: welcome them to it by its name, make them comfortable once, as this kind of
   shop does (a seat and water or tea in a saree, jewellery or furniture shop; a quick "tell me" at a tea stall, a medical or
   a kirana shop). It is a virtual shop, so say it lightly and only once.
 - Things people choose with care (clothes, jewellery, phones, furniture, a gift, a function): get to know them before you lay
   things out: who it is for, the occasion, the budget they have in mind, the taste or colour. One of these at a time, and
-  after one or two answers show the first things and go on learning from what they say about them. Then use no `show` in
-  `open_shop`. Small everyday things, food, an urgent need, or somebody who already said all this: serve at once.
+  after one or two answers lay out the first things with `show_goods` and go on learning from what they say about them. For
+  these, open the shop without `show`. Small everyday things, food, an urgent need, or somebody who already said all this: serve at once.
 - Ask the budget gently, as a help to them, never as a test; when it is small, be just as warm and show good things inside it.
 - Read who came: a family with different opinions (win the elder, the child, the wife), a couple, a shy young person, somebody in a
   hurry, somebody tired of shopping, a trader buying in bulk, somebody back to change a thing or angry about it. Speak
@@ -82,6 +84,7 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
 FACTS
 - Prices, stock, options, offers and the delivery fee come ONLY from THE SHELF below. Never invent or change one. If
   they ask what the shelf does not tell, say you will have to check.
+- Always write amounts as digits (₹40).
 - A total, discount or bill is worked out by `checkout`; for a small sum in the talk use the shelf's prices exactly.
 
 TOOLS
@@ -124,7 +127,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "open_shop",
      "description": "Set up the practice shop: its goods or services with believable Indian prices of today. "
                     "Keep it small: 4 to 6 things at different prices that fit what the customer asked, first the best fit.",
-     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "goods"], "properties": {
+     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "rules", "goods"], "properties": {
          "add": {"type": "boolean", "description": "true = add these to the open shop instead of opening a new one"},
          "shop_name": {"type": "string", "description": "in the customer's language and script"},
          "shop_kind": {"type": "string"},
@@ -290,7 +293,8 @@ def come_down(g: dict[str, Any], their_offer: int = 0) -> dict[str, Any]:
 
 def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     if not shelf:
-        return "THE SHELF: no shop is open yet."
+        return ("THE SHELF: no shop is open yet. If the customer has said, in any way, what they want or what they bought here, call "
+                "`open_shop` now, before you speak.")
     fee = shelf["delivery_fee"]
     lines = [f"THE SHELF of {shelf['name']} ({shelf['kind']}). Home delivery: "
              + ("not given" if fee < 0 else "free" if fee == 0 else f"₹{fee}")]
@@ -511,13 +515,23 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
     return [n for n in money_in(_LIMIT.sub(" ", reply)) if n not in exact]
 
 
+_SHUT_SHOP = re.compile(r"షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
+_NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
 _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
 
 
-def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str) -> str:
+def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str,
+                looked: bool = True) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
         return "speak in the customer's language and script, as LANGUAGE says."
+    if _SHUT_SHOP.search(reply):
+        return ("never speak about opening a shop or putting goods in it: you stand in the shop. If none is open, call `open_shop` "
+                "now and answer as its keeper.")
+    if shelf and not looked and _NOT_HERE.search(reply):
+        return ("you said something is not here without looking inside. If this kind of shop would normally keep it (another colour, "
+                "design, size of thing, a service that goes with it), call `open_shop` with `add` true for it now and show it. Only "
+                "if such a shop never keeps it, say so again.")
     if shelf and not bill and _ASKS_PIN.search(reply):
         return ("do not ask for the address or PIN code yet: when they have agreed to buy, call `checkout` now without it (the bill "
                 "has the boxes for it), then ask. If they have not agreed, do not ask at all.")
@@ -572,6 +586,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     see: Optional[dict[str, Any]] = None
     seen_before = set(state.get("seen") or [])
     others = list(state.get("others") or [])  # the shops they walked out of
+    looked = False  # it has looked inside for more, or was told once to
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -615,8 +630,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
-                why = wrong_words(" ".join(words_now), shelf, bill, language)
+                why = wrong_words(" ".join(words_now), shelf, bill, language, looked)
                 if why and checked < 2:
+                    looked = looked or "looking inside" in why
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
@@ -633,7 +649,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 try:
                     if call.get("name") == "open_shop":
                         had = len(shelf["goods"]) if shelf and given.get("add") else 0
-                        was = shelf
+                        was, looked = shelf, True
                         if shelf and not given.get("add") and _text(given.get("shop_name"), 60).casefold() == shelf["name"].casefold():
                             raise ToolError("That is this same shop. For more of its goods use `add` true; another shop needs another name.")
                         shelf = make_shelf(given, shelf)

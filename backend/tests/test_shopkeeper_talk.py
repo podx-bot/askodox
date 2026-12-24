@@ -312,3 +312,18 @@ def test_the_seller_speaks_first_when_somebody_walks_in():
 def test_the_shops_own_rules_are_facts():
     shelf = st.make_shelf({**SHOP, "rules": "7 రోజుల్లో మార్చుకోవచ్చు"})
     assert "The shop's rules: 7 రోజుల్లో మార్చుకోవచ్చు" in st.shelf_words(shelf)
+
+
+def test_not_here_is_said_only_after_looking_inside():
+    green = use("open_shop", {"add": True, "goods": [{"name": "ఆకుపచ్చ పంచె", "price": 450}], "show": [1]})
+    done = st.turn(opened(), "ఆకుపచ్చది ఉందా?", ask=Brain([say("ఆకుపచ్చ మా దగ్గర లేదు.")], [green], [say("ఇదిగో ఆకుపచ్చది.")]))
+    assert [g["name"] for g in done["goods"]] == ["ఆకుపచ్చ పంచె"]
+    # a thing such a shop never keeps: said again, it stands
+    no = st.turn(opened(), "ఇడ్లీ ఉందా?", ask=Brain([say("ఇడ్లీ మా దగ్గర లేదు.")], [say("ఇడ్లీ మా దగ్గర ఉండదు, లేదు అండి.")]))
+    assert "ఇడ్లీ" in no["reply"]
+
+
+def test_the_keeper_never_says_the_shop_is_not_open():
+    brain = Brain([say("నేను ఇంకా షాప్ తెరవలేదు.")], [use("open_shop", SHOP)], [say("రండి, చూడండి.")])
+    assert st.turn({}, "చొక్కా కావాలి", ask=brain)["shop"] == "శ్రీ బట్టల షాప్"
+    assert "call `open_shop` now" in brain.seen[0][0].replace("\n", " ").replace('" "', "")
