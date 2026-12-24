@@ -170,4 +170,6 @@ def test_every_rupee_said_must_exist(text, ok):
 def test_an_english_thought_beside_telugu_is_taken_out():
     text = "liquor is not sold here, I must say it kindly\n\nమన్నించండి, మా దగ్గర ఉండదు."
     assert st.without_thoughts(text, "te") == "మన్నించండి, మా దగ్గర ఉండదు."
+    quoting = 'The customer said "సరే రండి", so I should ask for the size before the bill is made.\n\nసైజ్ చెప్పండి.'
+    assert st.without_thoughts(quoting, "te") == "సైజ్ చెప్పండి."
     assert st.without_thoughts("We do not sell that here, sorry.", "en") == "We do not sell that here, sorry."

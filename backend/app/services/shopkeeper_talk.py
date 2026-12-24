@@ -386,7 +386,9 @@ def without_thoughts(text: str, language: str) -> str:
     """An English line beside Telugu / Hindi ones is the model thinking aloud (real model 2026-12-24): taken out."""
     if language not in ("te", "hi") or not re.search(r"[\u0900-\u0d7f]", text):
         return text
-    lines = [t for t in text.split("\n") if re.search(r"[\u0900-\u0d7f]", t) or len(re.findall(r"[A-Za-z]", t)) <= 20]
+    # A thought may quote the buyer, so a line counts as English when most of its letters are.
+    lines = [t for t in text.split("\n")
+             if len(re.findall(r"[A-Za-z]", t)) <= max(20, 2 * len(re.findall(r"[\u0900-\u0d7f]", t)))]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
