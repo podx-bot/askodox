@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../pos/data/pos_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
@@ -118,7 +119,7 @@ class _AskodoxShopAutomationsScreenState extends ConsumerState<AskodoxShopAutoma
 
   Future<void> _whatsapp(AskodoxJson person, bool te) async {
     final link = askodoxWinbackLink('${person['phone'] ?? ''}', _message.text.trim());
-    final opened = link != null && await launchUrl(link, mode: LaunchMode.externalApplication);
+    final opened = link != null && await askodoxLaunchOut(link, mode: LaunchMode.externalApplication);
     if (!opened && mounted) _say(askodoxWords(te, 'WhatsApp తెరవలేకపోయాం', 'Could not open WhatsApp'));
   }
 

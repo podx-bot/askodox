@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import '../../../core/i18n/app_words.dart';
@@ -106,7 +107,7 @@ Future<bool> askodoxSendBill(BuildContext context, WidgetRef ref, String busines
     }
     final text = '${out['text'] ?? ''}';
     final uri = Uri.parse('https://wa.me/${out['whatsapp_to']}?text=${Uri.encodeComponent(text)}');
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
+    final ok = await askodoxLaunchOut(uri, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!ok) {
       await Clipboard.setData(ClipboardData(text: text));
       messenger.showSnackBar(SnackBar(

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/net/outbound_clicks.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
@@ -97,7 +98,7 @@ class _AskodoxAskLinksScreenState extends ConsumerState<AskodoxAskLinksScreen> {
   Future<void> _share(Map<String, Object?> link) async {
     final text = askodoxAskLinkShareText(ask: '${link['ask']}', token: '${link['token']}', te: _te);
     final wa = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}');
-    if (!await launchUrl(wa, mode: LaunchMode.externalApplication)) {
+    if (!await askodoxLaunchOut(wa, mode: LaunchMode.externalApplication)) {
       await Clipboard.setData(ClipboardData(text: text));
       _say('లింక్ కాపీ అయింది.', 'Link copied.');
     }

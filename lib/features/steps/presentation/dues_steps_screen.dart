@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../fast_bill/money_said.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxSettleBill;
@@ -151,7 +152,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
     final text = te
         ? '$shop: ${_nameOf(person)} గారు, ${askodoxStepRupees(_received)} అందింది. మిగిలిన బాకీ ${askodoxStepRupees(_left)}. ధన్యవాదాలు 🙏'
         : '$shop: ${_nameOf(person)}, we received ${askodoxStepRupees(_received)}. Balance due ${askodoxStepRupees(_left)}. Thank you 🙏';
-    final opened = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication)
+    final opened = await askodoxLaunchOut(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication)
         .catchError((_) => false);
     if (!opened) {
       await Clipboard.setData(ClipboardData(text: text));

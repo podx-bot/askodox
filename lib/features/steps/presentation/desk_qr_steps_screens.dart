@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
@@ -162,7 +163,7 @@ class _DeskQrState extends ConsumerState<AskodoxDeskQrStepsScreen> {
         buttonKey: const Key('askodoxDeskQrStepsSend'),
         label: askodoxWords(te, 'కస్టమర్లకు WhatsApp', 'Send on WhatsApp'),
         icon: Icons.send,
-        onPressed: () => launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_shareText(d))}'), mode: LaunchMode.externalApplication),
+        onPressed: () => askodoxLaunchOut(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_shareText(d))}'), mode: LaunchMode.externalApplication),
       ),
     );
   }

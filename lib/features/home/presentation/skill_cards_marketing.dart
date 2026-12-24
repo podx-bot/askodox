@@ -279,6 +279,7 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
   bool _editing = false;
   bool _busy = false;
   bool _closed = false;
+  bool _emptyIsFine = false;
   String _line = '';
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
@@ -286,6 +287,8 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
   AskodoxJson get _link => askodoxPosMap(_data['link']);
   bool get _isMade => _link.isNotEmpty;
   bool get _isOff => _isMade && _link['enabled'] == false;
+  /// The page is made but the shop has no items yet: customers would open an empty page. Older servers send no count.
+  bool get _isEmpty => _isMade && !_isOff && !_emptyIsFine && _data['items_count'] == 0;
   String get _url => '${_link['url'] ?? ''}';
   String get _shop => '${askodoxPosMap(_data['shop'])['name'] ?? ''}';
 
@@ -367,6 +370,11 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
         : askodoxWords(te, 'WhatsApp తెరుచుకోలేదు — మెసేజ్ కాపీ చేశాను.', 'WhatsApp did not open — message copied.'));
   }
 
+  Future<void> _addItems() async {
+    await context.push('/desk/${widget.businessId}/menu');
+    if (mounted) await _load();
+  }
+
   Future<void> _copy() async {
     await Clipboard.setData(ClipboardData(text: _url));
     if (mounted) setState(() => _line = askodoxWords(_te, 'లింక్ కాపీ అయింది.', 'Link copied.'));
@@ -387,7 +395,10 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
                     'A page where customers see the menu and order. Make it with this name?')
                 : _isOff
                     ? askodoxWords(te, 'మీ లింక్ ఆఫ్‌లో ఉంది. ఆన్ చేయనా?', 'Your link is off. Turn it on?')
-                    : askodoxWords(te, 'WhatsApp లో కస్టమర్లకి పంపనా?', 'Send it to customers on WhatsApp?');
+                    : _isEmpty && owner
+                        ? askodoxWords(te, 'ఈ షాప్‌లో ఇంకా ఐటమ్స్ లేవు, పేజీ ఖాళీగా కనిపిస్తుంది. ముందు ఐటమ్స్ పెడదామా?',
+                            'This shop has no items yet, so the page looks empty. Add the items first?')
+                        : askodoxWords(te, 'WhatsApp లో కస్టమర్లకి పంపనా?', 'Send it to customers on WhatsApp?');
     final number = '${_link['whatsapp'] ?? _data['whatsapp_default'] ?? ''}';
     final views = askodoxLinkCount(askodoxPosMap(_data['stats']), 'week', const ['view']);
     return _marketingBox('askodoxSkillLink', [
@@ -416,13 +427,20 @@ class _LinkCardState extends ConsumerState<AskodoxLinkSkillCard> with AutomaticK
         AskodoxYesNoStop(
           keyPrefix: 'askodoxSkillLink',
           busy: _busy,
-          onYes: () => unawaited(_editing || !_isMade || _isOff ? _save() : _share()),
+          onYes: () => unawaited(_editing || !_isMade || _isOff
+              ? _save()
+              : _isEmpty && owner
+                  ? _addItems()
+                  : _share()),
           editing: _editing,
           onEdit: owner ? () => setState(() => _editing = !_editing) : null,
           onNo: () => setState(() {
             if (_editing && _isMade) {
               _editing = false;
               _slug.text = '${_link['slug']}';
+              _line = '';
+            } else if (_isEmpty && owner) {
+              _emptyIsFine = true; // not now: the page can still be sent
               _line = '';
             } else {
               _closed = true;

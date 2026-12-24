@@ -98,6 +98,24 @@ void main() {
     expect(askodoxRealDestination([null, '']), isNull);
   });
 
+  test('a WhatsApp link opens in any WhatsApp on the phone, never only in the one that owns wa.me', () {
+    String? app(String url) => askodoxWhatsAppAppLink(Uri.parse(url))?.toString();
+    expect(app('https://wa.me/?text=Hi%20there%26%0A'), 'whatsapp://send?text=Hi%20there%26%0A');
+    expect(app('https://wa.me/919300002001?text=Hi'), 'whatsapp://send?phone=919300002001&text=Hi');
+    expect(app('https://wa.me/919300002001'), 'whatsapp://send?phone=919300002001');
+    expect(app('https://wa.me/message/ABC'), isNull);
+    expect(app('https://wa.me/'), isNull);
+    expect(app('https://askodox.com/s/sai'), isNull);
+    final te = askodoxWhatsAppAppLink(Uri.parse('https://wa.me/?text=${Uri.encodeComponent('మీ బిల్లు & లింక్')}'))!;
+    expect(te.queryParameters['text'], 'మీ బిల్లు & లింక్');
+  });
+
+  test('no page opens a wa.me link with launchUrl itself', () {
+    final bad = Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')).where((f) =>
+        RegExp(r"launchUrl\(\s*Uri\.parse\('https://wa\.me").hasMatch(f.readAsStringSync()));
+    expect(bad.map((f) => f.path), isEmpty, reason: 'use askodoxLaunchOut (outbound_clicks.dart)');
+  });
+
   test('the tap body carries no name or number and is kept short', () {
     final body = askodoxOutsideTapBody(Uri.parse('https://www.amazon.in/dp/1'),
         source: AskodoxOutSource.resultCard, category: 'mobiles', search: 'x' * 500, place: 'Vuyyuru', partner: true,

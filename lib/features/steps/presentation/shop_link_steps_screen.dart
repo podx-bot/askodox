@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../shared/widgets/qr_poster.dart';
 import '../../pos/data/pos_repository.dart';
@@ -157,7 +158,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
   Future<void> _sendWhatsApp() async {
     final te = _te;
     final text = askodoxShopLinkShareText(_shop, _url, te);
-    final opened = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+    final opened = await askodoxLaunchOut(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
             mode: LaunchMode.externalApplication)
         .catchError((_) => false);
     if (!opened) {

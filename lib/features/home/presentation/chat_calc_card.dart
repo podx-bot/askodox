@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/net/outbound_clicks.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../domain/make_intent.dart';
 import '../../pos/data/pos_repository.dart'
@@ -157,7 +158,7 @@ class _AskodoxCalcBillCardState extends State<AskodoxCalcBillCard> {
 
   Future<void> _whatsApp() async {
     final text = '${_c['share_text'] ?? ''}';
-    await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+    await askodoxLaunchOut(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
   }
 
   Widget _box(List<Widget> children) => Container(
