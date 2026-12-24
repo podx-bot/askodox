@@ -135,8 +135,17 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
 ))
 
 
+# Names the AI gave the order-separating job when it left the key out (owner's phone 2026-12-24 07:40 + real-model check).
+_SPLIT_ACTION = re.compile(
+    r"^(?:(?:make|create|clarify|confirm|prepare|send|give|separate|split|group|organi[sz]e|repeat)_)*(?:customer_|worker_|staff_)?"
+    r"(?:orders?_(?:split|form|separation)|split_orders?|orders?)(?:_(?:by|to|for|per)_(?:restaurant|customer|hotel|shop|worker|staff)s?)$"
+    r"|^(?:(?:make|create|clarify|confirm|prepare|send)_)*(?:orders?_(?:split|form|separation)|(?:split|separate)_orders?)$")
+
+
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
+    if _SPLIT_ACTION.match(name):
+        return SPLIT_KEY
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
 
 

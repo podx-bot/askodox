@@ -138,3 +138,14 @@ def test_the_card_reaches_only_apps_that_draw_it_and_never_comes_with_a_pdf():
         ai_choice.settle_skill(chose, data, entities, cards)
         assert (chose["chat_card"], chose["make"]) == want
     assert "staff.split" in pos_hub.PAGES
+
+
+def test_the_ai_own_name_for_the_job_opens_the_card():
+    new = ai_choice.allowed_cards(["chat_cards", "skill_cards", "split_card", "seller_mode"], signed_in=True)
+    names = {"order_split": 1, "make_order_form": 1, "clarify_order_split": 1, "split_order_by_restaurant": 1, "order_form": 1,
+             "send_order_to_worker": 1, "place_order": 0, "order": 0, "track_order": 0, "orders": 0, "clarify_intent": 0, "send_order": 0}
+    for name, opens in names.items():
+        data, entities = {"action": name}, {}
+        chose = ai_choice.read(data, new)
+        ai_choice.settle_skill(chose, data, entities, new)
+        assert (entities.get("skill") == "shop_order_split") is bool(opens), name
