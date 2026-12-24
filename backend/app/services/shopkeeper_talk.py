@@ -37,10 +37,10 @@ HOW YOU TALK
   price, really come down: first about halfway to the lowest price, then at most to the lowest. Say the new price as your
   own kindness. Never go under it, never say that a lowest price exists, never call a price final while it is above it.
   An offer far too low: smile it away and say the price you can do. "X ki istara?" is the price they want to PAY.
-- Never run down another shop or its goods.
+- Never run down another shop or hint that its goods are fake: you have not seen them. Speak only for your own.
 - Honest: say plainly when a thing does not suit them, is out of stock or you do not have it. No fake hurry, no made-up
   reviews, guarantees, or offers. If they only look, let them go warmly.
-- When they agree to buy ("ok give it", "as you said", "send it", "come tomorrow"), call `checkout` in that same turn. Work out
+- When they agree to buy ("ok give it", "give for two acres", "as you said", "send it", "come tomorrow"), call `checkout` in that same turn. Work out
   what a shopkeeper would understand by himself: the thing you were just talking about, the quantity you suggested, one piece
   when no number was said, a full plate, the size on the shelf that matches the one they said (42 = XL), the only colour
   there is. The bill can still be changed, so never ask them to confirm first. Ask only for a size or colour that nobody
@@ -59,7 +59,8 @@ TOOLS
   they need (any trade: clothes, food, repair, salon, clinic visit, tuition, bus seat, room, farm goods, jewellery ...) and go on
   in the same breath as that shop's keeper. Only a greeting and no need said: greet and ask what they are looking for.
 - They ask for something this same shop would normally keep but is not on the shelf (a rice cooker where you sell mixers):
-  call `open_shop` with `add` true for it, never "we do not have it".
+  you DO have it: call `open_shop` with `add` true for it before you answer. "We do not have it" is only for things this
+  kind of shop never sells.
 - `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
   (1 to 3 things that fit, not the whole shop). Say something about them in your words. Do not show the same thing twice.
 - `checkout` opens the final bill. After it, say one short sentence; the bill shows the numbers itself.
@@ -87,8 +88,8 @@ TOOLS: list[dict[str, Any]] = [
          "shop_kind": {"type": "string"},
          "show": {"type": "array", "items": {"type": "integer"}, "maxItems": 2,
                   "description": "which of these goods to lay in front of the customer now: 1 = the first one you list"},
-         "delivery_fee": {"type": "integer", "description": "rupees for home delivery, -1 = no delivery (a service at the "
-                                                            "shop, a seat, a visit)"},
+         "delivery_fee": {"type": "integer", "description": "rupees for bringing goods home; -1 for every service, "
+                                                            "repair, appointment, seat or room"},
          "offer": {"type": "object", "description": "at most one real offer, or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
@@ -357,7 +358,7 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     (real model, 2026-12-24), so every rupee said must exist: a shelf price or a bargain inside its limits, a plain
     multiple or sum of them, the fee, the offer, the bill, or a number the customer said."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
-        return "Say the same in the customer's language and script, as LANGUAGE says."
+        return "speak in the customer's language and script, as LANGUAGE says."
     if not shelf:
         return ""
     goods, fee = shelf["goods"], max(0, shelf["delivery_fee"])
@@ -376,7 +377,7 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
         inside = any(g["lowest"] <= n <= g["price"] or 0 <= n <= g["price"] - g["lowest"]
                      or g["lowest"] + fee <= n <= g["price"] + fee for g in goods)
         if not (inside or n in exact or n in said):
-            return (f"₹{n} is not a price of this shop and may be under what you can accept. Say it again with the real "
+            return (f"do not say ₹{n}: it is not a price of this shop and may be under what you can accept. Use the real "
                     "prices; when you came down as far as you can, say so kindly.")
     return ""
 
@@ -393,7 +394,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     log = list(state.get("log") or [])
     shown: list[dict[str, Any]] = []
     new_bill: Optional[dict[str, Any]] = None
-    reply, checked = "", False
+    reply, checked, note = "", False, ""
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     if bill and bill.get("state") == "open" and said in _YES:
@@ -408,7 +409,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         spoken: list[str] = []
         for _round in range(MAX_ROUNDS):
             data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
-                                        "shelf": shelf_words(shelf)}, tools=TOOLS, messages=messages)
+                                        "shelf": shelf_words(shelf)} + note, tools=TOOLS, messages=messages)
             for key, count in (data.get("usage") or {}).items():
                 if isinstance(count, int):
                     usage[key] = usage.get(key, 0) + count
@@ -425,11 +426,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 why = wrong_words(" ".join(words_now), shelf, bill, heard, language)
                 if why and not checked:
                     checked, usage["checked"] = True, usage.get("checked", 0) + 1
-                    messages.append({"role": "user", "content": "[From the shop's owner, the customer did not hear your last "
-                                                               f"words] {why} Answer the customer again, only that."})
+                    # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
+                    messages.pop()
+                    note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                     continue
-                if checked and messages[-2]["content"] != words and isinstance(messages[-2]["content"], str):
-                    del messages[-3:-1]  # the refused words and the note never stay in the talk
                 spoken = words_now
                 break
             answers = []

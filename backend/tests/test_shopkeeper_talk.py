@@ -155,7 +155,8 @@ def test_a_promise_under_the_lowest_price_never_reaches_the_buyer():
     done = st.turn(opened(), "ఇంకొంచెం తగ్గించండి", ask=brain)
     assert "₹800" in done["reply"] and "₹750" not in done["reply"]
     assert [m["role"] for m in done["state"]["messages"]] == ["user", "assistant"]
-    assert "750" not in str(done["state"]["messages"]) and "owner" not in str(done["state"]["messages"])
+    assert "750" not in str(done["state"]["messages"])
+    assert "BEFORE YOU ANSWER" in brain.seen[1][0] and brain.seen[1][1][-1]["content"] == "ఇంకొంచెం తగ్గించండి"
 
 
 @pytest.mark.parametrize("text, ok", [
