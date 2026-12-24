@@ -46,7 +46,7 @@ class AssistantRequest(BaseModel):
     advice_given: list[dict[str, Any]] = Field(default_factory=list, max_length=20)
     # What this app build can render (e.g. "meaning_tags"); older builds send
     # nothing and get replies without the new markers.
-    capabilities: list[str] = Field(default_factory=list, max_length=20)
+    capabilities: list[str] = Field(default_factory=list, max_length=60)
 
 
 class AssistantDecision(BaseModel):

@@ -39,6 +39,21 @@ def test_marketing_cards_only_for_apps_that_draw_them():
     assert "skill_marketing" not in ai_choice.allowed_cards(new, signed_in=False)
 
 
+def test_old_bills_and_gst_cards_only_for_apps_that_draw_them():
+    from app.services import ai_choice
+
+    old = ["chat_cards", "skill_cards", "marketing_cards", "seller_mode"]
+    before, now = (ai_choice.allowed_cards(c, signed_in=True) for c in (old, [*old, "history_cards"]))
+    assert "shop_bills to" not in ai_choice.cards_block(before) and "shop_bills to" in ai_choice.cards_block(now)
+    assert "skill_history" not in ai_choice.cards_block(now)
+    for key in ai_choice.HISTORY_KEYS:
+        for cards, want in ((before, ""), (now, "skill")):
+            data = {"chat_card": "skill", "entities": {"skill": key}}
+            chose = ai_choice.read(data, cards)
+            ai_choice.settle_skill(chose, data, {"skill": key}, cards)
+            assert chose["chat_card"] == want
+
+
 def test_has_shop_is_an_active_member_only(tmp_path):
     import sqlite3
     from types import SimpleNamespace as N

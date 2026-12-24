@@ -36,6 +36,7 @@ CHAT_CARDS: dict[str, str] = {
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
     "skill_split": "split_card",
+    "skill_history": "history_cards",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -59,10 +60,15 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_post",
     "shop_customers",
     "shop_order_split",
+    "shop_bills",
+    "shop_gst",
 )
 # Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
+# The same for ``history_cards`` (owner 2026-12-24: old bills and GST in the chat, no page).
+HISTORY_KEYS: tuple[str, ...] = ("shop_bills", "shop_gst")
 SPLIT_KEY = "shop_order_split"  # only apps with capability ``split_card``; an older app keeps its page
+_KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history"), SPLIT_KEY: "skill_split"}
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -103,7 +109,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card in ("skill_marketing", "skill_split") else card  # a gate name, never a card of its own
+    card = "skill" if card in ("skill_marketing", "skill_history", "skill_split") else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -163,8 +169,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
     named += [data.get("chat_card"), data.get("skill")]
     named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
-    drawn = tuple(k for k in SKILL_CARD_KEYS if (k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
-                  and (k != SPLIT_KEY or "skill_split" in tuple(cards or ())))
+    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
@@ -186,6 +191,7 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
             "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
             "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
+            "history_cards": keeper and {"skill_cards", "history_cards"} <= caps,
             "split_card": keeper and {"skill_cards", "split_card"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
@@ -293,7 +299,10 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       "them restaurant by restaurant', 'send these to my worker', 'same orders as yesterday', and when they "
                       "call it an order form or list for the worker (make stays \"\": never a file or a table in words, "
                       "unless they ask for a PDF or a print). Making the customer's BILL is shop_new_bill"
-                      if "skill_split" in cards else "") + "); a question ABOUT the "
+                      if "skill_split" in cards else "") + (
+                      " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
+                      "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
+                      if "skill_history" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

@@ -663,6 +663,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
   bool _suggested = false;
   bool _editing = false;
   bool _busy = false;
+  String _bought = ''; // whose old bills are open under the name
   String _line = '';
   late final AskodoxPosRepository _repo = ref.read(askodoxPosRepositoryProvider);
 
@@ -814,7 +815,7 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
         Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(_line, key: const Key('askodoxSkillCustomersLine'), style: TextStyle(fontSize: 15, color: AskodoxLook.accentText))),
-      for (final c in _found)
+      for (final c in _found) ...[
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Text(
@@ -827,6 +828,18 @@ class _CustomersCardState extends ConsumerState<AskodoxCustomersSkillCard> with 
               key: Key('askodoxSkillCustomersFound-${c['id']}'),
               style: _askStyle),
         ),
+        if (_bought == '${c['id']}')
+          AskodoxBillsSkillCard(businessId: widget.businessId, customer: c)
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              key: Key('askodoxSkillCustomersBought-${c['id']}'),
+              onPressed: () => setState(() => _bought = '${c['id']}'),
+              child: Text(askodoxWords(te, 'ఏం కొన్నారు?', 'What did they buy?')),
+            ),
+          ),
+      ],
       if (_asking) ...[
         if (_editing) ...[
           TextField(

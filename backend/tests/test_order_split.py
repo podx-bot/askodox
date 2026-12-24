@@ -161,3 +161,10 @@ def test_a_size_like_6_plus_6_is_never_taken_as_the_quantity():
     assert said("dum", 6, "Lotus dum 6+6") is None
     assert said("dum", 12, "Lotus dum 6+6") == 12
     assert said("dum 6+6", 6, "Lotus dum 6+6, 6 kilo") == 6
+
+
+def test_the_chat_never_refuses_an_app_with_many_cards():
+    from app.api.routes import in_app_assistant as route
+    field = next(m.model_fields["capabilities"] for m in vars(route).values() if hasattr(m, "model_fields") and "capabilities" in m.model_fields)
+    limit = next(x.max_length for x in field.metadata if hasattr(x, "max_length"))
+    assert limit >= 60  # the app sent 19 of 20 on 2026-12-24: two more cards and EVERY chat turn would have been a 422
