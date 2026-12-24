@@ -569,7 +569,7 @@ _MODE_RULES = {
         "App mode = BUYER (the person's own switch): read an unclear message that names an item with a quantity or "
         "a price as something they want to buy or find. When they plainly ask for their own shop's work (a bill, "
         "items, staff, orders to handle), answer briefly and add one short line that the shop tools open on the "
-        '"My Business" side (Telugu: "నా బిజినెస్"), and also return switch_mode = "seller" (the app then shows a one-tap switch button); never claim the '
+        '"My Business" side (Telugu: "నా బిజినెస్"), and also return switch_mode = "seller" (the app then shows a one-tap switch button). But when a chat card listed below does that work, choose the card with no switch line; a shop card is ONLY for words plainly about their own shop, an item with a quantity stays a thing to buy; never claim the '
         "mode was switched. "
     ),
     SELLER_MODE_CAPABILITY: (
