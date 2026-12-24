@@ -62,10 +62,19 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
 - "I will come in the evening", "I must ask at home": fine, keep it aside for them, say until when, no pressure.
 - When it is over: thank them, a good wish that fits their occasion, and come again.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
-- BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: give one
-  real reason for it, or show a cheaper thing. When they push again, name a price they want, or ask for the last price, call
+- CONVINCE with the thing itself, not with praise: "very good quality" convinces nobody. Take ONE of its `highlights`, the one that
+  matters most to THIS person (their use, worry, family, occasion, budget), and say what it does for them in daily life. Every time
+  they doubt or bargain take ANOTHER one, never the same again, in new words. When they ask for details or specifications,
+  tell the two or three that decide, in spoken words, and offer to tell more.
+- "The next shop gives it for less": no hurt, no lower price at once. Say it may well be so, and that things which look alike can differ;
+  name the one or two differences from `compare`, say what yours has, and how they can check it there by themselves (look at the label,
+  the weight, ask for the bill). "May differ, please check once", never "theirs is bad". Speak of "that price" without its number. If it
+  turns out to be the very same thing there, say honestly that buying it there is fine, and what they get with you by THE SHELF's rules.
+- BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: convince
+  them of its worth, or show a cheaper thing and say plainly what is less in it. When they push again, name a price they want, or ask for the last price, call
   `come_down`; it gives you the ONLY lower price you may say. Come down for a thing at most once in an answer, and make them
-  feel you did it for them. Between two pushes hold your price warmly and turn the talk to the thing itself.
+  feel you did it for them. With every lower price also give a new reason why
+  it is worth that much, so that they feel they got a good thing, not only a lower number.
 - A price they name is never accepted by you alone: `come_down` with `their_offer` decides. If it does not give their price,
   say your price kindly and do not repeat their number. Never raise a price you already gave. Say "last price" only when
   `come_down` says it is the last. You are the owner: never say you will ask somebody else, never tell them to name a price first.
@@ -148,7 +157,7 @@ TOOLS: list[dict[str, Any]] = [
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
          "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "lowest_price", "stock",
-                                                                               "about", "picture"], "properties": {
+                                                                               "about", "highlights", "compare", "picture"], "properties": {
              "name": {"type": "string", "description": "short, in the customer's language and script"},
              "price": {"type": "integer", "description": "rupees for one unit"},
              "lowest_price": {"type": "integer", "description": "the least the seller accepts"},
@@ -162,6 +171,12 @@ TOOLS: list[dict[str, Any]] = [
              "review": {"type": "string", "description": "one short practice review in the customer's language, with a small "
                                                          "complaint in some of them"},
              "about": {"type": "string", "description": "true things a seller would know: material, care, who it suits"},
+             "highlights": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
+                            "description": "3 or 4 exact facts that make it worth its price (thread count, watts, weight, purity, parts used, "
+                                           "hours, experience ...), a few words each, in the customer's language. A cheaper thing has fewer or "
+                                           "lower ones, so that prices make sense beside each other"},
+             "compare": {"type": "string", "description": "one short line in the customer's language: what is often different in a cheaper one "
+                                                          "of this kind elsewhere and how a buyer can check it himself"},
              "picture": {"type": "string", "description": "3-6 English words to find its picture, e.g. cream cotton "
                                                           "shirt men"}}}}}}},
     {"name": "show_goods", "description": "Lay 1 to 3 things in front of the customer (their pictures and prices).",
@@ -256,7 +271,9 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
                       "stock": max(0, _int(row.get("stock"), 1)),
                       "options": [o for o in (_text(v, 30) for v in (row.get("options") or [])[:16]) if o],
                       "rating": _rating(row.get("rating")), "review": _text(row.get("review"), 140),
-                      "about": _text(row.get("about"), 300), "picture": _text(row.get("picture"), 80), "image": ""})
+                      "about": _text(row.get("about"), 300),
+                      "highlights": [h for h in (_text(v, 90) for v in (row.get("highlights") if isinstance(row.get("highlights"), list) else [])[:4]) if h],
+                      "compare": _text(row.get("compare"), 200), "picture": _text(row.get("picture"), 80), "image": ""})
     if not goods:
         raise ToolError("No goods with a name and a price. Give 4 to 6.")
     if add and old:
@@ -315,7 +332,9 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
         agreed = f" (you came down to ₹{now_price(g)})" if now_price(g) < g["price"] else ""
         said = f" | practice rating {g['rating']}/5: {g.get('review') or '-'}" if g.get("rating") else ""
         lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{agreed} | stock "
-                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}{said}")
+                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}"
+                     + (f" | highlights: {'; '.join(g['highlights'])}" if g.get("highlights") else "")
+                     + (f" | compare: {g['compare']}" if g.get("compare") else "") + said)
     kept = [f"{g['id']} {g['name']}" for g in shelf["goods"] if g["id"] in (shelf.get("kept") or [])]
     if kept:
         lines.append("KEPT ASIDE for this customer: " + ", ".join(kept))
@@ -522,6 +541,8 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
 
 _SHUT_SHOP = re.compile(r"షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
+# "How much will you give?" is the buyer's question (real model 2026-12-24); asking the budget ("ఎంత అనుకుంటున్నారు") stays fine.
+_NAME_YOUR_PRICE = re.compile(r"ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)")
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
 _TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
@@ -542,6 +563,9 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if _TAKE_A_SEAT.search(reply):
         return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Greet them for "
                 "their moment instead and go on with what they need.")
+    if shelf and _NAME_YOUR_PRICE.search(reply):
+        return ("never ask the customer to name a price. Give a reason why the thing is worth it; if they pushed again, call `come_down` "
+                "and say its price. If you do not know which thing they mean, take the one you spoke of last.")
     if shelf and not looked and _NOT_HERE.search(reply):
         return ("you said something is not here without looking inside. If this kind of shop would normally keep it (another colour, "
                 "design, size of thing, a service that goes with it), call `open_shop` with `add` true for it now and show it. Only "

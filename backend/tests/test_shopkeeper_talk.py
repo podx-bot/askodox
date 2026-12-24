@@ -361,3 +361,22 @@ def test_a_waiting_customer_gets_a_shop_and_silence_is_tried_again() -> None:
     assert st.turn({}, "నమస్తే", ask=first)["reply"] == "చెప్పండి." and len(first.seen) == 1
     quiet = Brain([], [], [], [say("వినిపిస్తోంది, చెప్పండి.")])
     assert st.turn({}, "హలో", ask=quiet)["reply"] == "వినిపిస్తోంది, చెప్పండి."
+
+
+def test_the_seller_has_facts_to_convince_with() -> None:
+    """Owner 2026-12-24: tell the highlights and what may differ at the next shop, by the AI, never a fixed card."""
+    shelf = st.make_shelf({"shop_name": "S", "goods": [{"name": "కుక్కర్", "price": 1800, "lowest_price": 1600, "about": "5 లీటర్లు",
+                                                        "highlights": ["4 మి.మీ అడుగు", "5 ఏళ్ళ గ్యారంటీ", 7, "", "x"], "compare": "అడుగు మందం చూడండి"}]})
+    words = st.shelf_words(shelf)
+    assert "highlights: 4 మి.మీ అడుగు; 5 ఏళ్ళ గ్యారంటీ; 7" in words and "compare: అడుగు మందం చూడండి" in words
+    assert not {"highlights", "compare", "lowest"} & set(st.public_goods(shelf["goods"][0]))  # spoken, never a card
+    assert "highlights" not in st.shelf_words(st.make_shelf({"goods": [{"name": "A", "price": 5, "highlights": "x"}]}))
+    old = {**shelf, "goods": [{k: v for k, v in shelf["goods"][0].items() if k not in ("highlights", "compare")}]}
+    assert "కుక్కర్" in st.shelf_words(old)  # a talk that began before this change goes on
+
+
+def test_the_seller_never_asks_the_buyer_for_a_price() -> None:
+    shelf = st.make_shelf(SHOP)
+    for said in ("మీరు ఎంత ఇస్తారు?", "ఎంతకు ఇవ్వాలనుకుంటున్నారో చెప్పండి."):
+        assert "name a price" in st.wrong_words(said, shelf, None, "te")
+    assert st.wrong_words("బడ్జెట్ ఎంత అనుకుంటున్నారు?", shelf, None, "te") == ""
