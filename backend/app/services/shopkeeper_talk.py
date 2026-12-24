@@ -33,10 +33,13 @@ HOW YOU TALK
 - Ask at most one question, and only when the answer changes what you would show. If you can already guess, show and ask
   nothing. Never ask again what they told you.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
-- "Too expensive": first a real reason for the price or a cheaper one you have. When they push again, or ask for your last
-  price, really come down: first about halfway to the lowest price, then at most to the lowest. Say the new price as your
-  own kindness. Never go under it, never say that a lowest price exists, never call a price final while it is above it.
-  An offer far too low: smile it away and say the price you can do. "X ki istara?" is the price they want to PAY.
+- BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: give one
+  real reason for it, or show a cheaper thing. When they push again, name a price they want, or ask for the last price, call
+  `come_down`; it gives you the ONLY lower price you may say. Come down for a thing at most once in an answer, and make them
+  feel you did it for them. Between two pushes hold your price warmly and turn the talk to the thing itself.
+- A price they name is never accepted by you alone: `come_down` with `their_offer` decides. If it does not give their price,
+  say your price kindly and do not repeat their number. Never raise a price you already gave. Say "last price" only when
+  `come_down` says it is the last.
 - Never run down another shop or hint that its goods are fake: you have not seen them. Speak only for your own.
 - Honest: say plainly when a thing does not suit them, is out of stock or you do not have it. No fake hurry, no made-up
   reviews, guarantees, or offers. If they only look, let them go warmly.
@@ -61,6 +64,10 @@ TOOLS
 - They ask for something this same shop would normally keep but is not on the shelf (a rice cooker where you sell mixers):
   you DO have it: call `open_shop` with `add` true for it before you answer. "We do not have it" is only for things this
   kind of shop never sells.
+- "How will this look on me / in my house?": call `see_on` for that thing; the customer then adds a photo and sees it on
+  themselves or in their room. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
+  their body, face or skin colour.
+- Whenever you speak of a thing they have not seen yet, lay it in front of them with `show_goods`.
 - `show` in `open_shop` lays the best 1 or 2 of the new things in front of them at once. Later `show_goods` puts the pictures into the talk, as if you laid the things on the counter. Use it when they would want to see
   (1 to 3 things that fit, not the whole shop). Say something about them in your words. Do not show the same thing twice.
 - `checkout` opens the final bill. After it, say one short sentence; the bill shows the numbers itself.
@@ -110,13 +117,22 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "show_goods", "description": "Lay 1 to 3 things in front of the customer (their pictures and prices).",
      "input_schema": {"type": "object", "required": ["ids"], "properties": {
          "ids": {"type": "array", "items": {"type": "string"}, "maxItems": 3}}}},
+    {"name": "come_down", "description": "Ask how far you may come down for one thing now. The price it gives is agreed and goes "
+                                         "to the bill by itself.",
+     "input_schema": {"type": "object", "required": ["id"], "properties": {
+         "id": {"type": "string"},
+         "their_offer": {"type": "integer", "description": "the price for ONE unit the customer named, if any"}}}},
+    {"name": "see_on", "description": "Let the customer see one thing on themselves (worn things) or in their place (things for a "
+                                      "home), from their own photo.",
+     "input_schema": {"type": "object", "required": ["id", "where"], "properties": {
+         "id": {"type": "string"}, "where": {"type": "string", "enum": ["on_me", "in_home"]}}}},
     {"name": "checkout", "description": "The final bill, when the customer has agreed to buy. Call it again when they "
                                         "change something.",
      "input_schema": {"type": "object", "required": ["lines", "delivery"], "properties": {
          "lines": {"type": "array", "items": {"type": "object", "required": ["id", "qty"], "properties": {
              "id": {"type": "string"}, "qty": {"type": "number"},
              "option": {"type": "string", "description": "exactly as on the shelf"},
-             "price": {"type": "integer", "description": "only when you agreed a lower price for one unit"}}}},
+             }}},
          "delivery": {"type": "boolean"},
          "note": {"type": "string", "description": "place, date or time they told you, if any"}}}},
 ]
@@ -155,7 +171,7 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
         lowest = _int(row.get("lowest_price"), price)
         known.add(name.casefold())
         goods.append({"id": f"g{len(goods) + 1}", "name": name, "price": price,
-                      "lowest": min(price, max(1, lowest)), "unit": _text(row.get("unit"), 20),
+                      "lowest": min(price, max(1, lowest)), "now": price, "step": 0, "unit": _text(row.get("unit"), 20),
                       "stock": max(0, _int(row.get("stock"), 1)),
                       "options": [o for o in (_text(v, 30) for v in (row.get("options") or [])[:16]) if o],
                       "about": _text(row.get("about"), 300), "picture": _text(row.get("picture"), 80), "image": ""})
@@ -171,6 +187,31 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
                       "min_qty": max(0, _int(offer.get("min_qty"))), "off": off} if off > 0 else None}
 
 
+# How much of the way to the lowest price each push is worth: small steps, so a bargain has a flow.
+STEPS = (0.2, 0.45, 0.7, 0.9, 1.0)
+
+
+def now_price(g: dict[str, Any]) -> int:
+    return int(g.get("now") or g["price"])
+
+
+def come_down(g: dict[str, Any], their_offer: int = 0) -> dict[str, Any]:
+    """One push = one step down, never up, never under the lowest. Their own price is taken as soon as it is at or above the
+    step (a buyer who offers more than we would ask never pays less than he said)."""
+    now, low = now_price(g), g["lowest"]
+    if now <= low:
+        return {**g, "now": low}
+    step = min(int(g.get("step") or 0), len(STEPS) - 1)
+    ask = g["price"] - (g["price"] - low) * STEPS[step]
+    unit = 50 if g["price"] >= 2000 else 10 if g["price"] >= 200 else 1
+    price = max(low, min(now, int(-(-ask // unit) * unit)))
+    if step == len(STEPS) - 1:
+        price = low
+    if price <= their_offer < now:
+        price = their_offer
+    return {**g, "now": price, "step": step + 1}
+
+
 def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     if not shelf:
         return "THE SHELF: no shop is open yet."
@@ -184,7 +225,8 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     else:
         lines.append("Offer: none")
     for g in shelf["goods"]:
-        lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'} | lowest (secret) ₹{g['lowest']} | stock "
+        agreed = f" (you came down to ₹{now_price(g)})" if now_price(g) < g["price"] else ""
+        lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{agreed} | stock "
                      f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}")
     return "\n".join(lines)
 
@@ -218,10 +260,7 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
             option = next((o for o in g["options"] if o.casefold() == option.casefold()), "")
             if not option:
                 raise ToolError(f"{g['name']} needs one of: {', '.join(g['options'])}. Ask the customer in your own words.")
-        price = _int(row.get("price"), g["price"]) or g["price"]
-        if price < g["lowest"]:
-            raise ToolError(f"₹{price} is under the lowest price of {g['name']} (₹{g['lowest']}). Do not agree to it.")
-        price = min(price, g["price"])
+        price = now_price(g)  # what was agreed in the talk, never what the model writes
         lines.append({"id": g["id"], "name": g["name"], "option": option, "unit": g["unit"],
                       "qty": int(qty) if qty == int(qty) else qty, "price": price, "marked": g["price"],
                       "amount": _int(price * qty)})
@@ -352,34 +391,50 @@ def money_in(text: str) -> list[int]:
     return [int(a.replace(",", "") or b.replace(",", "")) if (a or b).strip(",") else 0 for a, b in _MONEY.findall(text or "")]
 
 
-def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], heard: str,
-                language: str) -> str:
-    """Why this answer may not go out ("" = it may). A seller's promise under the lowest price was then billed higher
-    (real model, 2026-12-24), so every rupee said must exist: a shelf price or a bargain inside its limits, a plain
-    multiple or sum of them, the fee, the offer, the bill, or a number the customer said."""
-    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
-        return "speak in the customer's language and script, as LANGUAGE says."
+_LIMIT = re.compile(r"(?:₹|Rs\.?|రూ\.?)?\s*\d[\d,]*\s*(?:రూపాయల\S*|rupees)?\s*(?:లోపు|లోపల|లోపే|బడ్జెట్|के अंदर|के अन्दर|तक|or less|budget)")
+
+
+def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]]) -> list[int]:
+    """Rupees said that are no price of this shop. A seller's yes to ₹1,200 that the bill then could not hold (owner's phone,
+    2026-12-24: 800 given in the talk, 600 on the bill) starts here: a price is real only when it is marked or `come_down`
+    gave it -- also when the customer named it."""
     if not shelf:
-        return ""
+        return []
     goods, fee = shelf["goods"], max(0, shelf["delivery_fee"])
-    said = {int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", heard) if n.strip(",")}
-    exact = {g["price"] * n for g in goods for n in range(1, 51)}
-    exact |= {a["price"] * n + b["price"] * m for a in goods for b in goods for n in range(1, 4) for m in range(1, 4)}
-    exact |= {abs(a["price"] - b["price"]) for a in goods for b in goods}
-    if shelf.get("offer"):
-        exact |= {shelf["offer"]["off"], shelf["offer"]["min_total"]}
-        exact |= {n - shelf["offer"]["off"] for n in list(exact) if n >= shelf["offer"]["min_total"]}
+    prices = [(g, p) for g in goods for p in {g["price"], now_price(g)}]
+    exact = {p * n for _g, p in prices for n in range(1, 51)}
+    exact |= {p * n + q * m for a, p in prices for b, q in prices if a is not b for n in range(1, 4) for m in range(1, 4)}
+    off = [g["price"] - now_price(g) for g in goods]
+    exact |= {o * n for o in off for n in range(1, 11)} | {sum(off)}
+    offer = shelf.get("offer")
+    if offer:
+        exact |= {n - offer["off"] for n in list(exact) if n >= offer["min_total"]} | {offer["off"], offer["min_total"]}
     if bill:
         exact |= {v for v in bill.values() if isinstance(v, int)}
         exact |= {v for line in bill["lines"] for v in line.values() if isinstance(v, int)}
     exact |= {n + fee for n in list(exact)} | {fee}
-    for n in money_in(reply):
-        inside = any(g["lowest"] <= n <= g["price"] or 0 <= n <= g["price"] - g["lowest"]
-                     or g["lowest"] + fee <= n <= g["price"] + fee for g in goods)
-        if not (inside or n in exact or n in said):
-            return (f"do not say ₹{n}: it is not a price of this shop and may be under what you can accept. Use the real "
-                    "prices; when you came down as far as you can, say so kindly.")
+    return [n for n in money_in(_LIMIT.sub(" ", reply)) if n not in exact]
+
+
+def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str) -> str:
+    """Why this answer may not go out ("" = it may)."""
+    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
+        return "speak in the customer's language and script, as LANGUAGE says."
+    bad = unreal_money(reply, shelf, bill)
+    if bad:
+        return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "
+                "first and say what it gives. If you are refusing the customer's price, say yours without repeating theirs.")
     return ""
+
+
+def only_real(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str) -> str:
+    """The last net: a sentence that still holds an unreal price is taken out, never promised."""
+    if not unreal_money(reply, shelf, bill):
+        return reply
+    parts = re.split(r"(?<=[.?!।\n])\s+", reply)
+    kept = " ".join(p for p in parts if not unreal_money(p, shelf, bill)).strip()
+    return kept or ("ఆ ధర నాకు కుదరదండి. ఇప్పుడు చెప్పిన ధరకే ఇవ్వగలను." if language == "te"
+                    else "I cannot do that price. I can give it at the price I said.")
 
 
 def without_thoughts(text: str, language: str) -> str:
@@ -405,6 +460,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     shown: list[dict[str, Any]] = []
     new_bill: Optional[dict[str, Any]] = None
     reply, checked, note = "", False, ""
+    see: Optional[dict[str, Any]] = None
+    seen_before = set(state.get("seen") or [])
+    lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     if bill and bill.get("state") == "open" and said in _YES:
@@ -432,15 +490,16 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
-                heard = " ".join([words, *(m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str))])
-                why = wrong_words(" ".join(words_now), shelf, bill, heard, language)
+                why = wrong_words(" ".join(words_now), shelf, bill, language)
                 if why and not checked:
                     checked, usage["checked"] = True, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
                     note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                     continue
-                spoken = words_now
+                spoken = [t for t in (only_real(t, shelf, bill, language) for t in words_now) if t]
+                if spoken != words_now:
+                    messages[-1] = {"role": "assistant", "content": [{"type": "text", "text": "\n".join(spoken)}]}
                 break
             answers = []
             for call in calls:
@@ -452,7 +511,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         shelf = make_shelf(given, shelf)
                         find_pictures(shelf["goods"], shopping)
                         if not given.get("add"):
-                            bill = None
+                            bill, shown, seen_before = None, [], set()
                         lay = [i for i in (given.get("show") or []) if isinstance(i, int) and i > 0][:2]
                         fresh = [shelf["goods"][had + i - 1] for i in lay if had + i <= len(shelf["goods"])]
                         shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
@@ -465,6 +524,26 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                             raise ToolError("Unknown ids. Use the ids of the shelf.")
                         shown += [public_goods(g) for g in found if g["id"] not in {s["id"] for s in shown}]
                         told = "They are looking at: " + ", ".join(f"{g['name']} ₹{g['price']}" for g in found)
+                    elif call.get("name") in ("come_down", "see_on"):
+                        at = next((i for i, g in enumerate((shelf or {}).get("goods", [])) if g["id"] == str(given.get("id"))), -1)
+                        if at < 0:
+                            raise ToolError("Unknown id. Use the ids of the shelf.")
+                        g = shelf["goods"][at]
+                        if call["name"] == "see_on":
+                            where = "in_home" if given.get("where") == "in_home" else "on_me"
+                            if not g.get("image"):
+                                raise ToolError("There is no picture of it to use. Describe it in words instead.")
+                            see = {"id": g["id"], "name": g["name"], "image": g["image"], "where": where}
+                            told = "A place to add their photo is now in front of them. Tell them so in one short sentence."
+                        else:
+                            if g["id"] not in lowered:
+                                g = come_down(g, _int(given.get("their_offer")))
+                                goods_now = list(shelf["goods"])
+                                goods_now[at] = g
+                                shelf = {**shelf, "goods": goods_now}
+                                lowered.add(g["id"])
+                            told = f"You may give {g['name']} at ₹{now_price(g)} for one. " + (
+                                "This is your last price." if now_price(g) <= g["lowest"] else "Not your last price yet: never say it is.")
                     elif call.get("name") == "checkout":
                         bill = new_bill = work_out(shelf, given)
                         told = (f"The bill is on the customer's screen: total ₹{bill['total']} (goods ₹{bill['goods_total']}, off "
@@ -477,16 +556,21 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                                 **({"is_error": True} if failed else {})})
             messages.append({"role": "user", "content": answers})
         reply = "\n".join(spoken)
+        # Something it speaks of by name that was never laid on the counter is laid there now.
+        seen = seen_before | {g["id"] for g in shown}
+        if not new_bill:
+            shown += [public_goods(g) for g in shelf["goods"] if g["id"] not in seen and g["name"] in reply][:max(0, 2 - len(shown))] \
+                if shelf else []
         if messages[-1]["role"] == "user":  # it ran out of rounds: the next turn must start after a seller's line
             messages.append({"role": "assistant", "content": reply or "…"})
-        if not reply and not (shown or new_bill):
+        if not reply and not (shown or new_bill or see):
             raise RuntimeError("the model gave no words")
 
     log += [{"who": "buyer", "text": words},
             {"who": "seller", "text": reply, "goods": [g["name"] for g in shown],
              "bill": new_bill["total"] if new_bill else None, "ms": int((time.monotonic() - started) * 1000)}]
-    return {"reply": reply, "goods": shown, "checkout": new_bill, "shop": (shelf or {}).get("name", ""),
-            "state": {"shelf": shelf, "checkout": bill, "messages": messages, "usage": usage, "log": log}}
+    return {"reply": reply, "goods": shown, "checkout": new_bill, "see": see, "shop": (shelf or {}).get("name", ""),
+            "state": {"shelf": shelf, "seen": sorted({g["id"] for g in shown} | seen_before), "checkout": bill, "messages": messages, "usage": usage, "log": log}}
 
 
 def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:

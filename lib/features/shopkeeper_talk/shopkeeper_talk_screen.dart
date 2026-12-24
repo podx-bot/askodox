@@ -12,6 +12,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import 'see_on_me.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -25,11 +26,14 @@ class AskodoxShopkeeperTalkScreen extends ConsumerStatefulWidget {
 
 /// One line of the talk.
 class AskodoxTalkLine {
-  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill});
+  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill, this.see});
   final bool mine;
   final String text;
   final List<Map<String, Object?>> goods;
   final Map<String, Object?>? bill;
+
+  /// "See it on me / in my house": the thing to see (id, name, image, where).
+  final Map<String, Object?>? see;
 }
 
 /// "₹1,240" (Indian grouping); a missing number is ₹0.
@@ -100,13 +104,14 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     if (result is ApiSuccess<Map<String, Object?>>) {
       final data = result.data;
       final reply = '${data['reply'] ?? ''}';
-      final bill = data['checkout'];
+      final bill = data['checkout'], see = data['see'];
       setState(() {
         _busy = false;
         _talk = '${data['talk_id'] ?? _talk}';
         _shop = '${data['shop'] ?? _shop}';
         _lines.add(AskodoxTalkLine(false, reply,
-            goods: _maps(data['goods']), bill: bill is Map ? bill.cast<String, Object?>() : null));
+            goods: _maps(data['goods']), bill: bill is Map ? bill.cast<String, Object?>() : null,
+            see: see is Map ? see.cast<String, Object?>() : null));
       });
       _toEnd();
       if (spoken && reply.isNotEmpty) {
@@ -257,6 +262,14 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
               if (line.goods.length == 1) const Spacer(),
             ]),
           ),
+        if (line.see != null)
+          AskodoxSeeOnMe(
+            key: ValueKey('askodoxSee-${_lines.indexOf(line)}-$_visit'),
+            name: '${line.see!['name'] ?? ''}',
+            imageUrl: '${line.see!['image'] ?? ''}',
+            inHome: line.see!['where'] == 'in_home',
+            onShown: _toEnd,
+          ),
         if (line.bill != null) _bill(line.bill!, last),
       ]),
     );
@@ -309,9 +322,17 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(askodoxWords(te, 'మీ బిల్లు (డెమో)', 'Your bill (demo)'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         const SizedBox(height: 4),
-        for (final l in _maps(b['lines']))
+        for (final l in _maps(b['lines'])) ...[
           _row(['${l['name'] ?? ''}', if ('${l['option'] ?? ''}'.isNotEmpty) '${l['option']}', '× ${l['qty'] ?? 1}'].join('  '),
               askodoxTalkRupees(l['amount'])),
+          // Both prices in sight, so "saved" can be added up by the person.
+          if (l['marked'] is num && l['price'] is num && (l['price']! as num) < (l['marked']! as num))
+            Text(
+                te
+                    ? '${askodoxTalkRupees(l['marked'])} బదులు ${askodoxTalkRupees(l['price'])}'
+                    : '${askodoxTalkRupees(l['price'])} instead of ${askodoxTalkRupees(l['marked'])}',
+                style: TextStyle(color: AskodoxLook.good, fontSize: 13)),
+        ],
         if (n('off') > 0) _row('${b['offer'] ?? ''}', askodoxTalkRupees(-n('off')), color: AskodoxLook.good),
         if (b['delivery'] == true)
           _row(askodoxWords(te, 'ఇంటికి డెలివరీ', 'Home delivery'),

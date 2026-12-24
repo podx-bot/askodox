@@ -24,6 +24,9 @@ TALKS: list[tuple[str, list[str], bool]] = [
                      "vaddu le, rice cooker unda?", "sare adi okati ivvandi, nene vachi teesukunta"], True),
     ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి",
                       "ఇంకో రెండు వేలు తగ్గించండి, ఇప్పుడే తీసుకుంటా"], False),
+    ("two-sarees", ["మా ఆవిడకి ఒక చీర కావాలి", "ఫంక్షన్‌కి కట్టుకోవాలి", "ధర ఎక్కువ చెప్తున్నారు", "ఇంకా తగ్గించండి", "మీ చివరి ధర ఎంత?",
+                    "ఈ చీర నాకు ఎలా ఉంటుంది?", "సరే అది ఉంచండి, రోజూ కట్టుకోవడానికి ఇంకోటి చూపించండి", "అది కూడా తగ్గించండి",
+                    "ఇంకో వంద తగ్గించండి", "సరే రెండూ ఇవ్వండి, ఇంటికి పంపండి", "అవును"], True),
     ("food", ["బిర్యానీ ఏం ఉన్నాయి?", "నలుగురికి సరిపోవాలి, ఇద్దరు కారం తినరు", "సరే మీరు చెప్పినట్టే ఇంటికి పంపండి"], True),
     ("service", ["ఏసీ చల్లగా రావట్లేదు", "రెండేళ్ళ క్రితం కొన్నా, ఒకసారి కూడా సర్వీస్ చేయలేదు", "రేపు ఉదయం రాగలరా? ఎంత అవుతుంది?",
                  "సరే రండి"], True),
@@ -47,16 +50,19 @@ def main() -> int:
             print(f"\n===== {name} ({model})", flush=True)
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
+            pictures = lambda query, limit: [{"image": "https://img.example/x.jpg"}]  # noqa: E731
             for words in said:
                 started = time.monotonic()
                 try:
-                    done = st.turn(state, words, ask=ask)
+                    done = st.turn(state, words, ask=ask, shopping=pictures)
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
                 state = done["state"]
                 billed = billed or bool(done["checkout"])
                 print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
+                if done["see"]:
+                    print("  SEE ON:", done["see"]["where"], done["see"]["name"])
                 if done["goods"]:
                     print("  shows:", ", ".join(f"{g['name']} ₹{g['price']}" for g in done["goods"]))
                 if done["checkout"]:

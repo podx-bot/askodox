@@ -47,16 +47,18 @@ def test_first_words_open_a_shop_and_show_pictures_in_one_answer():
     assert done["state"]["usage"] == {"input_tokens": 30, "output_tokens": 15, "calls": 3}
 
 
-def test_the_bill_is_worked_out_here():
-    bill = st.work_out(opened()["shelf"], {"lines": [{"id": "g1", "qty": 1, "option": "42", "price": 850},
-                                                     {"id": "g2", "qty": 1}], "delivery": True})
+def test_the_bill_is_worked_out_here_at_the_agreed_price():
+    shelf = opened()["shelf"]
+    shelf["goods"][0]["now"] = 850
+    bill = st.work_out(shelf, {"lines": [{"id": "g1", "qty": 1, "option": "42", "price": 100}, {"id": "g2", "qty": 1}],
+                               "delivery": True})
     assert (bill["goods_total"], bill["off"], bill["delivery_fee"], bill["saved"], bill["total"]) == (1250, 50, 40, 50, 1240)
     small = st.work_out(opened()["shelf"], {"lines": [{"id": "g2", "qty": 1}], "delivery": False})
     assert (small["off"], small["offer"], small["total"]) == (0, "", 400)
 
 
 @pytest.mark.parametrize("line, why", [
-    ({"id": "g1", "qty": 1, "option": "42", "price": 700}, "lowest"), ({"id": "g1", "qty": 1}, "needs one of"),
+    ({"id": "g1", "qty": 1}, "needs one of"),
     ({"id": "g2", "qty": 2}, "Only 1"), ({"id": "zz", "qty": 1}, "Unknown id"), ({"id": "g2", "qty": 0}, "how many")])
 def test_a_wrong_bill_goes_back_to_the_seller(line, why):
     with pytest.raises(st.ToolError, match=why):
@@ -150,21 +152,72 @@ def test_open_shop_lays_the_best_things_at_once():
     assert [g["name"] for g in st.turn(done["state"], "టై ఉందా?", ask=brain)["goods"]] == ["టై"]
 
 
-def test_a_promise_under_the_lowest_price_never_reaches_the_buyer():
-    brain = Brain([say("₹750 కి ఇస్తాను.")], [say("₹800 కి ఇస్తాను, అంతకంటే కుదరదు.")])
-    done = st.turn(opened(), "ఇంకొంచెం తగ్గించండి", ask=brain)
-    assert "₹800" in done["reply"] and "₹750" not in done["reply"]
-    assert [m["role"] for m in done["state"]["messages"]] == ["user", "assistant"]
-    assert "750" not in str(done["state"]["messages"])
-    assert "BEFORE YOU ANSWER" in brain.seen[1][0] and brain.seen[1][1][-1]["content"] == "ఇంకొంచెం తగ్గించండి"
+def test_a_price_nobody_gave_never_reaches_the_buyer():
+    brain = Brain([say("సరే, ₹700 కి ఇస్తాను.")], [use("come_down", {"id": "g1", "their_offer": 700})], [say("₹880 కి ఇస్తాను.")])
+    done = st.turn(opened(), "700 కి ఇస్తారా?", ask=brain)
+    assert done["reply"] == "₹880 కి ఇస్తాను." and "₹700 కి" not in str(done["state"]["messages"])
+    assert "BEFORE YOU ANSWER" in brain.seen[1][0]
+    # said twice: the sentence is taken out, never promised
+    stubborn = st.turn(opened(), "700 కి ఇస్తారా?", ask=Brain([say("₹700 ఓకే. బట్ట బాగుంటుంది.")], [say("₹700 ఓకే. బట్ట బాగుంటుంది.")]))
+    assert stubborn["reply"] == "బట్ట బాగుంటుంది."
+
+
+def test_two_bargains_and_the_bill_say_the_same_sum():
+    """Owner's phone 2026-12-24: 3,200 -> 2,800 and 1,600 -> 1,200 in the talk, "saved 600" on the bill."""
+    shelf = st.make_shelf({"shop_name": "s", "goods": [{"name": "A", "price": 3200, "lowest_price": 2600, "stock": 1},
+                                                       {"name": "B", "price": 1600, "lowest_price": 1400, "stock": 1}]})
+    state = {"shelf": shelf}
+    for gid, offer in (("g1", 2800), ("g1", 2800), ("g1", 2800), ("g2", 1200), ("g2", 1200)):
+        g = next(x for x in state["shelf"]["goods"] if x["id"] == gid)
+        given = st.come_down(g, offer)["now"]
+        state = st.turn(state, "x", ask=Brain([use("come_down", {"id": gid, "their_offer": offer})], [say(f"₹{given} కి ఇస్తాను.")]))["state"]
+    a, b = state["shelf"]["goods"]
+    assert a["now"] == 2800 and b["now"] >= b["lowest"]
+    bill = st.work_out(state["shelf"], {"lines": [{"id": "g1", "qty": 1}, {"id": "g2", "qty": 1}], "delivery": False})
+    assert bill["saved"] == (3200 - a["now"]) + (1600 - b["now"]) and bill["total"] == a["now"] + b["now"]
+
+
+def test_the_bargain_comes_down_in_small_steps_never_up_never_under():
+    g, seen = {"price": 3200, "lowest": 2600}, []
+    for _ in range(7):
+        g = st.come_down(g)
+        seen.append(g["now"])
+    assert seen == [3100, 2950, 2800, 2700, 2600, 2600, 2600]
+    assert st.come_down({"price": 3200, "lowest": 2600}, 3150)["now"] == 3150  # his own price, when it is good enough
+    assert st.come_down({"price": 3200, "lowest": 2600}, 500)["now"] == 3100
+    assert st.come_down({"price": 60, "lowest": 60})["now"] == 60
+
+
+def test_one_step_in_one_answer():
+    brain = Brain([use("come_down", {"id": "g1"}), use("come_down", {"id": "g1"}, 2)], [say("₹880 కి ఇస్తాను.")])
+    assert st.turn(opened(), "తగ్గించండి", ask=brain)["state"]["shelf"]["goods"][0]["now"] == 880
 
 
 @pytest.mark.parametrize("text, ok", [
-    ("ఇది ₹900, పంచె ₹400.", True), ("₹850 కి ఇస్తాను.", True), ("రెండూ కలిపి ₹1,300.", True), ("మూడు ₹2,700.", True),
-    ("డెలివరీతో ₹940.", True), ("₹50 తగ్గిస్తాను.", True), ("₹600 కా? కుదరదు.", True), ("700 రూపాయలకి ఇస్తాను.", False),
+    ("ఇది ₹900, పంచె ₹400.", True), ("₹850 కి ఇస్తాను.", False), ("రెండూ కలిపి ₹1,300.", True), ("మూడు ₹2,700.", True),
+    ("డెలివరీతో ₹940.", True), ("₹600 లోపు ఇది ఉంది.", True), ("700 రూపాయలకి ఇస్తాను.", False),
     ("I am sorry, we do not sell that here at all.", False)])
 def test_every_rupee_said_must_exist(text, ok):
-    assert (st.wrong_words(text, opened()["shelf"], None, "600 కి ఇస్తారా", "te") == "") is ok
+    assert (st.wrong_words(text, opened()["shelf"], None, "te") == "") is ok
+
+
+def test_the_lowest_price_is_not_even_told_to_the_model():
+    assert "800" not in st.shelf_words(opened()["shelf"]) and "350" not in st.shelf_words(opened()["shelf"])
+
+
+def test_see_it_on_me_needs_a_picture():
+    state = opened()
+    brain = Brain([use("see_on", {"id": "g1", "where": "on_me"})], [say("మాటల్లో చెప్తాను.")])
+    assert st.turn(state, "నాకు ఎలా ఉంటుంది?", ask=brain)["see"] is None
+    state["shelf"]["goods"][0]["image"] = "https://img.example/a"
+    done = st.turn(state, "నాకు ఎలా ఉంటుంది?", ask=Brain([use("see_on", {"id": "g1", "where": "on_me"})], [say("ఫోటో పెట్టండి.")]))
+    assert done["see"] == {"id": "g1", "name": "క్రీమ్ చొక్కా", "image": "https://img.example/a", "where": "on_me"}
+
+
+def test_a_thing_spoken_of_is_laid_on_the_counter_once():
+    first = st.turn(opened(), "ఇంకేం ఉన్నాయి?", ask=Brain([say("పంచె కూడా ఉంది, ₹400.")]))
+    assert [g["id"] for g in first["goods"]] == ["g2"]
+    assert st.turn(first["state"], "అవునా", ask=Brain([say("పంచె మెత్తగా ఉంటుంది.")]))["goods"] == []
 
 
 def test_an_english_thought_beside_telugu_is_taken_out():

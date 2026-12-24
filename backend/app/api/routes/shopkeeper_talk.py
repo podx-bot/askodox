@@ -75,7 +75,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     use = done["state"]["usage"]
     print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
           f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "shop")}}
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop")}}
 
 
 @router.get("/admin/cc/shopkeeper-talks")
