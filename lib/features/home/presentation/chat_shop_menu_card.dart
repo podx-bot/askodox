@@ -16,6 +16,7 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
 import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
+import 'chat_order_live_card.dart';
 import '../../../core/i18n/app_words.dart';
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
@@ -33,7 +34,7 @@ class AskodoxChatShopMenuCard extends ConsumerStatefulWidget {
   ConsumerState<AskodoxChatShopMenuCard> createState() => _AskodoxChatShopMenuCardState();
 }
 
-class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCard> {
+class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCard> with AutomaticKeepAliveClientMixin {
   final _qty = <String, int>{};
   final _cardKey = GlobalKey();
   late String _kind;
@@ -41,6 +42,11 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   /// Owner 2026-12-11: "అంతే" was heard -- "send it?" waits for yes / no / stop.
   bool _askSend = false;
   String? _orderId;
+  AskodoxJson _placed = const {}; // the server's first answer to the order (the live part shows it at once)
+
+  /// A sent order stays on this card: scrolled away and back it must not turn into an empty menu that could send again.
+  @override
+  bool get wantKeepAlive => _orderId != null;
   String _txn = askodoxNewTxnId();
   String _group = '';
   String _food = ''; // '' all, 'veg', 'nonveg'
@@ -406,7 +412,13 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         'pay_first_ask': true,
         if (payFirstOk) 'pay_first_ok': true,
       });
-      if (mounted) setState(() => _orderId = '${order['id']}');
+      if (mounted) {
+        setState(() {
+          _orderId = '${order['id']}';
+          _placed = order;
+        });
+        updateKeepAlive();
+      }
       _publish();
       if (mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh(); // the shortcut appears above the chat
     } on AskodoxPosException catch (e) {
@@ -509,6 +521,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final te = widget.te;
     final open = widget.card['open'] == true;
     final last = askodoxPosList(widget.card['last_items']);
@@ -546,15 +559,21 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
           ]),
           _followRow(te),
           if (_orderId != null) ...[
-            const SizedBox(height: 10),
-            Text(askodoxWords(te, 'ఆర్డర్ పంపాం ✓ షాప్ అంగీకరించగానే బిల్లు, Pay ఇక్కడే వస్తాయి.', 'Order sent ✓ The bill and Pay arrive once the shop accepts.'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const Key('askodoxChatShopMenuTrack'),
-              onPressed: () => context.push('/order-desk/track/$_orderId'),
-              icon: const Icon(Icons.receipt_long),
-              label: Text(askodoxWords(te, 'ఆర్డర్ ఎక్కడుంది / బిల్లు', 'Track the order / bill')),
+            // Owner 2026-12-24: where it is, the bill, paying and "I got it" stay here in the chat.
+            AskodoxChatOrderLive(
+              key: ValueKey('askodoxChatOrder-$_orderId'),
+              orderId: _orderId!,
+              te: te,
+              first: _placed,
+              onChange: () {
+                setState(() {
+                  _orderId = null;
+                  _placed = const {};
+                  _txn = askodoxNewTxnId();
+                });
+                updateKeepAlive();
+                _publish();
+              },
             ),
           ] else if (open) ...[
             const SizedBox(height: 8),
