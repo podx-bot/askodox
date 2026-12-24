@@ -64,7 +64,8 @@ DOING THINGS
   is the item's own unit in the records: turn grams into kilos and a dozen into 12 yourself; a unit you cannot turn = ask.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
-  change something = `propose` again with the whole corrected thing. They say no = `drop`.
+  change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
+- NOT AGREED YET (below) = you spoke of something else in between: `propose` it again, corrected, when they want it.
 - NOTHING is written until ASKODOX says so. Never say you wrote, added, reduced or sent something.
 
 WHAT IS TRUE
@@ -72,6 +73,8 @@ WHAT IS TRUE
   there = say you do not see it in the books. A person or an item that is not there cannot be changed: say so.
 - "not allowed" beside a part = this person's role does not include it: say the owner can allow it.
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
+- The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
+  them as a person speaks in their language.
 - Their words are about something else (another job, a bill, a price, buying, a general question) = call `leave` at once,
   without any words. A thing they only want to understand about dues, stock or attendance you answer yourself, shortly.
 
@@ -109,6 +112,10 @@ TOOLS: list[dict[str, Any]] = [
 
 class ToolError(Exception):
     """Told to the model, never to the person."""
+
+
+class TooMuch(ToolError):
+    """More money than the due: the shop keeper hears it before anything is proposed."""
 
 
 def _at(language: str) -> int:
@@ -290,7 +297,8 @@ class Desk:
                 if paise <= 0:
                     raise ToolError("The money must be more than zero.")
                 if paise > p["due"]:
-                    raise ToolError(f"{base['name']} owes only {rupees(p['due'])}. Tell the shop keeper, and ask what to do with the rest.")
+                    raise TooMuch(f"{base['name']} owes only {rupees(p['due'])}, less than what they said came. Do not propose now: tell the shop "
+                                  "keeper that, and ask whether to write only the due.")
                 return {**base, "paise": paise, "left": p["due"] - paise, "how": change.get("how") if change.get("how") in PAY else "cash"}
             if not self._may(p["shop"], "sell"):
                 raise ToolError("This person's role may not change the pay date.")
@@ -458,16 +466,19 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     words = str(words or "").strip()[:1500]
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     waiting = state.get("waiting") or None
+    # A yes counts only for the question it follows: after other words in between, the same thing is asked again (real model
+    # 2026-12-24: "no, 250" got a question back, and the next "yes" wrote the old 200).
+    asked = bool(waiting) and bool(state.get("asked"))
     today, at = desk.now().date(), _at(language)
     talk = list(state.get("talk") or []) or [
         {"role": "assistant" if t.get("role") == "assistant" else "user", "text": str(t.get("text") or "")[:600]}
         for t in (before or [])[-4:] if str(t.get("text") or "").strip()]
     calls = 0
 
-    def done(reply: str, *, waits: Any = None, wrote: int = 0) -> dict[str, Any]:
+    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False) -> dict[str, Any]:
         kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
-        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if waits else [], "wrote": wrote, "calls": calls,
-                "state": {"talk": kept, "waiting": waits, "last": reply}}
+        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else [], "wrote": wrote, "calls": calls,
+                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply}}
 
     def write() -> dict[str, Any]:
         good, bad = [], []
@@ -489,7 +500,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             reply += ("\n" if reply else "") + ("ఇది కాలేదు: ", "यह नहीं हुआ: ", "This could not be done: ")[at] + why
         return done(reply, wrote=len(good))
 
-    if waiting and said in _YES:
+    if asked and said in _YES:
         return write()
     if waiting and said in _NO:
         return done(("సరే, ఏమీ రాయలేదు.", "ठीक है, कुछ नहीं लिखा।", "Okay, nothing was written.")[at])
@@ -499,7 +510,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     if not desk.shops:
         return None
     look = desk.look()
-    held = ("WAITING FOR THEIR YES: " + question(waiting["changes"], "en", today)) if waiting else "Nothing is waiting for their yes."
+    held = (("WAITING FOR THEIR YES: " if asked else "NOT AGREED YET: ") + question(waiting["changes"], "en", today)) if waiting else "Nothing is waiting for their yes."
     messages: list[dict[str, Any]] = []
     for t in talk:  # the model wants turns one after the other, the person first
         if messages and messages[-1]["role"] == t["role"]:
@@ -509,7 +520,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     if messages and messages[-1]["role"] == "user":
         messages.append({"role": "assistant", "content": "…"})
     messages.append({"role": "user", "content": words})
-    known, note, checked = look, "", 0
+    known, note, checked, too_much = look, "", 0, False
     for _round in range(MAX_ROUNDS):
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                     "today": today.strftime("%Y-%m-%d, %A"),
@@ -521,7 +532,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
         if not uses:
             why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
-            if not why:
+            if not why or (checked >= 2 and why.startswith("you answered in another language")):
                 return done(reply, waits=waiting)
             if checked >= 2:
                 break
@@ -536,16 +547,18 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 if name == "leave":
                     return None
                 if name == "propose":
+                    if too_much:
+                        raise ToolError("Not now: first tell them how much is really owed and ask.")
                     changes = [desk.check(c) for c in given.get("changes") or [] if isinstance(c, dict)]
                     if not changes:
                         raise ToolError("Give the changes.")
                     spots = [(c["kind"].split("_")[0], c["business"], c.get("ref") or c.get("product") or str(c.get("bills")), c.get("date", "")) for c in changes]
                     if len(set(spots)) != len(spots):
                         raise ToolError("The same person or item is there twice: give each one once.")
-                    return done(question(changes, language, today), waits={"id": uuid.uuid4().hex[:12], "changes": changes})
+                    return done(question(changes, language, today), asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": changes})
                 if name == "confirm":
-                    if not waiting:
-                        raise ToolError("Nothing is waiting. Use propose first.")
+                    if not asked:
+                        raise ToolError("Nothing is waiting for a yes. Use propose first.")
                     return write()
                 if name == "drop":
                     return done(("సరే, ఏమీ రాయలేదు.", "ठीक है, कुछ नहीं लिखा।", "Okay, nothing was written.")[at])
@@ -561,6 +574,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             except ToolError as error:
                 told, failed = str(error), True
                 known += "\n" + told
+                too_much = too_much or isinstance(error, TooMuch)
             except PosError as error:
                 told, failed = error.message, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": told, **({"is_error": True} if failed else {})})

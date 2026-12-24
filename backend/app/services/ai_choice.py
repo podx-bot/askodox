@@ -190,7 +190,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
         chose.get("chat_card") == "" and not data.get("transactional") and _TALK_ACTIONS.match(str(data.get("action") or "").strip().lower()))
-    if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and not key)):
+    if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)
         return

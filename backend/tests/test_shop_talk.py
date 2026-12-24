@@ -116,9 +116,14 @@ def test_no_and_change_write_nothing(shop):
     assert no["wrote"] == 0 and no["state"]["waiting"] is None
     change = st.turn(asked["state"], "సరిచెయ్యి", shop.desk(), ask=Brain())
     assert change["state"]["waiting"] == asked["state"]["waiting"]
+    # other words in between: a yes no longer writes the old thing
+    between = st.turn(asked["state"], "ఎప్పటి బాకీ?", shop.desk(), ask=Brain([say("ఈ రోజుదే.")]))
+    brain = Brain([use("confirm")], [use("propose", changes=[{"kind": "due_paid", "id": ref}])])
+    assert between["chips"] == [] and st.turn(between["state"], "అవును", shop.desk(), ask=brain)["wrote"] == 0
+    assert "NOT AGREED YET" in brain.seen[0][0]
     brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref, "rupees": 200}])])
     again = st.turn(change["state"], "200 మాత్రమే", shop.desk(), ask=brain)
-    assert "₹200" in again["reply"] and "WAITING FOR THEIR YES: రమేష్: paid ₹300" in brain.seen[0][0]
+    assert "₹200" in again["reply"] and "NOT AGREED YET: రమేష్: paid ₹300" in brain.seen[0][0]
     assert shop.due("రమేష్") == 30000
 
 
@@ -141,6 +146,15 @@ def test_more_than_the_due_and_strangers_are_refused(shop):
                 {"kind": "due_paid", "id": ref, "rupees": 0}, {"kind": "due_date", "id": ref, "date": "2020-01-01"}):
         with pytest.raises(st.ToolError):
             desk.check(bad)
+
+
+def test_more_money_than_the_due_is_told_before_anything_is_proposed(shop):
+    shop.owes("రమేష్", "9300000041", 5)
+    ref = shop.ref("d", "రమేష్")
+    brain = Brain([use("propose", changes=[{"kind": "due_paid", "id": ref, "rupees": 500}])], [use("propose", changes=[{"kind": "due_paid", "id": ref}])],
+                  [say("రమేష్ బాకీ ₹300 మాత్రమే. అంతవరకే రాయాలా, మిగతాది ఏం చేద్దాం?")])
+    done = st.turn({}, "రమేష్ 500 కట్టాడు", shop.desk(), ask=brain)
+    assert done["state"]["waiting"] is None and "₹300 మాత్రమే" in done["reply"]
 
 
 def test_three_workers_in_one_yes(shop):
