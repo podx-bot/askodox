@@ -270,5 +270,6 @@ class SerperWebSearchProvider:
                 continue
             out.append({"title": title, "price": price, "shop": str(row.get("source") or "").strip(),
                         "rating": row.get("rating"), "reviews": row.get("ratingCount"),
-                        "url": str(row.get("link") or "").strip()})
+                        "url": str(row.get("link") or "").strip(),
+                        "image": str(row.get("imageUrl") or "").strip()})
         return out[:limit]

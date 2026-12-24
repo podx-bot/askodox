@@ -716,6 +716,10 @@ def create_app() -> FastAPI:
     from app.api.routes.test_runs import router as test_runs_router
 
     app.include_router(test_runs_router)
+    # Owner 2026-12-24: Claude is the seller, the tester is the buyer (a demo shop, no fixed cards before the checkout).
+    from app.api.routes.shopkeeper_talk import router as shopkeeper_talk_router
+
+    app.include_router(shopkeeper_talk_router)
     # Owner 2026-12-16: Silver / Gold / Platinum / Diamond + trials for a shop (off until he switches them on).
     from app.api.routes.shop_plans import admin_router as shop_plans_admin_router
     from app.api.routes.shop_plans import router as shop_plans_router

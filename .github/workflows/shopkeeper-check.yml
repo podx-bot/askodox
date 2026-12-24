@@ -1,0 +1,32 @@
+name: Shopkeeper talk check (real model)
+
+# About 30 small calls with the real model: whole demo shop talks, printed for reading, with their cost.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "backend/tools/chat_quality/shopkeeper_check.py"
+      - "backend/app/services/shopkeeper_talk.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shopkeeper-check
+  cancel-in-progress: false
+
+jobs:
+  talks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt
+      - working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/chat_quality/shopkeeper_check.py
