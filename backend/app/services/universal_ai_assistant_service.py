@@ -2487,7 +2487,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions") if key in fields}}
+                                                     "letters", "corrected", "asks", "app_action", "suggestions") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual

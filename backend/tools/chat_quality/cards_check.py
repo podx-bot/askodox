@@ -39,6 +39,12 @@ CASES: list[tuple[list[str], str]] = [
     (["రెండు కాఫీ, మూడు టీ", "సరే.", "బిల్లు వెయ్యాలి"], "skill:shop_new_bill"),
     (["హాజరు ఎలా వేయాలి?"], ""),
     (["బాకీ అంటే ఏమిటి?"], ""),
+    # Asked ABOUT a job = words only; asked to SEE their own records = the card (2026-12-24).
+    (["బిల్లు ఎలా వేయాలి?"], ""),
+    (["How do I send an offer to customers?"], ""),
+    (["ग्राहक का बकाया कैसे लिखें?"], ""),
+    (["నాకు ఎవరెవరు బాకీ ఉన్నారు?"], "skill:shop_dues"),
+    (["ఈ రోజు హాజరు వేద్దాం"], "skill:shop_attendance"),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
     (["నా షాప్ లింక్ ఇవ్వు"], "skill:shop_link"),
     (["me: నా షాప్ లింక్ ఇవ్వు"], "skill:shop_link"),
