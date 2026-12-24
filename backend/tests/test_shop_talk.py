@@ -390,7 +390,7 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
         assert line in old and line not in new, line
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
-                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
+                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "shop_payment_note"}, {"action": "record_stock_loss"}, {"action": "confirm_shop_dues_update"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
                  {"chat_card": "skill", "entities": {"skill": "shop_orders"}}, {"action": "give_salary_advance"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)
@@ -448,3 +448,9 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill" and "shop_talk" not in asked[-1]
     monkeypatch.setenv("ASKODOX_SHOP_TALK", "off")
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill"
+
+
+def test_names_that_are_not_the_books_stay_with_the_chat() -> None:
+    for name in ("explain_stock", "open_dues_page", "search_products", "show_market_price", "payment_voice_setup", "check_bank_payment", "show_payment_history",
+                 "compare_prices", "add_new_item_price", "answer_app_question", "advise", ""):
+        assert not ai_choice._talk_name(name), name

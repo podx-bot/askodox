@@ -169,6 +169,21 @@ _TALK_ACTIONS = re.compile(
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
 
+# Any other name the AI makes up for them ("record_stock_loss", "shop_payment_note", "confirm_shop_dues_update"): a thing of the books
+# + something done with it. Explaining, opening or a thing the talk does not do is left alone; the talk hands back what is not its own.
+_TALK_THINGS = frozenset("payment paid due dues baaki stock attendance advance salary salaries bonus wastage sales price prices rate rates".split())
+_TALK_DOING = frozenset("record note add enter save mark update set change confirm collect receive received log loss entry show check list get view "
+                        "remind today increase decrease raise reduce give paid".split())
+_NOT_TALK = frozenset("explain how open page help search find product products online setup settings bill invoice link new item alert alerts voice "
+                      "sound photo camera report gst compare market bank upi qr history".split())
+
+
+def _talk_name(action: Any) -> bool:
+    name = str(action or "").strip().lower()
+    words = set(name.split("_"))
+    return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
+
+
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
@@ -195,7 +210,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
-        chose.get("chat_card") == "" and not data.get("transactional") and _TALK_ACTIONS.match(str(data.get("action") or "").strip().lower()))
+        chose.get("chat_card") == "" and not data.get("transactional") and _talk_name(data.get("action")))
     if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)
