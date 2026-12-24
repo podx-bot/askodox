@@ -327,7 +327,14 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
   asks now. Online opens the UPI app; the person pays there. ASKODOX never says "paid" before the shop's record does.
 - Change on cancel = the order is cancelled and the same items open again on the card.
 
-### 13.14 Camera group (built 2026-12-24)
+### 13.14 Old bills and GST in the chat (2026-12-24, owner "no half features")
+- `skill_cards_history.dart`, keys `shop_bills` (a day, a month, one bill number, one customer) and `shop_gst` (one month's
+  sales GST, send to the accountant on the person's own WhatsApp). Read only, so no yes / change / no.
+- The AI picks the card; the card reads the days / number / name out of the same words (`askodoxSaidPeriod`). Two people with
+  the said name = two buttons, never a guess. The customer card has "What did they buy?" under a found person.
+- Gate `skill_history` = app capability `history_cards`. Print, returns and HSN rows stay on their pages.
+
+### 13.15 Camera group (built 2026-12-24)
 - `skill_cards_camera.dart`, capability `camera_cards` (gate `skill_camera`): `shop_find` (how much is left / which camera
   rack; changes nothing; staff without `stock` never see a number), `shop_count` (photos -> a dot on each thing, a tap
   fixes one -> "set the stock to N?"; billed-not-handed goods come off; sold by weight = only counted), `camera_today`

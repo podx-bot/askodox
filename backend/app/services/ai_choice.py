@@ -36,6 +36,7 @@ CHAT_CARDS: dict[str, str] = {
     "skill": "skill_cards",
     "skill_marketing": "marketing_cards",
     "skill_camera": "camera_cards",
+    "skill_history": "history_cards",
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -62,11 +63,17 @@ SKILL_CARD_KEYS: tuple[str, ...] = (
     "shop_count",
     "camera_today",
     "camera_people",
+    "shop_bills",
+    "shop_gst",
 )
 # Drawn only by apps that send capability ``marketing_cards``; an older app keeps its pages for them.
 MARKETING_KEYS: tuple[str, ...] = ("send_offer", "shop_link", "shop_post", "shop_customers")
-CAMERA_KEYS: tuple[str, ...] = ("shop_find", "shop_count", "camera_today", "camera_people")  # capability ``camera_cards``
-_NEWER = {**{key: "skill_marketing" for key in MARKETING_KEYS}, **{key: "skill_camera" for key in CAMERA_KEYS}}
+# The same for ``history_cards`` (owner 2026-12-24: old bills and GST in the chat, no page).
+HISTORY_KEYS: tuple[str, ...] = ("shop_bills", "shop_gst")
+CAMERA_KEYS: tuple[str, ...] = ("shop_find", "shop_count", "camera_today", "camera_people")  # ``camera_cards``
+_KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history"),
+             **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
+_GATES = tuple(set(_KEY_GATE.values()))
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -107,7 +114,7 @@ def read(data: Any, cards: tuple[str, ...] | list[str] | None = None) -> dict[st
     if isinstance(length, (int, float)) and not isinstance(length, bool):
         length = str(int(length))
     card = _one(data.get("chat_card"), CHAT_CARDS)
-    card = "skill" if card in ("skill_marketing", "skill_camera") else card  # a gate name, never a card of its own
+    card = "skill" if card in _GATES else card  # a gate name, never a card of its own
     info, unsafe = _one(data.get("info_card"), INFO_CARDS), _one(data.get("unsafe"), UNSAFE)
     if info == "fraud" and unsafe == "fraud":
         # Phone test 2026-12-15: "I got a message: a 50,000 phone for 999, can I buy it?" came back with BOTH, and the
@@ -165,7 +172,7 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     # Counting from a photo has a page of its own (``photo_count``); a shop keeper gets the card, which also sets the stock.
     named = ["shop_count" if value == "photo_count" else value for value in [*named, page]] \
         if "photo_count" in (page, data.get("action")) else named
-    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _NEWER or _NEWER[k] in tuple(cards or ()))
+    drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     chose["chat_card"] = "skill" if key else ""
     if key:
@@ -184,7 +191,8 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
             "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
             "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
-            "camera_cards": keeper and {"skill_cards", "camera_cards"} <= caps}
+            "camera_cards": keeper and {"skill_cards", "camera_cards"} <= caps,
+            "history_cards": keeper and {"skill_cards", "history_cards"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -290,7 +298,10 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       "'where is the 5 litre oil') / shop_count to count things on the shelf from a photo and set the stock "
                       "('count the eggs from a photo') / camera_today for what the shop's cameras saw today or the work they found / "
                       "camera_people to choose which worker gets which camera job"
-                      if "skill_camera" in cards else "") + "); a question ABOUT the "
+                      if "skill_camera" in cards else "") + (
+                      " / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer "
+                      "bought and when / shop_gst to see the GST on a month's sales or send it to their accountant"
+                      if "skill_history" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

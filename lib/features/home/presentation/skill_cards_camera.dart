@@ -1,6 +1,6 @@
 part of 'skill_cards.dart';
 
-// Camera agent (design agents-chat-first section 13.14): where is an item, count from a photo, what the cameras saw today,
+// Camera agent (design agents-chat-first section 13.15): where is an item, count from a photo, what the cameras saw today,
 // and who gets which camera job. Setting a camera up stays a full page: it needs the live picture on the whole screen.
 
 /// The shop's items the words name, best fit first (at most [most]); equal fits stay together, nothing is guessed.
