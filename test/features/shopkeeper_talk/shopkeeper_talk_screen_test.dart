@@ -44,9 +44,9 @@ Map<String, Object?> _answer(String reply, {List<Object?> goods = const [], Map<
 
 const _bill = <String, Object?>{
   'lines': [
-    {'name': 'Cream shirt', 'option': '42', 'qty': 1, 'amount': 1250, 'price': 1250, 'marked': 1500}
+    {'name': 'Cream shirt', 'option': '42', 'qty': 1, 'amount': 1250, 'price': 1250, 'marked': 1500, 'usual': 1600}
   ],
-  'off': 50, 'offer': 'Festival offer', 'delivery': true, 'delivery_fee': 40, 'saved': 0, 'total': 1240, 'note': '', 'state': 'open',
+  'off': 50, 'offer': 'Festival offer', 'delivery': true, 'delivery_fee': 40, 'saved': 250, 'saved_all': 400, 'total': 1240, 'note': '', 'state': 'open',
 };
 
 void main() {
@@ -80,7 +80,7 @@ void main() {
     final seller = await pump(tester);
     seller.answers.addAll([
       _answer('Look at this one.', goods: [
-        {'id': 'g1', 'name': 'Cream shirt', 'price': 1250, 'image': ''}
+        {'id': 'g1', 'name': 'Cream shirt', 'price': 1250, 'usual': 1600, 'image': ''}
       ]),
       _answer('Here is your bill.', bill: _bill),
       _answer('Done.', bill: {..._bill, 'state': 'done'}),
@@ -89,13 +89,14 @@ void main() {
     await say(tester, 'a shirt for my father');
     expect(seller.sent.last['talk_id'], 't0');
     expect(find.text('Look at this one.'), findsOneWidget);
-    expect(find.text('₹1,250'), findsOneWidget);
+    expect(find.text('₹1,250  ₹1,600'), findsOneWidget); // on offer from the first look
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing);
     await say(tester, 'I take it');
     expect(seller.sent.last['talk_id'], 't1');
     expect(find.text('₹1,240'), findsOneWidget);
     expect(find.text('-₹50'), findsOneWidget);
-    expect(find.text('₹1,250 instead of ₹1,500'), findsOneWidget);
+    expect(find.text('₹1,250 instead of ₹1,600'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('askodoxTalkSavedAll')), matching: find.text('₹400')), findsOneWidget);
     await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
     await tester.tap(find.byKey(const Key('askodoxTalkYes')));
     await tester.pumpAndSettle();

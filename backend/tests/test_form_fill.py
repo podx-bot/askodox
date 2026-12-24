@@ -59,3 +59,10 @@ def test_route_accepts_every_box_kind_the_app_sends():
     from app.services import form_fill
     cleaned = form_fill._clean_fields([{"key": "k", "label": "ఎక్కడ", "kind": "place"}])
     assert cleaned[0]["kind"] == "text"
+
+
+def test_a_plain_address_box_is_never_explained_as_the_shops():
+    """Owner phone 2026-12-24: he has a shop, and a buyer's delivery box said "tell your shop's address"."""
+    boxes = [{"key": "a", "label": "అడ్రస్", "kind": "text"}, {"key": "s", "label": "షాప్ అడ్రస్", "kind": "text"}]
+    said = '{"intent": "fill_for_me", "values": {}, "hints": {"a": "మీ షాప్ అడ్రస్ రాయండి", "s": "మీ షాప్ అడ్రస్ రాయండి"}}'
+    assert fill(boxes, "", want="fill", phrase=lambda p: said)["hints"] == {"s": "మీ షాప్ అడ్రస్ రాయండి"}

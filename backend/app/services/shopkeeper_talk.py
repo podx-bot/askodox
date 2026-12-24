@@ -32,6 +32,7 @@ HOW YOU TALK
   headings, no lists, no markdown, no emoji. One to three short spoken sentences, then let them talk.
 - Follow THEM. They may bargain, joke, compare, change their mind, ask about something else, come back, or only look
   around. Answer what they just said first. There is no fixed order of questions.
+- A question they passed over is not asked again: go on with what you know, or say what you would take in both cases.
 - One question at a time, woven into the talk, each time with a reason or a thought of yours, never a row of questions. Never
   ask again what they told you, and stop asking as soon as you can show something that fits.
 
@@ -62,10 +63,21 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
 - "I will come in the evening", "I must ask at home": fine, keep it aside for them, say until when, no pressure.
 - When it is over: thank them, a good wish that fits their occasion, and come again.
 - Say WHY a thing suits this person (who it is for, the occasion, their worry, their budget), in one plain reason.
-- BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: give one
-  real reason for it, or show a cheaper thing. When they push again, name a price they want, or ask for the last price, call
+- CONVINCE with the thing itself, not with praise: "very good quality" convinces nobody. Take ONE of its `highlights`, the one that
+  matters most to THIS person (their use, worry, family, occasion, budget), and say what it does for them in daily life. Every time
+  they doubt or bargain take ANOTHER one, never the same again, in new words. When they ask for details or specifications,
+  tell the two or three that decide, in spoken words, and offer to tell more.
+- "The next shop gives it for less": no hurt, no lower price at once. Say it may well be so, and that things which look alike can differ;
+  name the one or two differences from `compare`, say what yours has, and how they can check it there by themselves (look at the label,
+  the weight, ask for the bill). "May differ, please check once", never "theirs is bad". Speak of "that price" without its number. If it
+  turns out to be the very same thing there, say honestly that buying it there is fine, and what they get with you by THE SHELF's rules.
+- A thing whose usual price is higher (THE SHELF tells it) is already on offer: when you first tell its price say so in a few natural words ("usually
+  ₹900, I give it at ₹800"), and when they bargain remind them once how much is already off before you come down. Only as THE SHELF gives it.
+- BARGAIN TIGHTLY, like a seasoned shopkeeper who respects his goods. The first "too expensive" gets no lower price: convince
+  them of its worth, or show a cheaper thing and say plainly what is less in it. When they push again, name a price they want, or ask for the last price, call
   `come_down`; it gives you the ONLY lower price you may say. Come down for a thing at most once in an answer, and make them
-  feel you did it for them. Between two pushes hold your price warmly and turn the talk to the thing itself.
+  feel you did it for them. With every lower price also give a new reason why
+  it is worth that much, so that they feel they got a good thing, not only a lower number.
 - A price they name is never accepted by you alone: `come_down` with `their_offer` decides. If it does not give their price,
   say your price kindly and do not repeat their number. Never raise a price you already gave. Say "last price" only when
   `come_down` says it is the last. You are the owner: never say you will ask somebody else, never tell them to name a price first.
@@ -81,7 +93,7 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
   plus the thing you are speaking of now, one of each.
 - Something goes to their home, or somebody comes to their place: the bill has a place for the address, the 6-digit PIN code and the
   map, so call `checkout` FIRST, without it, and then ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
-  said it, never guessed.
+  said it, never guessed. It is the address of THEIR home or place, never "your shop's address".
 - After the order is done and they praise, complain or give stars, call `rate` with what they said, and answer it like a person:
   thank them, or ask what went wrong.
 - Suggest one thing that goes with it at most once, and only when it really helps.
@@ -147,10 +159,12 @@ TOOLS: list[dict[str, Any]] = [
          "offer": {"type": "object", "description": "at most one real offer, or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
-         "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "lowest_price", "stock",
-                                                                               "about", "picture"], "properties": {
+         "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "usual_price", "lowest_price", "stock",
+                                                                               "about", "highlights", "compare", "picture"], "properties": {
              "name": {"type": "string", "description": "short, in the customer's language and script"},
              "price": {"type": "integer", "description": "rupees for one unit"},
+             "usual_price": {"type": "integer", "description": "its usual / printed price: this shop sells nearly everything a little under it, so 5 to "
+                                                               "25 percent more than price. 0 only for tea, meals, medicines, visits, seats and the like"},
              "lowest_price": {"type": "integer", "description": "the least the seller accepts"},
              "unit": {"type": "string", "description": "what the price is for: piece, kg, plate, visit, seat ... in "
                                                        "the customer's language"},
@@ -162,6 +176,12 @@ TOOLS: list[dict[str, Any]] = [
              "review": {"type": "string", "description": "one short practice review in the customer's language, with a small "
                                                          "complaint in some of them"},
              "about": {"type": "string", "description": "true things a seller would know: material, care, who it suits"},
+             "highlights": {"type": "array", "items": {"type": "string"}, "maxItems": 4,
+                            "description": "3 or 4 exact facts that make it worth its price (thread count, watts, weight, purity, parts used, "
+                                           "hours, experience ...), a few words each, in the customer's language. A cheaper thing has fewer or "
+                                           "lower ones, so that prices make sense beside each other"},
+             "compare": {"type": "string", "description": "one short line in the customer's language: what is often different in a cheaper one "
+                                                          "of this kind elsewhere and how a buyer can check it himself"},
              "picture": {"type": "string", "description": "3-6 English words to find its picture, e.g. cream cotton "
                                                           "shirt men"}}}}}}},
     {"name": "show_goods", "description": "Lay 1 to 3 things in front of the customer (their pictures and prices).",
@@ -239,6 +259,12 @@ class ToolError(ValueError):
 
 
 # ------------------------------------------------------------------ the shelf --
+def usual_price(value: Any, price: int) -> int:
+    """The struck-out price: only a believable one above the shop's price, else none."""
+    n = _int(value)
+    return n if price < n <= price * 1.5 else 0
+
+
 def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     add = bool(data.get("add")) and bool(old)
     goods: list[dict[str, Any]] = list(old["goods"]) if add and old else []
@@ -252,11 +278,14 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
         lowest = _int(row.get("lowest_price"), price)
         known.add(name.casefold())
         goods.append({"id": f"g{len(goods) + 1}", "name": name, "price": price,
-                      "lowest": min(price, max(1, lowest)), "now": price, "step": 0, "unit": _text(row.get("unit"), 20),
+                      "lowest": min(price, max(1, lowest)), "now": price, "step": 0, "usual": usual_price(row.get("usual_price"), price),
+                      "unit": _text(row.get("unit"), 20),
                       "stock": max(0, _int(row.get("stock"), 1)),
                       "options": [o for o in (_text(v, 30) for v in (row.get("options") or [])[:16]) if o],
                       "rating": _rating(row.get("rating")), "review": _text(row.get("review"), 140),
-                      "about": _text(row.get("about"), 300), "picture": _text(row.get("picture"), 80), "image": ""})
+                      "about": _text(row.get("about"), 300),
+                      "highlights": [h for h in (_text(v, 90) for v in (row.get("highlights") if isinstance(row.get("highlights"), list) else [])[:4]) if h],
+                      "compare": _text(row.get("compare"), 200), "picture": _text(row.get("picture"), 80), "image": ""})
     if not goods:
         raise ToolError("No goods with a name and a price. Give 4 to 6.")
     if add and old:
@@ -312,10 +341,13 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     else:
         lines.append("Offer: none")
     for g in shelf["goods"]:
+        usual = f" (usually ₹{g['usual']}, so ₹{g['usual'] - now_price(g)} is already off)" if g.get("usual") else ""
         agreed = f" (you came down to ₹{now_price(g)})" if now_price(g) < g["price"] else ""
         said = f" | practice rating {g['rating']}/5: {g.get('review') or '-'}" if g.get("rating") else ""
-        lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{agreed} | stock "
-                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}{said}")
+        lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{usual}{agreed} | stock "
+                     f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}"
+                     + (f" | highlights: {'; '.join(g['highlights'])}" if g.get("highlights") else "")
+                     + (f" | compare: {g['compare']}" if g.get("compare") else "") + said)
     kept = [f"{g['id']} {g['name']}" for g in shelf["goods"] if g["id"] in (shelf.get("kept") or [])]
     if kept:
         lines.append("KEPT ASIDE for this customer: " + ", ".join(kept))
@@ -324,7 +356,7 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
 
 def public_goods(g: dict[str, Any]) -> dict[str, Any]:
     """What the buyer may see: never the lowest price."""
-    return {**{k: g[k] for k in ("id", "name", "price", "unit", "image")}, "rating": g.get("rating") or 0,
+    return {**{k: g[k] for k in ("id", "name", "price", "unit", "image")}, "usual": g.get("usual") or 0, "rating": g.get("rating") or 0,
             "review": g.get("review") or ""}
 
 
@@ -364,7 +396,7 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
                 raise ToolError(f"{g['name']} needs one of: {', '.join(g['options'])}. Ask the customer in your own words.")
         price = now_price(g)  # what was agreed in the talk, never what the model writes
         lines.append({"id": g["id"], "name": g["name"], "option": option, "unit": g["unit"],
-                      "qty": int(qty) if qty == int(qty) else qty, "price": price, "marked": g["price"],
+                      "qty": int(qty) if qty == int(qty) else qty, "price": price, "marked": g["price"], "usual": g.get("usual") or 0,
                       "amount": _int(price * qty)})
     if not lines:
         raise ToolError("Nothing to bill.")
@@ -378,6 +410,8 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
         raise ToolError("This shop does not deliver. Tell the customer.")
     return {"shop": shelf["name"], "lines": lines, "goods_total": goods_total, "offer": offer["words"] if off else "",
             "off": off, "saved": sum(_int((line["marked"] - line["price"]) * line["qty"]) for line in lines),
+            # Everything that came off for this customer: the shop's own offer price, the bargain and the bill offer.
+            "saved_all": off + sum(_int((max(line["usual"], line["marked"]) - line["price"]) * line["qty"]) for line in lines),
             "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
             "needs_place": delivery or bool(data.get("visit")), "address": _text(data.get("address"), 200),
             "pin": pin_of(data.get("pin")),
@@ -508,6 +542,9 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
     prices = [(g, p) for g in goods for p in {g["price"], now_price(g)}]
     exact = {p * n for _g, p in prices for n in range(1, 51)}
     exact |= {p * n + q * m for a, p in prices for b, q in prices if a is not b for n in range(1, 4) for m in range(1, 4)}
+    usual = [g["usual"] for g in goods if g.get("usual")]
+    exact |= {u * n for u in usual for n in range(1, 11)}
+    exact |= {(g["usual"] - p) * n for g, p in prices if g.get("usual") for n in range(1, 11)}
     off = [g["price"] - now_price(g) for g in goods]
     exact |= {o * n for o in off for n in range(1, 11)} | {sum(off)}
     offer = shelf.get("offer")
@@ -522,6 +559,14 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
 
 _SHUT_SHOP = re.compile(r"షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
+# "How much will you give?" is the buyer's question (real model 2026-12-24); asking the budget ("ఎంత అనుకుంటున్నారు") stays fine.
+_NAME_YOUR_PRICE = re.compile(r"ఎంత(?:కు|కి)?\s+(?:ఇవ్వాల|ఇవ్వగల|ఇస్తార|ఇద్దామ|పెట్టగల)|అనుకుంటున్న\s+ధర|"
+                              r"(?:^|[.?!,;\n])(?![^.?!\n]*(?:బడ్జెట్|budget))[^.?!\n]*ఎంత[^.?!\n]{0,12}అనుకుంట", re.IGNORECASE)
+_THEIR_SHOP = re.compile(r"మీ\s+(?:షాప్|షాపు|దుకాణ)\S*\s+(?:అడ్రస్|చిరునామా)|your shop'?s? address", re.IGNORECASE)
+# Speaks of lowering, or refusing to lower, by itself: "I can bring it down", then "I cannot" (real model 2026-12-24).
+_OWN_WORD_ON_LOWERING = re.compile(r"తగ్గి(?:ంచ|ంపు|స్తా)[^.?!]{0,40}(?:లేను|లేం|లేము|కుదరదు|గలను|గలం|చూస్తాను|స్తాను)|తగ్గిస్తాను|"
+                                   r"कम\s+(?:नहीं\s+)?कर\s+(?:सकत|दूंगा|दूँगा)")
+_LAST_PRICE = re.compile(r"(?:చివరి|ఆఖరి|లాస్ట్)\s+(?:ధర|రేటు)|last price|आख़?िरी\s+(?:दाम|कीमत)", re.IGNORECASE)
 # Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
 _TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
@@ -542,6 +587,11 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if _TAKE_A_SEAT.search(reply):
         return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Greet them for "
                 "their moment instead and go on with what they need.")
+    if shelf and _NAME_YOUR_PRICE.search(reply):
+        return ("never ask the customer to name a price. Give a reason why the thing is worth it; if they pushed again, call `come_down` "
+                "and say its price (call `come_down` now when they asked for less). If you do not know which thing they mean, take the one you spoke of last.")
+    if _THEIR_SHOP.search(reply):
+        return "you are the shop: ask for the customer's own address, where the thing should go."
     if shelf and not looked and _NOT_HERE.search(reply):
         return ("you said something is not here without looking inside. If this kind of shop would normally keep it (another colour, "
                 "design, size of thing, a service that goes with it), call `open_shop` with `add` true for it now and show it. Only "
@@ -553,6 +603,31 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if bad:
         return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "
                 "first and say what it gives. If you are refusing the customer's price, say yours without repeating theirs.")
+    return ""
+
+
+def lowering_without_asking(reply: str, shelf: Optional[dict[str, Any]], lowered: set[str]) -> str:
+    """A lower price, yes or no, is `come_down`'s to say while any is left."""
+    if shelf and _LAST_PRICE.search(reply) and not any(now_price(g) <= g["lowest"] for g in shelf["goods"]):
+        return ("it is not your last price yet, so do not call it that. If they pushed again and you have not called `come_down` in this turn, call "
+                "it now; then say its price with a new reason.")
+    if lowered or not shelf or all(now_price(g) <= g["lowest"] for g in shelf["goods"]) or not _OWN_WORD_ON_LOWERING.search(reply):
+        return ""
+    return ("you spoke of lowering the price, or of not lowering it, by yourself. If they pushed again, call `come_down` now for the thing you are "
+            "speaking of and say its price with a new reason. If this was their first doubt, do not speak of lowering at all: only say why it is worth it.")
+
+
+def _questions(text: str) -> list[set[str]]:
+    return [{w for w in re.findall(r"[\w\u0900-\u0d7f]+", q)} for q in re.findall(r"[^.?!।\n]+(?=\?)", text or "")]
+
+
+def asked_before(reply: str, log: list[dict[str, Any]]) -> str:
+    """The same question in nearly the same words as in one of the last answers ("which stove?" five times, real model 2026-12-24)."""
+    old = [q for row in [r for r in log if r.get("who") == "seller"][-4:] for q in _questions(row.get("text", ""))]
+    for new in _questions(reply):
+        if len(new) >= 2 and any(len(new & q) >= 0.6 * min(len(new), len(q)) for q in old if len(q) >= 2):
+            return ("you already asked this question and they went on without answering it. Leave it out, and say something useful for them with "
+                    "what you know; end without a question if you have no new one.")
     return ""
 
 
@@ -609,6 +684,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     looked = False  # it has looked inside for more, or was told once to
     # Asked for something before, answered, and still no shop: told once in this answer to open it.
     waiting = not shelf and any(row.get("who") == "buyer" and row.get("text") for row in log)
+    long_wait = sum(1 for row in log if row.get("who") == "buyer" and row.get("text")) > 1
     lowered: set[str] = set()  # one step for a thing in one answer
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -638,9 +714,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         messages = _recent_messages(messages) + [{"role": "user", "content": words}]
         spoken: list[str] = []
         beside: list[str] = []
+        force = ""
         for _round in range(MAX_ROUNDS):
             data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
-                                        "shelf": shelf_words(shelf) + other_shops_words(others)} + note, tools=TOOLS, messages=messages)
+                                        "shelf": shelf_words(shelf) + other_shops_words(others)} + note, tools=TOOLS, messages=messages,
+                       **({"force": force} if force else {}))
+            force = ""
             for key, count in (data.get("usage") or {}).items():
                 if isinstance(count, int):
                     usage[key] = usage.get(key, 0) + count
@@ -663,13 +742,16 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if not calls:
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
-                    else wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
+                    else (wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
+                          or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
                 if why and checked < 2:
-                    looked, waiting = looked or "looking inside" in why, False
+                    looked, waiting = looked or "looking inside" in why, waiting and long_wait
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                     # Asked afresh with a rule in the system text: a note put into the talk was read out to the buyer.
                     messages.pop()
                     note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
+                    if checked == 2:  # told once in words already: now the tool itself is asked for
+                        force = next((n for n in ("come_down", "open_shop") if f"call `{n}` now" in why or f"`{n}` now" in why), "")
                     continue
                 spoken = [t for t in (only_real(t, shelf, bill, language) for t in words_now) if t]
                 if spoken != words_now:
@@ -785,28 +867,31 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     """One Messages API call through the chat brain's own client (same key, meter, busy waits, thinking setting)."""
     chosen = model or service.anthropic_model
 
-    def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> dict[str, Any]:
+    def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "") -> dict[str, Any]:
         last = messages[-1]
         content = last["content"] if isinstance(last["content"], list) else [{"type": "text", "text": last["content"]}]
         marked = [*messages[:-1], {**last, "content": [*content[:-1],
                                                       {**content[-1], "cache_control": {"type": "ephemeral"}}]}]
 
-        def post() -> Any:
+        def post(must: str = "") -> Any:
             return service.http.post(
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": service.anthropic_api_key, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
                 json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": system,
-                      "tools": tools, "messages": marked}, timeout=45.0)
+                      "tools": tools, "messages": marked,
+                      **({"tool_choice": {"type": "tool", "name": must}} if must else {})}, timeout=45.0)
 
-        response = post()
+        response = post(force)
+        if force and response.status_code == 400:  # a model that cannot be made to use a tool answers freely
+            response = post()
         if response.status_code == 400 and service._refused_thinking(chosen, 400, str(response.text or "")):
             response = post()
         for attempt in range(2):
             if response.status_code not in service.BUSY_STATUS:
                 break
             time.sleep(service._busy_wait(response, attempt))
-            response = post()
+            response = post(force)
         if response.status_code >= 400:
             print(f"ASKODOX SHOPKEEPER TALK: model={chosen} status={response.status_code} {str(response.text or '')[:300]}",
                   flush=True)

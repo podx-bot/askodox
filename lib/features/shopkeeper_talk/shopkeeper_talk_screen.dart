@@ -51,6 +51,13 @@ String askodoxTalkRupees(Object? value) {
   return '${minus ? '-' : ''}₹$s';
 }
 
+/// What one unit of a bill line costs before anything came off: its usual price, else the shop's price.
+num askodoxTalkBefore(Map<String, Object?> line) {
+  final usual = line['usual'], marked = line['marked'];
+  final m = marked is num ? marked : 0;
+  return usual is num && usual > m ? usual : m;
+}
+
 /// The PIN code inside a map address ("Vuyyuru, Andhra Pradesh 521165, India"), or ''.
 String askodoxPinIn(String address) => RegExp(r'(?<!\d)[1-9]\d{5}(?!\d)').firstMatch(address)?.group(0) ?? '';
 
@@ -381,7 +388,13 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       ),
       const SizedBox(height: 4),
       Text('${g['name'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 14)),
-      Text(askodoxTalkRupees(g['price']), style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700)),
+      Text.rich(TextSpan(children: [
+        TextSpan(text: askodoxTalkRupees(g['price']), style: TextStyle(color: AskodoxLook.text, fontWeight: FontWeight.w700)),
+        if (g['usual'] is num && g['price'] is num && (g['usual']! as num) > (g['price']! as num))
+          TextSpan(
+              text: '  ${askodoxTalkRupees(g['usual'])}',
+              style: TextStyle(color: AskodoxLook.muted, fontSize: 13, decoration: TextDecoration.lineThrough)),
+      ])),
       // Practice goods have practice reviews, and say so.
       if (g['rating'] is num && (g['rating']! as num) > 0)
         Text(['★ ${g['rating']} ${askodoxWords(_te, 'డెమో', 'demo')}', if ('${g['review'] ?? ''}'.isNotEmpty) '"${g['review']}"'].join('  '),
@@ -421,7 +434,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
           minLines: 1,
           maxLines: 3,
           decoration: InputDecoration(
-              labelText: askodoxWords(te, 'అడ్రస్', 'Address'),
+              labelText: askodoxWords(te, 'మీ అడ్రస్ (ఎక్కడికి పంపాలి)', 'Your address (where to send it)'),
               hintText: askodoxWords(te, 'ఇంటి నంబర్, వీధి, ఊరు', 'House number, street, town')),
         ),
         const SizedBox(height: 8),
@@ -492,12 +505,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         for (final l in _maps(b['lines'])) ...[
           _row(['${l['name'] ?? ''}', if ('${l['option'] ?? ''}'.isNotEmpty) '${l['option']}', '× ${l['qty'] ?? 1}'].join('  '),
               askodoxTalkRupees(l['amount'])),
-          // Both prices in sight, so "saved" can be added up by the person.
-          if (l['marked'] is num && l['price'] is num && (l['price']! as num) < (l['marked']! as num))
+          // Both prices in sight, so what came off can be added up by the person.
+          if (l['price'] is num && (l['price']! as num) < askodoxTalkBefore(l))
             Text(
                 te
-                    ? '${askodoxTalkRupees(l['marked'])} బదులు ${askodoxTalkRupees(l['price'])}'
-                    : '${askodoxTalkRupees(l['price'])} instead of ${askodoxTalkRupees(l['marked'])}',
+                    ? '${askodoxTalkRupees(askodoxTalkBefore(l))} బదులు ${askodoxTalkRupees(l['price'])}'
+                    : '${askodoxTalkRupees(l['price'])} instead of ${askodoxTalkRupees(askodoxTalkBefore(l))}',
                 style: TextStyle(color: AskodoxLook.good, fontSize: 13)),
         ],
         if (n('off') > 0) _row('${b['offer'] ?? ''}', askodoxTalkRupees(-n('off')), color: AskodoxLook.good),
@@ -508,6 +521,15 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         _row(askodoxWords(te, 'కట్టాల్సింది', 'To pay'), askodoxTalkRupees(n('total')), strong: true),
         if (n('saved') > 0)
           _row(askodoxWords(te, 'బేరంలో తగ్గింది', 'Saved by bargaining'), askodoxTalkRupees(n('saved')), color: AskodoxLook.good),
+        if (n('saved_all') > n('saved'))
+          Container(
+            key: const Key('askodoxTalkSavedAll'),
+            margin: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(10)),
+            child: _row(askodoxWords(te, 'మీకు ఇప్పటికే మొత్తం తగ్గించింది', 'Already taken off for you, in all'), askodoxTalkRupees(n('saved_all')),
+                strong: true, color: AskodoxLook.good),
+          ),
         if (note.isNotEmpty) Text(note, style: TextStyle(color: AskodoxLook.muted)),
         if (b['needs_place'] == true) _place(b, last),
         if (b['state'] == 'done') ...[
