@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
@@ -13,6 +14,7 @@ import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../location/presentation/map_pin_picker.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import 'advisor_desk_screen.dart' show AskodoxLeadFacts;
 import 'see_on_me.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
@@ -27,7 +29,7 @@ class AskodoxShopkeeperTalkScreen extends ConsumerStatefulWidget {
 
 /// One line of the talk.
 class AskodoxTalkLine {
-  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill, this.see});
+  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill, this.see, this.lead});
   final bool mine;
   final String text;
   final List<Map<String, Object?>> goods;
@@ -35,6 +37,9 @@ class AskodoxTalkLine {
 
   /// "See it on me / in my house": the thing to see (id, name, image, where).
   final Map<String, Object?>? see;
+
+  /// What would go to an insurance / card advisor, waiting for the person's yes (or already gone).
+  final Map<String, Object?>? lead;
 }
 
 /// "₹1,240" (Indian grouping); a missing number is ₹0.
@@ -77,6 +82,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   String _shop = '';
   String _note = '';
   bool _busy = false;
+  bool _myDesk = false; // this person is the invited seller
+  bool _realDesk = false; // an advisor who really gets the lead
   int _visit = 0;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
@@ -105,6 +112,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       _busy = false;
       if (result case ApiSuccess<Map<String, Object?>>(:final data)) {
         _talk = '${data['talk_id'] ?? ''}';
+        _myDesk = data['my_desk'] == true;
         _lines.add(AskodoxTalkLine(false, '${data['reply'] ?? ''}'));
       }
     });
@@ -129,13 +137,14 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       });
 
   /// [spoken] = said by mic, so the seller answers by voice too (typed = words only).
-  Future<void> _say(String words, {bool spoken = false, int stars = 0}) async {
+  Future<void> _say(String words, {bool spoken = false, int stars = 0, bool yes = false}) async {
     final text = words.trim();
     if (text.isEmpty || _busy) return;
     final te = _te;
     final lang = Localizations.localeOf(context).languageCode;
     final visit = _visit;
     final open = _openBill;
+    final card = _openLead;
     setState(() {
       _placeMissing = false;
       _busy = true;
@@ -154,6 +163,9 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             // What stands in the bill's own boxes goes along, however the yes is given.
             if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim()},
             if (stars > 0) 'stars': stars,
+            // The very card this person sees now: a yes to anything else sends nothing.
+            if (card != null) 'card': '${card['id'] ?? ''}',
+            if (card != null && yes) 'yes': true,
           },
           options: const ApiRequestOptions(timeout: Duration(seconds: 90)));
     } catch (_) {
@@ -163,7 +175,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     if (result is ApiSuccess<Map<String, Object?>>) {
       final data = result.data;
       final reply = '${data['reply'] ?? ''}';
-      final bill = data['checkout'], see = data['see'];
+      final bill = data['checkout'], see = data['see'], lead = data['lead'];
       setState(() {
         _busy = false;
         if (bill is Map) {
@@ -172,9 +184,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         }
         _talk = '${data['talk_id'] ?? _talk}';
         _shop = '${data['shop'] ?? _shop}';
+        _realDesk = data['real_desk'] == true;
         _lines.add(AskodoxTalkLine(false, reply,
             goods: _maps(data['goods']), bill: bill is Map ? bill.cast<String, Object?>() : null,
-            see: see is Map ? see.cast<String, Object?>() : null));
+            see: see is Map ? see.cast<String, Object?>() : null, lead: lead is Map ? lead.cast<String, Object?>() : null));
       });
       _toEnd();
       if (spoken && reply.isNotEmpty) {
@@ -201,6 +214,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   Map<String, Object?>? get _openBill {
     final bill = _lines.lastWhere((l) => !l.mine, orElse: () => const AskodoxTalkLine(false, '')).bill;
     return bill?['state'] == 'open' ? bill : null;
+  }
+
+  /// The lead card waiting for a yes, when it is the last thing said.
+  Map<String, Object?>? get _openLead {
+    final lead = _lines.isEmpty ? null : _lines.last.lead;
+    return lead?['state'] == 'open' ? lead : null;
   }
 
   void _yes() {
@@ -233,6 +252,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       _lines.clear();
       _talk = '';
       _shop = '';
+      _realDesk = false;
       _note = '';
       _busy = false;
     });
@@ -250,7 +270,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             key: const Key('askodoxTalkNewShop'),
             onPressed: _lines.isEmpty ? null : _newShop,
             child: Text(askodoxWords(te, 'కొత్త షాప్', 'New shop'),
-                style: TextStyle(color: _lines.isEmpty ? AskodoxLook.sheet54 : AskodoxLook.headerInk)),
+                style: TextStyle(color: _lines.isEmpty ? AskodoxLook.muted : AskodoxLook.accentText)),
           ),
         ],
       ),
@@ -261,9 +281,19 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             width: double.infinity,
             color: AskodoxLook.warnBg,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Text(askodoxWords(te, 'డెమో: సెల్లర్ Claude. నిజమైన ఆర్డర్, డబ్బు లేవు.', 'Demo: Claude is the seller. No real order, no money.'),
+            child: Text(
+                _realDesk
+                    ? askodoxWords(te, 'మాట్లాడేది AI. సలహాదారు నిజమైన వ్యక్తి: కార్డ్ మీద అవును అంటేనే మీ నంబర్ వెళ్తుంది. ఇది సాధారణ సమాచారం, సలహా కాదు.',
+                        'An AI is talking. The advisor is real: your number goes only with your yes on the card. General information, not advice.')
+                    : askodoxWords(te, 'డెమో: సెల్లర్ Claude. నిజమైన ఆర్డర్, డబ్బు లేవు.', 'Demo: Claude is the seller. No real order, no money.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
+          if (_myDesk)
+            TextButton(
+              key: const Key('askodoxTalkMyDesk'),
+              onPressed: () => unawaited(context.push('/me/advisor-desk')),
+              child: Text(askodoxWords(te, 'నా సెల్లర్ డెస్క్: లీడ్లు, కాగితాలు', 'My seller desk: leads, papers')),
+            ),
           Expanded(
             child: _lines.isEmpty && !_busy
                 ? Center(
@@ -367,6 +397,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             onShown: _toEnd,
           ),
         if (line.bill != null) _bill(line.bill!, last),
+        if (line.lead != null) _lead(line.lead!, last),
       ]),
     );
   }
@@ -486,6 +517,48 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
               semanticsLabel: _te ? '$i స్టార్లు' : '$i stars', style: TextStyle(color: AskodoxLook.accentInk, fontSize: 30)),
         ),
     ]);
+  }
+
+  /// What goes to the advisor, and nothing before this yes. An older card only shows itself.
+  Widget _lead(Map<String, Object?> lead, bool last) {
+    final te = _te;
+    final to = '${lead['to'] ?? ''}', state = '${lead['state']}';
+    return Container(
+      key: const Key('askodoxTalkLead'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+          color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(te ? '$to గారికి ఇవి ఇవ్వనా?' : 'Shall I give these to $to?',
+            style: TextStyle(color: AskodoxLook.text, fontSize: 17, fontWeight: FontWeight.w700)),
+        if ('${lead['line'] ?? ''}'.isNotEmpty) Text('${askodoxWords(te, 'ఆయన చెప్పిన వివరం', 'In his own words')}: ${lead['line']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        const SizedBox(height: 6),
+        AskodoxLeadFacts(facts: lead['facts'], te: te),
+        Text(
+            lead['real'] == true
+                ? askodoxWords(te, 'మీ ఫోన్ నంబర్ కూడా వెళ్తుంది, ఫోన్ చేయడానికే.', 'Your phone number goes too, only for this call.')
+                : askodoxWords(te, 'ఇది డెమో: ఎవరికీ వెళ్ళదు.', 'This is a demo: it goes to nobody.'),
+            style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        if (state == 'sent' || state == 'practice')
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+                state == 'sent' ? askodoxWords(te, 'ఇచ్చాం, ఫోన్ వస్తుంది', 'Given, you will get a call') : askodoxWords(te, 'డెమో పూర్తయింది', 'Demo done'),
+                key: const Key('askodoxTalkLeadDone'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
+          )
+        else if (last) ...[
+          const SizedBox(height: 10),
+          AskodoxYesNoStop(
+            keyPrefix: 'askodoxTalkLead',
+            busy: _busy,
+            onYes: () => unawaited(_say(askodoxWords(te, 'అవును', 'Yes'), yes: true)),
+            onEdit: () => unawaited(_say(askodoxWords(te, 'ఇందులో కొంచెం మార్చాలి', 'I want to change something in this'))),
+            onNo: () => unawaited(_say(askodoxWords(te, 'కాదు, ఇప్పుడు వద్దు', 'No, not now'))),
+          ),
+        ],
+      ]),
+    );
   }
 
   /// The one fixed thing: the bill, always in the same order.
