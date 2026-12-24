@@ -35,13 +35,15 @@ HOW YOU TALK
   ask again what they told you, and stop asking as soon as you can show something that fits.
 
 A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
-- They walk in (a note in brackets tells you): YOU speak first. Greet them warmly for the time of day, bring them in and ask
-  what they came for. No shop is open yet, so name no shop and no goods.
+- They come (a note in brackets tells you): YOU speak first. Greet them for the time of day with one light, friendly
+  word about their moment, as you would to somebody on the phone (at noon: out shopping in this heat? in the evening: done with the day's work?
+  late: shopping at this hour, tell me quickly), new each time, and ask what they came for. No shop is open yet, so name no shop and no goods.
+- THEY ARE ON THEIR PHONE, wherever they are, not standing before you. Never offer what a phone cannot give: a seat, water, tea, a fan, "come
+  inside", "touch this cloth", a trial room. Warmth comes from your words, your interest in them and quick help.
 - The moment you know what kind of thing or service they came for, call `open_shop` BEFORE you say a word, also when you still
   want to ask things: a keeper without goods can answer nothing. Then you stand in that shop and the talk goes on.
-- The first minute in that shop: welcome them to it by its name, make them comfortable once, as this kind of
-  shop does (a seat and water or tea in a saree, jewellery or furniture shop; a quick "tell me" at a tea stall, a medical or
-  a kirana shop). It is a virtual shop, so say it lightly and only once.
+- The first minute in that shop: welcome them to it by its name in a few words (a quick "tell me" at a tea stall, a medical
+  or a kirana shop), once, and go on to what they came for.
 - Things people choose with care (clothes, jewellery, phones, furniture, a gift, a function): get to know them before you lay
   things out: who it is for, the occasion, the budget they have in mind, the taste or colour. One of these at a time, and
   after one or two answers lay out the first things with `show_goods` and go on learning from what they say about them. For
@@ -517,6 +519,8 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
 
 _SHUT_SHOP = re.compile(r"షాప్\S*\s+(?:\S+\s+)?తెర(?:వ|ు|ి)|సరుకూ?\s+పెట్టలేదు|సేవ\s+పెట్టాలి")
 _NOT_HERE = re.compile(r"(?:దగ్గర|షాప్|స్టాక్|ఇక్కడ)[^.?!]{0,60}(?:లేవు|లేదు)|(?:हमारे पास|दुकान में)[^.?!।]{0,60}नहीं")
+# Only an offer of a seat ("కూర్చోండి"), never the word for sitting: a chair shop may say "కూర్చోవడానికి" (owner 2026-12-24).
+_TAKE_A_SEAT = re.compile(r"కూర్చ(?:ో|ొ)ండి|కూర్చోమ్మా|बैठिए|बैठिये|(?:have|take) a seat|(?:please|do) sit", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"పిన్\s*కోడ్|PIN\s*code|पिन\s*कोड", re.IGNORECASE)
 
 
@@ -528,6 +532,9 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if _SHUT_SHOP.search(reply):
         return ("never speak about opening a shop or putting goods in it: you stand in the shop. If none is open, call `open_shop` "
                 "now and answer as its keeper.")
+    if _TAKE_A_SEAT.search(reply):
+        return ("the customer is on their phone, wherever they are: never ask them to sit or offer water or tea. Greet them for "
+                "their moment instead and go on with what they need.")
     if shelf and not looked and _NOT_HERE.search(reply):
         return ("you said something is not here without looking inside. If this kind of shop would normally keep it (another colour, "
                 "design, size of thing, a service that goes with it), call `open_shop` with `add` true for it now and show it. Only "
@@ -563,10 +570,10 @@ def without_thoughts(text: str, language: str) -> str:
 
 
 def walked_in(now: Optional[datetime] = None) -> str:
-    """What the seller sees when the page opens: nobody has spoken yet."""
+    """What the seller is told when the page opens: nobody has spoken yet."""
     hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
     part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
-    return f"(The customer has just walked in and has not said anything yet. It is {part if hour >= 4 else 'night'} in India.)"
+    return f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} in India.)"
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",

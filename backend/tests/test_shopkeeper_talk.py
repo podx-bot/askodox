@@ -340,3 +340,12 @@ def test_words_only_beside_the_tool_still_reach_the_buyer():
     assert st.turn(opened(), "చివరి ధర?", ask=brain)["reply"] == "₹880 కి ఇస్తాను అండి."
     assert "NOT heard" in brain.seen[2][0]
     assert st.turn(opened(), "చివరి ధర?", ask=Brain(talk, [], [], []))["reply"] == "సరే, మీ కోసం ₹880 కి ఇస్తాను."
+
+
+def test_nobody_on_a_phone_is_asked_to_sit() -> None:
+    """Owner 2026-12-24: "where would they sit?" -- the shop is on their phone."""
+    for said in ("రండి రండి, కూర్చోండి. ఏం కావాలి?", "आइए, बैठिए।", "Please sit, what do you need?"):
+        assert "on their phone" in st.wrong_words(said, None, None, "en" if said[0] == "P" else "te")
+    for fine in ("మధ్యాహ్నం నమస్కారం! ఎండలో షాపింగ్ చేస్తున్నారా? ఏం కావాలి చెప్పండి.", "ఈ కుర్చీ గంటల తరబడి కూర్చోవడానికి హాయిగా ఉంటుంది."):
+        assert st.wrong_words(fine, None, None, "te") == ""
+    assert "phone" in st.walked_in()

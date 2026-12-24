@@ -20,6 +20,8 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "shopkeeper-check-not-a-real-secre
 TALKS: list[tuple[str, list[str], bool]] = [
     ("visit", ["", "నమస్తే", "చీరలు చూద్దామని వచ్చాం", "మా చెల్లి పెళ్ళికి, మా ఆవిడకి", "ఒక 5 వేలు అనుకుంటున్నాం", "ఆమెకి ఆకుపచ్చ ఇష్టం",
                "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
+    ("greet", [""], False),
+    ("greet", [""], False),
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
     ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
@@ -77,6 +79,8 @@ def main() -> int:
                                                                                  "note", "address", "pin", "total", "state")}, ensure_ascii=False))
                 if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
+                if re.search(r"కూర్చ|లోపలికి|మంచినీళ్ళు|మంచి నీళ్ళు", done["reply"]):
+                    notes.append("speaks as if they stood in the shop")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
             if (state.get("usage") or {}).get("checked"):
