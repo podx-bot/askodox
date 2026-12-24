@@ -148,3 +148,19 @@ def test_open_shop_lays_the_best_things_at_once():
     assert [g["id"] for g in done["goods"]] == ["g2"]
     brain = Brain([use("open_shop", {"add": True, "goods": [{"name": "టై", "price": 200}], "show": [1]})], [say("టై ఇదిగో.")])
     assert [g["name"] for g in st.turn(done["state"], "టై ఉందా?", ask=brain)["goods"]] == ["టై"]
+
+
+def test_a_promise_under_the_lowest_price_never_reaches_the_buyer():
+    brain = Brain([say("₹750 కి ఇస్తాను.")], [say("₹800 కి ఇస్తాను, అంతకంటే కుదరదు.")])
+    done = st.turn(opened(), "ఇంకొంచెం తగ్గించండి", ask=brain)
+    assert "₹800" in done["reply"] and "₹750" not in done["reply"]
+    assert [m["role"] for m in done["state"]["messages"]] == ["user", "assistant"]
+    assert "750" not in str(done["state"]["messages"]) and "owner" not in str(done["state"]["messages"])
+
+
+@pytest.mark.parametrize("text, ok", [
+    ("ఇది ₹900, పంచె ₹400.", True), ("₹850 కి ఇస్తాను.", True), ("రెండూ కలిపి ₹1,300.", True), ("మూడు ₹2,700.", True),
+    ("డెలివరీతో ₹940.", True), ("₹50 తగ్గిస్తాను.", True), ("₹600 కా? కుదరదు.", True), ("700 రూపాయలకి ఇస్తాను.", False),
+    ("I am sorry, we do not sell that here at all.", False)])
+def test_every_rupee_said_must_exist(text, ok):
+    assert (st.wrong_words(text, opened()["shelf"], None, "600 కి ఇస్తారా", "te") == "") is ok

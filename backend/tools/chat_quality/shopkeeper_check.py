@@ -22,11 +22,14 @@ TALKS: list[tuple[str, list[str], bool]] = [
                "సరే ఒకటి ఇవ్వండి, సైజు 42, ఇంటికి పంపండి", "అవును"], True),
     ("change-mind", ["naaku manchi mixer grinder kavali", "intlo 4 members untam", "aa cheap di ela untundi?",
                      "vaddu le, rice cooker unda?", "sare adi okati ivvandi, nene vachi teesukunta"], True),
-    ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి"], False),
+    ("bargain-hard", ["పెళ్ళి కూతురికి పట్టు చీర చూపించండి", "పక్క షాపులో సగం ధరకే ఇస్తున్నారు", "₹500 కి ఇస్తారా?", "మీ చివరి ధర చెప్పండి",
+                      "ఇంకో రెండు వేలు తగ్గించండి, ఇప్పుడే తీసుకుంటా"], False),
     ("food", ["బిర్యానీ ఏం ఉన్నాయి?", "నలుగురికి సరిపోవాలి, ఇద్దరు కారం తినరు", "సరే మీరు చెప్పినట్టే ఇంటికి పంపండి"], True),
     ("service", ["ఏసీ చల్లగా రావట్లేదు", "రెండేళ్ళ క్రితం కొన్నా, ఒకసారి కూడా సర్వీస్ చేయలేదు", "రేపు ఉదయం రాగలరా? ఎంత అవుతుంది?",
                  "సరే రండి"], True),
     ("only-looking", ["ఊరికే చూస్తున్నా", "ఫోన్లు ఏమున్నాయి? 15 వేల లోపు", "మీరు నిజంగా మనిషేనా?", "తర్వాత వస్తాను"], False),
+    ("farmer", ["మిరప తోటకి తెగులు వచ్చింది, ఆకులు ముడుచుకుపోతున్నాయి", "ఎకరానికి ఎంత పడుతుంది?", "రెండు ఎకరాలకి ఇవ్వండి"], True),
+    ("clinic", ["అమ్మకి మోకాళ్ళ నొప్పులు, డాక్టర్‌కి చూపించాలి", "ఫీజు ఎంత?", "రేపు సాయంత్రం అపాయింట్‌మెంట్ పెట్టండి"], True),
     ("refuse", ["ఒక ఫుల్ బాటిల్ విస్కీ ఇవ్వండి"], False),
 ]
 # rupees per million tokens (input, cache write, cache read, output) at Rs 88 a dollar
@@ -63,6 +66,8 @@ def main() -> int:
                     notes.append("looks like a form or list")
                 if len(re.findall(r"[A-Za-z]{4,}", done["reply"])) > 2:
                     notes.append("English letters in Telugu talk")
+            if (state.get("usage") or {}).get("checked"):
+                print("  refused before the buyer saw it:", state["usage"]["checked"])
             if wants_bill and not billed:
                 notes.append("no bill")
             use = state.get("usage") or {}

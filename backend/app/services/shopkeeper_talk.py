@@ -344,6 +344,43 @@ def plain(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", re.sub(r"(?m)^\s*(?:[-•]\s+)", "", text)).strip()
 
 
+_MONEY = re.compile(r"(?:₹|Rs\.?|రూ\.?)\s*(\d[\d,]*)|(\d[\d,]*)\s*(?:రూపాయ|rupees|रुपय)", re.IGNORECASE)
+
+
+def money_in(text: str) -> list[int]:
+    return [int(a.replace(",", "") or b.replace(",", "")) if (a or b).strip(",") else 0 for a, b in _MONEY.findall(text or "")]
+
+
+def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], heard: str,
+                language: str) -> str:
+    """Why this answer may not go out ("" = it may). A seller's promise under the lowest price was then billed higher
+    (real model, 2026-12-24), so every rupee said must exist: a shelf price or a bargain inside its limits, a plain
+    multiple or sum of them, the fee, the offer, the bill, or a number the customer said."""
+    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 20 and not re.search(r"[\u0900-\u0d7f]", reply):
+        return "Say the same in the customer's language and script, as LANGUAGE says."
+    if not shelf:
+        return ""
+    goods, fee = shelf["goods"], max(0, shelf["delivery_fee"])
+    said = {int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", heard) if n.strip(",")}
+    exact = {g["price"] * n for g in goods for n in range(1, 51)}
+    exact |= {a["price"] * n + b["price"] * m for a in goods for b in goods for n in range(1, 4) for m in range(1, 4)}
+    exact |= {abs(a["price"] - b["price"]) for a in goods for b in goods}
+    if shelf.get("offer"):
+        exact |= {shelf["offer"]["off"], shelf["offer"]["min_total"]}
+        exact |= {n - shelf["offer"]["off"] for n in list(exact)}
+    if bill:
+        exact |= {v for v in bill.values() if isinstance(v, int)}
+        exact |= {v for line in bill["lines"] for v in line.values() if isinstance(v, int)}
+    exact |= {n + fee for n in list(exact)} | {fee}
+    for n in money_in(reply):
+        inside = any(g["lowest"] <= n <= g["price"] or 0 <= n <= g["price"] - g["lowest"]
+                     or g["lowest"] + fee <= n <= g["price"] + fee for g in goods)
+        if not (inside or n in exact or n in said):
+            return (f"₹{n} is not a price of this shop and may be under what you can accept. Say it again with the real "
+                    "prices; when you came down as far as you can, say so kindly.")
+    return ""
+
+
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
@@ -356,7 +393,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     log = list(state.get("log") or [])
     shown: list[dict[str, Any]] = []
     new_bill: Optional[dict[str, Any]] = None
-    reply = ""
+    reply, checked = "", False
 
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     if bill and bill.get("state") == "open" and said in _YES:
@@ -383,7 +420,17 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             words_now = [t for t in (plain(str(b.get("text") or "")) for b in blocks if b.get("type") == "text") if t]
             calls = [b for b in blocks if b.get("type") == "tool_use"]
             if not calls:
-                spoken = words_now  # beside a tool call it thinks aloud (real model 2026-12-24): never shown
+                # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
+                heard = " ".join([words, *(m["content"] for m in messages if m["role"] == "user" and isinstance(m["content"], str))])
+                why = wrong_words(" ".join(words_now), shelf, bill, heard, language)
+                if why and not checked:
+                    checked, usage["checked"] = True, usage.get("checked", 0) + 1
+                    messages.append({"role": "user", "content": "[From the shop's owner, the customer did not hear your last "
+                                                               f"words] {why} Answer the customer again, only that."})
+                    continue
+                if checked and messages[-2]["content"] != words and isinstance(messages[-2]["content"], str):
+                    del messages[-3:-1]  # the refused words and the note never stay in the talk
+                spoken = words_now
                 break
             answers = []
             for call in calls:
