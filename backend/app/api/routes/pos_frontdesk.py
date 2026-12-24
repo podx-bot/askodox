@@ -391,6 +391,45 @@ def desk_bill(business_id: str, order_id: str, body: BillIn, request: Request) -
                  {"method": body.pay_full} if body.pay_full and not body.payments else None)
 
 
+class UnpaidAnswerIn(BaseModel):
+    said: str = Field(pattern="^(yes|edit|no)$")
+    how: str = Field(default="", pattern="^(|part|due|cancel)$")
+    method: str = Field(default="cash", pattern="^(cash|upi)$")
+    amount_paise: int = Field(default=0, ge=0, le=100_000_000)
+    total_paise: Optional[int] = Field(default=None, ge=0, le=100_000_000)
+    upi_event_id: str = Field(default="", max_length=60)
+    name: str = Field(default="", max_length=80)
+    phone: str = Field(default="", max_length=20)
+
+
+class UnpaidSettingsIn(BaseModel):
+    on: Optional[bool] = None
+    wait_min: Optional[int] = Field(default=None, ge=1, le=60)
+
+
+def _unpaid(request: Request):
+    from app.services import unpaid_watch
+
+    return unpaid_watch.service(request.app.state.container, _desk(request))
+
+
+@router.get("/me/unpaid")
+def my_unpaid(request: Request) -> dict:
+    """Goods given, money not in: what this owner / cashier can answer now (unpaid_watch.py)."""
+    return _call(_unpaid(request).mine, _user(request, "desk", 300))
+
+
+@router.post("/businesses/{business_id}/unpaid/{ask_id}")
+def answer_unpaid(business_id: str, ask_id: str, body: UnpaidAnswerIn, request: Request) -> dict:
+    data = body.model_dump()
+    return _call(_unpaid(request).answer, business_id, _user(request, "desk", 300), ask_id, data.pop("said"), **data)
+
+
+@router.put("/businesses/{business_id}/unpaid-settings")
+def set_unpaid(business_id: str, body: UnpaidSettingsIn, request: Request) -> dict:
+    return _call(_unpaid(request).set_settings, business_id, _user(request, "desk", 300), body.on, body.wait_min)
+
+
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/assign")
 def desk_assign(business_id: str, order_id: str, body: AssigneeIn, request: Request) -> dict:
     return _call(_desk(request).assign, business_id, _user(request, "desk", 300), order_id, body.assignee, body.assignee_user)
