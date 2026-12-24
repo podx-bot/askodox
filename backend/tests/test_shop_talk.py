@@ -156,7 +156,7 @@ def test_three_workers_in_one_yes(shop):
 
 def test_stock_in_counted_and_wasted(shop):
     ref = shop.ref("i", "బియ్యం")
-    for change, line, left in (({"kind": "stock_in", "qty": 25}, "25 కిలోలు వచ్చింది, మొత్తం 125 కిలోలు", 125_000),
+    for change, line, left in (({"kind": "stock_in", "qty": 25}, "25 కిలోలు వచ్చాయి, మొత్తం 125 కిలోలు", 125_000),
                                ({"kind": "stock_waste", "qty": 0.5, "reason": "తడిసింది"}, "0.5 కిలోలు పాడైంది, మిగిలింది 124.5 కిలోలు", 124_500),
                                ({"kind": "stock_count", "qty": 40}, "స్టాక్ 40 కిలోలు", 40_000)):
         asked = st.turn({}, "బియ్యం", shop.desk(), ask=Brain([use("propose", changes=[{**change, "id": ref}])]))
@@ -175,6 +175,15 @@ def test_money_that_is_in_no_book_and_false_claims_are_asked_again(shop):
     assert done["reply"] == "రమేష్ ₹300 ఇవ్వాలి." and "₹900 is not in the records" in brain.seen[1][0]
     with pytest.raises(RuntimeError):
         st.turn({}, "రమేష్ ఎంత?", shop.desk(), ask=Brain(*[[say("₹900")]] * 4))
+
+
+def test_the_model_never_asks_the_yes_itself_and_keeps_the_language(shop):
+    shop.owes("రమేష్", "9300000041", 5)
+    ref = shop.ref("d", "రమేష్")
+    brain = Brain([say("Ramesh owes ₹300.")], [say("రమేష్ ₹300 కట్టినట్లు నమోదు చేయాలా?")], [use("propose", changes=[{"kind": "due_paid", "id": ref}])])
+    done = st.turn({}, "రమేష్ కట్టేశాడు", shop.desk(), ask=brain)
+    assert done["state"]["waiting"] and "another language" in brain.seen[1][0] and "Call `propose` now" in brain.seen[2][0]
+    assert not st.wrong_words("ఎవరు వచ్చారో చెప్పండి, నమోదు చేస్తాను.", "", "", "te")
 
 
 def test_other_work_leaves_the_talk(shop):
@@ -237,7 +246,8 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
     for line, _ in ai_choice._WITHOUT_TALK_KEYS:
         assert line in old and line not in new, line
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
-    for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"}):
+    for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
+                 {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "check_stock"}):
         entities = dict(data.get("entities") or {})
         chose = ai_choice.read(data, cards)
         ai_choice.settle_skill(chose, data, entities, cards)

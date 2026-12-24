@@ -55,7 +55,8 @@ HOW YOU TALK
 
 DOING THINGS
 - When they tell you something that happened or should change, call `propose` with ALL of it at once (three workers = one call).
-  Their yes is asked with the exact figures by ASKODOX itself; you do not ask it in words.
+  Their yes is asked with the exact figures by ASKODOX itself: NEVER ask in words whether to write it, call `propose`
+  instead. A reason for spoiled goods is not needed.
 - "X paid" with no amount = the whole due of X. No way of paying said = cash. Never guess an amount, a count or a person:
   two people who fit = ask which one, with something that tells them apart.
 - Workers who are not named are left alone, except when they say "everybody", "all others", "only X did not come".
@@ -75,6 +76,7 @@ WHAT IS TRUE
   without any words. A thing they only want to understand about dues, stock or attendance you answer yourself, shortly.
 
 TODAY: %(today)s
+THE COMING DAYS: %(days)s
 %(look)s
 %(waiting)s"""
 
@@ -406,7 +408,7 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
         when = _date_words(c["date"], today, language)
         return (f"{name}: {STATUS[c['status']][at]}" if c["date"] == today.isoformat() else f"{name}: {when} {STATUS[c['status']][at]}")
     much, after = amount(c["milli"], c["unit"], language), amount(c["after"], c["unit"], language)
-    return {"stock_in": (f"{name}: {much} వచ్చింది, మొత్తం {after}", f"{name}: {much} आया, कुल {after}", f"{name}: {much} came in, {after} in all"),
+    return {"stock_in": (f"{name}: {much} వచ్చాయి, మొత్తం {after}", f"{name}: {much} आया, कुल {after}", f"{name}: {much} came in, {after} in all"),
             "stock_count": (f"{name}: స్టాక్ {much}", f"{name}: स्टॉक {much}", f"{name}: stock is {much}"),
             "stock_waste": (f"{name}: {much} పాడైంది, మిగిలింది {after}", f"{name}: {much} खराब, बचा {after}",
                             f"{name}: {much} wasted, {after} left")}[c["kind"]][at]
@@ -428,8 +430,19 @@ def _figures(text: str) -> set[float]:
     return {float((a or b).replace(",", "")) for a, b in _MONEY.findall(text or "") if (a or b).strip(",")}
 
 
-def wrong_words(reply: str, known: str, said: str) -> str:
+# "Shall I write it?" in the model's own words: the person would have to say yes twice (real model 2026-12-24).
+_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
+                            r"\b(?:shall|should|may|can) I (?:write|record|mark|note|add|update|enter)\b", re.IGNORECASE)
+_SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u097f]")}
+
+
+def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     """Why this answer may not be shown ("" = fine): money that is in no record, or a claim that something was written."""
+    if language in _SCRIPT and not _SCRIPT[language].search(reply):
+        return f"you answered in another language. Answer in {_LANG[language]}"
+    if _ASKS_TO_WRITE.search(reply):
+        return ("you asked in words whether to write it. Call `propose` now with what they told you (no way of paying said = cash). Only when "
+                "you do not know who, what or how much, ask for that one thing and nothing else.")
     if _CLAIMS.search(reply):
         return "nothing was written: ASKODOX writes only after propose and their yes. Do not say it is done."
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
@@ -499,14 +512,15 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     known, note, checked = look, "", 0
     for _round in range(MAX_ROUNDS):
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
-                                    "today": today.strftime("%Y-%m-%d, %A"), "look": look, "waiting": held} + note,
+                                    "today": today.strftime("%Y-%m-%d, %A"),
+                                    "days": ", ".join((today + timedelta(days=n)).strftime("%A %Y-%m-%d") for n in range(1, 9)), "look": look, "waiting": held} + note,
                    tools=TOOLS, messages=messages)
         calls += 1
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         uses = [b for b in blocks if b.get("type") == "tool_use"]
         reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
         if not uses:
-            why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk)) if reply else "say something to the shop keeper."
+            why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
             if not why:
                 return done(reply, waits=waiting)
             if checked >= 2:

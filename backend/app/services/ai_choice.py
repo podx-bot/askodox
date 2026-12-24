@@ -154,6 +154,15 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:shop_)?(?:{verbs})_(?:shop_)?(?:{things}
 ))
 
 
+# With the talk: the AI's own action names for its jobs (real-model check 2026-12-24: action "shop_talk" / "record_payment" with the
+# card left empty, so nobody answered from the books).
+_TALK_ACTIONS = re.compile(
+    r"^(?:(?:record|collect|receive|add|enter|note|save|mark)_\w*(?:payment|paid|due|dues|baaki|attendance)\w*|"
+    r"(?:show|check|list|get|view|remind)_\w*(?:dues|due|baaki|attendance|who_owes)\w*|"
+    r"(?:show|check|get|view|record|add|update|enter)_(?:shop_|item_|low_)?stock(?:_(?:level|in|entry|status|wastage|loss))?|"
+    r"(?:record|enter|note)_\w*(?:wastage|waste|spoil\w*|damage\w*))$")
+
+
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
@@ -179,7 +188,9 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         if "photo_count" in (page, data.get("action")) else named
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
-    if key in TALK_KEYS and "shop_talk" in tuple(cards or ()):
+    said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
+        chose.get("chat_card") == "" and not data.get("transactional") and _TALK_ACTIONS.match(str(data.get("action") or "").strip().lower()))
+    if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and not key)):
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)
         return
@@ -330,7 +341,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         meaning["shop_talk"] = (
             "anything about the DUES (baaki), the STOCK or the workers' ATTENDANCE of their own shop, said or asked: who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
-            "counted or spoiled; who came to work, who did not, leave, half day, one worker's month. Then reply = \"\" (leave it "
+            "counted or spoiled; who came to work, who did not, leave, half day, one worker's month. A seller who just says somebody paid or gave money ('Ramesh 200 kattadu', 'రమేష్ డబ్బులిచ్చేశాడు') "
+            "means the due of that person, and goods that came, got wet, broke or spoiled mean the stock: chat_card shop_talk at once, never ask "
+            "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill, an order, a price, salary or advance, WHERE an item is kept, counting from a photo, a purchase bill")
         for old, new in _WITHOUT_TALK_KEYS:

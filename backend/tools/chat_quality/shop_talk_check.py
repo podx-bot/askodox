@@ -90,10 +90,10 @@ def main() -> int:
             answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": CAPS, "history": history})
             last = answer.json() if answer.status_code == 200 else {}
             reply = str(last.get("reply") or "")
-            print(f"  > {words}\n  < {reply}   [{last.get('chat_card') or last.get('action')} {time.monotonic() - begun:.1f}s]", flush=True)
+            print(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]", flush=True)
             if not reply:
                 problems.append("no answer")
-            if last.get("chat_card") == TALK and (re.search(r"[*#]|కార్డ్|పేజీ", reply)):
+            if last.get("chat_card") == TALK and (re.search(r"[*#]|(?<!రి)కార్డ్|పేజీ", reply)):
                 problems.append("marks, a card or a page in the talk")
             history += [{"role": "user", "text": words}, {"role": "assistant", "text": reply}]
         books = {f"due {n}": 0 for n in ("రమేష్", "సురేష్ కిరాణా", "లక్ష్మి")}
