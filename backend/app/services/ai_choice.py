@@ -249,7 +249,8 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "several_needs": "one message names several DIFFERENT things to find",
         "message_seller": "a message meant for the shop of the open order",
         "skill": ("a seller wants to DO one of these shop jobs now, in the chat (entities.skill = shop_new_bill to make a "
-                  "bill for a customer / shop_items to add new items (also 'steel bottle \u20b9510 na shop lo pettu', '... add to my shop': they decided, so the card, never explain_steps) / shop_prices to change the rates of items they already have / "
+                  "bill for a customer (a seller who just says counted items, '2 coffee, 3 tea', sold them: this card, never "
+                  "shop_orders and never a reply that you noted them) / shop_items to add new items (also 'steel bottle \u20b9510 na shop lo pettu', '... add to my shop': they decided, so the card, never explain_steps) / shop_prices to change the rates of items they already have / "
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "
