@@ -191,6 +191,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers
+        from app.services.shop_talk import erase_in as erase_shop_talks
+
+        erase_shop_talks(conn, user_id)  # the last words of a shop talk
         erase_page_feedback(conn, user_id)  # page advice, photos / videos, tester group
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))

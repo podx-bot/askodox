@@ -278,6 +278,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
+    # A shop talk that is going on (dues, stock, attendance): their next words go straight there, no routing first.
+    talked = _shop_talk(request, service, user_words, locale, history, started=True)
+    if talked:
+        return talked
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
     # the first time, no AI cost. Never for personal, live or ongoing-conversation questions (answer_library.py).
     from app.services import answer_library
@@ -336,6 +340,15 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             location=payload.location,
             **extra,
         )
+
+        if decision and decision.get("chat_card") == "shop_talk":
+            _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
+            talked = _shop_talk(request, service, user_words, locale, history)
+            if talked:
+                return talked
+            # The helper could not: the ordinary cards answer, as for everybody else.
+            extra["chat_cards"] = tuple(c for c in cards if c != "shop_talk")
+            decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
 
         from app.services import assistant_health
         assistant_health.observe("conversation_intelligence", decision is not None,
@@ -512,7 +525,74 @@ def _chat_cards(request: Request, payload: Any, capabilities: list[str]) -> tupl
             assisted = False
     open_order = bool((getattr(payload, "searched_for", None) or {}).get("open_order"))
     return ai_choice.allowed_cards(capabilities, signed_in=bool(user), open_order=open_order, assisted_on=assisted,
-                                   has_shop=bool(user) and _has_shop(request, user))
+                                   has_shop=bool(user) and _has_shop(request, user),
+                                   shop_talk=bool(user) and shop_talk_on(request, user))
+
+
+def shop_talk_on(request: Request, user: str) -> bool:
+    """Dues, stock and attendance by talk instead of cards: staff and tester numbers first (owner sees it on his phone before
+    everybody gets it); ``ASKODOX_SHOP_TALK`` = all | off changes that. Never raises."""
+    mode = (os.getenv("ASKODOX_SHOP_TALK") or "testers").strip().lower()
+    if mode == "off" or not user or not _has_shop(request, user):
+        return False
+    try:
+        if not getattr(request.app.state.container.universal_ai_assistant_service, "anthropic_api_key", ""):
+            return False
+        from app.api.routes.test_runs import who_tests
+
+        return mode == "all" or any(who_tests(request, user))
+    except Exception:
+        return False
+
+
+def shop_talk_store(request: Request) -> Any:
+    from app.services.shop_talk import TalkStore
+
+    container = request.app.state.container
+    kept = getattr(container, "shop_talk_store", None)
+    if kept is None or kept.db_path != container.settings.database_path:
+        kept = container.shop_talk_store = TalkStore(container.settings.database_path)
+    return kept
+
+
+def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
+               started: bool = False) -> AssistantDecision | None:
+    """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
+    is going on and these words follow it."""
+    from app.services import shop_talk, shopkeeper_talk
+
+    user = _signed_user(request)
+    if not user:
+        return None
+    try:
+        kept = shop_talk_store(request)
+        state = kept.get(user)
+        if started and (not state or not shop_talk.goes_on(state, words, history)):
+            return None
+        if not shop_talk_on(request, user):
+            return None
+        from app.api.routes import pos_frontdesk as desk_routes
+
+        shop = (state.get("hint") or {}).get("shop") or state.get("shop") or ""
+        desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
+                              attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), in_view=shop)
+        # Words from another part of the chat are no part of this talk.
+        if not shop_talk.goes_on({**state, "hint": None}, words, history):
+            state = {}
+        begun = time.monotonic()
+        done = shop_talk.turn(state, words, desk, ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(),
+                              before=history)
+        print(f"ASKODOX SHOP TALK: calls={done['calls'] if done else 0} ms={int((time.monotonic() - begun) * 1000)} "
+              f"waits={bool(done and done['state']['waiting'])} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
+        kept.save(user, {**done["state"], "shop": shop} if done else None)
+        if not done:
+            return None
+    except Exception:
+        logger.exception("shop_talk: turn failed")
+        return None
+    return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0,
+                             source="shop_talk", chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
+                             reply_language=str(locale or ""))
 
 
 def _user_words(service: Any, message: str) -> str:

@@ -37,6 +37,7 @@ CHAT_CARDS: dict[str, str] = {
     "skill_marketing": "marketing_cards",
     "skill_camera": "camera_cards",
     "skill_history": "history_cards",
+    "shop_talk": "shop_talk",  # no card at all: dues, stock and attendance are talked about (services/shop_talk.py)
 }
 
 # Agents instead of pages (design docs/designs/agents-chat-first/ section 13): the Shop skills that open as a card in
@@ -74,6 +75,8 @@ CAMERA_KEYS: tuple[str, ...] = ("shop_find", "shop_count", "camera_today", "came
 _KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys(HISTORY_KEYS, "skill_history"),
              **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
 _GATES = tuple(set(_KEY_GATE.values()))
+# With the talk these jobs have no card (owner 2026-12-24: no fixed cards, it goes by whatever is asked).
+TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance")
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -176,13 +179,17 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         if "photo_count" in (page, data.get("action")) else named
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
+    if key in TALK_KEYS and "shop_talk" in tuple(cards or ()):
+        chose["chat_card"] = "shop_talk"
+        entities.pop("skill", None)
+        return
     chose["chat_card"] = "skill" if key else ""
     if key:
         entities["skill"] = key
 
 
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
-                  assisted_on: bool = False, has_shop: bool = False) -> tuple[str, ...]:
+                  assisted_on: bool = False, has_shop: bool = False, shop_talk: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
     caps = set(capabilities or ())
     if CAPABILITY not in caps:
@@ -194,7 +201,8 @@ def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: boo
             "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
             "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
             "camera_cards": keeper and {"skill_cards", "camera_cards"} <= caps,
-            "history_cards": keeper and {"skill_cards", "history_cards"} <= caps}
+            "history_cards": keeper and {"skill_cards", "history_cards"} <= caps,
+            "shop_talk": keeper and shop_talk}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -259,6 +267,16 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     return lines + cards_block(cards)
 
 
+# The job lines of ``skill`` that the talk took over (each must still stand in the text above: tests/test_shop_talk.py).
+_WITHOUT_TALK_KEYS = (
+    ("shop_stock_in to enter stock that came in or see what is running low / ", ""),
+    ("shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / ", ""),
+    ("shop_attendance to mark which of their workers came, did not come, half day or leave today / ", ""),
+    (" or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil')", " ('where is the 5 litre oil'; how much is left = shop_talk)"),
+    (" (never dues: that is shop_dues)", " (never dues: that is shop_talk)"),
+)
+
+
 def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     """The chat-card lines for THIS caller (only the cards they may get; none for older apps), plus the lines about the
     options on screen that only new apps send (``searched_for.options`` / ``actionable``)."""
@@ -308,6 +326,15 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                       if "skill_history" in cards else "") + "); a question ABOUT the "
                   "job is not this"),
     }
+    if "shop_talk" in cards:
+        meaning["shop_talk"] = (
+            "anything about the DUES (baaki), the STOCK or the workers' ATTENDANCE of their own shop, said or asked: who owes, "
+            "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
+            "counted or spoiled; who came to work, who did not, leave, half day, one worker's month. Then reply = \"\" (leave it "
+            "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
+            "in general, a bill, an order, a price, salary or advance, WHERE an item is kept, counting from a photo, a purchase bill")
+        for old, new in _WITHOUT_TALK_KEYS:
+            meaning["skill"] = meaning["skill"].replace(old, new)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
              "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "

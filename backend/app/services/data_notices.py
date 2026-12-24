@@ -196,6 +196,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ASKODOX payment mail: mail ను దాచం; bank, మొత్తం, reference, నిజమా కాదా అనేది 30 రోజులు; bank వాక్యం, పంపినవారి పేరు మీ phone తీసుకునే వరకే (గరిష్ఠం ఒక రోజు). Account నంబర్: చివరి 4 అంకెలే."},
     {"id": "payment_shapes", "en": "Shared bank-message wording: when you say whether a bank SMS was money in or out, only its shape (fixed words like 'credited', no names, numbers or amounts), the bank's SMS id and your answer are kept, with you as a code, so every phone learns it; removed with your account.",
      "te": "బ్యాంక్ మెసేజ్ పద్ధతి పంచుకోవడం: ఒక బ్యాంక్ SMS డబ్బు వచ్చిందా వెళ్ళిందా అని మీరు చెప్పినప్పుడు, దాని ఆకారం మాత్రమే ('credited' లాంటి మాటలు, పేర్లు, నంబర్లు, మొత్తాలు లేకుండా), బ్యాంక్ SMS id, మీ జవాబు ఒక code గా దాచుతాం, అన్ని ఫోన్లు నేర్చుకోవడానికి; అకౌంట్‌తో పాటు తొలగిస్తాం."},
+    {"id": "shop_talk", "days": 1, "en": "Talking to the chat about your shop's dues, stock or attendance: the last few words of that talk, so it can go on, about 15 minutes; removed with your account.",
+     "te": "షాప్ బాకీ, స్టాక్, హాజరు గురించి చాట్‌లో మాట్లాడితే: మాట కొనసాగడానికి చివరి కొన్ని మాటలు సుమారు 15 నిమిషాలు; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "shopkeeper_talk", "days": 30, "en": "Demo shop talks (testers only): what you and the demo seller said, and an address you give in the demo bill, is kept 30 days so the team can improve it; removed with your account.",
      "te": "డెమో షాప్ మాటలు (టెస్టర్లకు మాత్రమే): మీరు, డెమో సెల్లర్ మాట్లాడినవి, డెమో బిల్లులో ఇచ్చిన అడ్రస్ మెరుగుపరచడానికి 30 రోజులు ఉంచుతాం; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "page_feedback", "days": 90, "en": "Page advice: photos and videos you send are kept 90 days, your words 1 year; all removed with your account.",
