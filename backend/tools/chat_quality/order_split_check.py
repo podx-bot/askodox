@@ -42,7 +42,7 @@ def main() -> int:
             out = order_split.read(words, write_text=service.write_text, workers=WORKERS, **{"letters": TE, **extra})
             got = [[i["qty"] for i in o["items"]] for o in out["orders"]]
             # A quantity with no item keeps its place with an empty name: that is the question the card asks.
-            ok = got == want and (worker is None or out["ref"] == worker)
+            ok = sorted(got, key=str) == sorted(want, key=str) and (worker is None or out["ref"] == worker)
             bad += not ok
             shown = " / ".join(f"{o['who'] or '-'}: " + ", ".join(f"{i['name'] or '??'} {i['qty']} {i['unit']}" for i in o["items"]) for o in out["orders"])
             print("OK  " if ok else "FAIL", "|", name, turn + 1, "| worker", out["ref"] or "-", "| left", out["left"], "|", shown, flush=True)

@@ -37,7 +37,7 @@ def split(env):  # noqa: F811
 
 
 def test_numbers_of_any_script_and_words():
-    assert numbers_said("5 కిలో, ౩ కిలో, అర కిలో, नौ, 6+6") == {5, 3, .5, 9, 6, 12}
+    assert numbers_said("5 కిలో, ౩ కిలో, అర కిలో, नौ, 6+6") == {5, 3, .5, 9, 12}
 
 
 def test_customers_apart_and_a_name_with_no_item_is_a_question():
@@ -149,3 +149,15 @@ def test_the_ai_own_name_for_the_job_opens_the_card():
         chose = ai_choice.read(data, new)
         ai_choice.settle_skill(chose, data, entities, new)
         assert (entities.get("skill") == "shop_order_split") is bool(opens), name
+
+
+def test_a_size_like_6_plus_6_is_never_taken_as_the_quantity():
+    def said(name, qty, text):
+        out = order_split.read(text, workers=[], write_text=lambda *a, **k: json.dumps(
+            {"orders": [{"who": "Lotus", "items": [{"name": name, "qty": qty, "unit": ""}]}], "worker": 0, "left": []}))
+        return out["orders"][0]["items"][0]["qty"]
+    assert said("dum 6+6", 6, "Lotus dum 6+6") is None  # what the real model answered once, 2026-12-24
+    assert said("dum 6+6", 12, "Lotus dum 6+6") is None
+    assert said("dum", 6, "Lotus dum 6+6") is None
+    assert said("dum", 12, "Lotus dum 6+6") == 12
+    assert said("dum 6+6", 6, "Lotus dum 6+6, 6 kilo") == 6

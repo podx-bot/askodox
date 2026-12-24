@@ -67,12 +67,20 @@ def _clean(text: Any, limit: int) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[<>{}\x00-\x1f]", " ", str(text or ""))).strip(" ,;:-")[:limit]
 
 
+_PAIR = re.compile(r"(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)")
+
+
+def _digits(text: str) -> Set[float]:
+    """The numbers in digits. "6+6" counts only as 12: a lone 6 out of it was never said as a quantity."""
+    low = _plain(text).replace(",", " ")
+    found = {round(float(a) + float(b), 3) for a, b in _PAIR.findall(low)}
+    return found | {round(float(n), 3) for n in re.findall(r"\d+(?:\.\d+)?", _PAIR.sub(" ", low))}
+
+
 def numbers_said(text: str) -> Set[float]:
-    """Every number in the words: digits of any script, number words, and "6+6" also as 12."""
+    """Every number in the words: digits of any script, number words, and "6+6" as 12."""
     low = _plain(text).lower()
-    found = {round(float(n), 3) for n in re.findall(r"\d+(?:\.\d+)?", low.replace(",", " "))}
-    for a, b in re.findall(r"(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)", low):
-        found.add(round(float(a) + float(b), 3))
+    found = _digits(low)
     for whole in re.findall(r"(\d+)\s*(?:న్నర|and a half|साढ़े)", low):
         found.add(int(whole) + .5)
     for word in re.findall(r"[^\s\d,.;:()+]+", low):
@@ -158,13 +166,17 @@ def read(text: str, *, write_text: Optional[Callable[..., str]], workers: List[D
                 continue
             fine = q in known or q in base or any(abs(abs(b + s) - q) < .0005 or abs(b - s - q) < .0005 for b in base for s in said)
             used.add(q)
+            # A size left in the item's name ("dum 6+6") is not also its quantity, unless that number was said apart from it.
+            pairs = {round(float(a) + float(b), 3) for a, b in _PAIR.findall(it["name"])}
+            if q in pairs and q not in base and not any(q in numbers_said(_PAIR.sub(" ", _plain(t))) for t in [text, *said_before]):
+                fine = False
             if not fine:
                 it["qty"] = None  # asked, never guessed
     left = [_clean(x, 60) for x in data.get("left") or [] if _clean(x, 60)][:5] if isinstance(data.get("left"), list) else []
     if not now and not was:
         names_text = " ".join([o["who"] + " " + " ".join(i["name"] for i in o["items"]) for o in orders])
         in_names = numbers_said(names_text)
-        digits = {round(float(n), 3) for n in re.findall(r"\d+(?:\.\d+)?", text)}
+        digits = _digits(text)
         left += [f"{n:g}" for n in sorted(digits - used - in_names) if not any(f"{n:g}" in x for x in left)][:5]
     ref = ""
     try:
