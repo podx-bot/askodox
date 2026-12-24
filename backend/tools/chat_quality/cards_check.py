@@ -16,7 +16,8 @@ os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "card
 os.environ.setdefault("SESSION_TOKEN_SECRET", "cards-check-only-not-a-real-secret-0001")
 
 CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "shopping_tools",
-        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "split_card"]
+        "seller_mode", "answer_card", "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "split_card"]
+ME_SIDE = "me: "  # asked on the Me side by someone who has a shop
 ASKED = "డెలివరీకి ముందే డబ్బు కట్టాలనే నియమం మీ షాప్ ఆర్డర్ల కోసం సెట్ చేయవచ్చు. మీరు ఈ నియమం పెట్టాలనుకుంటున్నారా?"
 CASES: list[tuple[list[str], str]] = [
     (["డెలివరీకి కస్టమర్లు ముందే డబ్బు కట్టాలి"], "order_rule"),
@@ -42,9 +43,22 @@ CASES: list[tuple[list[str], str]] = [
     (["Lotus hotel ki paalu 20 litre, River tea stall ki 8 litre, ee orders Kiran ki pampu"], "skill:shop_order_split"),
     (["लोटस होटल को आलू 10 किलो, रिवर ढाबा को प्याज 5 किलो, ये ऑर्डर किरण को दे दो"], "skill:shop_order_split"),
     (["Yesterday's orders again for my worker, same as yesterday"], "skill:shop_order_split"),
+    (["me: ఈ చికెన్ ఆర్డర్లు కిరణ్ కి ఇవ్వు: లోటస్ హోటల్ బోన్‌లెస్ 5 కిలో, రివర్ హోటల్ దమ్ 25 కిలో"], "skill:shop_order_split"),
     (["హాజరు ఎలా వేయాలి?"], ""),
     (["బాకీ అంటే ఏమిటి?"], ""),
     (["ఈ రోజు వర్షం పడుతుందా?"], ""),
+    (["నా షాప్ లింక్ ఇవ్వు"], "skill:shop_link"),
+    (["me: నా షాప్ లింక్ ఇవ్వు"], "skill:shop_link"),
+    (["share my shop link"], "skill:shop_link"),
+    (["ఆఫర్ అందరికీ పంపు"], "skill:send_offer"),
+    (["సంక్రాంతి శుభాకాంక్షలు పోస్ట్ పెట్టు"], "skill:shop_post"),
+    (["రమణ 9876501234 కస్టమర్ గా చేర్చు"], "skill:shop_customers"),
+    (["me: బాకీలు చూపించు"], "skill:shop_dues"),
+    (["బాకీలు చూపించు"], "skill:shop_dues"),
+    (["naa shop link WhatsApp lo pampu"], "skill:shop_link"),
+    (["కస్టమర్ల లిస్ట్ చూపించు"], "skill:shop_customers"),
+    (["me: 2 కిలోల చికెన్ కావాలి"], ""),
+    (["షాప్ లింక్ అంటే ఏమిటి?"], ""),
     # Should I keep this item? (2026-12-24): the answer itself, from pretend shopping rows (_Shops below).
     (["స్టీల్ బాటిల్ 1 లీటర్ పెట్టనా? మూడు వందల ఇరవై కి ఇస్తున్నారు"], "do:stock_check:\u20b9320\n"),
     (["na kirana shop lo steel bottle pettana, 320 ki vastundi"], "do:stock_check:\u20b9320\n"),
@@ -90,10 +104,16 @@ def main() -> int:
     stock_check.run = lambda *a, **kw: real_run(*a, **{**kw, "chain": _Shops()})
     token = issue_token("app-phone-9000000001", os.environ["SESSION_TOKEN_SECRET"])
     bad = 0
+    from app.api.routes import in_app_assistant
+
+    in_app_assistant._has_shop = lambda request, user: user.endswith("2")
+    keeper = issue_token("app-phone-9000000002", os.environ["SESSION_TOKEN_SECRET"])
     for messages, want in CASES:
+        me = messages[-1].startswith(ME_SIDE)
+        messages = [*messages[:-1], messages[-1].removeprefix(ME_SIDE)]
         history = [{"role": "assistant" if i % 2 else "user", "text": text} for i, text in enumerate(messages[:-1])]
-        response = client.post("/api/in-app/assistant", headers={"Authorization": f"Bearer {token}"}, json={
-            "message": messages[-1], "locale": "te", "capabilities": CAPS, "history": history})
+        response = client.post("/api/in-app/assistant", headers={"Authorization": f"Bearer {keeper if me else token}"}, json={
+            "message": messages[-1], "locale": "te", "capabilities": [("buyer_mode" if c == "seller_mode" and me else c) for c in CAPS], "history": history})
         got = response.json() if response.status_code == 200 else {}
         skill = str((got.get("entities") or {}).get("skill") or "")
         if want.startswith("do:"):
@@ -105,7 +125,7 @@ def main() -> int:
             ok = got.get("chat_card", "?") in want.partition(":")[0].split("|") and (":" not in want or skill == want.partition(":")[2])
         bad += not ok
         print("OK  " if ok else "FAIL", "| want", want or "-", "| got", got.get("chat_card") or "-", "|", got.get("action"),
-              "|", messages[-1], "| skill:", skill, "|",
+              "|", messages[-1], "| skill:", skill or [got.get("app_action"), got.get("entities")] if not ok else skill, "|",
               str(got.get("reply") or response.text)[:420 if want.startswith('do:') else 160].replace("\n", " "), flush=True)
     print(f"{len(CASES) - bad} of {len(CASES)} right")
     return 1 if bad > 2 else 0  # the model's words vary from run to run; every FAIL line is still printed

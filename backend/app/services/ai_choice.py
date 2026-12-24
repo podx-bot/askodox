@@ -128,6 +128,10 @@ _JOB_ACTIONS = tuple((re.compile(rf"^(?:{verbs})_(?:shop_)?(?:{things})$"), key)
     ("mark|record|enter|add", "(?:staff_|worker_)?attendance", "shop_attendance"),
     ("record|collect|receive|add|enter", "(?:due|dues|baaki|due_payment|dues_payment|credit_payment)", "shop_dues"),
     ("make|create|new|generate", "(?:new_|cash_)?(?:bill|invoice)", "shop_new_bill"),
+    ("make|create|get|give|show|share|send|open", "(?:my_)?(?:link|web_link|page_link)", "shop_link"),
+    ("make|create|send|share", "(?:an_|new_)?(?:offer|offers|offer_notification)", "send_offer"),
+    ("make|create|put|publish|add", "(?:todays_|daily_|new_)?post", "shop_post"),
+    ("add|save|find|show|list|new", "(?:new_)?(?:customer|customers|customer_list)", "shop_customers"),
 ))
 
 
@@ -146,7 +150,10 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
-    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))] + ([page] if chose.get("chat_card") == "skill" else [])
+    named = [entities.get("skill"), data.get("action"), _job_of(data.get("action"))]
+    # The key written as the card itself, or beside action "skill" / "skill_card" (real-model check 2026-12-24).
+    named += [data.get("chat_card"), data.get("skill")]
+    named += [page] if chose.get("chat_card") == "skill" or str(data.get("action") or "").startswith("skill") else []
     drawn = tuple(k for k in SKILL_CARD_KEYS if (k not in MARKETING_KEYS or "skill_marketing" in tuple(cards or ()))
                   and (k != SPLIT_KEY or "skill_split" in tuple(cards or ())))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
@@ -159,16 +166,18 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
 
 
 def allowed_cards(capabilities: Any, *, signed_in: bool = False, open_order: bool = False,
-                  assisted_on: bool = False) -> tuple[str, ...]:
+                  assisted_on: bool = False, has_shop: bool = False) -> tuple[str, ...]:
     """The chat cards this caller's app can draw and this caller may get (design §2.3). No capability = none."""
     caps = set(capabilities or ())
     if CAPABILITY not in caps:
         return ()
     seller = "seller_mode" in caps and signed_in
+    # Their own shop's jobs open on the Me side too, for someone who has a shop (phone tests 2026-12-24).
+    keeper = seller or (signed_in and has_shop)
     gate = {"any": True, "signed_in": signed_in, "seller": seller, "open_order": open_order,
-            "assisted": signed_in and assisted_on, "skill_cards": seller and "skill_cards" in caps,
-            "marketing_cards": seller and {"skill_cards", "marketing_cards"} <= caps,
-            "split_card": seller and {"skill_cards", "split_card"} <= caps}
+            "assisted": signed_in and assisted_on, "skill_cards": keeper and "skill_cards" in caps,
+            "marketing_cards": keeper and {"skill_cards", "marketing_cards"} <= caps,
+            "split_card": keeper and {"skill_cards", "split_card"} <= caps}
     return tuple(card for card, need in CHAT_CARDS.items() if gate.get(need, False))
 
 
@@ -244,7 +253,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
-        "seller_catalogue": "a seller wants a ready item list for their kind of shop",
+        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link: that is skill shop_link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
@@ -261,14 +270,14 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "shop_stock_in to enter stock that came in or see what is running low / shop_catalog_video to bring items in from a "
                   "menu photo, shelf photo or shop video they show / shop_catalog_site to bring items in from their own "
                   "website / shop_purchase_bill to enter, upload or save a bill of goods THEY BOUGHT for the shop (a supplier's "
-                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki) or to remind who owes / shop_day to see today's "
+                  "bill or slip; also when its photo came earlier in the chat -- the card reads that photo) / shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / shop_day to see today's "
                   "count and close the day / shop_orders to go through the orders customers placed (accept, ready, given) / "
                   "shop_send to send something to a place with their delivery person / shop_attendance to mark which of their "
                   "workers came, did not come, half day or leave today / shop_salary when they gave a worker salary or an "
                   "advance, or to see salaries to give" + (
                       " / send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's "
                       "own web link / shop_post to put up today's picture post for their followers (a wish, a festival, an "
-                      "offer) / shop_customers to add a customer, find one's number, or see the customer list"
+                      "offer: 'Sankranti wishes post pettu'; PUTTING UP a post = this with make \"\", while a poster / picture to KEEP = make poster) / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)"
                       if "skill_marketing" in cards else "") + (
                       " / shop_order_split when they tell what one or more customers (hotels, restaurants, shops, houses) ordered, "
                       "item by item with quantities, to hand to a worker or to separate customer by customer; also 'separate "
@@ -280,8 +289,11 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     }
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
     doing = ("SAYING IS DOING: when a seller tells you something that happened or should change in their shop (a customer "
-             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill needs "
-             "entities.skill), whatever name you give the action. Never answer with which page to open or how to do it.\n"
+             "paid a due, who came to work, a new rate, an order rule), they want it done now: choose its card (skill ALWAYS "
+             "needs entities.skill = its exact key; without the key nothing opens), whatever name you give the action. Never answer with which page to open or how to do it. "
+             "Asking FOR something of their own shop is the same: 'give / show / send my shop link', 'na shop link WhatsApp lo pampu', 'my customers', "
+             "'today's post', 'who owes me' = its card, NEVER action answer_app_question and never a fact about the "
+             "feature. Never write 'here is your ...' without choosing its card: the words alone bring nothing.\n"
              if {"order_rule", "skill"} & set(cards) else "")
     return (
         f"- chat_card: the in-chat card the app draws: {rows}; else \"\". With a chat_card, reply = ONE short neutral "
