@@ -26912,7 +26912,10 @@
         "testing"
       ],
       "api": [
-        "/api/me/shopkeeper-talk"
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        }
       ],
       "ui": {
         "keys": [
