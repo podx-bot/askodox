@@ -144,6 +144,7 @@ import '../../trips/presentation/trip_strip.dart';
 import '../../trips/presentation/ride_where_card.dart';
 import '../../glasses/glasses_mode.dart';
 import 'offline_ask_strip.dart';
+import 'chat_order_live_card.dart' show AskodoxOpenOrder;
 import 'chat_shop_menu_card.dart';
 import 'chat_confirm_row.dart';
 import '../application/chat_shop_cart.dart';
@@ -2688,6 +2689,17 @@ class _AskodoxPrimaryHomeScreenState
         if (preset == null) _controller.clear();
         _addCardTurns(typed, onBill);
         await _finishCardTurn(onBill, typed, false); // the bill's own voice says the money
+        return;
+      }
+      // The person's own order in the chat asks how they pay / whether it came: "cash", "UPI", "I paid", "I got it".
+      final onOrder = AskodoxOpenOrder.hear(typed);
+      if (onOrder != null) {
+        setState(() => _sending = true);
+        if (preset == null) _controller.clear();
+        final reply = await onOrder;
+        if (!mounted) return;
+        _addCardTurns(typed, reply);
+        await _finishCardTurn(reply, typed, speakResponse);
         return;
       }
     }
