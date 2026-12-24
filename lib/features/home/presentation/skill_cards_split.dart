@@ -314,7 +314,7 @@ class _SplitCardState extends ConsumerState<AskodoxSplitSkillCard> with Automati
               child: Text(who.isEmpty ? askodoxWords(_te, 'ఆర్డర్', 'Order') : who,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AskodoxLook.text))),
           const SizedBox(width: 8),
-          Flexible(child: Text(side, textAlign: TextAlign.end, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color ?? AskodoxLook.accentText))),
+          ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: Text(side, textAlign: TextAlign.end, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color ?? AskodoxLook.accentText))),
         ]),
       );
 
