@@ -142,8 +142,8 @@ def test_route_is_for_staff_and_testers_only(tmp_path, monkeypatch):
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 503
     brain.rounds += [[say("చెప్పండి.")], [say("చెప్పండి.")]]  # no shop yet: told once to open one
     assert client.post(url, json={"text": "x", "talk_id": got["talk_id"]}, headers=head).status_code == 200
-    brain.rounds.append([say("రండి అండి.")])
-    assert client.post(url, json={"enter": True}, headers=head).json()["reply"] == "రండి అండి."
+    brain.rounds.append([say("నమస్తే అండి, రండి.")])
+    assert client.post(url, json={"enter": True}, headers=head).json()["reply"] == "నమస్తే అండి, రండి."
     assert client.post(url, json={"text": " "}, headers=head).status_code == 422
     assert client.get("/admin/cc/shopkeeper-talks").status_code in (401, 403)
 
@@ -300,7 +300,7 @@ def test_the_bill_comes_before_the_address_question():
 
 
 def test_the_seller_speaks_first_when_somebody_walks_in():
-    brain = Brain([say("నమస్కారం అండి, రండి. ఏం చూద్దామని వచ్చారు?")])
+    brain = Brain([say("నమస్కారం అండి, రండి. ఏం చూపించమంటారు?")])
     done = st.turn({}, "", ask=brain, enter=True)
     assert done["reply"].startswith("నమస్కారం") and "just opened your shop" in brain.seen[0][1][0]["content"]
     assert done["state"]["log"][0]["text"] == ""  # nobody spoke: never shown as the buyer's words
@@ -324,7 +324,7 @@ def test_a_welcome_never_asks_why_they_came_at_this_hour():
     assert st.cold_welcome("శుభ రాత్రి అండి!") and st.plain("బరువు ౬౫౦ గ్రాములు, ३ दिन") == "బరువు 650 గ్రాములు, 3 दिन"
     no_wish = "మీరు వచ్చినందుకు చాలా సంతోషం."
     assert st.turn({}, "", ask=Brain(*[[say(no_wish)]] * 3), enter=True)["reply"] == "నమస్తే అండి! " + no_wish
-    for bad in ("ఈ సాయంకాలం వచ్చారేంటి?", "ఇంత రాత్రి షాపింగా?", "ఈ ఎండలో వచ్చారా?", "What brings you here so early?", "इतनी सुबह क्या चाहिए?", "ఎందుకు వచ్చారు?"):
+    for bad in ("ఈ సాయంకాలం వచ్చారేంటి?", "ఇంత రాత్రి షాపింగా?", "ఈ ఎండలో వచ్చారా?", "What brings you here so early?", "इतनी सुबह क्या चाहिए?", "ఎందుకు వచ్చారు?", "ఈ రోజు ఏం చూద్దామని వచ్చారు?"):
         assert st.cold_welcome(bad), bad
     # The person's own hour may be spoken of.
     asks = say("రేపు ఉదయం ఏ పని కోసం రావాలి?")

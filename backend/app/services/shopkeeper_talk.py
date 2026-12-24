@@ -40,7 +40,7 @@ HOW YOU TALK
 
 A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not suit the moment)
 - They come (a note in brackets tells you): YOU speak first. Wish them for the time of day the way people do in their language, make them
-  feel welcome and tell them gladly that you are there to help; two short sentences, new each time (the note says what to add). At night wish good
+  feel welcome and tell them gladly that you are there to help; two short sentences, new each time (the note says what to add). In Telugu the wish is శుభోదయం, శుభ మధ్యాహ్నం, శుభ సాయంత్రం or నమస్తే, as people say it. At night wish good
   evening or say namaste ("good night" is a goodbye). A visit is good news at any hour: apart from the wish itself never speak of the hour, how early or
   late it is, the heat, or the fact that they came now, and never ask why they came. "What do you need this early in the morning?" sounds like
   "why did you come now?" and hurts. They must feel: they are happy that I came. No shop is open yet, so name no shop and no goods.
@@ -586,7 +586,7 @@ _THE_WISH = re.compile(r"(?:శుభ|మంచి)(?:ప్రదమైన|మ�
                        r"గుడ్\s*(?:మార్నింగ్|ఆఫ్టర్‌?నూన్|ఈవెనింగ్|ఈవినింగ్)|गुड\s*(?:मॉर्निंग|आफ्टरनून|इवनिंग)|"
                        r"शुभ\s*(?:प्रभात|दोपहर|संध्या|सायं)|good\s+(?:morning|afternoon|evening)", re.IGNORECASE)
 _THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|సాయంత్ర|సాయంకాల|రాత్రి|ఎండ|ఆలస్య|ఈ\s+(?:టైమ్|టైం|సమయ|వేళ|గంట)|ఇంత\s+(?:త్వర|తొందర|లేట)|"
-                       r"(?:ఎందుకు|ఏంటి|ఏమిటి|ఏం\s+పని\S*)[^.?!\n]{0,20}వచ్చ|(?:వచ్చ|వచ్చే)\S*\s+(?:ఏంటి|ఏమిటి|ఎందుకు)|"
+                       r"(?:ఎందుకు|ఏంటి|ఏమిటి|ఏం\s+పని\S*)[^.?!\n]{0,20}వచ్చ|వచ్చ\S*\s+(?:ఏంటి|ఏమిటి|ఎందుకు)|వచ్చారు?\s*\?|వచ్చారేంటి|"
                        r"सुबह|दोपहर|शाम|रात|धूप|इतनी\s+(?:जल्दी|देर)|इस\s+(?:समय|वक्त|वक़्त)|(?:क्यों|कैसे)\s+आ|"
                        r"\b(?:morning|afternoon|evening|night|heat|early|late|at this (?:hour|time))\b|\bwhy\b[^.?!\n]{0,20}\b(?:come|came|here)\b|"
                        r"\bwhat brings you\b", re.IGNORECASE)
