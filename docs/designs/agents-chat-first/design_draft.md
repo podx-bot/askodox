@@ -333,3 +333,13 @@ person who asks to enter a shop bill has said which side he means. Nothing is sa
 - The AI picks the card; the card reads the days / number / name out of the same words (`askodoxSaidPeriod`). Two people with
   the said name = two buttons, never a guess. The customer card has "What did they buy?" under a found person.
 - Gate `skill_history` = app capability `history_cards`. Print, returns and HSN rows stay on their pages.
+
+### 13.15 Camera group (built 2026-12-24)
+- `skill_cards_camera.dart`, capability `camera_cards` (gate `skill_camera`): `shop_find` (how much is left / which camera
+  rack; changes nothing; staff without `stock` never see a number), `shop_count` (photos -> a dot on each thing, a tap
+  fixes one -> "set the stock to N?"; billed-not-handed goods come off; sold by weight = only counted), `camera_today`
+  (the cameras' work ONE at a time, a red alarm first, then the one open question, then the day's count; no camera yet =
+  one button to set one up), `camera_people` (jobs by role, given with one yes).
+- "No" on a piece of work leaves it on the list; "the camera was wrong" is inside Change.
+- Setting a camera up, live counting and recordings stay full pages: they need the live picture on the whole screen.
+- The link card's line no longer says "here is your link" before the link is made (owner's phone 2026-12-24).
