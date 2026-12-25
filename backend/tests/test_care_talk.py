@@ -141,6 +141,26 @@ def test_a_missed_one_is_never_taken_late_on_our_word():
     assert late("రాత్రి మాత్ర ఇప్పుడే వేసుకోండి.", "రాత్రిది మర్చిపోయింది") and not late("రాత్రి మాత్ర ఇప్పుడు వేసుకోండి.", "బాగుంది")
 
 
+def test_nobody_gets_a_turn_after_the_doctor_left():
+    now = ct.clock({}).replace(year=2027, month=1, day=2, hour=19, minute=20)  # a Saturday
+    case = {**ct.new_case(), "name": "లక్ష్మి", "age": "58", "trouble": "నొప్పి"}
+    given = {"doctor": "డాక్టర్ రవి", "day": "2027-01-02", "starts": "17:00", "ends": "20:00"}
+    assert ct.op_slip(case, ct.SAMPLE, given, "te", now)["visits"][0]["op"]["turn"]["ahead"] <= 3
+    with pytest.raises(ct.CaseError):
+        ct.op_slip(case, ct.SAMPLE, given, "te", now.replace(minute=50))
+    with pytest.raises(ct.CaseError):
+        ct.op_slip(case, ct.SAMPLE, {**given, "day": "2027-01-03"}, "te", now)
+
+
+def test_two_troubles_from_home_are_one_question():
+    j = treated()
+    j.state["case"] = ct._with(j.state["case"], given={"lines": [], "total": 0, "paid_by": ""})
+    for words in ("రాత్రి మాత్ర మర్చిపోయింది", "కడుపులో మంట"):
+        case, _, _ = ct.act("tell_doctor", {"words": words}, j.state["case"], ct.SAMPLE, "patient", words, "te", ct.clock({}))
+        j.state["case"] = case
+    assert len(j.state["case"]["asks"]) == 1 and "మంట" in j.state["case"]["asks"][0]["words"] and "మర్చిపోయింది" in j.state["case"]["asks"][0]["words"]
+
+
 def test_nothing_is_written_before_they_spoke():
     j = booked()
     j.go("desk", "", [use("at_desk", {"arrived": True})], [say("లక్ష్మి గారు వచ్చారు.")], enter=True)

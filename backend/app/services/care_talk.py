@@ -454,11 +454,16 @@ def op_slip(case: dict[str, Any], file: dict[str, Any], given: dict[str, Any], l
         raise CaseError("Give the day as YYYY-MM-DD and the hours as HH:MM, 24 hours, from this doctor's own sitting.") from None
     if ends.weekday() not in sits_on(who["days"]):
         raise CaseError(f"{who['name']} does not sit on {ends:%A} ({who['days']}). Take the next day he does, and say why.")
-    if ends <= now + timedelta(minutes=20) and not (visits[-1]["op"] or len(visits) > 1):
-        raise CaseError("That sitting is over today. Take this doctor's next one and say so.")
     minutes = who["minutes"] or 10
+    try:
+        begins = max(now, datetime.strptime(f"{given.get('day')} {given.get('starts')}", "%Y-%m-%d %H:%M").replace(tzinfo=now.tzinfo))
+    except ValueError:
+        raise CaseError("Give the day as YYYY-MM-DD and `starts` as HH:MM, 24 hours.") from None
+    room = int((ends - begins).total_seconds() // 60 // minutes) - 1  # who comes last must still be seen
+    if room < 1:
+        raise CaseError("That sitting is over or full. Take this doctor's next one and say so.")
     had = (visits[-1]["op"] or {}).get("turn")
-    turn = st.turn_of({"called": "ఓపీ నంబర్" if language == "te" else "OP number", "day": given.get("day"), "starts": given.get("starts"), "ahead": random.randint(3, 8), "minutes_each": minutes}, now, language, had)
+    turn = st.turn_of({"called": "ఓపీ నంబర్" if language == "te" else "OP number", "day": given.get("day"), "starts": given.get("starts"), "ahead": min(room, random.randint(3, 8)), "minutes_each": minutes}, now, language, had)
     if turn is None:
         raise CaseError("Give the day as YYYY-MM-DD and `starts` as HH:MM, 24 hours.")
     visits[-1] = {**visits[-1], "op": {"doctor": who["name"], "what": who["what"], "fee": who["fee"], "room": who["room"], "turn": turn}, "op_state": "open"}
@@ -545,7 +550,10 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
             raise CaseError("Give their words.")
         if side == "patient" and v["arrived"] and v["rx"] != "done":
             raise CaseError("They are in the hospital and see the doctor in person now: nothing is to be sent. Say that the doctor will tell them this himself in a moment.")
-        return ({**case, "asks": [*case["asks"], {"from": side, "words": words, "answer": "", "state": "open", "day": case["day"]}][-12:]},
+        before = next((a for a in case["asks"] if a["state"] == "open" and a["from"] == side), None)
+        if before:  # one question to the doctor holds all they told: an answer to the first must not leave the second waiting (real model 2026-12-25)
+            words = before["words"] if _same(before["words"], words) else f"{before['words']}; {words}"[:600]
+        return ({**case, "asks": [*(a for a in case["asks"] if a is not before), {"from": side, "words": words, "answer": "", "state": "open", "day": case["day"]}][-12:]},
                 "The doctor has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (
                     " Do not say stop and do not say go on with it: the doctor's word comes before the next one, and if it is time and none has come they phone the hospital. When it gets worse: Emergency." if side == "patient" else ""), "")
     if name == "emergency":
