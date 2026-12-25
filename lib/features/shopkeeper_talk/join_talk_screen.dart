@@ -428,7 +428,7 @@ class AskodoxJoinPaper extends StatelessWidget {
         ],
         if (wishes.isNotEmpty) ...[
           const Divider(height: 20),
-          Text(askodoxWords(te, 'మీరు అడిగినవి, ASKODOX లో ఇంకా లేవు', 'You asked for these; ASKODOX does not have them yet'), style: soft),
+          Text(askodoxWords(te, 'ASKODOX లో ఇంకా లేవు. అవును అంటే మా టీమ్‌కి చెప్తాను', 'Not in ASKODOX yet. With your yes our team hears of it'), style: soft),
           for (final w in wishes) Text(w, style: plain),
         ],
         if (open.isNotEmpty) ...[

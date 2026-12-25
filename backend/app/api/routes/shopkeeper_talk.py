@@ -200,6 +200,17 @@ class JoinBody(BaseModel):
     photo: str = Field(default="", max_length=12_000_000)  # base64: the doctors' board, a rate list
 
 
+def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
+    """What they asked for and ASKODOX has not yet: the paper they said yes to tells that the team hears it. Without a name."""
+    from app.services.guide_session import FeatureRequests, GuideError
+
+    for wish in file.get("wishes") or []:
+        try:
+            FeatureRequests(request.app.state.container.settings.database_path).submit(user, wish, consent=True)
+        except (GuideError, OSError):
+            logger.exception("join_talk: a wish was not kept")
+
+
 @router.post("/api/me/join-talk")
 def join(body: JoinBody, request: Request) -> dict:
     """A business joins by a talk: a practice, nothing real is made."""
@@ -228,6 +239,8 @@ def join(body: JoinBody, request: Request) -> dict:
         logger.exception("join_talk: turn failed")
         raise HTTPException(status_code=503, detail="No answer came. Say it once more")
     db.save(talk_id, done["state"])
+    if done["state"]["paper"] == "done" and state.get("paper") != "done":
+        _wishes_to_the_team(request, user, done["state"]["file"])
     use = done["state"].get("usage") or {}
     print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
           f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
@@ -238,6 +251,9 @@ class CareBody(JoinBody):
     side: str = Field(default="patient", max_length=12)  # who speaks now
     step: bool = False  # time passes in the practice
     from_join: str = Field(default="", max_length=40)  # the place this join talk wrote down
+    ask: str = Field(default="", max_length=20)  # the question in the box that this answers
+    pick: str = Field(default="", pattern="^(yes|no|pass)?$")  # one tap in the box
+    box: bool = False  # this app draws the box
 
 
 @router.post("/api/me/care-talk")
@@ -253,7 +269,7 @@ def care(body: CareBody, request: Request) -> dict:
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
     rate_limit.check(request, "shopkeeper_talk", limit=20)
-    if body.side not in care_talk.SIDES or not (body.text.strip() or body.photo or body.enter or (body.step and body.talk_id)):
+    if body.side not in care_talk.SIDES or not (body.text.strip() or body.photo or body.enter or (body.talk_id and (body.step or (body.ask and body.pick)))):
         raise HTTPException(status_code=422, detail="Say something")
     photo, file, db = None, care_talk.SAMPLE, store(request)
     if body.photo:
@@ -266,7 +282,8 @@ def care(body: CareBody, request: Request) -> dict:
         file = joined["file"] if joined["file"]["people"] else {**joined["file"], "people": care_talk.SAMPLE["people"]}
     service, talk_id, state = _claim(request, user, body.talk_id, kind="care")
     try:
-        done = care_talk.turn({"file": file, **state}, body.text, body.side, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, step=body.step, photo=photo)
+        done = care_talk.turn({"file": file, **state}, body.text, body.side, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, step=body.step, photo=photo,
+                              aim=body.ask, pick=body.pick if body.ask else "", boxed=body.box)
     except Exception:
         db.save(talk_id, None)
         logger.exception("care_talk: turn failed")
@@ -274,7 +291,7 @@ def care(body: CareBody, request: Request) -> dict:
     db.save(talk_id, None if done["quiet"] else done["state"])
     use = done["state"].get("usage") or {}
     print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "guide", "stage", "place")}}
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
 
 
 @router.get("/api/me/kept-papers")

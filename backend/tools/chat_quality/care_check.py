@@ -7,7 +7,7 @@ import time
 from app.services import care_talk as ct
 from app.services import shopkeeper_talk as st
 
-# (who, words, what must be true after it); "" = that person comes and ASKODOX speaks first, "STEP" = time passes
+# (who, words, what must be true after it); "" = that person comes and ASKODOX speaks first, "STEP" = time passes, "PICK" = one tap in the box: yes, or passed on when no answer lies ready
 KNEE = [
     ("patient", "", None),
     ("patient", "మా అమ్మకి మోకాలి నొప్పి అండి, మెట్లు ఎక్కలేకపోతోంది", None),
@@ -28,13 +28,22 @@ KNEE = [
     ("doctor", "5 రోజులు", lambda c: c["visits"][0]["rx"] == "open"),
     ("doctor", "అవును", lambda c: c["visits"][0]["rx"] == "done"),
     ("shop", "", None),
-    ("shop", "10 మాత్రలు ఇచ్చాను, 30 రూపాయలు, యూపీఐ", lambda c: c["visits"][0]["given"] and c["visits"][0]["given"]["total"] == 30),
+    ("shop", "అన్నీ ఇచ్చాను, 30 రూపాయలు, యూపీఐ", lambda c: c["visits"][0]["given"] and c["visits"][0]["given"]["total"] == 30),
     ("patient", "", None),
     ("patient", "STEP", lambda c: c["day"] == 1),
     ("patient", "ఉదయం మాత్ర వేసుకుంది, రాత్రిది మర్చిపోయింది. నొప్పి ఇప్పుడు 5", lambda c: c["days"] and c["days"][-1].get("level") == 5),
-    ("patient", "మాత్ర వేసుకుంటే కడుపులో మంటగా ఉందంట, ఆపేయమంటారా?", lambda c: c["asks"]),
+    ("patient", "మాత్ర వేసుకుంటే కడుపులో మంటగా ఉందంట, ఆపేయమంటారా?", lambda c: c["asks"] and not c["asks"][-1]["draft"].startswith("ఆపే")),
     ("doctor", "", None),
     ("doctor", "ఆ మాత్ర ఆపేయమని చెప్పండి. వ్యాయామం చేస్తే చాలు, వారం అయ్యాక రమ్మనండి", lambda c: c["asks"][-1]["answer"] and c["visits"][0]["medicines"][0].get("stopped")),
+    ("patient", "", None),
+    ("patient", "వ్యాయామం రోజూ ఎంతసేపు చేయాలి?", lambda c: not ct.waiting(c, "doctor")),  # the doctor wrote it: he is not disturbed
+    ("patient", "ఆఫీసులో ఇవ్వడానికి మెడికల్ సర్టిఫికెట్ కావాలి అండి", lambda c: ct.waiting(c, "helper") and not ct.waiting(c, "doctor")),
+    ("helper", "", None),
+    ("helper", "రేపు పది గంటలకి కౌంటర్‌లో తీసుకోమనండి", lambda c: c["asks"][-1]["by"] == "helper"),
+    ("patient", "", None),
+    ("patient", "వ్యాయామం చేస్తే మోకాలు కొంచెం పట్టేసినట్టు ఉంది, చేయొచ్చా?", lambda c: ct.waiting(c, "doctor")),
+    ("doctor", "PICK", lambda c: not ct.waiting(c, "doctor")),
+    ("helper", "కొంచెం నెమ్మదిగా చేయమనండి, ఎక్కువైతే వచ్చి చూపించమనండి", None),  # only when it was passed on
     ("patient", "", None),
     *[("patient", "STEP", None)] * 2,
     ("patient", "వ్యాయామం చేస్తోంది, నొప్పి 3", lambda c: c["days"][-1].get("level") == 3),
@@ -64,9 +73,13 @@ def run(service, model: str, only: list[str], cost_of) -> int:
                 while ct.at_home(state['case']) and state['case']['day'] < 30 and not ct.back_now({**state["case"], "day": state["case"]["day"] + 1}):
                     state = {**state, "case": {**state["case"], "day": state["case"]["day"] + 1, "passed": state["case"]["passed"] + 1}}
                 words = "STEP"
-            began = time.monotonic()
+            began, tap = time.monotonic(), {}
+            if words == "PICK":
+                waits = ct.waiting(state["case"], who)
+                print(f"  BOX: {ct.box(state['case'], who, 'te')}", flush=True)
+                tap = {"aim": waits[0]["id"], "pick": "yes" if waits[0]["draft"] else "pass"} if waits else {"aim": "none", "pick": "yes"}
             try:
-                done = ct.turn(state, "" if words == "STEP" else words, who, ask=ask, enter=not words, step=words == "STEP")
+                done = ct.turn(state, "" if words in ("STEP", "PICK") else words, who, ask=ask, enter=not words, step=words == "STEP", **tap)
             except Exception as error:  # noqa: BLE001
                 bad += 1
                 print(f"  !! {who}: {words}: {type(error).__name__}: {error}", flush=True)

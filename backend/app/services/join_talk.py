@@ -33,7 +33,8 @@ COVER: dict[str, str] = {
 MORE: dict[str, str] = {
     "9": "a patient takes an OP number from their own phone or at the entrance tab: they say the trouble in their own words and see this hospital's right doctor, their number and "
          "the estimated wait (danger words: go to Emergency now, no queue); the doctor sees earlier visits here and allergies, says the prescription and it is written; the medical "
-         "shop inside sees it with its own stock; the patient gets medicine reminders and keeps their visits on their own phone",
+         "shop inside sees it with its own stock; the patient gets medicine reminders and keeps their visits on their own phone. In the practice already, for real hospitals next: a question from a patient at "
+         "home comes to the doctor as one small box with an answer ready from his own prescription; he says yes, changes it, or passes it to his assistant",
 }
 # Asked often and NOT there: the model once said that lab reports go to the phone (real model 2026-12-25).
 NOT_YET: dict[str, str] = {
@@ -85,7 +86,9 @@ A TALK, AS IT REALLY GOES (its feeling, not a fixed order)
 
 FACTS
 - Only what they said or what stands on the photo they showed goes into THE FILE: never a guessed name, hour, fee or number. Not told = open.
-- WHAT ASKODOX DOES below is everything you may promise. Anything else they wish for: say honestly that it is not there yet, and keep it as a `wish` in `write`. Never say when it will come.
+- WHAT ASKODOX DOES below is everything you may promise. Anything else they ask or wish for: "not there yet" is never the end of your answer. Say honestly and
+  shortly that ASKODOX does not do that itself yet, and in the same breath the way that works today: the nearest thing from WHAT ASKODOX DOES, or how their own people do it until then (who, on what). Keep both in
+  `wishes`. ASKODOX's team hears of it with their yes. Never say when it will come, never tell the way for today as if ASKODOX did it.
 - Money: bills, dues, the payment voice and sales reports are free for ever for a business. Patients and customers pay the business directly, by its own UPI or cash; ASKODOX never holds
   their money. What it costs beyond that: say that some AI work is paid from a recharge and that nothing is taken without their yes; name no amounts.
 - Never ask for identity numbers, PAN, Aadhaar, bank details, passwords or an OTP, and tell them not to say these here. Papers and licences are not needed in this practice.
@@ -130,7 +133,8 @@ TOOLS: list[dict[str, Any]] = [
                       "items": {"type": "object", "required": ["trouble", "help"], "properties": {"trouble": _WORDS, "help": _WORDS}}},
          "answers": {"type": "array", "maxItems": 8, "description": "what they want told to people who ask", "items": {
              "type": "object", "required": ["question", "answer"], "properties": {"question": _WORDS, "answer": _WORDS}}},
-         "wishes": {"type": "array", "maxItems": 5, "items": _WORDS, "description": "what they want and ASKODOX does not do yet"},
+         "wishes": {"type": "array", "maxItems": 5, "description": "what they want and ASKODOX does not do yet", "items": {"type": "object", "required": ["wish", "today"], "properties": {
+             "wish": _WORDS, "today": {"type": "string", "description": "the way that works today, one short sentence: from WHAT ASKODOX DOES, or done by their own people"}}}},
          "take_out": {"type": "array", "maxItems": 10, "items": _WORDS, "description": "names or labels in THE FILE that are wrong or gone"}}}},
     {"name": "show_paper", "description": "Lay everything that is written in front of them, for their yes.", "input_schema": {"type": "object", "required": ["they_want_to_finish"], "properties": {
         "they_want_to_finish": {"type": "boolean", "description": "true = they said it is enough / finish / show it; false = you think it is enough"}}}},
@@ -242,11 +246,13 @@ def write(file: dict[str, Any], given: dict[str, Any], known: str, photo: bool =
                 same = len(rest) < len(out[key])
                 out[key] = [{a: left, b: right} if r[a].casefold() == left.casefold() else r for r in out[key]] if same else [*rest, {a: left, b: right}][:most]
     for wish in given.get("wishes") if isinstance(given.get("wishes"), list) else []:
-        text = st._text(wish, 160)
+        text, way = (st._text(wish.get("wish"), 160), st._text(wish.get("today"), 200)) if isinstance(wish, dict) else (st._text(wish, 160), "")
         if text and not told_of(text, known):
             refused.append(f"the wish \"{text[:40]}\": they did not say that")
         elif text and text not in out["wishes"]:
             out["wishes"] = [*out["wishes"], text][-MAX_WISHES:]
+        if text in out["wishes"] and way:
+            out["ways"] = {**{w: x for w, x in (out.get("ways") or {}).items() if w in out["wishes"]}, text: way}
     for gone in given.get("take_out") if isinstance(given.get("take_out"), list) else []:
         text = st._text(gone, 90)
         out["people"] = [p for p in out["people"] if not _same(p["name"], text)]
@@ -329,7 +335,8 @@ def paper_of(file: dict[str, Any], state: str, te: bool = True) -> dict[str, Any
     return {"state": state, "name": file["name"], "kind": (kind or {}).get("te" if te else "en", ""), "place": place(file),
             "hours": file["hours"], "who": file["who"], "customer_called": file["customer_called"], "care": "9" in [str(f) for f in (kind or {}).get("flows") or []],
             "people": [{k: p[k] for k in ("name", "what", "days", "hours", "minutes", "fee", "room", "note")} for p in file["people"]],
-            "things": [dict(t) for t in file["things"]], "facts": list(file["facts"]), "troubles": list(file["troubles"]), "answers": list(file["answers"]), "wishes": list(file["wishes"]),
+            "things": [dict(t) for t in file["things"]], "facts": list(file["facts"]), "troubles": list(file["troubles"]), "answers": list(file["answers"]),
+            "wishes": [w + ((f"\nఇప్పటికి ఇలా: {way}" if te else f"\nUntil then: {way}") if (way := (file.get("ways") or {}).get(w)) else "") for w in file["wishes"]],
             "delivery_fee": file.get("delivery_fee", -1), "open": left_open(file, te)}
 
 

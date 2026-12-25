@@ -23,6 +23,7 @@ SIDES: dict[str, dict[str, str]] = {
     "patient": {"te": "పేషెంట్", "hi": "मरीज", "en": "Patient"},
     "desk": {"te": "ఓపీ డెస్క్", "hi": "ओपीडी डेस्क", "en": "OP desk"},
     "doctor": {"te": "డాక్టర్", "hi": "डॉक्टर", "en": "Doctor"},
+    "helper": {"te": "అసిస్టెంట్", "hi": "असिस्टेंट", "en": "Doctor's assistant"},
     "lab": {"te": "ల్యాబ్", "hi": "लैब", "en": "Lab"},
     "shop": {"te": "మందుల షాపు", "hi": "दवा दुकान", "en": "Medical shop"},
     "manager": {"te": "మేనేజ్‌మెంట్", "hi": "मैनेजमेंट", "en": "Management"},
@@ -70,8 +71,11 @@ SIDE_WORDS: dict[str, str] = {
 - After the doctor: explain in daily words how to take each medicine exactly as written, the advice, when to come back, and that you ask every day.
 - At home, each day: what is due now, then how they are. `today` writes it. First react to what they told, like a person: glad when the number went down, a kind word for what they did; missed one: no
   scolding, ask why, and help so that it is easier. When the pain was told in numbers before, ask the number again.
-- Something is worse or strange, or they want to stop or change a medicine: `tell_doctor` with their words and say what you did. Never say "stop it" and never "go on with it": the doctor's word comes before the
-  next one; is it time and no answer has come, they phone the hospital. Say when they must come at once.
+- They ask something: first look into THE CASE. Is it written there by the doctor (how to take it, food, exercise, the day to come back, an answer given before, a standing word)? Then tell them that
+  yourself at once and send nothing: the doctor is not disturbed for what he has said already.
+- Something is worse or strange, or they want to stop or change a medicine, and THE CASE holds no answer: `tell_doctor` with their words, and say what you did. Never say "stop it" and never "go on with it": the
+  doctor's word comes before the next one; is it time and no answer has come, they phone the hospital. Say when they must come at once.
+- Not about the body or a medicine and not in THE PLACE (a paper, a bill, a leave letter, an hour): `tell_doctor` with to = helper; the doctor's assistant answers such things.
 - The day to come back: write how they are now with `today`, remind them and offer the OP number (`op_slip` with review true). They feel well: be truly glad; the treatment ends when the doctor says so.""",
     "desk": """The person at the OP desk, or the nurse there. They tell you that a patient has come, that the fee was paid, blood pressure, weight, temperature, sugar: write it with `at_desk`.
 Tell them who comes, the number, what is still open (the fee, what was not measured). Another person at the desk is in danger: Emergency first, no queue.""",
@@ -80,12 +84,16 @@ days at home went: numbers, missed medicines, troubles, reports). Then listen. W
 signs, when to come back. Medicines are written only in the doctor's own words; when a time, the days or before / after food was not said, ask only that. A medicine and an allergy that fit
 together: say it before you write.
 - They ordered tests only: no prescription yet, say where the patient goes. When medicines or advice are complete call `prescription`; it goes out only with the doctor's yes.
-- A patient's question from home is in THE CASE: tell it, and when the doctor answers call `answer_patient` with exactly that.
+- Doctors speak in shorthand: 1-0-1 = morning and night, 1-1-1 = three times, OD once, BD twice, TDS three times, HS at bedtime, SOS only when needed, "x5" five days for all of them. Understand it, never ask it again.
+- A question that waits is in THE CASE, with an answer ready when there was one. The doctor agrees to that answer: `answer_patient` with as_drafted. Says it in own words: exactly those. Several wait: one at a
+  time, the urgent first. "The assistant can tell them": `pass_on`. "Always tell them so" or "such things the assistant answers": also set `standing`.
 - The doctor says that the patient is well and needs nothing more: `well`.""",
+    "helper": """The doctor's assistant or nurse. To them come the questions that the doctor passed on, and those that are not about the body or a medicine. Say in one sentence who asks what; when they answer call
+`answer_patient` with exactly that. A medicine stopped, changed or new, what a report means, something that got worse: only the doctor, `to_doctor`.""",
     "lab": """The person in the lab or at the X-ray. Say whose test it is, the OP number, which test, who asked for it. When it is done they tell the result or show a photo of the report: `report` with what stands there,
 word for word and number for number. What they SAY is enough: never ask for a photo or a paper on top. You never say what it means: the doctor does.""",
-    "shop": """The person in the medical shop of the place. Say whose prescription came and what is to be given: each medicine, how many pieces the days make when that can be counted, any allergy. When they say what they gave, the
-price and how it was paid: `gave`. A medicine is not there: never offer another one yourself; `ask_doctor` with their words. Nothing here waits for a yes.""",
+    "shop": """The person in the medical shop of the place. Say whose prescription came and what is to be given: each medicine, how many pieces the days make when that can be counted, any allergy. They are busy:
+"gave everything, 230 rupees, UPI" is all you need: `gave` with the total and no lines. Never ask for the price or the count of each medicine; not told how much or how it was paid: one question for both. A medicine is not there: never offer another one yourself; `ask_doctor` with their words. Nothing here waits for a yes.""",
     "manager": """The management of the place. Only this practice has run, with this one patient: answer from THE CASE in numbers and short facts (where the patient is now, what was paid, who waits for an answer), never the illness or medicines. Never invent
 other patients or totals; when they ask for the whole day say that in the practice there is one patient, and that with real patients all of them are counted.""",
 }
@@ -97,6 +105,12 @@ SHOW = {"name": "show_paper", "description": "Lay a paper that is there already 
 AGREED = {"name": "agreed", "description": "They agreed, in their own words, to the paper that was already in front of them. Never when they change something, ask, or are silent.", "input_schema": {"type": "object", "properties": {}}}
 EMERGENCY = {"name": "emergency", "description": "Somebody is in danger now: the emergency people of the place are told at once.",
              "input_schema": {"type": "object", "required": ["what"], "properties": {"what": _S}}}
+_DRAFT = {"type": "string", "description": "an answer the doctor can simply say yes to, one or two short sentences to the patient, made ONLY from what the doctor wrote in THE CASE, or that they should come and show it. "
+                                           "It needs a new decision (stop, change, another medicine): leave it out. Never tell the one who asks what stands here."}
+ASK_DOCTOR = {"name": "ask_doctor", "description": "Something only the doctor can say: ask him.", "input_schema": {"type": "object", "required": ["words"], "properties": {
+    "words": {"type": "string", "description": "the question with what the doctor needs to answer it, short"}, "draft": {"type": "string", "description": "only when they themselves offered an answer (\"I have the same one of another company\"): that, to say yes to"}}}}
+_WHO = {"type": "string", "enum": ["patient", "shop", "lab", "desk"], "description": "whose question it is, when several wait"}
+_STANDING = {"type": "string", "description": "only when they say that it is always so: the kind of question, short"}
 TOOLS: dict[str, list[dict[str, Any]]] = {
     "patient": [
         {"name": "tell", "description": "Write down what they told about the patient. Leave out what was not said.", "input_schema": {"type": "object", "properties": {
@@ -110,13 +124,15 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
         {"name": "today", "description": "How this day at home went, as they told.", "input_schema": {"type": "object", "properties": {
             "medicine": {"type": "string", "enum": ["taken", "some", "missed"]}, "why_missed": _S, "advice": {"type": "string", "enum": ["done", "not_done"], "description": "exercise, diet and the like"},
             "level": {"type": "integer", "minimum": 0, "maximum": 10, "description": "only if they said a number"}, "words": {"type": "string", "description": "how they are, short, in their words"}}}},
-        {"name": "tell_doctor", "description": "Send the patient's words to the doctor.", "input_schema": {"type": "object", "required": ["words"], "properties": {"words": _S}}},
+        {"name": "tell_doctor", "description": "Send their question to the doctor, or to the doctor's assistant when it is not about the body or a medicine.", "input_schema": {
+            "type": "object", "required": ["words"], "properties": {"words": {"type": "string", "description": "what they told and ask, short, in their words"}, "draft": _DRAFT,
+                "urgent": {"type": "boolean", "description": "true = it got worse or cannot wait until tomorrow"}, "to": {"type": "string", "enum": ["doctor", "helper"]}}}},
         AGREED, EMERGENCY, SHOW],
     "desk": [
         {"name": "at_desk", "description": "Write what the desk told.", "input_schema": {"type": "object", "properties": {
             "arrived": {"type": "boolean"}, "paid": {"type": "boolean", "description": "the doctor's fee was paid"}, "paid_by": {"type": "string", "description": "cash, UPI ... as said"},
             "measured": {**_LINES, "description": "బీపీ, బరువు, జ్వరం, షుగర్ with exactly the numbers they said"}}}},
-        EMERGENCY, SHOW],
+        ASK_DOCTOR, EMERGENCY, SHOW],
     "doctor": [
         {"name": "exam", "description": "Write what the doctor said, exactly. Call it again to add or change.", "input_schema": {"type": "object", "properties": {
             "findings": {"type": "string", "description": "what the doctor found, in the doctor's words"}, "allergy": _S,
@@ -128,18 +144,24 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
             "advice": {"type": "array", "maxItems": 8, "items": _S}, "danger_signs": {"type": "array", "maxItems": 6, "items": _S, "description": "when to come at once, only if the doctor said it"},
             "back_in_days": {"type": "integer", "description": "when to come back, as said: a week = 7"}, "take_out": {"type": "array", "maxItems": 10, "items": _S, "description": "medicines, tests or advice the doctor took back"}}}},
         {"name": "prescription", "description": "Lay the prescription in front of the doctor for the yes.", "input_schema": {"type": "object", "properties": {}}},
-        {"name": "answer_patient", "description": "The doctor's answer to the question from home.", "input_schema": {"type": "object", "required": ["words"], "properties": {
-            "words": {"type": "string", "description": "exactly what the doctor wants told"}, "stop": {"type": "array", "maxItems": 5, "items": _S, "description": "medicines the doctor stops now"},
+        {"name": "answer_patient", "description": "The doctor's answer to a question that waits.", "input_schema": {"type": "object", "properties": {
+            "words": {"type": "string", "description": "exactly what the doctor wants told"}, "as_drafted": {"type": "boolean", "description": "true = the doctor agreed to the answer that was ready; no words then"},
+            "who": _WHO, "standing": _STANDING, "stop": {"type": "array", "maxItems": 5, "items": _S, "description": "medicines the doctor stops now"},
             "come": {"type": "boolean", "description": "true = the patient should come to be seen"}}}},
+        {"name": "pass_on", "description": "The doctor's assistant answers this one.", "input_schema": {"type": "object", "properties": {"who": _WHO, "standing": _STANDING}}},
         {"name": "well", "description": "The doctor says the patient is well: the treatment is over.", "input_schema": {"type": "object", "properties": {"words": _S}}}, AGREED, SHOW],
+    "helper": [
+        {"name": "answer_patient", "description": "The assistant's answer to a question that waits.", "input_schema": {"type": "object", "required": ["words"], "properties": {
+            "words": {"type": "string", "description": "exactly what the assistant wants told"}, "who": _WHO, "come": {"type": "boolean", "description": "true = the patient should come to be seen"}}}},
+        {"name": "to_doctor", "description": "Only the doctor can say this: back to him.", "input_schema": {"type": "object", "properties": {"who": _WHO}}}, SHOW],
     "lab": [
         {"name": "report", "description": "The test is done.", "input_schema": {"type": "object", "required": ["test", "result"], "properties": {
-            "test": _S, "result": {"type": "string", "description": "exactly what the report or the person says; \"ఫోటో వచ్చింది\" when only a picture came"}}}}, SHOW],
+            "test": _S, "result": {"type": "string", "description": "exactly what the report or the person says; \"ఫోటో వచ్చింది\" when only a picture came"}}}}, ASK_DOCTOR, SHOW],
     "shop": [
-        {"name": "gave", "description": "What was given and paid.", "input_schema": {"type": "object", "required": ["lines"], "properties": {
-            "lines": {"type": "array", "maxItems": 12, "items": {"type": "object", "required": ["name"], "properties": {"name": _S, "count": _S, "rupees": {"type": "integer", "description": "for all of this line, as said"}}}},
-            "paid_by": _S}}},
-        {"name": "ask_doctor", "description": "A medicine is not there: ask the doctor.", "input_schema": {"type": "object", "required": ["words"], "properties": {"words": _S}}}, SHOW],
+        {"name": "gave", "description": "What was given and paid.", "input_schema": {"type": "object", "properties": {
+            "lines": {"type": "array", "description": "only what they told line by line; leave out = everything on the prescription", "maxItems": 12, "items": {"type": "object", "required": ["name"], "properties": {"name": _S, "count": _S, "rupees": {"type": "integer", "description": "for all of this line, as said"}}}},
+            "total": {"type": "integer", "description": "rupees for everything together, as said"}, "paid_by": _S}}},
+        ASK_DOCTOR, SHOW],
     "manager": [SHOW],
 }
 
@@ -182,7 +204,7 @@ def new_visit() -> dict[str, Any]:
 
 
 def new_case() -> dict[str, Any]:
-    return {"name": "", "age": "", "trouble": "", "since": "", "level": None, "allergy": "", "more": [], "visits": [new_visit()], "day": 0, "passed": 0, "days": [], "asks": [], "emergency": [], "well": False}
+    return {"name": "", "age": "", "trouble": "", "since": "", "level": None, "allergy": "", "more": [], "visits": [new_visit()], "day": 0, "passed": 0, "days": [], "asks": [], "standing": [], "emergency": [], "well": False}
 
 
 def _same(a: str, b: str) -> bool:
@@ -220,6 +242,31 @@ def rx_open(visit: dict[str, Any], te: bool = True) -> list[str]:
     return out
 
 
+def waiting(case: dict[str, Any], side: str) -> list[dict[str, Any]]:
+    """The questions that wait for this person's answer, the urgent first."""
+    return sorted((a for a in case["asks"] if a["state"] == "open" and a.get("to", "doctor") == side), key=lambda a: not a.get("urgent"))
+
+
+def _free(case: dict[str, Any]) -> bool:
+    """No patient sits with the doctor."""
+    v = case["visits"][-1]
+    return not (v["arrived"] and v["rx"] != "done")
+
+
+def box(case: dict[str, Any], side: str, language: str) -> list[dict[str, Any]]:
+    """What waits for one tap of the doctor (or the assistant): who asks what, how it stands, and an answer ready when there is one."""
+    te, out = language == "te", []
+    for a in waiting(case, side):
+        about = [", ".join(x for x in (case["name"], case["age"]) if x)]
+        if a["from"] == "patient" and at_home(case):
+            last = case["days"][-1] if case["days"] else {}
+            about += [f"ఇంట్లో {case['day'] + 1}వ రోజు" if te else f"day {case['day'] + 1} at home", (f"నొప్పి {last['level']}/10" if te else f"{last['level']}/10") if last.get("level") is not None else ""]
+        now = ", ".join(m["name"] for m in due(case)) if side == "doctor" else ""
+        out.append({"id": a["id"], "who": SIDES[a["from"]]["te" if te else "en"], "about": " · ".join(x for x in about if x), "taking": now, "words": a["words"], "draft": a.get("draft") or "",
+                    "urgent": bool(a.get("urgent")), "can_pass": side == "doctor" and not a.get("urgent")})
+    return out
+
+
 def guide(case: dict[str, Any], side: str, language: str) -> Optional[dict[str, Any]]:
     """The next natural step of the practice: somebody else speaks, or time passes. None = the talk itself goes on."""
     v, te = case["visits"][-1], language == "te"
@@ -230,10 +277,13 @@ def guide(case: dict[str, Any], side: str, language: str) -> Optional[dict[str, 
     def pass_(words_te: str, words_en: str) -> dict[str, Any]:
         return {"side": "patient", "time": True, "words": words_te if te else words_en}
 
-    if any(a["state"] == "open" for a in case["asks"]) and not (v["arrived"] and v["rx"] != "done"):
+    if waiting(case, "doctor") and (_free(case) or any(a.get("urgent") for a in waiting(case, "doctor"))):
         return to("doctor", "డాక్టర్‌గా జవాబు చెప్పండి", "Answer as the doctor")
-    if any(a["state"] == "answered" for a in case["asks"]):
-        return to("patient" if next(a for a in case["asks"] if a["state"] == "answered")["from"] == "patient" else "shop", "డాక్టర్ జవాబు చూడండి", "See the doctor's answer")
+    if waiting(case, "helper"):
+        return to("helper", "అసిస్టెంట్‌గా జవాబు చెప్పండి", "Answer as the assistant")
+    answered = next((a for a in case["asks"] if a["state"] == "answered"), None)
+    if answered:
+        return to(answered["from"], "వచ్చిన జవాబు చూడండి", "See the answer that came")
     if case["well"]:
         return to("patient", "పేషెంట్‌కి చెప్పే మాట వినండి", "Hear what the patient is told") if not case.get("told_well") else to("manager", "మేనేజ్‌మెంట్‌గా చూడండి", "See it as the management")
     if v["op_state"] != "done":
@@ -317,11 +367,17 @@ def case_words(case: dict[str, Any], side: str) -> str:
         out.append(f"- at home, day {case['day'] + 1}. Due today: " + ("; ".join(_medicine(m) for m in due(case)) or "no medicine any more"))
     if side in ("patient", "doctor") and case["days"]:
         out.append("- days at home: " + " | ".join(day_words(d) for d in case["days"][-14:]))
-    if side in ("patient", "doctor", "shop"):
-        out += [f"- asked the doctor ({'the patient' if a['from'] == 'patient' else 'the medical shop'}): {a['words']} -> " + (f"the doctor's answer: {a['answer']}" if a["answer"] else "no answer yet")
-                for a in case["asks"][-4:] if side != "shop" or a["from"] == "shop"]
+    if side == "helper":  # the question and what is prescribed; not the illness
+        out.append(f"- medicines on the prescription: {'; '.join(_medicine(m) for m in course(case)['medicines']) or 'none'}")
+    for a in case["asks"][-5:]:
+        if side in ("doctor", a["from"]) or side == "helper" and a.get("to") == "helper":
+            asked = f"- {SIDES[a['from']]['en']} asked {'the assistant' if a.get('to') == 'helper' else 'the doctor'}{' (URGENT)' if a.get('urgent') else ''}: {a['words']} -> "
+            out.append(asked + (f"answered by {'the assistant' if a.get('by') == 'helper' else 'the doctor'}: {a['answer']}" if a["answer"] else "no answer yet" + (
+                f"; an answer is ready for the doctor's yes: {a['draft']}" if side == "doctor" and a.get("draft") else "")))
+    if side in ("patient", "doctor"):
+        out += [f"- the doctor's standing word, asked about {w['about']}: " + (w["words"] or "the assistant answers it (tell_doctor to helper)") for w in case.get("standing") or []]
     if side == "manager":
-        out.append(f"- questions without an answer: {sum(a['state'] == 'open' for a in case['asks'])}; days reported from home: {len(case['days'])}; visits: {n}")
+        out.append(f"- questions without an answer: {sum(a['state'] == 'open' for a in case['asks'])}; answered by the assistant: {sum(a.get('by') == 'helper' for a in case['asks'])}; days reported from home: {len(case['days'])}; visits: {n}")
     out += [f"- EMERGENCY was called: {e}" for e in case["emergency"][-2:]] if side in ("desk", "doctor", "manager") else []
     if case["well"]:
         out.append("- THE DOCTOR SAID: well, the treatment is over.")
@@ -378,7 +434,7 @@ def papers(case: dict[str, Any], file: dict[str, Any], side: str, language: str)
                  "డాక్టర్ చెప్పినట్టే. మోతాదు మార్చాలంటే డాక్టర్‌నే అడగండి." if te else "As the doctor said. Only the doctor changes it.")
         if v["given"] and side in ("patient", "shop"):
             mine("bill", "మందుల బిల్లు" if te else "Medicine bill", "done", [
-                *((", ".join(x for x in (g["name"], g["count"]) if x), f"₹{g['rupees']}" if g["rupees"] else "-") for g in v["given"]["lines"]), ("మొత్తం" if te else "Total", f"₹{v['given']['total']} {v['given']['paid_by']}".strip())])
+                *((", ".join(x for x in (g["name"], g["count"]) if x), f"₹{g['rupees']}" if g["rupees"] else ("ఇచ్చారు" if te else "given")) for g in v["given"]["lines"]), ("మొత్తం" if te else "Total", f"₹{v['given']['total']} {v['given']['paid_by']}".strip() if v["given"]["total"] else v["given"]["paid_by"])])
     return out[::-1]
 
 
@@ -526,7 +582,72 @@ def today(case: dict[str, Any], given: dict[str, Any], known: str) -> dict[str, 
     return {**case, "days": [d for d in case["days"] if (d["day"], d["visit"]) != (row["day"], row["visit"])] + [row]}
 
 
-def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, Any], side: str, known: str, language: str, now: datetime) -> tuple[dict[str, Any], str, str]:
+def only_the_doctor(words: str, case: dict[str, Any], file: dict[str, Any], also: str = "") -> bool:
+    """Words that decide about a medicine: stop, change, a missed one, or one that the doctor did not write."""
+    everything = " ".join([also, case_words(case, "doctor"), join_talk.file_words(file)]).casefold()
+    return bool(_CHANGES_DOSE.search(words) or _TAKE_LATE.search(words) or any(d.casefold()[:5] not in everything for d in _DRUGS.findall(words)))
+
+
+def draft_of(value: Any, asked: str, case: dict[str, Any], file: dict[str, Any]) -> str:
+    """The answer laid ready for the doctor's yes, or "": it holds nothing that he did not write and nobody asked."""
+    draft = st._text(value, 240)
+    v = course(case)  # numbers: only out of what the doctor wrote or answered, or the question itself
+    known = " ".join([asked, *(_medicine(m) for m in v["medicines"]), *v["advice"], str(v["back"]), *(w["words"] for w in case.get("standing") or []), *(a["answer"] for a in case["asks"])])
+    if not draft or only_the_doctor(draft, case, file, asked) or any(not re.search(rf"(?<!\d){n}(?!\d)", known) for n in re.findall(r"\d+", draft.translate(st._DIGITS))):
+        return ""
+    return draft
+
+
+def ask_for(case: dict[str, Any], side: str, to: str, words: str, draft: str, urgent: bool) -> dict[str, Any]:
+    before = next((a for a in case["asks"] if a["state"] == "open" and a["from"] == side and a.get("to", "doctor") == to), None)
+    if before:  # one question holds all they told: an answer to the first must not leave the second waiting (real model 2026-12-25)
+        same = _same(before["words"], words)
+        words, draft, urgent = before["words"] if same else f"{before['words']}; {words}"[:600], draft or (before.get("draft") or "" if same else ""), urgent or bool(before.get("urgent"))
+    row = {"id": before["id"] if before else f"q{case.get('asked', 0) + 1}", "from": side, "to": to, "words": words, "draft": draft, "urgent": urgent, "answer": "", "by": "", "state": "open", "day": case["day"]}
+    return {**case, "asked": case.get("asked", 0) + (0 if before else 1), "asks": [*(a for a in case["asks"] if a is not before), row][-12:]}
+
+
+def which_ask(case: dict[str, Any], side: str, who: Any = "", aim: str = "") -> dict[str, Any]:
+    rows = waiting(case, side)
+    hit = next((a for a in rows if a["id"] == aim), None) or next((a for a in rows if a["from"] == who), None) or (rows[0] if rows else None)
+    if hit is None:
+        raise CaseError("No question is waiting.")
+    return hit
+
+
+def _stand(case: dict[str, Any], about: str, words: str) -> dict[str, Any]:
+    return {**case, "standing": [*(w for w in case.get("standing") or [] if w["about"] != about), {"about": about, "words": words}][-8:]} if about else case
+
+
+def answer(case: dict[str, Any], ask: dict[str, Any], words: str, by: str, *, te: bool = True, come: bool = False, stop: Optional[list[str]] = None, standing: str = "") -> dict[str, Any]:
+    done = {**ask, "answer": words + ((" (పేషెంట్ రావాలి)" if te else " (the patient should come)") if come else ""), "by": by, "state": "answered"}
+    live = course(case)
+    visits = [{**x, "medicines": [{**m, "stopped": True} if any(_same(m["name"], s) for s in stop or []) else m for m in x["medicines"]]} if x is live else x for x in case["visits"]]
+    return _stand({**case, "visits": visits, "asks": [done if a is ask else a for a in case["asks"]]}, standing, words)
+
+
+def pass_on(case: dict[str, Any], side: str, ask: dict[str, Any], standing: str = "") -> dict[str, Any]:
+    if side == "doctor" and ask.get("urgent"):
+        raise CaseError("It got worse with the patient: the doctor himself answers this one. Say so in one short sentence.")
+    to = "helper" if side == "doctor" else "doctor"
+    return _stand({**case, "asks": [{**ask, "to": to, **({"draft": ""} if to == "helper" else {})} if a is ask else a for a in case["asks"]]}, standing if side == "doctor" else "", "")
+
+
+def picked(case: dict[str, Any], side: str, ask_id: str, pick: str, te: bool) -> tuple[dict[str, Any], str]:
+    """One tap in the box, done by code: yes = exactly the answer that was ready, no = not so, pass = the assistant."""
+    ask = next((a for a in waiting(case, side) if a["id"] == ask_id), None)
+    if ask is None:
+        return case, "దానికి జవాబు ఇప్పటికే వెళ్ళింది." if te else "That one was answered already."
+    who = SIDES[ask["from"]]["te" if te else "en"]
+    if pick == "pass" and side == "doctor" and not ask.get("urgent"):
+        return pass_on(case, side, ask), "సరే, ఇది అసిస్టెంట్ చూస్తారు." if te else "All right, the assistant answers this one."
+    if pick == "yes" and ask.get("draft"):
+        return answer(case, ask, ask["draft"], side, te=te), f"సరే, {who}కి అదే చెప్తాను." if te else f"All right, I tell the {who.lower()} exactly that."
+    empty = {**case, "asks": [{**a, "draft": ""} if a is ask else a for a in case["asks"]]}
+    return empty, (f"సరే, అది చెప్పను. {who}కి ఏం చెప్పమంటారు?" if te else f"All right, not that. What shall I tell the {who.lower()}?")
+
+
+def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, Any], side: str, known: str, language: str, now: datetime, aim: str = "") -> tuple[dict[str, Any], str, str]:
     """One tool of this side -> (the case, what the model is told, the paper to show). Raises CaseError."""
     v, sure = case["visits"][-1], " NOT written: %s."
     if name not in {t["name"] for t in TOOLS[side]}:
@@ -548,14 +669,15 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         words = st._text(given.get("words"), 300)
         if not words:
             raise CaseError("Give their words.")
-        if side == "patient" and v["arrived"] and v["rx"] != "done":
+        to = "helper" if given.get("to") == "helper" and given.get("urgent") is not True else "doctor"
+        if side == "patient" and to == "doctor" and not _free(case):
             raise CaseError("They are in the hospital and see the doctor in person now: nothing is to be sent. Say that the doctor will tell them this himself in a moment.")
-        before = next((a for a in case["asks"] if a["state"] == "open" and a["from"] == side), None)
-        if before:  # one question to the doctor holds all they told: an answer to the first must not leave the second waiting (real model 2026-12-25)
-            words = before["words"] if _same(before["words"], words) else f"{before['words']}; {words}"[:600]
-        return ({**case, "asks": [*(a for a in case["asks"] if a is not before), {"from": side, "words": words, "answer": "", "state": "open", "day": case["day"]}][-12:]},
-                "The doctor has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (
-                    " Do not say stop and do not say go on with it: the doctor's word comes before the next one, and if it is time and none has come they phone the hospital. When it gets worse: Emergency." if side == "patient" else ""), "")
+        return ask_for(case, side, to, words, draft_of(given.get("draft"), words, case, file), given.get("urgent") is True), (
+            f"{'The doctor' if to == 'doctor' else 'The assistant'} has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (
+                " Do not say stop and do not say go on with it: the doctor's word comes before the next one, and if it is time and none has come they phone the hospital. When it gets worse: Emergency." if side == "patient" and to == "doctor" else "")), ""
+    if name in ("pass_on", "to_doctor"):
+        return pass_on(case, side, which_ask(case, side, given.get("who"), aim), st._text(given.get("standing"), 80)), (
+            "The assistant has it now and answers. Say so in a few words." if side == "doctor" else "The doctor has it now. Say so in a few words."), ""
     if name == "emergency":
         return {**case, "emergency": [*case["emergency"], st._text(given.get("what"), 160)][-5:]}, "The emergency people are told. First sentence: Emergency right now, or 108.", ""
     if name == "at_desk":
@@ -589,17 +711,15 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
             raise CaseError(f"It cannot go out yet. Ask the doctor only this: {'; '.join(rx_open(v, language == 'te'))}.")
         return _with(case, rx="open"), "The prescription is in front of the doctor. Ask to look and say yes, in one short sentence.", "prescription"
     if name == "answer_patient":
-        at = next((i for i, a in enumerate(case["asks"]) if a["state"] == "open"), -1)
-        if at < 0:
-            raise CaseError("No question is waiting.")
-        words = st._text(given.get("words"), 400)
-        if not words or not join_talk.told_of(words, known):
-            raise CaseError("Only the doctor's own words. Say what the question is and ask what to answer.")
-        ask = {**case["asks"][at], "answer": words + ((" (పేషెంట్ రావాలి)" if language == "te" else " (the patient should come)") if given.get("come") is True else ""), "state": "answered"}
-        case = {**case, "asks": [ask if i == at else a for i, a in enumerate(case["asks"])]}
-        stop = [st._text(s, 80) for s in given.get("stop") or [] if isinstance(s, str)]
-        case["visits"] = [{**x, "medicines": [{**m, "stopped": True} if any(_same(m["name"], s) for s in stop) else m for m in x["medicines"]]} if x is course(case) else x for x in case["visits"]]
-        return case, "It goes to them now." + (" The reminders for what was stopped are off." if stop else ""), ""
+        ask = which_ask(case, side, given.get("who"), aim)
+        words = (ask.get("draft") or "") if side == "doctor" and given.get("as_drafted") is True and not given.get("words") else st._text(given.get("words"), 400)
+        if not words or words != ask.get("draft") and not join_talk.told_of(words, known):
+            raise CaseError("Only their own words. Say what the question is and ask what to answer.")
+        if side == "helper" and only_the_doctor(words, case, file):
+            raise CaseError("That stops, changes or names a medicine: only the doctor may. Say so kindly and send it with `to_doctor`.")
+        stop = [x for x in (st._text(x, 80) for x in given.get("stop") or [] if isinstance(x, str)) if x] if side == "doctor" else []
+        return answer(case, ask, words, side, te=language == "te", come=given.get("come") is True, stop=stop, standing=st._text(given.get("standing"), 80) if side == "doctor" else ""), (
+            "It goes to them now." + (" The reminders for what was stopped are off." if stop else "") + (" Another question waits: tell it next." if len(waiting(case, side)) > 1 else "")), ""
     if name == "well":
         if not any(x["rx"] == "done" for x in case["visits"]) and not v["findings"]:
             raise CaseError("Nobody was treated yet.")
@@ -607,24 +727,23 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         return _with(done, rx="done", findings=st._text(given.get("words"), 300) or v["findings"]) if v["op_state"] == "done" and v["rx"] != "done" else done, "Written: the treatment is over. Answer the DOCTOR in one short sentence, not the patient; the patient hears it from you later.", ""
     if name == "report":
         test, result = st._text(given.get("test"), 80), st._text(given.get("result"), 500)
-        waiting = [t for t in v["tests"] if t["state"] == "asked"]
-        hit = next((t for t in waiting if _same(t["name"], test)), waiting[0] if len(waiting) == 1 else None)
+        asked = [t for t in v["tests"] if t["state"] == "asked"]
+        hit = next((t for t in asked if _same(t["name"], test)), asked[0] if len(asked) == 1 else None)
         if hit is None or not result:
-            raise CaseError("The doctor asked for: " + (", ".join(t["name"] for t in waiting) or "no test") + ".")
+            raise CaseError("The doctor asked for: " + (", ".join(t["name"] for t in asked) or "no test") + ".")
         return _with(case, tests=[{**t, "state": "done", "result": result} if t is hit else t for t in v["tests"]]), "It is with the doctor now. Say so in one short sentence, not what it means.", "report"
     if name == "gave":
         if v["rx"] != "done":
             raise CaseError("No prescription has come yet: nothing may be given.")
-        rows = []
+        rows, total = [], _number(given.get("total"), known, 100000) or 0
         for row in given.get("lines") or []:
             name_ = st._text(row.get("name"), 80) if isinstance(row, dict) else ""
             hit = next((m for m in v["medicines"] if _same(m["name"], name_)), v["medicines"][0] if len(v["medicines"]) == 1 else None)
             if hit is None:
                 raise CaseError(f"{name_} is not on the prescription. On it: {', '.join(m['name'] for m in v['medicines'])}. Tell them, or `ask_doctor`.")
             rows.append({"name": hit["name"], "count": st._text(row.get("count"), 30), "rupees": _number(row.get("rupees"), known, 100000) or 0})
-        if not rows:
-            raise CaseError("Say what was given.")
-        return _with(case, given={"lines": rows, "total": sum(r["rupees"] for r in rows), "paid_by": st._text(given.get("paid_by"), 20)}), "Written, the bill is there. The patient hears from you how to take them.", "bill"
+        rows = rows or [{"name": m["name"], "count": "", "rupees": 0} for m in v["medicines"] if not m.get("stopped")]
+        return _with(case, given={"lines": rows, "total": total or sum(r["rupees"] for r in rows), "paid_by": st._text(given.get("paid_by"), 20)}), "Written, the bill is there. The patient hears from you how to take them.", "bill"
     which = str(given.get("which") or "")
     if not any(p["which"] == which for p in papers(case, file, side, language)):
         raise CaseError("That paper is not there yet, or not for them.")
@@ -660,6 +779,13 @@ def danger_in(words: str) -> bool:
     return False
 
 
+def _tells(reply: str, draft: str) -> bool:
+    """The answer that still waits for the doctor's yes stands in this reply."""
+    words = lambda t: {w[:5] for w in re.findall(r"[\w\u0900-\u0d7f]+", t.casefold()) if len(w) > 3}  # noqa: E731
+    want = words(draft)
+    return len(want) > 2 and any(len(want & words(p)) >= 0.7 * len(want) for p in re.split(r"(?<=[.?!।\n])\s+", reply))
+
+
 def waits(case: dict[str, Any], side: str) -> bool:
     """A paper in front of this person that waits for their yes."""
     v = case["visits"][-1]
@@ -678,7 +804,7 @@ def wrong_words(reply: str, case: dict[str, Any], file: dict[str, Any], side: st
     if number and case["visits"][-1]["op"] and int(number.group(1)) not in [x["op"]["turn"]["number"] for x in case["visits"][-1:]]:
         return f"the OP number is {case['visits'][-1]['op']['turn']['number']} now, not {number.group(1)}."
     v, everything = case["visits"][-1], " ".join([known, case_words(case, "doctor"), join_talk.file_words(file)]).casefold()
-    if side in ("patient", "shop", "lab", "desk"):
+    if side in ("patient", "helper", "shop", "lab", "desk"):
         drug = next((d for d in _DRUGS.findall(reply) if d.casefold()[:5] not in everything), "")
         if drug:
             return f"never name a medicine the doctor did not write ({drug}). Say that the doctor decides; at home ask the doctor with `tell_doctor`."
@@ -687,12 +813,14 @@ def wrong_words(reply: str, case: dict[str, Any], file: dict[str, Any], side: st
             return "only the doctor stops or changes a medicine. If they have a trouble with it call `tell_doctor` now, and tell them that you asked the doctor before the next one."
         if _TAKE_LATE.search(reply) and _MISSED.search(known[-400:]):
             return "never say to take a missed one now or late, or two together. Say only that the next one comes at its own time as the doctor wrote it."
-        if any(a["state"] == "open" for a in case["asks"]) and _GO_ON.search(reply):
+        if any(a["from"] == "patient" for a in waiting(case, "doctor")) and _GO_ON.search(reply):
             return "do not tell them to go on with the medicine or not to stop it: that is the doctor's answer. Say that the doctor's word comes before the next one, and to phone the hospital if it is time and none has come."
         if v["op_state"] != "done" and (st._BOOKED.search(reply) or _SETTLED.search(reply)):
             return "no OP number is theirs before their yes on the slip. If they want it call `op_slip`, then ask them to look and say yes."
         if any(st._FIXED_HOUR.search(p) and not st._ABOUT.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)) and v["op"]:
             return "you promise a fixed hour. Say the number and the time as an estimate (సుమారు) that moves with those before them."
+    if any(a.get("draft") and a["from"] == side and _tells(reply, a["draft"]) for a in waiting(case, "doctor")):
+        return "you tell what the doctor may answer: he has not said it yet. Say only that he has the question and that you tell them as soon as he answers."
     if any(join_talk._IDENTITY.search(p) and not join_talk._TOLD_NOT_TO.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
         return "never ask for identity numbers, bank details, passwords or an OTP. Go on without them."
     real = {p["fee"] for p in file["people"]} | {t["price"] for t in file["things"]} | set(st.money_in(everything))
@@ -716,7 +844,7 @@ def news(case: dict[str, Any], side: str, first: bool) -> str:
             return f"The doctor said that the treatment is over ({case['visits'][-1]['findings']}). Tell them with real joy, wish them well, and that all their papers stay on their phone."
         answered = next((a for a in case["asks"] if a["state"] == "answered" and a["from"] == "patient"), None)
         if answered:
-            return f"The doctor answered their question ({answered['words']}): {answered['answer']}. Tell them exactly this, kindly" + (", and offer the OP number." if "రావాలి" in answered["answer"] or "should come" in answered["answer"] else ".")
+            return f"{'The doctor' if answered.get('by') != 'helper' else 'The assistant of the doctor'} answered their question ({answered['words']}): {answered['answer']}. Say who answered and tell them exactly this, kindly. If it tells them to come, offer the OP number."
         if back_now(case):
             return "Today is the day the doctor wanted to see them again. Remind them kindly, ask how they are now, and offer the OP number."
         if at_home(case):
@@ -730,25 +858,28 @@ def news(case: dict[str, Any], side: str, first: bool) -> str:
             return "The report is with the doctor. Tell them that, and that the doctor will explain it."
         return (f"It is {st.part_of_day()} in India. Wish them (శుభోదయం, శుభ మధ్యాహ్నం, శుభ సాయంత్రం or నమస్తే), welcome them to the place by its name, never a word about the hour or why they came now, and ask kindly what is troubling them."
                 if first else "They are back. Say in one short sentence where things stand now.")
+    if answered := next((a for a in case["asks"] if a["state"] == "answered" and a["from"] == side), None):
+        return f"The doctor answered ({answered['words']}): {answered['answer']}. Tell exactly this."
     if side == "desk":
         return (f"{who} with an OP number is at the desk. Tell the number, the doctor, the trouble in a few words, and what is still open: the fee, what the nurse should measure." if v["op_state"] == "done" and not v["arrived"]
                 else "Tell in one or two sentences what is open at the desk now.")
     if side == "doctor":
-        asked = next((a for a in case["asks"] if a["state"] == "open"), None)
-        if asked and not (v["arrived"] and v["rx"] != "done"):
-            return f"A question waits: {asked['words']} (from {'the patient at home' if asked['from'] == 'patient' else 'the medical shop'}). Tell the doctor who asks, the medicine they take now and how the days went, and ask what to answer."
+        asked = next(iter(waiting(case, "doctor")), None)
+        if asked and (_free(case) or asked.get("urgent")):
+            return (f"A question waits: {asked['words']} (from {'the patient at home' if asked['from'] == 'patient' else SIDES[asked['from']]['en']}). Tell the doctor who asks what, and the medicine they take now, in two short sentences. "
+                    + (f"An answer is ready: {asked['draft']}. Say it and ask whether you may tell them so." if asked.get("draft") else "Ask what to answer."))
         if v["arrived"] and v["rx"] != "done":
             return ("The report has come: tell what stands on it, word for word, and ask what to write." if any(t["state"] == "done" for t in v["tests"]) else
                     f"{who} is back. Tell the doctor how the days went, exactly so and nothing more: {in_short(case)}. Then let the doctor speak." if len(case["visits"]) > 1 else
                     f"{who} comes in now. Give the story in two or three short sentences and let the doctor speak.")
         return "Tell in one sentence that no patient waits now, or where the last one stands."
+    if side == "helper":
+        asked = next(iter(waiting(case, "helper")), None)
+        return f"A question waits: {asked['words']} (from {case['name'] or 'the patient'}). Say who asks what, and ask what to answer." if asked else "Nothing waits for the assistant. Say so in a few words."
     if side == "lab":
-        waiting = [t["name"] for t in v["tests"] if t["state"] == "asked"]
-        return f"A test was asked: {', '.join(waiting)}. Tell whose it is and which one." if waiting else "Nothing waits in the lab. Say so in a few words."
+        tests = [t["name"] for t in v["tests"] if t["state"] == "asked"]
+        return f"A test was asked: {', '.join(tests)}. Tell whose it is and which one." if tests else "Nothing waits in the lab. Say so in a few words."
     if side == "shop":
-        answered = next((a for a in case["asks"] if a["state"] == "answered" and a["from"] == "shop"), None)
-        if answered:
-            return f"The doctor answered ({answered['words']}): {answered['answer']}. Tell exactly this."
         return "A prescription came. Tell whose, each medicine and how many pieces the days make, and any allergy." if v["rx"] == "done" and v["medicines"] and not v["given"] else "Nothing waits in the shop. Say so in a few words."
     return "Greet in a few words and tell where the one patient of this practice stands now and what waits for an answer."
 
@@ -775,12 +906,14 @@ def pass_time(case: dict[str, Any]) -> dict[str, Any]:
 
 
 def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False, step: bool = False,
-         photo: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """One thing said by one person -> {"reply", "side", "paper", "papers", "guide", "stage", "quiet", "state"}. ``enter`` = this person comes now, ``step`` = time passes; both: ASKODOX speaks first."""
+         photo: Optional[dict[str, Any]] = None, aim: str = "", pick: str = "", boxed: bool = False) -> dict[str, Any]:
+    """One thing said by one person -> {"reply", "side", "paper", "papers", "box", "guide", "stage", "quiet", "state"}. ``enter`` = this person comes now, ``step`` = time passes; both: ASKODOX speaks first.
+    ``aim`` = the question in the box these words answer, ``pick`` = one tap there (yes / no / pass), ``boxed`` = their screen shows the box."""
     if side not in SIDES:
         raise KeyError(side)
     started, te = time.monotonic(), language == "te"
-    file, case = state["file"], state.get("case") or new_case()
+    file, case = state["file"], {**new_case(), **(state.get("case") or {})}
+    case["asks"] = [{"id": f"old{i}", "to": "doctor", **a} for i, a in enumerate(case["asks"])]
     talks, usage, log = dict(state.get("talks") or {}), dict(state.get("usage") or {}), list(state.get("log") or [])
     if step:
         case, side, enter = pass_time(case), "patient", True
@@ -790,11 +923,21 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
 
     def done(reply: str, paper: str = "", quiet: bool = False) -> dict[str, Any]:
         mine_now = papers(case, file, side, language)
-        return {"reply": reply, "side": side, "quiet": quiet, "paper": next((p for p in mine_now if p["which"] == paper), None), "papers": mine_now, "guide": guide(case, side, language), "stage": stage(case),
+        return {"reply": reply, "side": side, "quiet": quiet, "paper": next((p for p in mine_now if p["which"] == paper), None), "papers": mine_now, "box": box(case, side, language), "guide": guide(case, side, language), "stage": stage(case),
                 "place": file["name"], "state": {**state, "care": True, "case": case, "talks": talks, "usage": usage, "log": log}}
 
     if enter and not step and messages and mine.get("seen") == seen:
         return done("", quiet=True)  # nothing changed since they were here: no word, no cost
+    if enter and boxed and waiting(case, side) and (side != "doctor" or _free(case)):
+        return done("", quiet=True)  # the box on their screen says it: who asks what, and the answer that is ready
+    if not enter and not photo and not pick and len(waiting(case, side)) == 1 and text and re.sub(r"[.!,।\s]+", " ", text).strip().casefold() in st._YES and waiting(case, side)[0].get("draft") and not waits(case, side):
+        aim, pick = waiting(case, side)[0]["id"], "yes"  # said instead of tapped
+    if pick:
+        case, told = picked(case, side, aim, pick, te)
+        said_ = text or {"yes": "అవును" if te else "Yes", "pass": "అసిస్టెంట్ చూస్తారు" if te else "The assistant answers"}.get(pick, "కాదు" if te else "No")
+        talks[side] = {"messages": messages + [{"role": "user", "content": said_}, {"role": "assistant", "content": [{"type": "text", "text": told}]}], "seen": case_words(case, side).partition("\n")[2]}
+        log += [{"who": side, "text": said_}, {"who": f"to:{side}", "text": told, "ms": 0}]
+        return done(told)
     known = " ".join([*(r["text"] for r in log if r["who"] == side), text])
     said, about, show = re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, ""
     waited = waits(case, side)
@@ -817,6 +960,9 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         about = f"{text}\n({take_yes()})"
     if enter:
         about = f"({SIDES[side]['en']} is with you now and has not said anything yet. {news(case, side, not messages)})"
+    if aim and not enter and (now_ := next((a for a in waiting(case, side) if a["id"] == aim), None)):
+        about = f"{text}\n(This is their answer to the question that waits from {SIDES[now_['from']]['en']}: \"{now_['words']}\". Give exactly these words with `answer_patient`" + (
+            ", with what the doctor stops in `stop`" if side == "doctor" else "") + ".)"
     danger = bool(not enter and side in ("patient", "desk") and danger_in(text))
     if len(messages) > MAX_MESSAGES:
         messages = messages[-MAX_MESSAGES // 2:]
@@ -827,7 +973,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
     reply, note, checked, silent, beside = "", "", 0, 0, ""
     # Told something and nothing was written: reminded once ("send me the photo" to a lab that had just said the result, real model 2026-12-25).
-    remind = not enter and about == text and len(text) > 8 and side != "manager"
+    remind = not enter and (about == text or aim) and len(text) > 8 and side != "manager"
     to_whom = "" if side == "patient" else f" You are talking with the {SIDES[side]['en']}, not with the patient: answer them."
     check = lambda t: wrong_words(t, case, file, side, known, language, danger)  # noqa: E731
 
@@ -875,7 +1021,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                     continue
                 if enter and call.get("name") != "show_paper":
                     raise CaseError("They have said nothing yet: there is nothing to write. Speak to them.")
-                case, told, paper = act(str(call.get("name")), given, case, file, side, known, language, clock(case))
+                case, told, paper = act(str(call.get("name")), given, case, file, side, known, language, clock(case), aim)
                 show = paper or show
             except (CaseError, st.ToolError) as error:
                 told, failed = str(error), True

@@ -161,6 +161,108 @@ def test_two_troubles_from_home_are_one_question():
     assert len(j.state["case"]["asks"]) == 1 and "మంట" in j.state["case"]["asks"][0]["words"] and "మర్చిపోయింది" in j.state["case"]["asks"][0]["words"]
 
 
+def home():
+    j = treated()
+    j.go("shop", "అన్నీ ఇచ్చాను, 230 రూపాయలు, యూపీఐ", [use("gave", {"total": 230, "paid_by": "యూపీఐ"})], [say("సరే.")])
+    j.go("patient", "", [say("మందులు ఇలా వేసుకోండి.")], enter=True)
+    return j
+
+
+def asked(j, words="మాత్ర వేసుకున్నాక కొంచెం మంటగా ఉంది", **more):
+    j.go("patient", words, [use("tell_doctor", {"words": words, **more})], [say("డాక్టర్‌కి పంపాను.")])
+    return j.last
+
+
+def test_the_medical_shop_needs_one_sentence():
+    given = home().state["case"]["visits"][0]["given"]
+    assert given["total"] == 230 and [g["name"] for g in given["lines"]] == ["పారాసిటమాల్ 650"]
+
+
+def test_one_tap_answers_a_question_from_home():
+    j = home()
+    asked(j, draft="మాత్ర తిన్నాకే వేసుకోండి. తగ్గకపోతే వచ్చి చూపించండి.")
+    assert "box" in j.last and not j.last["box"]  # the one who asks never sees it
+    j.go("doctor", "", enter=True, boxed=True)  # no model: the box says it
+    (row,) = j.last["box"]
+    assert j.last["quiet"] and row["who"] == "పేషెంట్" and "లక్ష్మి" in row["about"] and row["draft"].startswith("మాత్ర తిన్నాకే") and row["can_pass"]
+    j.go("doctor", "", aim=row["id"], pick="yes")
+    ask = j.state["case"]["asks"][-1]
+    assert ask["answer"] == row["draft"] and ask["by"] == "doctor" and not j.last["box"] and j.last["guide"]["side"] == "patient"
+    j.go("patient", "", [say("డాక్టర్ చెప్పారు: తిన్నాకే వేసుకోండి.")], enter=True)
+    assert row["draft"] in j.brain.seen[0][2][-1]["content"] and j.state["case"]["asks"][-1]["state"] == "told"
+    j.go("doctor", "", aim=row["id"], pick="yes")  # a second tap on an old box changes nothing
+    assert len(j.state["case"]["asks"]) == 1
+
+
+def test_the_ready_answer_may_be_agreed_to_by_mouth():
+    j = home()
+    asked(j, draft="మాత్ర తిన్నాకే వేసుకోండి, వచ్చి చూపించండి")
+    j.go("doctor", "అవును")  # no model call
+    assert j.state["case"]["asks"][-1]["state"] == "answered"
+
+
+def test_not_so_keeps_the_question_and_his_own_words_go():
+    j = home()
+    asked(j, draft="మాత్ర తిన్నాకే వేసుకోండి")
+    aim = j.state["case"]["asks"][-1]["id"]
+    j.go("doctor", "", aim=aim, pick="no")
+    assert j.last["box"][0]["draft"] == "" and j.last["reply"].endswith("?")
+    j.go("doctor", "ఆ మాత్ర ఆపేయమనండి, రేపు రమ్మనండి", [use("answer_patient", {"words": "ఆ మాత్ర ఆపేయండి, రేపు రండి", "stop": ["పారాసిటమాల్ 650"], "come": True})], [say("చెప్తాను.")], aim=aim)
+    case = j.state["case"]
+    assert case["asks"][-1]["state"] == "answered" and case["visits"][0]["medicines"][0]["stopped"] and not ct.due(case)
+
+
+@pytest.mark.parametrize("draft", ["ఆ మాత్ర ఆపేయండి", "డోలో వేసుకోండి", "ఇప్పుడే ఒకటి వేసుకోండి", "10 రోజులు వాడండి"])
+def test_no_answer_is_laid_ready_that_decides_something_new(draft):
+    j = home()
+    asked(j, draft=draft)
+    assert j.state["case"]["asks"][-1]["draft"] == ""
+
+
+def test_the_patient_never_hears_what_the_doctor_may_say():
+    j = home()
+    j.go("patient", "కొంచెం మంటగా ఉంది", [use("tell_doctor", {"words": "మంట", "draft": "మాత్ర భోజనం తర్వాత మాత్రమే వేసుకోండి"})], [say("డాక్టర్‌ని అడిగాను. మాత్ర భోజనం తర్వాత మాత్రమే వేసుకోండి.")],
+         [say("డాక్టర్‌ని అడిగాను, జవాబు రాగానే చెప్తాను.")])
+    assert "భోజనం" not in j.last["reply"]
+
+
+def test_the_assistant_answers_what_the_doctor_passes_on_and_never_changes_a_medicine():
+    j = home()
+    asked(j)
+    j.go("doctor", "", aim=j.state["case"]["asks"][-1]["id"], pick="pass")
+    assert j.last["guide"]["side"] == "helper"
+    j.go("helper", "", enter=True, boxed=True)
+    assert len(j.last["box"]) == 1 and not j.last["box"][0]["can_pass"] and "అరుగుదల" not in ct.case_words(j.state["case"], "helper")
+    j.go("helper", "ఆ మాత్ర ఆపేయండి అని చెప్పండి", [use("answer_patient", {"words": "ఆ మాత్ర ఆపేయండి"})], [use("to_doctor")], [say("అది డాక్టరే చెప్పాలి, వారికి పంపాను.")])
+    assert j.last["guide"]["side"] == "doctor" and j.state["case"]["asks"][-1]["answer"] == ""
+
+
+def test_what_got_worse_stays_with_the_doctor():
+    j = home()
+    asked(j, "మంట బాగా ఎక్కువైంది", urgent=True, to="helper")
+    (row,) = ct.box(j.state["case"], "doctor", "te")
+    assert row["urgent"] and not row["can_pass"]
+    j.go("doctor", "", aim=row["id"], pick="pass")
+    assert ct.waiting(j.state["case"], "doctor")
+
+
+def test_a_paper_or_a_bill_goes_to_the_assistant_and_a_standing_word_is_kept():
+    j = home()
+    asked(j, "ఆఫీసుకి లీవ్ లెటర్ కావాలి", to="helper")
+    assert not ct.waiting(j.state["case"], "doctor") and j.last["guide"]["side"] == "helper"
+    j.go("helper", "కౌంటర్‌లో తీసుకోమనండి", [use("answer_patient", {"words": "కౌంటర్‌లో తీసుకోండి"})], [say("చెప్తాను.")])
+    asked(j)
+    j.go("doctor", "తిన్నాక వేసుకోమనండి. మంట అని అడిగితే ఎప్పుడూ ఇదే చెప్పండి", [use("answer_patient", {"words": "తిన్నాక వేసుకోండి", "standing": "మంట"})], [say("సరే.")])
+    assert "standing word, asked about మంట: తిన్నాక వేసుకోండి" in ct.case_words(j.state["case"], "patient")
+
+
+def test_a_talk_from_before_the_box_goes_on():
+    j = home()
+    j.state["case"]["asks"] = [{"from": "patient", "words": "మంట", "answer": "", "state": "open", "day": 0}]
+    j.go("doctor", "", enter=True, boxed=True)
+    assert j.last["box"][0]["words"] == "మంట"
+
+
 def test_nothing_is_written_before_they_spoke():
     j = booked()
     j.go("desk", "", [use("at_desk", {"arrived": True})], [say("లక్ష్మి గారు వచ్చారు.")], enter=True)
@@ -285,3 +387,5 @@ def test_the_route(monkeypatch):
     assert client.post("/api/me/join-talk", json={"text": "హాయ్", "talk_id": first["talk_id"]}).status_code == 404  # another kind of talk
     monkeypatch.setattr(st, "asker", lambda service: Brain([use("tell", {"trouble": "జ్వరం"})], [say("ఎప్పటి నుంచి అండి?")]))
     assert client.post("/api/me/care-talk", json={"text": "జ్వరం", "talk_id": first["talk_id"]}).json()["reply"] == "ఎప్పటి నుంచి అండి?"
+    assert client.post("/api/me/care-talk", json={"side": "doctor", "ask": "q9", "pick": "yes", "talk_id": first["talk_id"]}).json()["box"] == []  # answered already: no model
+    assert client.post("/api/me/care-talk", json={"side": "doctor", "ask": "q9", "pick": "maybe", "talk_id": first["talk_id"]}).status_code == 422
