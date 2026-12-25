@@ -1,6 +1,7 @@
 """Shopkeeper talk API (services/shopkeeper_talk.py, owner 2026-12-24): a DEMO shop, Claude sells, the tester buys.
 
   POST /api/me/shopkeeper-talk        {talk_id?, text, language, place?, stars?, enter?} -> the seller's words, pictures, checkout (staff + testers)
+  GET  /api/me/kept-papers            the person's own OP slips, tickets, bills to show (services/kept_papers.py)
   GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)
   GET|PUT /api/me/advisor-desk        the invited seller's desk: name, licence line, papers, leads (services/advisor_desk.py)
   POST /api/me/advisor-desk/papers    {name, mime, data (base64)}; DELETE .../papers/{id}
@@ -13,7 +14,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, rate_limit
+from app.services import advisor_desk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,27 @@ def desks(request: Request) -> advisor_desk.AdvisorDesks:
         existing = advisor_desk.AdvisorDesks(container.settings.database_path)
         container.advisor_desks = existing
     return existing
+
+
+def papers(request: Request) -> kept_papers.KeptPapers:
+    container: Any = request.app.state.container
+    existing = getattr(container, "kept_papers", None)
+    if existing is None or existing.db_path != container.settings.database_path:
+        existing = kept_papers.KeptPapers(container.settings.database_path)
+        container.kept_papers = existing
+    return existing
+
+
+def _keep(request: Request, user: str, done: dict) -> None:
+    """After the yes the paper is theirs; a cancelled one stays, marked. The talk never fails for it."""
+    bill = done["state"].get("checkout") or {}
+    if bill.get("state") != "done" or not bill.get("keep_paper") or done.get("quiet"):
+        return
+    try:
+        order = next((o for o in done["state"].get("orders") or [] if o["id"] == bill.get("order")), None)
+        papers(request).keep(user, {**bill, "shop": bill.get("shop") or done["shop"], "cancelled": bool(order and order["state"] == "cancelled")})
+    except Exception:
+        logger.exception("kept_papers: not kept")
 
 
 def _me(request: Request, user: str) -> dict:
@@ -134,18 +156,26 @@ def talk(body: TalkBody, request: Request) -> dict:
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
                        place=body.place.model_dump() if body.place else None,
                        desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick, buyer=body.buyer.model_dump() if body.buyer else None, details=body.details, me=_me(request, user),
-                       own=lambda names: _own_goods(request, names))
+                       own=lambda names: _own_goods(request, names), papers=papers(request).mine(user, 12))
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")
         raise HTTPException(status_code=503, detail="The seller could not answer. Say it once more")
     db.save(talk_id, None if done.get("quiet") else done["state"])  # no news: nothing changed, no turn is counted
+    _keep(request, user, done)
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
         print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")},
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
             "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
+
+
+@router.get("/api/me/kept-papers")
+def my_papers(request: Request) -> dict:
+    from app.api.routes.in_app_deal import _authenticated_app_user
+
+    return {"papers": papers(request).mine(_authenticated_app_user(request))}
 
 
 @router.get("/admin/cc/shopkeeper-talks")

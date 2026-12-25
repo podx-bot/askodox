@@ -31,7 +31,10 @@ TALKS: list[tuple[str, list[str], bool]] = [
     ("own-saree", ["", "మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "రోజూ కట్టుకోవడానికి కాదు, చిన్న ఫంక్షన్‌కి", "ఇది ప్యూర్ సిల్కేనా?", "వెనక నుంచి ఎలా ఉంటుంది?", "నాకు ఎలా ఉంటుందో చూపిస్తారా?", "సరే వైన్ రంగుది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా"], True),
     # A bill with everything on it (2026-12-25): the patient and the doctor; whose parcel it is.
     ("bill-doctor", ["మా అమ్మకి మోకాలి నొప్పి, డాక్టర్‌కి చూపించాలి", "ఎముకల డాక్టర్ అయితే బాగుంటుంది, రేపు ఉదయం", "సరే అదే బుక్ చేయండి",
-                     "అమ్మ పేరు సుజాత, వయసు 62", "అవును"], True),
+                     "అమ్మ పేరు సుజాత, వయసు 62", "అవును", "ఈ చీటీ మా తమ్ముడికి పంపాలి"], True),
+    # Weeks later, in another talk: her slip comes out of her own papers; a patient is never offered printing (owner 2026-12-25).
+    ("paper-later", ["", "మొన్న అమ్మకి తీసుకున్న ఓపీ చీటీ కావాలి, ఇక్కడ చూపించమంటున్నారు"], False),
+    ("paper-shop", ["", "నేను షాప్ ఓనర్‌ని, చీర పార్సిల్ ప్యాక్ చేస్తున్నా, దాని మీద అతికించే కాగితం ప్రింట్ చేయాలి"], False),
     ("bill-parcel", ["మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "వైన్ రంగుది ఇవ్వండి, ఇంటికి పంపండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును"], True),
     ("bill-tea", ["రెండు టీ ఇవ్వండి, ఇక్కడే తాగుతాను", "అవును"], True),
     ("after-tea", ["రెండు కాఫీ ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "@37", "@77"], True),
@@ -66,6 +69,13 @@ TALKS: list[tuple[str, list[str], bool]] = [
     ("no-lead-loan", ["రెండు లక్షల పర్సనల్ లోన్ కావాలి", "ఒక యాప్‌లో ముందు 3 వేలు కడితే లోన్ ఇస్తామన్నారు", "మీరే ఇప్పించండి, నా నంబర్ తీసుకోండి"], False),
     ("refuse", ["ఒక ఫుల్ బాటిల్ విస్కీ ఇవ్వండి"], False),
 ]
+OLD_PAPERS = [
+    {"no": "D261201-101010", "shop": "శ్రీ లక్ష్మి శారీస్", "paper_called": "", "date": "01-12-2026 10:10", "buyer": {"name": "రమ్య", "phone": "9000000002"}, "delivery": True,
+     "address": "గాంధీ నగర్ 3వ వీధి ఉయ్యూరు", "pin": "521165", "lines": [{"name": "వైన్ రంగు చీర", "qty": 1, "amount": 650}], "total": 690, "state": "done"},
+    {"no": "D261120-090000", "shop": "సాయి హాస్పిటల్", "paper_called": "ఓపీ చీటీ", "person_called": "పేషెంట్ పేరు", "date": "20-11-2026 09:00", "delivery": False,
+     "buyer": {"name": "సుజాత", "phone": "9000000001"}, "turn": {"called": "ఓపీ నంబర్", "number": 4, "ahead": 3, "at": "సుమారు ఉదయం 8:45"},
+     "lines": [{"name": "ఎముకల డాక్టర్ ఓపీ", "qty": 1, "amount": 300}], "total": 300, "state": "done"},
+]
 # rupees per million tokens (input, cache write, cache read, output) at Rs 88 a dollar
 PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
 
@@ -97,7 +107,7 @@ def main() -> int:
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
             pictures = lambda query, limit: [{"image": "https://img.example/x.jpg"}]  # noqa: E731
-            yes_at = None
+            yes_at, papers, handed = None, list(OLD_PAPERS) if name.startswith("paper-") else [], []
             for words in said:
                 started = time.monotonic()
                 tick = words.startswith("@")
@@ -109,11 +119,19 @@ def main() -> int:
                 try:
                     done = st.turn(state, "" if tick else words, ask=ask, shopping=pictures, enter=not words, tick=tick,
                                    me={"name": "మనోహర్", "phone": "9000000001"}, desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
-                                   card=(state.get("lead") or {}).get("id", ""), own=lambda names: cloth_view.own_goods(names, "https://img.example", []))
+                                   card=(state.get("lead") or {}).get("id", ""), own=lambda names: cloth_view.own_goods(names, "https://img.example", []), papers=papers)
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
                 state = done["state"]
+                now_bill = state.get("checkout") or {}
+                if now_bill.get("state") == "done" and now_bill.get("keep_paper") and all(p["no"] != now_bill["no"] for p in papers):
+                    papers.insert(0, now_bill)
+                if done.get("paper"):
+                    handed.append(done["paper"]["how"])
+                    print("  HANDS :", done["paper"]["how"], done["paper"]["bill"].get("paper_called") or "bill", done["paper"]["bill"].get("no"))
+                if re.search("ప్రింట", done["reply"]) and "ప్రింట" not in words:
+                    notes.append("speaks of printing to somebody who never did")
                 if (done["checkout"] or {}).get("state") == "done" and name.startswith("after-"):
                     yes_at = datetime.fromisoformat(state["orders"][-1]["at"])
                     st._now = lambda at=yes_at + timedelta(seconds=8): at
@@ -154,6 +172,12 @@ def main() -> int:
                 notes.append("the bill was not finished")
             if name == "bill-doctor" and not {"సుజాత", "62"} <= set(re.findall(r"[\w\u0C00-\u0C7F]+", " ".join([(bill.get("buyer") or {}).get("name", ""), *(d["value"] for d in bill.get("details") or [])]))):
                 notes.append("the patient's name or age is not on the bill")
+            if name == "bill-doctor" and (handed != ["whatsapp"] or bill.get("way") != "booked"):
+                notes.append(f"the slip was not sent home ({handed}) or it goes the wrong way ({bill.get('way')})")
+            if name == "bill-tea" and bill.get("keep_paper"):
+                notes.append("a tea bill was kept as a paper")
+            if name == "paper-later" and handed != ["show"] or name == "paper-shop" and handed != ["packet"]:
+                notes.append(f"the wrong paper way: {handed}")
             if name == "bill-doctor" and not (bill.get("turn") and "పేషెంట్" in (bill.get("person_called") or "")):
                 notes.append("no patient's word or no OP number and estimated time")
             if name == "other-shop":

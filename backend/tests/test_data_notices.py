@@ -57,7 +57,9 @@ def test_retention_days_match_the_code():
     assert days["attendance_photos"] == pos_attendance.PHOTO_KEEP_DAYS
     assert days["answer_library"] == answer_library.KEEP_DAYS
     assert days["backups"] == auto_backup.KEEP_DAYS
-    from app.services import flow_watch
+    from app.services import flow_watch, kept_papers
+
+    assert days["kept_papers"] == kept_papers.KEEP_DAYS
 
     assert days["flow_progress"] == flow_watch.KEEP_DAYS
     for row in data_notices.RETENTION:
