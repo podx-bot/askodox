@@ -26961,6 +26961,55 @@
       ]
     },
     {
+      "id": "join_by_talk_demo",
+      "name": "Joining ASKODOX by a talk (demo): the business talks, ASKODOX writes",
+      "purpose": "A business (hospital first, every Business Kit kind) registers by talking, with no form, question list or cards.",
+      "expected_behavior": "Staff + testers, /shopkeeper-talk second side 'Join with my business': ASKODOX's AI welcomes, finds the kit kind, writes name, place, people with hours and fees, things with prices, troubles, wishes; a photo of a doctors' board or rate list is read once and not kept. A name, fee or minutes nobody said is not written (code). Only the last paper is fixed (yes / change / no); nothing is called registered before the yes. After it 'go in as a patient' opens that very place in the buyer demo, where nothing can be added to it. Nothing real is created. Identity numbers are never asked.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/join-talk"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDemoBuy",
+          "askodoxDemoJoin",
+          "askodoxJoinPaper",
+          "askodoxJoinWritten",
+          "askodoxJoinPhoto",
+          "askodoxJoinGoIn"
+        ],
+        "symbols": [
+          "AskodoxDemoTalkScreen",
+          "AskodoxJoinTalkScreen",
+          "AskodoxJoinPaper"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_join_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/join_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: now registration, hospital kit first: Claude is ASKODOX, I am from the hospital; a registration mode beside the buyer demo"
+      ]
+    },
+    {
       "id": "right_paper_right_person",
       "name": "The right paper for the right person: kept, shown on the phone, sent on WhatsApp",
       "purpose": "A patient (guest, buyer) needs the paper later and has only a phone; the seller's AI decides who gets what.",

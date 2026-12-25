@@ -1353,12 +1353,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'Bargain, compare, change your mind. Ask for more things or another shop. For home delivery write the address and PIN code in the bill, or show the map.',
     'In a saree shop, "Turn my saree photo into a 360 view": one photo, then you hear the voice, write the price and it stands in this shop. A picture marked 360 turns when you tap it.',
     'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes a paper you need later is kept in My bills: show the phone, or send it on WhatsApp. Need it printed? Just say so.',
+    '"Join with my business" on top: tell ASKODOX what you run; it writes everything down. Photo = show the doctors\' board or a rate list. At the end see the paper and say Yes; then you can go in as a customer yourself.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
     'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఇంకా వస్తువులు, ఇంకో షాప్ అడగండి. ఇంటికి పంపాలంటే బిల్లులో అడ్రస్, పిన్ కోడ్ రాయండి, లేదా మ్యాప్ చూపించండి.',
     'చీరల షాప్‌లో "నా చీర ఫోటోని 360 వ్యూ చేయి": ఒక్క ఫోటో, వాయిస్ వినడం, ధర రాయడం, అంతే, ఈ షాప్‌లో ఉంటుంది. 360 అని ఉన్న ఫోటో నొక్కితే చుట్టూ తిరుగుతుంది.',
     'బిల్లులో షాప్ పేరు, అడ్రస్, మీ పేరు, ఫోన్, ఆ పనికి కావాల్సిన వివరాలు ఉంటాయి: పేషెంట్, డాక్టర్, లేదా రంగు, సైజ్. అవును తర్వాత, మళ్ళీ కావాల్సిన కాగితం నా బిల్లులులో ఉంటుంది: ఫోన్ చూపించండి, లేదా WhatsApp లో పంపండి. ప్రింట్ కావాలంటే చెప్పండి.',
+    'పైన "బిజినెస్ చేర్చాలి" నొక్కితే: మీరు ఏం నడుపుతున్నారో చెప్పండి, ASKODOX తనే రాసుకుంటుంది. డాక్టర్ల బోర్డ్, రేట్ల లిస్ట్ ఉంటే "ఫోటో" నొక్కి చూపించండి. చివర కాగితం చూసి అవును అనండి; తర్వాత మీరే కస్టమర్‌గా లోపలికి వెళ్ళి చూడొచ్చు.',
     'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అయితే కార్డ్ మీద అవును నొక్కితేనే మీ వివరాలు సలహాదారుకి వెళ్తాయి. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
   ]),
   '/me/advisor-desk': _H('My seller desk', 'నా సెల్లర్ డెస్క్', [

@@ -92,6 +92,11 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         if state.get("paper") != "done":
             notes.append("never registered")
         notes += [f"not in the file: {m}" for m in must if m not in text]
+        starts = [r["text"].split()[0] for r in state.get("log") or [] if r.get("who") == "seller" and r.get("text")]
+        if any(a == b == c for a, b, c in zip(starts, starts[1:], starts[2:])):
+            notes.append(f"begins every answer alike: {starts}")
+        if story and not file.get("troubles"):
+            notes.append("never learned their trouble")
         if story and not went:
             notes.append("did not go in as a customer")
         if state.get("paper") == "done" and name in ("join-hospital", "join-photo"):

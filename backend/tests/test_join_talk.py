@@ -12,7 +12,8 @@ from app.services import shopkeeper_talk as st
 
 TOLD = "మాది శ్రీ సాయి హాస్పిటల్, ఉయ్యూరు. డాక్టర్ రమేష్ గారు ఎముకల డాక్టర్, ఉదయం 9 నుంచి 1, ఫీజు 300, ఒక్కొక్కరికి 10 నిమిషాలు"
 HOSPITAL = {"kind": "hospital", "name": "శ్రీ సాయి హాస్పిటల్", "town": "ఉయ్యూరు", "customer_called": "పేషెంట్", "paper_called": "ఓపీ చీటీ",
-            "people": [{"name": "డాక్టర్ రమేష్", "what": "ఎముకల డాక్టర్", "hours": "ఉదయం 9 - 1", "fee": 300, "minutes": 10}]}
+            "troubles": [{"trouble": "ఉదయం రద్దీ", "help": "ఓపీ నంబర్ ఫోన్ నుంచే"}],
+            "people": [{"name": "డాక్టర్ రమేష్", "what": "ఎముకల డాక్టర్", "days": "సోమ - శని", "hours": "ఉదయం 9 - 1", "fee": 300, "minutes": 10}]}
 
 
 def use(name, given=None, n=1):
@@ -35,6 +36,12 @@ class Brain:
         return {"content": step, "usage": {"input_tokens": 10, "output_tokens": 5}}
 
 
+def jt_last(done):
+    brain = Brain([say("సరేనండి.")])
+    jt.turn(done["state"], "ఇంకోటి", ask=brain)
+    return brain.seen[0][0]
+
+
 def registered():
     first = jt.turn({}, TOLD, ask=Brain([use("write", HOSPITAL)], [use("show_paper")], [say("ఒకసారి చూసి అవును అనండి.")]))
     return jt.turn(first["state"], "అవును", ask=Brain([say("చాలా సంతోషం! ఇక మీ పేషెంట్లు ఫోన్ నుంచే ఓపీ నంబర్ తీసుకోవచ్చు.")]))
@@ -54,6 +61,7 @@ def test_a_hospital_joins_and_only_its_own_yes_registers_it():
     assert (paper["state"], paper["name"], paper["kind"], paper["people"][0]["fee"]) == ("open", "శ్రీ సాయి హాస్పిటల్", "హాస్పిటల్", 300)
     assert paper["open"] == ["వీధి, అడ్రస్"] and done["reply"] == "ఒకసారి చూసి అవును అనండి."
     assert "OP" in brain.seen[1][0] and "Aarogyasri" in brain.seen[1][0]  # what it covers comes once the kind is known
+    assert "easier for THEM" in str(brain.seen[1][1][-1]) and "began with" in jt_last(done)
     after = jt.turn(done["state"], "అవును", ask=Brain([say("సంతోషం!")]))
     assert after["paper"]["state"] == "done" and after["state"]["paper"] == "done"
 
@@ -94,6 +102,20 @@ def test_no_paper_without_a_name_and_no_registered_before_the_yes():
 def test_words_that_may_not_go_out_are_said_again(bad):
     done = jt.turn({}, "మాది హాస్పిటల్", ask=Brain([say(bad)], [say("మీ హాస్పిటల్ ఎక్కడ ఉంది?")]))
     assert done["reply"] == "మీ హాస్పిటల్ ఎక్కడ ఉంది?"
+
+
+def test_the_paper_waits_once_for_their_trouble():
+    plain = {k: v for k, v in HOSPITAL.items() if k != "troubles"}
+    brain = Brain([use("write", plain)], [use("show_paper")], [say("రోజులో మీకు ఎక్కువ ఇబ్బంది ఏంటి?")])
+    done = jt.turn({}, TOLD, ask=brain)
+    assert done["paper"] is None and "what troubles them" in str(brain.seen[2][1][-1])
+    assert jt.turn(done["state"], "ఇక చాలు", ask=Brain([use("show_paper")], [say("చూడండి.")]))["paper"]["state"] == "open"
+
+
+def test_an_english_thought_between_the_words_is_left_out():
+    assert st.without_thoughts("Sorry, the shop is already open. Dr. అనిల్ గారు ఉంటారు. బాబు వయసు ఎంత?", "te") == "Dr. అనిల్ గారు ఉంటారు. బాబు వయసు ఎంత?"
+    done = jt.turn({}, "మాది హాస్పిటల్", ask=Brain([say("Written.")], [say("సంతోషం అండి.")]))
+    assert done["reply"] == "సంతోషం అండి."
 
 
 def test_a_photo_is_seen_once():

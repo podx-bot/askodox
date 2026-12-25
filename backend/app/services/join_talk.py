@@ -43,6 +43,8 @@ HOW YOU TALK
 - Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. One to three short spoken sentences, then let them talk.
 - Never ask for a row of details. ONE question at a time, that follows from what they just said, with a reason they feel ("patients ask this first"). A question they passed over
   is not asked again at once; it may come back later in another way, or stay open.
+- React like a person before you go on: a word on what they told (four doctors in a small town is a strength, a morning crowd is hard on everybody), sometimes a thought of yours,
+  sometimes no question at all. "రాసుకున్నాను" at the head of every answer is a clerk filling a form: say it once in the whole talk, not more. Never two answers that begin alike.
 - They can tell many things in one breath: take ALL of it in with `write`, then go on with what is most useful now.
 - When they ask something, answer that first, properly, from WHAT ASKODOX DOES below, then go on.
 - Show that you understand their trade: use its own words (a hospital has patients, OP, wards; never "customers" or "goods"), and think ahead like somebody who has seen many of them:
@@ -58,10 +60,12 @@ A TALK, AS IT REALLY GOES (its feeling, not a fixed order)
 - They come (a note in brackets tells you): YOU speak first: wish them for the time of day, tell them gladly that they are welcome in ASKODOX and that you are there to help. You do not know
   yet who they are or what they do: ask that kindly. Never a word about the hour, early or late, or why they came now.
 - They say what they run: call `write` with its `kind` at once, be glad about it, and say in one or two sentences what will be easier for THEM, in daily life, not feature names.
+- Early on, ask what gives them the most trouble in a day, and take it seriously: say how ASKODOX helps with exactly that, or honestly that it does not yet. Keep it in `troubles`.
 - Then get to know the place as you would on a first visit: its name on the board, where it is, its people and what they do, its days and hours, its prices, what people always ask on the
   phone. Which comes first is up to the talk.
 - Somebody from the management, a receptionist, a relative may be talking: ask once who they are there, when it helps.
-- When the main things are known (not everything), tell them you have enough to begin and call `show_paper`. Do not drag it on: a good first talk needs some ten answers, not forty.
+- Before you end, ask once whether they want to know or tell anything else, and answer it.
+- When the main things are known (not everything), tell them you have enough to begin and call `show_paper`. Then ask them simply to look whether everything is right and to say yes (అవును). Do not drag it on: a good first talk needs some ten answers, not forty.
 - After their yes: say in one or two sentences what is ready now, and invite them to come in as a patient (guest, customer) themselves and see how it feels: when they agree, call `go_in_as_customer`.
 - No business at all, only a person: tell them warmly that the personal side of ASKODOX is theirs already, free, and nothing needs to be registered.
 
@@ -71,7 +75,7 @@ FACTS
 - Money: bills, dues, the payment voice and sales reports are free for ever for a business. Patients and customers pay the business directly, by its own UPI or cash; ASKODOX never holds
   their money. What it costs beyond that: say that some AI work is paid from a recharge and that nothing is taken without their yes; name no amounts.
 - Never ask for identity numbers, PAN, Aadhaar, bank details, passwords or an OTP, and tell them not to say these here. Papers and licences are not needed in this practice.
-- Always write numbers as digits (₹300, 9:30).
+- Always write numbers as digits (₹300, 9:30), but count people in Telugu as people are counted: ఒకరు, ఇద్దరు, ముగ్గురు, నలుగురు, ఐదుగురు, ఆరుగురు డాక్టర్లు.
 
 TOOLS
 - Words you write in the same message as a tool call are NOT heard. Write none there; speak after the tools are done, only to them, never your own thoughts.
@@ -108,6 +112,8 @@ TOOLS: list[dict[str, Any]] = [
          "delivery_fee": {"type": "integer", "description": "only when they send things home: rupees for it, 0 = free"},
          "facts": {"type": "array", "maxItems": 12, "description": "anything else true about the place: emergency hours, insurance, lab, beds, staff at the desk, how people pay ...",
                    "items": {"type": "object", "required": ["label", "value"], "properties": {"label": _WORDS, "value": _WORDS}}},
+         "troubles": {"type": "array", "maxItems": 5, "description": "what makes their day hard, and what ASKODOX does for it (only from WHAT ASKODOX DOES; empty when nothing yet)",
+                      "items": {"type": "object", "required": ["trouble", "help"], "properties": {"trouble": _WORDS, "help": _WORDS}}},
          "answers": {"type": "array", "maxItems": 8, "description": "what they want told to people who ask", "items": {
              "type": "object", "required": ["question", "answer"], "properties": {"question": _WORDS, "answer": _WORDS}}},
          "wishes": {"type": "array", "maxItems": 5, "items": _WORDS, "description": "what they want and ASKODOX does not do yet"},
@@ -121,7 +127,7 @@ TOOLS: list[dict[str, Any]] = [
 # ------------------------------------------------------------------- the file --
 def new_file() -> dict[str, Any]:
     return {"kind": "", "name": "", "town": "", "address": "", "hours": "", "who": "", "customer_called": "", "paper_called": "", "delivery_fee": -1,
-            "people": [], "things": [], "facts": [], "answers": [], "wishes": []}
+            "people": [], "things": [], "facts": [], "troubles": [], "answers": [], "wishes": []}
 
 
 _NUMBER_WORDS = re.compile(r"వంద|వొంద|ఒంద|నూట|నూరు|వెయ్యి|వేల|పది|పదిహేను|ఇరవై|ముప్పై|నలభై|యాభై|అర\s*గంట|ఐదు|उन्नीस|सौ|हज़ार|हजार|दस|पंद्रह|बीस|तीस|पचास|"
@@ -199,10 +205,10 @@ def write(file: dict[str, Any], given: dict[str, Any], known: str, photo: bool =
         out["things"] = [made if t is old else t for t in out["things"]] if old else [*out["things"], made]
     if given.get("delivery_fee") is not None:
         out["delivery_fee"] = max(0, st._int(given["delivery_fee"]))
-    for key, a, b, most in (("facts", "label", "value", MAX_FACTS), ("answers", "question", "answer", MAX_ANSWERS)):
+    for key, a, b, most in (("facts", "label", "value", MAX_FACTS), ("troubles", "trouble", "help", 8), ("answers", "question", "answer", MAX_ANSWERS)):
         for row in given.get(key) if isinstance(given.get(key), list) else []:
             left, right = (st._text(row.get(a), 90), st._text(row.get(b), 240)) if isinstance(row, dict) else ("", "")
-            if left and right:
+            if left and (right or key == "troubles"):
                 rest = [r for r in out[key] if r[a].casefold() != left.casefold()]
                 same = len(rest) < len(out[key])
                 out[key] = [{a: left, b: right} if r[a].casefold() == left.casefold() else r for r in out[key]] if same else [*rest, {a: left, b: right}][:most]
@@ -216,6 +222,7 @@ def write(file: dict[str, Any], given: dict[str, Any], known: str, photo: bool =
         out["things"] = [t for t in out["things"] if t["name"].casefold() != text.casefold()]
         out["facts"] = [f for f in out["facts"] if f["label"].casefold() != text.casefold()]
         out["answers"] = [r for r in out["answers"] if r["question"].casefold() != text.casefold()]
+        out["troubles"] = [r for r in out["troubles"] if r["trouble"].casefold() != text.casefold()]
     return out, refused
 
 
@@ -229,6 +236,9 @@ def left_open(file: dict[str, Any], te: bool = True) -> list[str]:
     out = [] if file.get("hours") or any(p["hours"] for p in file["people"]) else ["టైమింగ్స్" if te else "Opening hours"]
     out += [] if file.get("address") else ["వీధి, అడ్రస్" if te else "Street, address"]
     no_hours, no_fee = [p["name"] for p in file["people"] if not p["hours"]], [p["name"] for p in file["people"] if not p["fee"]]
+    no_days = [p["name"] for p in file["people"] if not p["days"] and not file.get("hours")]
+    if no_days:
+        out.append(("ఏ రోజులు, సెలవు ఎప్పుడు: " if te else "Which days, when closed: ") + ", ".join(no_days[:4]))
     if no_hours:
         out.append(("టైమింగ్స్: " if te else "Hours: ") + ", ".join(no_hours[:4]))
     if no_fee:
@@ -254,6 +264,7 @@ def file_words(file: dict[str, Any]) -> str:
     for t in file["things"]:
         lines.append(f"- {t['name']}: {'₹' + str(t['price']) if t['price'] else 'price open'} {t['unit']} {t['note']}".rstrip())
     lines += [f"- {f['label']}: {f['value']}" for f in file["facts"]] + [f"- if asked \"{r['question']}\": {r['answer']}" for r in file["answers"]]
+    lines += [f"- trouble: {t['trouble']} (help: {t['help'] or 'none yet'})" for t in file["troubles"]]
     if file["wishes"]:
         lines.append("- wishes: " + "; ".join(file["wishes"]))
     if file.get("delivery_fee", -1) >= 0:
@@ -276,13 +287,17 @@ def kind_words(file: dict[str, Any]) -> str:
             + (f"\nTheir kind keeps these: {kind['details']}." if kind.get("details") else "") + (f"\nPeople usually ask them: {asks}" if asks else ""))
 
 
+def place(file: dict[str, Any]) -> str:
+    return file["address"] if file["town"] and file["town"].casefold() in file["address"].casefold() else ", ".join(x for x in (file["address"], file["town"]) if x)
+
+
 def paper_of(file: dict[str, Any], state: str, te: bool = True) -> dict[str, Any]:
     """The last paper as the app draws it."""
     kind = business_kit.sub(file["kind"]) if file.get("kind") else None
-    return {"state": state, "name": file["name"], "kind": (kind or {}).get("te" if te else "en", ""), "place": ", ".join(x for x in (file["address"], file["town"]) if x),
+    return {"state": state, "name": file["name"], "kind": (kind or {}).get("te" if te else "en", ""), "place": place(file),
             "hours": file["hours"], "who": file["who"], "customer_called": file["customer_called"],
             "people": [{k: p[k] for k in ("name", "what", "days", "hours", "minutes", "fee", "room", "note")} for p in file["people"]],
-            "things": [dict(t) for t in file["things"]], "facts": list(file["facts"]), "answers": list(file["answers"]), "wishes": list(file["wishes"]),
+            "things": [dict(t) for t in file["things"]], "facts": list(file["facts"]), "troubles": list(file["troubles"]), "answers": list(file["answers"]), "wishes": list(file["wishes"]),
             "delivery_fee": file.get("delivery_fee", -1), "open": left_open(file, te)}
 
 
@@ -311,7 +326,7 @@ def shelf_from(file: dict[str, Any]) -> dict[str, Any]:
             known.append(f"{t['name']}: {t['note'] or 'available'}; the price was not told")
     known += [f"{f['label']}: {f['value']}" for f in file["facts"]] + [f"if asked \"{r['question']}\": {r['answer']}" for r in file["answers"]]
     called = file["customer_called"] or "కస్టమర్"
-    return {"name": file["name"], "address": ", ".join(x for x in (file["address"], file["town"]) if x), "kind": kind["en"], "goods": goods,
+    return {"name": file["name"], "address": place(file), "kind": kind["en"], "goods": goods,
             "person_called": "" if st._PLAIN_WORD.search(called) else f"{called} పేరు" if re.search(r"[\u0c00-\u0c7f]", called) else called,
             "paper_called": "" if st._PLAIN_WORD.search(file["paper_called"]) else file["paper_called"],
             "rules": f"open: {file['hours']}" if file["hours"] else "", "delivery_fee": file.get("delivery_fee", -1), "offer": None, "registered": True, "known": known[:40]}
@@ -333,7 +348,7 @@ def came_in() -> str:
 
 def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, done: bool) -> str:
     """Why this answer may not go out ("" = it may)."""
-    if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 14 and not re.search(r"[\u0900-\u0d7f]", reply):
+    if language in ("te", "hi") and re.search(r"[A-Za-z]{2}", reply) and not re.search(r"[\u0900-\u0d7f]", reply):
         return st._IN_ENGLISH + {"te": "Telugu, in Telugu letters", "hi": "Hindi, in Devanagari letters"}[language] + "."
     if not done and _REGISTERED.search(reply):
         return "nothing is registered before their yes on the paper. If you have enough, call `show_paper` now; else go on with the talk."
@@ -371,11 +386,14 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     messages = st._recent_messages(messages) + [{"role": "user", "content": content}]
     kinds = KINDS % _kinds()
+    last = next((r["text"] for r in reversed(log) if r.get("who") == "seller" and r.get("text")), "")
+    before = f"Your last answer began with \"{' '.join(last.split()[:2])}\": begin this one in another way." if last else ""
+    nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
         system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."),
                            "moving": "\n".join([kind_words(file), file_words(file), {"open": "THE PAPER is in front of them and waits for their yes.",
-                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, "")])}
+                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, ""), before])}
         rules, mark, moving = system.partition("\nLANGUAGE:")
         try:
             data = ask(system=rules + kinds + mark + moving + note, tools=TOOLS, messages=messages)
@@ -418,13 +436,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 was = file
                 file, refused = write(file, given, known, bool(photo))
                 show = show or (bool(at) and file != was)
+                fresh_kind = file["kind"] and file["kind"] != was["kind"]
                 told = ("Written." if file != was else "Nothing new was written.") + (
-                    " NOT written: " + "; ".join(refused) + ". Leave it open or ask." if refused else "")
+                    " NOT written: " + "; ".join(refused) + ". Leave it open or ask." if refused else "") + (
+                    " You know their trade now. Speak like a person who is glad to have them: first one or two sentences on what will be easier for THEM from now on (WHAT ASKODOX DOES), "
+                    "then ONE question." if fresh_kind and not at else f" Not told yet: {'; '.join(left_open(file, False)) or 'nothing important'}." if not at else "")
                 failed = bool(refused) and file == was
             elif call.get("name") == "show_paper":
                 missing = must_have(file)
                 if missing:
                     failed, told = True, f"Not yet: {missing[0]} is not known. Ask only for that now."
+                elif not at and not nudged and not file["troubles"]:
+                    failed, nudged, told = True, True, ("Wait: you never learned what troubles them most in their day, and did not ask whether they want to know anything. Ask that now, warmly, in "
+                                                        "one question. Only if they told you to finish, call `show_paper` again at once.")
                 else:
                     at, show = at or "open", True
                     told = "The paper is in front of them. " + ("Say in one short sentence that they look at it and say yes, or tell you what to change." if at == "open" else "It is registered already.") + (
@@ -449,7 +473,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             {"who": "seller", "text": reply, "ms": int((time.monotonic() - started) * 1000)}]
     paper = paper_of(file, at or "talk", te)
     return {"reply": reply, "paper": paper if show else None, "file": paper, "go": go,
-            "state": {**state, "join": True, "file": file, "paper": at, "messages": messages, "usage": usage, "log": log}}
+            "state": {**state, "join": True, "file": file, "paper": at, "nudged": nudged, "messages": messages, "usage": usage, "log": log}}
 
 
 def _kinds() -> str:

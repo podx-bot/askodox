@@ -414,7 +414,7 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     else:
         lines.append("Offer: none")
     if shelf.get("registered"):  # its owner told it in join_talk.py
-        lines.append("THIS PLACE JOINED ASKODOX and its own people told everything here. Nothing else is true about it: no other doctor, thing, price, hour or service. What does "
+        lines.append("THIS PLACE JOINED ASKODOX and is open: never call `open_shop` for what they need here. Its own people told everything here. Nothing else is true about it: no other doctor, thing, price, hour or service. What does "
                      "not stand here: say honestly that you must ask there. Prices are fixed, no bargain.\n" + "\n".join(f"- {k}" for k in shelf.get("known") or []))
     for g in shelf["goods"]:
         usual = f" (usually ₹{g['usual']}, so ₹{g['usual'] - now_price(g)} is already off)" if g.get("usual") else ""
@@ -916,7 +916,9 @@ def without_thoughts(text: str, language: str) -> str:
     # A thought may quote the buyer, so a line counts as English when most of its letters are.
     lines = [t for t in text.split("\n")
              if len(re.findall(r"[A-Za-z]", t)) <= max(20, 2 * len(re.findall(r"[\u0900-\u0d7f]", t)))]
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    # A whole English sentence between Telugu ones ("Sorry, the shop is already open.", real model 2026-12-25). "Dr. Ramesh" is no sentence.
+    kept = [" ".join(p for p in re.split(r"(?<=[.?!])\s+", t) if len(re.findall(r"[A-Za-z]{2,}", p)) < 4 or re.search(r"[\u0900-\u0d7f]", p)) for t in lines]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip() or re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
 # What the first word is about, so that two visits do not start alike. Ideas, never sentences: the seller finds the words.
