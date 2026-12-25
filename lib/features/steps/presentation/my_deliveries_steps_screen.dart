@@ -10,6 +10,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee, askodoxWorkColours;
 import '../../pos/presentation/pos_common.dart';
 import '../../change_money/change_money.dart';
+import '../../fair_deal/fair_deal.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -172,6 +173,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
                   onPressed: () => Navigator.pop(ctx, 'qr'),
                   child: const Text('UPI / QR')),
             ],
+            if (!given && '${job['desk_order_id'] ?? ''}'.isNotEmpty) AskodoxRiderRefused(jobId: id, te: te),
             const SizedBox(height: 12),
             Text(askodoxWords(te, 'డబ్బు ఎలా?', 'How was it paid?'), style: const TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),

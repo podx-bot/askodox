@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 STEPS = [("asking", "ఆర్డర్ తీసుకున్నాం", "Order received"),
          ("given", "డెలివరీ వ్యక్తి సిద్ధం", "Delivery person ready"),
@@ -87,7 +87,56 @@ def _change_part(token: str, c: Optional[Dict[str, Any]], again: bool) -> str:
             + f'<details><summary>సరిచెయ్యి · Change</summary>{other}</details></div>')
 
 
-def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False, cash_again: bool = False) -> str:
+def _fair_part(token: str, f: Optional[Dict[str, Any]], again: bool) -> str:
+    """Late, broken, not good: say it, see the amount, answer. No script, no photo (the shop decides)."""
+    if not token or not f:
+        return ""
+    from app.services.fair_deal import WORDS, rupees
+
+    e = html.escape
+
+    def form(act: str, words: str, case: Optional[Dict[str, Any]] = None, seen: int = 0, css: str = "", more: str = "") -> str:
+        return (f'<form method="post" action="/t/{token}/fair"><input type="hidden" name="act" value="{act}">'
+                f'<input type="hidden" name="id" value="{e(case["id"]) if case else ""}"><input type="hidden" name="seen" value="{seen}">'
+                f'{more}<p><button type="submit"{css}>{words}</button></p></form>')
+
+    box = '<p><input name="rupees" inputmode="numeric" maxlength="6" aria-label="రూపాయలు" placeholder="₹"></p>'
+    out: List[str] = []
+    for c in f["cases"]:
+        head, offer = f'<p class="m">{WORDS[c["kind"]]}</p>', c["offer_paise"]
+        if c["status"] == "offered":
+            body = (f'<h1>{rupees(offer)} తగ్గిస్తాం, సరేనా? · {rupees(offer)} less, ok?</h1><p>సరుకు మీ దగ్గరే ఉంటుంది · You keep the goods</p>'
+                    + form("yes", "అవును · Yes", c, offer, ' class="g"')
+                    + (f'<details><summary>సరిచెయ్యి · Change</summary>{form("change", "ఇంత తగ్గించండి · Ask this much", c, offer, more=box)}</details>' if c["can_change"] else "")
+                    + form("no", "కాదు, తిరిగి ఇస్తా · No, I give it back", c, offer))
+        elif c["status"] == "asked":
+            body = "<p>షాప్‌కి చెప్పాం. జవాబు ఇక్కడే వస్తుంది · The shop was told. The answer comes here.</p>"
+        elif c["status"] == "agreed" and c["back_paise"]:
+            body = f'<p><b>షాప్ మీకు {rupees(c["back_paise"])} ఇవ్వాలి · The shop owes you {rupees(c["back_paise"])}</b></p>'
+        elif c["status"] == "paid":
+            seen = c["paid_paise"]
+            body = (f'<h1>{rupees(seen)} మీకు వచ్చాయా? · Did {rupees(seen)} come?</h1>' + form("got-yes", "అవును · Yes", c, seen, ' class="g"')
+                    + f'<details><summary>సరిచెయ్యి · Change</summary>{form("got-change", "ఇంతే వచ్చింది · Only this came", c, seen, more=box)}</details>'
+                    + form("got-no", "కాదు · No", c, seen))
+        elif c["status"] == "take_back":
+            body = "<p>షాప్ సరుకు తిరిగి తీసుకుంటుంది. షాప్‌కి ఫోన్ చేయండి · The shop takes it back. Call the shop.</p>"
+        elif c["status"] == "declined":
+            body = f'<p>షాప్ కాదంది · The shop said no: {e(c["reason"])}</p>'
+        elif c["status"] == "closed":
+            body = f'<p>{rupees(offer)} తగ్గించారు ✓ · {rupees(offer)} less ✓</p>'
+        else:
+            continue
+        if c["helpline"]:
+            body += '<p class="m">వినియోగదారుల హెల్ప్‌లైన్ · National Consumer Helpline: <a href="tel:1915">1915</a></p>'
+        out.append(f'<div class="c">{head}{body}</div>')
+    if f["kinds"]:
+        picks = "".join(form("report", WORDS[k], more=f'<input type="hidden" name="kind" value="{k}">') for k in f["kinds"])
+        out.append(f'<div class="c"><details><summary>ఏదైనా సమస్యా? · Something wrong?</summary>{picks}</details></div>')
+    sorry = '<p class="x">ఇది మారింది, మళ్ళీ చూడండి · This changed, look once more.</p>' if again else ""
+    return sorry + "".join(out)
+
+
+def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False, cash_again: bool = False, fair_again: bool = False) -> str:
     asks = bool(token and data and data.get("ask_place"))  # being filled in: never refreshed away
     head = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
             'initial-scale=1">' + ("" if asks else '<meta http-equiv="refresh" content="' + ("10" if data and (data.get("change") or {}).get("door") in ("asked", "owed_ask", "not_yet") else "30") + '">') + '<title>ASKODOX</title>'
@@ -99,7 +148,8 @@ def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False,
     status = str(data.get("status") or "asking")
     title = f"{e(str(data.get('shop') or ''))} · #{int(data.get('order_no') or 0)}"
     item = e(str(data.get("item") or ""))
-    out = [head, _place_form(token, again) if asks else "", _change_part(token, data.get("change"), cash_again) if status != "cancelled" else "", f'<div class="c"><h1>{title}</h1>', f'<p class="m">{item}' + (" → " if item else "") +
+    out = [head, _place_form(token, again) if asks else "", _change_part(token, data.get("change"), cash_again) if status != "cancelled" else "",
+           _fair_part(token, data.get("fair"), fair_again) if status != "cancelled" else "", f'<div class="c"><h1>{title}</h1>', f'<p class="m">{item}' + (" → " if item else "") +
            f'{e(str(data.get("to") or ""))}</p>']
     if status == "cancelled":
         out.append('<p class="x">ఈ డెలివరీ రద్దయింది · This delivery was cancelled.</p>')

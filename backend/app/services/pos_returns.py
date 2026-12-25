@@ -30,6 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import fair_deal
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
 
@@ -472,8 +473,10 @@ class PosReturns:
             rules = self.rules(conn, share["business_id"])
             verdict = decide(rules, self._window_start(conn, inv), [p["name"] for p in picked], now)
             status, why = verdict["status"], verdict["reason"]
+            if fair_deal.goes_back(conn, inv["id"]):  # the shop already said yes to taking this order back
+                status, why = "accepted", "owner"
             # AI never declines: a photo that does not show the claimed problem only moves the yes to the owner.
-            if status == "accepted" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:
+            if status == "accepted" and why != "owner" and check["verdict"] == "not_seen" and reason in PHOTO_REASONS:
                 status, why = "asked", "photo_doubt"
             rid = f"ret_{uuid.uuid4().hex[:16]}"
             photo_note = check["seen_te"] or check["seen_en"] or _clean(data.get("photo_note"), 200)
