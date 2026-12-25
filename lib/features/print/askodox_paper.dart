@@ -15,19 +15,19 @@ import '../pos/domain/escpos.dart';
 /// A3, A4, A5, a parcel label, an 80 or 58 mm roll, or any size a printer names.
 
 /// A paper in millimetres. No [height] = a roll: as long as the content.
-class AskodoxPaper {
-  const AskodoxPaper(this.width, [this.height]);
+class AskodoxPrintSize {
+  const AskodoxPrintSize(this.width, [this.height]);
   final double width;
   final double? height;
 
   /// The sizes to pick from, when the phone cannot ask the printer itself.
-  static const known = <String, AskodoxPaper>{
-    'A4': AskodoxPaper(210, 297),
-    'A3': AskodoxPaper(297, 420),
-    'A5': AskodoxPaper(148, 210),
-    '100 x 150 mm': AskodoxPaper(100, 150),
-    '80 mm': AskodoxPaper(80),
-    '58 mm': AskodoxPaper(58),
+  static const known = <String, AskodoxPrintSize>{
+    'A4': AskodoxPrintSize(210, 297),
+    'A3': AskodoxPrintSize(297, 420),
+    'A5': AskodoxPrintSize(148, 210),
+    '100 x 150 mm': AskodoxPrintSize(100, 150),
+    '80 mm': AskodoxPrintSize(80),
+    '58 mm': AskodoxPrintSize(58),
   };
 
   bool get roll => height == null;
@@ -80,7 +80,7 @@ class AskodoxPaperContent {
 }
 
 /// The PDF for exactly this paper.
-Future<Uint8List> askodoxPaperPdf(AskodoxPaperContent content, AskodoxPaper paper, {bool compress = true}) async {
+Future<Uint8List> askodoxPaperPdf(AskodoxPaperContent content, AskodoxPrintSize paper, {bool compress = true}) async {
   // Twice: the first round only collects the words the phone must draw (Telugu and the like).
   final drawn = AskodoxPdfText();
   final wanted = <(String, double, bool, double?)>[];
@@ -102,7 +102,7 @@ Future<Uint8List> askodoxPaperPdf(AskodoxPaperContent content, AskodoxPaper pape
   return doc.save();
 }
 
-void _draw(pw.Document doc, AskodoxPaperContent content, AskodoxPaper paper, _Say say) {
+void _draw(pw.Document doc, AskodoxPaperContent content, AskodoxPrintSize paper, _Say say) {
   final k = paper.scaleFor(content.base);
   List<pw.Widget> rows(List<AskodoxPaperRow> list, double wide) => [
         for (final r in list)
@@ -155,7 +155,7 @@ void _draw(pw.Document doc, AskodoxPaperContent content, AskodoxPaper paper, _Sa
 /// Drawn as a picture, so every script prints.
 Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) async {
   final dots = askodoxPaperDots(paperMm);
-  final paper = AskodoxPaper(paperMm >= 80 ? 80 : 58);
+  final paper = AskodoxPrintSize(paperMm >= 80 ? 80 : 58);
   final k = paper.scaleFor(content.base) * dots / paper.wide;
   final paints = <void Function(ui.Canvas canvas)>[];
   TextPainter words(String text, double size, bool bold, double wide) => TextPainter(
@@ -238,7 +238,7 @@ Future<bool?> askodoxSystemPrint(AskodoxPaperContent content, String name) async
     if (call.method != 'layout') return null;
     final size = (call.arguments as Map).cast<String, Object?>();
     double mm(String key) => (size[key]! as num) * .0254; // thousandths of an inch
-    return askodoxPaperPdf(content, AskodoxPaper(mm('width'), mm('height')));
+    return askodoxPaperPdf(content, AskodoxPrintSize(mm('width'), mm('height')));
   });
   try {
     return await _system.invokeMethod<bool>('print', {'name': name}) ?? false;

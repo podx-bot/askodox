@@ -402,7 +402,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         if (window == null) {
           final size = await _paperSize(label: label, ask: other);
           if (size == null || !mounted) return;
-          final sent = await ref.read(askodoxTalkPaperProvider)(await askodoxPaperPdf(paper, AskodoxPaper.known[size]!), name);
+          final sent = await ref.read(askodoxTalkPaperProvider)(await askodoxPaperPdf(paper, AskodoxPrintSize.known[size]!), name);
           if (sent) note = '${askodoxWords(te, 'కాగితం సైజ్', 'Paper size')}: $size';
         } else {
           note = '';
@@ -424,7 +424,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final prefs = await SharedPreferences.getInstance();
     final key = 'askodox.print.paper.v1.${label ? 'label' : 'bill'}';
     final kept = prefs.getString(key);
-    if (!ask && AskodoxPaper.known.containsKey(kept)) return kept;
+    if (!ask && AskodoxPrintSize.known.containsKey(kept)) return kept;
     if (!mounted) return null;
     final te = _te;
     final size = await showModalBottomSheet<String>(
@@ -437,7 +437,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             Text(askodoxWords(te, 'మీ ప్రింటర్‌లో ఏ కాగితం ఉంది?', 'Which paper is in your printer?'),
                 style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
-            for (final name in AskodoxPaper.known.keys)
+            for (final name in AskodoxPrintSize.known.keys)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: OutlinedButton(
