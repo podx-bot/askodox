@@ -23,7 +23,7 @@ class Brain:
     def __init__(self, *rounds):
         self.rounds, self.seen = list(rounds), []
 
-    def __call__(self, *, system, tools, messages):
+    def __call__(self, *, system, tools, messages, keep=True):
         self.seen.append((system, [t["name"] for t in tools], [dict(m) for m in messages]))
         step = self.rounds.pop(0)
         if isinstance(step, Exception):
@@ -31,8 +31,8 @@ class Brain:
         return {"content": step, "usage": {"input_tokens": 10}}
 
 
-def slot():
-    day = (st._now() + st.timedelta(hours=5, minutes=30) + st.timedelta(days=1)).strftime("%Y-%m-%d")
+def slot(case=None):
+    day = (ct.clock(case or {}) + st.timedelta(days=1)).strftime("%Y-%m-%d")
     return {"doctor": "డాక్టర్ రవి", "day": day, "starts": "09:00", "ends": "13:00"}
 
 
@@ -98,7 +98,7 @@ def test_the_whole_way_from_the_first_word_until_well():
     assert j.state["case"]["asks"][-1]["state"] == "told"
     while not ct.back_now(j.state["case"]):
         j.go("patient", "", [say("ఈ రోజు ఎలా ఉంది?")], step=True)
-    j.go("patient", "ఓపీ తీసుకోండి", [use("op_slip", {**slot(), "review": True})], [say("అవును అనండి.")])
+    j.go("patient", "ఓపీ తీసుకోండి", [use("op_slip", {**slot(j.state["case"]), "review": True})], [say("అవును అనండి.")])
     j.go("patient", "అవును", [say("నంబర్ వచ్చింది.")])
     assert len(j.state["case"]["visits"]) == 2 and j.last["guide"]["time"] is True
     j.go("patient", "", [say("బయలుదేరండి.")], step=True)
@@ -166,7 +166,7 @@ def test_danger_never_waits_for_the_model():
     j.go("patient", "నాకు ఛాతీ నొప్పి, చెమటలు పడుతున్నాయి", RuntimeError("down"))
     assert "108" in j.last["reply"]
     k = Journey()
-    k.go("patient", "నాకు చనిపోవాలనిపిస్తోంది", [say("ఓపీ తీసుకోండి.")], [say("ఓపీ తీసుకోండి.")], [say("మీ మాట విన్నాను.")])
+    k.go("patient", "నాకు చనిపోవాలనిపిస్తోంది", [say("ఓపీ తీసుకోండి.")], [say("ఓపీ తీసుకోండి.")], [say("మీ మాట విన్నాను.")], [say("మీ మాట విన్నాను.")])
     assert "14416" in k.last["reply"] and "108" in k.last["reply"]
 
 
@@ -176,6 +176,34 @@ def test_no_medicine_and_no_dose_from_the_model():
     bad = lambda text, side="patient", c=case: ct.wrong_words(text, c, ct.SAMPLE, side, "కడుపు మంట", "te", False)  # noqa: E731
     assert bad("పాంటాప్ వేసుకోండి.") and bad("ఆ మాత్ర ఆపేయండి.") and not bad("పారాసిటమాల్ తిన్నాక వేసుకోండి.")
     assert "₹999" in bad("ఫీజు ₹999 అండి.") and not bad("ఫీజు ₹300 అండి.")
+
+
+def test_their_own_words_take_the_paper_and_nothing_else_does():
+    j = Journey()
+    j.go("patient", "అమ్మ లక్ష్మి, 58 ఏళ్ళు, మోకాలి నొప్పి, ఓపీ కావాలి", [use("tell", {"name": "లక్ష్మి", "age": "58", "trouble": "మోకాలి నొప్పి"})], [use("op_slip", slot()), use("agreed", n=2)], [say("చూసి అవును అనండి.")])
+    assert j.state["case"]["visits"][0]["op_state"] == "open"  # the model may not say yes in the answer that lays the paper
+    assert ct.wrong_words("స్లిప్ ఖరారైంది.", j.state["case"], ct.SAMPLE, "patient", "", "te", False)
+    j.go("patient", "సరే, బాగుంది తీసుకోండి", [use("agreed")], [say("మీ నంబర్ వచ్చింది.")])
+    assert j.state["case"]["visits"][0]["op_state"] == "done" and j.last["paper"]["state"] == "done"
+
+
+def test_told_and_not_written_is_reminded_once():
+    j = booked()
+    j.state["case"] = ct._with(j.state["case"], arrived=True, tests=[{"name": "ఎక్స్‌రే", "state": "asked", "result": ""}])
+    j.go("lab", "తీశాం, ఎముక బాగుంది అని ఉంది", [say("ఫోటో పంపండి.")], [use("report", {"test": "ఎక్స్‌రే", "result": "ఎముక బాగుంది"})], [say("డాక్టర్‌కి పంపాను.")])
+    assert j.state["case"]["visits"][0]["tests"][0]["state"] == "done" and j.last["reply"] == "డాక్టర్‌కి పంపాను."
+
+
+def test_the_medicine_stands_in_the_doctors_own_letters():
+    assert ct.as_said("పారాసిటమాల 650", "అరుగుదల. పారాసిటమాల్ 650 ఉదయం") == "పారాసిటమాల్ 650"
+    assert ct.as_said("పారాసిటమాల్ 500", "పారాసిటమాల్ 650 ఉదయం") == "పారాసిటమాల్ 650" and ct.as_said("మాత్ర 500", "పారాసిటమాల్ ఉదయం") == ""
+
+
+def test_an_open_question_is_the_doctors_to_answer():
+    case = {**treated().state["case"], "asks": [{"from": "patient", "words": "కడుపు మంట", "answer": "", "state": "open", "day": 1}]}
+    say_ = lambda t: ct.wrong_words(t, case, ct.SAMPLE, "patient", "", "te", False)  # noqa: E731
+    assert say_("అప్పటి వరకు మందు ఆపవద్దు.") and say_("ఆ మాత్ర ఆపేయండి.") and say_("మీ ఓపీ నంబర్ 99.") and say_("చూసి అవును అనండి.")
+    assert not say_("డాక్టర్ గారిని అడిగాను, జవాబు రాగానే చెప్తాను.")
 
 
 def test_coming_back_to_a_side_with_nothing_new_costs_nothing():

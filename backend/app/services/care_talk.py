@@ -6,6 +6,7 @@ THE CASE is one record. Code decides who may write what and who sees what (a med
 findings) and where the case stands; the model only talks. Design: docs/designs/care-journey/design_draft.md."""
 from __future__ import annotations
 
+import difflib
 import random
 import re
 import time
@@ -51,7 +52,10 @@ TOOLS
 - Words in the same message as a tool call are NOT heard. Write none there; speak after the tools are done, only to the person, never your own thoughts.
 - Write down with the tools whatever they told, at once, several things in one call. "రాసుకున్నాను" at most now and then.
 - A paper waits for a yes (అవును): say in one short sentence that they look and say yes. Nothing is booked or prescribed before it: never say it is.
-- `show_paper`: when they ask for a paper that is there already.
+- `show_paper`: when they ask for a paper that is there already; it needs no yes.
+- They agree to the paper in front of them in their own words ("fine, take it"): `agreed`.
+
+%(who)s
 
 LANGUAGE: %(language)s
 %(moving)s"""
@@ -62,9 +66,10 @@ SIDE_WORDS: dict[str, str] = {
   doctor asks the rest. Write it with `tell`. Then say which doctor of THE PLACE sees such things, when he sits and the fee, and when they want it call `op_slip`.
 - After the yes on the slip: their number and estimated time; you tell them yourself when to start.
 - After the doctor: explain in daily words how to take each medicine exactly as written, the advice, when to come back, and that you ask every day.
-- At home, each day: what is due now, then how they are. `today` writes it. Praise what they did; missed one: no scolding, ask why, and help so that it is easier. When the pain was told in numbers
-  before, ask the number again.
-- Something is worse or strange, or they want to stop or change a medicine: `tell_doctor` with their words, say what you did, and tell the doctor's own danger signs again if there are any.
+- At home, each day: what is due now, then how they are. `today` writes it. First react to what they told, like a person: glad when the number went down, a kind word for what they did; missed one: no
+  scolding, ask why, and help so that it is easier. When the pain was told in numbers before, ask the number again.
+- Something is worse or strange, or they want to stop or change a medicine: `tell_doctor` with their words and say what you did. Never say "stop it" and never "go on with it": the doctor's word comes before the
+  next one; is it time and no answer has come, they phone the hospital. Say when they must come at once.
 - The day to come back: remind them and offer the OP number (`op_slip` with review true). They feel well: be truly glad; the treatment ends when the doctor says so.""",
     "desk": """The person at the OP desk, or the nurse there. They tell you that a patient has come, that the fee was paid, blood pressure, weight, temperature, sugar: write it with `at_desk`.
 Tell them who comes, the number, what is still open (the fee, what was not measured). Another person at the desk is in danger: Emergency first, no queue.""",
@@ -76,10 +81,10 @@ together: say it before you write.
 - A patient's question from home is in THE CASE: tell it, and when the doctor answers call `answer_patient` with exactly that.
 - The doctor says that the patient is well and needs nothing more: `well`.""",
     "lab": """The person in the lab or at the X-ray. Say whose test it is, the OP number, which test, who asked for it. When it is done they tell the result or show a photo of the report: `report` with what stands there,
-word for word and number for number. You never say what it means: the doctor does.""",
+word for word and number for number. What they SAY is enough: never ask for a photo or a paper on top. You never say what it means: the doctor does.""",
     "shop": """The person in the medical shop of the place. Say whose prescription came and what is to be given: each medicine, how many pieces the days make when that can be counted, any allergy. When they say what they gave, the
-price and how it was paid: `gave`. A medicine is not there: never offer another one yourself; `ask_doctor` with their words.""",
-    "manager": """The management of the place. Only this practice has run, with this one patient: answer from THE CASE in numbers and short facts (where the patient is now, what was paid, how long each step took, who waits for an answer), never the illness or medicines. Never invent
+price and how it was paid: `gave`. A medicine is not there: never offer another one yourself; `ask_doctor` with their words. Nothing here waits for a yes.""",
+    "manager": """The management of the place. Only this practice has run, with this one patient: answer from THE CASE in numbers and short facts (where the patient is now, what was paid, who waits for an answer), never the illness or medicines. Never invent
 other patients or totals; when they ask for the whole day say that in the practice there is one patient, and that with real patients all of them are counted.""",
 }
 
@@ -87,6 +92,7 @@ _S = {"type": "string"}
 _LINES = {"type": "array", "maxItems": 10, "items": {"type": "object", "required": ["label", "value"], "properties": {"label": _S, "value": _S}}}
 SHOW = {"name": "show_paper", "description": "Lay a paper that is there already in front of them.",
         "input_schema": {"type": "object", "required": ["which"], "properties": {"which": {"type": "string", "enum": ["op", "prescription", "report", "bill"]}}}}
+AGREED = {"name": "agreed", "description": "They agreed, in their own words, to the paper that was already in front of them. Never when they change something, ask, or are silent.", "input_schema": {"type": "object", "properties": {}}}
 EMERGENCY = {"name": "emergency", "description": "Somebody is in danger now: the emergency people of the place are told at once.",
              "input_schema": {"type": "object", "required": ["what"], "properties": {"what": _S}}}
 TOOLS: dict[str, list[dict[str, Any]]] = {
@@ -103,7 +109,7 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
             "medicine": {"type": "string", "enum": ["taken", "some", "missed"]}, "why_missed": _S, "advice": {"type": "string", "enum": ["done", "not_done"], "description": "exercise, diet and the like"},
             "level": {"type": "integer", "minimum": 0, "maximum": 10, "description": "only if they said a number"}, "words": {"type": "string", "description": "how they are, short, in their words"}}}},
         {"name": "tell_doctor", "description": "Send the patient's words to the doctor.", "input_schema": {"type": "object", "required": ["words"], "properties": {"words": _S}}},
-        EMERGENCY, SHOW],
+        AGREED, EMERGENCY, SHOW],
     "desk": [
         {"name": "at_desk", "description": "Write what the desk told.", "input_schema": {"type": "object", "properties": {
             "arrived": {"type": "boolean"}, "paid": {"type": "boolean", "description": "the doctor's fee was paid"}, "paid_by": {"type": "string", "description": "cash, UPI ... as said"},
@@ -123,7 +129,7 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
         {"name": "answer_patient", "description": "The doctor's answer to the question from home.", "input_schema": {"type": "object", "required": ["words"], "properties": {
             "words": {"type": "string", "description": "exactly what the doctor wants told"}, "stop": {"type": "array", "maxItems": 5, "items": _S, "description": "medicines the doctor stops now"},
             "come": {"type": "boolean", "description": "true = the patient should come to be seen"}}}},
-        {"name": "well", "description": "The doctor says the patient is well: the treatment is over.", "input_schema": {"type": "object", "properties": {"words": _S}}}, SHOW],
+        {"name": "well", "description": "The doctor says the patient is well: the treatment is over.", "input_schema": {"type": "object", "properties": {"words": _S}}}, AGREED, SHOW],
     "lab": [
         {"name": "report", "description": "The test is done.", "input_schema": {"type": "object", "required": ["test", "result"], "properties": {
             "test": _S, "result": {"type": "string", "description": "exactly what the report or the person says; \"ఫోటో వచ్చింది\" when only a picture came"}}}}, SHOW],
@@ -156,7 +162,7 @@ def new_visit() -> dict[str, Any]:
 
 
 def new_case() -> dict[str, Any]:
-    return {"name": "", "age": "", "trouble": "", "since": "", "level": None, "allergy": "", "more": [], "visits": [new_visit()], "day": 0, "days": [], "asks": [], "emergency": [], "well": False}
+    return {"name": "", "age": "", "trouble": "", "since": "", "level": None, "allergy": "", "more": [], "visits": [new_visit()], "day": 0, "passed": 0, "days": [], "asks": [], "emergency": [], "well": False}
 
 
 def _same(a: str, b: str) -> bool:
@@ -229,11 +235,15 @@ def guide(case: dict[str, Any], side: str, language: str) -> Optional[dict[str, 
     return pass_("ఒక రోజు ముందుకు", "One day later")
 
 
+def clock(case: dict[str, Any]) -> datetime:
+    """The practice's own now, in India: the days that were passed over count."""
+    return st._now() + timedelta(hours=5, minutes=30, days=case.get("passed") or 0)
+
+
 def place_words(file: dict[str, Any]) -> str:
-    now = st._now() + timedelta(hours=5, minutes=30)
     rows = [f"- {p['name']}: {p['what'] or '-'} | days {p['days'] or 'not told'} | hours {p['hours'] or 'not told'} | fee {'₹' + str(p['fee']) if p['fee'] else 'not told'} | room {p['room'] or 'not told'}" for p in file["people"]]
     rows += [f"- {t['name']}: {'₹' + str(t['price']) if t['price'] else 'price not told'}" for t in file["things"]] + [f"- {f['label']}: {f['value']}" for f in file["facts"]]
-    return (f"THE PLACE: {file['name']}, {join_talk.place(file)}; open: {file['hours'] or 'not told'}. Now it is {now:%A, %Y-%m-%d, %H:%M} (24 hours).\n" + "\n".join(rows))
+    return (f"THE PLACE: {file['name']}, {join_talk.place(file)}; open: {file['hours'] or 'not told'}.\n" + "\n".join(rows))
 
 
 def _medicine(m: dict[str, Any]) -> str:
@@ -245,14 +255,14 @@ def case_words(case: dict[str, Any], side: str) -> str:
     """THE CASE as this person may see it: the shop no findings, the lab only its tests, the management no illness."""
     v, n = case["visits"][-1], len(case["visits"])
     who = f"{case['name'] or 'name not told'}, {case['age'] or 'age not told'}"
-    out = [f"THE CASE: {who}" + (f"; visit {n}" if n > 1 else "")]
+    out = [f"Now it is {clock(case):%A, %Y-%m-%d, %H:%M} (24 hours).", f"THE CASE: {who}" + (f"; visit {n}" if n > 1 else "") + f". Where they are now: {stage(case)}"]
     if side in ("patient", "desk", "doctor"):
         out.append(f"- trouble: {case['trouble'] or 'not told yet'}; since: {case['since'] or '-'}" + (f"; {case['level']} of 10 at the start" if case["level"] is not None else ""))
     if side in ("patient", "doctor"):
         out += [f"- {m['label']}: {m['value']}" for m in case["more"]]
     if side in ("patient", "doctor", "shop"):
         out.append(f"- allergy to a medicine: {case['allergy'] or 'nobody asked yet'}")
-    if v["op"]:
+    if v["op"] and side != "manager":
         op = v["op"]
         out.append(f"- OP slip ({'yes said' if v['op_state'] == 'done' else 'waits for their yes'}): number {op['turn']['number']}, {op['doctor']}, estimated {op['turn']['at']}, fee "
                    f"{'₹' + str(op['fee']) if op['fee'] else 'not told'}; " + ("in the hospital now" if v["arrived"] else "their turn is near, they should start" if v["near"] else f"{op['turn']['ahead']} before them")
@@ -276,9 +286,16 @@ def case_words(case: dict[str, Any], side: str) -> str:
         if side == "doctor" and n > 1:
             old = case["visits"][-2]
             out.append("- earlier visit: " + (old["findings"] or "-") + " | " + ("; ".join(_medicine(m) for m in old["medicines"]) or "no medicine"))
-    if side in ("shop", "patient", "manager") and v["given"]:
-        out.append(f"- medicines given: {'; '.join(' '.join(x for x in (g['name'], g['count'], '₹' + str(g['rupees']) if g['rupees'] else '') if x) for g in v['given']['lines'])}; total ₹{v['given']['total']} {v['given']['paid_by']}"
-                   if side != "manager" else f"- medical shop: ₹{v['given']['total']} {v['given']['paid_by']}")
+            rows = [d for d in case["days"] if d["visit"] == n - 1]
+            levels = [x for x in (case["level"], *(d.get("level") for d in rows)) if x is not None]
+            out.append(f"- the days at home in short: {len(rows)} days told; " + (f"from {levels[0]} to {levels[-1]} of 10; " if len(levels) > 1 else "") + f"a medicine was missed on {sum(d.get('medicine') in ('some', 'missed') for d in rows)} days; "
+                       f"advice done on {sum(d.get('advice') == 'done' for d in rows)} days; stopped by the doctor: {', '.join(m['name'] for m in old['medicines'] if m.get('stopped')) or 'nothing'}")
+    if side == "manager":
+        fees = [x["op"]["fee"] for x in case["visits"] if x["op"] and x["paid"]]
+        sold = sum(x["given"]["total"] for x in case["visits"] if x["given"])
+        out.append(f"- money: OP fees paid ₹{sum(fees)} ({len(fees)} visits), medical shop ₹{sold}, together ₹{sum(fees) + sold}")
+    if side in ("shop", "patient") and v["given"]:
+        out.append(f"- medicines given: {'; '.join(' '.join(x for x in (g['name'], g['count'], '₹' + str(g['rupees']) if g['rupees'] else '') if x) for g in v['given']['lines'])}; total ₹{v['given']['total']} {v['given']['paid_by']}")
     if side in ("patient", "doctor") and at_home(case):
         out.append(f"- at home, day {case['day'] + 1}. Due today: " + ("; ".join(_medicine(m) for m in due(case)) or "no medicine any more"))
     if side in ("patient", "doctor") and case["days"]:
@@ -287,7 +304,7 @@ def case_words(case: dict[str, Any], side: str) -> str:
         out += [f"- asked the doctor ({'the patient' if a['from'] == 'patient' else 'the medical shop'}): {a['words']} -> " + (f"the doctor's answer: {a['answer']}" if a["answer"] else "no answer yet")
                 for a in case["asks"][-4:] if side != "shop" or a["from"] == "shop"]
     if side == "manager":
-        out.append(f"- stage: {stage(case)}; questions without an answer: {sum(a['state'] == 'open' for a in case['asks'])}; days reported from home: {len(case['days'])}; visits: {n}")
+        out.append(f"- questions without an answer: {sum(a['state'] == 'open' for a in case['asks'])}; days reported from home: {len(case['days'])}; visits: {n}")
     out += [f"- EMERGENCY was called: {e}" for e in case["emergency"][-2:]] if side in ("desk", "doctor", "manager") else []
     if case["well"]:
         out.append("- THE DOCTOR SAID: well, the treatment is over.")
@@ -302,7 +319,7 @@ def day_words(d: dict[str, Any]) -> str:
 def stage(case: dict[str, Any]) -> str:
     v = case["visits"][-1]
     return ("well" if case["well"] else "at home, in treatment" if at_home(case) else "at the medical shop" if v["rx"] == "done" else "in the lab" if any(t["state"] == "asked" for t in v["tests"]) else
-            "with the doctor" if v["arrived"] else "coming to the hospital" if v["op_state"] == "done" else "at home, no OP number yet")
+            "in the hospital, with the doctor" if v["arrived"] else "at home with an OP number, coming to the hospital" if v["op_state"] == "done" else "at home, no OP number yet")
 
 
 # ------------------------------------------------------------------- the papers --
@@ -355,6 +372,15 @@ def _days(value: Any, known: str, top: int = 365) -> int:
     """Days as said: "a week" is 7 though nobody said 7."""
     n = st._int(value)
     return n if 0 < n <= top and (join_talk.said_number(n, known) or bool(_PERIOD.search(known))) else 0
+
+
+def as_said(name: str, known: str) -> str:
+    """The medicine's name in the doctor's own letters (the model once dropped one), or "" when its strength is not what was said."""
+    said, n = re.findall(r"[^\s.,;!?।]+", known), len(name.split())
+    near = max((" ".join(said[i:i + n]) for i in range(len(said) - n + 1)), key=lambda w: difflib.SequenceMatcher(None, w.casefold(), name.casefold()).ratio(), default="")
+    if near and difflib.SequenceMatcher(None, near.casefold(), name.casefold()).ratio() > 0.85:
+        name = near
+    return name if all(join_talk.said_number(int(d), known) for d in re.findall(r"\d+", name)) else ""
 
 
 def tell(case: dict[str, Any], given: dict[str, Any], known: str) -> tuple[dict[str, Any], list[str]]:
@@ -421,7 +447,8 @@ def exam(case: dict[str, Any], given: dict[str, Any], known: str) -> tuple[dict[
         old = next((m for m in v["medicines"] if _same(m["name"], name)), None)
         if not name:
             continue
-        if old is None and not join_talk.said_name(name, known):
+        name = name if old else as_said(name, known) or name
+        if old is None and (not join_talk.said_name(name, known) or not as_said(name, known)):
             refused.append(f"{name}: the doctor did not name it")
             continue
         if any(w[:5] in name.casefold() for w in allergic) and row.get("allergy_ok") is not True:
@@ -480,12 +507,15 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         if not at_home(case):
             raise CaseError("They are not at home in treatment yet.")
         return today(case, given, known), "Written.", ""
+    if name == "agreed":
+        raise CaseError("No paper waits for their yes now.")  # one that does is taken in `turn`
     if name in ("tell_doctor", "ask_doctor"):
         words = st._text(given.get("words"), 300)
         if not words:
             raise CaseError("Give their words.")
         return ({**case, "asks": [*case["asks"], {"from": side, "words": words, "answer": "", "state": "open", "day": case["day"]}][-12:]},
-                "The doctor has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (" Until then nothing is to be changed by you; when it gets worse: Emergency." if side == "patient" else ""), "")
+                "The doctor has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (
+                    " Do not say stop and do not say go on with it: the doctor's word comes before the next one, and if it is time and none has come they phone the hospital. When it gets worse: Emergency." if side == "patient" else ""), "")
     if name == "emergency":
         return {**case, "emergency": [*case["emergency"], st._text(given.get("what"), 160)][-5:]}, "The emergency people are told. First sentence: Emergency right now, or 108.", ""
     if name == "at_desk":
@@ -511,7 +541,7 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         v = case["visits"][-1]
         asked = [t["name"] for t in v["tests"] if t["state"] == "asked"]
         return case, ("Written." + (sure % "; ".join(refused) if refused else "") + (f" Still open, ask only this: {'; '.join(rx_open(v, language == 'te'))}." if rx_open(v) else "") + (
-            f" The lab has it: {', '.join(asked)}." if asked else "") + (" When that is all, call `prescription`." if (v["medicines"] or v["advice"]) and not rx_open(v) else "")), ""
+            f" The lab has it: {', '.join(asked)}; the patient hears from you where to go, the doctor has nothing to tell." if asked else "") + (" When that is all, call `prescription`." if (v["medicines"] or v["advice"]) and not rx_open(v) else "")), ""
     if name == "prescription":
         if not (v["medicines"] or v["advice"] or v["back"]):
             raise CaseError("Nothing is prescribed yet: write what the doctor said with `exam` first.")
@@ -534,7 +564,7 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         if not any(x["rx"] == "done" for x in case["visits"]) and not v["findings"]:
             raise CaseError("Nobody was treated yet.")
         done = {**case, "well": True, "told_well": False}
-        return _with(done, rx="done", findings=st._text(given.get("words"), 300) or v["findings"]) if v["op_state"] == "done" and v["rx"] != "done" else done, "The treatment is over, the patient hears it gladly from you.", ""
+        return _with(done, rx="done", findings=st._text(given.get("words"), 300) or v["findings"]) if v["op_state"] == "done" and v["rx"] != "done" else done, "Written: the treatment is over. Answer the DOCTOR in one short sentence, not the patient; the patient hears it from you later.", ""
     if name == "report":
         test, result = st._text(given.get("test"), 80), st._text(given.get("result"), 500)
         waiting = [t for t in v["tests"] if t["state"] == "asked"]
@@ -558,7 +588,7 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
     which = str(given.get("which") or "")
     if not any(p["which"] == which for p in papers(case, file, side, language)):
         raise CaseError("That paper is not there yet, or not for them.")
-    return case, "It is in front of them now. Say so in one short sentence.", which
+    return case, "It is in front of them now. Say so in one short sentence; no yes is needed.", which
 
 
 # ------------------------------------------------------------------ what may be said --
@@ -570,6 +600,10 @@ _DANGER = re.compile("|".join(re.escape(w) for w in RED_FLAGS) + r"|ఛాత[�
                      + _OWN_LIFE_WORDS + r"|सीने में दर्द|साँस नहीं|बेहोश", re.IGNORECASE)
 _HELP_NOW = re.compile(r"ఎమర్జెన్సీ|108|emergency|इमरजेंसी|आपातकाल|14416", re.IGNORECASE)
 _CHANGES_DOSE = re.compile(r"(?:మందు|మాత్ర|టాబ్లెట్|సిరప్|డోసు|మోతాదు)\S*[^.?!\n]{0,25}(?:ఆపేయండి|ఆపండి|మానేయండి|మానండి|పెంచండి|తగ్గించండి|రెండు\s*వేసుకోండి|వేసుకోవద్దు)|\b(?:stop taking|skip|double) (?:the|your|this|that)\b|(?:दवा|गोली)\S*[^.?!।\n]{0,25}(?:बंद कर|मत ल)", re.IGNORECASE)
+_GO_ON = re.compile(r"(?:మందు|మాత్ర|టాబ్లెట్|డోసు)\S*[^.?!\n]{0,25}(?:ఆపవద్దు|ఆపొద్దు|ఆపకండి|మానవద్దు|మానొద్దు|మానకండి|కొనసాగించ|వేసుకుంటూ|వాడుతూ)|(?:keep taking|do not stop|don't stop)|(?:दवा|गोली)\S*[^.?!।\n]{0,25}(?:बंद न|बंद मत|जारी)", re.IGNORECASE)
+_SETTLED = re.compile(r"ఖరార\S*|కన్ఫర్మ్\s*(?:అయ|చేశ)|అవును\s*అందింది|\bconfirmed\b|पक्का हो", re.IGNORECASE)
+_SAY_YES = re.compile(r"అవును\s*(?:అన|అని|చెప్ప)|అవునో\s*కాదో|\bsay yes\b|हाँ\s*(?:कह|बोल)", re.IGNORECASE)
+_OP_NUMBER = re.compile(r"(?:ఓపీ|ఓపి|OP|టోకెన్)\s*(?:నంబర్|నెంబర్|number)\s*(\d+)", re.IGNORECASE)
 # Names people know: said by the model alone they are advice nobody asked a doctor for.
 _DRUGS = re.compile(r"పారాసి?ట\S*|పారసెటమ\S*|డోలో|క్రోసిన్|కాల్పాల్|ఐబుప్రొ\S*|బ్రూఫెన్|కాంబిఫ్లామ్|డైక్లో\S*|వోవెరాన్|ఆస్పిరిన్|అమాక్సి\S*|అజిత్రో\S*|యాంటీబయా?టిక్\S*|సెట్రిజిన్|పాంటాప్\S*|ఒమేప్ర\S*|ఓఆర్‌?ఎస్|"
                     r"\b(?:paracetamol|dolo|crocin|calpol|ibuprofen|brufen|combiflam|diclofenac|voveran|aspirin|amoxicillin|azithromycin|antibiotics?|cetirizine|pantop\w*|omeprazole)\b", re.IGNORECASE)
@@ -584,12 +618,23 @@ def danger_in(words: str) -> bool:
     return False
 
 
+def waits(case: dict[str, Any], side: str) -> bool:
+    """A paper in front of this person that waits for their yes."""
+    v = case["visits"][-1]
+    return (side == "patient" and v["op_state"] == "open") or (side == "doctor" and v["rx"] == "open")
+
+
 def wrong_words(reply: str, case: dict[str, Any], file: dict[str, Any], side: str, known: str, language: str, danger: bool) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and re.search(r"[A-Za-z]{2}", reply) and not re.search(r"[\u0900-\u0d7f]", reply):
         return st._IN_ENGLISH + {"te": "Telugu, in Telugu letters", "hi": "Hindi, in Devanagari letters"}[language] + "."
     if danger and not _HELP_NOW.search(reply):
         return "their words tell of danger. If it is happening now, your FIRST sentence is: go to Emergency right now or call 108; no OP number, no questions. If it is long over, say when they must not wait."
+    if _SAY_YES.search(reply) and not waits(case, side):
+        return "no paper waits for a yes here: do not ask for one. Tell them in words what they need."
+    number = _OP_NUMBER.search(reply)
+    if number and case["visits"][-1]["op"] and int(number.group(1)) not in [x["op"]["turn"]["number"] for x in case["visits"][-1:]]:
+        return f"the OP number is {case['visits'][-1]['op']['turn']['number']} now, not {number.group(1)}."
     v, everything = case["visits"][-1], " ".join([known, case_words(case, "doctor"), join_talk.file_words(file)]).casefold()
     if side in ("patient", "shop", "lab", "desk"):
         drug = next((d for d in _DRUGS.findall(reply) if d.casefold()[:5] not in everything), "")
@@ -598,7 +643,9 @@ def wrong_words(reply: str, case: dict[str, Any], file: dict[str, Any], side: st
     if side == "patient":
         if _CHANGES_DOSE.search(reply) and not any(a["answer"] for a in case["asks"]) and not any(m.get("stopped") for m in course(case)["medicines"]):
             return "only the doctor stops or changes a medicine. If they have a trouble with it call `tell_doctor` now, and tell them that you asked the doctor before the next one."
-        if v["op_state"] != "done" and st._BOOKED.search(reply):
+        if any(a["state"] == "open" for a in case["asks"]) and _GO_ON.search(reply):
+            return "do not tell them to go on with the medicine or not to stop it: that is the doctor's answer. Say that the doctor's word comes before the next one, and to phone the hospital if it is time and none has come."
+        if v["op_state"] != "done" and (st._BOOKED.search(reply) or _SETTLED.search(reply)):
             return "no OP number is theirs before their yes on the slip. If they want it call `op_slip`, then ask them to look and say yes."
         if any(st._FIXED_HOUR.search(p) and not st._ABOUT.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)) and v["op"]:
             return "you promise a fixed hour. Say the number and the time as an estimate (సుమారు) that moves with those before them."
@@ -622,7 +669,7 @@ def news(case: dict[str, Any], side: str, first: bool) -> str:
     v, who = case["visits"][-1], case["name"] or "the patient"
     if side == "patient":
         if case["well"]:
-            return "The doctor said that the treatment is over. Tell them with real joy, wish them well, and that all their papers stay on their phone."
+            return f"The doctor said that the treatment is over ({case['visits'][-1]['findings']}). Tell them with real joy, wish them well, and that all their papers stay on their phone."
         answered = next((a for a in case["asks"] if a["state"] == "answered" and a["from"] == "patient"), None)
         if answered:
             return f"The doctor answered their question ({answered['words']}): {answered['answer']}. Tell them exactly this, kindly" + (", and offer the OP number." if "రావాలి" in answered["answer"] or "should come" in answered["answer"] else ".")
@@ -672,11 +719,13 @@ def _heard(case: dict[str, Any], side: str) -> dict[str, Any]:
 
 
 def pass_time(case: dict[str, Any]) -> dict[str, Any]:
+    """A day at home goes by, or the hours (days) until their turn is near."""
     v = case["visits"][-1]
     if at_home(case) and v["op_state"] == "done":
-        return {**case, "day": case["day"] + 1}
+        return {**case, "day": case["day"] + 1, "passed": (case.get("passed") or 0) + 1}
     if v["op_state"] == "done" and not v["arrived"]:
-        return _with(case, near=True)
+        wait = (datetime.strptime(v["op"]["turn"]["key"][:10], "%Y-%m-%d").date() - clock(case).date()).days
+        return {**_with(case, near=True), "passed": (case.get("passed") or 0) + max(0, wait)}
     return case
 
 
@@ -685,14 +734,14 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     """One thing said by one person -> {"reply", "side", "paper", "papers", "guide", "stage", "quiet", "state"}. ``enter`` = this person comes now, ``step`` = time passes; both: ASKODOX speaks first."""
     if side not in SIDES:
         raise KeyError(side)
-    started, te, now = time.monotonic(), language == "te", st._now() + timedelta(hours=5, minutes=30)
+    started, te = time.monotonic(), language == "te"
     file, case = state["file"], state.get("case") or new_case()
     talks, usage, log = dict(state.get("talks") or {}), dict(state.get("usage") or {}), list(state.get("log") or [])
     if step:
         case, side, enter = pass_time(case), "patient", True
     mine = talks.get(side) or {}
     messages, text = list(mine.get("messages") or []), str(words or "").strip()[:3000]
-    seen = case_words(case, side)
+    seen = case_words(case, side).partition("\n")[2]  # without the clock
 
     def done(reply: str, paper: str = "", quiet: bool = False) -> dict[str, Any]:
         mine_now = papers(case, file, side, language)
@@ -702,20 +751,25 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     if enter and not step and messages and mine.get("seen") == seen:
         return done("", quiet=True)  # nothing changed since they were here: no word, no cost
     known = " ".join([*(r["text"] for r in log if r["who"] == side), text])
-    v, said, about, show = case["visits"][-1], re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, ""
-    agreed = (yes or said in st._YES) and not photo and not enter
-    if agreed and side == "patient" and v["op_state"] == "open":
-        lacks = [w for k, w in (("name", "పేషెంట్ పేరు" if te else "the patient's name"), ("age", "వయసు" if te else "the age")) if not case[k]]
-        if lacks:
-            about = f"{text}\n(They said yes, but the slip still needs: {', '.join(lacks)}. Ask that in one short question; it is not theirs yet.)"
-        else:
-            case, show = {**_with(case, op_state="done"), "day": 0 if len(case["visits"]) == 1 else case["day"]}, "op"
-            op = case["visits"][-1]["op"]
-            about = (f"{text}\n(That was their yes: the OP number {op['turn']['number']} is theirs now, a practice one. Tell the number, the estimated time, that the slip is on their phone and they only show it, and that you "
-                     "tell them yourself when to start.)")
-    elif agreed and side == "doctor" and v["rx"] == "open":
+    said, about, show = re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, ""
+    waited = waits(case, side)
+
+    def take_yes() -> str:
+        """Fixed by code: the slip or the prescription is theirs, whatever the model does -> what the model is told."""
+        nonlocal case, show
+        now = case["visits"][-1]
+        if side == "patient":
+            lacks = [w for k, w in (("name", "the patient's name"), ("age", "the age")) if not case[k]]
+            if lacks:
+                return f"They said yes, but the slip still needs: {', '.join(lacks)}. Ask that in one short question; it is not theirs yet."
+            case, show = _with(case, op_state="done"), "op"
+            return (f"That was their yes: the OP number {now['op']['turn']['number']} is theirs now, a practice one. Tell the number, the estimated time, that the slip is on their phone and they only show it, and that you "
+                    "tell them yourself when to start.")
         case, show = {**_with(case, rx="done"), "day": 0}, "prescription"
-        about = f"{text}\n(That was the doctor's yes: the prescription is out" + (", to the medical shop and" if v["medicines"] else "") + " to the patient's phone. Say so in one short sentence and that you ask the patient every day.)"
+        return ("That was the doctor's yes: the prescription is out" + (", to the medical shop and" if now["medicines"] else "") + " to the patient's phone. Say so in one short sentence and that you ask the patient every day.")
+
+    if waited and (yes or said in st._YES) and not photo and not enter:
+        about = f"{text}\n({take_yes()})"
     if enter:
         about = f"({SIDES[side]['en']} is with you now and has not said anything yet. {news(case, side, not messages)})"
     danger = bool(not enter and side in ("patient", "desk") and danger_in(text))
@@ -726,12 +780,14 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     messages = messages + [{"role": "user", "content": content}]
     reply, note, checked, silent, beside = "", "", 0, 0, ""
+    # Told something and nothing was written: reminded once ("send me the photo" to a lab that had just said the result, real model 2026-12-25).
+    remind = not enter and about == text and len(text) > 8 and "?" not in text and side != "manager"
     check = lambda t: wrong_words(t, case, file, side, known, language, danger)  # noqa: E731
 
     for _round in range(MAX_ROUNDS):
-        moving = f"WHO IS TALKING: {SIDES[side]['en']}. {SIDE_WORDS[side]}\n{place_words(file)}\n{case_words(case, side)}"
         try:
-            data = ask(system=SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": moving} + note, tools=TOOLS[side], messages=messages)
+            data = ask(system=SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "who": f"WHO IS TALKING: {SIDES[side]['en']}. {SIDE_WORDS[side]}\n{place_words(file)}",
+                                         "moving": case_words(case, side)} + note, tools=TOOLS[side], messages=messages, keep=False)
         except Exception:
             if show or danger:
                 break
@@ -743,8 +799,12 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         spoken = "\n".join(t for t in (st.without_thoughts(st.plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t)
         calls = [b for b in blocks if b.get("type") == "tool_use"]
+        if not calls and remind and spoken and not check(spoken):
+            remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE CASE, or agreed to something, use the tool for it now, then answer; "
+                                                    "if not, just answer them.")
+            continue
         if not calls:
-            why = "speak to them now, in their language: your last answer held no words for them." if not spoken else check(spoken) or (st.cold_welcome(spoken) if enter and side == "patient" and not v["op"] else "")
+            why = "speak to them now, in their language: your last answer held no words for them." if not spoken else check(spoken) or (st.cold_welcome(spoken) if enter and side == "patient" and not case["visits"][-1]["op"] else "")
             if why and checked < 2:
                 checked, usage["checked"], note = checked + 1, usage.get("checked", 0) + 1, f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
@@ -759,13 +819,16 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, case, file, side, known, language, False)).strip()
             break
         messages.append({"role": "assistant", "content": blocks})
-        answers, beside = [], spoken or beside
+        answers, beside, remind = [], spoken or beside, False
         for call in calls:
             given, failed = call.get("input") if isinstance(call.get("input"), dict) else {}, False
             try:
-                case, told, paper = act(str(call.get("name")), given, case, file, side, known, language, now)
+                if call.get("name") == "agreed" and waited and waits(case, side):
+                    answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": take_yes()})
+                    continue
+                case, told, paper = act(str(call.get("name")), given, case, file, side, known, language, clock(case))
                 show = paper or show
-            except CaseError as error:
+            except (CaseError, st.ToolError) as error:
                 told, failed = str(error), True
             answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
@@ -783,6 +846,6 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         messages = [{**m, "content": f"{text} (They showed a photo here; what it told is in THE CASE.)".strip()} if m.get("content") is content else m for m in messages]
     if enter:
         case = _heard(case, side)
-    talks[side] = {"messages": messages, "seen": case_words(case, side)}
+    talks[side] = {"messages": messages, "seen": case_words(case, side).partition("\n")[2]}
     log += [*([] if enter else [{"who": side, "text": text + (" [photo]" if photo else "")}]), {"who": f"to:{side}", "text": reply, "ms": int((time.monotonic() - started) * 1000)}]
     return done(reply, show)

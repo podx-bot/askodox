@@ -329,7 +329,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Voice test guide (owner 2026-12-05): start a test run / add testers; the run goes on over every screen.
       GoRoute(path: '/test-guide', builder: (context, state) => const AskodoxTestGuideScreen()),
       // Claude sells, the tester buys (owner 2026-12-24): a demo shop, a free talk, only the bill is fixed.
-      GoRoute(path: '/shopkeeper-talk', builder: (context, state) => AskodoxDemoTalkScreen(join: state.uri.queryParameters['mode'] == 'join')),
+      GoRoute(path: '/shopkeeper-talk', builder: (context, state) => AskodoxDemoTalkScreen(join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care')),
       GoRoute(path: '/me/advisor-desk', builder: (context, state) => const AskodoxAdvisorDeskScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),

@@ -24,8 +24,8 @@ class AskodoxJoinTalkScreen extends ConsumerStatefulWidget {
   /// The choice between the two demos, under the bar.
   final Widget? top;
 
-  /// "Come in as a patient": opens this very place in the buyer demo.
-  final void Function(String talk)? onGoIn;
+  /// "Come in as a patient": opens this very place, a hospital with its whole way of a patient (`care`), any other in the buyer demo.
+  final void Function(String talk, {required bool care})? onGoIn;
 
   @override
   ConsumerState<AskodoxJoinTalkScreen> createState() => _AskodoxJoinTalkScreenState();
@@ -154,7 +154,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
   }
 
   void _in() {
-    if (mounted && _talk.isNotEmpty) widget.onGoIn?.call(_talk);
+    if (mounted && _talk.isNotEmpty) widget.onGoIn?.call(_talk, care: _file['care'] == true);
   }
 
   void _again() {

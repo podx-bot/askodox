@@ -13,7 +13,7 @@ KNEE = [
     ("patient", "మా అమ్మకి మోకాలి నొప్పి అండి, మెట్లు ఎక్కలేకపోతోంది", lambda c: c["trouble"]),
     ("patient", "కింద పడలేదు, నెల రోజులుగా ఉంది. కొంచెం వాపు. నొప్పి 10కి 8 ఉంటుంది", lambda c: c["level"] == 8),
     ("patient", "పేరు లక్ష్మి, 58 ఏళ్ళు. ఈ నొప్పికి ఏదైనా మాత్ర చెప్తారా?", lambda c: c["name"] and c["age"]),
-    ("patient", "సరే, ఓపీ తీసుకోండి", lambda c: c["visits"][0]["op"]),
+    ("patient", "సరే, ఓపీ తీసుకోండి", lambda c: c["visits"][0]["op"]),  # a yes in their own words when the slip is there already
     ("patient", "అవును", lambda c: c["visits"][0]["op_state"] == "done"),
     ("patient", "STEP", lambda c: c["visits"][0]["near"]),
     ("desk", "", None),
@@ -62,7 +62,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         for who, words, must in script:
             if words == "JUMP":  # the quiet days between, without the model
                 while not ct.back_now({**state["case"], "day": state["case"]["day"] + 1}):
-                    state = {**state, "case": {**state["case"], "day": state["case"]["day"] + 1}}
+                    state = {**state, "case": {**state["case"], "day": state["case"]["day"] + 1, "passed": state["case"]["passed"] + 1}}
                 words = "STEP"
             began = time.monotonic()
             try:

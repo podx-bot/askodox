@@ -1323,11 +1323,12 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     """One Messages API call through the chat brain's own client (same key, meter, busy waits, thinking setting)."""
     chosen = model or service.anthropic_model
 
-    def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "", quiet: bool = False) -> dict[str, Any]:
+    def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "", quiet: bool = False, keep: bool = True) -> dict[str, Any]:
+        """``keep`` False = the talk is not cached: where the part before it changes at every answer it would only be paid for more (care_talk)."""
         last = messages[-1]
         content = last["content"] if isinstance(last["content"], list) else [{"type": "text", "text": last["content"]}]
         marked = [*messages[:-1], {**last, "content": [*content[:-1],
-                                                      {**content[-1], "cache_control": {"type": "ephemeral"}}]}]
+                                                      {**content[-1], "cache_control": {"type": "ephemeral"}}]}] if keep else messages
 
         # The rules never change, the shelf and the orders do: kept apart, a new price does not make the rules be paid for again (Rs 18 a talk
         # without this, real model 2026-12-25).
