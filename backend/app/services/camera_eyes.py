@@ -49,6 +49,8 @@ EVENTS_A_SHOP_DAY = 300
 SAYS_A_SHOP_DAY = 60
 # "what happened in this video" (owner 2026-12-25): one look at a recorded video's stills
 CLIPS_A_SHOP_DAY = 30
+# "what I see from here" while a phone is being stood (owner 2026-12-25): it looks again until the place is right
+VIEWS_A_SHOP_DAY = 80
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -474,6 +476,8 @@ class CameraEyes:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             if "clips" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
+            if "views" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN views INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1014,7 +1018,7 @@ class CameraEyes:
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
         cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
-               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY}[what]
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY, "views": VIEWS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1117,6 +1121,27 @@ class CameraEyes:
             self._ask(business_id, "clip", images, pictures, camera_clip_look.prompt_for(times, seconds, opts)), times, opts)
         print(f"ASKODOX CLIP LOOK: pictures={len(pictures)} seconds={seconds} read={out['read']} "
               f"moments={len(out['moments'])} jobs={len(out['jobs'])} kind={out['kind']}", flush=True)
+        return out
+
+    def view_look(self, business_id: str, user: str, picture: bytes, mime: str, want: str, images: Any) -> Dict[str, Any]:
+        """The picture of a phone just stood somewhere (faces blurred on the phone) -> what it sees, can and cannot catch
+        from there, and whether the wanted work (a key of this shop's list) fits (owner 2026-12-25). Picture dropped."""
+        from app.services import camera_view
+
+        self._role(business_id, user, "reports")
+        self._picture(picture)
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        job = next((o for o in camera_plan_look.options(plan) if o["key"] == want), None) if want else None
+        if want and job is None:
+            raise EyesError(422, "want", "This camera work is not on this shop's list.")
+        if images is None:
+            return camera_view.clean({}, job)
+        self._use(business_id, user, "views")
+        out = camera_view.clean(self._ask(business_id, "view", images, [(picture, mime)], camera_view.prompt_for(job)), job)
+        print(f"ASKODOX CAMERA VIEW: want={want or '-'} read={out['read']} fits={out['fits']} found={out['found']} "
+              f"moves={','.join(out['moves']) or '-'}", flush=True)
         return out
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:

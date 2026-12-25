@@ -27239,6 +27239,54 @@
       ]
     },
   {
+   "id": "camera_view_talk",
+   "name": "The camera says what it can see from there",
+   "purpose": "Owner 2026-12-25: a camera put up somewhere must say what it sees, what it can and cannot catch from there, ask what he wants to know, say if another place is needed, show that place in a picture and stay on it until the view matches.",
+   "expected_behavior": "In the camera phone's setup, after the phone is stood: one picture, faces blurred on the phone (not blurred = not sent) goes to POST camera-eyes/view-look (reports permission, 80 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The card says what is seen, 'I can catch' and 'I cannot see', then asks what he wants to know: his words on the page bar or one of up to 6 works of this shop. A work that does not fit from there: 'shall I show where to put it?' yes = a drawing (above the counter / near the digits / high) and one spoken line which way to move, worked out in code from the box; the page looks again by itself when the phone was moved and stands still (at most 12 a setup); change = another work; no = keep it here. A work no fixed camera of this shop does is said so. No net, no AI or the limit: the setup goes on as before.",
+   "roles": [
+    "seller"
+   ],
+   "domains": [
+    "seller",
+    "pos"
+   ],
+   "api": [
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/view-look"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxEyesView",
+     "askodoxEyesViewAsk",
+     "askodoxEyesViewAgain"
+    ],
+    "symbols": [
+     "AskodoxEyesView",
+     "AskodoxEyesViewCard",
+     "AskodoxEyesStandPicture"
+    ]
+   },
+   "flags": {},
+   "dependencies": [
+    "one_camera_page",
+    "camera_eyes_phase1"
+   ],
+   "tests": {
+    "backend": [
+     "tests/test_camera_view.py"
+    ],
+    "flutter": [
+     "test/features/camera_eyes/eyes_view_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-25 owner: yes on the four pictures (camera setup, phones together, change trick, one hand sign)"
+   ]
+  },
+  {
    "id": "clip_what_happened",
    "name": "What happened in this video",
    "purpose": "Owner 2026-12-25: his video of a chicken and mutton stall was called 'work going on (kitchen, repair, farm)', because no picture of it was ever looked at; and nothing asked what to watch there.",

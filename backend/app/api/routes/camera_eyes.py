@@ -269,6 +269,18 @@ def clip_look(business_id: str, body: ClipLookIn, request: Request) -> dict:
                 [(_picture(s.data), "image/jpeg") for s in body.stills], [s.at for s in body.stills], body.seconds, images)
 
 
+class ViewLookIn(PictureIn):
+    want: str = Field(default="", max_length=60)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/view-look")
+def view_look(business_id: str, body: ViewLookIn, request: Request) -> dict:
+    """A phone just stood somewhere (owner 2026-12-25): one picture, faces blurred on the phone -> what it sees, can and
+    cannot catch from there, and which way to move it for the wanted work. ASKODOX pays (capped); picture dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).view_look, business_id, _user(request), _picture(body.data), body.mime, body.want, images)
+
+
 @router.get("/admin/cc/camera-costs")
 def camera_costs(request: Request, days: int = 30) -> dict:
     """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""
