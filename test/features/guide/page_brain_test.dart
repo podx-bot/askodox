@@ -109,6 +109,10 @@ void main() {
     await say(tester, 'open my bills');
     expect(find.text('BILLS'), findsOneWidget);
     expect(find.text('Opening my bills.'), findsOneWidget);
+    // Owner's phone 2026-12-25: the words lay over the opened page's own button. They leave by themselves.
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Opening my bills.'), findsNothing);
+    expect(find.text('BILLS'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -118,6 +122,21 @@ void main() {
     await say(tester, 'show bills');
     expect(asked.single.pages, [('x.bills', 'Bills')]);
     expect(find.text('BILLS'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a long answer with three choices stays a small box on a phone', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pump(tester);
+    answer = AskodoxPageAnswer('A page to set things once. ' * 7,
+        chips: const ['Change my details', 'Change the language', 'Use the dark look']);
+    await say(tester, 'what is this page');
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byKey(const Key('askodoxEyeLine'))).height, lessThan(290));
+    final first = tester.getTopLeft(find.byKey(const Key('askodoxEyeChip-0'))).dy;
+    expect(tester.getTopLeft(find.byKey(const Key('askodoxEyeChip-1'))).dy, first, reason: 'one row, not a tower');
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -411,7 +411,10 @@ class AskodoxEyeLine extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
           decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.2)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Owner's phone 2026-12-25 ("the box takes half the screen"): the words get the width (the two small buttons
+          // stand one under the other beside a long text), and the answers to tap lie below them, full width.
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (onFill != null || onAi != null)
               Semantics(
                 button: true,
@@ -435,26 +438,50 @@ class AskodoxEyeLine extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            else if (askodoxEyeShown)
               Padding(
                   padding: EdgeInsets.only(top: 2),
                   child: Icon(Icons.visibility_rounded, size: 20, color: AskodoxLook.accentText)),
             const SizedBox(width: 8),
+            // A long answer (a list of dues) scrolls here, it is never cut.
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              // A long answer (a list of dues) scrolls here, it is never cut.
-              ConstrainedBox(
+              child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 200),
                 child: SingleChildScrollView(
                     child: Text(text, style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text))),
               ),
+            ),
+            Flex(
+              direction: text.length > 70 ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+            IconButton(
+              key: const Key('askodoxEyeLineHear'),
+              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
+              onPressed: onHear,
+              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
+            ),
+            IconButton(
+              key: const Key('askodoxEyeLineClose'),
+              tooltip: te ? 'మూసేయి' : 'Close',
+              onPressed: onClose,
+              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
+            ),
+            ]),
+          ]),
               if (chips.isNotEmpty && onChip != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Wrap(spacing: 6, runSpacing: 6, children: [
-                    for (final (i, c) in chips.indexed)
-                      ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
-                  ]),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(children: [
+                      for (final (i, c) in chips.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(key: Key('askodoxEyeChip-$i'), label: Text(c), onPressed: () => onChip!(c)),
+                        ),
+                    ]),
+                  ),
                 ),
               if (buttons.isNotEmpty)
                 Padding(
@@ -477,19 +504,6 @@ class AskodoxEyeLine extends StatelessWidget {
                               label: Text(b.label)),
                   ]),
                 ),
-            ])),
-            IconButton(
-              key: const Key('askodoxEyeLineHear'),
-              tooltip: te ? 'మళ్ళీ వినండి' : 'Hear again',
-              onPressed: onHear,
-              icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
-            ),
-            IconButton(
-              key: const Key('askodoxEyeLineClose'),
-              tooltip: te ? 'మూసేయి' : 'Close',
-              onPressed: onClose,
-              icon: Icon(Icons.close_rounded, color: AskodoxLook.muted),
-            ),
           ]),
         ),
       );
