@@ -167,7 +167,7 @@ def new_case() -> dict[str, Any]:
 
 def _same(a: str, b: str) -> bool:
     x, y = (" ".join(re.findall(r"[\w\u0900-\u0d7f]+", s.casefold())) for s in (a, b))
-    return bool(x and y) and (x == y or x in y or y in x)
+    return bool(x and y) and (x == y or x in y or y in x or (re.findall(r"\d+", x) == re.findall(r"\d+", y) and difflib.SequenceMatcher(None, x, y).ratio() > 0.88))
 
 
 def course(case: dict[str, Any]) -> dict[str, Any]:
@@ -210,7 +210,7 @@ def guide(case: dict[str, Any], side: str, language: str) -> Optional[dict[str, 
     def pass_(words_te: str, words_en: str) -> dict[str, Any]:
         return {"side": "patient", "time": True, "words": words_te if te else words_en}
 
-    if any(a["state"] == "open" for a in case["asks"]):
+    if any(a["state"] == "open" for a in case["asks"]) and not (v["arrived"] and v["rx"] != "done"):
         return to("doctor", "డాక్టర్‌గా జవాబు చెప్పండి", "Answer as the doctor")
     if any(a["state"] == "answered" for a in case["asks"]):
         return to("patient" if next(a for a in case["asks"] if a["state"] == "answered")["from"] == "patient" else "shop", "డాక్టర్ జవాబు చూడండి", "See the doctor's answer")
@@ -444,10 +444,10 @@ def exam(case: dict[str, Any], given: dict[str, Any], known: str) -> tuple[dict[
     allergic = [w for w in re.findall(r"[\w\u0900-\u0d7f]+", out["allergy"].casefold()) if len(w) > 3]
     for row in given.get("medicines") or []:
         name = st._text(row.get("name"), 80) if isinstance(row, dict) else ""
-        old = next((m for m in v["medicines"] if _same(m["name"], name)), None)
         if not name:
             continue
-        name = name if old else as_said(name, known) or name
+        name = as_said(name, known) or name
+        old = next((m for m in v["medicines"] if _same(m["name"], name)), None)
         if old is None and (not join_talk.said_name(name, known) or not as_said(name, known)):
             refused.append(f"{name}: the doctor did not name it")
             continue
@@ -513,6 +513,8 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
         words = st._text(given.get("words"), 300)
         if not words:
             raise CaseError("Give their words.")
+        if side == "patient" and v["arrived"] and v["rx"] != "done":
+            raise CaseError("They are in the hospital and see the doctor in person now: nothing is to be sent. Say that the doctor will tell them this himself in a moment.")
         return ({**case, "asks": [*case["asks"], {"from": side, "words": words, "answer": "", "state": "open", "day": case["day"]}][-12:]},
                 "The doctor has it now. Say so, that you tell them as soon as the answer comes, and never what the answer may be." + (
                     " Do not say stop and do not say go on with it: the doctor's word comes before the next one, and if it is time and none has come they phone the hospital. When it gets worse: Emergency." if side == "patient" else ""), "")
@@ -691,7 +693,7 @@ def news(case: dict[str, Any], side: str, first: bool) -> str:
                 else "Tell in one or two sentences what is open at the desk now.")
     if side == "doctor":
         asked = next((a for a in case["asks"] if a["state"] == "open"), None)
-        if asked:
+        if asked and not (v["arrived"] and v["rx"] != "done"):
             return f"A question waits: {asked['words']} (from {'the patient at home' if asked['from'] == 'patient' else 'the medical shop'}). Tell the doctor who asks, the medicine they take now and how the days went, and ask what to answer."
         if v["arrived"] and v["rx"] != "done":
             return ("The report has come: tell what stands on it, word for word, and ask what to write." if any(t["state"] == "done" for t in v["tests"]) else
@@ -782,6 +784,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     reply, note, checked, silent, beside = "", "", 0, 0, ""
     # Told something and nothing was written: reminded once ("send me the photo" to a lab that had just said the result, real model 2026-12-25).
     remind = not enter and about == text and len(text) > 8 and "?" not in text and side != "manager"
+    to_whom = "" if side == "patient" else f" You are talking with the {SIDES[side]['en']}, not with the patient: answer them."
     check = lambda t: wrong_words(t, case, file, side, known, language, danger)  # noqa: E731
 
     for _round in range(MAX_ROUNDS):
@@ -826,11 +829,13 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 if call.get("name") == "agreed" and waited and waits(case, side):
                     answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": take_yes()})
                     continue
+                if enter and call.get("name") != "show_paper":
+                    raise CaseError("They have said nothing yet: there is nothing to write. Speak to them.")
                 case, told, paper = act(str(call.get("name")), given, case, file, side, known, language, clock(case))
                 show = paper or show
             except (CaseError, st.ToolError) as error:
                 told, failed = str(error), True
-            answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told, **({"is_error": True} if failed else {})})
+            answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told + to_whom, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
     if danger and _OWN_LIFE.search(text) and "14416" not in reply:  # never left to the model
         reply += (" ఇప్పుడే మీతో మాట్లాడే మనిషి ఉన్నారు: టెలి మానస్ 14416, ఎప్పుడైనా ఫోన్ చేయొచ్చు. ఇప్పుడే ప్రమాదం అనిపిస్తే 108." if te else " Somebody can talk with you right now: Tele-MANAS 14416, at any hour. In danger right now: 108.")

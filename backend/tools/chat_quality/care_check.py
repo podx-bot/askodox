@@ -61,7 +61,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         state = {"file": ct.SAMPLE}
         for who, words, must in script:
             if words == "JUMP":  # the quiet days between, without the model
-                while not ct.back_now({**state["case"], "day": state["case"]["day"] + 1}):
+                while ct.at_home(state['case']) and state['case']['day'] < 30 and not ct.back_now({**state["case"], "day": state["case"]["day"] + 1}):
                     state = {**state, "case": {**state["case"], "day": state["case"]["day"] + 1, "passed": state["case"]["passed"] + 1}}
                 words = "STEP"
             began = time.monotonic()
@@ -72,7 +72,10 @@ def run(service, model: str, only: list[str], cost_of) -> int:
                 print(f"  !! {who}: {words}: {type(error).__name__}: {error}", flush=True)
                 continue
             state = done["state"]
-            ok = must is None or bool(must(state["case"]))
+            try:
+                ok = must is None or bool(must(state["case"]))
+            except (IndexError, KeyError, TypeError):
+                ok = False
             bad += not ok
             guide = done["guide"] or {}
             print(f"  [{who}] {words or '(comes)'}\n    ASKODOX ({time.monotonic() - began:.1f}s): {done['reply']}" + (f"\n    PAPER {done['paper']['which']} {done['paper']['state']}: {[(r['left'], r['right']) for r in done['paper']['rows']]}" if done["paper"] else "")

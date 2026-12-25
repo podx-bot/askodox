@@ -122,6 +122,19 @@ def test_a_medicine_is_only_the_doctors_word():
         ct.act("prescription", {}, case, ct.SAMPLE, "doctor", "", "te", st._now())
 
 
+def test_the_same_medicine_written_a_little_differently_is_one():
+    said = "పారాసిటమాల్ 650 ఉదయం రాత్రి తిన్నాక"
+    case, _ = ct.exam(ct.new_case(), {"medicines": [{"name": "పారాసిటమాల్ 650", "when": "ఉదయం, రాత్రి", "a_day": 2}]}, said)
+    case, _ = ct.exam(case, {"medicines": [{"name": "పారాసిటమాల 650", "days": 5}]}, said + " 5 రోజులు")
+    assert len(case["visits"][-1]["medicines"]) == 1 and ct.rx_open(case["visits"][-1]) == [] and not ct._same("మాత్ర 500", "మాత్ర 650")
+
+
+def test_nothing_is_written_before_they_spoke():
+    j = booked()
+    j.go("desk", "", [use("at_desk", {"arrived": True})], [say("లక్ష్మి గారు వచ్చారు.")], enter=True)
+    assert j.state["case"]["visits"][0]["arrived"] is False
+
+
 def test_an_allergy_stops_the_pen_until_the_doctor_heard_it():
     case = {**ct.new_case(), "allergy": "పెన్సిలిన్ పడదు"}
     row = {"name": "పెన్సిలిన్", "when": "ఉదయం", "a_day": 1, "days": 3}
