@@ -43,6 +43,7 @@ void main() {
     // The shell's centre mic bumps the trigger: start, then stop.
     container.read(askodoxQuestionMicTriggerProvider.notifier).state++;
     await tester.pump();
+    expect(calls.indexOf('stopSpeaking'), lessThan(calls.indexOf('startVoiceRecording')), reason: 'the voice is silent first');
     expect(calls, contains('startVoiceRecording'));
     container.read(askodoxQuestionMicTriggerProvider.notifier).state++;
     await tester.pump();

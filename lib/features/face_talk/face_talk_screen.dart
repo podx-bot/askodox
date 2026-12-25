@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart';
 import '../home/presentation/question_mic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -103,7 +103,7 @@ class _AskodoxFaceTalkScreenState extends ConsumerState<AskodoxFaceTalkScreen> {
       _lines[_lines.length - 1] = AskodoxFaceLine(mine: mine, said: text, other: other);
       _busy = false;
     });
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(other, to).catchError((_) {}));
+    unawaited(ref.read(askodoxAnswerSpeakerProvider)(other, to).catchError((_) {}));
   }
 
   void _end() {
