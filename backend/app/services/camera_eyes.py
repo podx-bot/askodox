@@ -45,6 +45,8 @@ GUESSES_AN_ACCOUNT_DAY = 48
 ASKS_A_SHOP_DAY = 60
 # event clips (owner 2026-12-22, design event-clips): at most this many clip pictures a shop a day go to the AI
 EVENTS_A_SHOP_DAY = 300
+# "this camera must do this" (owner 2026-12-25): one short text question to the AI, no picture
+SAYS_A_SHOP_DAY = 60
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -461,6 +463,8 @@ class CameraEyes:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+            if "says" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1000,7 +1004,8 @@ class CameraEyes:
     # ---------------------------------------------------------------------------------------------- pictures
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
-        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY}[what]
+        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
+               "says": SAYS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1062,6 +1067,25 @@ class CameraEyes:
                             camera_plan_look.prompt_for(len(nos), opts, given))
         read = isinstance(payload, dict) and isinstance(payload.get("cams"), list) and bool(payload["cams"])
         return {"cams": camera_plan_look.clean_look(payload, nos, opts), "read": read}
+
+    def say(self, business_id: str, user: str, words: str, writer: Any) -> Dict[str, Any]:
+        """The owner says what a camera must do -> the ONE job of this shop that does it (owner 2026-12-25). Nothing is
+        switched on here and the words are not kept."""
+        self._reader(business_id, user)
+        words = " ".join(str(words or "").split())[:camera_plan_look.SAY_CHARS]
+        if not words:
+            raise EyesError(422, "words", "Say what the camera should do.")
+        opts = camera_plan_look.sayable(self._plan(business_id))
+        if writer is None:
+            return camera_plan_look.clean_say("", opts)
+        self._use(business_id, user, "says")
+        with ai_usage_meter.collect() as rows:
+            try:
+                raw = writer(camera_plan_look.say_prompt(words, opts))
+            except Exception:
+                raw = ""
+        camera_plan_look.note_cost(self.db_path, business_id, "say", _now().date().isoformat(), rows)
+        return camera_plan_look.clean_say(raw, opts)
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""

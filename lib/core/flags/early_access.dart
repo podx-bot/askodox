@@ -71,6 +71,15 @@ const askodoxEarlyAccessUnlockedKey = 'askodox.earlyaccess.unlocked.v1';
 /// Pages a page opens that live outside its own path (the yield page's trend / weekly report).
 const _companions = <String, List<String>>{
   '/pos/<id>/yield': ['/trend', '/weekly'],
+  // the one camera page and the pages under it (owner 2026-12-25): whoever was given one of them has its door too
+  '/pos/<id>/camera': [
+    '/pos/<id>/cameras', '/pos/<id>/camera-eyes', '/pos/<id>/camera-trial', '/pos/<id>/camera-work', '/pos/<id>/camera-ai',
+    '/pos/<id>/camera-jobs',
+  ],
+  '/pos/<id>/cameras': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-eyes': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-work': ['/pos/<id>/camera'],
+  '/pos/<id>/camera-ai': ['/pos/<id>/camera'],
 };
 
 /// `/pos/A1/dues?x=1` -> `/pos/<id>/dues`; `/my-shop/dues` -> `/pos/<id>/dues`; anything else -> its path. The same

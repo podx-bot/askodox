@@ -43,7 +43,7 @@ SHOP_TOOLS = {
     "gst": "/pos/<id>/gst", "staff": "/pos/<id>/staff", "attendance": "/biz/<id>/staff/today",
     "split": "/biz/<id>/staff/split", "printer": "/pos/<id>/printer", "advance": "/pos/<id>/advance",
     "selfshop": "/pos/<id>/selfshop", "deskphone": "/pos/<id>/desk-phone", "returns": "/pos/<id>/returns",
-    "bargains": "/pos/<id>/bargains", "camera-eyes": "/pos/<id>/camera-eyes",
+    "bargains": "/pos/<id>/bargains", "camera-eyes": "/pos/<id>/camera",
     "camera-work": "/pos/<id>/camera-work", "camera-ai": "/pos/<id>/camera-ai",
     "print": "/pos/<id>/print",
 }

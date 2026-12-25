@@ -399,30 +399,6 @@ class _AskodoxShopCamerasScreenState extends ConsumerState<AskodoxShopCamerasScr
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
-              // Owner 2026-12-18: the free trial and its report come before any buying.
-              Card(
-                key: const ValueKey('askodoxShopCamTrial'),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
-                  title: Text(askodoxWords(te, 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం', 'Camera trial: see first, decide later')),
-                  subtitle: Text(askodoxWords(te, 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.', 'With your permission we watch 2-3 days and give a report with graphs and a cost estimate. Say no and it is all deleted.')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/pos/${widget.businessId}/camera-trial'),
-                ),
-              ),
-              // Owner 2026-12-10: the camera phone counts by itself (trips, scale, night guard), only numbers leave it.
-              Card(
-                key: const ValueKey('askodoxShopCamEyes'),
-                margin: const EdgeInsets.only(bottom: 12),
-                child: ListTile(
-                  leading: Icon(Icons.visibility_outlined, color: AskodoxLook.accentText),
-                  title: Text(askodoxWords(te, 'కెమెరా కళ్ళు (కొత్తది)', 'Camera eyes (new)')),
-                  subtitle: Text(askodoxWords(te, 'CCTV లేకపోయినా పాత ఫోనే కెమెరా: సరుకు, కాటా, రాత్రి కదలిక తనే చూస్తుంది.', 'No CCTV needed: an old phone is the camera and watches goods, the scale and the night.')),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: () => context.push('/pos/${widget.businessId}/camera-eyes'),
-                ),
-              ),
               _card(key: const ValueKey('askodoxShopCamToday'), title: askodoxWords(te, 'ఈ రోజు', 'Today'), children: [
                 if (lines.isEmpty)
                   Text(askodoxWords(te, 'ఇంకా కెమెరా లెక్క లేదు.', 'No camera counts yet.'))

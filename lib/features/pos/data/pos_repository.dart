@@ -1429,6 +1429,9 @@ class AskodoxPosRepository {
   Future<AskodoxJson> eyesPlanLook(String id, String setup, List<AskodoxJson> cams, {List<String> given = const []}) =>
       _send('POST', '${_b(id)}/camera-eyes/plan-look',
           body: {'setup': setup, 'cams': cams, 'given': given}, timeout: const Duration(seconds: 90));
+  /// One camera page (owner 2026-12-25): his own words -> this shop's camera job ({read, task, near, question}).
+  Future<AskodoxJson> eyesSay(String id, String words) =>
+      _send('POST', '${_b(id)}/camera-eyes/say', body: {'words': words}, timeout: const Duration(seconds: 45));
   Future<AskodoxJson> eyesAsk(String id, String secret, String base64Jpeg, {required int decimals}) =>
       _send('POST', '${_b(id)}/camera-eyes/ask',
       body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'decimals': decimals}, headers: _eyes(secret), timeout: const Duration(seconds: 60));

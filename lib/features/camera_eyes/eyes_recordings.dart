@@ -13,13 +13,16 @@ import '../../core/i18n/app_words.dart';
 /// short clip, 10 s before + 10 s after, with what happened) and HOURS (pick a camera and an hour, play 1x / 4x / 16x
 /// or drag to a moment). Everything is read from this phone; nothing is fetched from anywhere.
 class AskodoxEyesRecordingsScreen extends StatefulWidget {
-  const AskodoxEyesRecordingsScreen({super.key, required this.names, this.dir, this.clipDir});
+  const AskodoxEyesRecordingsScreen({super.key, required this.names, this.dir, this.clipDir, this.open});
 
   /// Camera number -> name to show.
   final Map<int, String> names;
 
   /// For tests; the phone's recording / clip folders otherwise.
   final Directory? dir, clipDir;
+
+  /// The moment tapped on the camera page: it is shown first.
+  final AskodoxEyesClip? open;
 
   @override
   State<AskodoxEyesRecordingsScreen> createState() => _AskodoxEyesRecordingsScreenState();
@@ -86,7 +89,9 @@ class _AskodoxEyesRecordingsScreenState extends State<AskodoxEyesRecordingsScree
       _loading = false;
     });
     if (_events) {
-      await _openClip(clips.first);
+      final want = widget.open;
+      await _openClip(clips.firstWhere((c) => want != null && c.cam == want.cam && c.day == want.day && c.id == want.id,
+          orElse: () => clips.first));
     } else if (hours.isNotEmpty) {
       await _open(hours.first);
     }

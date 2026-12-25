@@ -26997,6 +26997,59 @@
       "history": [
         "2026-12-24 owner: no fixed cards, talk like a shopkeeper, only the checkout fixed; Claude be the seller and I the buyer in the ASKODOX app"
       ]
+    },
+  {
+   "id": "one_camera_page",
+   "name": "One camera page: look, this camera must do this, moments",
+   "purpose": "Seven camera buttons nobody understood become one page with the owner's own flow.",
+   "expected_behavior": "The shop side has ONE camera button (s.camera -> /pos/:id/camera); the Camera agent opens it at once. Step 1 = the camera trial (start / day x of y / report ready / done; 'not needed' folds it on this phone). Step 2 = his words on the bottom bar (POST camera-eyes/say: the AI picks one job of this shop's own list, none = said so with near jobs, a question goes to the page help; words not kept, 60 a shop a day) or one tap on a job -> yes / change / no -> this phone / old phone / CCTV-DVR -> the setup opens there with the job already on the plan card (askodoxEyesPlanWant: the camera that fits, else the only one; a missing line / box stays off); shelf, animal and photo jobs open their own page. On the plan's change step the bar's words pick the job too. Moments = a grid of the event clips kept on this phone, a tap plays that clip. Staff see only their ticked camera work. Old routes stay for pushes and links; /my-shop/camera-eyes and /my-shop/camera-trial open this page.",
+   "roles": [
+    "seller"
+   ],
+   "domains": [
+    "seller",
+    "pos",
+    "navigation"
+   ],
+   "api": [
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/say"
     }
-  ]
+   ],
+   "ui": {
+    "keys": [
+     "askodoxCameraOne",
+     "askodoxCameraStep1",
+     "askodoxCameraStep2",
+     "askodoxCameraLookStart",
+     "askodoxCameraLookNo",
+     "askodoxCameraJobAsk",
+     "askodoxCameraMoments"
+    ],
+    "symbols": [
+     "AskodoxCameraOneScreen",
+     "AskodoxMomentGrid",
+     "askodoxEyesPlanWant",
+     "askodoxOnePageAgents"
+    ]
+   },
+   "flags": {},
+   "dependencies": [
+    "camera_eyes_event_clips"
+   ],
+   "tests": {
+    "backend": [
+     "tests/test_camera_say.py"
+    ],
+    "flutter": [
+     "test/features/camera_one/camera_one_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-25 owner: why so many camera options; step 1 study and report, step 2 this camera must do this, then the moments in a box of small squares"
+   ]
+  }
+ ]
 }

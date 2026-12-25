@@ -282,3 +282,17 @@ List<int> askodoxEyesPlanEmptyNos(List<AskodoxEyesCam> cams) => [
       for (final c in cams)
         if (c.on && c.allSpots.any((s) => s.dwell && s.ref == null)) c.no
     ];
+
+/// The job the owner said (one camera page, owner 2026-12-25) put on the plan: the camera the AI saw fit for it, else the
+/// only camera there is. Many cameras and none fits = nothing is changed (he taps the picture). A missing line / box keeps
+/// it "?" and off; nothing runs before the card's yes.
+List<AskodoxEyesPlanRow> askodoxEyesPlanWant(
+    List<AskodoxEyesPlanRow> rows, List<AskodoxEyesPlanOption> options, String want, Object? shopPlan) {
+  final o = options.where((o) => o.key == want).firstOrNull;
+  if (o == null || askodoxEyesPlanLocked(o, shopPlan)) return rows;
+  bool can(AskodoxEyesPlanRow r) => !r.private && askodoxEyesPlanChoices([o], r.no).isNotEmpty;
+  final fits = [for (final r in rows) if (can(r) && r.task?.key == want) r.no];
+  final open = [for (final r in rows) if (can(r)) r.no];
+  final nos = fits.isNotEmpty ? fits : (rows.length == 1 ? open : const <int>[]);
+  return [for (final r in rows) nos.contains(r.no) ? askodoxEyesPlanPick(r, o) : r];
+}

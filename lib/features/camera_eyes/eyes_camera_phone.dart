@@ -27,6 +27,7 @@ import 'eyes_keep.dart';
 import 'eyes_logic.dart';
 import 'eyes_onvif.dart';
 import 'eyes_people.dart';
+import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import 'eyes_plan.dart';
 import 'eyes_plan_card.dart';
 import 'eyes_clips.dart';
@@ -58,6 +59,9 @@ int askodoxEyesLiveCamsFor(int? totalMb) {
   return 4;
 }
 
+/// `?on=` values that open the camera phone's setup.
+const askodoxEyesOnCamera = {'phone', 'oldPhone', 'dvr'};
+
 /// Default place for camera [index] when the AI could not guess: the plan's places in order.
 String askodoxEyesDefaultPlace(List<String> places, int index) =>
     places.isEmpty ? 'door' : places[index.clamp(0, places.length - 1)];
@@ -74,8 +78,11 @@ String askodoxEyesStandLine(AskodoxEyesStand s, bool te) => switch (s) {
 /// The CAMERA PHONE side: set up once (this phone's camera and / or a DVR, each camera's job, scale, birds per trip,
 /// night), pair with the owner's phone, then run with the screen on.
 class AskodoxEyesCameraPhone extends ConsumerStatefulWidget {
-  const AskodoxEyesCameraPhone({super.key, required this.businessId, required this.plan});
+  const AskodoxEyesCameraPhone({super.key, required this.businessId, required this.plan, this.on = '', this.job = ''});
   final String businessId;
+
+  /// From the one camera page: start the setup here ([askodoxEyesOnCamera]) with [job] given to the camera.
+  final String on, job;
   final Map<String, Object?> plan;
 
   @override
@@ -148,6 +155,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h = _session.holdFor(widget.businessId, _EyesHold.new);
     _h.repo = ref.read(askodoxPosRepositoryProvider);
     WidgetsBinding.instance.addObserver(this);
+    AskodoxEyeBarWords.takeAsks('/pos/:id/camera-eyes', _planSaid);
     _session.changes.addListener(_changed);
     if (_watching) {
       // shown again while watching: the same run, the same notes; the typed sign-ins come back too
@@ -158,6 +166,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _rtspPass.text = _h.rtspPassText;
       _rtspUrl.text = _h.rtspUrlText;
       _h._step = _Step.run;
+      if (widget.job.isNotEmpty) {
+        _h._note = askodoxWords(_h.te, 'ఈ ఫోన్ ఇప్పుడు చూస్తోంది. కొత్త పని ఇవ్వాలంటే ముందు ముగించు నొక్కి, కెమెరా పేజీలో మళ్ళీ చెప్పండి.',
+            'This phone is watching now. To give it a new job, tap Stop first, then say it again on the camera page.');
+      }
       _bindSession();
       _session.showing(true);
       unawaited(_screenRun());
@@ -199,6 +211,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   @override
   void dispose() {
+    AskodoxEyeBarWords.releaseAsks('/pos/:id/camera-eyes', _planSaid);
     WidgetsBinding.instance.removeObserver(this);
     _session.changes.removeListener(_changed);
     _h._stillTick?.cancel();
@@ -468,9 +481,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     _h._tooManyAsk = AskodoxEyesTooManyAsk.from(await askodoxEyesRead(AskodoxEyesTooManyAsk.prefs, widget.businessId));
     _h._dual = await askodoxEyesDualSupport();
     unawaited(_batteryCheck());
-    if (_h._phone.registered && _h._phone.cams.isNotEmpty && _h._key.isNotEmpty && (_h._host.isNotEmpty || !needsDvr)) {
+    if (_h._phone.registered && _h._phone.cams.isNotEmpty && _h._key.isNotEmpty && (_h._host.isNotEmpty || !needsDvr) && !askodoxEyesOnCamera.contains(widget.on)) {
       _h._step = _Step.run;
-    } else if (_h._host.isEmpty) {
+    } else if (_h._host.isEmpty && widget.on != 'phone' && widget.on != 'oldPhone') {
       unawaited(_scan());
     } else {
       _h._step = _Step.dvr;
@@ -482,6 +495,12 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       } catch (_) {}
     }
     setState(() {});
+    // the one camera page already asked which camera (owner 2026-12-25): start there
+    if (widget.on == 'phone') {
+      unawaited(_openPhoneCam());
+    } else if (widget.on == 'oldPhone') {
+      unawaited(_toHelpers());
+    }
   }
 
   static AskodoxEyesLensShape? _shapeFrom(Object? raw) {
@@ -826,7 +845,9 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       _h._busy = false;
       _h._note = '';
     });
-    if (_h._dual.hasFront) {
+    if (widget.on == 'phone' && widget.job.isNotEmpty) {
+      _toCams(); // one job on this phone: no front camera, no old phones to go through first
+    } else if (_h._dual.hasFront) {
       await _openFrontCam();
     } else {
       await _toHelpers();
@@ -1307,7 +1328,10 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     // the one plan card (owner 2026-12-22): NEW cameras with a picture are looked at together, once
     final fresh = [
       for (final c in draft)
-        if (!old.containsKey(c.no) && _h._pictures.containsKey(c.no)) c.no
+        if (_h._pictures.containsKey(c.no) &&
+            // a job said for THIS phone is shown on the plan card again; other cameras keep theirs
+            (!old.containsKey(c.no) || (widget.on == 'phone' && widget.job.isNotEmpty && c.no == askodoxEyesPhoneCam)))
+          c.no
     ];
     _h._planOn = false;
     if (startNo == null && fresh.isNotEmpty && widget.plan['no_guess'] != true && _planOptions.isNotEmpty) {
@@ -1398,6 +1422,15 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       }
       if (!mounted) return;
     }
+    if (widget.job.isNotEmpty) {
+      _h._planRows = askodoxEyesPlanWant(_h._planRows, options, widget.job, _shopPlan);
+      final o = options.where((o) => o.key == widget.job).firstOrNull;
+      if (note.isEmpty && o != null && !_h._planRows.any((r) => r.task?.key == o.key)) {
+        note = _te
+            ? '"${o.te}" ఏ కెమెరా చూడాలో దాని బొమ్మ నొక్కి చెప్పండి.'
+            : 'Tap the picture of the camera that should do "${o.en}".';
+      }
+    }
     setState(() {
       _h._busy = false;
       _h._note = note;
@@ -1409,6 +1442,28 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         _h._planAt = at;
         _h._step = _Step.planEdit;
       });
+
+  /// "Not like this, like this" (owner 2026-12-25): on the change step the bar's words choose this camera's job. null =
+  /// not for this step (the page help answers).
+  Future<String?> _planSaid(String words) async {
+    if (_h._step != _Step.planEdit) return null;
+    final at = _h._planAt;
+    Map<String, Object?> out;
+    try {
+      out = await _repo.eyesSay(widget.businessId, words);
+    } catch (_) {
+      out = const {};
+    }
+    if (!mounted || _h._step != _Step.planEdit || _h._planAt != at) return '';
+    if (out['question'] == true) return null;
+    final key = out['task'] is Map ? '${(out['task'] as Map)['key']}' : '';
+    final o = askodoxEyesPlanChoices(_planOptions, _h._planRows[at].no).where((o) => o.key == key).firstOrNull;
+    if (o == null || askodoxEyesPlanLocked(o, _shopPlan)) {
+      return askodoxWords(_te, 'ఆ పని ఈ కెమెరాతో చేయలేను. కింద ఉన్న వాటిలో ఒకటి నొక్కండి.', 'This camera cannot do that. Tap one of these.');
+    }
+    _planSet(at, askodoxEyesPlanPick(_h._planRows[at], o));
+    return _te ? 'సరే, "${o.te}".' : 'OK, "${o.en}".';
+  }
 
   /// సరిచెయ్యి on the whole plan: the cameras marked "?" one after the other, else the first one.
   void _planEditAll() {

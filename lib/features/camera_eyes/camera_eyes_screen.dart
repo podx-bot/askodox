@@ -53,11 +53,15 @@ bool askodoxEyesThirdNo(Map<String, String> answers, {bool byKey = true}) {
 /// DVR); the owner's phone reads the sealed counts and answers each line with అవును / సరిచెయ్యి / కాదు (owner
 /// 2026-12-20: no ఆపు; కాదు already means stop).
 class AskodoxCameraEyesScreen extends ConsumerStatefulWidget {
-  const AskodoxCameraEyesScreen({super.key, required this.businessId, this.card = ''});
+  const AskodoxCameraEyesScreen({super.key, required this.businessId, this.card = '', this.on = '', this.job = ''});
   final String businessId;
 
   /// 'sales' = open straight on the sales scale card's rows (from the day close).
   final String card;
+
+  /// From the one camera page (owner 2026-12-25): which side to open -- 'phone' | 'oldPhone' | 'dvr' (this phone's camera,
+  /// old phones, the recorder), 'helper' (this IS the old phone), 'owner' (the counts) -- and the job he chose there.
+  final String on, job;
 
   @override
   ConsumerState<AskodoxCameraEyesScreen> createState() => _AskodoxCameraEyesScreenState();
@@ -152,7 +156,11 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
     _key = '${(await askodoxEyesRead(askodoxEyesKeyPrefs, widget.businessId))['key'] ?? ''}';
     _book = await AskodoxEyesBookStore.load(widget.businessId);
     final helperPaired = await askodoxEyesHelperPaired();
-    if (widget.card == 'sales' && _key.isNotEmpty) {
+    if (askodoxEyesOnCamera.contains(widget.on)) {
+      _side = 'camera';
+    } else if (widget.on == 'helper' || widget.on == 'owner') {
+      _side = widget.on;
+    } else if (widget.card == 'sales' && _key.isNotEmpty) {
       _side = 'owner'; // from the day close: the fills view, even on a one-phone shop's camera phone
     } else if (phone.registered) {
       _side = 'camera';
@@ -1030,28 +1038,16 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           askodoxWords(te, 'ఫోటోలు, వీడియో, ముఖాలు షాప్ ఫోన్ / DVR లోనే ఉంటాయి. ASKODOX కి లెక్కలు మాత్రమే, తాళం వేసి వస్తాయి.', 'Photos, video and faces stay on the shop phone / DVR. ASKODOX only gets numbers, locked.'),
           style: TextStyle(color: AskodoxLook.muted, fontSize: 12)));
     } else if (_side == 'camera') {
-      body.add(AskodoxEyesCameraPhone(businessId: widget.businessId, plan: _plan));
+      body.add(AskodoxEyesCameraPhone(businessId: widget.businessId, plan: _plan, on: widget.on, job: widget.job));
     } else if (_side == 'helper') {
       body.add(AskodoxEyesHelperPhone(onStop: () => setState(() => _side = '')));
     } else {
-      // Owner 2026-12-18: the trial page (ask, watch 2-3 days, report, estimate) is one tap from the owner side.
-      body.add(Card(
-        key: const ValueKey('askodoxEyesTrial'),
-        margin: const EdgeInsets.only(bottom: 12),
-        child: ListTile(
-          leading: Icon(Icons.fact_check_outlined, color: AskodoxLook.accentText),
-          title: Text(askodoxWords(te, 'కెమెరా ట్రయల్: ముందు చూసి, తర్వాత నిర్ణయం', 'Camera trial: see first, decide later')),
-          subtitle: Text(askodoxWords(te, 'మీ అనుమతితో 2-3 రోజులు చూసి గ్రాఫ్‌లు, ఖర్చు అంచనాతో రిపోర్ట్. కాదంటే అంతా తొలగిస్తాం.', 'With your permission we watch 2-3 days and give a report with graphs and a cost estimate. Say no and it is all deleted.')),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/pos/${widget.businessId}/camera-trial'),
-        ),
-      ));
       body.addAll(_ownerSide(te));
     }
     if (_note.isNotEmpty) body.add(Text(_note, key: const ValueKey('askodoxEyesScreenNote')));
     return Scaffold(
       appBar: AskodoxAppBar(
-        title: Text(askodoxWords(te, 'కెమెరా కళ్ళు', 'Camera eyes')),
+        title: Text(askodoxWords(te, 'కెమెరా', 'Camera')),
         actions: [
           if (_side == 'owner')
             IconButton(

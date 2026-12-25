@@ -96,7 +96,6 @@ const askodoxSkillOfPage = <String, String>{
   's.link': 'shop_link',
   's.post': 'shop_post',
   's.customers': 'shop_customers',
-  's.camerajobs': 'camera_today',
   's.history': 'shop_bills',
   's.bills': 'shop_bills',
   's.gst': 'shop_gst',
