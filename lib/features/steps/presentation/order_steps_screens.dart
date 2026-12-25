@@ -18,6 +18,7 @@ import '../../pack_check/pack_check.dart';
 import '../../print/print_order_card.dart';
 import '../domain/step_logic.dart';
 import 'marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../../change_money/change_money.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
@@ -499,6 +500,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
             if (o['pay_choice'] == 'cash' || o['pay_choice'] == 'online')
               Text(o['pay_choice'] == 'cash' ? (askodoxWords(te, '💵 క్యాష్ కడతారు', '💵 Will pay cash')) : (askodoxWords(te, '📱 ఆన్‌లైన్ (UPI) కడతారు', '📱 Will pay online (UPI)')),
                   key: ValueKey('askodoxDeskPayChoice-${o['id']}'), style: TextStyle(fontWeight: FontWeight.w700, color: askodoxStepDone)),
+            if (o['change'] is Map)
+              AskodoxShopChangeLine(businessId: '${o['business_id']}', orderId: '${o['id']}', change: askodoxPosMap(o['change']), te: te),
             if (billed)
               Text(
                   '${askodoxWords(te, 'బిల్లు', 'Bill')} ${(o['invoice'] as Map)['number']} · ${askodoxWords(te, 'బాకీ', 'Balance')} '

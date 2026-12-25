@@ -31,6 +31,7 @@ from contextlib import closing
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
+from app.services import change_money
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -214,6 +215,7 @@ class PosFrontDesk:
 
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
             pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
+            change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
         self.printer: Any = None
         # Owner-UPI payment requests (pos_payment_alerts), set by the route layer: a pay-first order asks its exact amount.
@@ -1430,6 +1432,10 @@ class PosFrontDesk:
             if staff_made or kind == "delivery":
                 conn.execute("UPDATE pos_desk_orders SET bill_paise = ? WHERE id = ?",
                              (self._bill_total(conn, business_id, items), order_id))
+            if payload.get("cash_note_paise") is not None:
+                saved = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
+                if not awaiting_pay and change_money.keep_note(conn, saved, payload["cash_note_paise"], now):
+                    conn.execute("UPDATE pos_desk_orders SET pay_choice = 'cash' WHERE id = ?", (order_id,))
             if awaiting_pay:
                 conn.execute("UPDATE pos_desk_orders SET pay_choice = 'escrow' WHERE id = ?", (order_id,))
             if print_quote is not None:
@@ -1893,6 +1899,7 @@ class PosFrontDesk:
             out["token"] = printed["token"]
         self._view_extras(conn, row, out)
         out.update(pay_when.view(conn, row))
+        out["change"] = change_money.view(conn, row)
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
                                (row["invoice_id"],)).fetchone()
@@ -2404,7 +2411,7 @@ class PosFrontDesk:
             }
             pick = lanes.get(lane, lanes["active"])
             counts = {k: sum(1 for r in rows if f(r)) for k, f in lanes.items()}
-            return {"orders": [self._view(conn, r, user, staff=True) for r in rows if pick(r)], "counts": counts}
+            return {"orders": [self._for_role(self._view(conn, r, user, staff=True), role) for r in rows if pick(r)], "counts": counts}
 
     def order(self, business_id: str, user: str, order_id: str) -> Dict[str, Any]:
         with self.store._connect() as conn:
@@ -2412,7 +2419,14 @@ class PosFrontDesk:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
             if row is None or row["stage"] == "awaiting_pay" or (role == "delivery" and not self._is_mine(dict(row), user)):
                 raise PosError(404, "order", "Order not found.")
-            return self._view(conn, dict(row), user, staff=True)
+            return self._for_role(self._view(conn, dict(row), user, staff=True), role)
+
+    @staticmethod
+    def _for_role(out: Dict[str, Any], role: str) -> Dict[str, Any]:
+        """The tracking link and its code are the CUSTOMER's voice: the person who carries the parcel never gets them."""
+        if role == "delivery":
+            out["track"] = None
+        return out
 
     @staticmethod
     def _is_mine(row: Dict[str, Any], user: str) -> bool:
