@@ -342,10 +342,6 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   // Owner 2026-12-04: ASKODOX Desk -- the shop's phone / tablet at the entrance takes orders + UPI by itself.
   _SellerSpec('s.deskphone', 'orders.deskphone', 'ASKODOX Desk', 'ASKODOX డెస్క్', Icons.storefront_rounded,
       AskodoxLook.accentText, tool: 'desk|sale', perm: 'sell'),
-  _SellerSpec('s.camstudy', 'orders.camstudy', 'Camera setup', 'కెమెరా సెటప్', Icons.videocam_rounded,
-      AskodoxLook.accentText, who: 'owner'),
-  _SellerSpec('s.shopcams', 'orders.shopcams', 'Shop cameras · AI', 'షాప్ కెమెరాలు · AI', Icons.camera_outdoor_rounded,
-      AskodoxLook.accentText, who: 'owner'),
   _SellerSpec('s.bookings', 'orders.bookings', 'Bookings', 'బుకింగ్స్', Icons.event_available_rounded, AskodoxLook.adapt(const Color(0xFF297F74)),
       tool: 'customers|sale', perm: 'customers', flow: '3'),
   _SellerSpec('s.seats', 'orders.seats', 'Seats & tickets', 'సీట్లు & టికెట్లు', Icons.event_seat_rounded,
@@ -449,16 +445,9 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
       AskodoxLook.tileRust, tool: 'stock', perm: 'stock'),
   _SellerSpec('s.purchaseorders', 'pos.purchase-orders', 'Purchase orders', 'కొనుగోలు ఆర్డర్లు', Icons.list_alt_rounded,
       AskodoxLook.tileRust, tool: 'suppliers', perm: 'purchases'),
-  _SellerSpec('s.camtrial', 'pos.camera-trial', 'Camera trial', 'కెమెరా ట్రయల్', Icons.videocam_outlined,
-      AskodoxLook.accentText, who: 'owner'),
-  _SellerSpec('s.cameraeyes', 'pos.camera-eyes', 'Camera eyes', 'కెమెరా కళ్ళు', Icons.visibility_rounded,
-      AskodoxLook.accentText, who: 'owner'),
-  _SellerSpec('s.camerawork', 'pos.camera-work', 'Do it with the camera', 'కెమెరాతో పని', Icons.photo_camera_rounded,
-      AskodoxLook.accentText, tool: 'camerawork', perm: 'sell'),
-  _SellerSpec('s.cameraai', 'pos.camera-ai', 'Camera AI', 'కెమెరా AI', Icons.center_focus_strong_rounded,
-      AskodoxLook.accentText, tool: 'cameraai', perm: 'sell'),
-  _SellerSpec('s.camerajobs', 'pos.camera-jobs', 'Camera jobs', 'కెమెరా పనులు', Icons.badge_rounded,
-      AskodoxLook.accentText, tool: 'camerajobs', perm: 'sell'),
+  // Owner 2026-12-25 ("why so many options?"): ONE camera page; trial, setup, eyes, racks, photo work, AI and jobs open from it.
+  _SellerSpec('s.camera', 'pos.camera', 'Camera', 'కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
+      tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
   // The staff list: every person's month opens from it (it had no tile of its own).
   _SellerSpec('s.staffall', 'biz.staff', 'Staff & attendance', 'సిబ్బంది & హాజరు', Icons.people_alt_rounded,
       AskodoxLook.tilePine, tool: 'staff', perm: 'members'),
@@ -578,9 +567,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
         's.team', 's.split', 's.branches',
       ]),
       AskodoxLaunchEntry.folder('step.a.orders', '', ['s.orders', 's.send', 's.alerts', 's.returns', 's.bargains']),
-      AskodoxLaunchEntry.folder('step.a.camera', '', [
-        's.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs',
-      ]),
+      AskodoxLaunchEntry.folder('step.a.camera', '', ['s.camera']),
       AskodoxLaunchEntry.folder('step.a.marketing', '', ['s.link', 's.page', 's.customers', 's.crm', 's.post', 's.reels']),
       AskodoxLaunchEntry.folder('step.a.manager', '', ['s.brief', 's.noticed', 's.meeting', 's.mentor', 's.agentstudy']),
     ]);
