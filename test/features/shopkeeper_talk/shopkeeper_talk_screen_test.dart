@@ -10,8 +10,11 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/guide/in_app_guide.dart' show AskodoxAnswerSpeaker, askodoxAnswerSpeakerProvider;
 import 'package:podx/features/home/presentation/question_mic.dart';
+import 'package:podx/features/pos/data/pos_printer.dart';
+import 'package:podx/features/print/askodox_paper.dart';
 import 'package:podx/features/shopkeeper_talk/see_on_me.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
+import 'package:podx/features/shopkeeper_talk/talk_bill_pdf.dart';
 import 'package:podx/services/chat_attachment_service.dart';
 import 'package:podx/services/media_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,6 +40,16 @@ class _Seller extends MockApiClient {
 final _png = base64Decode(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
 
+class _Printer implements AskodoxPrinterTransport {
+  final sent = <String>[];
+
+  @override
+  Future<void> write(String deviceId, Uint8List bytes) async {
+    expect(bytes.take(2), [0x1B, 0x40]);
+    sent.add(deviceId);
+  }
+}
+
 class _Photos implements AskodoxMediaPicker {
   @override
   Future<List<ChatAttachment>> pick(String source) async => [ChatAttachment(name: 'me.png', bytes: _png)];
@@ -53,7 +66,7 @@ const _bill = <String, Object?>{
 };
 
 void main() {
-  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice}) async {
+  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
@@ -65,6 +78,9 @@ void main() {
         askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
         askodoxMediaPickerProvider.overrideWithValue(_Photos()),
         askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
+        askodoxPrintWindowProvider.overrideWithValue((_, __) async => null),
+        if (printer != null) askodoxPrinterTransportProvider.overrideWithValue(printer),
+        if (paper != null) askodoxTalkPaperProvider.overrideWithValue(paper),
         if (voice != null) askodoxAnswerSpeakerProvider.overrideWithValue(voice),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
       ],
@@ -135,6 +151,41 @@ void main() {
     expect(seller.sent.last['text'], 'Yes');
     expect(find.byKey(const Key('askodoxTalkDone')), findsOneWidget);
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing); // the old bill keeps no live buttons
+  });
+
+  testWidgets('after the yes the seller brings the news by himself, and stars come when it has come', (tester) async {
+    Map<String, Object?> order(String state, int done, int newsIn, [String where = '']) => {
+          'id': 'o1', 'state': state, 'news_in': newsIn, 'where': where, 'place': '', 'rating': null,
+          'steps': [
+            for (final (i, t) in ['Being packed', 'Left the shop', 'Delivered'].indexed) {'text': t, 'done': i < done}
+          ],
+        };
+    final seller = await pump(tester);
+    seller.answers.addAll([
+      _answer('Here is your bill.', bill: _bill),
+      {..._answer('Your bill is ready, I will tell you when it leaves.', bill: {..._bill, 'state': 'done', 'order': 'o1'}), 'orders': [order('going', 1, 30)]},
+      {..._answer('It has just left.'), 'orders': [order('going', 2, 30, '2.1 km from you')]},
+      const ApiFailure(ApiFailureType.network),
+      {..._answer('It is with you now!'), 'orders': [order('done', 3, 0)]},
+    ]);
+    await say(tester, 'I take it');
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
+    await tester.tap(find.byKey(const Key('askodoxTalkYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTalkWay')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkStar-5')), findsNothing); // nothing has come yet
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(seller.sent.last['tick'], true);
+    expect(find.text('It has just left.'), findsOneWidget);
+    expect(find.textContaining('2.1 km from you'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 31)); // no net: asked again a little later
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('It is with you now!'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkStar-5')), findsOneWidget);
+    await tester.pump(const Duration(minutes: 5));
+    expect(seller.sent, hasLength(5)); // nothing more is asked
   });
 
   testWidgets('a failed answer gives the words back; a new shop starts clean', (tester) async {
@@ -208,6 +259,104 @@ void main() {
     await tap('askodoxTalkStar-4');
     expect(seller.sent.last['stars'], 4);
     expect(find.text('★'), findsNWidgets(4));
+  });
+
+  testWidgets('a clinic bill: who, which doctor, for what; an empty one is asked; then the full bill on paper', (tester) async {
+    final papers = <String>[];
+    final printer = _Printer();
+    final seller = await pump(tester, printer: printer, paper: (bytes, name) async {
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      papers.add(name);
+      return true;
+    });
+    final visit = <String, Object?>{
+      ..._bill, 'delivery': false, 'needs_person': true, 'shop': 'City Clinic', 'shop_address': 'Main Road, Vuyyuru 521165', 'no': 'D251225-1',
+      'date': '25-12-2026 11:30', 'buyer': {'name': '', 'phone': '9000000001'},
+      'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Age', 'value': ''}],
+      'person_called': 'Patient name', 'paper_called': 'OP slip',
+      'turn': {'called': 'OP number', 'number': 7, 'ahead': 6, 'at': 'Saturday 26-12-2026, about 10:00 in the morning'},
+    };
+    seller.answers.addAll([
+      _answer('Your bill.', bill: visit),
+      _answer('Booked.', bill: {
+        ...visit, 'state': 'done', 'buyer': {'name': 'Lakshmi', 'phone': '9000000001'},
+        'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Age', 'value': '62'}],
+      }),
+    ]);
+    Future<void> tap(String key) async {
+      FocusManager.instance.primaryFocus?.unfocus(); // a box being written in pulls the page back to itself
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await say(tester, 'book it');
+    expect(find.text('City Clinic'), findsOneWidget);
+    expect(find.text('Dr. Sita, bones'), findsOneWidget);
+    await tap('askodoxTalkYes');
+    expect(seller.sent, hasLength(1)); // the patient and the phone are not known yet
+    expect(find.text('Patient name'), findsOneWidget); // never "customer" in a clinic
+    expect(find.text('Estimated visiting time'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('askodoxTalkFact-Age')), '62');
+    await tester.enterText(find.byKey(const Key('askodoxTalkName')), 'Lakshmi');
+    await tap('askodoxTalkYes');
+    expect(seller.sent.last['buyer'], {'name': 'Lakshmi', 'phone': '9000000001'});
+    expect(seller.sent.last['details'], {'Age': '62'});
+    expect(find.text('Lakshmi'), findsOneWidget);
+    expect(find.text('Customer'), findsNothing);
+    expect(find.byKey(const Key('askodoxTalkPrintLabel')), findsNothing); // nothing travels
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkPrintBill')));
+    Future<void> press(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(Key(key)));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    // No print window in this app version: the paper is asked once, then remembered.
+    await press('askodoxTalkPrintBill');
+    await press('askodoxPaper-A3');
+    await press('askodoxTalkPrintBill');
+    expect(papers, ['bill_D251225-1', 'bill_D251225-1']);
+    expect(find.textContaining('A3'), findsOneWidget);
+    // A small printer connected to ASKODOX: straight to it, by its own width.
+    await tester.runAsync(() => const AskodoxSavedPrinter(id: 'classic:1', name: 'Counter', paperMm: 80).save());
+    await press('askodoxTalkPrintBill');
+    expect(printer.sent, ['classic:1']);
+    expect(find.textContaining('Counter (80 mm)'), findsOneWidget);
+    await press('askodoxTalkOtherPrinter');
+    expect(find.byKey(const Key('askodoxPaper-58 mm')), findsOneWidget); // another printer, another paper
+  });
+
+  testWidgets('the paper for the packet: to, from, where it comes back, its number', (tester) async {
+    final parcel = <String, Object?>{
+      ..._bill, 'shop': 'Sri Sarees', 'shop_address': 'Bazaar Street, Vuyyuru 521165', 'no': 'D251225-2', 'rules': 'Exchange within 7 days',
+      'buyer': {'name': 'రమ్య', 'phone': '9000000001'},
+    };
+    final label = askodoxTalkLabelPaper(parcel, te: false, place: '12, Gandhi Nagar, Vijayawada - 520001');
+    final bill = askodoxTalkBillPaper(parcel, te: true, place: 'విజయవాడ - 520001');
+    for (final MapEntry(key: name, value: paper) in AskodoxPrintSize.known.entries) {
+      final written = String.fromCharCodes((await tester.runAsync(() => askodoxPaperPdf(label, paper, compress: false)))!);
+      for (final words in ['RETURN', '520001', '9000000001', 'D251225-2']) {
+        expect(written.contains(words), isTrue, reason: '$words on $name');
+      }
+      expect(written.contains('/Subtype/Image') || written.contains('/Subtype /Image'), isTrue); // the Telugu name is drawn
+      // The page is the printer's own size, not one default.
+      final box = RegExp(r'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)').firstMatch(written)!;
+      expect(double.parse(box.group(1)!), closeTo(paper.width * 72 / 25.4, 1), reason: name);
+      final pdf = (await tester.runAsync(() => askodoxPaperPdf(bill, paper)))!;
+      expect(String.fromCharCodes(pdf.take(4)), '%PDF');
+    }
+    for (final mm in [58, 80]) {
+      final roll = (await tester.runAsync(() => askodoxPaperRoll(label, mm)))!;
+      expect(roll.sublist(2, 6), [0x1D, 0x76, 0x30, 0x00]); // a picture as wide as this printer's head
+      expect(roll[6] + (roll[7] << 8), mm == 58 ? 48 : 72);
+    }
+    expect(askodoxTalkBillRs(123456), 'Rs 1,23,456');
   });
 
   test('a PIN code is read out of a map address', () {

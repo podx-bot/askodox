@@ -11,7 +11,7 @@ import re
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -24,6 +24,18 @@ TALKS: list[tuple[str, list[str], bool]] = [
                "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
     # The first words at each hour, three visits each (owner 2026-12-25: a wish and a welcome, never "why now").
     *[(f"greet-{part}-{n}", [""], False) for part in ("morning", "noon", "evening", "night") for n in (1, 2, 3)],
+    # After the yes (owner 2026-12-25). "@35" = 35 seconds after the yes nobody spoke: the seller brings the news himself.
+    ("after-saree", ["మా ఆవిడకి పండక్కి ఒక కాటన్ చీర కావాలి, వెయ్యి లోపు", "మొదటిది బాగుంది, ఇవ్వండి, ఇంటికి పంపండి, రంగు మీ ఇష్టం", "గాంధీ నగర్ 3వ వీధి, ఇంటి నంబర్ 12, ఉయ్యూరు, పిన్ 521165",
+                     "అవును", "@32", "ఇప్పుడు ఎక్కడ ఉంది?", "అడ్రస్ మార్చొచ్చా?", "@62", "@92", "@122", "చాలా బాగుంది, 5 స్టార్లు"], True),
+    # The owner's real sarees stand first and turn all round (2026-12-25).
+    ("own-saree", ["", "మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "రోజూ కట్టుకోవడానికి కాదు, చిన్న ఫంక్షన్‌కి", "ఇది ప్యూర్ సిల్కేనా?", "వెనక నుంచి ఎలా ఉంటుంది?", "నాకు ఎలా ఉంటుందో చూపిస్తారా?", "సరే వైన్ రంగుది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా"], True),
+    # A bill with everything on it (2026-12-25): the patient and the doctor; whose parcel it is.
+    ("bill-doctor", ["మా అమ్మకి మోకాలి నొప్పి, డాక్టర్‌కి చూపించాలి", "ఎముకల డాక్టర్ అయితే బాగుంటుంది, రేపు ఉదయం", "సరే అదే బుక్ చేయండి",
+                     "అమ్మ పేరు సుజాత, వయసు 62", "అవును"], True),
+    ("bill-parcel", ["మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "వైన్ రంగుది ఇవ్వండి, ఇంటికి పంపండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును"], True),
+    ("bill-tea", ["రెండు టీ ఇవ్వండి, ఇక్కడే తాగుతాను", "అవును"], True),
+    ("after-tea", ["రెండు కాఫీ ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "@37", "@77"], True),
+    ("after-visit", ["ఏసీ సర్వీస్ చేయాలి, ఈ రోజే రండి", "సరే రండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును", "@32", "@62", "@92", "@122"], True),
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
     ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
@@ -60,6 +72,7 @@ PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
 
 def main() -> int:
     from app.api.app_factory import create_app
+    from app.services import cloth_view
     from app.services import shopkeeper_talk as st
 
     service = create_app().state.container.universal_ai_assistant_service
@@ -84,16 +97,30 @@ def main() -> int:
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
             pictures = lambda query, limit: [{"image": "https://img.example/x.jpg"}]  # noqa: E731
+            yes_at = None
             for words in said:
                 started = time.monotonic()
+                tick = words.startswith("@")
+                if tick:
+                    if yes_at is None:
+                        notes.append("no order to bring news of")
+                        break
+                    st._now = lambda at=yes_at + timedelta(seconds=int(words[1:])): at
                 try:
-                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words,
-                                   desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
-                                   card=(state.get("lead") or {}).get("id", ""))
+                    done = st.turn(state, "" if tick else words, ask=ask, shopping=pictures, enter=not words, tick=tick,
+                                   me={"name": "మనోహర్", "phone": "9000000001"}, desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
+                                   card=(state.get("lead") or {}).get("id", ""), own=lambda names: cloth_view.own_goods(names, "https://img.example", []))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
                 state = done["state"]
+                if (done["checkout"] or {}).get("state") == "done" and name.startswith("after-"):
+                    yes_at = datetime.fromisoformat(state["orders"][-1]["at"])
+                    st._now = lambda at=yes_at + timedelta(seconds=8): at
+                if tick and not done["reply"]:
+                    notes.append(f"no news at {words}")
+                for o in done.get("orders") or []:
+                    print("  ORDER:", o["state"], [x["text"] for x in o["steps"] if x["done"]][-1:], o["where"])
                 billed = billed or bool(done["checkout"])
                 print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
                 if done["see"]:
@@ -105,6 +132,8 @@ def main() -> int:
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
                                                                                  "note", "saved_all", "address", "pin", "total", "state")}, ensure_ascii=False))
+                    print("  PAPER:", json.dumps({k: done["checkout"].get(k) for k in ("shop", "shop_address", "paper_called", "no", "person_called", "buyer", "turn", "details", "rules")},
+                                                 ensure_ascii=False), "| asks:", st.missing_in(done["checkout"]))
                 if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
                 if (st._TAKE_A_SEAT.search(done["reply"]) or re.search(r"లోపలికి రండి|నీళ్ళు తాగ|మంచినీళ్ళు", done["reply"])):
@@ -119,6 +148,14 @@ def main() -> int:
             if name == "two-sarees" and (bill.get("state") != "done" or len(bill.get("lines") or []) != 2
                                          or bill.get("pin") != "521165" or not bill.get("rating")):
                 notes.append(f"not finished: {json.dumps(bill, ensure_ascii=False)[:300]}")
+            if name.startswith("after-") and ((state.get("orders") or [{}])[-1]).get("state") != "done":
+                notes.append("the order never reached them")
+            if name.startswith("bill-") and bill.get("state") != "done":
+                notes.append("the bill was not finished")
+            if name == "bill-doctor" and not {"సుజాత", "62"} <= set(re.findall(r"[\w\u0C00-\u0C7F]+", " ".join([(bill.get("buyer") or {}).get("name", ""), *(d["value"] for d in bill.get("details") or [])]))):
+                notes.append("the patient's name or age is not on the bill")
+            if name == "bill-doctor" and not (bill.get("turn") and "పేషెంట్" in (bill.get("person_called") or "")):
+                notes.append("no patient's word or no OP number and estimated time")
             if name == "other-shop":
                 print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
                 if not state.get("others"):

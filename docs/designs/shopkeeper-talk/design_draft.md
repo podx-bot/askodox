@@ -31,3 +31,15 @@ Real shops' shelves in the Home chat, then the seller side (stock, dues, staff) 
 
 ## Review note
 No fresh reviewers were run: a staff-only test page that writes nothing outside its own table.
+
+## After the yes (owner 2026-12-25: "your bill is ready, after dispatch I give you updates, where the delivery is")
+- The yes takes the order in code (`shopkeeper_order.new`), then the seller speaks in his own words: bill ready, what happens now, "I will tell
+  you". A silent model gets a plain line; the order never waits for it.
+- The journey is DATA (`WAYS`: home, parcel by courier, visit, pickup, booked) and the clock: step, km, minutes are worked out in code; about two
+  minutes in the demo. The seller only words it; made-up km / minutes are refused (`made_up_way`).
+- He speaks first at each step: the app asks (`tick`) when `news_in` seconds are over. No news = no model call, no turn counted. Never while the person
+  talks; spoken when the talk is by voice. News never closes an open bill or lead card.
+- "Where is it?" at any time; cancel / another address only while it is in the shop (`change_order`). Stars once it has come.
+- On the screen only the finished bill grows (its steps + how far): the checkout stays the one fixed thing.
+- Real shops: same words over the real order (`pos_frontdesk` stages, `trip_live` position) instead of `WAYS`. Not in this change.
+- Decided without fresh reviewers: a staff-only practice page that writes nothing outside its own table.
