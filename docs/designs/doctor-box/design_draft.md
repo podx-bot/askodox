@@ -27,3 +27,13 @@ wishes go to the team's list (`guide_feature_requests`, Command Center), without
 
 ## Not in it
 A real push with the three answers on a real doctor's phone, and the wait time after which the assistant or the hospital's phone takes over: with the real engine (`hospital_kit`), next.
+
+## After the fresh review (2026-12-25)
+Twelve findings, all taken in, each with a test in `test_care_talk.py`:
+- The assistant fails closed: words about a medicine that are more than what the prescription says go to the doctor with the assistant's note, and stay with him.
+- A ready answer that is not surely the doctor's own words becomes "come and show it once"; an urgent question gets none.
+- Tapped question = exactly the doctor's words, by code. "Do not stop" can never become "stop". A yes to a question never signs a paper.
+- A changed question gets a new id, so a tap on the older box does nothing. No answer is lost behind another.
+- What nobody agreed to is remembered as such and never reaches the patient; it also leaves the app's text box with the doctor.
+- Only a patient's question can be passed on.
+From the real model: money said once at the medical shop is taken by code; "I wrote it" without writing is asked again; an OP number only inside the doctor's own hours; no question goes to a doctor who has not seen the patient.
