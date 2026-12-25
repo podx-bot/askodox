@@ -147,6 +147,7 @@ class MainActivity : FlutterActivity() {
 
         // Printers (Classic Bluetooth / USB) + light / sound meters: separate channel and file.
         AskodoxHardware.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        AskodoxSystemPrint.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AskodoxGameAudio.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AskodoxPaymentAlerts.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Glasses Mode: the play / pause key of Bluetooth glasses / earbuds = the ASKODOX listen button.
