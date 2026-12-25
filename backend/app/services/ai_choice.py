@@ -167,6 +167,7 @@ _TALK_ACTIONS = re.compile(
     r"(?:give|record|pay|add|note|enter)_(?:\w+_)?(?:salary|salaries|advance|bonus)(?:_\w+)?|(?:accept|reject|decline|complete)_(?:\w+_)?order|"
     r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff(?:_\w+)?|employee)|mark_order_\w+|(?:shop_)?(?:close|finish|end)_(?:the_|shop_|my_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
     r"(?:show|check|get|view)_(?:today|todays|daily|day)_(?:count|total|summary|sales?|report|collection|income)|"
+    r"(?:(?:show|list|view|get|check|find)_)?(?:\w+_)?(?:purchase|bought|supplier)_bills|"  # "shop_purchase_bills": promised to show them, showed nothing (2026-12-25)
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
 
@@ -206,7 +207,8 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     data = data if isinstance(data, dict) else {}
     if "skill" not in tuple(cards or ()):
         return
-    if "shop_talk" in tuple(cards or ()) and str(data.get("action") or "").strip().lower() == "shop_talk" and chose.get("chat_card") == "order_rule":
+    if "shop_talk" in tuple(cards or ()) and chose.get("chat_card") == "order_rule" and (
+            (named_job := str(data.get("action") or "").strip().lower()) in ("shop_talk", *TALK_KEYS) or _TALK_ACTIONS.match(named_job)):
         # One waiting order, not a standing rule: it said so itself (real-model check 2026-12-25, "tell them I take the order").
         chose["chat_card"] = "shop_talk"
         return

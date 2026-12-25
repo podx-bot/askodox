@@ -37,6 +37,9 @@ MAX_BILLS = 25
 READ_DAYS = 3  # a supplier bill read from a photo waits this long to be entered
 BOUGHT_CHIP = ("కొన్న బిల్లులు చూపించు", "ख़रीद के बिल दिखाओ", "Show the bills I bought")
 CHIPS = {"te": ["అవును", "సరిచెయ్యి", "కాదు"], "hi": ["हाँ", "बदलें", "नहीं"], "en": ["Yes", "Change", "No"]}
+# "Shall I save it?" answered with the same word is a yes (real model 2026-12-25: "save all of it" was only talked about).
+_SAVE = {f"{all_}{word}".strip() for all_ in ("", "మొత్తం ", "అంతా ", "ఆ ", "సరే ", "అవును ", "mottam ", "yes ", "ok ", "हाँ ", "सब ") for word in (
+    "సేవ్ చెయ్యి", "సేవ్ చేయి", "సేవ్ చేయండి", "సేవ్ చెయ్యండి", "సేవ్ చేసేయ్", "సేవ్ చెయ్", "సేవ్", "save", "save it", "save all", "save cheyi", "save cheyyi", "save cheyandi", "सेव करो", "सेव कर दो")}
 _YES = {"అవును", "అవును అవును", "సరే అవును", "yes", "yes yes", "avunu", "हाँ", "हां", "जी हाँ", "haan", "ఆ అవును"}
 _NO = {"కాదు", "వద్దు", "no", "vaddu", "kaadu", "नहीं", "ఆపు", "stop"}  # heard-word
 _EDIT = {"సరిచెయ్యి", "సరిచేయి", "మార్చు", "change", "edit", "बदलें", "बदलो"}
@@ -1409,7 +1412,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             reply += ("\n" if reply else "") + ("ఇది కాలేదు: ", "यह नहीं हुआ: ", "This could not be done: ")[at] + why
         return done(reply, wrote=len(good), chips=(BOUGHT_CHIP[at],) if bought else ())
 
-    if asked and said in _YES:
+    if asked and (said in _YES or said in _SAVE and all(c["kind"] == "purchase" for c in waiting["changes"])):
         return write()
     if waiting and said in _YES:  # a yes after other words in between: the exact figures once more, never a guess
         return done(question(waiting["changes"], language, today), waits=waiting, asks=True)

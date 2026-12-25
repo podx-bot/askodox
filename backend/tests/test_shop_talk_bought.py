@@ -100,6 +100,14 @@ def test_a_change_said_in_the_talk_wins_over_the_photo_and_an_odd_total_is_said(
     assert shop.saved()[0]["total_paise"] == 200_000
 
 
+def test_save_said_to_the_save_question_is_the_yes(shop):
+    asked = st.turn({}, "కొన్నాను", shop.desk(), ask=Brain([propose(shop, name="రాజు", bought=[{"name": "Rice", "qty": 5, "rupees": 40}])]))
+    assert st.turn(asked["state"], "మొత్తం సేవ్ చెయ్యి.", shop.desk(), ask=Brain())["wrote"] == 1 and len(shop.saved()) == 1
+    # for anything else "save" is no answer by itself
+    other = st.turn({}, "5 కిలోలు వచ్చాయి", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "stock_in", "id": shop.ref("i", "బియ్యం"), "qty": 5}])]))
+    assert st.turn(other["state"], "సేవ్", shop.desk(), ask=Brain([say("సరే?")]))["wrote"] == 0
+
+
 @pytest.mark.parametrize("given, told", [
     ({"bought": [{"name": "Rice", "qty": 5, "rupees": 40}]}, "From whom"),
     ({"name": "రాజు"}, "What was bought"),
@@ -129,6 +137,10 @@ def test_a_cashier_cannot_and_the_reads_are_ones_own(shop):
 @pytest.mark.parametrize("card, data", [
     ("skill", {"action": "record_worker_advance", "entities": {"skill": "shop_advance"}}),
     ("order_rule", {"action": "shop_talk"}),
+    ("order_rule", {"action": "shop_orders"}),
+    ("order_rule", {"action": "accept_order"}),
+    ("", {"action": "shop_purchase_bills"}),
+    ("", {"action": "show_bought_bills"}),
 ])
 def test_a_half_named_job_still_reaches_the_talk(card, data):
     chose = {"chat_card": card}
