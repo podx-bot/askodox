@@ -52,7 +52,7 @@ class _AskodoxMakingPictureState extends State<AskodoxMakingPicture> with Single
                   gradient: LinearGradient(
                     begin: Alignment(-3 + 4 * _light.value, -1),
                     end: Alignment(-1 + 4 * _light.value, 1),
-                    colors: const [Color(0x00FFFFFF), Color(0x66FFFFFF), Color(0x00FFFFFF)],
+                    colors: [AskodoxLook.headerInk.withAlpha(0), AskodoxLook.headerInk.withAlpha(110), AskodoxLook.headerInk.withAlpha(0)],
                   ),
                 ),
               ),
