@@ -1721,10 +1721,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/try-on': _H('Try it', 'ట్రై చేసి చూడు', [
     'On me: your photo + the item\'s photo (dress, chappal, frame, hairstyle). In my home: a photo of the room / table / wall + the item.',
-    'Tap "Show me": one AI picture in 30-60 seconds, marked as an AI picture. Share it, or Report a bad one.',
+    'Tap "Show me": one AI picture, marked as an AI picture. Share it, or Report a bad one.',
   ], [
     'నా మీద: మీ ఫోటో + వస్తువు ఫోటో (డ్రెస్, చెప్పులు, ఫ్రేమ్, హెయిర్ స్టైల్). నా ఇంట్లో: గది / టేబుల్ / గోడ ఫోటో + వస్తువు.',
-    '"చూపించు" నొక్కండి: 30-60 సెకన్లలో ఒక AI చిత్రం, AI అని గుర్తుతో. షేర్ చేయండి, బాగోలేకపోతే రిపోర్ట్ చేయండి.',
+    '"చూపించు" నొక్కండి: ఒక AI చిత్రం వస్తుంది, AI అని గుర్తుతో. షేర్ చేయండి, బాగోలేకపోతే రిపోర్ట్ చేయండి.',
   ]),
   '/me/tickets': _H('My tickets', 'నా టికెట్లు', [
     'Every ticket you booked: the show or trip, your seats and the price.',

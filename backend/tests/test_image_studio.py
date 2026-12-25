@@ -220,5 +220,29 @@ def test_try_on_picture_carries_the_askodox_strip_and_never_fails_because_of_it(
     Image.new("RGB", (400, 600), (200, 120, 90)).save(buffer, format="PNG")
     out = Image.open(io.BytesIO(brand_strip(buffer.getvalue(), "image/png")))
     assert out.size[0] == 400 and out.size[1] > 600
-    assert out.getpixel((10, 10)) == (200, 120, 90) and out.getpixel((5, out.size[1] - 3)) == (20, 28, 60)
+    def near(at, colour):  # a JPEG since 2026-12-25 (a light answer), so a shade off is fine
+        return all(abs(a - b) <= 6 for a, b in zip(out.getpixel(at), colour))
+
+    assert near((10, 10), (200, 120, 90)) and near((5, out.size[1] - 3), (20, 28, 60))
     assert brand_strip(b"not a picture", "image/png") == b"not a picture"
+
+
+def test_try_on_answer_is_a_light_jpeg_and_uses_the_quick_way(studio):
+    # Owner 2026-12-25: "2 minutes for one picture". The same picture as PNG was a 3 MB answer.
+    import io
+
+    from PIL import Image
+
+    client, container, provider, _ = studio
+    noisy = io.BytesIO()
+    Image.effect_noise((600, 900), 60).convert("RGB").save(noisy, "PNG")
+
+    def quick(images, prompt):
+        provider.calls.append(("quick", len(images), prompt))
+        return ImageResult(data=noisy.getvalue(), mime_type="image/png", model="fast"), ""
+
+    provider.edit_fast = quick
+    body = client.post("/api/images/try-on", json=_try(), headers=_bearer(container)).json()
+    data = base64.b64decode(body["image_base64"])
+    assert provider.calls[-1][0] == "quick" and body["mime_type"] == "image/jpeg" and data[:3] == b"\xff\xd8\xff"
+    assert len(data) < len(noisy.getvalue()) / 1.5
