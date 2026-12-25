@@ -9,7 +9,7 @@ import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/ui_switches.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import 'mentor_logic.dart';
 import '../../shared/widgets/askodox_page_chat_bar.dart';
@@ -99,7 +99,7 @@ class _MentorState extends ConsumerState<AskodoxMentorScreen> {
   Future<void> _say(String text) async {
     if (text.trim().isEmpty) return;
     try {
-      await ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en');
+      await ref.read(askodoxAnswerSpeakerProvider)(text, _te ? 'te' : 'en');
     } catch (_) {}
   }
 

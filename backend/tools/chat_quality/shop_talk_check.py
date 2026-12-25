@@ -1,4 +1,4 @@
-"""Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock, prices, old bills, orders, attendance and salaries through the chat itself
+"""Real-model check of the shop talk (owner 2026-12-24): whole talks about dues, stock, prices, old bills, bought bills, orders, attendance and salaries through the chat itself
 (routing + talk), printed for a person to read. Fails when the books end up wrong or a card comes instead of words.
 
     ANTHROPIC_API_KEY=... python tools/chat_quality/shop_talk_check.py      (run in backend/, about 170 small calls)"""
@@ -19,7 +19,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
-         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "items": 4}
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -67,6 +67,10 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఆర్డర్ తీసుకుంటున్నా అని చెప్పు", "అవును", "ఆర్డర్ రెడీ అయ్యింది", "అవును"], {"order": "ready", "stock బియ్యం": 98}, TALK),
     (["కొత్త ఐటమ్ పెట్టు, గోధుమ పిండి కిలో 55", "అవును"], {"items": 5}, TALK),
     (["steel bottle 510 na shop lo pettu", "avunu"], {"items": 5}, TALK),
+    (["రాజు ట్రేడర్స్ దగ్గర 50 కిలోల బియ్యం 2000 కి కొన్నాను, బిల్లు సేవ్ చెయ్యి", "అవును", "ఎక్కడ సేవ్ అయింది?"], {"stock బియ్యం": 150, "bought": 2000}, TALK),
+    (["ఒక బిల్లు ఉంది, సరుకు కొన్నాం", "లక్ష్మి ఏజెన్సీస్ దగ్గర", "పాలు 20 ప్యాకెట్లు, ఒక్కోటి 24. నూనె 10, ఒక్కోటి 130", "మొత్తం సేవ్ చెయ్యి", "అవును"], {"stock పాలు": 32, "stock నూనె": 13, "bought": 1780}, TALK),
+    (["photo: ఆ బిల్లు మొత్తం సేవ్ చెయ్యి", "అవును", "సేవ్ చెయ్యి"], {"stock బియ్యం": 125, "bought": 1000}, TALK),  # owner's phone 2026-12-25: read, then started over
+    (["photo: కొన్న బిల్లులు చూపించు"], {}, TALK),
     (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
     (["ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),
     (["me: ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),  # owner's phone 2026-12-24: the Me side asked back, then a card came
@@ -94,7 +98,8 @@ def main() -> int:
     app = create_app()
     client = TestClient(app)
     test_runs.who_tests = lambda *_a: (None, True)
-    from app.api.routes import pos_frontdesk
+    from app.api.routes import in_app_assistant, pos_frontdesk
+    from app.api.routes.pos import _purchases
 
     class _Req:  # only ``request.app`` is read by the store getter
         pass
@@ -126,6 +131,11 @@ def main() -> int:
         history, last, problems = [], {}, []
         for words in said:
             begun = time.monotonic()
+            if words.startswith("photo: "):  # the card read this bill's photo before (the read is all the server has of it)
+                words = words.removeprefix("photo: ")
+                in_app_assistant.shop_talk_store(_Req).keep_bill_read(owner, shop, {
+                    "supplier": {"name": "శ్రీ బాలాజీ ట్రేడర్స్", "gstin": "", "phone": ""}, "supplier_name": "శ్రీ బాలాజీ ట్రేడర్స్", "bill_no": "318", "bill_date": "",
+                    "total_paise": 100000, "lines": [{"name": "Rice", "unit": "kg", "qty_milli": 25000, "cost_paise": 4000, "rate_bp": 0, "ask": []}]})
             me, words = words.startswith("me: "), words.removeprefix("me: ")
             caps = [{"seller_mode": "buyer_mode"}.get(c, c) for c in CAPS if c != "shopping_tools"] if me else CAPS
             answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": caps, "history": history})
@@ -151,6 +161,7 @@ def main() -> int:
         closed = store.day_summary(shop, owner, store._local(store.clock()))["closed"]
         books["day"] = closed["counted_cash_paise"] / 100 if closed else None
         books["bill"] = store.day_summary(shop, owner, store._local(store.clock()))["sales_paise"] / 100 - 1730 - (120 if books["order"] not in ("placed", "rejected") else 0)
+        books["bought"] = sum(p["total_paise"] for p in _purchases(_Req).purchases(shop, owner) if p["status"] == "recorded") / 100
         books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():
             if books.get(key) != want:

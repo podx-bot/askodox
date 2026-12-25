@@ -9,6 +9,7 @@ Public: GET /api/pos/meta  -- templates, units, GST rates, State codes, rule sou
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -1229,7 +1230,19 @@ def purchase_bill_photo(business_id: str, body: BillPhotoIn, request: Request) -
         out = _call(_bill_photo(request).preview, business_id, user, photos, service)
         if not out.get("lines"):
             use.empty()
+    _bill_reads(request, "keep_bill_read", user, business_id, out)
     return out
+
+
+def _bill_reads(request: Request, do: str, *args: Any, **more: Any) -> None:
+    """The read bill waits for "save it" in the chat (owner 2026-12-25); never stops the page or card."""
+    from app.api.routes.in_app_assistant import shop_talk_on, shop_talk_store
+
+    try:
+        if shop_talk_on(request, args[0]):
+            getattr(shop_talk_store(request), do)(*args, **more)
+    except Exception:
+        logging.getLogger(__name__).exception("bill reads: %s failed", do)
 
 
 class CombosIn(BaseModel):
@@ -1283,6 +1296,7 @@ def product_photo(business_id: str, body: BillPhotoIn, request: Request) -> dict
 def purchase_from_photo(business_id: str, body: BillPhotoSaveIn, request: Request) -> dict:
     """The confirmed bill: missing supplier / items are created, then the SAME purchase record as a typed bill."""
     out = _call(_bill_photo(request).save, business_id, _user(request), body.model_dump())
+    _bill_reads(request, "bill_entered", _user(request), business=business_id)
     _online_sync(request, business_id, out.get("product_ids") or [])
     return out
 

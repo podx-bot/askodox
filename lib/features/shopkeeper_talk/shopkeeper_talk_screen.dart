@@ -10,7 +10,7 @@ import '../../core/api/api_models.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
 import '../home/presentation/question_mic.dart';
 import '../location/presentation/map_pin_picker.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
@@ -85,6 +85,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   bool _myDesk = false; // this person is the invited seller
   bool _realDesk = false; // an advisor who really gets the lead
   int _visit = 0;
+  bool _spoke = false; // the seller's voice may still be heard
+
+  void _hush() {
+    if (_spoke) askodoxHushGuide();
+    _spoke = false;
+  }
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
@@ -120,6 +126,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
 
   @override
   void dispose() {
+    _hush();
     _box.dispose();
     _address.dispose();
     _pin.dispose();
@@ -140,6 +147,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   Future<void> _say(String words, {bool spoken = false, int stars = 0, bool yes = false}) async {
     final text = words.trim();
     if (text.isEmpty || _busy) return;
+    _hush(); // new words: the answer before them is not talked over
     final te = _te;
     final lang = Localizations.localeOf(context).languageCode;
     final visit = _visit;
@@ -176,6 +184,17 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       final data = result.data;
       final reply = '${data['reply'] ?? ''}';
       final bill = data['checkout'], see = data['see'], lead = data['lead'];
+      if (spoken && reply.isNotEmpty) {
+        // In short parts with the live voice, words and voice together (owner 2026-12-25: the whole answer went to the
+        // slow recording voice in one piece, so it was heard 10-20 seconds after the words).
+        _spoke = true;
+        try {
+          await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+        } catch (_) {
+          // Slower than that: the words show now and the voice follows.
+        }
+        if (!mounted || visit != _visit) return;
+      }
       setState(() {
         _busy = false;
         if (bill is Map) {
@@ -190,9 +209,6 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             see: see is Map ? see.cast<String, Object?>() : null, lead: lead is Map ? lead.cast<String, Object?>() : null));
       });
       _toEnd();
-      if (spoken && reply.isNotEmpty) {
-        unawaited(ref.read(askodoxGuideSpeakerProvider)(reply, lang).catchError((_) {}));
-      }
       return;
     }
     final failure = result is ApiError<Map<String, Object?>> ? result.failure : null;
@@ -245,6 +261,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   }
 
   void _newShop() {
+    _hush();
     setState(() {
       _visit++;
       _stars = 0;
