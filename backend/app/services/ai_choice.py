@@ -165,7 +165,7 @@ _TALK_ACTIONS = re.compile(
     r"(?:change|update|set|edit|increase|decrease|raise|reduce)_(?:\w+_)?(?:price|prices|rate|rates|salary)|"
     r"(?:show|check|list|get|view|find)_(?:\w+_)?(?:old_bills?|bill_history|sales(?:_\w+)?|past_bills?|customer_bills?|salary|salaries|(?:incoming|shop|new|customer|running)_orders?)|"
     r"(?:give|record|pay|add|note|enter)_(?:\w+_)?(?:salary|salaries|advance|bonus)(?:_\w+)?|(?:accept|reject|decline|complete)_(?:\w+_)?order|"
-    r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff|employee)|mark_order_\w+|(?:shop_)?(?:close|finish|end)_(?:the_|shop_|my_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
+    r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff(?:_\w+)?|employee)|mark_order_\w+|(?:shop_)?(?:close|finish|end)_(?:the_|shop_|my_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
     r"(?:show|check|get|view)_(?:today|todays|daily|day)_(?:count|total|summary|sales?|report|collection|income)|"
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
@@ -219,7 +219,9 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
-        chose.get("chat_card") == "" and not data.get("transactional") and _talk_name(data.get("action")))
+        chose.get("chat_card") == "" and _talk_name(data.get("action"))
+        # The AI marks "set his salary" / "add this item" as commerce now and then (real-model check 2026-12-25); a search stays one.
+        and not (data.get("transactional") and re.match(r"(?:shop_)?(?:show|check|list|get|view|find|search|price)_", str(data.get("action") or "").lower())))
     if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)

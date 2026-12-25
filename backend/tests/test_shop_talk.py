@@ -606,6 +606,9 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     assert chat("మరి స్టాక్?", talk)["reply"].startswith("స్టాక్‌లో") and len(asked) == routed
     # the helper fails: the card answers, no work stops
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill" and "shop_talk" not in asked[-1]
+    monkeypatch.setenv("ASKODOX_SHOP_TALK", "off")
+    assert chat("బాకీలు చూపించు")["chat_card"] == "skill"
+    monkeypatch.delenv("ASKODOX_SHOP_TALK")
     # the chat would only ask back: the helper looks first; what is not its own keeps the chat's own question, asked once
     monkeypatch.setattr(service, "decide", lambda *_a, **_k: asked.append(()) or {
         "reply": "ఏది?", "domain": "GENERAL", "transactional": False, "action": "clarify_intent", "confidence": 1.0, "entities": {}, "chat_card": ""})
@@ -615,8 +618,13 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     routed = len(asked)
     left = chat("వేరేది ఒకటి")
     assert left["reply"] == "ఏది?" and left["chat_card"] != "shop_talk" and len(asked) == routed + 1
-    monkeypatch.setenv("ASKODOX_SHOP_TALK", "off")
-    assert chat("బాకీలు చూపించు")["chat_card"] == "skill"
+
+
+def test_a_change_marked_as_commerce_is_still_the_talks():
+    for action, want in (("set_salary", "shop_talk"), ("add_staff_worker", "shop_talk"), ("shop_add_item", "shop_talk"), ("check_price", "")):
+        chose = {"chat_card": ""}
+        ai_choice.settle_skill(chose, {"action": action, "transactional": True}, {}, ("skill", "shop_talk"))
+        assert chose["chat_card"] == want, action
 
 
 def test_names_that_are_not_the_books_stay_with_the_chat() -> None:
