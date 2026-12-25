@@ -1320,7 +1320,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (!mounted) return true;
     final said = await ref.read(askodoxPageBrainProvider)(AskodoxPageAsk(
         words: question, lang: lang, title: title, steps: steps, shop: shop, history: List.of(_barTalk),
-        pages: [for (final p in pages) (p.key, p.en)]));
+        // The page they are on is not one to open.
+        pages: [for (final p in pages) if (!askodoxAlreadyOn(from, p.route)) (p.key, p.en)]));
     if (!mounted) return true;
     if (said == null) return false;
     final stayed = _where().$2 == from;

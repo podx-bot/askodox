@@ -83,4 +83,4 @@ def test_the_long_writer_knows_the_page_too():
 
 def test_the_note_names_the_language_of_their_words(bar):
     bar("यह पेज किस काम का है?", PLAIN)
-    assert bar.seen[-1].rstrip().endswith("Hindi, in its own script, like those words.")
+    assert bar.seen[-1].rstrip().endswith("`reply` is in Hindi, in its own script.")

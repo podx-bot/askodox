@@ -260,18 +260,25 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
-def _page_words(page: PageInFront) -> str:
+def _page_words(page: PageInFront, said: str = "") -> str:
     """The page in front, after the person's own words (``_APP_CONTEXT_MARKERS`` keeps it out of every word check)."""
+    from app.services.romanized_language import script_language
+    from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
+
+    # Real check 2026-12-25: a Hindi question on a page was answered in Telugu. The note's last line names the language.
+    named = _LANGUAGE_NAMES.get(script_language(said) or "")
     return (
         "\n\nASKODOX page in front: " + (page.title.strip() or "a page of the app") + "\n"
         + ("What this page does: " + " ".join(s.strip()[:300] for s in page.steps if s.strip()) + "\n" if page.steps else "")
         + "They said this on the bar at the bottom of that page. 'This page', 'here' and 'this' mean that page. If they ask what "
         "it is or how to use it, answer from what the page does, in plain words with one everyday example. Any other question "
-        "is answered as always; never describe a way through menus. Write in the language and letters of THEIR words above, whatever language this note is in."
+        "is answered as always; never describe a way through menus."
         + ("\nPAGES (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages) + "\nOnly when they ask to OPEN, go to or "
            "be SHOWN another page: action answer_app_question with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
            "with [[page:KEY]] (a key of this list, chosen by the page THEY name, in any language, not the page they are on; s. = their shop's pages, b. = their own as a customer). "
-           "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills." if page.pages else "")
+           "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills. "
+           "Saying you open it without [[page:KEY]] opens nothing: never leave it out." if page.pages else "")
+        + (f"\nThe person wrote in {named}: `reply` is in {named}, in its own script." if named else "")
     )
 
 
@@ -297,7 +304,7 @@ def _for_the_chat_room(decision: dict, user_words: str) -> bool:
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
     page = payload.page
     if page is not None:
-        payload = payload.model_copy(update={"message": payload.message + _page_words(page)})
+        payload = payload.model_copy(update={"message": payload.message + _page_words(page, payload.message)})
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
     history = [{"role": turn.role, "text": turn.text} for turn in payload.history[-12:]]
