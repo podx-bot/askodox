@@ -34,6 +34,18 @@ MORE: dict[str, str] = {
          "the estimated wait (danger words: go to Emergency now, no queue); the doctor sees earlier visits here and allergies, says the prescription and it is written; the medical "
          "shop inside sees it with its own stock; the patient gets medicine reminders and keeps their visits on their own phone",
 }
+# Asked often and NOT there: the model once said that lab reports go to the phone (real model 2026-12-25).
+NOT_YET: dict[str, str] = {
+    "1": "a customer's advance payment through ASKODOX, stock that counts itself without bills",
+    "2": "taking orders from Swiggy or Zomato into ASKODOX",
+    "3": "rooms sold on other booking sites, advance payment through ASKODOX",
+    "4": "pick up by ASKODOX's own people",
+    "5": "money taken from the bank by itself every month",
+    "6": "leads from other websites",
+    "7": "online classes, exams and marks, school buses; messages to parents are only prepared, a person sends them",
+    "8": "selling through BookMyShow, redBus and the like",
+    "9": "lab or scan reports sent to the patient, insurance or Aarogyasri claims, beds, admissions and operations, a video visit, machines connected",
+}
 
 SYSTEM = """You are ASKODOX, an app for the shops and services of India, and you speak for it yourself. Somebody has come to join it with their business. You receive them the
 way a warm, clever person at a good office would: you listen, understand their work, tell them what they get, and write everything down by yourself while you talk.
@@ -111,14 +123,15 @@ TOOLS: list[dict[str, Any]] = [
                  "name": _WORDS, "price": {"type": "integer", "description": "rupees; leave out when not told"}, "unit": _WORDS, "note": _WORDS}}},
          "delivery_fee": {"type": "integer", "description": "only when they send things home: rupees for it, 0 = free"},
          "facts": {"type": "array", "maxItems": 12, "description": "anything else true about the place: emergency hours, insurance, lab, beds, staff at the desk, how people pay ...",
-                   "items": {"type": "object", "required": ["label", "value"], "properties": {"label": _WORDS, "value": _WORDS}}},
+                   "items": {"type": "object", "required": ["label", "value"], "properties": {"label": {"type": "string", "description": "in their language and letters"}, "value": _WORDS}}},
          "troubles": {"type": "array", "maxItems": 5, "description": "what makes their day hard, and what ASKODOX does for it (only from WHAT ASKODOX DOES; empty when nothing yet)",
                       "items": {"type": "object", "required": ["trouble", "help"], "properties": {"trouble": _WORDS, "help": _WORDS}}},
          "answers": {"type": "array", "maxItems": 8, "description": "what they want told to people who ask", "items": {
              "type": "object", "required": ["question", "answer"], "properties": {"question": _WORDS, "answer": _WORDS}}},
          "wishes": {"type": "array", "maxItems": 5, "items": _WORDS, "description": "what they want and ASKODOX does not do yet"},
          "take_out": {"type": "array", "maxItems": 10, "items": _WORDS, "description": "names or labels in THE FILE that are wrong or gone"}}}},
-    {"name": "show_paper", "description": "Lay everything that is written in front of them, for their yes.", "input_schema": {"type": "object", "properties": {}}},
+    {"name": "show_paper", "description": "Lay everything that is written in front of them, for their yes.", "input_schema": {"type": "object", "required": ["they_want_to_finish"], "properties": {
+        "they_want_to_finish": {"type": "boolean", "description": "true = they said it is enough / finish / show it; false = you think it is enough"}}}},
     {"name": "go_in_as_customer", "description": "Only after their yes, when they want to see it as a patient / guest / customer: opens their own place for them that way.",
      "input_schema": {"type": "object", "properties": {}}},
 ]
@@ -293,6 +306,7 @@ def kind_words(file: dict[str, Any]) -> str:
     own = [f"- {en}: {what}" for en, _te, what in kit_pages.pages_for(kind)] + [f"- also: {MORE[f]}" for f in flows if f in MORE]
     asks = "; ".join(str(a) for a in (kind.get("asks") or [])[:6])
     return (f"WHAT ASKODOX DOES for {kind['en']} (say it in daily words, never as page names or taps)\n" + "\n".join(own) + f"\n- {every}\n"
+            f"NOT THERE YET, never say it is: {'; '.join(NOT_YET[f] for f in flows if f in NOT_YET)}.\n"
             f"A GOOD FIRST TALK WITH THEM COVERS, in any order, as far as they like: {'; '.join(COVER[f] for f in flows if f in COVER)}."
             + (f"\nTheir kind keeps these: {kind['details']}." if kind.get("details") else "") + (f"\nPeople usually ask them: {asks}" if asks else ""))
 
@@ -411,21 +425,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     messages = st._recent_messages(messages) + [{"role": "user", "content": content}]
     kinds = KINDS % _kinds()
-    last = next((r["text"] for r in reversed(log) if r.get("who") == "seller" and r.get("text")), "")
-    before = f"Your last answer began with \"{' '.join(last.split()[:2])}\": begin this one in another way." if last else ""
-    if "?" in words and not enter:
-        before += " They asked you something just now: answer exactly that first, yes or no and how, before anything else."
+    # Rules never stand in the talk itself: the model answers them aloud ("I forgot to tell you this", real model 2026-12-25).
+    asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, yes or no and how, before anything else." if "?" in words and not enter else ""
     beside = ""
     nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
         system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file)}
         now = "\n".join(["(For you alone, not said by them.", file_words(file), {"open": "THE PAPER is in front of them and waits for their yes.",
-                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, ""), before + note + ")"])
+                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, "")]).rstrip() + ")"
         rules, mark, moving = system.partition("\nLANGUAGE:")
         try:
             newest = messages[-1]["content"]
-            data = ask(system=rules + kinds + mark + moving, tools=TOOLS, messages=[*messages[:-1], {**messages[-1], "content": [
+            data = ask(system=rules + kinds + mark + moving + asked + note, tools=TOOLS, messages=[*messages[:-1], {**messages[-1], "content": [
                 *(newest if isinstance(newest, list) else [{"type": "text", "text": newest}]), {"type": "text", "text": now, "now": True}]}])
         except Exception:
             if show:  # their yes, or a paper that is ready, never waits for the model
@@ -479,9 +491,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 missing = must_have(file)
                 if missing:
                     failed, told = True, f"Not yet: {missing[0]} is not known. Ask only for that now."
-                elif not at and not nudged and not file["troubles"]:
+                elif not at and not nudged and not file["troubles"] and given.get("they_want_to_finish") is not True:
                     failed, nudged, told = True, True, ("Wait: you never learned what troubles them most in their day, and did not ask whether they want to know anything. Ask that now, warmly, in "
-                                                        "one question. Only if they told you to finish, call `show_paper` again at once.")
+                                                        "one question.")
                 else:
                     at, show = at or "open", True
                     told = "The paper is in front of them. " + ("Say in one short sentence that they look at it and say yes, or tell you what to change." if at == "open" else "It is registered already.") + (

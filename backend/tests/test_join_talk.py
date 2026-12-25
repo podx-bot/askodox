@@ -37,19 +37,13 @@ class Brain:
         return {"content": step, "usage": {"input_tokens": 10, "output_tokens": 5}}
 
 
-def jt_last(done):
-    brain = Brain([say("సరేనండి.")])
-    jt.turn(done["state"], "ఇంకోటి", ask=brain)
-    return brain.seen[0][0]
-
-
 def registered():
     first = jt.turn({}, TOLD, ask=Brain([use("write", HOSPITAL)], [use("show_paper")], [say("ఒకసారి చూసి అవును అనండి.")]))
     return jt.turn(first["state"], "అవును", ask=Brain([say("చాలా సంతోషం! ఇక మీ పేషెంట్లు ఫోన్ నుంచే ఓపీ నంబర్ తీసుకోవచ్చు.")]))
 
 
 def test_every_way_of_working_of_the_kit_is_ready_to_join():
-    assert set(business_kit.FLOWS) <= set(jt.COVER)
+    assert set(business_kit.FLOWS) <= set(jt.COVER) and set(business_kit.FLOWS) <= set(jt.NOT_YET)
     for kind in (s for c in business_kit.categories() for s in c["subs"]):
         words = jt.kind_words({**jt.new_file(), "kind": kind["key"]})
         assert "COVERS" in words and jt.COVER[str(kind["flows"][0])][:20] in words
@@ -61,8 +55,8 @@ def test_a_hospital_joins_and_only_its_own_yes_registers_it():
     paper = done["paper"]
     assert (paper["state"], paper["name"], paper["kind"], paper["people"][0]["fee"]) == ("open", "శ్రీ సాయి హాస్పిటల్", "హాస్పిటల్", 300)
     assert paper["open"] == ["వీధి, అడ్రస్"] and done["reply"] == "ఒకసారి చూసి అవును అనండి."
-    assert "OP" in brain.seen[1][0] and "Aarogyasri" in brain.seen[1][0]  # what it covers comes once the kind is known
-    assert "easier for THEM" in str(brain.seen[1][1][-1]) and "began with" in jt_last(done)
+    assert "OP" in brain.seen[1][0] and "lab or scan reports" in brain.seen[1][0] and "Aarogyasri" in brain.seen[1][0]  # what it covers comes once the kind is known
+    assert "easier for THEM" in str(brain.seen[1][1][-1])
     after = jt.turn(done["state"], "అవును", ask=Brain([say("సంతోషం!")]))
     assert after["paper"]["state"] == "done" and after["state"]["paper"] == "done"
 
@@ -111,6 +105,8 @@ def test_the_paper_waits_once_for_their_trouble():
     done = jt.turn({}, TOLD, ask=brain)
     assert done["paper"] is None and "what troubles them" in str(brain.seen[2][1][-1])
     assert jt.turn(done["state"], "ఇక చాలు", ask=Brain([use("show_paper")], [say("చూడండి.")]))["paper"]["state"] == "open"
+    at_once = Brain([use("write", plain)], [use("show_paper", {"they_want_to_finish": True})], [say("చూడండి.")])
+    assert jt.turn({}, TOLD, ask=at_once)["paper"]["state"] == "open"
 
 
 def test_an_english_thought_between_the_words_is_left_out():
@@ -132,7 +128,7 @@ def test_a_silent_model_loses_nothing_that_was_told():
 def test_a_question_of_theirs_is_answered_first():
     brain = Brain([say("ఉంటుంది అండి.")])
     jt.turn({}, "ఇది యాప్‌లో ఉంటుందా?", ask=brain)
-    assert "answer exactly that first" in brain.seen[0][0]
+    assert "Answer exactly that first" in brain.seen[0][0] and "Answer exactly" not in str(brain.seen[0][1])
 
 
 def test_not_a_clerk_and_no_wish_of_the_models_own():
