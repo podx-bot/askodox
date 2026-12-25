@@ -477,3 +477,11 @@ def test_silence_after_two_refusals_gets_one_more_nudge():
     """Real model 2026-12-24: two answers refused, the tool forced, then no words at all."""
     brain = Brain([say("₹700 కి ఇస్తాను.")], [say("₹700 కి ఇస్తాను.")], [use("come_down", {"id": "g1"})], [], [say("₹880 కి ఇస్తాను.")])
     assert st.turn(opened(), "చివరి ధర?", ask=brain)["reply"] == "₹880 కి ఇస్తాను."
+
+
+def test_a_patient_on_the_bill_means_a_phone_number_too():
+    shelf = opened()["shelf"]
+    line = {"lines": [{"id": "g2", "qty": 1}], "delivery": False}
+    visit = st.work_out(shelf, {**line, "details": [{"label": "రోగి పేరు", "value": "సుజాత"}]})
+    assert visit["needs_person"] and st.missing_in(visit) == ["name", "phone"]
+    assert not st.work_out(shelf, {**line, "details": [{"label": "రంగు", "value": "వైన్"}]})["needs_person"]

@@ -156,7 +156,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "open_shop",
      "description": "Set up the practice shop: its goods or services with believable Indian prices of today. "
                     "Keep it small: 4 to 6 things at different prices that fit what the customer asked, first the best fit.",
-     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "rules", "goods"], "properties": {
+     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "address", "rules", "goods"], "properties": {
          "add": {"type": "boolean", "description": "true = add these to the open shop instead of opening a new one"},
          "shop_name": {"type": "string", "description": "in the customer's language and script"},
          "shop_kind": {"type": "string"},
@@ -224,7 +224,7 @@ TOOLS: list[dict[str, Any]] = [
          "id": {"type": "string"}, "cancel": {"type": "boolean"}, "address": {"type": "string"}, "pin": {"type": "string"}}}},
     {"name": "checkout", "description": "The final bill, when the customer has agreed to buy. Call it again when they "
                                         "change something.",
-     "input_schema": {"type": "object", "required": ["lines", "delivery"], "properties": {
+     "input_schema": {"type": "object", "required": ["lines", "delivery", "details"], "properties": {
          "lines": {"type": "array", "items": {"type": "object", "required": ["id", "qty"], "properties": {
              "id": {"type": "string"}, "qty": {"type": "number"},
              "option": {"type": "string", "description": "exactly as on the shelf"},
@@ -236,10 +236,10 @@ TOOLS: list[dict[str, Any]] = [
          "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
          "buyer_name": {"type": "string", "description": "whose bill it is, as they told you; leave out when not told"},
          "buyer_phone": {"type": "string", "description": "their 10-digit number as they told you; leave out when not told"},
-         "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, label and value in the customer's language. "
-                     "Clinic, lab, scan: patient's name, age, the doctor's name and speciality, for what (the complaint or the test), date and time. Repair or work at home: "
+         "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, each thing on its own line, label and value in the customer's language. "
+                     "Clinic, lab, scan: patient's name, age, doctor (name and speciality, always its own line), for what (the complaint or the test), date and time. Repair or work at home: "
                      "the machine or place, the trouble, date and time. Tailoring: the garment, measurements, ready by. Travel: passengers, from and to, date, seat. "
-                     "Room: guest's name, days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells. Food, small daily things: none. Only what they "
+                     "Room: guest's name, days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells, at least two of them. Food, small daily things: none. Only what they "
                      "told you or THE SHELF says; a thing the bill cannot do without and you do not know: its label with an empty value (the bill asks for it)",
                      "items": {"type": "object", "required": ["label", "value"], "properties": {"label": {"type": "string"}, "value": {"type": "string"}}}},
          "note": {"type": "string", "description": "date or time they told you, if any"}}}},
@@ -510,7 +510,8 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
             "shop_address": shelf.get("address") or "", "rules": shelf.get("rules") or "", "details": details_of(data.get("details")),
             "buyer": {"name": _text(data.get("buyer_name"), 60), "phone": phone_of(data.get("buyer_phone"))},
             # Somebody comes, or it goes somewhere: the bill needs to know whose it is.
-            "needs_person": delivery or bool(data.get("visit")) or fee < 0,
+            "needs_person": delivery or bool(data.get("visit")) or bool(fee < 0 and data.get("details")) or any(
+                _PERSON_LABEL.search(d["label"]) for d in details_of(data.get("details"))),
             "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
             "needs_place": delivery or bool(data.get("visit")), **place_of(data), "way": shopkeeper_order.way_of({"delivery": delivery}, data, fee),
             "total": goods_total - off + (fee if delivery else 0), "state": "open"}
@@ -1112,7 +1113,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                                            "details": [{**d, "value": d["value"] or kept_details.get(d["label"].casefold(), "")}
                                                        for d in only_told(bill["details"], their_words, shelf_words(shelf))]}
                         told = (f"The bill is on the customer's screen: total ₹{bill['total']} (goods ₹{bill['goods_total']}, off "
-                                f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no.")
+                                f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no; before their yes nothing is booked, sent or made: never say it is.")
                         if bill["needs_place"] and not (bill["address"] and bill["pin"]):
                             told += " The address or the PIN code is still missing: ask for it in one short sentence."
                         if missing_in(bill):

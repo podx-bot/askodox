@@ -254,7 +254,7 @@ void main() {
       papers.add(name);
       return true;
     });
-    const visit = <String, Object?>{
+    final visit = <String, Object?>{
       ..._bill, 'delivery': false, 'needs_person': true, 'shop': 'City Clinic', 'shop_address': 'Main Road, Vuyyuru 521165', 'no': 'D251225-1',
       'date': '25-12-2026 11:30', 'buyer': {'name': 'Ravi', 'phone': ''},
       'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Patient', 'value': ''}],
@@ -295,7 +295,7 @@ void main() {
   });
 
   testWidgets('the paper for the packet: to, from, where it comes back, its number', (tester) async {
-    const parcel = <String, Object?>{
+    final parcel = <String, Object?>{
       ..._bill, 'shop': 'Sri Sarees', 'shop_address': 'Bazaar Street, Vuyyuru 521165', 'no': 'D251225-2', 'rules': 'Exchange within 7 days',
       'buyer': {'name': 'రమ్య', 'phone': '9000000001'},
     };
