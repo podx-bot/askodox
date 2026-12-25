@@ -185,6 +185,14 @@ def _talk_name(action: Any) -> bool:
     return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
 
 
+def unsure_of_shop(decision: dict[str, Any]) -> bool:
+    """On the seller side the AI chose no job at all: it only asks back, or opens the workers' / items' page (real-model check
+    2026-12-25: "100 rupees of rice given" was asked back once in a few runs). The books are looked at first."""
+    action = str(decision.get("action") or "").strip().lower()
+    return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
+        action.startswith("clarify") or action in ("shop_staff", "shop_items", "shop_new_bill", "shop_customers"))
+
+
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
@@ -216,6 +224,9 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
         chose["chat_card"] = "shop_talk"
         entities.pop("skill", None)
         return
+    if str(data.get("action") or "").startswith("explain_"):
+        key = ""  # "how do I mark attendance?" is an answer, never the card that marks it (real-model check 2026-12-25)
+        entities.pop("skill", None)
     chose["chat_card"] = "skill" if key else ""
     if key:
         entities["skill"] = key

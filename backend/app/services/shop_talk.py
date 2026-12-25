@@ -1132,7 +1132,7 @@ def _figures(text: str) -> set[float]:
 
 
 # "Shall I write it?" in the model's own words: the person would have to say yes twice (real model 2026-12-24).
-_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|తీసుకోవ|అంగీకరించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
+_ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|వేయ|వెయ్య|రాసుకో|రాయ|గుర్తించ|తీసుకోవ|అంగీకరించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
                             r"\b(?:shall|should|may|can) I (?:write|record|mark|note|add|update|enter)\b", re.IGNORECASE)
 _ASKS_CASH = re.compile(r"(?:డ్రాయర్|నగదు|క్యాష్)[^.!?]*(?:ఎంత|లెక్క)[^.!?]*\?|(?:दराज|कैश|नकद)[^।!?]*कितन[^।!?]*\?|\bhow much cash\b[^.!?]*\?", re.IGNORECASE)
 _ASKS_CANCEL = re.compile(r"రద్దు\s+చే[^.!?]*\?|रद्द\s+कर[^।!?]*\?|\b(?:shall|should) I cancel\b", re.IGNORECASE)

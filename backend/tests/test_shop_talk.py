@@ -207,7 +207,7 @@ def test_the_model_never_asks_the_yes_itself_and_keeps_the_language(shop):
 
 
 def test_it_never_asks_what_the_books_or_the_yes_already_answer():
-    for bad in ("డ్రాయర్‌లో మీరు లెక్కపెట్టిన నగదు ఎంత?", "దాన్ని రద్దు చేయాలా?"):
+    for bad in ("డ్రాయర్‌లో మీరు లెక్కపెట్టిన నగదు ఎంత?", "దాన్ని రద్దు చేయాలా?", "పేరు లేకుండా క్యాష్ బిల్లుగా వేయాలా?"):
         assert st.wrong_words(bad, "", "", "te"), bad
     assert "another language" in st.wrong_words("I have not billed it yet, let me check. బిల్లు లేదు.", "", "", "te")
     for good in ("Sai Kirana లో GST ఈ నెల సున్నా, బిల్లులు మూడు.", "ఈ రోజు క్యాష్ ₹200 వచ్చింది.", "రమేష్ బాకీ ఎంత అని అడుగుతున్నారా?"):
@@ -606,6 +606,15 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
     assert chat("మరి స్టాక్?", talk)["reply"].startswith("స్టాక్‌లో") and len(asked) == routed
     # the helper fails: the card answers, no work stops
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill" and "shop_talk" not in asked[-1]
+    # the chat would only ask back: the helper looks first; what is not its own keeps the chat's own question, asked once
+    monkeypatch.setattr(service, "decide", lambda *_a, **_k: asked.append(()) or {
+        "reply": "ఏది?", "domain": "GENERAL", "transactional": False, "action": "clarify_intent", "confidence": 1.0, "entities": {}, "chat_card": ""})
+    brain.rounds.append([say("బియ్యం అమ్మారా?")])
+    assert chat("బియ్యం ఇచ్చాను")["chat_card"] == "shop_talk"
+    brain.rounds.append([use("leave")])
+    routed = len(asked)
+    left = chat("వేరేది ఒకటి")
+    assert left["reply"] == "ఏది?" and left["chat_card"] != "shop_talk" and len(asked) == routed + 1
     monkeypatch.setenv("ASKODOX_SHOP_TALK", "off")
     assert chat("బాకీలు చూపించు")["chat_card"] == "skill"
 

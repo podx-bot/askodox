@@ -327,6 +327,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             reading = romanized_reading.read(api_key, user_words, payload.locale)
             if reading:
                 extra["reading"] = reading
+        from app.services import ai_choice
+
         # Chat cards (owner 2026-12-11): only the cards THIS caller may get, only for apps that draw them.
         cards = _chat_cards(request, payload, capabilities)
         if cards and _accepts(service.decide, "chat_cards"):
@@ -349,6 +351,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             # The helper could not: the ordinary cards answer, as for everybody else.
             extra["chat_cards"] = tuple(c for c in cards if c != "shop_talk")
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
+            # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
+            talked = _shop_talk(request, service, user_words, locale, history)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
 
         from app.services import assistant_health
         assistant_health.observe("conversation_intelligence", decision is not None,
