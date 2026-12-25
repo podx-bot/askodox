@@ -87,4 +87,27 @@ void main() {
     expect(find.byKey(const Key('askodoxMyBillsStepsPay')), findsNothing);
     expect(find.text('₹0'), findsOneWidget);
   });
+
+  testWidgets('papers to show: an OP slip opens big, nothing to pay on it', (tester) async {
+    final api = _Api((m, path, b) => path == '/api/me/kept-papers'
+        ? {
+            'papers': [
+              {
+                'no': 'D1', 'shop': 'City Clinic', 'paper_called': 'OP slip', 'date': '25-12-2026 16:00', 'demo': true,
+                'person_called': 'Patient name', 'buyer': {'name': 'Lakshmi', 'phone': '9000000001'},
+                'turn': {'called': 'OP number', 'number': 4, 'ahead': 3, 'at': 'tomorrow, about 8:45'},
+                'lines': [{'name': 'OP', 'qty': 1, 'amount': 300}], 'total': 300,
+              },
+            ]
+          }
+        : {'bills': <Object?>[]});
+    await _pump(tester, api, const AskodoxMyBillsStepsScreen());
+    await tester.pumpAndSettle();
+    expect(find.text('OP slip · Lakshmi'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('askodoxMyPaper-D1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxKeptPaper')), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('Lakshmi'), findsOneWidget);
+  });
 }

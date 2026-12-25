@@ -790,6 +790,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> shopReturnRulesSay(String id, String text) =>
       _send('POST', '${_b(id)}/return-rules/say', body: {'text': text});
   Future<List<AskodoxJson>> myBills() async => askodoxPosList((await _send('GET', '/api/pos/me/bills'))['bills']);
+  /// The person's own papers to show (OP slip, ticket, bill): backend kept_papers.py.
+  Future<List<AskodoxJson>> myPapers() async => askodoxPosList((await _send('GET', '/api/me/kept-papers'))['papers']);
   Future<AskodoxJson> myBillPaid(String token, String app) =>
       _send('POST', '/api/pos/me/bills/$token/paid', body: {'app': app});
   /// "I will pay on (date)" for a pending bill: the shop is told, reminders wait until then.

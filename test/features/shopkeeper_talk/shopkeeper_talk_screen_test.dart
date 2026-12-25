@@ -12,9 +12,11 @@ import 'package:podx/features/guide/in_app_guide.dart' show AskodoxAnswerSpeaker
 import 'package:podx/features/home/presentation/question_mic.dart';
 import 'package:podx/features/pos/data/pos_printer.dart';
 import 'package:podx/features/print/askodox_paper.dart';
+import 'package:podx/features/shopkeeper_talk/kept_paper.dart';
 import 'package:podx/features/shopkeeper_talk/see_on_me.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
 import 'package:podx/features/shopkeeper_talk/talk_bill_pdf.dart';
+import 'package:podx/features/shopkeeper_talk/talk_print.dart';
 import 'package:podx/services/chat_attachment_service.dart';
 import 'package:podx/services/media_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,7 +68,7 @@ const _bill = <String, Object?>{
 };
 
 void main() {
-  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer}) async {
+  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer, List<String>? sent}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
@@ -80,6 +82,11 @@ void main() {
         askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
         askodoxPrintWindowProvider.overrideWithValue((_, __) async => null),
         if (printer != null) askodoxPrinterTransportProvider.overrideWithValue(printer),
+        if (sent != null)
+          askodoxPaperSendProvider.overrideWithValue((_, name) async {
+            sent.add(name);
+            return true;
+          }),
         if (paper != null) askodoxTalkPaperProvider.overrideWithValue(paper),
         if (voice != null) askodoxAnswerSpeakerProvider.overrideWithValue(voice),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
@@ -261,19 +268,14 @@ void main() {
     expect(find.text('★'), findsNWidgets(4));
   });
 
-  testWidgets('a clinic bill: who, which doctor, for what; an empty one is asked; then the full bill on paper', (tester) async {
-    final papers = <String>[];
-    final printer = _Printer();
-    final seller = await pump(tester, printer: printer, paper: (bytes, name) async {
-      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
-      papers.add(name);
-      return true;
-    });
+  testWidgets('a clinic bill: who, which doctor, for what; an empty one is asked; then the slip is kept on the phone', (tester) async {
+    final sent = <String>[];
+    final seller = await pump(tester, sent: sent);
     final visit = <String, Object?>{
       ..._bill, 'delivery': false, 'needs_person': true, 'shop': 'City Clinic', 'shop_address': 'Main Road, Vuyyuru 521165', 'no': 'D251225-1',
       'date': '25-12-2026 11:30', 'buyer': {'name': '', 'phone': '9000000001'},
       'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Age', 'value': ''}],
-      'person_called': 'Patient name', 'paper_called': 'OP slip',
+      'person_called': 'Patient name', 'paper_called': 'OP slip', 'keep_paper': true,
       'turn': {'called': 'OP number', 'number': 7, 'ahead': 6, 'at': 'Saturday 26-12-2026, about 10:00 in the morning'},
     };
     seller.answers.addAll([
@@ -306,8 +308,38 @@ void main() {
     expect(seller.sent.last['details'], {'Age': '62'});
     expect(find.text('Lakshmi'), findsOneWidget);
     expect(find.text('Customer'), findsNothing);
-    expect(find.byKey(const Key('askodoxTalkPrintLabel')), findsNothing); // nothing travels
-    await tester.ensureVisible(find.byKey(const Key('askodoxTalkPrintBill')));
+    // A patient has a phone, not a printer: kept in My bills, shown big, sent on WhatsApp. No printing on the page.
+    expect(find.byKey(const Key('askodoxTalkKept')), findsOneWidget);
+    expect(find.textContaining('rint'), findsNothing);
+    expect(find.text('So far (demo)'), findsNothing); // no order is on its way here
+    await tap('askodoxTalkWhatsApp');
+    expect(sent, ['bill_D251225-1']);
+    await tap('askodoxTalkShowPaper');
+    expect(find.byType(AskodoxKeptPaperScreen), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    await tap('askodoxKeptPaperWhatsApp');
+    expect(sent, hasLength(2));
+  });
+
+  testWidgets('printing opens only when the seller hands it for printing', (tester) async {
+    final papers = <String>[];
+    final printer = _Printer();
+    final seller = await pump(tester, printer: printer, paper: (bytes, name) async {
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      papers.add(name);
+      return true;
+    });
+    final done = {..._bill, 'state': 'done', 'no': 'D251225-3', 'shop': 'Sri Shirts'};
+    Future<void> hears(String how) async {
+      seller.answers.add({..._answer('Here it is.'), 'paper': {'how': how, 'bill': done}});
+      await tester.enterText(find.byKey(const Key('askodoxTalkBox')), 'the paper');
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('askodoxTalkSend')));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pumpAndSettle();
+    }
+
     Future<void> press(String key) async {
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.runAsync(() async {
@@ -318,18 +350,28 @@ void main() {
     }
 
     // No print window in this app version: the paper is asked once, then remembered.
-    await press('askodoxTalkPrintBill');
+    await hears('print');
     await press('askodoxPaper-A3');
-    await press('askodoxTalkPrintBill');
-    expect(papers, ['bill_D251225-1', 'bill_D251225-1']);
+    await hears('print');
+    expect(papers, ['bill_D251225-3', 'bill_D251225-3']);
     expect(find.textContaining('A3'), findsOneWidget);
-    // A small printer connected to ASKODOX: straight to it, by its own width.
+    // A small printer connected to ASKODOX: straight to it, by its own width; the shop's packet label too.
     await tester.runAsync(() => const AskodoxSavedPrinter(id: 'classic:1', name: 'Counter', paperMm: 80).save());
-    await press('askodoxTalkPrintBill');
+    await hears('packet');
     expect(printer.sent, ['classic:1']);
     expect(find.textContaining('Counter (80 mm)'), findsOneWidget);
     await press('askodoxTalkOtherPrinter');
     expect(find.byKey(const Key('askodoxPaper-58 mm')), findsOneWidget); // another printer, another paper
+  });
+
+  testWidgets('the 360 button stands only where sarees are sold', (tester) async {
+    final seller = await pump(tester);
+    expect(find.byKey(const Key('askodoxTalkCloth')), findsNothing);
+    seller.answers.addAll([{..._answer('Look at this saree.'), 'cloth': true}, {..._answer('The doctor is in.'), 'cloth': false}]);
+    await say(tester, 'a saree');
+    expect(find.byKey(const Key('askodoxTalkCloth')), findsOneWidget);
+    await say(tester, 'a doctor');
+    expect(find.byKey(const Key('askodoxTalkCloth')), findsNothing);
   });
 
   testWidgets('the paper for the packet: to, from, where it comes back, its number', (tester) async {
@@ -351,6 +393,9 @@ void main() {
       final pdf = (await tester.runAsync(() => askodoxPaperPdf(bill, paper)))!;
       expect(String.fromCharCodes(pdf.take(4)), '%PDF');
     }
+    // WhatsApp gets one picture, nothing to open.
+    final picture = (await tester.runAsync(() => askodoxPaperPicture(bill)))!;
+    expect(picture.sublist(1, 4), 'PNG'.codeUnits);
     for (final mm in [58, 80]) {
       final roll = (await tester.runAsync(() => askodoxPaperRoll(label, mm)))!;
       expect(roll.sublist(2, 6), [0x1D, 0x76, 0x30, 0x00]); // a picture as wide as this printer's head
