@@ -25,7 +25,13 @@ import 'talk_print.dart';
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
 /// fixed. A demo: nothing is ordered and nothing is paid. Design: docs/designs/shopkeeper-talk/.
 class AskodoxShopkeeperTalkScreen extends ConsumerStatefulWidget {
-  const AskodoxShopkeeperTalkScreen({super.key});
+  const AskodoxShopkeeperTalkScreen({super.key, this.fromJoin = '', this.top});
+
+  /// A joining talk (join_talk_screen.dart): its owner stands in his own place as a customer.
+  final String fromJoin;
+
+  /// The choice between the two demos, under the bar.
+  final Widget? top;
 
   @override
   ConsumerState<AskodoxShopkeeperTalkScreen> createState() => _AskodoxShopkeeperTalkScreenState();
@@ -129,7 +135,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     ApiResult<Map<String, Object?>>? result;
     try {
       result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/shopkeeper-talk',
-          body: {'enter': true, 'text': '', 'language': lang}, options: const ApiRequestOptions(timeout: Duration(seconds: 20)));
+          body: {'enter': true, 'text': '', 'language': lang, if (widget.fromJoin.isNotEmpty) 'from_join': widget.fromJoin}, options: const ApiRequestOptions(timeout: Duration(seconds: 20)));
     } catch (_) {
       result = null;
     }
@@ -139,7 +145,11 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       if (result case ApiSuccess<Map<String, Object?>>(:final data)) {
         _talk = '${data['talk_id'] ?? ''}';
         _myDesk = data['my_desk'] == true;
+        _shop = '${data['shop'] ?? ''}';
         _lines.add(AskodoxTalkLine(false, '${data['reply'] ?? ''}'));
+      } else if (widget.fromJoin.isNotEmpty) {
+        // Without this answer any words would open some other shop.
+        _note = askodoxWords(_te, 'మీ స్థలం తెరుచుకోలేదు. పైన "మళ్ళీ తెరువు" నొక్కండి.', 'Your place did not open. Tap "Open again" on top.');
       }
     });
   }
@@ -471,14 +481,15 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         actions: [
           TextButton(
             key: const Key('askodoxTalkNewShop'),
-            onPressed: _lines.isEmpty ? null : _newShop,
-            child: Text(askodoxWords(te, 'కొత్త షాప్', 'New shop'),
-                style: TextStyle(color: _lines.isEmpty ? AskodoxLook.muted : AskodoxLook.accentText)),
+            onPressed: _lines.isEmpty && _note.isEmpty ? null : _newShop,
+            child: Text(widget.fromJoin.isEmpty ? askodoxWords(te, 'కొత్త షాప్', 'New shop') : askodoxWords(te, 'మళ్ళీ తెరువు', 'Open again'),
+                style: TextStyle(color: _lines.isEmpty && _note.isEmpty ? AskodoxLook.muted : AskodoxLook.accentText)),
           ),
         ],
       ),
       body: SafeArea(
         child: Column(children: [
+          if (widget.top != null) widget.top!,
           Container(
             key: const Key('askodoxTalkDemoLine'),
             width: double.infinity,

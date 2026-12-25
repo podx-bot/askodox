@@ -1,6 +1,8 @@
 """Shopkeeper talk API (services/shopkeeper_talk.py, owner 2026-12-24): a DEMO shop, Claude sells, the tester buys.
 
   POST /api/me/shopkeeper-talk        {talk_id?, text, language, place?, stars?, enter?} -> the seller's words, pictures, checkout (staff + testers)
+  POST /api/me/join-talk              {talk_id?, text, language, enter?, yes?, photo?} -> a business joins by a talk (services/join_talk.py)
+  POST /api/me/care-talk              {talk_id?, side, text, enter?, step?, yes?, photo?, from_join?} -> one patient until well (services/care_talk.py)
   GET  /api/me/kept-papers            the person's own OP slips, tickets, bills to show (services/kept_papers.py)
   GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)
   GET|PUT /api/me/advisor-desk        the invited seller's desk: name, licence line, papers, leads (services/advisor_desk.py)
@@ -14,7 +16,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, kept_papers, rate_limit
+from app.services import advisor_desk, care_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,7 @@ class TalkBody(BaseModel):
     stars: int = Field(default=0, ge=0, le=5)  # tapped after the order
     card: str = Field(default="", max_length=40)  # the lead card on the screen now
     yes: bool = False  # its Yes button
+    from_join: str = Field(default="", max_length=40)  # come in as a customer of the place this join talk wrote down
     tick: bool = False  # nobody spoke: is there news of an order?
 
 
@@ -124,6 +127,28 @@ def _send_lead(request: Request, user: str, desk: dict, lead: dict) -> str:
     return made
 
 
+def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[Any, str, dict[str, Any]]:
+    """(the model's service, the talk's id, its state held for this turn)."""
+    service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
+    if not getattr(service, "anthropic_api_key", ""):
+        raise HTTPException(status_code=503, detail="The seller is not here now. Try again in a while")
+    db = store(request)
+    talk_id = talk or db.new(user)
+    try:
+        state = db.claim(user, talk_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
+    if state is None:
+        raise HTTPException(status_code=409, detail="The seller is still answering")
+    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "") != kind:
+        db.save(talk_id, None)
+        raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
+    if state["turns"] >= st.MAX_TURNS * (3 if kind == "care" else 1):  # six people speak in one case
+        db.save(talk_id, None)
+        raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
+    return service, talk_id, state
+
+
 @router.post("/api/me/shopkeeper-talk")
 def talk(body: TalkBody, request: Request) -> dict:
     from app.api.routes.in_app_deal import _authenticated_app_user
@@ -136,20 +161,15 @@ def talk(body: TalkBody, request: Request) -> dict:
     if not body.text.strip() and not body.enter and not (body.tick and body.talk_id):
         raise HTTPException(status_code=422, detail="Say something")
     container = request.app.state.container
-    service = getattr(container, "universal_ai_assistant_service", None)
-    if not getattr(service, "anthropic_api_key", ""):
-        raise HTTPException(status_code=503, detail="The seller is not here now. Try again in a while")
     db = store(request)
-    talk_id = body.talk_id or db.new(user)
-    try:
-        state = db.claim(user, talk_id)
-    except KeyError:
-        raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
-    if state is None:
-        raise HTTPException(status_code=409, detail="The seller is still answering")
-    if state["turns"] >= st.MAX_TURNS:
-        db.save(talk_id, None)
-        raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
+    start: dict[str, Any] = {}
+    if body.from_join and not body.talk_id:
+        joined = db.read(user, body.from_join)
+        if joined.get("paper") != "done":
+            raise HTTPException(status_code=404, detail="That place is not registered yet")
+        start = {"shelf": join_talk.shelf_from(joined["file"])}
+    service, talk_id, state = _claim(request, user, body.talk_id)
+    state = {**state, **start}
     tick = body.tick and not body.text.strip()
     try:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
@@ -169,6 +189,92 @@ def talk(body: TalkBody, request: Request) -> dict:
               f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
             "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
+
+
+class JoinBody(BaseModel):
+    talk_id: str = Field(default="", max_length=40)
+    text: str = Field(default="", max_length=3000)
+    enter: bool = False  # the page just opened: ASKODOX speaks first
+    language: str = Field(default="te", max_length=8)
+    yes: bool = False  # the paper's Yes button
+    photo: str = Field(default="", max_length=12_000_000)  # base64: the doctors' board, a rate list
+
+
+@router.post("/api/me/join-talk")
+def join(body: JoinBody, request: Request) -> dict:
+    """A business joins by a talk: a practice, nothing real is made."""
+    import base64
+
+    from app.api.routes.cloth_view import _bytes, _jpeg
+    from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.test_runs import who_tests
+
+    user = _authenticated_app_user(request)
+    if not any(who_tests(request, user)):
+        raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
+    rate_limit.check(request, "shopkeeper_talk", limit=20)
+    if not body.text.strip() and not body.enter and not body.photo:
+        raise HTTPException(status_code=422, detail="Say something")
+    photo = None
+    if body.photo:
+        data = base64.b64encode(_jpeg(_bytes(body.photo), 1568)).decode()
+        photo = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="join")
+    db = store(request)
+    try:
+        done = join_talk.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter and not state["turns"], yes=body.yes, photo=photo)
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("join_talk: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more")
+    db.save(talk_id, done["state"])
+    use = done["state"].get("usage") or {}
+    print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
+          f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "paper", "file", "go")}}
+
+
+class CareBody(JoinBody):
+    side: str = Field(default="patient", max_length=12)  # who speaks now
+    step: bool = False  # time passes in the practice
+    from_join: str = Field(default="", max_length=40)  # the place this join talk wrote down
+
+
+@router.post("/api/me/care-talk")
+def care(body: CareBody, request: Request) -> dict:
+    """One patient from the first word until well: the tester speaks as each person in turn. A practice."""
+    import base64
+
+    from app.api.routes.cloth_view import _bytes, _jpeg
+    from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.test_runs import who_tests
+
+    user = _authenticated_app_user(request)
+    if not any(who_tests(request, user)):
+        raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
+    rate_limit.check(request, "shopkeeper_talk", limit=20)
+    if body.side not in care_talk.SIDES or not (body.text.strip() or body.photo or body.enter or (body.step and body.talk_id)):
+        raise HTTPException(status_code=422, detail="Say something")
+    photo, file, db = None, care_talk.SAMPLE, store(request)
+    if body.photo:
+        data = base64.b64encode(_jpeg(_bytes(body.photo), 1568)).decode()
+        photo = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
+    if body.from_join and not body.talk_id:
+        joined = db.read(user, body.from_join)
+        if joined.get("paper") != "done" or not care_talk.is_care(joined["file"]):
+            raise HTTPException(status_code=404, detail="That place is not registered yet")
+        file = joined["file"] if joined["file"]["people"] else {**joined["file"], "people": care_talk.SAMPLE["people"]}
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="care")
+    try:
+        done = care_talk.turn({"file": file, **state}, body.text, body.side, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, step=body.step, photo=photo)
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("care_talk: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more")
+    db.save(talk_id, None if done["quiet"] else done["state"])
+    use = done["state"].get("usage") or {}
+    print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "guide", "stage", "place")}}
 
 
 @router.get("/api/me/kept-papers")

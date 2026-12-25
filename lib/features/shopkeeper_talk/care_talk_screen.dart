@@ -1,0 +1,439 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../config/theme/askodox_look.dart';
+import '../../core/api/api_client.dart';
+import '../../core/api/api_models.dart';
+import '../../core/i18n/app_words.dart';
+import '../../core/providers/backend_providers.dart';
+import '../../services/media_picker.dart';
+import '../../shared/widgets/askodox_app_bar.dart';
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
+import '../home/presentation/question_mic.dart';
+import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+
+/// The people of one patient's way, in the order they come (`care_talk.SIDES`).
+const askodoxCareSides = ['patient', 'desk', 'doctor', 'lab', 'shop', 'manager'];
+
+String askodoxCareSide(bool te, String side) => switch (side) {
+      'patient' => askodoxWords(te, 'పేషెంట్', 'Patient'),
+      'desk' => askodoxWords(te, 'ఓపీ డెస్క్', 'OP desk'),
+      'doctor' => askodoxWords(te, 'డాక్టర్', 'Doctor'),
+      'lab' => askodoxWords(te, 'ల్యాబ్', 'Lab'),
+      'shop' => askodoxWords(te, 'మందుల షాపు', 'Medical shop'),
+      _ => askodoxWords(te, 'మేనేజ్‌మెంట్', 'Management'),
+    };
+
+/// One patient from the first word at home until well (owner 2026-12-25). A demo: the tester speaks as each person in turn, each with their own talk;
+/// ASKODOX carries the one case between them. Only the papers are fixed. Design: docs/designs/care-journey/.
+class AskodoxCareTalkScreen extends ConsumerStatefulWidget {
+  const AskodoxCareTalkScreen({super.key, this.top, this.fromJoin = ''});
+
+  /// The choice between the demos, under the bar.
+  final Widget? top;
+
+  /// The joining talk whose hospital this is; empty = the practice hospital.
+  final String fromJoin;
+
+  @override
+  ConsumerState<AskodoxCareTalkScreen> createState() => _AskodoxCareTalkScreenState();
+}
+
+class _Line {
+  const _Line(this.mine, this.text, {this.paper, this.photo = false});
+  final bool mine;
+  final String text;
+  final Map<String, Object?>? paper;
+  final bool photo;
+}
+
+class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
+  final _box = TextEditingController();
+  final _scroll = ScrollController();
+  final _talks = <String, List<_Line>>{};
+  List<Map<String, Object?>> _papers = const [];
+  Map<String, Object?>? _guide;
+  String _side = 'patient';
+  String _talk = '';
+  String _place = '';
+  String _note = '';
+  bool _busy = false;
+  bool _spoke = false;
+  bool _byVoice = false;
+  int _visit = 0;
+
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+  List<_Line> get _lines => _talks.putIfAbsent(_side, () => []);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_send('', enter: true)));
+  }
+
+  @override
+  void dispose() {
+    _hush();
+    _box.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _hush() {
+    if (_spoke) askodoxHushGuide();
+    _spoke = false;
+  }
+
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) {
+          _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+        }
+      });
+
+  Future<void> _send(String words, {bool enter = false, bool step = false, bool spoken = false, bool yes = false, String photo = ''}) async {
+    final text = words.trim();
+    if (!mounted || _busy || (text.isEmpty && !enter && !step && photo.isEmpty)) return;
+    _hush();
+    final te = _te;
+    final lang = Localizations.localeOf(context).languageCode;
+    final visit = _visit, side = _side;
+    final own = !enter && !step;
+    final mine = _Line(true, text, photo: photo.isNotEmpty);
+    _byVoice = spoken || (_byVoice && !(own && !yes && photo.isEmpty));
+    setState(() {
+      _busy = true;
+      _note = '';
+      if (own) {
+        _lines.add(mine);
+        _box.clear();
+      }
+    });
+    _toEnd();
+    ApiResult<Map<String, Object?>>? result;
+    try {
+      result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/care-talk',
+          body: {
+            'talk_id': _talk,
+            'side': side,
+            'text': text,
+            'language': lang,
+            if (enter) 'enter': true,
+            if (step) 'step': true,
+            if (yes) 'yes': true,
+            if (photo.isNotEmpty) 'photo': photo,
+            if (_talk.isEmpty && widget.fromJoin.isNotEmpty) 'from_join': widget.fromJoin,
+          },
+          options: const ApiRequestOptions(timeout: Duration(seconds: 90)));
+    } catch (_) {
+      result = null;
+    }
+    if (!mounted || visit != _visit) return;
+    if (result is ApiSuccess<Map<String, Object?>>) {
+      final data = result.data;
+      final reply = '${data['reply'] ?? ''}';
+      final paper = data['paper'], guide = data['guide'], papers = data['papers'];
+      if (_byVoice && reply.isNotEmpty) {
+        _spoke = true;
+        try {
+          await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+        } catch (_) {
+          // Slower than that: the words show now and the voice follows.
+        }
+        if (!mounted || visit != _visit) return;
+      }
+      setState(() {
+        _busy = false;
+        _talk = '${data['talk_id'] ?? _talk}';
+        _place = '${data['place'] ?? _place}';
+        final now = '${data['side'] ?? side}';
+        _side = askodoxCareSides.contains(now) ? now : side; // time passed: the patient hears it
+        _guide = guide is Map ? guide.cast<String, Object?>() : null;
+        _papers = (papers as List?)?.whereType<Map>().map((p) => p.cast<String, Object?>()).toList() ?? const [];
+        if (reply.isNotEmpty) _lines.add(_Line(false, reply, paper: paper is Map ? paper.cast<String, Object?>() : null));
+      });
+      _toEnd();
+      return;
+    }
+    final failure = result is ApiError<Map<String, Object?>> ? result.failure : null;
+    setState(() {
+      _busy = false;
+      if (own) {
+        _lines.remove(mine); // not heard: the words go back to the box
+        if (_box.text.isEmpty) _box.text = text;
+      }
+      _note = switch (failure?.statusCode) {
+        403 => askodoxWords(te, 'ఈ డెమో ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo is only for ASKODOX staff and testers.'),
+        404 || 409 => askodoxWords(te, 'ఈ సంభాషణ ముగిసింది. పైన "మళ్ళీ మొదలు" నొక్కండి.', 'This talk is over. Tap "Start again" on top.'),
+        422 when photo.isNotEmpty => askodoxWords(te, 'ఆ ఫోటో చదవలేకపోయాను. దగ్గరగా, వెలుతురులో ఇంకోటి తీయండి.', 'That photo could not be read. Take another one, near and in good light.'),
+        _ => askodoxWords(te, 'జవాబు రాలేదు. మళ్ళీ పంపండి.', 'No answer came. Send it again.'),
+      };
+    });
+  }
+
+  /// Somebody else speaks now; ASKODOX tells them first what is new for them.
+  void _become(String side) {
+    if (_busy || side == _side || !askodoxCareSides.contains(side)) return;
+    setState(() {
+      _side = side;
+      _papers = const [];
+      _guide = null;
+    });
+    unawaited(_send('', enter: true));
+  }
+
+  void _next() {
+    final guide = _guide;
+    if (guide == null || _busy) return;
+    if (guide['time'] == true) {
+      unawaited(_send('', step: true));
+    } else {
+      _become('${guide['side']}');
+    }
+  }
+
+  void _again() {
+    _hush();
+    setState(() {
+      _visit++;
+      _talks.clear();
+      _papers = const [];
+      _guide = null;
+      _side = 'patient';
+      _talk = '';
+      _note = '';
+      _busy = false;
+      _byVoice = false;
+    });
+    unawaited(_send('', enter: true));
+  }
+
+  /// A lab report, an old prescription: shown once, what it tells is written down.
+  Future<void> _photo() async {
+    final te = _te;
+    _hush();
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(key: const Key('askodoxCareCamera'), title: Text(askodoxWords(te, 'ఫోటో తీస్తాను', 'Take a photo')), onTap: () => Navigator.of(context).pop('camera')),
+          ListTile(key: const Key('askodoxCareGallery'), title: Text(askodoxWords(te, 'ఫోన్‌లో ఉన్న ఫోటో', 'A photo on this phone')), onTap: () => Navigator.of(context).pop('photos')),
+        ]),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
+    if (picked.isEmpty || !mounted) return;
+    await _send(_box.text, photo: base64Encode(picked.first.bytes));
+  }
+
+  void _showPapers() => unawaited(showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
+            child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(16), children: [
+              for (final p in _papers) Padding(padding: const EdgeInsets.only(bottom: 12), child: AskodoxCarePaper(paper: p)),
+            ]),
+          ),
+        ),
+      ));
+
+  @override
+  Widget build(BuildContext context) {
+    final te = _te;
+    final last = _lines.lastIndexWhere((l) => l.paper != null);
+    final guide = _guide;
+    return Scaffold(
+      appBar: AskodoxAppBar(
+        title: Text(_place.isEmpty ? askodoxWords(te, 'హాస్పిటల్', 'Hospital') : _place),
+        actions: [
+          TextButton(
+            key: const Key('askodoxCareAgain'),
+            onPressed: _talk.isEmpty ? null : _again,
+            child: Text(askodoxWords(te, 'మళ్ళీ మొదలు', 'Start again'), style: TextStyle(color: _talk.isEmpty ? AskodoxLook.muted : AskodoxLook.accentText)),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          if (widget.top != null) widget.top!,
+          Container(
+            width: double.infinity,
+            color: AskodoxLook.warnBg,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Text(askodoxWords(te, 'డెమో: నిజమైన వైద్యం కాదు. ఎమర్జెన్సీ అయితే 108 కి ఫోన్ చేయండి.', 'Demo: not real treatment. In an emergency call 108.'),
+                style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Text(askodoxWords(te, 'ఇప్పుడు మీరు:', 'Now you are:'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+              for (final side in askodoxCareSides)
+                InkWell(
+                  key: Key('askodoxCareSide-$side'),
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: _busy ? null : () => _become(side),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                        color: side == _side ? AskodoxLook.raised : null,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: side == _side ? AskodoxLook.accentText : AskodoxLook.line, width: side == _side ? 2 : 1)),
+                    child: Text(askodoxCareSide(te, side),
+                        style: TextStyle(color: side == _side ? AskodoxLook.text : AskodoxLook.muted, fontSize: 14, fontWeight: side == _side ? FontWeight.w800 : FontWeight.w600)),
+                  ),
+                ),
+            ]),
+          ),
+          if (_papers.isNotEmpty)
+            TextButton(
+              key: const Key('askodoxCarePapers'),
+              onPressed: _showPapers,
+              child: Text('${askodoxWords(te, 'కాగితాలు', 'Papers')} (${_papers.length})'),
+            ),
+          Expanded(
+            child: ListView(
+              key: const Key('askodoxCareList'),
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              children: [
+                for (final (i, line) in _lines.indexed) _line(line, i == last),
+                if (_busy)
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
+                  ),
+              ],
+            ),
+          ),
+          if (_note.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: Text(_note, key: const Key('askodoxCareNote'), style: TextStyle(color: AskodoxLook.bad)),
+            ),
+          if (guide != null && !_busy)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: OutlinedButton(
+                key: const Key('askodoxCareNext'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: _next,
+                child: Text('${guide['words'] ?? ''}', textAlign: TextAlign.center),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              TextButton(
+                key: const Key('askodoxCarePhoto'),
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 6)),
+                onPressed: _busy ? null : () => unawaited(_photo()),
+                child: Text(askodoxWords(te, 'ఫోటో', 'Photo')),
+              ),
+              Expanded(
+                child: TextField(
+                  key: const Key('askodoxCareBox'),
+                  controller: _box,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (words) => unawaited(_send(words)),
+                  decoration: InputDecoration(hintText: askodoxWords(te, 'ఇక్కడ చెప్పండి', 'Say it here')),
+                ),
+              ),
+              const SizedBox(width: 6),
+              AskodoxQuestionMic(
+                key: const Key('askodoxCareMic'),
+                lang: Localizations.localeOf(context).languageCode,
+                always: true,
+                followCentre: false,
+                onText: (words) => unawaited(_send(words, spoken: true)),
+              ),
+              IconButton(
+                key: const Key('askodoxCareSend'),
+                tooltip: askodoxWords(te, 'పంపు', 'Send'),
+                onPressed: _busy ? null : () => unawaited(_send(_box.text)),
+                icon: Icon(Icons.send_rounded, color: AskodoxLook.accentInk),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _line(_Line line, bool last) {
+    final te = _te;
+    if (line.mine) {
+      return Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          margin: const EdgeInsetsDirectional.only(start: 48, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(16)),
+          child: Text([if (line.photo) askodoxWords(te, '[ఫోటో చూపించారు]', '[a photo]'), if (line.text.isNotEmpty) line.text].join('\n'),
+              style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.4)),
+        ),
+      );
+    }
+    final paper = line.paper;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        if (paper != null) ...[
+          const SizedBox(height: 10),
+          AskodoxCarePaper(paper: paper),
+          if (last && paper['state'] == 'open') ...[
+            const SizedBox(height: 10),
+            AskodoxYesNoStop(
+              keyPrefix: 'askodoxCare',
+              busy: _busy,
+              onYes: () => unawaited(_send(askodoxWords(te, 'అవును', 'Yes'), yes: true)),
+              onEdit: () => unawaited(_send(askodoxWords(te, 'ఇందులో కొంచెం మార్చాలి', 'I want to change something in this'))),
+              onNo: () => unawaited(_send(askodoxWords(te, 'కాదు, ఇప్పుడు వద్దు', 'No, not now'))),
+            ),
+          ],
+        ],
+      ]),
+    );
+  }
+}
+
+/// An OP slip, a prescription, a report, a medicine bill: rows as the server wrote them.
+class AskodoxCarePaper extends StatelessWidget {
+  const AskodoxCarePaper({super.key, required this.paper});
+  final Map<String, Object?> paper;
+
+  @override
+  Widget build(BuildContext context) {
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    final rows = (paper['rows'] as List?)?.whereType<Map>().toList() ?? const [];
+    final open = paper['state'] == 'open';
+    final soft = TextStyle(color: AskodoxLook.muted, fontSize: 14, height: 1.4);
+    return Container(
+      key: Key('askodoxCarePaper-${paper['which']}'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: open ? AskodoxLook.accentText : AskodoxLook.good, width: 1.5)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('${paper['title'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 19, fontWeight: FontWeight.w800)),
+        Text('${paper['place'] ?? ''}  •  ${askodoxWords(te, 'డెమో', 'demo')}', style: soft),
+        const Divider(height: 18),
+        for (final r in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(flex: 2, child: Text('${r['left'] ?? ''}', style: soft)),
+              const SizedBox(width: 8),
+              Expanded(flex: 3, child: Text('${r['right'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 15, height: 1.4, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        if ('${paper['note'] ?? ''}'.isNotEmpty) ...[const SizedBox(height: 6), Text('${paper['note']}', style: soft)],
+      ]),
+    );
+  }
+}
