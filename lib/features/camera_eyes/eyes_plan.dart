@@ -272,7 +272,7 @@ List<AskodoxEyesCam> askodoxEyesPlanCams(
     final cam = askodoxEyesPlanCam(r,
         places: places, night: night, random: random, tables: tables, products: products, usedTables: used);
     used.addAll([for (final s in cam.spots) if (s.tableId.isNotEmpty) s.tableId]);
-    out.add(cam);
+    out.add(r.ready ? cam.copyWith(task: r.task!.key) : cam);
   }
   return out;
 }

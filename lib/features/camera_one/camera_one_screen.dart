@@ -54,6 +54,9 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
   List<AskodoxClipRecord> _videos = const [];
   int _shown = _page;
 
+  /// Moments: only the work he asked for, or every movement.
+  bool _every = false;
+
   AskodoxCameraJob? _job;
   bool _where = false;
   List<AskodoxCameraJob> _near = const [];
@@ -351,6 +354,18 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 
   Widget _moments() {
     final names = {for (final c in _phone.cams) c.no: c.label(_te)};
+    final asked = askodoxMomentsAsked(_clips);
+    final show = asked.isEmpty || _every ? _clips : asked;
+    Widget pick(String key, bool every, String label) => ChoiceChip(
+          key: ValueKey(key),
+          showCheckmark: false, // no new icon in a phone patch
+          label: Text(label),
+          selected: _every == every,
+          onSelected: (_) => setState(() {
+            _every = every;
+            _shown = _page;
+          }),
+        );
     return _card(key: const ValueKey('askodoxCameraMoments'), children: [
       Text(askodoxWords(_te, 'మూమెంట్స్', 'Moments'),
           style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
@@ -361,16 +376,25 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             : askodoxWords(_te, 'కెమెరా పని మొదలుపెట్టాక, అక్కడ జరిగినవి చిన్న బొమ్మలుగా ఇక్కడ వస్తాయి.',
                 'Once a camera is watching, what happens there comes here as small pictures.'))
       else ...[
+        if (asked.isNotEmpty)
+          Wrap(spacing: 8, children: [
+            pick('askodoxCameraMomentsAsked', false,
+                '${askodoxWords(_te, 'మీరు చెప్పిన పని', 'The work you gave')} (${asked.length})'),
+            pick('askodoxCameraMomentsAll', true, askodoxWords(_te, 'అన్ని కదలికలు', 'Every movement')),
+          ])
+        else if (_phone.cams.any((c) => c.on && c.task.isNotEmpty))
+          _words(askodoxWords(_te, 'మీరు చెప్పిన పని ఇంకా కనిపించలేదు. ఇవి కెమెరా చూసిన కదలికలు.',
+              'The work you gave has not been seen yet. These are the movements the camera saw.')),
         const SizedBox(height: 10),
         AskodoxMomentGrid(
-          clips: _clips.take(_shown).toList(),
+          clips: show.take(_shown).toList(),
           names: names,
           te: _te,
           picture: (c) async => askodoxMomentPicture(await AskodoxEyesClipStore.frames(_dir!, c), c),
           onOpen: (c) => unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => AskodoxEyesRecordingsScreen(names: names, clipDir: widget.clipDir, open: c)))),
         ),
-        if (_clips.length > _shown)
+        if (show.length > _shown)
           TextButton(
               key: const ValueKey('askodoxCameraMomentsMore'),
               onPressed: () => setState(() => _shown += _page),

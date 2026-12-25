@@ -64,6 +64,10 @@ T? askodoxMomentPicture<T>(List<(DateTime, T)> frames, AskodoxEyesClip clip) {
   return frames.isEmpty ? null : frames.last.$2;
 }
 
+/// The moments of the work the owner gave the camera: the AI looked and said yes. Nobody looked = not one of these, it
+/// stays under "all" (never passed off as his work).
+List<AskodoxEyesClip> askodoxMomentsAsked(List<AskodoxEyesClip> clips) => [for (final c in clips) if (c.job == 'yes') c];
+
 /// "4:05" for today, "24/12 4:05" for another day.
 String askodoxMomentTime(DateTime at, DateTime now) {
   final h = at.hour % 12 == 0 ? 12 : at.hour % 12;

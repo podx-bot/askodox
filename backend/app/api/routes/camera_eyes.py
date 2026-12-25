@@ -293,6 +293,7 @@ def ask(business_id: str, body: AskIn, request: Request) -> dict:
 
 class EventLookIn(PictureIn):
     place: str = Field(default="", max_length=40)
+    task: str = Field(default="", max_length=60)  # the work the owner gave this camera (older apps: none)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/event-look")
@@ -320,7 +321,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place)
+        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place, body.task)
     except Exception:
         credits.release(user, ref)
         raise

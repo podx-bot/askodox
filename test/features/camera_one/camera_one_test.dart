@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:podx/features/agents/agent_pages.dart';
 import 'package:podx/features/camera_eyes/eyes_clips.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart';
 import 'package:podx/features/camera_eyes/eyes_plan.dart';
+import 'package:podx/features/camera_eyes/eyes_store.dart';
 import 'package:podx/features/camera_one/camera_one_logic.dart';
 import 'package:podx/features/camera_one/camera_one_screen.dart';
 import 'package:podx/features/guide/eye_bar.dart';
@@ -181,6 +184,27 @@ void main() {
     expect(a.dy, b.dy, reason: 'side by side');
     await tester.tap(find.text('Goods came 2'));
     expect(got, same(clips[2]));
+  });
+
+  test('only moments the AI saw as his work are his work; nobody looked is never one', () {
+    AskodoxEyesClip c(String job) => AskodoxEyesClip(cam: 0, start: DateTime(2026, 12, 25, 9), job: job);
+    expect(askodoxMomentsAsked([c(''), c('yes'), c('no')]).map((e) => e.job), ['yes']);
+    expect(AskodoxEyesClip.fromJson(c('yes').toJson())!.job, 'yes');
+    expect(AskodoxEyesClip.fromJson(c('').toJson())!.job, '');
+  });
+
+  test('the camera keeps the job it was given; another place forgets it', () {
+    const line = AskodoxEyesLine(.1, .5, .9, .5);
+    final options = askodoxEyesPlanOptions(const [_counter, _door]);
+    final cams = askodoxEyesPlanCams([
+      AskodoxEyesPlanRow(no: 1, asked: true, on: true, task: options[1], line: line),
+      AskodoxEyesPlanRow(no: 2, asked: true, on: true, task: options[1]),
+    ], places: const ['door'], night: false, random: math.Random(1));
+    expect([for (final c in cams) c.task], ['gate_count', '']);
+    final kept = AskodoxEyesCam.fromJson(cams.first.toJson())!;
+    expect(kept.task, 'gate_count');
+    expect(kept.copyWith(night: true).task, 'gate_count');
+    expect(kept.copyWith(place: 'counter').task, '');
   });
 
   test('a moment shows the picture just after the first movement, and a plain time', () {

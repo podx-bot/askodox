@@ -37,6 +37,10 @@ Staff (no right to camera setup) see their camera work and "take a photo", only 
 7. The old "camera setup" (videos sent for reading, 2026-11-30) has no button: step 1 does its job. Its route stays for a
    request already sent by staff.
 
-## Not in this change
-- A moment is any change the camera saw, with the AI's line when that is on; it is not yet filtered to the job asked for.
-- Next (owner decides): moments on the owner's own phone away from the shop.
+8. (second change) Moments of HIS work: the camera remembers the job of the plan card (`AskodoxEyesCam.task`), the clip's
+   one AI look also says whether that work is seen (`job` yes / no), and the grid opens on "the work you gave", with "every
+   movement" beside it. Not looked at (AI look off, the day's limit, a hot phone) = only under every movement. No extra AI
+   call. Cameras set up before this keep every movement until set up again.
+
+## Next (owner decides)
+- Moments on the owner's own phone away from the shop.

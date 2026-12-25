@@ -208,8 +208,13 @@ blurred on purpose). The camera watches: %(place)s.
 Never describe, name or identify any person: no gender, age, clothes, skin, face or body. Only what happened.
 Say in at most 10 plain words what is happening (someone came to the counter, goods were moved, a shelf looks empty,
 a vehicle arrived, an animal came in, the light changed, nothing clear).
-Reply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
- "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"}"""
+%(job)sReply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
+ "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"%(job_field)s}"""
+
+# one camera page (owner 2026-12-25): the moments of the work he gave this camera are kept apart from every movement
+EVENT_JOB = """The owner gave this camera ONE work: "%s". Say in "job" whether this picture shows that work happening: true only
+when it can be seen, false when it is something else or not clear. Never guess it from the place.
+"""
 
 EVENT_KINDS = ("person", "goods", "vehicle", "animal", "light", "nothing")
 
@@ -1105,7 +1110,7 @@ class CameraEyes:
         return clean_guess(payload, keys)
 
     def event_look(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-                   images: Any, place: str = "") -> Dict[str, str]:
+                   images: Any, place: str = "", task: str = "") -> Dict[str, str]:
         """ONE picture of an event clip (faces + writing blurred on the phone) -> a short line on what happened.
         Camera phone only; never where children / patients / private rooms are. Picture dropped."""
         self._device(business_id, user, secret)
@@ -1118,8 +1123,17 @@ class CameraEyes:
         self._use(business_id, user, "events")
         known = {p["key"]: p.get("what_en") or p["key"] for p in plan["places"]}
         where = known.get(place) or "the shop"
-        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {"place": where})
-        return clean_event(payload)
+        from app.services import camera_plan_look
+
+        # only a work of this shop's own list, in the list's words: nothing the phone sends reaches the prompt
+        work = next((o["en"] for o in camera_plan_look.options(plan) if o["key"] == task), "") if task else ""
+        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {
+            "place": where, "job": EVENT_JOB % work if work else "", "job_field": ', "job": true or false' if work else ""})
+        out = clean_event(payload)
+        said = payload.get("job") if isinstance(payload, dict) else None
+        if work and isinstance(said, bool):
+            out["job"] = "yes" if said else "no"
+        return out
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
             images: Any, decimals: Optional[int] = None) -> Dict[str, Any]:

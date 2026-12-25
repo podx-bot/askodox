@@ -2107,13 +2107,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     // faces AND writing (bills, PIN pads, screens) blurred on this phone, 320 wide; null = nothing leaves the phone
     final safe = await askodoxTrialMomentPicture(jpeg);
     if (safe == null) return const AskodoxEyesEventLook('skip');
-    final place = _h._phone.cams.where((c) => c.no == cam).firstOrNull?.place ?? '';
+    final eyes = _h._phone.cams.where((c) => c.no == cam).firstOrNull;
+    final place = eyes?.place ?? '', task = eyes?.task ?? '';
     _h._eventAiUsed++;
     try {
-      final out = await _repo.eyesEventLook(widget.businessId, _h._phone.secret, base64Encode(safe), place: place);
+      final out = await _repo.eyesEventLook(widget.businessId, _h._phone.secret, base64Encode(safe), place: place, task: task);
       final te = '${out['te'] ?? ''}', en = '${out['en'] ?? ''}';
       if (te.isEmpty && en.isEmpty) return const AskodoxEyesEventLook('none');
-      return AskodoxEyesEventLook('yes', te: te, en: en, kind: '${out['kind'] ?? ''}');
+      return AskodoxEyesEventLook('yes', te: te, en: en, kind: '${out['kind'] ?? ''}', job: '${out['job'] ?? ''}');
     } on AskodoxPosException catch (e) {
       // AI Credits low / today's limit / a business where no picture goes to the AI: no more asking today
       if (e.kind == 'limit' || e.code == 'AI_CREDITS_LOW') return AskodoxEyesEventLook(_h._eventAiStop = 'low');

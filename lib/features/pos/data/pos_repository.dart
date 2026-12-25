@@ -1437,9 +1437,10 @@ class AskodoxPosRepository {
       body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'decimals': decimals}, headers: _eyes(secret), timeout: const Duration(seconds: 60));
   // Event clips (owner 2026-12-22, design event-clips): the ONE blurred picture of a clip -> a short line on what
   // happened. Camera phone only; AI Credits; the picture is not kept.
-  Future<AskodoxJson> eyesEventLook(String id, String secret, String base64Jpeg, {String place = ''}) =>
+  Future<AskodoxJson> eyesEventLook(String id, String secret, String base64Jpeg,
+          {String place = '', String task = ''}) =>
       _send('POST', '${_b(id)}/camera-eyes/event-look',
-          body: {'data': base64Jpeg, 'mime': 'image/jpeg', if (place.isNotEmpty) 'place': place},
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', if (place.isNotEmpty) 'place': place, if (task.isNotEmpty) 'task': task},
           headers: _eyes(secret),
           timeout: const Duration(seconds: 60));
   // Counter camera (design counter-camera): on / off, the camera phone's one hand-over picture, the asks on the counter

@@ -301,7 +301,8 @@ class AskodoxEyesRecorder {
             ..ai = r.status
             ..te = r.te
             ..en = r.en
-            ..kind = r.kind;
+            ..kind = r.kind
+            ..job = r.job;
           await store.writeMeta(c);
           onClip?.call(c);
         }).catchError((Object _) async {
