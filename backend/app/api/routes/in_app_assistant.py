@@ -274,7 +274,7 @@ def _page_words(page: PageInFront, said: str = "") -> str:
         "it is or how to use it, answer from what the page does, in plain words with one everyday example. Any other question "
         "is answered as always; never describe a way through menus."
         + ("\nPAGES (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages) + "\nOnly when they ask to OPEN, go to or "
-           "be SHOWN another page: action answer_app_question with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
+           "be SHOWN another page: action open_page with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
            "with [[page:KEY]] (a key of this list, chosen by the page THEY name, in any language, not the page they are on; s. = their shop's pages, b. = their own as a customer). "
            "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills. "
            "Saying you open it without [[page:KEY]] opens nothing: never leave it out." if page.pages else "")
@@ -290,6 +290,20 @@ def _take_open_page(decision: dict, page: PageInFront) -> tuple[dict, str]:
     reply = str(decision.get("reply") or "")
     found = next((k for k in (m.lower() for m in _OPEN_PAGE.findall(reply)) if any(k == p.key for p in page.pages)), "")
     return {**decision, "reply": _OPEN_PAGE.sub("", reply).strip()}, found
+
+
+def _ask_open_page(service: Any, user_words: str, page: PageInFront) -> str:
+    """The AI chose to open a page and did not say which (real check 2026-12-25: "opening it", and nothing opened): ONE tiny
+    question for the key."""
+    try:
+        said = service.write_text(
+            "Pages of an app (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages)
+            + f"\nThe person asked: {user_words[:300]}\nWhich page do they want opened? Answer with its key only, or none.", max_tokens=30)
+    except Exception:
+        logger.exception("page key failed")
+        return ""
+    words = re.findall(r"[a-z0-9_.\-]+", str(said or "").lower())
+    return next((p.key for p in page.pages if p.key in words), "")
 
 
 def _for_the_chat_room(decision: dict, user_words: str) -> bool:
@@ -432,6 +446,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
         if page is not None and decision:
             decision, open_page = _take_open_page(decision, page)
+            if not open_page and page.pages and decision.get("action") == "open_page" and not decision.get("app_action"):
+                open_page = _ask_open_page(service, user_words, page)
             if open_page:
                 _release_credits(request, metered) if metered else None
                 return AssistantDecision(reply=decision["reply"], domain="GENERAL", transactional=False, action="open_page",

@@ -23,7 +23,7 @@ PAGES = ["s.bill = Make a bill", "s.history = Bill history", "s.dues = Dues", "s
          "s.seats = Seats & tickets", "s.jobs = Job cards", "s.kitchen = Kitchen (KOT)", "s.sales = Sales", "s.salary = Salary & advance",
          "s.printer = Printer", "s.cashbook = Cashbook", "b.bills = My bills", "b.tickets = My tickets", "b.orders = My orders"]
 HERE = {"బాకీలు": "s.dues", "My tickets": "b.tickets", "స్టాక్": "s.stock"}  # the app never offers the page they are on
-CASES = [
+CASES = [  # a page they ask for must really open, not only be promised
     ("seller_mode", DUES, "ఈ పేజీ దేనికి?", "words"),
     ("seller_mode", DUES, "ee page ela vadali?", "words"),
     ("seller_mode", DUES, "ఇక్కడ డబ్బు ఎలా రాయాలి?", "words"),
