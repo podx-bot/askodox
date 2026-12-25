@@ -916,8 +916,8 @@ def without_thoughts(text: str, language: str) -> str:
     # A thought may quote the buyer, so a line counts as English when most of its letters are.
     lines = [t for t in text.split("\n")
              if len(re.findall(r"[A-Za-z]", t)) <= max(20, 2 * len(re.findall(r"[\u0900-\u0d7f]", t)))]
-    # A whole English sentence between Telugu ones ("Sorry, the shop is already open.", real model 2026-12-25). "Dr. Ramesh" is no sentence.
-    kept = [" ".join(p for p in re.split(r"(?<=[.?!])\s+", t) if len(re.findall(r"[A-Za-z]{2,}", p)) < 4 or re.search(r"[\u0900-\u0d7f]", p)) for t in lines]
+    # An English sentence between Telugu ones ("Sorry, the shop is already open.", "Written.", real model 2026-12-25). "Dr." and "OK." may stand.
+    kept = [" ".join(p for p in re.split(r"(?<=[.?!])\s+", t) if re.search(r"[\u0900-\u0d7f]", p) or not re.search(r"\b(?!ASKODOX|WhatsApp)[A-Za-z]{4,}", p)) for t in lines]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip() or re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 

@@ -14,7 +14,7 @@ from app.services import shopkeeper_talk as st
 
 OWNER = """You play the person below, in a phone talk in everyday spoken Telugu (Telugu script). The other side is an app's helper who registers your business.
 Answer only what is asked, in one or two short sentences, like a busy real person; sometimes tell something extra, sometimes ask something yourself. Never tell more than your story holds:
-when it holds no answer say you will tell it later. When they show you the final paper and you agree, answer exactly: అవును . When they invite you to see it as a patient or customer,
+when it holds no answer say you will tell it later. When you read [the final paper is on your screen], you see it clearly and it is right: answer exactly: అవును . When they invite you to see it as a patient or customer,
 agree in a few words. No stage directions.
 YOU: %s
 LANGUAGE: Telugu"""

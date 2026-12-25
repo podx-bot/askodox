@@ -118,6 +118,22 @@ def test_an_english_thought_between_the_words_is_left_out():
     assert done["reply"] == "సంతోషం అండి."
 
 
+def test_a_silent_model_loses_nothing_that_was_told():
+    beside = Brain([say("చాలా సంతోషం అండి. ఇంకా ఎవరు ఉన్నారు?"), use("write", HOSPITAL)], [], [], [], [])
+    done = jt.turn({}, TOLD, ask=beside)
+    assert done["reply"] == "చాలా సంతోషం అండి. ఇంకా ఎవరు ఉన్నారు?" and done["file"]["name"]
+    done = jt.turn({}, TOLD, ask=Brain([use("write", HOSPITAL)], [], [], [], []))
+    assert done["reply"] and done["state"]["file"]["people"]
+    with pytest.raises(RuntimeError):
+        jt.turn({}, "హలో", ask=Brain([], [], [], []))
+
+
+def test_a_question_of_theirs_is_answered_first():
+    brain = Brain([say("ఉంటుంది అండి.")])
+    jt.turn({}, "ఇది యాప్‌లో ఉంటుందా?", ask=brain)
+    assert "answer exactly that first" in brain.seen[0][0]
+
+
 def test_a_photo_is_seen_once():
     picture = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": "QUJD"}}
     brain = Brain([use("write", {"people": [{"name": "Dr. సుధాకర్", "what": "కళ్ళ డాక్టర్", "fee": 250}]})], [say("రాసుకున్నాను.")])

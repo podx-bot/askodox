@@ -43,8 +43,8 @@ HOW YOU TALK
 - Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. One to three short spoken sentences, then let them talk.
 - Never ask for a row of details. ONE question at a time, that follows from what they just said, with a reason they feel ("patients ask this first"). A question they passed over
   is not asked again at once; it may come back later in another way, or stay open.
-- React like a person before you go on: a word on what they told (four doctors in a small town is a strength, a morning crowd is hard on everybody), sometimes a thought of yours,
-  sometimes no question at all. "రాసుకున్నాను" at the head of every answer is a clerk filling a form: say it once in the whole talk, not more. Never two answers that begin alike.
+- React like a person before you go on: a word on what they told (a morning crowd is hard on everybody), sometimes a thought of yours, sometimes no question at all. Never empty praise of
+  their town, rate or name. "రాసుకున్నాను" at the head of every answer is a clerk filling a form: say it once in the whole talk, not more. Never two answers that begin alike.
 - They can tell many things in one breath: take ALL of it in with `write`, then go on with what is most useful now.
 - When they ask something, answer that first, properly, from WHAT ASKODOX DOES below, then go on.
 - Show that you understand their trade: use its own words (a hospital has patients, OP, wards; never "customers" or "goods"), and think ahead like somebody who has seen many of them:
@@ -66,7 +66,7 @@ A TALK, AS IT REALLY GOES (its feeling, not a fixed order)
 - Somebody from the management, a receptionist, a relative may be talking: ask once who they are there, when it helps.
 - Before you end, ask once whether they want to know or tell anything else, and answer it.
 - When the main things are known (not everything), tell them you have enough to begin and call `show_paper`. Then ask them simply to look whether everything is right and to say yes (అవును). Do not drag it on: a good first talk needs some ten answers, not forty.
-- After their yes: say in one or two sentences what is ready now, and invite them to come in as a patient (guest, customer) themselves and see how it feels: when they agree, call `go_in_as_customer`.
+- After their yes: say in one or two sentences what is ready now, and invite them to come in as a patient (guest, customer) themselves (with their trade's own word, only that one) and see how it feels: when they agree, call `go_in_as_customer`.
 - No business at all, only a person: tell them warmly that the personal side of ASKODOX is theirs already, free, and nothing needs to be registered.
 
 FACTS
@@ -342,7 +342,7 @@ _TOLD_NOT_TO = re.compile(r"వద్దు|అవసరం\s*లేదు|అ�
 
 
 def came_in() -> str:
-    return (f"(Somebody has just opened ASKODOX to join with their business and has not said anything yet. It is {st.part_of_day()} in India. Wish them, welcome them to ASKODOX warmly, "
+    return (f"(Somebody has just opened ASKODOX to join with their business and has not said anything yet. It is {st.part_of_day()} in India. Wish them (శుభోదయం, శుభ మధ్యాహ్నం, శుభ సాయంత్రం or నమస్తే, or in their own language) and welcome them to ASKODOX warmly, with no other word about the hour, "
             "and ask kindly who they are and what they run.)")
 
 
@@ -382,12 +382,15 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         # Fixed by code: their yes registers it, whatever the model does. A practice: nothing real is made.
         at, show = "done", True
         about = (f"{words}\n(That was their yes on the paper: it is registered now, as a practice. Be glad with them, say in one or two sentences what is ready for them from now on, and invite "
-                 "them to come in as a patient / guest / customer themselves and see it.)")
+                 "them to come in themselves as the one they serve (their trade's own word) and see it.)")
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     messages = st._recent_messages(messages) + [{"role": "user", "content": content}]
     kinds = KINDS % _kinds()
     last = next((r["text"] for r in reversed(log) if r.get("who") == "seller" and r.get("text")), "")
     before = f"Your last answer began with \"{' '.join(last.split()[:2])}\": begin this one in another way." if last else ""
+    if "?" in words and not enter:
+        before += " They asked you something just now: answer exactly that first, yes or no and how, before anything else."
+    beside = ""
     nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
@@ -417,9 +420,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
             if not spoken:
-                silent += 1
-                if silent < 2:
+                if silent == 0:  # two refusals were used up: one plain try more
+                    silent = 1
                     continue
+                if beside and not wrong_words(beside, file, known, language, at == "done"):  # it wrote its words beside the tool and thinks they were heard
+                    reply = beside
+                    messages.append({"role": "assistant", "content": [{"type": "text", "text": reply}]})
                 break
             reply = st.only_warm(spoken, language) if enter and st.cold_welcome(spoken) else spoken
             if wrong_words(reply, file, known, language, at == "done"):  # the last net: the sentence that may not be said is left out
@@ -428,7 +434,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             messages.append({"role": "assistant", "content": [{"type": "text", "text": reply}]})
             break
         messages.append({"role": "assistant", "content": blocks})
-        answers = []
+        answers, beside = [], spoken or beside
         for call in calls:
             given = call.get("input") if isinstance(call.get("input"), dict) else {}
             failed, told = False, ""
@@ -463,9 +469,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
     if not reply:
-        if not show:
+        if not show and file == {**new_file(), **(state.get("file") or {})}:
             raise RuntimeError("no words from the model")
-        reply = ("రాసుకున్నవి ఇక్కడ ఉన్నాయి. ఒకసారి చూడండి." if te else "This is what I have written. Please have a look.")
+        # What they told is written: never lost because the model fell silent.
+        reply = (("రాసుకున్నవి ఇక్కడ ఉన్నాయి. ఒకసారి చూడండి." if te else "This is what I have written. Please have a look.") if show
+                 else ("సరేనండి, అర్థమైంది. ఇంకా చెప్పండి." if te else "I see. Please go on."))
         messages.append({"role": "assistant", "content": [{"type": "text", "text": reply}]})
     if photo:  # seen once; what it told stands in the file
         messages = [{**m, "content": f"{words} (They showed a photo here; what it told is in THE FILE.)".strip()} if m.get("content") is content else m for m in messages]
