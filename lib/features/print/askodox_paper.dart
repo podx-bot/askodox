@@ -104,7 +104,7 @@ Future<Uint8List> askodoxPaperPdf(AskodoxPaperContent content, AskodoxPrintSize 
 }
 
 void _draw(pw.Document doc, AskodoxPaperContent content, AskodoxPrintSize paper, _Say say) {
-  final k = paper.scaleFor(content.base);
+  final k = paper.scaleFor(content.base) * (content.single && !paper.roll ? 1.3 : 1); // a label fills its sticker; too much is shrunk below
   List<pw.Widget> rows(List<AskodoxPaperRow> list, double wide) => [
         for (final r in list)
           switch (r._kind) {
