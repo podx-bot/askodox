@@ -83,7 +83,7 @@ final askodoxUnloadSaverProvider = Provider<Future<bool> Function(String path, S
 
 /// Faces blurred on this phone; null = not safe, that picture is not sent. Replaced in tests.
 final askodoxClipSafeProvider =
-    Provider<Future<List<int>?> Function(List<int> jpeg)>((ref) => (jpeg) => askodoxEyesBlurForGuess(jpeg));
+    Provider<Future<List<int>?> Function(List<int> jpeg)>((ref) => (jpeg) => askodoxEyesBlurForGuess(jpeg, maxW: 720));
 
 /// Where the AI's look at the recorded video stands.
 enum _Look { none, ask, busy, done, off, failed }
@@ -372,7 +372,7 @@ class _AskodoxUnloadLiveScreenState extends ConsumerState<AskodoxUnloadLiveScree
             sec,
             await askodoxEyesFrameColorJpeg(Uint8List.fromList(y.bytes), Uint8List.fromList(u.bytes), Uint8List.fromList(v.bytes),
                 f.width, f.height, y.bytesPerRow, u.bytesPerRow, u.bytesPerPixel ?? 1, _rotate,
-                outW: 640));
+                outW: 720)); // hands at a money box were seen at this size, not at 640 (real AI, his own video)
       } catch (_) {
       } finally {
         _stillBusy = false;
