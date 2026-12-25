@@ -601,11 +601,14 @@ _NOT_OUR_TRADE = re.compile(r"మా\s+షాప్\S*\s+కాదు|అమ్�
 _ASKS_PIN = re.compile(r"(?:పిన్|PIN)\s*(?:కోడ్|code)|पिन\s*कोड", re.IGNORECASE)
 
 
+_IN_ENGLISH = "your last answer was in English and they cannot read it. Say it again in "
+
+
 def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict[str, Any]], language: str,
                 looked: bool = True, waiting: bool = False) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 6 and not re.search(r"[\u0900-\u0d7f]", reply):
-        return "speak in the customer's language and script, as LANGUAGE says."
+        return _IN_ENGLISH + {"te": "Telugu, in Telugu letters", "hi": "Hindi, in Devanagari letters"}[language] + ", with no English sentence at all."
     if _SHUT_SHOP.search(reply):
         return ("never speak about a shelf, opening a shop or putting goods in it: say \"మా దగ్గర\", you stand in the shop. If none is open, call `open_shop` "
                 "now and answer as its keeper.")
@@ -878,7 +881,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                           or (advisor_desk.wrong_words(" ".join(words_now), desk, their_words, lead) if desk else "")
                           or (shopkeeper_order.made_up_way(" ".join(words_now), orders, now, shelf_words(shelf)) if not desk else "")
                           or lowering_without_asking(" ".join(words_now), shelf, lowered) or asked_before(" ".join(words_now), log))
-                if why and checked < 2:
+                if why and checked < (3 if why.startswith(_IN_ENGLISH) else 2):  # an English answer is never let through while a try is left
                     told_away = told_away or "every lawful trade" in why
                     looked, waiting = looked or "looking inside" in why, waiting and long_wait
                     checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
@@ -1048,12 +1051,17 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
         marked = [*messages[:-1], {**last, "content": [*content[:-1],
                                                       {**content[-1], "cache_control": {"type": "ephemeral"}}]}]
 
+        # The rules never change, the shelf and the orders do: kept apart, a new price does not make the rules be paid for again (Rs 18 a talk
+        # without this, real model 2026-12-25).
+        rules, mark, moving = system.partition("\nLANGUAGE:")
+        parts = [{"type": "text", "text": rules, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": mark + moving}] if moving else system
+
         def post(must: str = "") -> Any:
             return service.http.post(
                 "https://api.anthropic.com/v1/messages",
                 headers={"x-api-key": service.anthropic_api_key, "anthropic-version": "2023-06-01",
                          "content-type": "application/json"},
-                json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": system,
+                json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": parts,
                       "tools": tools, "messages": marked,
                       **({"tool_choice": {"type": "tool", "name": must}} if must else {"tool_choice": {"type": "none"}} if quiet else {})}, timeout=45.0)
 

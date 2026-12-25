@@ -103,7 +103,8 @@ def words(orders: list[dict[str, Any]], now: datetime) -> str:
         else:
             now_words = fact(o, now) + (" (NEWS: they do not know this yet, say it in this answer too)" if o["state"] == "going" and step_at(o, now) > o["told"] else "")
         lines.append(f"{o['id']} ({o['shop']}): {o['items']}" + (f", to {o['where']}" if o["where"] else "") + (f", {o['note']}" if o["note"] else "")
-                     + f" | NOW: {now_words}" + (f" | they gave {o['rating']['stars']} stars" if o.get("rating") else ""))
+                     + f" | NOW: {now_words}" + ("" if o["state"] != "going" else " | it can still be cancelled or sent elsewhere" if can_change(o, now)
+                                                 else " | the address can NOT be changed and it can NOT be cancelled any more") + (f" | they gave {o['rating']['stars']} stars" if o.get("rating") else ""))
     lines.append("\"Where is it?\", \"when will it come?\": answer from NOW at once. They want to cancel or give another address: call `change_order`. "
                  "Something is wrong with it after it came: say sorry first, ask what, and put it right as the shop's rules allow.")
     return "\n".join(lines)
@@ -141,11 +142,15 @@ def told(order: dict[str, Any], now: datetime, end_too: bool = True) -> dict[str
     return {**order, "told": max(order["told"], at), "state": "done" if at == last else "going"}
 
 
+def can_change(order: dict[str, Any], now: datetime) -> bool:
+    return order["state"] == "going" and (step_at(order, now) == 0 or (order["way"] in ("pickup", "booked") and step_at(order, now) < len(WAYS[order["way"]]) - 1))
+
+
 def change(order: dict[str, Any], given: dict[str, Any], address: str, pin: str, now: datetime) -> dict[str, Any]:
     """Cancel, or another place, while it is still in the shop. Raises ValueError with what to tell them."""
     if order["state"] != "going":
         raise ValueError("That order is already " + ("cancelled." if order["state"] == "cancelled" else "over: a return or exchange goes by the shop's rules."))
-    if step_at(order, now) > 0 and order["way"] not in ("pickup", "booked"):
+    if not can_change(order, now):
         raise ValueError("It cannot be changed any more: " + fact(order, now) + ". Say so kindly; they may refuse it at the door, and the shop's rules hold.")
     if given.get("cancel"):
         return {**order, "state": "cancelled"}

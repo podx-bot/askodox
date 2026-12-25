@@ -133,3 +133,26 @@ def test_every_kind_of_shop_has_its_own_journey(given, fee, way):
     for first in (True, False):
         for language in ("te", "hi", "en", "ta"):
             assert so.plain_line(order, START + timedelta(seconds=45), language, first)
+
+
+def test_the_seller_knows_when_nothing_can_be_changed_any_more(clock):
+    order = ordered()["state"]["orders"][0]
+    assert "can still be cancelled" in so.words([order], START)
+    assert "can NOT be changed" in so.words([order], START + timedelta(seconds=40))
+
+
+def test_an_english_answer_gets_a_third_try_and_the_rules_are_kept_apart_for_the_cache():
+    brain = Brain([say("The bill is on your screen now.")], [say("The bill is on your screen now.")], [say("The bill is ready for you.")],
+                  [say("బిల్లు రెడీ అండీ.")])
+    assert st.turn(opened(), "సరే", ask=brain)["reply"] == "బిల్లు రెడీ అండీ." and "Telugu letters" in brain.seen[3][0]
+
+    class Http:
+        def post(self, _url, *, headers, json, timeout):
+            self.sent = json
+            return type("R", (), {"status_code": 200, "raise_for_status": lambda self: None, "json": lambda self: {"content": []}})()
+
+    service = type("S", (), {"http": Http(), "anthropic_api_key": "k", "anthropic_model": "m", "BUSY_STATUS": (), "_quick_thinking": lambda self, m: {}})()
+    st.asker(service)(system=st.SYSTEM % {"language": "x", "shelf": "THE SHELF"}, tools=[], messages=[{"role": "user", "content": "q"}], quiet=True)
+    rules, moving = service.http.sent["system"]
+    assert rules["cache_control"] and "THE SHELF" == moving["text"].rsplit("\n", 1)[1] and "HOW YOU TALK" in rules["text"]
+    assert service.http.sent["tool_choice"] == {"type": "none"}
