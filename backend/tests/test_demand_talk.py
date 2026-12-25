@@ -155,9 +155,7 @@ def test_food_a_missing_thing_the_change_and_the_number_at_the_door():
     w.go("worker", f"ఇచ్చేశాను {w.job['code']}", [use("moved", {"now": "finished", "code": w.job["code"]})], OK)
     assert w.job["stage"] == "at_end"  # the money first
     w.go("worker", "500 ఇచ్చారు", [use("paid", {"by": "cash", "given": 500})], OK)
-    assert w.job["paid"]["rupees"] == due and w.job["stage"] == "at_end"
-    w.go("worker", f"నంబర్ {w.job['code']}", [use("moved", {"now": "finished", "code": w.job["code"]})], OK)
-    assert w.job["stage"] == "over"
+    assert w.job["paid"]["rupees"] == due and w.job["stage"] == "over"  # the number was right already
 
 
 def test_a_trouble_is_settled_with_the_customers_yes_and_no_amount_of_the_model():
@@ -457,3 +455,10 @@ def test_a_driver_who_names_no_amount_takes_the_first_one():
     w.go("customer", "అవును")
     w.go("worker", "తీసుకుంటా", [use("answer", {"says": "yes", "rupees": w.job["prices"]["p2"]})], OK)
     assert w.job["stage"] == "coming" and w.job["rupees"] == w.job["prices"]["p1"]
+
+
+def test_the_agency_is_quoted_in_its_own_words():
+    w = at_door()
+    w.go("customer", "బిర్యానీ చల్లగా ఉంది", [use("trouble", {"words": "బిర్యానీ చల్లగా ఉంది"})], OK)
+    w.go("office", "సారీ, 100 తిరిగి ఇస్తాం", [use("settle", {"words": "Our apologies గౌరవనీయులైన వినియోగదారుడు", "rupees_back": 100, "then": "goes_on"})], OK)
+    assert w.job["trouble"]["state"] == "offer" and w.job["trouble"]["offer"] == "సారీ, 100 తిరిగి ఇస్తాం"

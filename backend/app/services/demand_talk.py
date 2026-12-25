@@ -811,6 +811,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
         words, back = st._text(given.get("words"), 300), _amount(given.get("rupees_back"), known)
         whole, then = open_money(job), given.get("then") if given.get("then") in ("ends", "again") else "goes_on"
         if not words or not join_talk.told_of(words, known):
+            words = st._text(own, 300)  # their own sentence, not the model's
+        if not words:
             raise JobError("Only what they decided, in their words.")
         if back > whole:
             raise JobError(f"More than is still open (₹{whole}).")
@@ -854,7 +856,7 @@ def _moved(job: dict[str, Any], given: dict[str, Any], known: str, own: str) -> 
         if way == "ride":
             return {**job, "stage": "over" if job["paid"] else "at_end"}, "Arrived." + ("" if job["paid"] else f" ₹{due(job)} is to be paid now."), ""
         if not job["paid"] and due(job):
-            return {**job, "stage": "at_end"}, f"First the money, then it is handed over: ₹{due(job)}. Ask him if it came, cash or online.", ""
+            return {**job, "stage": "at_end", "dropped": int(bool(told) and told == job["code"]) or job["dropped"]}, f"First the money, then it is handed over: ₹{due(job)}. Ask him if it came, cash or online.", ""
         right()
         return {**job, "stage": "over", "dropped": 1}, "The number is right, it is handed over. Thank him.", "bill"
     raise JobError("That does not fit where the job stands: " + fact(job))
