@@ -273,7 +273,11 @@ def check_gstin(gstin: str, request: Request) -> dict:
 @router.get("/businesses")
 def my_businesses(request: Request) -> dict:
     user = _user(request)
-    return {"businesses": _store(request).my_businesses(user)}
+    from app.api.routes.in_app_assistant import shop_talk_on
+
+    # ``shop_talk``: this person's shop work is talked about, so the app opens no bill card before the AI (owner 2026-12-25).
+    talk = shop_talk_on(request, user)
+    return {"businesses": [{**b, "shop_talk": talk} for b in _store(request).my_businesses(user)]}
 
 
 @router.post("/businesses")
@@ -2109,7 +2113,10 @@ def upi_pay_page(request_id: str, request: Request, t: str = ""):
     payee = _html.escape(row["payee"] or row["upi_id"])
     open_ = row["status"] in ("pending", "matched")
     link = _html.escape(row["upi_link"] or "", quote=True)
-    body = (f'<a class="b" href="{link}">Pay {amount} with any UPI app · UPI app తో కట్టండి</a>'
+    import segno
+
+    qr = segno.make(row["upi_link"], error="m").svg_inline(scale=6, border=4) if open_ and row["upi_link"] else ""  # black on white, scanned from this screen
+    body = (f'<div class="q">{qr}</div>' f'<a class="b" href="{link}">Pay {amount} with any UPI app · UPI app తో కట్టండి</a>'
             f'<p class="m">Opens PhonePe / Google Pay / Paytm / BHIM with the amount filled in. Money goes straight to'
             f' {payee}. ASKODOX never holds it.</p>' if open_ else
             '<p class="m">This payment request is closed · ఈ request ముగిసింది.</p>')
@@ -2118,7 +2125,7 @@ def upi_pay_page(request_id: str, request: Request, t: str = ""):
             'background:#f6f7fb;margin:0;padding:24px;color:#1d1b20;text-align:center}.c{background:#fff;'
             'border-radius:18px;padding:24px;max-width:420px;margin:24px auto;box-shadow:0 2px 12px #0001}'
             'h1{font-size:40px;margin:8px 0}.b{display:block;background:#5b4fa0;color:#fff;padding:16px;'
-            'border-radius:14px;text-decoration:none;font-weight:700;margin-top:16px}.m{color:#555;font-size:14px}'
+            'border-radius:14px;text-decoration:none;font-weight:700;margin-top:16px}.m{color:#555;font-size:14px}.q svg{width:100%;max-width:300px;height:auto;background:#fff}'
             '</style></head><body><div class="c"><div>' + payee + '</div><h1>' + amount + '</h1><div class="m">'
             + _html.escape(row["label"] or "") + '</div>' + body + '</div></body></html>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
