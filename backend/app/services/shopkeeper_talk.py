@@ -413,6 +413,9 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
                      f"{offer['min_qty']} or more pieces; the bill takes it off by itself)")
     else:
         lines.append("Offer: none")
+    if shelf.get("registered"):  # its owner told it in join_talk.py
+        lines.append("THIS PLACE JOINED ASKODOX and its own people told everything here. Nothing else is true about it: no other doctor, thing, price, hour or service. What does "
+                     "not stand here: say honestly that you must ask there. Prices are fixed, no bargain.\n" + "\n".join(f"- {k}" for k in shelf.get("known") or []))
     for g in shelf["goods"]:
         usual = f" (usually ₹{g['usual']}, so ₹{g['usual'] - now_price(g)} is already off)" if g.get("usual") else ""
         agreed = f" (you came down to ₹{now_price(g)})" if now_price(g) < g["price"] else ""
@@ -646,6 +649,12 @@ class TalkStore:
                              (field_crypt.seal(json.dumps(kept, ensure_ascii=False)), _now().isoformat(), talk))
             conn.commit()
 
+    def read(self, user: str, talk: str) -> dict[str, Any]:
+        """The person's own talk as it stands; {} = not theirs or gone."""
+        with closing(self._connect()) as conn:
+            row = conn.execute("SELECT state FROM shopkeeper_talks WHERE id=? AND user_id=?", (talk, user)).fetchone()
+        return json.loads(field_crypt.open_(row["state"]) or "{}") if row else {}
+
     def recent(self, limit: int = 20) -> list[dict[str, Any]]:
         with closing(self._connect()) as conn:
             rows = conn.execute("SELECT * FROM shopkeeper_talks WHERE turns > 0 ORDER BY updated_at DESC LIMIT ?",
@@ -655,7 +664,7 @@ class TalkStore:
             state = json.loads(field_crypt.open_(row["state"]) or "{}")
             out.append({"id": row["id"], "user": str(row["user_id"])[-4:], "updated_at": row["updated_at"],
                         "turns": row["turns"], "log": [{**r, "text": "(advisor desk: not shown)"} if r.get("desk") else r for r in state.get("log") or []], "shelf": state.get("shelf"),
-                        "usage": state.get("usage") or {}})
+                        **({"join": state.get("file")} if state.get("join") else {}), "usage": state.get("usage") or {}})
         return out
 
 
@@ -736,7 +745,7 @@ def unreal_money(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dic
     if bill:
         exact |= {v for v in bill.values() if isinstance(v, int)}
         exact |= {v for line in bill["lines"] for v in line.values() if isinstance(v, int)}
-    exact |= {n + fee for n in list(exact)} | {fee}
+    exact |= {n + fee for n in list(exact)} | {fee} | set(money_in(" ".join(shelf.get("known") or [])))
     return [n for n in money_in(_LIMIT.sub(" ", reply)) if n not in exact]
 
 
@@ -915,12 +924,21 @@ _BEGIN_FROM = ("being glad they came", "asking kindly how they are", "a wish tha
                "nothing more: only a short cheerful hello")
 
 
+def part_of_day(now: Optional[datetime] = None) -> str:
+    hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
+    return "night" if hour < 4 else "morning" if hour < 12 else "afternoon" if hour < 16 else "evening"
+
+
 def walked_in(now: Optional[datetime] = None) -> str:
     """What the seller is told when the page opens: nobody has spoken yet."""
-    hour = ((now or _now()) + timedelta(hours=5, minutes=30)).hour
-    part = "morning" if 4 <= hour < 12 else "afternoon" if hour < 16 else "evening"
-    return (f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part if hour >= 4 else 'night'} "
+    return (f"(The customer has just opened your shop on their phone and has not said anything yet. It is {part_of_day(now)} "
             f"in India. Wish them (శుభ సాయంత్రం and the like, or in their own language; with a namaste leave the hour out) and welcome them warmly; add {random.choice(_BEGIN_FROM)}.)")
+
+
+def came_to(shelf: dict[str, Any], now: Optional[datetime] = None) -> str:
+    """The page opens inside one place that joined ASKODOX (join_talk.shelf_from)."""
+    return (f"(The customer has just opened YOUR place, {shelf['name']}, on their phone and has not said anything yet. You stand there: this shop is open, no other. It is "
+            f"{part_of_day(now)} in India. Wish them for the time of day, welcome them to it by its name, and ask kindly how you can help.)")
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te",
@@ -934,8 +952,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     Yes button (any language): a lead goes only for the very card the person saw. ``tick`` = nobody spoke: the seller tells the news of an
     order, or nothing at all ("quiet": the state is as it was)."""
     started, now = time.monotonic(), _now()
-    words = walked_in() if enter else str(words or "").strip()[:1500]
     shelf, bill = state.get("shelf"), state.get("checkout")
+    words = (came_to(shelf) if shelf else walked_in()) if enter else str(words or "").strip()[:1500]
     messages = list(state.get("messages") or [])
     usage = dict(state.get("usage") or {})
     log = list(state.get("log") or [])
@@ -948,7 +966,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     desk, lead = state.get("desk"), state.get("lead")  # an advisor's desk instead of a shelf (advisor_desk.py)
     new_lead: Optional[dict[str, Any]] = None
     orders = list(state.get("orders") or [])  # what they said yes to, and how far it is (shopkeeper_order.py)
-    looked = False  # it has looked inside for more, or was told once to
+    looked = bool(shelf and shelf.get("registered"))  # it has looked inside for more, or was told once to
     # Asked for something before, answered, and still no shop: told once in this answer to open it.
     waiting = not shelf and not desk and any(row.get("who") == "buyer" and row.get("text") for row in log)
     # Nobody has named a need or an hour yet: these are words of welcome.
@@ -1080,7 +1098,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 # Beside a tool call it thinks aloud (real model 2026-12-24): only words without a tool are shown.
                 why = "speak to the customer now, in their language: your last answer held no words for them." if not words_now \
                     else ((sent_away(" ".join(words_now)) if not shelf and not desk and not told_away else "")
-                          or (cold_welcome(" ".join(words_now)) if welcome and not shelf and not desk else "")
+                          or (cold_welcome(" ".join(words_now)) if (welcome and not shelf and not desk) or enter else "")
                           or ("begin with a wish for the time of day (good morning, afternoon, evening) or a namaste, then the welcome."
                               if enter and without_a_wish(" ".join(words_now), language) else "")
                           or ("nothing is booked before their yes on the bill: do not say it is booked. Ask them in a few words to look at the bill and say yes."
@@ -1106,7 +1124,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 spoken = [t for t in (only_real(t, shelf, bill, language) for t in words_now) if t]
                 if desk:
                     spoken = [t for t in (advisor_desk.only_known(t, desk, their_words, language, lead) for t in spoken) if t]
-                if welcome and not shelf and not desk:
+                if (welcome and not shelf and not desk) or enter:
                     spoken = [only_warm(t, language) if cold_welcome(t) else t for t in spoken]
                 if enter and spoken and without_a_wish(" ".join(spoken), language):
                     spoken = [{"te": "నమస్తే అండి! ", "hi": "नमस्ते जी! "}.get(language, "Hello! ") + spoken[0], *spoken[1:]]
@@ -1120,6 +1138,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 try:
                     if call.get("name") == "open_shop":
                         had = len(shelf["goods"]) if shelf and given.get("add") else 0
+                        if shelf and shelf.get("registered") and given.get("add"):
+                            raise ToolError("Nothing can be added here: only what its own people told is true. Say honestly that it is not here, or that you must ask.")
                         was, looked = shelf, True
                         if shelf and not given.get("add") and _text(given.get("shop_name"), 60).casefold() == shelf["name"].casefold():
                             raise ToolError("That is this same shop. For more of its goods use `add` true; another shop needs another name.")

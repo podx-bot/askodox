@@ -80,6 +80,11 @@ OLD_PAPERS = [
 PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
 
 
+def cost_of(use: dict, model: str) -> float:
+    rate = PRICE["sonnet" if "sonnet" in model else "haiku"]
+    return sum(use.get(k, 0) * r for k, r in zip(("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"), rate)) / 1e6
+
+
 def main() -> int:
     from app.api.app_factory import create_app
     from app.services import cloth_view
@@ -98,6 +103,10 @@ def main() -> int:
     only = [t.strip() for t in os.environ.get("SHOPKEEPER_TALKS", "").split(",") if t.strip()]
     desk = {"id": "check", "name": "మనోహర్", "line": "PBPartners POSP", "offers": "కుటుంబ హెల్త్, టర్మ్, వాహన ఇన్సూరెన్స్; క్రెడిట్ కార్డులు"}
     for model in sys.argv[1:] or [service.anthropic_model]:
+        if any(o.startswith("join") for o in only):  # a business joins by a talk
+            import join_check
+
+            bad += 3 * join_check.run(service, model, [o for o in only if o.startswith("join")], cost_of)
         for name, said, wants_bill in TALKS:
             if only and not any(name.startswith(o) for o in only):
                 continue
@@ -193,9 +202,7 @@ def main() -> int:
             if wants_bill and not billed:
                 notes.append("no bill")
             use = state.get("usage") or {}
-            rate = PRICE["sonnet" if "sonnet" in model else "haiku"]
-            cost = sum(use.get(k, 0) * r for k, r in zip(("input_tokens", "cache_creation_input_tokens",
-                                                          "cache_read_input_tokens", "output_tokens"), rate)) / 1e6
+            cost = cost_of(use, model)
             for g in ((state.get("shelf") or {}).get("goods") or []):
                 print(f"  shelf: {g['name']} ₹{g['price']} lowest ₹{g['lowest']} stock {g['stock']} {g['options']}")
             print(f"  COST : Rs {cost:.2f}  {json.dumps(use)}")
