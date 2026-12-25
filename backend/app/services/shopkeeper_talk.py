@@ -98,6 +98,8 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
 - Something goes to their home, or somebody comes to their place: the bill has a place for the address, the 6-digit PIN code and the
   map, so call `checkout` FIRST, without it, and then ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
   said it, never guessed. It is the address of THEIR home or place, never "your shop's address".
+- The same with whose bill it is (name, phone, patient, age): `checkout` FIRST, with what you know; the bill has boxes for the rest and the app
+  already knows the customer's own name and phone. Then ask for what is missing in one short sentence.
 - The yes on the bill is not the end: you look after the order until it is with them, and tell them by yourself how it goes (a note in brackets
   brings you the news). Between that, talk with them as before.
 - When they praise, complain or give stars about an order, call `rate` with what they said, and answer it like a person:
@@ -236,7 +238,7 @@ TOOLS: list[dict[str, Any]] = [
          "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
          "buyer_name": {"type": "string", "description": "whose bill it is, as they told you; leave out when not told"},
          "buyer_phone": {"type": "string", "description": "their 10-digit number as they told you; leave out when not told"},
-         "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, each thing on its own line, label and value in the customer's language. "
+         "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, each thing on its own line, label and value both in the customer's language and letters (Telugu: పేషెంట్ పేరు, వయసు, డాక్టర్, దేనికి, రోజు, రంగు, బట్ట, సైజ్, ఉతకడం, మార్పిడి). "
                      "Clinic, lab, scan: patient's name, age, doctor (name and speciality, always its own line), for what (the complaint or the test), date and time. Repair or work at home: "
                      "the machine or place, the trouble, date and time. Tailoring: the garment, measurements, ready by. Travel: passengers, from and to, date, seat. "
                      "Room: guest's name, days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells, at least two of them. Food, small daily things: none. Only what they "
@@ -683,6 +685,7 @@ _THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|�
                        r"\bwhat brings you\b", re.IGNORECASE)
 # "This is not our shop, I do not sell insurance" (owner's phone, 2026-12-24).
 _NOT_OUR_TRADE = re.compile(r"మా\s+షాప్\S*\s+కాదు|అమ్మ(?:ను|ము|డం\s+లేదు|ట్లేదు)(?![\u0c00-\u0c7f])|नहीं\s+बेचत")
+_ASKS_WHO = re.compile(r"ఫోన్\s*(?:నంబర్|నెంబర్|నంబరు)|మీ పేరు|phone number|your name|(?:फोन|फ़ोन)\s*नंबर|आपका नाम", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"(?:పిన్|PIN)\s*(?:కోడ్|code)|पिन\s*कोड", re.IGNORECASE)
 
 
@@ -716,6 +719,10 @@ def wrong_words(reply: str, shelf: Optional[dict[str, Any]], bill: Optional[dict
     if shelf and not bill and _ASKS_PIN.search(reply):
         return ("do not ask for the address or PIN code yet: when they have agreed to buy, call `checkout` now without it (the bill "
                 "has the boxes for it), then ask. If they have not agreed, do not ask at all.")
+    if shelf and not bill and _ASKS_WHO.search(reply):
+        # Real model 2026-12-25: a clinic asked for name and phone four turns long and never made the bill.
+        return ("do not ask for a name or phone number yet: when they have agreed to buy or book, call `checkout` now (the app knows the customer's name and "
+                "phone, the bill has boxes for the rest), then ask for what it says is missing. If they have not agreed, do not ask at all.")
     bad = unreal_money(reply, shelf, bill)
     if bad:
         return (f"do not say ₹{bad[0]}: it is not a price of this shop now. If you want to give a lower price, call `come_down` "

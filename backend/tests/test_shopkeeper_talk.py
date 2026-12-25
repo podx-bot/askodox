@@ -485,3 +485,11 @@ def test_a_patient_on_the_bill_means_a_phone_number_too():
     visit = st.work_out(shelf, {**line, "details": [{"label": "రోగి పేరు", "value": "సుజాత"}]})
     assert visit["needs_person"] and st.missing_in(visit) == ["name", "phone"]
     assert not st.work_out(shelf, {**line, "details": [{"label": "రంగు", "value": "వైన్"}]})["needs_person"]
+
+
+def test_the_bill_comes_before_any_question_about_name_and_phone():
+    state = opened()
+    for asks in ("మీ పేరు, ఫోన్ నంబర్ చెప్పండి.", "Tell me your name and phone number."):
+        assert "`checkout` now" in st.wrong_words(asks, state["shelf"], None, "en")
+    bill = st.work_out(state["shelf"], HOME)
+    assert st.wrong_words("మీ ఫోన్ నంబర్ చెప్పండి.", state["shelf"], bill, "te") == ""

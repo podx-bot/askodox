@@ -32,10 +32,12 @@ String askodoxTalkBillRs(Object? value) {
 Future<Uint8List> _paper(void Function(pw.Document doc, _Say say) draw, {required bool compress}) async {
   final drawn = AskodoxPdfText();
   final wanted = <(String, double, bool, double?)>[];
-  draw(pw.Document(), (words, size, {bold = false, width}) {
+  final first = pw.Document();
+  draw(first, (words, size, {bold = false, width}) {
     wanted.add((words, size, bold, width));
     return pw.SizedBox();
   });
+  await first.save(); // a page is only built when the document is saved
   for (final (words, size, bold, width) in wanted) {
     await drawn.want(words, size, bold: bold, maxWidth: width);
   }
