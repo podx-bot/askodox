@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/features/guide/in_app_guide.dart' show AskodoxAnswerSpeaker, askodoxAnswerSpeakerProvider;
+import 'package:podx/features/home/presentation/question_mic.dart';
 import 'package:podx/features/shopkeeper_talk/see_on_me.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
 import 'package:podx/services/chat_attachment_service.dart';
@@ -50,7 +53,7 @@ const _bill = <String, Object?>{
 };
 
 void main() {
-  Future<_Seller> pump(WidgetTester tester) async {
+  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
@@ -62,6 +65,7 @@ void main() {
         askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
         askodoxMediaPickerProvider.overrideWithValue(_Photos()),
         askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
+        if (voice != null) askodoxAnswerSpeakerProvider.overrideWithValue(voice),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
       ],
       child: const MaterialApp(home: AskodoxShopkeeperTalkScreen()),
@@ -75,6 +79,34 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxTalkSend')));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a spoken turn: the words come with the voice, and never wait long for a slow one', (tester) async {
+    final said = <String>[];
+    var starts = Completer<void>();
+    final seller = await pump(tester, voice: (text, _) {
+      said.add(text);
+      return starts.future;
+    });
+    void speak(String words) => tester.widget<AskodoxQuestionMic>(find.byKey(const Key('askodoxTalkMic'))).onText(words);
+    seller.answers.addAll([_answer('Look at this one.'), _answer('It is cotton.'), _answer('Yes.')]);
+    speak('a shirt');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(said, ['Look at this one.']);
+    expect(find.text('Look at this one.'), findsNothing);
+    starts.complete();
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Look at this one.'), findsOneWidget);
+    starts = Completer<void>(); // this voice never starts
+    speak('what cloth');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('It is cotton.'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('It is cotton.'), findsOneWidget);
+    await say(tester, 'typed'); // typed = words only
+    expect(said, ['Look at this one.', 'It is cotton.']);
+  });
 
   testWidgets('a talk, things laid into it, and only the bill has yes / change / no', (tester) async {
     final seller = await pump(tester);

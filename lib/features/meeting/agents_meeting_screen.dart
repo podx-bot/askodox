@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
 import '../home/presentation/question_mic.dart';
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
@@ -74,7 +74,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
   Future<void> _say(String text) async {
     if (text.trim().isEmpty) return;
     try {
-      await ref.read(askodoxGuideSpeakerProvider)(text, _te ? 'te' : 'en');
+      await ref.read(askodoxAnswerSpeakerProvider)(text, _te ? 'te' : 'en');
     } catch (_) {}
   }
 
