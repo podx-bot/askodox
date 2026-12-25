@@ -16,7 +16,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, care_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, care_talk, demand_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -140,10 +140,10 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state is None:
         raise HTTPException(status_code=409, detail="The seller is still answering")
-    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "") != kind:
+    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "") != kind:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
-    if state["turns"] >= st.MAX_TURNS * (3 if kind == "care" else 1):  # six people speak in one case
+    if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand") else 1):  # several people speak in one case
         db.save(talk_id, None)
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
     return service, talk_id, state
@@ -294,6 +294,42 @@ def care(body: CareBody, request: Request) -> dict:
     use = done["state"].get("usage") or {}
     print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
+
+
+class DemandBody(BaseModel):
+    talk_id: str = Field(default="", max_length=40)
+    side: str = Field(default="customer", max_length=12)  # who speaks now
+    text: str = Field(default="", max_length=2000)
+    language: str = Field(default="te", max_length=8)
+    enter: bool = False
+    step: bool = False  # a little time passes in the practice
+    yes: bool = False
+
+
+@router.post("/api/me/demand-talk")
+def demand(body: DemandBody, request: Request) -> dict:
+    """Something needed now (ride, parcel, order, a work at home): the tester speaks as each person in turn. A practice, nobody is sent."""
+    from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.test_runs import who_tests
+
+    user = _authenticated_app_user(request)
+    if not any(who_tests(request, user)):
+        raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
+    rate_limit.check(request, "shopkeeper_talk", limit=20)
+    if body.side not in demand_talk.SIDES or not (body.text.strip() or body.enter or (body.talk_id and body.step)):
+        raise HTTPException(status_code=422, detail="Say something")
+    db = store(request)
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="demand")
+    try:
+        done = demand_talk.turn(state, body.text, body.side, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, step=body.step)
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("demand_talk: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more")
+    db.save(talk_id, None if done["quiet"] else done["state"])
+    use = done["state"].get("usage") or {}
+    print(f"ASKODOX DEMAND TALK: way={done['state']['job']['way'] or 'no'} side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'}", flush=True)
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
 
 
 @router.get("/api/me/kept-papers")
