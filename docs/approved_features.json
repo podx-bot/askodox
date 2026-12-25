@@ -27099,6 +27099,54 @@
       ]
     },
   {
+   "id": "clip_what_happened",
+   "name": "What happened in this video",
+   "purpose": "Owner 2026-12-25: his video of a chicken and mutton stall was called 'work going on (kitchen, repair, farm)', because no picture of it was ever looked at; and nothing asked what to watch there.",
+   "expected_behavior": "Recorded from the camera page (/pos/:id/unload-live?look=1; button on step 1 of the camera page), the phone keeps small stills. At the stop one question (yes / change how many pictures / no; yes once = always on this phone): faces are blurred on the phone (a picture that could not be blurred is not sent), at most 24 stills go to POST camera-eyes/clip-look (owner / manager, 30 a shop a day, 403 no_guess for children / patients / private rooms, dropped after). The answer: the exact place, what happened, up to 8 moments with their seconds as small squares (clear pictures on this phone only), what could not be seen and how to hold the phone, then 'What should the camera watch here?' with works of this shop's own list or his words -> /pos/:id/camera?job= asks 'is this it?'. Money is called given only when it can be seen; no amount guessed. Nothing seen = said so and asked; never a general word. Kept with the video's record and shown under Moments.",
+   "roles": [
+    "seller"
+   ],
+   "domains": [
+    "seller",
+    "pos"
+   ],
+   "api": [
+    {
+     "method": "POST",
+     "path": "/api/pos/businesses/{business_id}/camera-eyes/clip-look"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxClipLookAsk",
+     "askodoxClipStory",
+     "askodoxCameraLookVideo"
+    ],
+    "symbols": [
+     "AskodoxClipStory",
+     "AskodoxClipStoryView",
+     "AskodoxClipStills"
+    ]
+   },
+   "flags": {},
+   "dependencies": [
+    "one_camera_page",
+    "unload_live_own_phone"
+   ],
+   "tests": {
+    "backend": [
+     "tests/test_camera_clip_look.py"
+    ],
+    "flutter": [
+     "test/features/yield/clip_story_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-25 owner, with his own one-minute video: it did not say what happened, called it farm work, and never asked what to watch"
+   ]
+  },
+  {
    "id": "one_camera_page",
    "name": "One camera page: look, this camera must do this, moments",
    "purpose": "Seven camera buttons nobody understood become one page with the owner's own flow.",

@@ -44,3 +44,12 @@ Staff (no right to camera setup) see their camera work and "take a photo", only 
 
 ## Next (owner decides)
 - Moments on the owner's own phone away from the shop.
+
+## 9. What happened in the video he records (owner 2026-12-25, after his first real try)
+- FOUND: his minute at a chicken / mutton stall got "work going on (kitchen, repair, farm)". The own-phone recording page watched
+  movement only; no picture reached an AI, and the leftover guess was a label.
+- Stills are taken while recording (no video decoding on the phone, works as a patch), thinned so any length costs the same memory.
+- Consent once per phone: pictures leave the phone, so it is asked; faces are blurred first, an unblurred picture is never sent.
+- Boards stay readable to the AI (they say what the place is); numbers on them are never shown (`camera_clip_look._pair`).
+- Money: only what is visible is said. A dim hand-over from across the road is "hands met at the money box", plus how to stand closer.
+- No general guess any more: movement alone = "I only saw movement. What is this video?".
