@@ -256,6 +256,21 @@ class AskodoxPosRepository {
           body: {'step': step, 'money': money, if (code.isNotEmpty) 'code': code, if (noCode.isNotEmpty) 'no_code': noCode});
   /// The shop sent the customer the tracking text with the delivery code: from now on "done" needs that code.
   Future<AskodoxJson> deliveryShared(String id, String jobId) => _send('POST', '${_b(id)}/delivery-jobs/$jobId/shared');
+  /// Change at the door (owner 2026-12-25): the delivery person has the change (yes / shop / no); what the customer gave.
+  Future<AskodoxJson> riderChange(String jobId, String has) =>
+      _send('POST', '/api/me/delivery-jobs/$jobId/change', body: {'has': has});
+  Future<AskodoxJson> cashAtDoor(String jobId, int givenPaise, {bool noChange = false}) =>
+      _send('POST', '/api/me/delivery-jobs/$jobId/door', body: {'given_paise': givenPaise, 'no_change': noChange});
+  Future<AskodoxJson> cashNote(String orderId, int notePaise) =>
+      _send('POST', '/api/pos/order-desk/mine/$orderId/cash-note', body: {'note_paise': notePaise});
+  Future<AskodoxJson> changeAnswer(String orderId, String answer, {required int seenGiven, required int seenBack, int given = 0}) =>
+      _send('POST', '/api/pos/order-desk/mine/$orderId/change', body: {
+        'answer': answer,
+        'seen_given_paise': seenGiven,
+        'seen_back_paise': seenBack,
+        'given_paise': given,
+      });
+  Future<AskodoxJson> changePaid(String biz, String orderId) => _send('POST', '${_b(biz)}/desk/orders/$orderId/change-paid');
   Future<AskodoxJson> collectDeliveryJob(String jobId) => _send('POST', '/api/me/delivery-jobs/$jobId/collect');
   Future<AskodoxJson> setWorkStatus(String colour) => _send('PUT', '/api/me/work-status', body: {'colour': colour});
 

@@ -326,6 +326,10 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
           _big('askodoxChatOrderSaidPaid', askodoxWords(te, 'కట్టాను', 'I have paid'), _paid, main: false),
         ],
       ],
+      // Owner 2026-12-25: which amount will be handed over, and is the change in the hand.
+      if (o['change'] is Map)
+        AskodoxChangeCard(
+            key: Key('askodoxChatOrderChange-${widget.orderId}'), orderId: widget.orderId, change: askodoxPosMap(o['change']), te: te, onChanged: _load),
       // Cash or online is the buyer's choice; online opens only once the shop's bill is there.
       if (toPay > 0) ...[
         const SizedBox(height: 6),

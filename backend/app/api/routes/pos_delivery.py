@@ -225,7 +225,8 @@ def track_page(token: str, request: Request):
     from app.services.delivery_track_page import render
 
     data = _jobs(request).public(token)
-    page = render(data, token, again=request.query_params.get("again") == "1")
+    page = render(data, token, again=request.query_params.get("again") == "1",
+                  cash_again=request.query_params.get("cash") == "1")
     return HTMLResponse(page, status_code=200 if data else 404,
                         headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; form-action 'self'",
                                  "Permissions-Policy": "geolocation=(self)",

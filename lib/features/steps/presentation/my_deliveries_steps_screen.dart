@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee, askodoxWorkColours;
 import '../../pos/presentation/pos_common.dart';
+import '../../change_money/change_money.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -139,6 +140,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             Text('${job['from']} → ${job['to']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
             if (collect > 0) Text('${askodoxWords(te, 'కట్టించుకోవాలి', 'Collect')} ${askodoxRupee(collect)}', style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
+            if (job['change'] is Map) AskodoxRiderChange(jobId: id, change: askodoxPosMap(job['change']), te: te),
             OutlinedButton.icon(
                 key: ValueKey('askodoxMyDeliveriesStepsMaps-$id'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
@@ -205,6 +207,10 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
       await _showQr(id);
     } else if (action.startsWith('done-')) {
       final money = action.substring(5);
+      if (money == 'cash' && job['change'] is Map) {
+        final go = await askodoxCashAtDoor(context, jobId: id, change: askodoxPosMap(job['change']), te: te);
+        if (!go || !mounted) return;
+      }
       if (job['code_needed'] != true) {
         await _do(() => _repo.stepDeliveryJob(id, 'done', money: money));
         return;
@@ -364,6 +370,18 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
           const SizedBox(height: 10),
           if (first == null)
             Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(askodoxWords(te, 'ఇప్పుడు ఏ పనీ లేదు', 'No work right now')))),
+          for (final j in askodoxPosList(data['change_open']))
+            AskodoxStepPersonRow(
+              key: ValueKey('askodoxMyDeliveriesStepsChange-${j['id']}'),
+              name: '${j['label']} · ${askodoxWords(te, 'చిల్లర లెక్క చూడండి', 'Check the change')}',
+              sub: askodoxWords(te, 'కస్టమర్‌కి ఇంకా చేతికి రాలేదు', 'Not in the customer\'s hand yet'),
+              amount: askodoxRupee(askodoxPosMap(j['change'])['back_paise']),
+              amountColor: askodoxStepWarn,
+              onTap: () async {
+                await askodoxCashAtDoor(context, jobId: '${j['id']}', change: askodoxPosMap(j['change']), te: te);
+                await _load();
+              },
+            ),
           for (final j in running)
             AskodoxStepPersonRow(
               key: ValueKey('askodoxMyDeliveriesStepsJob-${j['id']}'),

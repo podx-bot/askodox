@@ -12,6 +12,7 @@ import '../../../services/media_picker.dart';
 import '../../location/application/location_controller.dart';
 import '../../pos/data/pos_repository.dart';
 import '../domain/trip_logic.dart';
+import '../../change_money/change_money.dart';
 import 'ride_safety.dart';
 import 'trip_card.dart';
 import '../../../core/i18n/app_words.dart';
@@ -533,7 +534,12 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
             ),
           ) ??
           '';
-      if (money.isEmpty) return;
+      if (money.isEmpty || !mounted) return;
+      final change = d['change'];
+      if (money == 'cash' && change is Map) {
+        final go = await askodoxCashAtDoor(context, jobId: id, change: Map<String, dynamic>.from(change), te: te);
+        if (!go || !mounted) return;
+      }
     }
     await _act(() => ref.read(askodoxPosRepositoryProvider).dispatchStep(engine, id, next, money: money, code: code, te: te));
   }
