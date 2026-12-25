@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../config/theme/askodox_look.dart';
 import '../../core/diagnostics/test_mode.dart';
 import '../../core/flags/askodox_release_phase.dart';
@@ -174,8 +175,9 @@ class AskodoxSetupHelpScreen extends ConsumerWidget {
             () => go(askodoxCareMenuValue), line: askodoxWords(te, 'చాట్‌లో వెంటనే జవాబు', 'Answered at once in the chat')),
         AskodoxSetupRow('phone', Icons.health_and_safety_outlined, askodoxWords(te, 'ఫోన్ ఆరోగ్యం', 'Phone health'),
             () => go('/phone-health'), line: askodoxWords(te, 'సౌండ్, నోటిఫికేషన్ రాకపోతే', 'When a sound or notification does not come')),
-        AskodoxSetupRow('modes', Icons.visibility_outlined, askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes'),
-            () => go('/me/guide-help'), line: askodoxWords(te, 'ప్రతి పేజీలో చూపించి చెప్పడం', 'Showing and telling on every page')),
+        AskodoxSetupRow('modes', askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded,
+            askodoxWords(te, 'నేర్చుకోండి', 'Learn ASKODOX'), () => go('/me/guide-help'),
+            line: askodoxWords(te, 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్', 'Practice, app tour, voice')),
         AskodoxSetupRow('ideas', Icons.lightbulb_outline, askodoxWords(te, 'సలహాలు & సూచనలు', 'Ideas & suggestions'),
             () => go('/me/ideas')),
         AskodoxSetupRow('glasses', Icons.headset_mic_rounded, askodoxWords(te, 'గ్లాసెస్ మోడ్', 'Glasses Mode'), () => go('/glasses'),

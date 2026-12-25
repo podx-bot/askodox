@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../config/theme/askodox_look.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../pos/data/pos_payment_alerts.dart' show askodoxBankMailOn;
@@ -58,12 +59,14 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes'))),
+      appBar: AskodoxAppBar(title: Text(askodoxEyeShown ? askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes') : askodoxWords(te, 'నేర్చుకోండి', 'Learn ASKODOX'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
           child: Text(
-            askodoxWords(te, 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.', 'On while you need it, off when you know it. Change it any time.'),
+            !askodoxEyeShown
+                ? askodoxWords(te, 'ఏ పేజీలోనైనా కింద రాయండి లేదా చెప్పండి, వెంటనే జవాబు వస్తుంది.', 'On any page, type or say it at the bottom: the answer comes at once.')
+                : askodoxWords(te, 'కావాలంటే ఆన్, అలవాటయ్యాక ఆఫ్. ఎప్పుడైనా మార్చుకోవచ్చు.', 'On while you need it, off when you know it. Change it any time.'),
             style: TextStyle(fontSize: 15.5, height: 1.4, color: AskodoxLook.muted),
           ),
         ),
@@ -72,7 +75,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18), side: BorderSide(color: on ? askodoxWalkGold : AskodoxLook.line, width: 2)),
           child: Column(children: [
-            SwitchListTile(
+            if (askodoxEyeShown) SwitchListTile(
               key: const Key('askodoxGuideHelpSwitch'),
               value: on,
               onChanged: (v) async {
@@ -84,7 +87,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                   style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               subtitle: Text(askodoxWords(te, 'కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్. కన్ను నొక్కి పట్టుకుంటే ఆ పేజీ సహాయం వస్తుంది.', 'The eye on the bottom bar is this same switch. Press and hold the eye for help on that page.')),
             ),
-            const Divider(height: 1),
+            if (askodoxEyeShown) const Divider(height: 1),
             ListTile(
               key: const Key('askodoxGuideHelpTour'),
               leading: const Icon(Icons.assistant_navigation),
@@ -107,6 +110,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
         Card(
           key: const Key('askodoxHelpModes'),
           child: Column(children: [
+            if (askodoxEyeShown) ...[
             kind(AskodoxGuideKind.boxes, 'Show mode', 'చూపించే మోడ్', 'Lights up each box and says what to write',
                 'ఒక్కో బాక్స్ వెలిగించి, ఏం రాయాలో చెప్తా',
                 icon: Icons.touch_app_rounded, opensEye: true),
@@ -119,6 +123,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
                 'మొదటిసారి "ఈ పేజీ గురించి చెప్పనా?" అడుగుతుంది',
                 icon: Icons.help_outline_rounded),
             const Divider(height: 1),
+            ],
             SwitchListTile(
               key: const Key('askodoxHelpVoice'),
               value: help.voice,
@@ -128,7 +133,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
               },
               secondary: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
               title: Text(askodoxWords(te, 'వాయిస్', 'Voice'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              subtitle: Text(askodoxWords(te, 'ఆఫ్ చేస్తే చూపిస్తా, కానీ మాట్లాడను. పేమెంట్ వాయిస్ మారదు', 'Off = I show but do not speak. The payment voice stays as it is')),
+              subtitle: Text(askodoxWords(te, 'ఆఫ్ చేస్తే రాసి చూపిస్తా, మాట్లాడను. పేమెంట్ వాయిస్ మారదు', 'Off = I write the answer but do not speak. The payment voice stays as it is')),
             ),
           ]),
         ),
@@ -164,7 +169,7 @@ class AskodoxGuideHelpScreen extends ConsumerWidget {
           child: Text(askodoxWords(te, 'ఇంకా', 'More'),
               style: TextStyle(fontWeight: FontWeight.w700, color: AskodoxLook.text)),
         ),
-        if (help.offPages.isNotEmpty) ...[
+        if (askodoxEyeShown && help.offPages.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 14, 8, 4),
             child: Text(askodoxWords(te, 'సహాయం ఆఫ్ చేసిన పేజీలు', 'Pages where help is stopped'),

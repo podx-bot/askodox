@@ -58,7 +58,7 @@ import '../../phone_os/phone_os.dart'
         askodoxPhoneOsProvider,
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxEyeShown, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
@@ -2729,7 +2729,7 @@ class _AskodoxPrimaryHomeScreenState
     if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
         askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
       setState(() => _sending = true);
-      final spec = await _clearBill(typed);
+      final spec = await _shopIsTalked() ? null : await _clearBill(typed);
       if (!mounted) return;
       if (spec != null) {
         final line = askodoxSkillCardLine('shop_new_bill', te: _te);
@@ -2749,7 +2749,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = true);
       AskodoxJson? bill;
       try {
-        bill = await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
+        bill = await _shopIsTalked() ? null : await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
       } catch (_) {
         bill = null;
       }
@@ -4443,6 +4443,16 @@ class _AskodoxPrimaryHomeScreenState
       _scrollBottom();
     }
     return line;
+  }
+
+  /// This person's shop work is TALKED about (the server says so with each shop, owner 2026-12-25): no bill card before
+  /// the AI; "2 కాఫీ, 3 టీ" goes to the talk, which asks its one yes in words.
+  Future<bool> _shopIsTalked() async {
+    try {
+      return (await ref.read(askodoxMyShopsProvider.future)).any((s) => s['shop_talk'] == true);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// The bill card for words the shop's own items explain completely; null = the AI should read them.
@@ -8102,8 +8112,9 @@ class _AskodoxPrimaryHomeScreenState
           ),
           agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active) : null,
           eyeOn: ref.watch(askodoxEyeOnProvider),
-          onEye: (on) => _eyeFromChat(on, te),
-          onCamera: () => unawaited(_pickAttachment('camera')),
+          // Owner 2026-12-25: no eye. Its place goes to the words (the camera is under +).
+          onEye: askodoxEyeShown ? (on) => _eyeFromChat(on, te) : null,
+          onCamera: askodoxEyeShown ? () => unawaited(_pickAttachment('camera')) : null,
           onMic: () => unawaited(_startVoice()),
           onMicLongPress: () => unawaited(_voiceModes(te)),
           onTalk: _enterTalkMode,
