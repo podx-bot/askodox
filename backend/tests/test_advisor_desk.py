@@ -52,7 +52,7 @@ def test_the_lead_goes_only_after_yes_on_the_card(desks):
     [lead] = desks.mine(OWNER)["leads"]
     assert lead["phone"] == "9000000002" and lead["facts"]["budget"] == "20 వేల లోపు"
     raw = sqlite3.connect(desks.db_path).execute("SELECT phone, facts FROM advisor_leads").fetchone()
-    assert "9000000002" not in raw[0] and "38" not in raw[1]
+    assert all(sealed.startswith("enc:") for sealed in raw) and "9000000002" not in raw[0] and "20 వేల" not in raw[1]
     # a second yes is ordinary talk
     assert talk(sent["state"], "అవును", Brain([say("ఇంకేమైనా సందేహం ఉందా?")]), desks)["lead"] is None
     assert len(desks.mine(OWNER)["leads"]) == 1
