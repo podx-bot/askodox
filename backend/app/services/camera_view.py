@@ -19,12 +19,14 @@ PROMPT = """This is ONE still picture from a phone just put up as a fixed camera
 Never describe, name or identify any person. Say only what is really visible.
 %(want)sReply ONLY with JSON:
 {"sees": up to 5 things or places clearly in the picture, each {"te": "...", "en": "..."} (1-3 words),
- "can": up to 3 things a camera could notice from exactly here, each {"te": "...", "en": "..."} (2-5 words),
+ "can": up to 3 HAPPENINGS useful to a shop owner that a camera left exactly here would catch (customers coming, goods handed
+   over, a scale used, money put down, a place left empty ...), each {"te": "...", "en": "..."} (2-5 words),
  "cannot": up to 3 things a shop owner may want that can NOT be read from here (too far, hidden, too small, turned away),
    each {"te": "...", "en": "..."} (2-5 words),
  "where": [left, top, right, bottom] of the wanted thing in the picture (0..1 of width / height), or null when it is not
    in the picture or no work was named,
  "clear": true only when the wanted thing is close, sharp and not hidden enough for that work, else false}
+Never list who people are, their looks, clothes, height or gestures, serial numbers, or whether money is genuine.
 Telugu must be simple everyday spoken Telugu in Telugu script, respectful."""
 
 

@@ -95,9 +95,13 @@ String askodoxEyesViewMove(AskodoxEyesView v, bool te) {
       _ => askodoxWords(te, 'ఆ చోటు కనిపించడం లేదు. ఫోన్‌ని ఎత్తుగా పెట్టి, ఆ చోటు వైపు తిప్పండి.', 'I cannot see that place. Put the phone high and turn it towards it.'),
     };
   }
+  final above = v.stand == 'above'; // looking down: up / down in the picture is along the counter, closer is lower
   final ways = [
     for (final m in v.moves)
       switch (m) {
+        'closer' when above => askodoxWords(te, 'కొంచెం కిందికి', 'a little lower'),
+        'up' when above => askodoxWords(te, 'కొంచెం ముందుకి', 'a little forward'),
+        'down' when above => askodoxWords(te, 'కొంచెం వెనక్కి', 'a little back'),
         'closer' => askodoxWords(te, 'కొంచెం దగ్గరగా', 'a little closer'),
         'left' => askodoxWords(te, 'కొంచెం ఎడమకి', 'a little to the left'),
         'right' => askodoxWords(te, 'కొంచెం కుడికి', 'a little to the right'),
@@ -160,6 +164,11 @@ class AskodoxEyesViewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     const id = ValueKey('askodoxEyesView');
     final v = view, name = job == null ? '' : (te ? job!.te : job!.en);
+    // an old answer is never passed off as the new one
+    final state = [
+      if (looking) const LinearProgressIndicator(key: ValueKey('askodoxEyesViewLooking')),
+      if (!looking && note.isNotEmpty) Text(note, key: const ValueKey('askodoxEyesViewNote'), style: TextStyle(color: AskodoxLook.warnStrong, fontWeight: FontWeight.w700)),
+    ];
     final again = ActionChip(
         key: const ValueKey('askodoxEyesViewAgain'),
         label: Text(askodoxWords(te, 'మళ్ళీ చూడు', 'Look again')),
@@ -170,7 +179,6 @@ class AskodoxEyesViewCard extends StatelessWidget {
       return AskodoxEyesAsk(
         key: id,
         te: te,
-        busy: looking,
         title: askodoxWords(te, 'ఇక్కడి నుంచి ఏం కనిపిస్తుందో చూస్తున్నాను', 'Looking at what I see from here'),
         line: looking
             ? askodoxWords(te, 'ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, ఒక్క ఫోటో చూస్తాను. ఫోటో దాచను.', 'Faces are blurred on this phone first. I look at one picture and do not keep it.')
@@ -178,7 +186,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
         yes: onKeep,
         no: onBack,
         chips: [again],
-        child: preview,
+        child: column([if (looking) const LinearProgressIndicator(), if (preview != null) preview!]),
       );
     }
     if (v.fits == null) {
@@ -196,6 +204,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
           again,
         ],
         child: column([
+          ...state,
           if (preview != null) preview!,
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: _Box(key: const ValueKey('askodoxEyesViewCan'), title: askodoxWords(te, 'ఇవి చూడగలను', 'I can catch'), lines: v.can, te: te, good: true)),
@@ -226,6 +235,7 @@ class AskodoxEyesViewCard extends StatelessWidget {
       no: fits || showing ? onBack : onKeep,
       chips: [again],
       child: column([
+        ...state,
         if (showing && !fits) AskodoxEyesStandPicture(stand: v.stand, te: te),
         if (preview != null)
           Container(

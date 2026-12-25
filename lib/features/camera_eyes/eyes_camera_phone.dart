@@ -842,14 +842,20 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       ..[askodoxEyesPhoneCam] = pic;
     _h._backShape = _shapeOf(_h._phoneCam) ?? _h._backShape;
     await _saveDual();
+    if (!mounted) return;
     setState(() {
       _h._busy = false;
       _h._note = '';
     });
-    if (_noGuess || _viewJobs.isEmpty) return _viewKeep();
+    // a new place: nothing of an earlier one counts, not even a look still on its way
+    _h._viewJob = null;
+    _h._viewTurn++;
     _h._viewWatch = AskodoxEyesViewWatch();
     _h._viewShow = false;
+    _h._viewLooking = false;
+    _h._viewNote = '';
     _h._view = null;
+    if (_noGuess || _viewJobs.isEmpty) return _viewKeep(pic: pic);
     setState(() => _h._step = _Step.view);
     _h._standTick = Timer.periodic(const Duration(seconds: 1), (_) => _viewTick());
     await _viewLook(first: pic);
@@ -869,16 +875,19 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   /// made safe never leaves; whatever goes wrong, the setup can go on.
   Future<void> _viewLook({List<int>? first}) async {
     if (_h._viewLooking || _h._step != _Step.view) return;
-    setState(() => _h._viewLooking = true);
+    final turn = _h._viewTurn;
+    setState(() {
+      _h._viewLooking = true;
+      _h._viewNote = '';
+    });
     _h._viewWatch.looked(_h._phoneCam?.grey(askodoxEyesGridW, askodoxEyesGridH), DateTime.now());
     final want = _viewWant;
     AskodoxEyesView? view;
-    var note = '';
+    var note = askodoxWords(_te, 'ఇప్పుడు చూడలేకపోయాను. ఇలాగే ముందుకు వెళ్ళనా?', 'I could not look just now. Shall I go on like this?');
     try {
       final pic = first ?? await _h._phoneCam?.picture(sub: false);
       final safe = pic == null ? null : await askodoxEyesBlurForGuess(pic);
-      if (safe != null) {
-        _h._pictures[askodoxEyesPhoneCam] = pic!;
+      if (safe != null && turn == _h._viewTurn) {
         view = AskodoxEyesView.from(await _repo.eyesViewLook(widget.businessId, base64Encode(safe), want: want?.key ?? ''));
       }
     } on AskodoxPosException catch (e) {
@@ -886,6 +895,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
         note = askodoxWords(_te, 'ఈ రోజుకి చూసే పరిమితి అయిపోయింది. ఇలాగే ముందుకు వెళ్ళనా?', 'Today\'s limit for looking is reached. Shall I go on like this?');
       }
     } catch (_) {}
+    if (turn != _h._viewTurn) return; // the phone was stood again, or the setup went on: this answer is of another place
     if (!mounted || _h._step != _Step.view) {
       _h._viewLooking = false;
       return;
@@ -894,7 +904,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
     setState(() {
       _h._viewLooking = false;
       _h._note = '';
-      _h._viewNote = note;
+      _h._viewNote = view == null && !other ? note : '';
       if (!other) _h._view = view ?? _h._view;
     });
     if (other) return unawaited(_viewLook());
@@ -916,8 +926,14 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
   }
 
   /// The phone stays where it is: on with the setup.
-  Future<void> _viewKeep() async {
+  Future<void> _viewKeep({List<int>? pic}) async {
     _h._standTick?.cancel();
+    _h._viewTurn++;
+    _h._viewLooking = false;
+    // the plan is made on the picture of where the phone stands NOW, not on the one looked at before it was moved
+    final now = pic ?? await _h._phoneCam?.picture(sub: false);
+    if (!mounted) return;
+    if (now != null) _h._pictures[askodoxEyesPhoneCam] = now;
     if (widget.on == 'phone' && _job.isNotEmpty) {
       _toCams(); // one job on this phone: no front camera, no old phones to go through first
     } else if (_h._dual.hasFront) {
@@ -1496,7 +1512,15 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       if (!mounted) return;
     }
     if (_job.isNotEmpty) {
-      _h._planRows = askodoxEyesPlanWant(_h._planRows, options, _job, _shopPlan);
+      // a work chosen while standing THIS phone is this phone's; one from the camera page goes where it fits
+      final mine = _h._viewJob != null ? _h._planRows.indexWhere((r) => r.no == askodoxEyesPhoneCam && !r.private) : -1;
+      final given = options.where((o) => o.key == _job).firstOrNull;
+      _h._planRows = mine >= 0 && given != null
+          ? [
+              for (final (i, r) in _h._planRows.indexed)
+                i == mine && r.task?.key != given.key ? askodoxEyesPlanPick(r, given) : r
+            ]
+          : askodoxEyesPlanWant(_h._planRows, options, _job, _shopPlan);
       final o = options.where((o) => o.key == _job).firstOrNull;
       if (note.isEmpty && o != null && !_h._planRows.any((r) => r.task?.key == o.key)) {
         note = _te
@@ -1541,18 +1565,23 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
 
   /// His own words while the phone is being stood -> the work; one no fixed camera does is said so, never the nearest one.
   Future<String?> _viewSaid(String words) async {
+    final turn = _h._viewTurn;
     Map<String, Object?> out;
     try {
       out = await _repo.eyesSay(widget.businessId, words);
     } catch (_) {
-      out = const {};
+      return askodoxWords(_te, 'నెట్ రాలేదు. మళ్ళీ చెప్పండి, లేదా ఒక పని నొక్కండి.', 'No net. Say it again, or tap a work.');
     }
-    if (!mounted || _h._step != _Step.view) return '';
+    if (!mounted || _h._step != _Step.view || turn != _h._viewTurn) return '';
     if (out['question'] == true) return null;
     final key = out['task'] is Map ? '${(out['task'] as Map)['key']}' : '';
     if (_viewJobs.where((o) => o.key == key).firstOrNull case final o?) {
       _viewPick(o.key);
       return _te ? 'సరే, "${o.te}". ఈ చోటు సరిపోతుందో చూస్తాను.' : 'OK, "${o.en}". Let me see if this place is right.';
+    }
+    if (_viewWant != null) {
+      _h._viewShow = false;
+      _viewPick(''); // the works to choose from come back on the card
     }
     return askodoxWords(_te, 'ఆ పని ఇక్కడ పెట్టిన కెమెరాతో ఇంకా చేయలేను. పైన ఉన్న వాటిలో ఒకటి నొక్కండి.',
         'A camera kept here cannot do that yet. Tap one of the works above.');
@@ -1598,6 +1627,7 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
       },
     );
     _h._planOn = true;
+    _h._viewJob = null; // given; a later setup asks again
     _h._note = '';
     _h._planAsks = askodoxEyesPlanAsks(_h._planRows, _placeKeys);
     await _savePhone(_h._phone.copyWith(cams: [...kept, ...made]));
@@ -3117,6 +3147,8 @@ class _AskodoxEyesCameraPhoneState extends ConsumerState<AskodoxEyesCameraPhone>
           },
           onAgain: () => unawaited(_viewLook()),
           onBack: () {
+            _h._viewTurn++;
+            _h._viewLooking = false;
             _h._standTick?.cancel();
             unawaited(_openPhoneCam());
           },
@@ -3823,6 +3855,7 @@ class _EyesHold {
   AskodoxEyesView? _view;
   AskodoxEyesViewWatch _viewWatch = AskodoxEyesViewWatch();
   bool _viewLooking = false, _viewShow = false;
+  int _viewTurn = 0; // goes up when the phone is stood again or the setup goes on: older answers are dropped
 
   // this phone's front camera (number 20): offered after the back camera is placed, when the phone has one. Both
   // at once on phones that can (Android 11+, said by the phone itself), else they take turns; ASKODOX decides.

@@ -83,7 +83,7 @@ void main() {
 
   test('which way to move, in one line', () {
     expect(askodoxEyesViewMove(_view({'fits': false, 'found': true, 'moves': ['closer', 'left'], 'stand': 'above'}), true),
-        'కొంచెం దగ్గరగా, కొంచెం ఎడమకి జరపండి.');
+        'కొంచెం కిందికి, కొంచెం ఎడమకి జరపండి.', reason: 'above the counter, closer is lower');
     expect(askodoxEyesViewMove(_view({'fits': false, 'found': false, 'stand': 'near'}), false), contains('scale digits'));
     expect(askodoxEyesViewMove(_view({'fits': false, 'found': true, 'moves': const []}), false), contains('not clearly'));
     expect(askodoxEyesViewSay(_view({'fits': null}), true), contains('కాటా, గల్లా'));
@@ -129,6 +129,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('askodoxEyesViewAgain')));
       expect(did, ['keep', 'again']);
     }
+  });
+
+  testWidgets('a look on its way, or one that failed, is never the old answer passed off as new', (tester) async {
+    final v = _view({'fits': false, 'found': true, 'moves': ['closer'], 'stand': 'near'});
+    var did = await _show(tester, v, showing: true, looking: true);
+    expect(find.byKey(const ValueKey('askodoxEyesViewLooking')), findsOneWidget);
+    await _show(tester, v, showing: true, note: 'నెట్ రాలేదు');
+    expect(find.byKey(const ValueKey('askodoxEyesViewNote')), findsOneWidget);
+    did = await _show(tester, null, looking: true);
+    await tester.tap(find.byKey(const ValueKey('askodoxEyesView-yes')));
+    expect(did, ['keep'], reason: 'slow net never holds the setup');
   });
 
   testWidgets('the three drawings draw', (tester) async {
