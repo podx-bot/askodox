@@ -26,7 +26,7 @@ class Brain:
     def __init__(self, *rounds):
         self.rounds, self.seen = list(rounds), []
 
-    def __call__(self, *, system, tools, messages, force=""):
+    def __call__(self, *, system, tools, messages, force="", quiet=False):
         self.seen.append((system, [dict(m) for m in messages]))
         self.forced = getattr(self, "forced", []) + ([force] if force else [])
         return {"content": self.rounds.pop(0), "usage": {"input_tokens": 10, "output_tokens": 5}}
@@ -73,14 +73,15 @@ def test_a_refused_tool_is_put_right_in_the_same_turn():
     assert brain.seen[1][1][-1]["content"][0]["is_error"] is True
 
 
-def test_yes_on_an_open_bill_needs_no_model_and_orders_nothing():
+def test_yes_takes_the_order_even_when_the_model_is_down():
     state = opened()
     state["checkout"] = st.work_out(state["shelf"], {"lines": [{"id": "g2", "qty": 1}], "delivery": False})
     done = st.turn(state, "అవును.", ask=Brain())
     assert done["checkout"]["state"] == "done" and "నిజమైన ఆర్డర్ వెళ్ళలేదు" in done["reply"]
+    assert [o["id"] for o in done["orders"]] == ["o1"]
     # said again later it is ordinary talk, never a second order
     again = st.turn(done["state"], "అవును", ask=Brain([say("ఇంకేం చూపించను?")]))
-    assert again["checkout"] is None
+    assert again["checkout"] is None and len(again["orders"]) == 1
 
 
 def test_add_keeps_the_open_shop_and_a_new_shop_drops_the_old_bill():

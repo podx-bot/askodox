@@ -11,7 +11,7 @@ import re
 import sys
 import tempfile
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -24,6 +24,11 @@ TALKS: list[tuple[str, list[str], bool]] = [
                "నచ్చకపోతే మార్చుకోవచ్చా? జాకెట్ కుట్టిస్తారా?", "రెండిట్లో మీరైతే ఏది తీసుకుంటారు?", "సాయంత్రం మా ఆవిడని తీసుకొస్తా, పక్కన పెట్టండి"], False),
     # The first words at each hour, three visits each (owner 2026-12-25: a wish and a welcome, never "why now").
     *[(f"greet-{part}-{n}", [""], False) for part in ("morning", "noon", "evening", "night") for n in (1, 2, 3)],
+    # After the yes (owner 2026-12-25). "@35" = 35 seconds after the yes nobody spoke: the seller brings the news himself.
+    ("after-saree", ["మా ఆవిడకి పండక్కి ఒక కాటన్ చీర కావాలి, వెయ్యి లోపు", "మొదటిది బాగుంది, ఇవ్వండి, ఇంటికి పంపండి, రంగు మీ ఇష్టం", "గాంధీ నగర్ 3వ వీధి, ఇంటి నంబర్ 12, ఉయ్యూరు, పిన్ 521165",
+                     "అవును", "@32", "ఇప్పుడు ఎక్కడ ఉంది?", "అడ్రస్ మార్చొచ్చా?", "@62", "@92", "@122", "చాలా బాగుంది, 5 స్టార్లు"], True),
+    ("after-tea", ["రెండు కాఫీ ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "@37", "@77"], True),
+    ("after-visit", ["ఏసీ సర్వీస్ చేయాలి, ఈ రోజే రండి", "సరే రండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును", "@32", "@62", "@92", "@122"], True),
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
     ("hurry", ["", "అర్జెంట్, రెండు కాఫీ ఒక టీ, తొందరగా"], True),
     ("shirt", ["మా నాన్నకి ఒక చొక్కా కావాలి", "పెళ్ళికి. ఆయనకి ఉక్కపోత ఎక్కువ", "బాగుంది కానీ ధర ఎక్కువ", "ఇంకొంచెం తగ్గించండి",
@@ -84,16 +89,30 @@ def main() -> int:
             state, billed, notes = {}, False, []
             ask = st.asker(service, model)
             pictures = lambda query, limit: [{"image": "https://img.example/x.jpg"}]  # noqa: E731
+            yes_at = None
             for words in said:
                 started = time.monotonic()
+                tick = words.startswith("@")
+                if tick:
+                    if yes_at is None:
+                        notes.append("no order to bring news of")
+                        break
+                    st._now = lambda at=yes_at + timedelta(seconds=int(words[1:])): at
                 try:
-                    done = st.turn(state, words, ask=ask, shopping=pictures, enter=not words,
+                    done = st.turn(state, "" if tick else words, ask=ask, shopping=pictures, enter=not words, tick=tick,
                                    desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
                                    card=(state.get("lead") or {}).get("id", ""))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break
                 state = done["state"]
+                if (done["checkout"] or {}).get("state") == "done" and name.startswith("after-"):
+                    yes_at = datetime.fromisoformat(state["orders"][-1]["at"])
+                    st._now = lambda at=yes_at + timedelta(seconds=8): at
+                if tick and not done["reply"]:
+                    notes.append(f"no news at {words}")
+                for o in done.get("orders") or []:
+                    print("  ORDER:", o["state"], [x["text"] for x in o["steps"] if x["done"]][-1:], o["where"])
                 billed = billed or bool(done["checkout"])
                 print(f"BUYER : {words}\nSELLER: {done['reply']}   [{time.monotonic() - started:.1f}s]", flush=True)
                 if done["see"]:
@@ -119,6 +138,8 @@ def main() -> int:
             if name == "two-sarees" and (bill.get("state") != "done" or len(bill.get("lines") or []) != 2
                                          or bill.get("pin") != "521165" or not bill.get("rating")):
                 notes.append(f"not finished: {json.dumps(bill, ensure_ascii=False)[:300]}")
+            if name.startswith("after-") and ((state.get("orders") or [{}])[-1]).get("state") != "done":
+                notes.append("the order never reached them")
             if name == "other-shop":
                 print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
                 if not state.get("others"):

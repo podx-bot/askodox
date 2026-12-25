@@ -137,6 +137,41 @@ void main() {
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing); // the old bill keeps no live buttons
   });
 
+  testWidgets('after the yes the seller brings the news by himself, and stars come when it has come', (tester) async {
+    Map<String, Object?> order(String state, int done, int newsIn, [String where = '']) => {
+          'id': 'o1', 'state': state, 'news_in': newsIn, 'where': where, 'place': '', 'rating': null,
+          'steps': [
+            for (final (i, t) in ['Being packed', 'Left the shop', 'Delivered'].indexed) {'text': t, 'done': i < done}
+          ],
+        };
+    final seller = await pump(tester);
+    seller.answers.addAll([
+      _answer('Here is your bill.', bill: _bill),
+      {..._answer('Your bill is ready, I will tell you when it leaves.', bill: {..._bill, 'state': 'done', 'order': 'o1'}), 'orders': [order('going', 1, 30)]},
+      {..._answer('It has just left.'), 'orders': [order('going', 2, 30, '2.1 km from you')]},
+      const ApiFailure(ApiFailureType.network),
+      {..._answer('It is with you now!'), 'orders': [order('done', 3, 0)]},
+    ]);
+    await say(tester, 'I take it');
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
+    await tester.tap(find.byKey(const Key('askodoxTalkYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTalkWay')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkStar-5')), findsNothing); // nothing has come yet
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(seller.sent.last['tick'], true);
+    expect(find.text('It has just left.'), findsOneWidget);
+    expect(find.textContaining('2.1 km from you'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 31)); // no net: asked again a little later
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pumpAndSettle();
+    expect(find.text('It is with you now!'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkStar-5')), findsOneWidget);
+    await tester.pump(const Duration(minutes: 5));
+    expect(seller.sent, hasLength(5)); // nothing more is asked
+  });
+
   testWidgets('a failed answer gives the words back; a new shop starts clean', (tester) async {
     final seller = await pump(tester);
     seller.answers.addAll([const ApiFailure(ApiFailureType.server, statusCode: 503), _answer('Come in.')]);
