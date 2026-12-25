@@ -79,3 +79,8 @@ def test_the_long_writer_knows_the_page_too():
     told = Brain._page_in_front("ఎలా వాడాలి?" + _page_words(PageInFront(**PAGE)))
     assert "బాకీలు" in told and "ఎవరు ఎంత ఇవ్వాలో" in told
     assert Brain._page_in_front("ఎలా వాడాలి?") == ""
+
+
+def test_the_note_names_the_language_of_their_words(bar):
+    bar("यह पेज किस काम का है?", PLAIN)
+    assert bar.seen[-1].rstrip().endswith("Hindi, in its own script, like those words.")

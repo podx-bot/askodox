@@ -28,7 +28,7 @@ CASES = [
     ("seller_mode", DUES, "ఇక్కడ డబ్బు ఎలా రాయాలి?", "words"),
     ("buyer_mode", TICKETS, "What is this page for?", "words"),
     ("buyer_mode", TICKETS, "यह पेज किस काम का है?", "words"),
-    ("seller_mode", STOCK, "బాకీ త్వరగా వసూలు చేయాలంటే ఏం చేయాలి?", "words"),
+    ("seller_mode", STOCK, "కస్టమర్లు పెరగాలంటే ఏం చేయాలి?", "words"),
     ("seller_mode", STOCK, "బిల్లు పేజీ తెరువు", "open:s.bill"),
     ("seller_mode", DUES, "open stock page", "open:s.stock"),
     ("seller_mode", DUES, "స్టాక్ పేజీ తెరువు", "open:s.stock"),
