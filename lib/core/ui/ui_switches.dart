@@ -19,6 +19,12 @@ bool askodoxAskEverywhereOn = false;
 /// bottom of EVERY page (`lib/features/guide/eye_bar.dart`). Off = the older side Ask button.
 bool askodoxEyeBarOn = false;
 
+/// THE EYE inside that bar (and in the Home chat box). Owner 2026-12-25: "take it off every page, I see no use": in his
+/// app there is no eye button and ASKODOX says nothing by itself on a page (no "shall I explain this page?", no box
+/// hints, no mistake card). The bar still answers and does whatever is asked; a place box keeps its map and a time box
+/// its day buttons, unspoken. Read it through `askodoxEyeOnProvider`. Tests keep the eye (default on).
+bool askodoxEyeShown = true;
+
 /// The page search box + the one-touch chip row on top of the కొను / అమ్ము side pages. Owner 2026-12-10 crossed both
 /// out on his phone (the eye bar at the bottom already finds pages and does jobs). Tests may turn it on.
 bool askodoxSideTopRowsOn = false;
@@ -87,6 +93,7 @@ void askodoxApplyOwnerUi() {
   askodoxGuideSwitchOn = false;
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
+  askodoxEyeShown = false;
   askodoxShopPlansOn = true;
   askodoxMoneySaidOn = true;
   askodoxClaudeTestButtonOn = true;

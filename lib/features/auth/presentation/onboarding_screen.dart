@@ -1,3 +1,4 @@
+import '../../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstLocation;
 import '../../../config/theme/askodox_look.dart';
@@ -146,7 +147,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _speakStage(String stage, {bool again = false}) async {
     if (stage.isEmpty || !askodoxEyeWatchOn || !mounted) return;
     if (!again && ref.read(askodoxGuideProvider) != null) return; // the sign-in walkthrough speaks its own steps
-    if (!again && !ref.read(askodoxEyeOnProvider)) return;
+    if (!again && askodoxEyeShown && !ref.read(askodoxEyeOnProvider)) return; // sign-up is spoken without the eye too
     final lang = _languageCode;
     final pick = askodoxSignupLine(stage, lang);
     var line = pick.line;
@@ -167,7 +168,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// A refused step (wrong number, wrong code, no network...) is said aloud at once: CORRECT, not only show red text.
   void _speakError(String error) {
-    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return;
+    if (!askodoxEyeWatchOn || !mounted || (askodoxEyeShown && !ref.read(askodoxEyeOnProvider))) return;
     unawaited(ref.read(askodoxGuideSpeakerProvider)(error, _languageCode).catchError((Object _) {}));
   }
 

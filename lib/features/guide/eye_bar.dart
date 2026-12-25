@@ -124,8 +124,8 @@ class AskodoxEyeBarWords {
 
 /// The eye is open unless the person closed it (default OPEN: new people are the ones who need it).
 class AskodoxEyeSwitch extends StateNotifier<bool> {
-  AskodoxEyeSwitch() : super(true) {
-    unawaited(_load());
+  AskodoxEyeSwitch() : super(askodoxEyeShown) {
+    if (askodoxEyeShown) unawaited(_load()); // no eye in the app (owner 2026-12-25) = closed, whatever was kept
   }
 
   Future<void> _load() async {
@@ -137,6 +137,7 @@ class AskodoxEyeSwitch extends StateNotifier<bool> {
   }
 
   Future<void> set(bool on) async {
+    if (!askodoxEyeShown) return;
     state = on;
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -333,8 +334,8 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           hint: te ? 'ఈ పేజీ గురించి ఏదైనా అడగండి' : 'Ask anything about this page',
           onPlus: widget.onPlus,
           eyeOn: eyeOn,
-          onEye: widget.onEye,
-          onEyeLong: widget.onEyeLong,
+          onEye: askodoxEyeShown ? widget.onEye : null,
+          onEyeLong: askodoxEyeShown ? widget.onEyeLong : null,
           onPhase: (phase) {
             if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
           },

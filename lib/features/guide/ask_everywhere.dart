@@ -630,6 +630,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// are written in the app; any other language gets the English line put into it on the server (kept there).
   Future<void> _sayIn(String en, String te,
       {bool always = false,
+      bool speak = true,
       VoidCallback? action,
       List<String> chips = const [],
       ValueChanged<String>? onChip,
@@ -638,13 +639,13 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final lang = _lang();
     if (lang == 'te' || lang == 'en') {
       _say(lang == 'te' ? te : en,
-          always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+          always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
       return;
     }
     final said = await ref.read(askodoxGuideSayProvider)(en, lang);
     if (!mounted) return;
     _say(said.isEmpty ? en : said,
-        always: always, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
+        always: always, speak: speak, action: action, chips: chips, onChip: onChip, buttons: buttons, stays: stays);
   }
 
   /// A page finished its main job (the step kit's ✓): ask a moment later, when the ✓ has been seen.
@@ -832,8 +833,9 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// [page] = the first-visit line of a page: it is said on Home too (owner 2026-12-07 "every place must speak"),
   /// where the bar itself is hidden because Home is the chat.
-  bool _watching({bool page = false}) {
-    if (!askodoxEyeWatchOn || !mounted || !ref.read(askodoxEyeOnProvider)) return false;
+  /// [tools] = the map / day buttons of a place / time box: they stay without the eye (owner 2026-12-25).
+  bool _watching({bool page = false, bool tools = false}) {
+    if (!askodoxEyeWatchOn || !mounted || (!tools && !ref.read(askodoxEyeOnProvider))) return false;
     final (pattern, path) = _where();
     if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return false;
     if (!page && askodoxEyeBarHiddenOn.contains(pattern)) return false;
@@ -866,7 +868,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   /// Guide OFF (owner 2026-12-14): the person was refused twice on one page -- one line "సహాయం కావాలా?" with the
   /// reason; అవును = this page once (what it is for + its boxes), కాదు = nothing more on this page.
   void _stuck(String whyEn, String whyTe) {
-    if (!askodoxEyeWatchOn || !mounted || _walk != null) return;
+    if (!askodoxEyeShown || !askodoxEyeWatchOn || !mounted || _walk != null) return;
     final (pattern, path) = _where();
     if (pattern.isEmpty || askodoxGuideIsPrivate(path)) return;
     if (ref.read(askodoxGuideProvider) != null) return;
@@ -910,8 +912,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         '${(ctx.findAncestorWidgetOfExactType<TextField>()?.decoration?.hintText) ?? ''}',
         editable.keyboardType));
     _boxTimer = Timer(quick ? const Duration(milliseconds: 250) : askodoxEyeIdleBox, () async {
-      if (!_watching() || _open || _walk != null || _mistake != null || FocusManager.instance.primaryFocus != node) return;
-      if (!_guideAllows(AskodoxGuideKind.boxes)) return;
+      // No eye in the app: only the map / day buttons, written and never spoken, with no server call.
+      final tools = !askodoxEyeShown && quick;
+      if (!_watching(tools: tools) || _open || _walk != null || _mistake != null) return;
+      if (FocusManager.instance.primaryFocus != node) return;
+      if (!tools && !_guideAllows(AskodoxGuideKind.boxes)) return;
       final here = node.context;
       if (here == null || !here.mounted || editable.controller.text.trim().isNotEmpty) return;
       // Owner phone 2026-12-10: a shop-name box of a page NOT in front was spoken on the pages screen. Only a box the
@@ -937,8 +942,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       // Owner 2026-12-08 ("how many times did I tell you"): every box says what to write and how much, and shows
       // ready answers -- the person's own value when ASKODOX knows it, else likely choices. One tap fills the box.
       final cacheKey = '$pattern|$title|$lang';
-      final help = _hintCache[cacheKey] ??
-          await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, lang);
+      final help = tools
+          ? (hint: '', chips: const <String>[])
+          : _hintCache[cacheKey] ??
+              await askodoxBoxHelp(ref.read(askodoxPosRepositoryProvider), title, editable.keyboardType, lang);
       if (help.hint.isNotEmpty || help.chips.isNotEmpty) _hintCache[cacheKey] = help;
       if (!mounted || FocusManager.instance.primaryFocus != node || editable.controller.text.trim().isNotEmpty) return;
       void fillPage() => unawaited(_lineFill());
@@ -975,7 +982,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
               icon: Icons.event_rounded),
         ];
       }
-      if (help.hint.isNotEmpty) {
+      if (tools) {
+        unawaited(_sayIn('Fill it from here, or type it.', 'ఇక్కడి నుంచి నింపండి, లేదా రాయండి.',
+            always: true, speak: false, chips: chips, onChip: pick, buttons: buttons));
+      } else if (help.hint.isNotEmpty) {
         _say(help.hint, action: fillPage, chips: chips, onChip: pick, buttons: buttons);
       } else {
         unawaited(_sayIn(line(false), line(true), action: fillPage, chips: chips, onChip: pick, buttons: buttons));
@@ -1367,7 +1377,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
                   _clearLine();
                   _barFocus.requestFocus();
                   _say(te ? 'సరైనది చెప్పండి లేదా రాయండి, నేను బాక్స్‌లో పెడతా.' : 'Say or type the right one, I will put it in the box.',
-                      speak: false);
+                      always: true, speak: false);
                 }, icon: Icons.edit_rounded),
                 AskodoxEyeButton('askodoxEyeFillNo', te ? 'కాదు' : 'No', () {
                   undo();

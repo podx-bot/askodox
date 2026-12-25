@@ -1431,14 +1431,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'మీ పేరు, ఊరు ముందే నింపి ఉంటాయి. వాహనం, తీసుకునే పనులు ఎంచుకోండి, ట్రిప్ సమయంలో మాత్రమే లొకేషన్ షేర్ అవ్వడానికి ఒప్పుకోండి, దరఖాస్తు పంపు నొక్కండి.',
     'ASKODOX సిబ్బంది మీ పత్రాలు చూస్తారు. జవాబు ఈ పేజీలోనే కనిపిస్తుంది.',
   ]),
-  '/me/guide-help': _H('Help modes', 'సహాయ మోడ్స్', [
-    'Turn each kind of help on or off: Show mode lights up each box, Mistake mode tells you at once when something is written wrong, Voice off = shown but not spoken.',
+  '/me/guide-help': _H('Learn ASKODOX', 'నేర్చుకోండి', [
     'Practice mode teaches the bill with a pretend customer; nothing is saved. Ready questions are answered at once.',
-    'Under More: all help on / off (the eye on the bottom bar is the same switch), pages where you turned the help off, the app tour, and the picture guide for phone settings.',
+    'The app tour shows the main places one by one. Voice off = answers are written, not spoken.',
+    'The picture guide shows the phone settings the payment voice needs. On any page, type or say what you want on the bottom bar.',
   ], [
-    'ఒక్కో సహాయాన్ని ఆన్ / ఆఫ్ చేయండి: చూపించే మోడ్ ఒక్కో బాక్స్ వెలిగిస్తుంది, తప్పు చెప్పే మోడ్ తప్పు రాస్తే వెంటనే చెప్తుంది, వాయిస్ ఆఫ్ చేస్తే చూపిస్తుంది కానీ మాట్లాడదు.',
     'ప్రాక్టీస్ మోడ్ ఉత్తుత్తి కస్టమర్‌తో బిల్లు నేర్పిస్తుంది; ఏదీ సేవ్ కాదు. తయారుగా ఉన్న ప్రశ్నలకి జవాబు వెంటనే వస్తుంది.',
-    '"ఇంకా" కింద: సహాయం మొత్తం ఆన్ / ఆఫ్ (కింద బార్‌లో కన్ను కూడా ఇదే స్విచ్), సహాయం వద్దన్న పేజీలు, యాప్ టూర్, ఫోన్ సెట్టింగ్స్ బొమ్మల గైడ్.',
+    'యాప్ టూర్ ముఖ్యమైన చోట్లు ఒక్కొక్కటి చూపిస్తుంది. వాయిస్ ఆఫ్ చేస్తే జవాబు రాసి చూపిస్తుంది, మాట్లాడదు.',
+    'పేమెంట్ వాయిస్‌కి కావాల్సిన ఫోన్ సెట్టింగ్స్ బొమ్మలతో చూపిస్తుంది. ఏ పేజీలోనైనా కింద బార్‌లో రాయండి లేదా చెప్పండి.',
   ]),
   '/me/practice': _H('Practice', 'ప్రాక్టీస్', [
     'Learn to make a bill with a pretend customer: tap what they took, then how they paid. Nothing is saved.',
