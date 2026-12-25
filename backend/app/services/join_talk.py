@@ -150,6 +150,14 @@ def said_name(name: str, known: str) -> bool:
     return bool(re.search(r"[A-Za-z]{3}", known)) if native else bool(re.search(r"[\u0900-\u0d7f]{3}", known))
 
 
+def told_of(text: str, known: str) -> bool:
+    """At least a third of its words were said (a wish of the model's own making: real model 2026-12-25). Another script cannot be compared."""
+    words, low = [w for w in re.findall(r"[\w\u0900-\u0d7f]+", text.casefold()) if len(w) > 2], known.casefold()
+    if not words or bool(re.search(r"[\u0900-\u0d7f]", text)) != bool(re.search(r"[\u0900-\u0d7f]", known)):
+        return True
+    return sum(w[:4] in low for w in words) * 3 >= len(words)
+
+
 def _same(a: str, b: str) -> bool:
     clean = lambda s: " ".join(w for w in re.findall(r"[\w\u0900-\u0d7f]+", s.casefold()) if not _TITLE.match(w))  # noqa: E731
     return clean(a) == clean(b) and bool(clean(a))
@@ -214,7 +222,9 @@ def write(file: dict[str, Any], given: dict[str, Any], known: str, photo: bool =
                 out[key] = [{a: left, b: right} if r[a].casefold() == left.casefold() else r for r in out[key]] if same else [*rest, {a: left, b: right}][:most]
     for wish in given.get("wishes") if isinstance(given.get("wishes"), list) else []:
         text = st._text(wish, 160)
-        if text and text not in out["wishes"]:
+        if text and not told_of(text, known):
+            refused.append(f"the wish \"{text[:40]}\": they did not say that")
+        elif text and text not in out["wishes"]:
             out["wishes"] = [*out["wishes"], text][-MAX_WISHES:]
     for gone in given.get("take_out") if isinstance(given.get("take_out"), list) else []:
         text = st._text(gone, 90)
@@ -346,6 +356,21 @@ def came_in() -> str:
             "and ask kindly who they are and what they run.)")
 
 
+_CLERK = re.compile(r"(?:[^.?!\n]*?\s)?రాసుకున్నాను\s*[.!]\s*")
+_NOW_TELL = re.compile(r"ఇప్పుడు చెప్పండి,\s*")
+
+
+def less_clerk(reply: str, log: list[dict[str, Any]]) -> str:
+    """"I wrote it down. Now tell me, ..." at every answer is a clerk with a form (real model 2026-12-25): once in a talk is enough."""
+    before = " ".join(r.get("text", "") for r in log if r.get("who") == "seller")
+    out = reply
+    if "రాసుకున్నా" in before:
+        out = _CLERK.sub("", out).strip()
+    if _NOW_TELL.search(before):
+        out = _NOW_TELL.sub("", out).strip()
+    return out if len(out) > 12 else reply
+
+
 def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, done: bool) -> str:
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and re.search(r"[A-Za-z]{2}", reply) and not re.search(r"[\u0900-\u0d7f]", reply):
@@ -394,12 +419,14 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
-        system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."),
-                           "moving": "\n".join([kind_words(file), file_words(file), {"open": "THE PAPER is in front of them and waits for their yes.",
-                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, ""), before])}
+        system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file)}
+        now = "\n".join(["(For you alone, not said by them.", file_words(file), {"open": "THE PAPER is in front of them and waits for their yes.",
+                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, ""), before + note + ")"])
         rules, mark, moving = system.partition("\nLANGUAGE:")
         try:
-            data = ask(system=rules + kinds + mark + moving + note, tools=TOOLS, messages=messages)
+            newest = messages[-1]["content"]
+            data = ask(system=rules + kinds + mark + moving, tools=TOOLS, messages=[*messages[:-1], {**messages[-1], "content": [
+                *(newest if isinstance(newest, list) else [{"type": "text", "text": newest}]), {"type": "text", "text": now, "now": True}]}])
         except Exception:
             if show:  # their yes, or a paper that is ready, never waits for the model
                 break
@@ -427,7 +454,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     reply = beside
                     messages.append({"role": "assistant", "content": [{"type": "text", "text": reply}]})
                 break
-            reply = st.only_warm(spoken, language) if enter and st.cold_welcome(spoken) else spoken
+            reply = st.only_warm(spoken, language) if enter and st.cold_welcome(spoken) else less_clerk(spoken, log)
             if wrong_words(reply, file, known, language, at == "done"):  # the last net: the sentence that may not be said is left out
                 reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, file, known, language, at == "done")).strip()
                 reply = reply or ("సరేనండి, రాసుకున్నాను. ఇంకా చెప్పండి." if te else "All right, I have written it down. Please go on.")
@@ -458,7 +485,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 else:
                     at, show = at or "open", True
                     told = "The paper is in front of them. " + ("Say in one short sentence that they look at it and say yes, or tell you what to change." if at == "open" else "It is registered already.") + (
-                        f" Still open, may be told any day: {', '.join(left_open(file, False))}." if left_open(file, False) else "")
+                        f" Still open, may be told any day: {', '.join(left_open(file, False))}." if left_open(file, False) else "") + (
+                        " And FIRST answer what they asked just now." if "?" in words else "")
             elif call.get("name") == "go_in_as_customer":
                 if at != "done":
                     failed, told = True, "Only after their yes on the paper."

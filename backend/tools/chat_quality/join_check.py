@@ -116,7 +116,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
             if (inside.get("shelf") or {}).get("name") != file["name"]:
                 notes.append("left his own hospital")
         print(f"  ASKED: {asked} answers with a question; refused before they saw it: {(state.get('usage') or {}).get('checked', 0)}")
-        print(f"  COST : Rs {cost_of(state.get('usage') or {}, model):.2f} (ASKODOX's side only)")
+        print(f"  COST : Rs {cost_of(state.get('usage') or {}, model):.2f} (ASKODOX side only) {json.dumps(state.get('usage') or {})}")
         print("  " + ("OK" if not notes else "LOOK: " + "; ".join(notes)), flush=True)
         bad += bool(notes)
     return bad

@@ -29,7 +29,8 @@ class Brain:
         self.rounds, self.seen = list(rounds), []
 
     def __call__(self, *, system, tools, messages):
-        self.seen.append((system, [dict(m) for m in messages]))
+        now = "".join(b["text"] for b in messages[-1]["content"] if isinstance(b, dict) and b.get("now")) if isinstance(messages[-1]["content"], list) else ""
+        self.seen.append((system + now, [dict(m) for m in messages]))
         step = self.rounds.pop(0)
         if isinstance(step, Exception):
             raise step
@@ -132,6 +133,30 @@ def test_a_question_of_theirs_is_answered_first():
     brain = Brain([say("ఉంటుంది అండి.")])
     jt.turn({}, "ఇది యాప్‌లో ఉంటుందా?", ask=brain)
     assert "answer exactly that first" in brain.seen[0][0]
+
+
+def test_not_a_clerk_and_no_wish_of_the_models_own():
+    log = [{"who": "seller", "text": "పేరు రాసుకున్నాను. ఇప్పుడు చెప్పండి, ఊరు ఏది?"}]
+    assert jt.less_clerk("చిరునామా రాసుకున్నాను. ఇప్పుడు చెప్పండి, ఏ రోజులు తెరుస్తారు?", log) == "ఏ రోజులు తెరుస్తారు?"
+    assert jt.less_clerk("సరే, రాసుకున్నాను.", log) == "సరే, రాసుకున్నాను."
+    file, refused = jt.write({}, {"wishes": ["పించ్ వెరి వారికి కిలో ప్రాంతాల రేటు కాదు", "ల్యాబ్ రిపోర్టులు పేషెంట్ ఫోన్‌కి"]}, "ల్యాబ్ రిపోర్టులు పేషెంట్ల ఫోన్‌కి వెళ్తే బాగుండు")
+    assert file["wishes"] == ["ల్యాబ్ రిపోర్టులు పేషెంట్ ఫోన్‌కి"] and len(refused) == 1
+
+
+def test_the_talk_before_is_cached_and_the_file_stands_after_it():
+    sent = {}
+
+    class Http:
+        def post(self, _url, **given):
+            sent.update(given["json"])
+            return type("R", (), {"status_code": 200, "text": "", "raise_for_status": lambda s: None, "json": lambda s: {"content": [say("సంతోషం.")]}})()
+
+    service = type("S", (), {"http": Http(), "anthropic_model": "m", "anthropic_api_key": "k", "BUSY_STATUS": (), "_quick_thinking": lambda s, m: {},
+                             "_refused_thinking": lambda s, *a: False})()
+    done = jt.turn({}, "మాది హాస్పిటల్", ask=st.asker(service))
+    words, now = sent["messages"][-1]["content"]
+    assert words["cache_control"] and "THE FILE" in now["text"] and "now" not in now and "THE FILE so far" not in str(sent["system"])
+    assert "THE FILE" not in str(done["state"]["messages"])
 
 
 def test_a_photo_is_seen_once():

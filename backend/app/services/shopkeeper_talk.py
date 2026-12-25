@@ -1324,8 +1324,10 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "", quiet: bool = False) -> dict[str, Any]:
         last = messages[-1]
         content = last["content"] if isinstance(last["content"], list) else [{"type": "text", "text": last["content"]}]
-        marked = [*messages[:-1], {**last, "content": [*content[:-1],
-                                                      {**content[-1], "cache_control": {"type": "ephemeral"}}]}]
+        # What is true only for this call stands after the mark, so that the talk before it is never paid for in full again.
+        now = [{k: v for k, v in b.items() if k != "now"} for b in content if b.get("now")]
+        content = [b for b in content if not b.get("now")]
+        marked = [*messages[:-1], {**last, "content": [*content[:-1], {**content[-1], "cache_control": {"type": "ephemeral"}}, *now]}]
 
         # The rules never change, the shelf and the orders do: kept apart, a new price does not make the rules be paid for again (Rs 18 a talk
         # without this, real model 2026-12-25).
