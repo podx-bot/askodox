@@ -188,6 +188,24 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.usage_report import erase_in as erase_usage
 
         erase_usage(conn, user_id)  # how much / which kind of work they used (counts)
+        from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
+
+        erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers
+        from app.services.kept_papers import erase_in as erase_kept_papers
+
+        erase_kept_papers(conn, user_id)  # their OP slips, tickets, bills
+        from app.services.cloth_view import erase_in as erase_cloth_views
+
+        erase_cloth_views(conn, user_id)  # sarees they turned into a 360 view
+        from app.services.advisor_desk import erase_in as erase_advisor_desk
+
+        erase_advisor_desk(conn, user_id)  # insurance / card leads this person gave, and an advisor's own desk + papers
+        from app.services.fair_deal import erase_in as erase_fair
+
+        erase_fair(conn, user_id)  # what they said about an order, their photos, any mark
+        from app.services.shop_talk import erase_in as erase_shop_talks
+
+        erase_shop_talks(conn, user_id)  # the last words of a shop talk
         erase_page_feedback(conn, user_id)  # page advice, photos / videos, tester group
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))
@@ -289,7 +307,7 @@ def erase_account(db_path: str, user_id: str) -> dict:
         if "conversation_backups" in tables:  # chat history backup goes with the account
             conn.execute("DELETE FROM conversation_backups WHERE user_id=?", (user_id,))
         for memory_table in ("profile_memory_items", "profile_memory_history", "profile_memory_settings",
-                             "profile_memory_facts"):
+                             "profile_memory_facts", "read_script", "read_letters"):
             if memory_table in tables:  # conversation memory goes with the account
                 conn.execute(f"DELETE FROM {memory_table} WHERE user_id=?", (user_id,))
         for team_table in ("work_team_members", "work_team_steps"):

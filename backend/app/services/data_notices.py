@@ -176,6 +176,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ఆఫర్ నోటిఫికేషన్లు: ఆఫర్, ఎవరికి చేరింది, తెరిచారా లేదా (పంపినవాళ్ళకి సంఖ్యలు మాత్రమే, పేర్లు కనిపించవు): 180 రోజులు."},
     {"id": "change_money", "days": 180, "en": "Cash at the door: the bill, the amount you gave and the change that came back, so both sides see the same: 180 days.",
      "te": "తలుపు దగ్గర క్యాష్: బిల్లు, మీరు ఇచ్చింది, తిరిగి వచ్చిన చిల్లర, ఇద్దరికీ ఒకే లెక్క కనిపించడానికి: 180 రోజులు."},
+    {"id": "fair_photos", "days": 90, "en": "Order trouble (late, broken ...): the photo you took 90 days; what you said and where 400 days. The amount taken off stays with the bill.",
+     "te": "ఆర్డర్ సమస్య (ఆలస్యం, పగిలింది ...): మీరు తీసిన ఫోటో 90 రోజులు; మీరు చెప్పింది, ఎక్కడ అన్నది 400 రోజులు. తగ్గించిన మొత్తం బిల్లుతో ఉంటుంది."},
     {"id": "account", "en": "Account, profile, chats, memory: until you delete them or your account.",
      "te": "ఖాతా, ప్రొఫైల్, చాట్‌లు, మెమరీ: మీరు తొలగించే వరకు."},
     {"id": "payment_events", "days": 90, "en": "Shop payment-sound records: 90 days, then deleted.",

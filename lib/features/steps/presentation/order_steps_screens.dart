@@ -19,6 +19,7 @@ import '../../print/print_order_card.dart';
 import '../domain/step_logic.dart';
 import 'marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../../change_money/change_money.dart';
+import '../../fair_deal/fair_deal.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
@@ -899,6 +900,8 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
                     AskodoxStepBigNumber('$waiting', label: askodoxWords(te, 'కొత్త ఆర్డర్లు మీ కోసం', 'New orders waiting'), size: 44),
                     const SizedBox(height: 10),
+                    // Owner 2026-12-25: a customer with a late / broken / bad order waits for the shop's word.
+                    AskodoxShopFairStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),

@@ -842,5 +842,16 @@
 "The amount must cover the bill.": "ఆ మొత్తం బిల్లుకి సరిపోవాలి.",
 "The amounts changed. Look once more.": "లెక్క మారింది. ఇంకోసారి చూడండి.",
 "This cannot be changed now.": "ఇప్పుడు దీన్ని మార్చలేం.",
-"This is already settled.": "ఈ లెక్క ఇప్పటికే పూర్తయింది."
+"This is already settled.": "ఈ లెక్క ఇప్పటికే పూర్తయింది.",
+"There is no live bill for this order.": "ఈ ఆర్డర్‌కి ఇప్పుడు బిల్లు లేదు.",
+"Say what happened.": "ఏమైందో చెప్పండి.",
+"Nothing is left on this bill to take off.": "ఈ బిల్లులో తగ్గించడానికి ఇంకేమీ మిగల్లేదు.",
+"This cannot be said about the order now.": "ఈ ఆర్డర్ గురించి ఇప్పుడు ఇది చెప్పలేం.",
+"A return is already open for this bill.": "ఈ బిల్లుకి రిటర్న్ ఇప్పటికే నడుస్తోంది.",
+"This changed. Look once more.": "ఇది మారింది. ఇంకోసారి చూడండి.",
+"Another amount was already asked once.": "వేరే మొత్తం ఇప్పటికే ఒకసారి అడిగారు.",
+"The amount cannot be more than these goods.": "ఆ మొత్తం ఈ సరుకు ధర కన్నా ఎక్కువ ఉండకూడదు.",
+"Say cash or UPI.": "క్యాషా, యూపీఐనా చెప్పండి.",
+"Say why, in a few words.": "ఎందుకో రెండు మాటల్లో చెప్పండి.",
+"Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు."
 }

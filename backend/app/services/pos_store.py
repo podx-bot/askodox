@@ -1919,15 +1919,25 @@ class PosStore:
         except pos_tax.TaxError as error:
             raise PosError(400, error.code, error.message)
         total = computed["totals"]["grand_total_paise"]
+        # Never more than the customer really paid: what was taken off this bill (or already given back) stays off.
+        from app.services import fair_deal
+
+        off = fair_deal.not_kept(conn, invoice_id)
+        most = total
+        if off:
+            before = sum(int(json.loads(r["totals"])["grand_total_paise"]) for r in conn.execute(
+                "SELECT totals FROM pos_invoices WHERE original_invoice_id = ? AND status = 'issued'", (invoice_id,)))
+            most = min(total, max(0, int(json.loads(original["totals"])["grand_total_paise"]) - before - off))
         refund = data.get("refund") if isinstance(data.get("refund"), dict) else None
         # "full": the whole credit note goes back (a customer return asked in the app; the caller cannot know the
         # rounded total before it is worked out here).
         refund_amount = (total if refund.get("full") else int(refund.get("amount_paise") or 0)) if refund else 0
+        refund_amount = min(refund_amount, most) if refund_amount <= total else refund_amount
         if refund and refund.get("method") not in PAY_METHODS:
             raise PosError(400, "refund", "Refund method must be cash, upi, card, bank_transfer or cheque.")
         if refund_amount < 0 or refund_amount > total:
             raise PosError(400, "refund", "Refund cannot be more than the credit note.")
-        if original["customer_id"] is None and refund_amount != total:
+        if original["customer_id"] is None and refund_amount != most:
             raise PosError(400, "refund", "A walk-in sale's return must be refunded in full.")
         at = self.clock()
         fy = pos_tax.financial_year(self._local(at))
@@ -1976,6 +1986,9 @@ class PosStore:
         if original["customer_id"]:
             self._ledger(conn, business_id, original["customer_id"], "credit_note", note_id, credit=total, at=at,
                          note=f"{number} against {original['number']}", user=user)
+            if total > most:
+                self._ledger(conn, business_id, original["customer_id"], "allowance_back", note_id, debit=total - most, at=at,
+                             note=f"already taken off {original['number']}", user=user)
             if refund_amount:
                 self._ledger(conn, business_id, original["customer_id"], "refund", note_id, debit=refund_amount, at=at,
                              note=f"refund {number}", user=user)
@@ -2028,6 +2041,9 @@ class PosStore:
                 if row["paid_paise"]:
                     self._ledger(conn, business_id, row["customer_id"], "cancel_payment", invoice_id,
                                  debit=row["paid_paise"], at=at, note=f"payment returned {row['number']}", user=user)
+            from app.services import fair_deal
+
+            fair_deal.on_cancel(self, conn, business_id, row, user, at)
             self._audit(conn, business_id, user, "invoice.cancel", invoice_id, {"number": row["number"], "reason": reason}, now)
         return self.invoice(business_id, user, invoice_id)
 

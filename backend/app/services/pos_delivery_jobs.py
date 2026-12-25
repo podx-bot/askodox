@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import change_money, pay_when
+from app.services import change_money, fair_deal, pay_when
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -1045,9 +1045,11 @@ class PosDeliveryJobs:
                 return None  # old links stop showing anything
             shop = self.store._business_row(conn, row["business_id"])["name"]
             names = {p["id"]: p for p in self._people(conn, row["business_id"])}
-            order = change = None
+            order = change = fair = None
             if row.get("desk_order_id") and self._has_desk(conn):
                 order = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+                if order is not None and dict(order).get("invoice_id"):
+                    fair = fair_deal.peek(self.store, conn, dict(order))
                 if order is not None and row["collect_paise"]:
                     change = change_money.view(conn, dict(order))
                     row["collect_paise"] = self._to_collect(conn, row)
@@ -1062,7 +1064,7 @@ class PosDeliveryJobs:
                 row["status"] = status
             extra = {"ask_place": order["lat"] is None and len(order["address"] or "") < 6
                      and row["status"] not in ("done", "cancelled"),
-                     "change": change,
+                     "change": change, "fair": fair,
                      "ready_by": (order.get("ready_by") or "") if order["stage"] in ("accepted", "preparing") else ""}
             if extra["ask_place"]:
                 row["to_text"] = ""  # no place is known yet
