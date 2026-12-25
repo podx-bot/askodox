@@ -1261,8 +1261,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         // The page comes first; the words come on it (a page change hushes the voice of the page before).
         await Future<void>.delayed(const Duration(milliseconds: 400));
         if (!mounted) return;
-        _say(answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".'),
-            always: true, asked: true, stays: const Duration(seconds: 60));
+        final line = answer.isNotEmpty ? answer : (te ? '"$name" పేజీ తెరిచాను.' : 'I opened "$name".');
+        _say(line, always: true, asked: true, stays: _overPage(line));
         return;
       }
       _say(answer.isNotEmpty ? answer : name, always: true, asked: true, stays: const Duration(seconds: 60), buttons: [
@@ -1359,7 +1359,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     if (said.reply.isNotEmpty) _barTalk.add(('assistant', said.reply));
     if (_barTalk.length > 10) _barTalk.removeRange(0, _barTalk.length - 10);
     _barTalkAt = DateTime.now();
-    if (route.isNotEmpty && stayed && !askodoxAlreadyOn(from, route)) {
+    final opens = route.isNotEmpty && stayed && !askodoxAlreadyOn(from, route);
+    if (opens) {
       _openPage(route);
       // The page comes first; the words come on it (a page change hushes the voice of the page before).
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -1374,10 +1375,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       for (final m in _link.allMatches(said.reply))
         if (Uri.tryParse(m.group(2)!) case final Uri uri) (m.group(1)!.trim(), uri)
     ];
-    _say(askodoxPlainReply(said.reply.replaceAllMapped(_link, (m) => m.group(1)!)),
+    final line = askodoxPlainReply(said.reply.replaceAllMapped(_link, (m) => m.group(1)!));
+    _say(line,
         always: true,
         asked: true,
-        stays: const Duration(seconds: 60),
+        stays: opens && said.chips.isEmpty && links.isEmpty && !line.contains('?') ? _overPage(line) : const Duration(seconds: 60),
         chips: said.chips.take(4).toList(),
         onChip: (v) => unawaited(_lineAsk(v, answers: true)),
         buttons: [
@@ -1391,6 +1393,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
+  /// How long the words stay on a page the bar just opened: they lie over that page's own buttons (owner's phone
+  /// 2026-12-25), so "opening it" goes by itself; a real answer stays long enough to read.
+  static Duration _overPage(String line) => Duration(seconds: line.length <= 60 ? 4 : 15);
+
   void _openPage(String route) {
     final router = widget.router;
     if (router == null) return;
