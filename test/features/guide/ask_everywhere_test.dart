@@ -28,6 +28,7 @@ void main() {
     _spoken.clear();
     _asked.clear();
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
     askodoxEyeShown = true; // these tests cover the eye; the owner's app has none (no_eye_test.dart)
     askodoxEyeBarOn = false; // these tests cover the older side Ask button (eye_bar_test.dart covers the bar)
   });

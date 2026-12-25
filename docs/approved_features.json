@@ -14818,7 +14818,8 @@
       "history": [
         "2026-12-06 owner: the Home chat's bottom bar on every page (~370-400), never disappearing, eye inside the box; eye open = watches only the ASKODOX screen and speaks when something goes wrong; tap = closed.",
         "2026-12-07 owner: people new to such technology must understand any page and option in their own language by themselves, without depending on anyone -- that impresses them.",
-        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."
+        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch.",
+        "2026-12-25 owner ('one AI everywhere'): the bar asks the Home chat's own brain (askodoxPageBrainOn, page_brain.dart -> /api/in-app/assistant with `page`), signed in and knowing the page, the shop in front and what was said before; /api/in-app/guide/ask stays as the fallback."
       ],
       "id": "chat_bar_eye_every_page",
       "name": "Chat bar with the eye on every page",
@@ -14830,11 +14831,13 @@
       "status": "approved",
       "tests": {
         "backend": [
+          "tests/test_page_bar_brain.py",
           "tests/test_conversation_backup.py"
         ],
         "flutter": [
           "test/features/guide/eye_bar_test.dart",
-          "test/features/guide/no_eye_test.dart"
+          "test/features/guide/no_eye_test.dart",
+          "test/features/guide/page_brain_test.dart"
         ]
       },
       "ui": {
