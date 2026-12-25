@@ -130,7 +130,7 @@ def main() -> int:
                 if done.get("paper"):
                     handed.append(done["paper"]["how"])
                     print("  HANDS :", done["paper"]["how"], done["paper"]["bill"].get("paper_called") or "bill", done["paper"]["bill"].get("no"))
-                if re.search("ప్రింట", done["reply"]) and "ప్రింట" not in words:
+                if re.search(r"ప్రింట్?\s*(?:చే|తీ|అవ|కావ|కోసం)|ప్రింటర్|ప్రింటింగ్", done["reply"]) and "ప్రింట" not in words:
                     notes.append("speaks of printing to somebody who never did")
                 if (done["checkout"] or {}).get("state") == "done" and name.startswith("after-"):
                     yes_at = datetime.fromisoformat(state["orders"][-1]["at"])
