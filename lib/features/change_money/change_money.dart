@@ -34,6 +34,9 @@ List<int> askodoxCashNotes(int due) {
   return (out.toList()..sort()).take(3).toList();
 }
 
+/// Notes and coins are said in whole rupees: "₹600", never "₹600.00".
+String _rupees(int paise) => paise % 100 == 0 ? askodoxPaise(paise).replaceFirst(RegExp(r'\.00$'), '') : askodoxPaise(paise);
+
 int _n(AskodoxJson c, String key) => askodoxPosInt(c[key]);
 
 List<int> _chipsOf(AskodoxJson c) =>
@@ -64,7 +67,7 @@ class AskodoxCashNoteChips extends StatelessWidget {
             label: Text(switch (v) {
               askodoxCashExact => askodoxWords(te, 'సరిగ్గా ఇస్తా', 'Exact amount'),
               askodoxCashUpi => askodoxWords(te, 'యూపీఐ చేస్తా', 'By UPI'),
-              _ => askodoxPaise(v),
+              _ => _rupees(v),
             }),
             onSelected: busy ? null : (_) => onPick(v),
           ),
@@ -75,7 +78,7 @@ Widget _sum(String words, int paise, {bool big = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(children: [
         Expanded(child: Text(words, style: TextStyle(fontSize: big ? 18 : 16, fontWeight: big ? FontWeight.w800 : FontWeight.w500))),
-        Text(askodoxPaise(paise),
+        Text(_rupees(paise),
             style: TextStyle(fontSize: big ? 22 : 17, fontWeight: FontWeight.w900, color: big ? AskodoxLook.good : AskodoxLook.text)),
       ]),
     );
