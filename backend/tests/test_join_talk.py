@@ -29,8 +29,7 @@ class Brain:
         self.rounds, self.seen = list(rounds), []
 
     def __call__(self, *, system, tools, messages):
-        now = "".join(b["text"] for b in messages[-1]["content"] if isinstance(b, dict) and b.get("now")) if isinstance(messages[-1]["content"], list) else ""
-        self.seen.append((system + now, [dict(m) for m in messages]))
+        self.seen.append((system, [dict(m) for m in messages]))
         step = self.rounds.pop(0)
         if isinstance(step, Exception):
             raise step
@@ -93,7 +92,7 @@ def test_no_paper_without_a_name_and_no_registered_before_the_yes():
     assert "before their yes" in brain.seen[3][0]
 
 
-@pytest.mark.parametrize("bad", ["మీ ఆధార్ నంబర్ చెప్పండి.", "నెలకి ₹999 మాత్రమే.", "పేరు? ఊరు? టైమింగ్స్?"])
+@pytest.mark.parametrize("bad", ["మీ ఆధార్ నంబర్ చెప్పండి.", "నెలకి ₹999 మాత్రమే.", "పేరు? ఊరు? టైమింగ్స్?", "సంతోషం Sunitha గారు."])
 def test_words_that_may_not_go_out_are_said_again(bad):
     done = jt.turn({}, "మాది హాస్పిటల్", ask=Brain([say(bad)], [say("మీ హాస్పిటల్ ఎక్కడ ఉంది?")]))
     assert done["reply"] == "మీ హాస్పిటల్ ఎక్కడ ఉంది?"
@@ -135,24 +134,27 @@ def test_not_a_clerk_and_no_wish_of_the_models_own():
     log = [{"who": "seller", "text": "పేరు రాసుకున్నాను. ఇప్పుడు చెప్పండి, ఊరు ఏది?"}]
     assert jt.less_clerk("చిరునామా రాసుకున్నాను. ఇప్పుడు చెప్పండి, ఏ రోజులు తెరుస్తారు?", log) == "ఏ రోజులు తెరుస్తారు?"
     assert jt.less_clerk("సరే, రాసుకున్నాను.", log) == "సరే, రాసుకున్నాను."
+    named = [{"who": "seller", "text": "మనోహర్ గారు, పేరు ఏమిటి?"}]
+    assert jt.less_clerk("మనోహర్ గారు, మటన్ కిలో ఎంత అమ్ముతారు?", named) == "మటన్ కిలో ఎంత అమ్ముతారు?"
     file, refused = jt.write({}, {"wishes": ["పించ్ వెరి వారికి కిలో ప్రాంతాల రేటు కాదు", "ల్యాబ్ రిపోర్టులు పేషెంట్ ఫోన్‌కి"]}, "ల్యాబ్ రిపోర్టులు పేషెంట్ల ఫోన్‌కి వెళ్తే బాగుండు")
     assert file["wishes"] == ["ల్యాబ్ రిపోర్టులు పేషెంట్ ఫోన్‌కి"] and len(refused) == 1
 
 
-def test_the_talk_before_is_cached_and_the_file_stands_after_it():
-    sent = {}
+def test_the_file_comes_back_with_the_writing_and_rules_never_stand_beside_their_words():
+    brain = Brain([use("write", HOSPITAL)], [say("సంతోషం.")])
+    done = jt.turn({}, TOLD, ask=brain)
+    assert "THE FILE so far" in str(brain.seen[1][1][-1]) and "fee ₹300" in str(brain.seen[1][1][-1]) and "THE FILE so far" not in brain.seen[1][0]
+    long = {**done["state"], "messages": done["state"]["messages"] * 20}
+    later = Brain([say("సరేనండి.")])
+    jt.turn(long, "ఇంకోటి", ask=later)
+    assert "THE FILE so far" in later.seen[0][0] and later.seen[0][1][-1]["content"] == "ఇంకోటి"
 
-    class Http:
-        def post(self, _url, **given):
-            sent.update(given["json"])
-            return type("R", (), {"status_code": 200, "text": "", "raise_for_status": lambda s: None, "json": lambda s: {"content": [say("సంతోషం.")]}})()
 
-    service = type("S", (), {"http": Http(), "anthropic_model": "m", "anthropic_api_key": "k", "BUSY_STATUS": (), "_quick_thinking": lambda s, m: {},
-                             "_refused_thinking": lambda s, *a: False})()
-    done = jt.turn({}, "మాది హాస్పిటల్", ask=st.asker(service))
-    words, now = sent["messages"][-1]["content"]
-    assert words["cache_control"] and "THE FILE" in now["text"] and "now" not in now and "THE FILE so far" not in str(sent["system"])
-    assert "THE FILE" not in str(done["state"]["messages"])
+def test_a_yes_in_their_own_words_registers_it():
+    done = jt.turn({}, TOLD, ask=Brain([use("write", HOSPITAL)], [use("register")], [use("show_paper")], [say("చూడండి.")]))
+    assert done["paper"]["state"] == "open"  # nothing is registered before they saw it
+    after = jt.turn(done["state"], "మిగతావన్నీ సరిగ్గానే ఉన్నాయి, అవును", ask=Brain([use("register")], [say("సంతోషం!")]))
+    assert after["paper"]["state"] == "done"
 
 
 def test_a_photo_is_seen_once():

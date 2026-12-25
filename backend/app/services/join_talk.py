@@ -36,9 +36,9 @@ MORE: dict[str, str] = {
 }
 # Asked often and NOT there: the model once said that lab reports go to the phone (real model 2026-12-25).
 NOT_YET: dict[str, str] = {
-    "1": "a customer's advance payment through ASKODOX, stock that counts itself without bills",
+    "1": "a customer paying an advance that ASKODOX keeps",
     "2": "taking orders from Swiggy or Zomato into ASKODOX",
-    "3": "rooms sold on other booking sites, advance payment through ASKODOX",
+    "3": "rooms sold on other booking sites, an advance that ASKODOX keeps",
     "4": "pick up by ASKODOX's own people",
     "5": "money taken from the bank by itself every month",
     "6": "leads from other websites",
@@ -132,9 +132,15 @@ TOOLS: list[dict[str, Any]] = [
          "take_out": {"type": "array", "maxItems": 10, "items": _WORDS, "description": "names or labels in THE FILE that are wrong or gone"}}}},
     {"name": "show_paper", "description": "Lay everything that is written in front of them, for their yes.", "input_schema": {"type": "object", "required": ["they_want_to_finish"], "properties": {
         "they_want_to_finish": {"type": "boolean", "description": "true = they said it is enough / finish / show it; false = you think it is enough"}}}},
+    {"name": "register", "description": "They agreed to the paper in front of them in their own words (\"it is all right, yes\"). Never when they only want a change, ask something or are silent.",
+     "input_schema": {"type": "object", "properties": {}}},
     {"name": "go_in_as_customer", "description": "Only after their yes, when they want to see it as a patient / guest / customer: opens their own place for them that way.",
      "input_schema": {"type": "object", "properties": {}}},
 ]
+
+
+AFTER_YES = ("Be glad with them, say in one or two sentences what is ready for them from now on, and invite them to come in themselves as the one they serve (their trade's own word) "
+             "and see it.")
 
 
 # ------------------------------------------------------------------- the file --
@@ -382,6 +388,10 @@ def less_clerk(reply: str, log: list[dict[str, Any]]) -> str:
         out = _CLERK.sub("", out).strip()
     if _NOW_TELL.search(before):
         out = _NOW_TELL.sub("", out).strip()
+    last = next((r["text"] for r in reversed(log) if r.get("who") == "seller" and r.get("text")), "")
+    called = re.match(r"\S+\s+(?:గారు|जी|garu),\s*", out)  # "Manohar garu, ..." at the head of every answer
+    if called and last.startswith(called.group(0).split(",")[0]):
+        out = out[called.end():]
     return out if len(out) > 12 else reply
 
 
@@ -389,6 +399,9 @@ def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, don
     """Why this answer may not go out ("" = it may)."""
     if language in ("te", "hi") and re.search(r"[A-Za-z]{2}", reply) and not re.search(r"[\u0900-\u0d7f]", reply):
         return st._IN_ENGLISH + {"te": "Telugu, in Telugu letters", "hi": "Hindi, in Devanagari letters"}[language] + "."
+    foreign = [w for w in re.findall(r"[A-Za-z]{4,}", reply) if w.casefold() not in known.casefold() and w not in ("ASKODOX", "WhatsApp")] if language in ("te", "hi") else []
+    if foreign:
+        return f"write {foreign[0]} in their letters, as they do; no word in English letters."
     if not done and _REGISTERED.search(reply):
         return "nothing is registered before their yes on the paper. If you have enough, call `show_paper` now; else go on with the talk."
     if any(_IDENTITY.search(p) and not _TOLD_NOT_TO.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
@@ -414,31 +427,28 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     file, at = {**new_file(), **(state.get("file") or {})}, str(state.get("paper") or "")  # "" | open | done
     messages, usage, log = list(state.get("messages") or []), dict(state.get("usage") or {}), list(state.get("log") or [])
     known = " ".join([*(r.get("text", "") for r in log if r.get("who") == "buyer"), "" if enter else words])
-    show, go, note, reply, checked, silent, told_row = False, False, "", "", 0, 0, False
+    show, go, note, reply, checked, silent = False, False, "", "", 0, 0
     about = words
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     if at == "open" and not photo and (yes or said in st._YES):
         # Fixed by code: their yes registers it, whatever the model does. A practice: nothing real is made.
         at, show = "done", True
-        about = (f"{words}\n(That was their yes on the paper: it is registered now, as a practice. Be glad with them, say in one or two sentences what is ready for them from now on, and invite "
-                 "them to come in themselves as the one they serve (their trade's own word) and see it.)")
+        about = f"{words}\n(That was their yes on the paper: it is registered now, as a practice. {AFTER_YES})"
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
+    # THE FILE comes back with every `write`, so the talk itself holds it and stays cached; a file or a rule put beside their words was answered aloud
+    # ("this is meant only for me", real model 2026-12-25). Only when the oldest part of a long talk is cut, the file stands in the system text.
+    cut = len(messages) > st.KEEP_MESSAGES
     messages = st._recent_messages(messages) + [{"role": "user", "content": content}]
     kinds = KINDS % _kinds()
-    # Rules never stand in the talk itself: the model answers them aloud ("I forgot to tell you this", real model 2026-12-25).
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, yes or no and how, before anything else." if "?" in words and not enter else ""
     beside = ""
     nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
-        system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file)}
-        now = "\n".join(["(For you alone, not said by them.", file_words(file), {"open": "THE PAPER is in front of them and waits for their yes.",
-                                                                                     "done": "They said yes: it is registered (practice)."}.get(at, "")]).rstrip() + ")"
+        system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file) + (f"\n{file_words(file)}" if cut else "")}
         rules, mark, moving = system.partition("\nLANGUAGE:")
         try:
-            newest = messages[-1]["content"]
-            data = ask(system=rules + kinds + mark + moving + asked + note, tools=TOOLS, messages=[*messages[:-1], {**messages[-1], "content": [
-                *(newest if isinstance(newest, list) else [{"type": "text", "text": newest}]), {"type": "text", "text": now, "now": True}]}])
+            data = ask(system=rules + kinds + mark + moving + asked + note, tools=TOOLS, messages=messages)
         except Exception:
             if show:  # their yes, or a paper that is ready, never waits for the model
                 break
@@ -453,9 +463,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
             why = "speak to them now, in their language: your last answer held no words for them." if not spoken else (
-                wrong_words(spoken, file, known, language, at == "done") or (st.cold_welcome(spoken) if enter else "") or ("" if told_row else st.asked_before(spoken, log)))
+                wrong_words(spoken, file, known, language, at == "done") or (st.cold_welcome(spoken) if enter else ""))
             if why and checked < 2:
-                checked, usage["checked"], told_row = checked + 1, usage.get("checked", 0) + 1, told_row or "already asked" in why
+                checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
             if not spoken:
@@ -482,7 +492,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 file, refused = write(file, given, known, bool(photo))
                 show = show or (bool(at) and file != was)
                 fresh_kind = file["kind"] and file["kind"] != was["kind"]
-                told = ("Written." if file != was else "Nothing new was written.") + (
+                told = (f"Written.\n{file_words(file)}\n" if file != was else "Nothing new was written.") + (
                     " NOT written: " + "; ".join(refused) + ". Leave it open or ask." if refused else "") + (
                     " You know their trade now. Speak like a person who is glad to have them: first one or two sentences on what will be easier for THEM from now on (WHAT ASKODOX DOES), "
                     "then ONE question." if fresh_kind and not at else f" Not told yet: {'; '.join(left_open(file, False)) or 'nothing important'}." if not at else "")
@@ -499,6 +509,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     told = "The paper is in front of them. " + ("Say in one short sentence that they look at it and say yes, or tell you what to change." if at == "open" else "It is registered already.") + (
                         f" Still open, may be told any day: {', '.join(left_open(file, False))}." if left_open(file, False) else "") + (
                         " And FIRST answer what they asked just now." if "?" in words else "")
+            elif call.get("name") == "register":
+                if at != "open" or show:
+                    failed, told = True, "Only after they have seen the paper and agreed to it."
+                else:
+                    at, show, told = "done", True, "It is registered now, as a practice. " + AFTER_YES
             elif call.get("name") == "go_in_as_customer":
                 if at != "done":
                     failed, told = True, "Only after their yes on the paper."
