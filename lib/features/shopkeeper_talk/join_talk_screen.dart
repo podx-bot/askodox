@@ -271,7 +271,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
                   onSubmitted: (words) => unawaited(_send(words)),
-                  decoration: InputDecoration(hintText: askodoxWords(te, 'మీ బిజినెస్ గురించి చెప్పండి', 'Tell about your business')),
+                  decoration: InputDecoration(hintText: askodoxWords(te, 'ఇక్కడ చెప్పండి', 'Say it here')),
                 ),
               ),
               const SizedBox(width: 6),
@@ -392,7 +392,7 @@ class AskodoxJoinPaper extends StatelessWidget {
           Text([of(paper, 'kind'), of(paper, 'place')].where((t) => t.isNotEmpty).join('  •  '), style: soft),
         if (of(paper, 'hours').isNotEmpty) pair(askodoxWords(te, 'టైమింగ్స్', 'Hours'), of(paper, 'hours')),
         for (final p in rows('people')) ...[
-          const Divider(),
+          const Divider(height: 20),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text(of(p, 'name'), style: strong)),
             if (n(p, 'fee') > 0) Text(askodoxTalkRupees(n(p, 'fee')), style: strong),
@@ -408,31 +408,31 @@ class AskodoxJoinPaper extends StatelessWidget {
               ].where((t) => t.isNotEmpty).join('  •  '),
               style: soft),
         ],
-        if (rows('things').isNotEmpty) const Divider(),
+        if (rows('things').isNotEmpty) const Divider(height: 20),
         for (final t in rows('things'))
           pair([of(t, 'name'), of(t, 'note')].where((w) => w.isNotEmpty).join('\n'),
               n(t, 'price') > 0 ? [askodoxTalkRupees(n(t, 'price')), of(t, 'unit')].where((w) => w.isNotEmpty).join(' / ') : askodoxWords(te, 'ధర తర్వాత', 'price later')),
         if (paper['delivery_fee'] is num && fee >= 0)
           pair(askodoxWords(te, 'ఇంటికి పంపడం', 'Home delivery'), fee == 0 ? askodoxWords(te, 'ఉచితం', 'Free') : askodoxTalkRupees(fee)),
-        if (rows('facts').isNotEmpty) const Divider(),
+        if (rows('facts').isNotEmpty) const Divider(height: 20),
         for (final f in rows('facts')) pair(of(f, 'label'), of(f, 'value')),
         if (rows('answers').isNotEmpty) ...[
-          const Divider(),
+          const Divider(height: 20),
           Text(askodoxWords(te, 'అడిగితే ఇలా చెప్తాను', 'When asked, I will say'), style: soft),
           for (final a in rows('answers')) pair(of(a, 'question'), of(a, 'answer')),
         ],
         if (rows('troubles').isNotEmpty) ...[
-          const Divider(),
+          const Divider(height: 20),
           Text(askodoxWords(te, 'మీ ఇబ్బందులు, ASKODOX చేసేది', 'Your troubles, and what ASKODOX does'), style: soft),
           for (final t in rows('troubles')) pair(of(t, 'trouble'), of(t, 'help').isEmpty ? askodoxWords(te, 'ఇంకా లేదు', 'Not yet') : of(t, 'help')),
         ],
         if (wishes.isNotEmpty) ...[
-          const Divider(),
+          const Divider(height: 20),
           Text(askodoxWords(te, 'మీరు అడిగినవి, ASKODOX లో ఇంకా లేవు', 'You asked for these; ASKODOX does not have them yet'), style: soft),
           for (final w in wishes) Text(w, style: plain),
         ],
         if (open.isNotEmpty) ...[
-          const Divider(),
+          const Divider(height: 20),
           Text(askodoxWords(te, 'ఇవి తర్వాత చెప్పినా చాలు', 'These can be told later'), style: soft),
           for (final o in open) Text(o, style: soft),
         ],

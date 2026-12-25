@@ -47,7 +47,7 @@ void main() {
     Future<ByteData> read(String p) async => ByteData.sublistView(await File(p).readAsBytes());
     await tester.runAsync(() async {
       final root = Platform.environment['FLUTTER_ROOT']!;
-      final te = [read('assets/fonts/noto/NotoSansTelugu-Regular.ttf'), read('assets/fonts/noto/NotoSansTelugu-Bold.ttf')];
+      final te = [read('assets/look-Regular.ttf'), read('assets/look-Bold.ttf')];
       final ro = [read('$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf'), read('$root/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf')];
       for (final (name, files) in [('NotoSansTelugu', te), ('Roboto', ro), ('NotoSansTamil', ro), ('NotoSansArabic', [read('assets/look-dejavu.ttf')])]) {
         final l = FontLoader(name);
@@ -109,10 +109,12 @@ void main() {
     await tester.pumpAndSettle();
     await shot('join2.png');
     await tester.ensureVisible(find.byKey(const Key('askodoxJoinYes')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxJoinYes')));
     await tester.pumpAndSettle();
     await shot('join3.png');
     await tester.ensureVisible(find.byKey(const Key('askodoxJoinGoIn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxJoinGoIn')));
     await tester.pumpAndSettle();
     await say('askodoxTalkBox', 'askodoxTalkSend', 'మా బాబుకి జ్వరం, పిల్లల డాక్టర్ ఉన్నారా?');
