@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 const _device = MethodChannel('com.askodox.app/device');
 
-/// Writes a PNG to the app cache (the folder the share provider exposes) and
+/// Writes the picture (PNG or JPEG) to the app cache (the folder the share provider exposes) and
 /// opens the Android share sheet. Returns false on a build without sharing.
 /// [text] goes with the picture (a caption with a link, where the target app takes it).
 /// [packages]: open the first of these apps that is installed directly (e.g. [askodoxWhatsAppPackages]); none
@@ -15,12 +15,13 @@ Future<bool> askodoxShareImage(Uint8List bytes,
   final dir = Directory('${(await getTemporaryDirectory()).path}/images');
   await dir.create(recursive: true);
   final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
-  final file = File('${dir.path}/${safe.isEmpty ? 'askodox-photo' : safe}.png');
+  final jpeg = bytes.length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+  final file = File('${dir.path}/${safe.isEmpty ? 'askodox-photo' : safe}.${jpeg ? 'jpg' : 'png'}');
   await file.writeAsBytes(bytes, flush: true);
   try {
     return await _device.invokeMethod<bool>('shareFile', <String, Object?>{
           'path': file.path,
-          'mime': 'image/png',
+          'mime': jpeg ? 'image/jpeg' : 'image/png',
           'title': name,
           if (text != null) 'text': text,
           if (packages.isNotEmpty) 'packages': packages,
