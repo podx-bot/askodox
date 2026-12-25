@@ -122,7 +122,15 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 
   Future<void> _open(String route) async {
     await context.push(route);
-    if (mounted) await _load();
+    if (!mounted) return;
+    setState(() {
+      _job = null; // back from the setup: the page starts clean
+      _where = false;
+      _near = const [];
+      _all = false;
+      _note = '';
+    });
+    await _load();
   }
 
   Future<void> _setNoLook(bool off) async {
