@@ -193,8 +193,8 @@ void main() {
         expect(askodoxShippedLayout(seller: seller, side: false).entries.where((e) => e.isFolder), isEmpty,
             reason: 'the Money tab is short and money-only');
       }
-      expect(seller.entry('f:step.a.camera')!.children.first, 's.camtrial');
-      expect(seller.entry('f:step.a.camera')!.children.last, 's.camerajobs');
+      expect(seller.entry('f:step.a.camera')!.children, ['s.camera'],
+          reason: 'owner 2026-12-25: one camera page, never seven camera buttons');
     });
 
     test('owner 2026-12-18: pages that only opened from inside other pages have a tile now, gated like the server', () {
@@ -205,11 +205,7 @@ void main() {
         ('s.prices', '/pos/k1/prices'),
         ('s.expiry', '/pos/k1/stock-report'),
         ('s.purchaseorders', '/pos/k1/purchase-orders'),
-        ('s.camtrial', '/pos/k1/camera-trial'),
-        ('s.cameraeyes', '/pos/k1/camera-eyes'),
-        ('s.camerawork', '/pos/k1/camera-work'),
-        ('s.cameraai', '/pos/k1/camera-ai'),
-        ('s.camerajobs', '/pos/k1/camera-jobs'),
+        ('s.camera', '/pos/k1/camera'),
         ('s.staffall', '/biz/k1/staff'),
         ('s.split', '/biz/k1/staff/split'),
         ('s.brief', '/pos/k1/brief'),
@@ -233,8 +229,8 @@ void main() {
         }))
           p.id
       };
-      expect(ticked, containsAll(['s.collect', 's.camerawork', 's.bills']));
-      expect(ticked.contains('s.camerajobs'), isFalse);
+      expect(ticked, containsAll(['s.collect', 's.camera', 's.bills']));
+      expect(ticked.contains('s.prices'), isFalse);
       // Two pages never share one id (the hospital entrance tab and the shop-phone attendance used to).
       final ids = [for (final p in askodoxSellerPages('h1', {'role': 'owner', 'template': 'hospital'})) p.id];
       expect(ids.toSet().length, ids.length);

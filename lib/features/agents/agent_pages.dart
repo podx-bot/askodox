@@ -96,7 +96,7 @@ final _sellerSections = <String, List<AskodoxAgentSection>>{
     AskodoxAgentSection((te) => askodoxWords(te, 'నా పని', 'My own work'), ['s.checkin', 's.tasks', 's.mymonth']),
   ],
   'camera': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camtrial', 's.camstudy', 's.shopcams', 's.cameraeyes', 's.camerawork', 's.cameraai', 's.camerajobs']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camera']),
   ],
   'marketing': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కస్టమర్లు', 'Customers'), ['s.notice', 's.customers', 's.crm']),
@@ -133,6 +133,9 @@ final _buyerSections = <String, List<AskodoxAgentSection>>{
     AskodoxAgentSection((te) => askodoxWords(te, 'ఈ రోజు', 'Today'), ['b.meeting', 'b.mentor', 'b.skills']),
   ],
 };
+
+/// Agents that ARE one page (owner 2026-12-25): the page opens at once, never a list with one button.
+const askodoxOnePageAgents = {'s.camera'};
 
 List<AskodoxAgentSection> askodoxAgentSections(String agent, {required bool seller}) =>
     (seller ? _sellerSections : _buyerSections)[agent] ?? const [];

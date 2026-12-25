@@ -57,6 +57,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/my-shop/advance': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/selfshop': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/deskphone': 'finds the shop and opens that tool page (which has its own help)',
+  '/my-shop/camera': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-eyes': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-trial': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/camera-jobs': 'finds the shop and opens that tool page (which has its own help)',
@@ -2156,6 +2157,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఈ ఫోన్ / ట్యాబ్లెట్ ని ఎంట్రన్స్ డెస్క్ మీద పెట్టండి. కస్టమర్ నొక్కి, మాట్లాడి ఐటమ్స్ ఎంచుకుంటారు; టోకెన్ తో ఆర్డర్ మీ కౌంటర్ కి వస్తుంది.',
     'ఇక్కడ చూపించే మీ సొంత UPI QR తో కడతారు, లేదా కౌంటర్ లో క్యాష్. డబ్బు ASKODOX కి రాదు.',
     'లాక్ నొక్కి ఒక్కసారి PIN పెట్టండి; ఫోన్ బయటికి తీయాలంటే ⋮ ని నొక్కి పట్టి PIN రాయండి.',
+  ]),
+  '/pos/:id/camera': _H('Camera', 'కెమెరా', [
+    'Step 1: tap Start and put a camera. I watch your shop for a few days and give one report. Not needed? Tap "Not needed".',
+    'Step 2: say on the mic below what the camera should do, for example "tell me when people wait at the counter". Yes, then choose this phone, an old phone or CCTV / DVR.',
+    'Moments: what happened comes as small pictures with the time. Tap one to play it. They stay on the phone that watches.',
+  ], [
+    'స్టెప్ 1: మొదలుపెట్టు నొక్కి కెమెరా పెట్టండి. కొన్ని రోజులు మీ షాప్ చూసి ఒక రిపోర్ట్ ఇస్తాను. వద్దంటే "అవసరం లేదు" నొక్కండి.',
+    'స్టెప్ 2: కెమెరా ఏం చేయాలో కింద మైక్‌లో చెప్పండి, ఉదా: "కౌంటర్ దగ్గర జనం వేచి ఉంటే చెప్పు". అవును అని, ఈ ఫోన్, పాత ఫోన్ లేదా CCTV / DVR ఎంచుకోండి.',
+    'మూమెంట్స్: అక్కడ జరిగినవి టైమ్‌తో చిన్న బొమ్మలుగా వస్తాయి. నొక్కితే ఆడుతుంది. అవి చూస్తున్న ఫోన్‌లోనే ఉంటాయి.',
   ]),
   '/pos/:id/cameras': _H('Shop cameras · AI', 'షాప్ కెమెరాలు · AI', [
     'Add each camera and what it looks at: the door, racks (type the rack names) or the counter.',
