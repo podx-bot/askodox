@@ -419,3 +419,14 @@ def test_an_answer_to_a_paper_is_never_left_unread():
     w = ride()
     w.go("customer", "ఆయన్ని రమ్మనండి మరి", [say("సరే, చూస్తాను.")], [use("answer", {"says": "yes"})], OK)
     assert w.job["stage"] == "finding"
+
+
+def test_what_the_second_real_run_showed():
+    w = Way()
+    w.go("customer", "", [say("నమస్కారం, మీరు ఇంకా మేల్కొనే ఉన్నారు. ఏం కావాలో చెప్పండి.")], [say("నమస్కారం, మీరు వచ్చినందుకు సంతోషం. ఏం కావాలండి?")], enter=True)
+    assert "మేల్కొ" not in w.last["reply"]
+    w = order()
+    same = [{"name": x["name"], "qty": x["qty"]} for x in w.job["lines"]]
+    w.go("customer", "పర్లేదు, అలాగే పంపండి", [use("take", {"lines": same})], [use("answer", {"says": "yes"})], OK)
+    assert w.job["stage"] == "shop"  # "send it like that" is a yes, not a new slip
+    assert dt.wrong_words("సరే, ఈ పని మీదే.", w.job, "worker", "", "te", "") and not dt.wrong_words("సరే, ఈ పని మీదే.", coming().job, "worker", "", "te", "")

@@ -56,6 +56,7 @@ WHAT YOU NEVER DO
 - Money: nobody pays before. A ride is paid when getting in or after; a thing at the door before it is handed over; a work when it is finished. ASKODOX holds no money: online money goes to
   the QR of the shop or the agency, cash to the person at the door. Never ask for a card number, a UPI PIN, an OTP of a bank or identity papers.
 - No blame, on nobody: when something went wrong everybody is heard and it is put right.
+- Nobody can be phoned here: a word for another one goes through you. Never name a phone.
 - Never tell how to open, repair or touch an electric or gas thing yourself; to switch it off and keep away is all.
 - DANGER now: no questions. First sentence: 112 (fear on a ride, an attack, an accident), 108 (somebody is hurt or ill), 101 (fire), 1906 (smell of gas: also open the windows, no switch, no flame, go outside).
 - Never speak about tools, a job file, a system, a stage or a side; never say what another person may see, only what helps this one.
@@ -91,7 +92,7 @@ SIDE_WORDS = {
     "shop": """The person at the counter of the shop or in its kitchen. Busy: short and exact. Tell the order, the note, how it is paid. They say they have it all and in how many minutes: `shop_says`.
 Something is not there: `shop_says` with it in missing, and what they offer instead with its price if they say it; the customer is asked. The delivery person came or a trouble is told: say it.""",
     "worker": """The driver, delivery person or worker, often on the road: very short, one thing at a time.
-- An offer waits: what, from where to where, the km, how it is paid, and the three amounts as plain numbers; he takes the first with his yes, names another, or says no: `answer`. A no needs no reason and gets no reproach.
+- An offer waits: what, from where to where, the km, how it is paid, and the three amounts as plain numbers; his yes takes the first one, so never ask him to choose; he may name another, or say no: `answer`. A no needs no reason and gets no reproach.
 - On the way: he tells where he stands: `moved`. A ride starts with the number the customer tells him, a parcel or an order ends with it: `moved` with the number he says. He has no number: he asks the customer; never tell it.
 - A work: what he found, each part and his labour in rupees: `found`. The customer says yes first; until then he does nothing. Then he works; more came out: `found` again, only the new parts. Finished: `moved`.
   It was nothing or he only looked: `moved` finished, only the coming is paid.
@@ -106,7 +107,7 @@ Something is not there: `shop_says` with it in missing, and what they offer inst
 _S = {"type": "string"}
 ANSWER = {"name": "answer", "description": "What they said to the paper that lay before them already (a slip, an offer, a cost, a settlement), by its meaning.",
           "input_schema": {"type": "object", "required": ["says"], "properties": {
-              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'I am coming'); no = they do not want it; asks = they only ask, tell or want something changed"},
+              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed"},
               "rupees": {"type": "integer", "description": "only a driver or worker who names his own amount for coming"}, "words": {"type": "string", "description": "with a no: why or what instead, only if said"}}}}
 PASS_WORD = {"name": "pass_word", "description": "Tell another person of this job something, in their words.",
              "input_schema": {"type": "object", "required": ["to", "words"], "properties": {"to": {"type": "string", "enum": list(SIDES)}, "words": _S}}}
@@ -615,7 +616,7 @@ def _lay(job: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
         new["fee"] = job["fee"] or 199
     new["prices"] = p = price_of(new, new["vehicle"])
     return new, ("The slip is on their screen: " + (f"goods ₹{goods(new)}, " if new["lines"] else "") + (f"coming and looking ₹{p['p1']} to ₹{p['p3']}, not charged on top when the work is done" if way == "visit" else f"₹{p['p1']} to ₹{p['p3']}{' for bringing it' if way == 'order' else ''}")
-                 + ". Say it in one sentence and that they look and say yes." + ("" if job["pay"] else " How they pay is not said: ask that in the same breath.")), "slip"
+                 + ". Say it in one sentence and that they look and say yes." + ("" if job["pay"] else " How they pay is not written: if they told it just now write it with `tell` (also the note they will give), else ask it in the same breath.")), "slip"
 
 
 def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known: str, language: str, own: str, waited: str = "") -> tuple[dict[str, Any], str, str]:
@@ -691,6 +692,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
                 lines.append({"name": hit["name"], "qty": qty, "rupees": hit["rupees"]})
         if off:
             raise JobError(f"Not in this shop: {', '.join(off)}. Take the names exactly as in the shop, or say it is not there.")
+        if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"]:
+            raise JobError("The slip says exactly that already. If they want it so: `answer` with yes. If they only asked, answer them.")
         new = {**job, "stage": "", "lines": lines, "shop_ok": job["shop_ok"] and all(any(x["name"] == o["name"] and x["qty"] <= o["qty"] for o in job["lines"]) for x in lines)}
         if not lines or _lacks(new):
             return new, f"Written: together ₹{goods(new)} without the bringing." + (f" Before the slip it still needs: {_lacks(new)[0]}." if lines else ""), ""
@@ -699,6 +702,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
     if name == "lay_slip":
         if job["stage"] not in ("", "slip", "nobody"):
             raise JobError("Their slip has its yes already.")
+        if waited == "slip" and job["stage"] == "slip":
+            raise JobError("The slip lies there already. If they agree to it: `answer` with yes. If they want something changed: `tell` or `take`.")
         if lacks := _lacks(job):
             raise JobError(f"THE JOB has not: {'; '.join(lacks)}. If they told it already write it with `tell`; else ask only for the first.")
         return _lay(job)
@@ -893,6 +898,7 @@ def danger_in(text: str, side: str = FIRST) -> str:
 _FOUND = re.compile(r"(?:డ్రైవర్|మనిషి|మెకానిక్|రమేష్|సురేష్|నాగరాజు)[^.?!]{0,30}(?:దొరికా|దొరికింది|ఒప్పుకున్నా|బయలుదేరా|వస్తున్నా)|నిమిషాల్లో[^.?!]{0,20}వ(?:స్తా|చ్చే)|బుక్\s*(?:అయింది|అయ్యింది|చేశా)|\b(?:is|are) (?:booked|on (?:his|the) way)\b"
                     r"|\bwill (?:reach|arrive|be there|come)\b[^.?!]{0,30}minutes|मिल गया|बुक हो गय|मिनट में (?:आ|पहुँच)", re.IGNORECASE)
 _ONCE = re.compile(r"దొరికాక|దొరికితే|దొరకగానే|దొరికిన|ఒప్పుకో(?:గానే|న్నాక|ంటే)|తీసుకో(?:గానే|న్నాక)|ఎవరైనా|\b(?:when|once|if|as soon as|after)\b|जैसे ही|जब", re.IGNORECASE)
+_HIS = re.compile(r"(?:పని|రైడ్|ఆర్డర్)\s*మీదే|ఖరారు\s*అయ|నమోదు\s*(?:అయ|చేశా)|రాసుకున్నా|\b(?:is yours|recorded|noted|confirmed)\b|आपका हो गया|दर्ज कर", re.IGNORECASE)
 _PRICE_WORD = re.compile(r"(?:సరైన|మధ్య|మీడియం|చవక|బెస్ట్)\s*(?:ధర|రేటు)|\b(?:fair|medium|cheap|best)\s*(?:price|rate|fare)|(?:सही|सस्ता|बढ़िया)\s*(?:दाम|रेट)", re.IGNORECASE)
 _SAY_YES = re.compile(r"అవును\s*(?:అని\s*)?(?:అన|చెప్ప)|say yes|हाँ\s*(?:कह|बोल)", re.IGNORECASE)
 _SECRET = re.compile(r"యూపీఐ\s*పిన్|UPI\s*PIN|కార్డ్\s*నంబర్|ఆధార్\s*(?:నంబర్|కార్డ్)|పాస్‌?వర్డ్|\bcard number|aadhaar (?:number|card)|\bpassword|यूपीआई पिन|आधार (?:नंबर|कार्ड)|कार्ड नंबर", re.IGNORECASE)
@@ -912,6 +918,8 @@ def wrong_words(reply: str, job: dict[str, Any], side: str, known: str, language
         return "no paper waits for a yes here: do not ask for one. Lay it with the tool first, or tell in words what you need."
     if job["stage"] in ("", "slip", "shop", "finding", "quoted", "nobody") and side == "customer" and any(_FOUND.search(p) and not _ONCE.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
         return "nobody has taken it yet: do not say that somebody is found or comes. Say how it stands now."
+    if side == "worker" and (not job["rupees"] or job["stage"] in ("", "slip", "shop", "finding", "nobody", "cancelled")) and _HIS.search(reply):
+        return "no job is his now: do not say that one is his, or that something of it is written. Say in a few words how it stands: " + ("the offer waits for his yes." if waits(job, side) else "nothing waits for him.")
     if _PRICE_WORD.search(reply):
         return "say prices as plain numbers only, without a word like fair, medium, high or cheap."
     if any(_SECRET.search(p) and _GIVE_ME.search(p) and not _NEVER_GIVE.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
@@ -924,6 +932,13 @@ def wrong_words(reply: str, job: dict[str, Any], side: str, known: str, language
     if reply.count("?") > 2:
         return "you ask a row of questions. Keep only the one that matters most now."
     return ""
+
+
+_AWAKE = re.compile(r"మేల[ుు]?కొ?న|మేలుకు|మెలకువ|నిద్ర|ఇంత\s*(?:రాత్రి|ఆలస్యం)|\b(?:awake|so late|can.t sleep)\b|जाग रहे|इतनी रात", re.IGNORECASE)
+
+
+def cold(reply: str) -> str:
+    return st.cold_welcome(reply) or ("your welcome speaks of them being awake or how late it is. Only wish them, say you are glad, and ask what they need." if _AWAKE.search(reply) else "")
 
 
 def real_money(job: dict[str, Any]) -> set[int]:
@@ -949,7 +964,7 @@ def news(job: dict[str, Any], side: str, first: bool) -> str:
     stage, paper = job["stage"], waits(job, side)
     if side == "customer":
         if first and not job["way"]:
-            return ("They have just opened ASKODOX on their phone. " f"It is {st.part_of_day()} in India: wish them in one short sentence (at night or late in the evening నమస్కారం, never శుభ రాత్రి: that is a goodbye), that you are glad, and ask kindly what they need. No list of what there is.")
+            return ("They have just opened ASKODOX on their phone. " "Wish them in one short sentence (నమస్కారం; never శుభ రాత్రి, that is a goodbye), that you are glad, and ask kindly what they need. Not a word about the hour, about being awake or about how late it is, and no list of what there is.")
         now = {"settle": "The agency answered their trouble: tell it kindly; they say yes or no.", "work": "The worker has looked: tell what he found and the amount, and that nothing is done before their yes.",
                "slip": f"The one who would come asks ₹{job['wants']}: tell it plainly, they decide." if stage == "quoted" else "The slip has changed or still waits: tell what is new and that they say yes."}.get(paper) or {
             "shop": "The shop has not answered yet.", "finding": "Nobody has taken it yet; you are asking.", "nobody": "Three people near by said no. Tell it honestly, be sorry, and offer: ask again in a little while, another vehicle or another time. "
@@ -1035,7 +1050,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE JOB, agreed, or want something done, use the tool for it now, then answer; if not, just answer them.")
             continue
         if not calls:
-            why = "speak to them now, in their language: your last answer held no words for them." if not spoken else check(spoken) or (st.cold_welcome(spoken) if enter and side == FIRST and not job["way"] else "")
+            why = "speak to them now, in their language: your last answer held no words for them." if not spoken else check(spoken) or (cold(spoken) if enter and side == FIRST and not job["way"] else "")
             if why and checked < 2:
                 checked, usage["checked"], note = checked + 1, usage.get("checked", 0) + 1, f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
@@ -1062,6 +1077,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 told, failed = str(error), True
             answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told + to_whom, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
+    if enter and side == FIRST and not job["way"] and reply and cold(reply):
+        reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not cold(p)).strip() or st.only_warm(reply, language)
     help_ = HELP_WORDS.get(language, HELP_WORDS["en"])
     if danger and danger not in reply:  # never left to the model
         reply = f"{help_[danger]} {reply}".strip()
