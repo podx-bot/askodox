@@ -724,8 +724,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             return new, told, ""
         if paper != waited:
             raise JobError("They have not seen this paper yet when they spoke: show it, then wait for their word.")
-        if paper == "offer" and given.get("rupees"):
-            return _his_amount(job, _amount(given.get("rupees"), known))
+        if paper == "offer" and said(st._int(given.get("rupees")), known) and st._int(given.get("rupees")) > 0:
+            return _his_amount(job, st._int(given.get("rupees")))  # an amount he did not name himself is the first one
         return take_yes(job, side)
     if name == "pass_word":
         to, words = given.get("to"), st._text(given.get("words"), 300)

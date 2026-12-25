@@ -450,3 +450,10 @@ def test_a_note_beside_a_yes_does_not_hide_the_yes_and_a_note_is_their_own():
     w = order()
     w.go("customer", "గేట్ దగ్గర ఇవ్వమనండి", [use("change", {"note": "గేట్ దగ్గర ఇవ్వమనండి"})], [say("సరే.")], [use("answer", {"says": "asks"})], OK)
     assert w.job["stage"] == "slip" and "గేట్" in w.job["note"]
+
+
+def test_a_driver_who_names_no_amount_takes_the_first_one():
+    w = ride()
+    w.go("customer", "అవును")
+    w.go("worker", "తీసుకుంటా", [use("answer", {"says": "yes", "rupees": w.job["prices"]["p2"]})], OK)
+    assert w.job["stage"] == "coming" and w.job["rupees"] == w.job["prices"]["p1"]
