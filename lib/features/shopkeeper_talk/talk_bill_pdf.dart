@@ -44,7 +44,8 @@ Future<Uint8List> _paper(void Function(pw.Document doc, _Say say) draw, {require
   final doc = pw.Document(compress: compress);
   draw(doc, (words, size, {bold = false, width}) {
     final written = drawn.text(words, pw.TextStyle(fontSize: size, fontWeight: bold ? pw.FontWeight.bold : null), bold: bold, maxWidth: width);
-    return width == null ? written : pw.SizedBox(width: width, child: written);
+    // Its own height, at the start: a drawn word pulled to the full width would leave gaps above and below.
+    return width == null ? written : pw.SizedBox(width: width, child: pw.Align(alignment: pw.Alignment.topLeft, heightFactor: 1, child: written));
   });
   return doc.save();
 }

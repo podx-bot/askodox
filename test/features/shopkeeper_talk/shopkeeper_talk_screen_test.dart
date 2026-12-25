@@ -309,15 +309,6 @@ void main() {
     final bill = (await tester.runAsync(() => askodoxTalkBillPdf(parcel, te: true, place: 'విజయవాడ - 520001', compress: false)))!;
     expect(String.fromCharCodes(bill.take(4)), '%PDF');
     expect(askodoxTalkBillRs(123456), 'Rs 1,23,456');
-    // PREVIEW-BEGIN
-    for (final (name, bytes) in [('label', label), ('bill', bill)]) {
-      final text = base64Encode(bytes);
-      for (var i = 0; i < text.length; i += 800) {
-        // ignore: avoid_print
-        print('PDFOUT $name ${text.substring(i, i + 800 > text.length ? text.length : i + 800)}');
-      }
-    }
-    // PREVIEW-END
   });
 
   test('a PIN code is read out of a map address', () {

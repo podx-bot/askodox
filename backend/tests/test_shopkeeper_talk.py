@@ -493,3 +493,17 @@ def test_the_bill_comes_before_any_question_about_name_and_phone():
         assert "`checkout` now" in st.wrong_words(asks, state["shelf"], None, "en")
     bill = st.work_out(state["shelf"], HOME)
     assert st.wrong_words("మీ ఫోన్ నంబర్ చెప్పండి.", state["shelf"], bill, "te") == ""
+
+
+def test_mother_is_not_a_name_and_a_word_never_replaces_the_bill():
+    label = "రోగి పేరు"
+    for value, said, stays in (("అమ్మగారు", "మా అమ్మకి మోకాలి నొప్పి", False), ("మీ అమ్మగారు", "మా అమ్మకి నొప్పి", False), ("సుజాత గారు", "అమ్మ పేరు సుజాత", True),
+                               ("సుజాతమ్మ", "అమ్మ పేరు సుజాతమ్మ", True)):
+        assert bool(st.only_told([{"label": label, "value": value}], said)[0]["value"]) is stays, value
+    state = opened()
+    line = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "buyer_name": "రమ్య", "buyer_phone": "9000000001"}
+    state["checkout"] = st.work_out(state["shelf"], {**line, "details": [{"label": label, "value": ""}]})
+    brain = Brain([say("సుజాత గారి పేరు బిల్లులో నమోదు చేస్తున్నాను.")],
+                  [use("checkout", {**line, "details": [{"label": label, "value": "సుజాత"}]})], [say("బిల్లులో పేరు రాశాను. సరేనా?")])
+    done = st.turn(state, "అమ్మ పేరు సుజాత", ask=brain)
+    assert done["checkout"]["details"] == [{"label": label, "value": "సుజాత"}] and done["reply"] == "బిల్లులో పేరు రాశాను. సరేనా?"

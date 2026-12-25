@@ -427,6 +427,10 @@ def details_of(value: Any) -> list[dict[str, str]]:
 
 _NAME_LABEL = re.compile(r"పేరు|\bname\b|नाम", re.IGNORECASE)
 _PERSON_LABEL = re.compile(r"పేషెంట్|రోగి|ప్రయాణి|గెస్ట్|కస్టమర్|మీ |patient|passenger|guest|customer|your|मरीज|यात्री", re.IGNORECASE)
+# "Mother" is who it is for, not her name.
+_KIN = re.compile(r"అమ్మ|నాన్న|మా ఆవిడ|మా ఆయన|భార్య|భర్త|అబ్బాయి|అమ్మాయి|బాబు|పాప|కొడుకు|కూతురు|అత్త|మామ|తాత|నానమ్మ|అమ్మమ్మ|అన్నయ్య|తమ్ముడు|అక్క|చెల్లి|"
+                  r"\b(?:mother|father|mom|dad|wife|husband|son|daughter|child|baby|brother|sister)\b|माँ|मां|पिता|पापा|पत्नी|पति|बेटा|बेटी", re.IGNORECASE)
+_KIN_REST = re.compile(r"గార\w*|మీ|మా|కస్టమర్\w*|\b(?:your|my|the|customer)\b|आपक\w*|मेर\w*|जी|[\W\d_ాిీుూెేైొోౌ్ం]", re.IGNORECASE)
 _AGE_LABEL = re.compile(r"వయ|\bage\b|उम्र|आयु", re.IGNORECASE)
 _AGE_SAID = re.compile(r"వయ|ఏళ్|సంవత్సర|\bage\b|\byears?\b|साल|उम्र", re.IGNORECASE)  # said in number words: cannot be compared, stands
 
@@ -442,6 +446,8 @@ def only_told(details: list[dict[str, str]], known: str, shelf: str = "") -> lis
         low = (known if _PERSON_LABEL.search(d["label"]) else f"{known} {shelf}").casefold()
         parts = [w for w in re.findall(r"[\w\u0900-\u0d7f]+", value.casefold()) if len(w) > 2]
         if _NAME_LABEL.search(d["label"]) and parts and not spelled and not any(w[:4] in low for w in parts):
+            value = ""
+        if _NAME_LABEL.search(d["label"]) and _KIN.search(value) and not _KIN_REST.sub("", _KIN.sub("", value)):
             value = ""
         number = re.search(r"\d{1,3}", value) if _AGE_LABEL.search(d["label"]) else None
         if number and not _AGE_SAID.search(known) and not re.search(rf"(?<!\d){number.group(0)}(?!\d)", known):
@@ -685,6 +691,9 @@ _THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|�
                        r"\bwhat brings you\b", re.IGNORECASE)
 # "This is not our shop, I do not sell insurance" (owner's phone, 2026-12-24).
 _NOT_OUR_TRADE = re.compile(r"మా\s+షాప్\S*\s+కాదు|అమ్మ(?:ను|ము|డం\s+లేదు|ట్లేదు)(?![\u0c00-\u0c7f])|नहीं\s+बेचत")
+# "I am writing her name on the bill": then the bill itself must change, not only the words.
+_WRITES_BILL = re.compile(r"బిల్లు\w*.{0,60}(?:నమోదు|రాస్త|రాశ|రాసు|చేర్చ|చేరుస్త|మారుస్త|మార్చాను|సరిచేస్త|సరిచేశ)|"
+                          r"\b(?:adding|added|writing|wrote|updated?|updating|noting|noted)\b.{0,60}\bbill\b|बिल.{0,60}(?:लिख|जोड़|बदल)", re.IGNORECASE | re.S)
 _ASKS_WHO = re.compile(r"ఫోన్\s*(?:నంబర్|నెంబర్|నంబరు)|మీ పేరు|phone number|your name|(?:फोन|फ़ोन)\s*नंबर|आपका नाम", re.IGNORECASE)
 _ASKS_PIN = re.compile(r"(?:పిన్|PIN)\s*(?:కోడ్|code)|पिन\s*कोड", re.IGNORECASE)
 
@@ -979,6 +988,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                           or (cold_welcome(" ".join(words_now)) if welcome and not shelf and not desk else "")
                           or ("begin with a wish for the time of day (good morning, afternoon, evening) or a namaste, then the welcome."
                               if enter and without_a_wish(" ".join(words_now), language) else "")
+                          or ("you say you write on the bill, but the bill did not change: call `checkout` now with everything they told you (all its lines and details), "
+                              "then answer." if bill and bill.get("state") == "open" and not new_bill and _WRITES_BILL.search(" ".join(words_now)) else "")
                           or wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)
                           or (advisor_desk.wrong_words(" ".join(words_now), desk, their_words, lead) if desk else "")
                           or (shopkeeper_order.made_up_way(" ".join(words_now), orders, now, shelf_words(shelf)) if not desk else "")
@@ -991,7 +1002,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     messages.pop()
                     note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                     if checked == 2:  # told once in words already: now the tool itself is asked for
-                        force = next((n for n in ("come_down", "open_shop", "pass_lead") if f"call `{n}` now" in why or f"`{n}` now" in why), "")
+                        force = next((n for n in ("come_down", "open_shop", "pass_lead", "checkout") if f"call `{n}` now" in why or f"`{n}` now" in why), "")
                     continue
                 spoken = [t for t in (only_real(t, shelf, bill, language) for t in words_now) if t]
                 if desk:
