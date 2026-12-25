@@ -553,7 +553,7 @@ def _changed(job: dict[str, Any], given: dict[str, Any], side: str, known: str) 
         return new, "Cancelled, the others hear it. " + (f"₹{fee} is for the one who had started already: say it kindly." if fee else "Nothing is to be paid.") + (f" ₹{new['refunded']} comes back to them." if job["paid"] else "") + (" The shop had begun it: the agency speaks with the shop." if made else ""), ""
     if stage in ("", "slip"):
         return act("tell", {"way": way, **{k: v for k, v in given.items() if k in ("to", "km", "when", "pay", "cash_note", "note")}}, job, side, known, "te", "")
-    to, note, new, words = st._text(given.get("to"), 160), st._text(given.get("note"), 200), dict(job), []
+    to, note, new, words = st._text(given.get("to"), 160), _noted(st._text(given.get("note"), 200), known), dict(job), []
     if given.get("pay") in ("cash", "online") and not job["paid"]:
         new["pay"] = given["pay"]
         words.append({"cash": "క్యాష్ ఇస్తారు / pays in cash", "online": "ఆన్‌లైన్‌లో ఇస్తారు / pays online"}[given["pay"]])
@@ -644,7 +644,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             new["fee"] = fare_estimate._round5(min(499, max(99, st._int(given["visit_fee"], 199))))
         for key, limit in (("what", 160), ("worker_called", 30), ("from", 120), ("to", 160), ("when", 60), ("note", 200)):
             if text := st._text(given.get(key), limit):
-                new[key] = text
+                new[key] = text if key != "note" else _noted(text, known) or new["note"]
         if re.match(r"\s*(?:ఇప్పుడ|వెంటనే|now|at once|अभी|तुरंत)", new["when"], re.IGNORECASE):
             new["when"] = ""
         for key in ("from", "to"):
@@ -990,6 +990,19 @@ def news(job: dict[str, Any], side: str, first: bool) -> str:
     return (said + " " + ("A trouble waits: tell both sides without judging and the ways to settle it." if t and t["state"] in ("open", "again") else "Greet in a few words and tell how the one job of this practice stands.")).strip()
 
 
+def _heart(job: dict[str, Any]) -> tuple:
+    """What a yes is about; a note or how they pay is not."""
+    return job["stage"], job["way"], job["from"], job["to"], job["vehicle"], job["when"], goods(job), job["wants"], str(job["work"]), str(job["trouble"])
+
+
+def _noted(note: str, known: str) -> str:
+    """A note is their own: one the model thought out ("give it at the door", real model 2026-12-25) is left out."""
+    words, low = [w for w in re.findall(r"[\w\u0900-\u0d7f]+", note.casefold()) if len(w) > 2], known.casefold()
+    if bool(re.search(r"[\u0900-\u0d7f]", note)) != bool(re.search(r"[\u0900-\u0d7f]", known)):
+        return note
+    return note if sum(w[:4] in low for w in words) * 5 >= len(words) * 3 else ""
+
+
 def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False, step: bool = False) -> dict[str, Any]:
     """One thing said by one person -> {"reply", "side", "sides", "paper", "papers", "guide", "stage", "quiet", "state"}. ``enter`` = this person comes now, ``step`` = a little time passes; both:
     ASKODOX speaks first."""
@@ -1026,7 +1039,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             messages = messages[1:]
     messages = messages + [{"role": "user", "content": about}]
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
-    reply, note, checked, silent, beside, acted, must = "", "", 0, 0, "", False, ""
+    reply, note, checked, silent, beside, acted, must, read, heart = "", "", 0, 0, "", False, "", False, _heart(job)
     remind = not enter and about == text and len(text) > 8 and not danger
     to_whom = "" if side == FIRST else f" You are talking with the {worker_name(job, 'en') if side == 'worker' else SIDE_NAMES[side]['en']}, not with the customer: answer them."
     check = lambda t: wrong_words(t, job, side, known, language, danger)  # noqa: E731
@@ -1047,8 +1060,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         spoken = "\n".join(t for t in (st.without_thoughts(st.plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t)
         calls = [b for b in blocks if b.get("type") == "tool_use"]
-        if not calls and waited and waits(job, side) == waited and not acted and not enter and about == text and not danger:
-            remind, acted, must = False, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
+        if not calls and waited and waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
+            remind, acted, read, must = False, True, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
             continue
         if not calls and remind and not acted and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE JOB, agreed, or want something done, use the tool for it now, then answer; if not, just answer them.")
@@ -1069,7 +1082,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, job, side, known, language, "")).strip()
             break
         messages.append({"role": "assistant", "content": blocks})
-        answers, beside, acted = [], spoken or beside, True
+        answers, beside, acted, read = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls)
         for call in calls:
             given, failed = call.get("input") if isinstance(call.get("input"), dict) else {}, False
             try:

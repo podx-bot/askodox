@@ -441,3 +441,12 @@ def test_a_thing_is_taken_off_while_the_shop_looks_and_asks_never_swallows_an_an
     w.go("customer", "అవును")
     w.go("shop", "కోక్ లేదు", [use("shop_says", {"missing": ["కోక్"], "asks": True})], OK)
     assert w.job["stage"] == "slip"
+
+
+def test_a_note_beside_a_yes_does_not_hide_the_yes_and_a_note_is_their_own():
+    w = order()
+    w.go("customer", "పర్లేదు, అలాగే పంపండి", [use("change", {"note": "తలుపు దగ్గర ఇవ్వాలి"})], [say("స్లిప్ చూసి అవును అనండి.")], [use("answer", {"says": "yes"})], OK)
+    assert w.job["stage"] == "shop" and not w.job["note"]
+    w = order()
+    w.go("customer", "గేట్ దగ్గర ఇవ్వమనండి", [use("change", {"note": "గేట్ దగ్గర ఇవ్వమనండి"})], [say("సరే.")], [use("answer", {"says": "asks"})], OK)
+    assert w.job["stage"] == "slip" and "గేట్" in w.job["note"]
