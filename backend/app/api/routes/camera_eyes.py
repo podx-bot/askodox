@@ -238,6 +238,18 @@ def plan_look(business_id: str, body: PlanLookIn, request: Request) -> dict:
                 given=[str(g)[:60] for g in body.given], moved=body.moved)
 
 
+class SayIn(BaseModel):
+    words: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/say")
+def say(business_id: str, body: SayIn, request: Request) -> dict:
+    """One camera page (owner 2026-12-25): his own words -> this shop's camera job, or an honest none + near ones."""
+    service = getattr(request.app.state.container, "universal_ai_assistant_service", None)
+    writer = (lambda prompt: service.write_text(prompt, max_tokens=200)) if hasattr(service, "write_text") else None
+    return _run(_service(request).say, business_id, _user(request), body.words, writer)
+
+
 @router.get("/admin/cc/camera-costs")
 def camera_costs(request: Request, days: int = 30) -> dict:
     """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""
@@ -281,6 +293,7 @@ def ask(business_id: str, body: AskIn, request: Request) -> dict:
 
 class EventLookIn(PictureIn):
     place: str = Field(default="", max_length=40)
+    task: str = Field(default="", max_length=60)  # the work the owner gave this camera (older apps: none)
 
 
 @router.post("/api/pos/businesses/{business_id}/camera-eyes/event-look")
@@ -308,7 +321,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
             raise HTTPException(status_code=402, detail={"code": "AI_CREDITS_LOW", "message": "AI Credits low."})
         raise
     try:
-        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place)
+        out = _run(service.event_look, business_id, user, _secret(request), data, body.mime, images, body.place, body.task)
     except Exception:
         credits.release(user, ref)
         raise

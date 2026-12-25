@@ -45,6 +45,8 @@ GUESSES_AN_ACCOUNT_DAY = 48
 ASKS_A_SHOP_DAY = 60
 # event clips (owner 2026-12-22, design event-clips): at most this many clip pictures a shop a day go to the AI
 EVENTS_A_SHOP_DAY = 300
+# "this camera must do this" (owner 2026-12-25): one short text question to the AI, no picture
+SAYS_A_SHOP_DAY = 60
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -206,8 +208,13 @@ blurred on purpose). The camera watches: %(place)s.
 Never describe, name or identify any person: no gender, age, clothes, skin, face or body. Only what happened.
 Say in at most 10 plain words what is happening (someone came to the counter, goods were moved, a shelf looks empty,
 a vehicle arrived, an animal came in, the light changed, nothing clear).
-Reply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
- "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"}"""
+%(job)sReply ONLY with JSON: {"te": the line in simple Telugu, "en": the same line in simple English,
+ "kind": one of "person", "goods", "vehicle", "animal", "light", "nothing"%(job_field)s}"""
+
+# one camera page (owner 2026-12-25): the moments of the work he gave this camera are kept apart from every movement
+EVENT_JOB = """The owner gave this camera ONE work: "%s". Say in "job" whether this picture shows that work happening: true only
+when it can be seen, false when it is something else or not clear. Never guess it from the place.
+"""
 
 EVENT_KINDS = ("person", "goods", "vehicle", "animal", "light", "nothing")
 
@@ -461,6 +468,8 @@ class CameraEyes:
             cols = {r[1] for r in conn.execute("PRAGMA table_info(camera_eye_usage)").fetchall()}
             if "events" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
+            if "says" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1000,7 +1009,8 @@ class CameraEyes:
     # ---------------------------------------------------------------------------------------------- pictures
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
-        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY}[what]
+        cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
+               "says": SAYS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1063,6 +1073,25 @@ class CameraEyes:
         read = isinstance(payload, dict) and isinstance(payload.get("cams"), list) and bool(payload["cams"])
         return {"cams": camera_plan_look.clean_look(payload, nos, opts), "read": read}
 
+    def say(self, business_id: str, user: str, words: str, writer: Any) -> Dict[str, Any]:
+        """The owner says what a camera must do -> the ONE job of this shop that does it (owner 2026-12-25). Nothing is
+        switched on here and the words are not kept."""
+        self._reader(business_id, user)
+        words = " ".join(str(words or "").split())[:camera_plan_look.SAY_CHARS]
+        if not words:
+            raise EyesError(422, "words", "Say what the camera should do.")
+        opts = camera_plan_look.sayable(self._plan(business_id))
+        if writer is None:
+            return camera_plan_look.clean_say("", opts)
+        self._use(business_id, user, "says")
+        with ai_usage_meter.collect() as rows:
+            try:
+                raw = writer(camera_plan_look.say_prompt(words, opts))
+            except Exception:
+                raw = ""
+        camera_plan_look.note_cost(self.db_path, business_id, "say", _now().date().isoformat(), rows)
+        return camera_plan_look.clean_say(raw, opts)
+
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""
         self._role(business_id, user, "reports")
@@ -1081,7 +1110,7 @@ class CameraEyes:
         return clean_guess(payload, keys)
 
     def event_look(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
-                   images: Any, place: str = "") -> Dict[str, str]:
+                   images: Any, place: str = "", task: str = "") -> Dict[str, str]:
         """ONE picture of an event clip (faces + writing blurred on the phone) -> a short line on what happened.
         Camera phone only; never where children / patients / private rooms are. Picture dropped."""
         self._device(business_id, user, secret)
@@ -1094,8 +1123,17 @@ class CameraEyes:
         self._use(business_id, user, "events")
         known = {p["key"]: p.get("what_en") or p["key"] for p in plan["places"]}
         where = known.get(place) or "the shop"
-        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {"place": where})
-        return clean_event(payload)
+        from app.services import camera_plan_look
+
+        # only a work of this shop's own list, in the list's words: nothing the phone sends reaches the prompt
+        work = next((o["en"] for o in camera_plan_look.options(plan) if o["key"] == task), "") if task else ""
+        payload = self._ask(business_id, "event", images, [(picture, mime)], EVENT_PROMPT % {
+            "place": where, "job": EVENT_JOB % work if work else "", "job_field": ', "job": true or false' if work else ""})
+        out = clean_event(payload)
+        said = payload.get("job") if isinstance(payload, dict) else None
+        if work and isinstance(said, bool):
+            out["job"] = "yes" if said else "no"
+        return out
 
     def ask(self, business_id: str, user: str, secret: Optional[str], picture: bytes, mime: str,
             images: Any, decimals: Optional[int] = None) -> Dict[str, Any]:

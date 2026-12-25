@@ -152,6 +152,17 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
   late String? _open = widget.open == askodoxAutoAgent ? null : widget.open;
 
   void _pick(String id) {
+    final side = ref.read(askodoxSidePagesProvider).valueOrNull;
+    if (side != null && !side.signedOut && !side.noShop) {
+      final pages = [
+        for (final (_, p) in askodoxAgentView(id, side.pages, seller: ref.read(askodoxSellerModeProvider))) ...p
+      ];
+      if (pages.length == 1 && askodoxOnePageAgents.contains(pages.single.id)) {
+        Navigator.of(context).pop();
+        if (widget.page.mounted) askodoxOpenAgentPage(widget.page, pages.single, side.shop);
+        return;
+      }
+    }
     ref.read(askodoxAgentProvider.notifier).state = id;
     if (id == askodoxAutoAgent || !widget.chatOpen) {
       Navigator.of(context).pop();
