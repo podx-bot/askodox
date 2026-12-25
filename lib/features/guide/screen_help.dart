@@ -2213,17 +2213,17 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, సరిచెయ్యి = లెక్క నేర్పు, కాదు = ఈ లైన్లు వద్దు.',
   ]),
   '/pos/:id/unload-live': _H('Unloading, live', 'సరుకు దింపడం, లైవ్', [
-    'Start recording: your own phone takes the video. It is saved in your phone gallery every 5 minutes and when you stop; nothing is sent to ASKODOX.',
+    'Start recording: your own phone takes the video. It is saved in your phone gallery every 5 minutes and when you stop; the video is not sent to ASKODOX.',
     'For each trip tap the count, then the weight, then "Add the trip". The total grows on top; "Undo last" takes one back.',
     '"All unloaded": enter the rate and the lot is saved on Yield & rates.',
     'While it records, your phone itself notes what happened (movement, people, trips) under the video\'s name: you see it when you stop, and on the camera page. Only this text stays on the phone; the video is never sent.',
-    'Opened from the camera page it is for ANY video (counter, people, rack, work): no trip pad. ASKODOX says what it reads while it records, speaks a summary when you stop and asks what the video is: Yes / Change / No. Only "unloading" opens the trip pad. 5 or more people for 20 seconds sends one loud ASKODOX alert to the owner\'s phone.',
+    'Opened from the camera page it is for ANY video (counter, people, rack, work): no trip pad. When you stop it asks once: shall I look? Yes = a few pictures of the video, faces blurred on this phone, go to the AI and it tells the place, what happened and when, and asks what a camera should watch there. The video itself stays on the phone. Only "unloading" opens the trip pad. 5 or more people for 20 seconds sends one loud ASKODOX alert to the owner\'s phone.',
   ], [
-    'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; ASKODOX కి ఏమీ రాదు.',
+    'రికార్డింగ్ మొదలుపెట్టండి: మీ ఫోనే వీడియో తీస్తుంది. 5 నిమిషాలకి ఒకసారి, ఆపినప్పుడు మీ ఫోన్ గ్యాలరీలో సేవ్ అవుతుంది; వీడియో ASKODOX కి రాదు.',
     'ప్రతి ట్రిప్‌కి ఎన్ని, తర్వాత బరువు నొక్కి "ట్రిప్ చేర్చు" నొక్కండి. మొత్తం పైన పెరుగుతుంది; తప్పైతే "చివరిది తీసేయి".',
     '"దింపడం అయింది" నొక్కి రేటు నొక్కితే, యీల్డ్ & రేట్లు పేజీలో సేవ్ అవుతుంది.',
     'రికార్డ్ అవుతున్నప్పుడు మీ ఫోనే ఏం జరిగిందో (కదలిక, మనుషులు, ట్రిప్పులు) వీడియో పేరుతో రాసుకుంటుంది: ఆపగానే ఇక్కడ, కెమెరా పేజీలో కనిపిస్తుంది. ఈ మాటలు మాత్రమే ఫోన్‌లో ఉంటాయి; వీడియో ఎక్కడికీ వెళ్ళదు.',
-    'కెమెరా పేజీ నుంచి తెరిస్తే ఏ వీడియో అయినా (కౌంటర్, జనం, రాక్, పని): ట్రిప్ బటన్లు రావు. తీస్తున్నప్పుడే ASKODOX చూసింది చెప్తుంది, ఆపగానే మాట్లాడి చెప్పి, ఇది ఏ వీడియో అని అడుగుతుంది: అవును / సరిచెయ్యి / కాదు. "సరుకు దింపడం" అంటేనే ట్రిప్ లెక్క. 5 మంది కంటే ఎక్కువ 20 సెకన్లు ఉంటే యజమాని ఫోన్‌కి ASKODOX అలర్ట్ (గట్టి శబ్దంతో).',
+    'కెమెరా పేజీ నుంచి తెరిస్తే ఏ వీడియో అయినా (కౌంటర్, జనం, రాక్, పని): ట్రిప్ బటన్లు రావు. ముగించగానే చూసి చెప్పనా అని ఒక్కసారి అడుగుతుంది. అవును అంటే వీడియోలోని కొన్ని ఫోటోలు, ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, AI కి వెళ్తాయి; అది ఏ చోటు, ఏం జరిగింది, ఎప్పుడు అని చెప్పి, అక్కడ కెమెరా ఏం గమనించాలో అడుగుతుంది. వీడియో మాత్రం ఫోన్‌లోనే. "సరుకు దింపడం" అంటేనే ట్రిప్ లెక్క. 5 మంది కంటే ఎక్కువ 20 సెకన్లు ఉంటే యజమాని ఫోన్‌కి ASKODOX అలర్ట్ (గట్టి శబ్దంతో).',
   ]),
   '/pos/:id/camera-work': _H('Do it with the camera', 'కెమెరాతో పని', [
     'Show a packet, shelf, menu board, a supplier bill, our own sale bill or hand slip, or a bill a customer brought back. Low light? Take it closer.',

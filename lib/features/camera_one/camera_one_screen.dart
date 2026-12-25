@@ -16,6 +16,7 @@ import '../camera_eyes/eyes_store.dart';
 import '../camera_eyes/eyes_widgets.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
 import '../pos/data/pos_repository.dart';
+import '../yield/clip_story.dart';
 import '../yield/clip_watch.dart';
 import 'camera_one_logic.dart';
 
@@ -27,8 +28,11 @@ const askodoxCameraNoLookPrefs = 'askodox.camera.nolook.v1';
 /// (bottom bar) or one tap -> the setup with that job, then the moments kept on this phone. The engines behind it are
 /// the old pages'. Design: docs/designs/one-camera-page.
 class AskodoxCameraOneScreen extends ConsumerStatefulWidget {
-  const AskodoxCameraOneScreen({super.key, required this.businessId, this.clipDir});
+  const AskodoxCameraOneScreen({super.key, required this.businessId, this.clipDir, this.want = ''});
   final String businessId;
+
+  /// A job already picked (from the video he just recorded): step 2 asks "is this it?" at once.
+  final String want;
 
   /// For tests; the phone's own clip folder otherwise.
   final Directory? clipDir;
@@ -56,6 +60,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
 
   /// Moments: only the work he asked for, or every movement.
   bool _every = false;
+  bool _wanted = false;
 
   AskodoxCameraJob? _job;
   bool _where = false;
@@ -104,6 +109,10 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
         _boss = boss;
         _noNet = noNet;
         _loading = false;
+        if (boss && !_wanted && widget.want.isNotEmpty) {
+          _wanted = true;
+          _job = askodoxCameraJobs(_plan).where((j) => j.key == widget.want).firstOrNull;
+        }
       });
     }
     // the pictures of another shop's camera phone are never on this page
@@ -248,6 +257,10 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
             _words(askodoxWords(_te, 'మీ షాప్‌లో ఏం జరుగుతుందో కొన్ని రోజులు చూసి, ఏ కెమెరా ఏ పని చేయగలదో ఒక రిపోర్ట్ ఇస్తాను.',
                 'I watch what happens in your shop for a few days and give one report: which camera can do which work.')),
             _button('askodoxCameraLookStart', askodoxWords(_te, 'మొదలుపెట్టు', 'Start'), trial),
+            TextButton(
+                key: const ValueKey('askodoxCameraLookVideo'),
+                onPressed: () => unawaited(_open('/pos/$_id/unload-live?look=1')),
+                child: Text(askodoxWords(_te, 'ఇప్పుడే ఒక వీడియో తీస్తాను, చూసి చెప్పు', 'I take a video now, look and tell me'))),
             TextButton(
                 key: const ValueKey('askodoxCameraLookNo'),
                 onPressed: () => unawaited(_setNoLook(true)),
@@ -402,9 +415,12 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
       ],
       for (final v in _videos.take(3))
         Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text('${askodoxMomentTime(v.at, DateTime.now())} · ${v.lines(_te).join(' ')}',
-              style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${askodoxMomentTime(v.at, DateTime.now())} · ${v.story == null ? v.lines(_te).join(' ') : askodoxWords(_te, 'మీరు తీసిన వీడియో', 'Your video')}',
+                style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+            if (v.story != null) AskodoxClipStoryView(clip: v.clip, story: v.story!, te: _te),
+          ]),
         ),
     ]);
   }
@@ -451,8 +467,7 @@ class _CameraOneState extends ConsumerState<AskodoxCameraOneScreen> {
                     ..._staff()
                   else ...[
                     if (_phone.registered || _paired || _plan['device'] != null) _watching(),
-                    _stepOne(),
-                    _stepTwo(),
+                    if (_wanted && _job != null) ...[_stepTwo(), _stepOne()] else ...[_stepOne(), _stepTwo()],
                     _moments(),
                     TextButton(
                         key: const ValueKey('askodoxCameraWho'),

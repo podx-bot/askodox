@@ -997,7 +997,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
             Text(askodoxWords(te, 'మీ ఫోన్‌తో వీడియో తీయండి', 'Record with your own phone'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'ఏ వీడియో అయినా: షాప్, కౌంటర్, జనం, సరుకు దింపడం. తీస్తున్నప్పుడే ASKODOX చూసి చెప్తుంది; ఆపగానే ఏం జరిగిందో చెప్తుంది. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.', 'Any video: the shop, the counter, people, unloading. ASKODOX tells you what it sees while you record, and sums it up when you stop. The video stays in your gallery.'),
+                askodoxWords(te, 'ఏ వీడియో అయినా: షాప్, కౌంటర్, జనం, సరుకు దింపడం. ముగించగానే అక్కడ ఏం జరిగిందో చెప్తాను. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.', 'Any video: the shop, the counter, people, unloading. When you stop, I tell you what happened there. The video stays in your gallery.'),
                 style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             FilledButton.icon(
