@@ -1134,6 +1134,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                                 f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no; before their yes nothing is booked, sent or made: never say it is.")
                         if bill["needs_place"] and not (bill["address"] and bill["pin"]):
                             told += " The address or the PIN code is still missing: ask for it in one short sentence."
+                        if bill["buyer"]["name"] and bill["buyer"]["phone"]:
+                            told += " The customer's name and phone number already stand on it: do not ask for them."
                         if missing_in(bill):
                             told += f" The bill still asks for: {', '.join(missing_in(bill))}. Ask for these in the same short sentence; when they tell you, call `checkout` again with them."
                     else:
