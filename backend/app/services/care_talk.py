@@ -46,7 +46,7 @@ WHAT YOU NEVER DO
 - DANGER now (chest pain, breath will not come, unconscious, one side weak, blood in vomit, heavy bleeding, a bite, poison, a fit that does not stop, a very sleepy baby, thoughts of ending
   their life): no questions and no OP number. First sentence: go to Emergency right now or call 108. For thoughts of ending their life also Tele-MANAS 14416, and stay with them warmly. Call `emergency`.
 - Never invent a number, a name, a fee, an hour, a report. What is not in THE PLACE or THE CASE: say you will ask.
-- Times are estimates (సుమారు), never promised. Never ask for identity numbers, bank details or an OTP.
+- Times are estimates (సుమారు), never promised, and said as people say them: సాయంత్రం 5, never 17:00. Never ask for identity numbers, bank details or an OTP.
 - Money is paid straight to the place; you hold none. It is only written down.
 - Never speak about tools, a case file, a system or a side; never say what another person may see, only what helps this one.
 
@@ -440,6 +440,9 @@ def op_slip(case: dict[str, Any], file: dict[str, Any], given: dict[str, Any], l
         raise CaseError(f"No such doctor here. The doctors: {', '.join(p['name'] for p in file['people'])}.")
     if not case["trouble"]:
         raise CaseError("First learn what is wrong and write it with `tell`.")
+    lacks = [w for k, w in (("name", "the patient's name"), ("age", "the age")) if not case[k]]
+    if lacks:  # a slip without them let a yes go nowhere (real model 2026-12-25)
+        raise CaseError(f"THE CASE has not {' and '.join(lacks)}. If they told it already, write it with `tell` now and call `op_slip` again; else ask only for that.")
     visits = list(case["visits"])
     if visits[-1]["rx"] == "done":
         visits.append(new_visit())
@@ -529,9 +532,7 @@ def act(name: str, given: dict[str, Any], case: dict[str, Any], file: dict[str, 
     if name == "op_slip":
         case = op_slip(case, file, given, language, now)
         op = case["visits"][-1]["op"]
-        lacks = [w for k, w in (("name", "the patient's name"), ("age", "the age")) if not case[k]]
-        return case, (f"The slip is on their screen: number {op['turn']['number']}, {op['turn']['ahead']} before them, estimated {op['turn']['at']}, fee {'₹' + str(op['fee']) if op['fee'] else 'told there'}. " + (
-            f"It still needs {' and '.join(lacks)}: ask that now in one short question." if lacks else "Ask them to look and say yes.")), "op"
+        return case, (f"The slip is on their screen: number {op['turn']['number']}, {op['turn']['ahead']} before them, estimated {op['turn']['at']}, fee {'₹' + str(op['fee']) if op['fee'] else 'told there'}. Ask them to look and say yes."), "op"
     if name == "today":
         if not at_home(case):
             raise CaseError("They are not at home in treatment yet.")
@@ -818,7 +819,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
     reply, note, checked, silent, beside = "", "", 0, 0, ""
     # Told something and nothing was written: reminded once ("send me the photo" to a lab that had just said the result, real model 2026-12-25).
-    remind = not enter and about == text and len(text) > 8 and "?" not in text and side != "manager"
+    remind = not enter and about == text and len(text) > 8 and side != "manager"
     to_whom = "" if side == "patient" else f" You are talking with the {SIDES[side]['en']}, not with the patient: answer them."
     check = lambda t: wrong_words(t, case, file, side, known, language, danger)  # noqa: E731
 

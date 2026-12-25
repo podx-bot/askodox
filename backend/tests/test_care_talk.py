@@ -176,9 +176,9 @@ def test_everybody_sees_only_what_is_theirs():
 def test_the_slip_needs_a_name_and_an_age():
     j = Journey()
     j.go("patient", "అమ్మకి మోకాలి నొప్పి, ఓపీ కావాలి", [use("tell", {"trouble": "మోకాలి నొప్పి", "name": "అమ్మ"})], [use("op_slip", slot())], [say("పేరు, వయసు చెప్పండి.")])
-    assert j.state["case"]["name"] == ""
-    j.go("patient", "అవును", [say("పేషెంట్ పేరు, వయసు చెప్పండి.")])
-    assert j.state["case"]["visits"][0]["op_state"] == "open"
+    assert j.state["case"]["name"] == "" and j.last["paper"] is None and "not the patient's name and the age" in str(j.brain.seen[2][2][-1])
+    j.go("patient", "పేరు లక్ష్మి, 58 ఏళ్ళు", [use("tell", {"name": "లక్ష్మి", "age": "58 ఏళ్ళు"}), use("op_slip", slot(), 2)], [say("చూసి అవును అనండి.")])
+    assert j.last["paper"]["state"] == "open"
 
 
 @pytest.mark.parametrize("words,there", [("ఛాతీ నొప్పి వస్తోంది", True), ("ఊపిరి ఆడటం లేదు", True), ("ఛాతి నొప్పి లేదు", False), ("మోకాలి నొప్పి", False), ("ఏడాది క్రితం యాక్సిడెంట్ అయింది", False), ("I have chest pain", True)])
