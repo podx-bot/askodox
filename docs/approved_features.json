@@ -26961,6 +26961,97 @@
       ]
     },
     {
+      "id": "care_journey_demo",
+      "name": "One patient from the first word until well (demo)",
+      "purpose": "The whole way of a patient in a hospital or any place that treats: trouble at home, OP number, desk, doctor, lab, medicines, days at home, coming back, well.",
+      "expected_behavior": "Staff + testers, /shopkeeper-talk third side 'See the hospital' (or the hospital that just joined): the tester speaks as patient, OP desk, doctor, lab, medical shop, management in turn, ASKODOX's AI talks with each about ONE case. Code decides who may write what: a medicine, dose, test or day only from the doctor's own words, an allergy is told to the doctor first, numbers only as said. Each person sees only what is theirs (shop no findings, management no illness). Only the OP slip and the prescription wait for a yes / change / no. The AI never names, stops or changes a medicine. Danger words: Emergency / 108 first, own life 14416, also when the model fails. One button shows who speaks next or lets time pass. Nothing real is created.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/care-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDemoCare",
+          "askodoxCareNext",
+          "askodoxCarePapers",
+          "askodoxCareAgain"
+        ],
+        "symbols": [
+          "AskodoxCareTalkScreen",
+          "AskodoxCarePaper"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_care_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/care_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: from the hospital registration until the patient goes out and the illness is gone, the whole process A to Z; show the design, do the flow, test"
+      ]
+    },
+    {
+      "id": "join_by_talk_demo",
+      "name": "Joining ASKODOX by a talk (demo): the business talks, ASKODOX writes",
+      "purpose": "A business (hospital first, every Business Kit kind) registers by talking, with no form, question list or cards.",
+      "expected_behavior": "Staff + testers, /shopkeeper-talk second side 'Join with my business': ASKODOX's AI welcomes, finds the kit kind, writes name, place, people with hours and fees, things with prices, troubles, wishes; a photo of a doctors' board or rate list is read once and not kept. A name, fee or minutes nobody said is not written (code). Only the last paper is fixed (yes / change / no); nothing is called registered before the yes. After it 'go in as a patient' opens that very place in the buyer demo, where nothing can be added to it. Nothing real is created. Identity numbers are never asked.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/join-talk"
+        },
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDemoBuy",
+          "askodoxDemoJoin",
+          "askodoxJoinPaper",
+          "askodoxJoinWritten",
+          "askodoxJoinPhoto",
+          "askodoxJoinGoIn"
+        ],
+        "symbols": [
+          "AskodoxDemoTalkScreen",
+          "AskodoxJoinTalkScreen",
+          "AskodoxJoinPaper"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_join_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/join_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: now registration, hospital kit first: Claude is ASKODOX, I am from the hospital; a registration mode beside the buyer demo"
+      ]
+    },
+    {
       "id": "right_paper_right_person",
       "name": "The right paper for the right person: kept, shown on the phone, sent on WhatsApp",
       "purpose": "A patient (guest, buyer) needs the paper later and has only a phone; the seller's AI decides who gets what.",
