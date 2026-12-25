@@ -47,6 +47,8 @@ ASKS_A_SHOP_DAY = 60
 EVENTS_A_SHOP_DAY = 300
 # "this camera must do this" (owner 2026-12-25): one short text question to the AI, no picture
 SAYS_A_SHOP_DAY = 60
+# "what happened in this video" (owner 2026-12-25): one look at a recorded video's stills
+CLIPS_A_SHOP_DAY = 30
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -95,7 +97,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "door": {"key": "door", "pieces": ["line"], "te": "లోపలికి వచ్చే దారి", "en": "Door",
              "what_te": "లోపలికి / బయటకి ఎంతమంది (సుమారు)", "what_en": "About how many came in / went out",
              "fills_te": "shop తెరిచిన సమయం, వచ్చినవాళ్లు vs bills", "fills_en": "Opening time, visitors vs bills"},
-    "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "billing counter", "en": "Billing counter",
+    "counter": {"key": "counter", "pieces": ["zone", "dwell"], "te": "బిల్లింగ్ కౌంటర్", "en": "Billing counter",
                 "what_te": "counter దగ్గర ఎంతమంది, ఎంతసేపు వేచి ఉన్నారు", "what_en": "How many wait at the counter, how long",
                 "fills_te": "వేచి ఉంటే చెబుతుంది, రోజు report", "fills_en": "Tells when people wait; day report"},
     "counter_scale": {"key": "counter_scale", "pieces": ["display", "dwell"], "te": "అమ్మే కాటా", "en": "Selling scale",
@@ -110,7 +112,7 @@ PLACES: Dict[str, Dict[str, Any]] = {
     "staff": {"key": "staff", "pieces": ["dwell"], "te": "పని చేసే చోటు", "en": "Staff spot", "opt_in": True,
               "what_te": "ఆ చోటు ఎంతసేపు ఖాళీగా ఉంది (shop లెక్క మాత్రమే)", "what_en": "How long the spot was empty (shop number only)",
               "fills_te": "counter దగ్గర వేచి ఉంటే చెబుతుంది", "fills_en": "Tells when the counter waits"},
-    "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "cash drawer", "en": "Cash drawer", "opt_in": True,
+    "drawer": {"key": "drawer", "pieces": ["dwell"], "te": "గల్లా పెట్టె", "en": "Cash drawer", "opt_in": True,
                "what_te": "drawer ఎన్నిసార్లు తెరిచారు (సుమారు)", "what_en": "About how often the drawer was opened",
                "fills_te": "రోజు report: drawer vs cash bills", "fills_en": "Day report: drawer vs cash bills"},
     # counter camera (owner 2026-12-18): goods put down for a customer -> "bill it?" on the owner's phone. Never on by
@@ -127,10 +129,10 @@ PLACES: Dict[str, Dict[str, Any]] = {
               "what_te": "ఏ టేబుల్ నిండింది, ఎంతసేపు", "what_en": "Which table is taken, for how long",
               "fills_te": "కూర్చున్నారు / వెళ్ళిపోయారు table watch లో (మీ అవును తర్వాత)",
               "fills_en": "Sat / left in table watch (after your yes)"},
-    "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "chairs", "en": "Chairs", "many": True,
+    "chair": {"key": "chair", "pieces": ["occupy", "dwell"], "te": "కుర్చీలు", "en": "Chairs", "many": True,
               "what_te": "ఏ chair ఎంతసేపు busy", "what_en": "How long each chair is busy",
               "fills_te": "రోజు report: chair busy గంటలు", "fills_en": "Day report: chair busy hours"},
-    "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "పని చేసే bays", "en": "Work bays", "many": True,
+    "bay": {"key": "bay", "pieces": ["occupy", "dwell"], "te": "బండి పని చేసే చోట్లు", "en": "Work bays", "many": True,
             "what_te": "ఏ bay లో బండి ఉంది, ఎంతసేపు", "what_en": "Which bay has a vehicle, for how long",
             "fills_te": "రోజు report: bay busy గంటలు", "fills_en": "Day report: bay busy hours"},
     "floor": {"key": "floor", "pieces": ["zone", "dwell"], "te": "హాల్ / floor", "en": "Hall / floor",
@@ -470,6 +472,8 @@ class CameraEyes:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
             if "says" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+            if "clips" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1010,7 +1014,7 @@ class CameraEyes:
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
         cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
-               "says": SAYS_A_SHOP_DAY}[what]
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1091,6 +1095,29 @@ class CameraEyes:
                 raw = ""
         camera_plan_look.note_cost(self.db_path, business_id, "say", _now().date().isoformat(), rows)
         return camera_plan_look.clean_say(raw, opts)
+
+    def clip_look(self, business_id: str, user: str, pictures: Sequence[Tuple[bytes, str]], times: Sequence[int],
+                  seconds: int, images: Any) -> Dict[str, Any]:
+        """The stills of ONE recorded video (faces blurred on the phone) -> what happened in it (owner 2026-12-25). The
+        owner or a manager; never where children / patients / private rooms are. Pictures dropped."""
+        from app.services import camera_clip_look
+
+        self._reader(business_id, user)
+        if (not pictures or len(pictures) > camera_clip_look.PICTURES or len(times) != len(pictures)
+                or list(times) != sorted(times) or any(not d or len(d) > camera_clip_look.MAX_BYTES for d, _ in pictures)):
+            raise EyesError(422, "picture", "The video's pictures could not be read.")
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        opts = camera_plan_look.options(plan)
+        if images is None:
+            return camera_clip_look.clean({}, times, opts)
+        self._use(business_id, user, "clips")
+        out = camera_clip_look.clean(
+            self._ask(business_id, "clip", images, pictures, camera_clip_look.prompt_for(times, seconds, opts)), times, opts)
+        print(f"ASKODOX CLIP LOOK: pictures={len(pictures)} seconds={seconds} read={out['read']} "
+              f"moments={len(out['moments'])} jobs={len(out['jobs'])} kind={out['kind']}", flush=True)
+        return out
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""
