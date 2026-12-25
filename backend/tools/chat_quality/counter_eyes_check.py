@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from PIL import Image, ImageFilter, ImageOps  # noqa: E402
 
-from app.services import counter_cash, hand_sign  # noqa: E402
+from app.services import camera_view, counter_cash, hand_sign  # noqa: E402
 from app.services.universal_image_service import UniversalImageService  # noqa: E402
 
 DATA = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/eyes")
@@ -115,6 +115,16 @@ def main() -> int:
     print("SIGN shown and seen:", [(h, d) for n, h, d in seen if n == "call"])
     wrong = [(n, h) for n, h, d in seen if n != "call" and d]
     print(f"SIGN other hands taken for it: {len(wrong)}/{sum(n != 'call' for n, _, _ in seen)}", wrong)
+
+    # the view talk: money wanted from above a table of notes fits; the same from a picture of one far person does not
+    want = {"way": "counter", "en": "Money on the counter", "look": "the counter top from above, notes and goods on it"}
+    far = Image.open(DATA / "hagrid" / "images" / "example.jpeg").convert("RGB")
+    table = ImageOps.exif_transpose(Image.open(NOTES / "MixedImages" / "test4_m1.jpg")).convert("RGB")
+    for name, im in (("table", table), ("person", far)):
+        im.thumbnail((640, 640))
+        for w in (None, want):
+            out = camera_view.clean(svc._analyze_claude(camera_view.prompt_for(w), jpeg(im), "image/jpeg"), w)
+            print("SIGN VIEW", name, "want" if w else "none", out)
     return 0
 
 
