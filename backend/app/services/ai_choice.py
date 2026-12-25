@@ -165,7 +165,7 @@ _TALK_ACTIONS = re.compile(
     r"(?:change|update|set|edit|increase|decrease|raise|reduce)_(?:\w+_)?(?:price|prices|rate|rates|salary)|"
     r"(?:show|check|list|get|view|find)_(?:\w+_)?(?:old_bills?|bill_history|sales(?:_\w+)?|past_bills?|customer_bills?|salary|salaries|(?:incoming|shop|new|customer|running)_orders?)|"
     r"(?:give|record|pay|add|note|enter)_(?:\w+_)?(?:salary|salaries|advance|bonus)(?:_\w+)?|(?:accept|reject|decline|complete)_(?:\w+_)?order|"
-    r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff|employee)|mark_order_\w+|(?:close|finish|end)_(?:the_|shop_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
+    r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff|employee)|mark_order_\w+|(?:shop_)?(?:close|finish|end)_(?:the_|shop_|my_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
     r"(?:show|check|get|view)_(?:today|todays|daily|day)_(?:count|total|summary|sales?|report|collection|income)|"
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
@@ -372,7 +372,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them, 'cancel that bill', "
+            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
             "'steel bottle \u20b9510 na shop lo pettu', 'కొత్త వర్కర్ వెంకట్'; who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold today or on a day ('ఈరోజు అమ్మకం ఎంత?', 'ఈ రోజు లెక్క', 'ivala entha vachindi': never ask which shop or what they mean), 'close the day', a month's GST or sending it to the accountant, "

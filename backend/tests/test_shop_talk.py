@@ -206,6 +206,13 @@ def test_the_model_never_asks_the_yes_itself_and_keeps_the_language(shop):
     assert not st.wrong_words("ఎవరు వచ్చారో చెప్పండి, నమోదు చేస్తాను.", "", "", "te")
 
 
+def test_it_never_asks_what_the_books_or_the_yes_already_answer():
+    for bad in ("డ్రాయర్‌లో మీరు లెక్కపెట్టిన నగదు ఎంత?", "దాన్ని రద్దు చేయాలా?"):
+        assert st.wrong_words(bad, "", "", "te"), bad
+    for good in ("ఈ రోజు క్యాష్ ₹200 వచ్చింది.", "రమేష్ బాకీ ఎంత అని అడుగుతున్నారా?"):
+        assert not st.wrong_words(good, "₹200", "", "te"), good
+
+
 def test_other_work_leaves_the_talk(shop):
     assert st.turn({}, "రెండు కాఫీ బిల్లు వెయ్యి", shop.desk(), ask=Brain([use("leave")])) is None
     assert st.turn({}, "బాకీలు", shop.desk("app-phone-9300000099"), ask=Brain()) is None, "no shop, no talk"
@@ -520,7 +527,7 @@ def test_the_talk_takes_the_three_jobs_from_the_cards():
     assert not [k for k in ai_choice.TALK_KEYS if k in new]
     for data in ({"chat_card": "shop_talk"}, {"chat_card": "skill", "entities": {"skill": "shop_dues"}}, {"action": "shop_attendance"},
                  {"action": "shop_talk"}, {"action": "record_cash_payment"}, {"action": "record_payment_note"}, {"action": "shop_payment_note"}, {"action": "record_stock_loss"}, {"action": "confirm_shop_dues_update"}, {"action": "check_stock"}, {"action": "change_price"}, {"action": "show_sales"},
-                 {"action": "shop_day"}, {"action": "close_day"}, {"action": "show_today_sales"}, {"chat_card": "skill", "entities": {"skill": "shop_day"}},
+                 {"action": "shop_day"}, {"action": "close_day"}, {"action": "shop_close_day"}, {"action": "show_today_sales"}, {"chat_card": "skill", "entities": {"skill": "shop_day"}},
                  {"action": "show_gst_report"}, {"action": "make_bill"}, {"action": "add_item"}, {"action": "add_worker"}, {"action": "cancel_bill"}, {"chat_card": "skill", "entities": {"skill": "shop_gst"}},
                  {"chat_card": "skill", "entities": {"skill": "shop_orders"}}, {"action": "give_salary_advance"}, {"action": "stock_in_note"}):
         entities = dict(data.get("entities") or {})

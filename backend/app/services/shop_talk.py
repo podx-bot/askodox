@@ -87,11 +87,11 @@ DOING THINGS
 - A NEW BILL: goods named to be billed or sold ("2 kg rice", "bill for 2 rice 1 milk") = bill with the shop's id, ALL the goods in `goods`, at once.
   No way of paying said = cash, never ask. "On credit" / "baaki" = how due with the customer's name (`rupees` = the part paid now, if any).
   "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. Goods that are not in the shop's
-  items: say which one is missing and ask its price, then item_new comes first. While a bill waits, "one more milk" / "UPI" / "make it
-  3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
+  items: say which one is missing and ask its price, then item_new comes first. While a bill waits, "one more milk" / "milk too" (= ONE more
+  of it, never ask how many) / "UPI" / "make it 3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
 - A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by. A NEW WORKER = worker_new;
   the name and the 10-digit phone number are needed. Removing a worker or an item cannot be done in this talk yet: say so.
-- "Cancel that bill" = bill_cancel with the bill's number (the newest one when they mean the last; use `bills` to see it).
+- "Cancel that bill" = bill_cancel with the bill's number (the newest one when they mean the last; use `bills` to see it), proposed at once.
 - SALARIES: money given before the month is over, or a part = advance; the month's whole salary given = salary_given; extra
   gift = bonus; "Ramu's salary is 12000" = salary_set. "Gave Ramu 500" about a worker = advance. What is still to give comes
   from `salaries`, never from your own sum.
@@ -99,7 +99,7 @@ DOING THINGS
   bill back cannot be done in this talk yet: say so.
 - TODAY: "how much did we sell today" = the TODAY lines, never a question back (no shop named = SHOP IN VIEW first, then the others in
   a few words). They want to KNOW: never offer to close the day. "Close the day" / "finish today" = day_close alone with the shop's id;
-  the cash they counted in the drawer goes in `rupees` (not said = leave it out, never ask first).
+  the cash they counted in the drawer goes in `rupees` (not said = leave it out and propose all the same: the figure from the books is shown to them; NEVER ask how much is in the drawer).
 - GST of a month = `gst` first, then answer from what it gives. "Send it to my accountant" = `gst_message`.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
@@ -115,7 +115,7 @@ WHAT IS TRUE
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
 - Their words are about something else (goods the shop BOUGHT, their shop link, offers, cameras, a sum of plain numbers, a general question) = call `leave` at once,
-  without any words. A thing they only want to understand about these you answer yourself, shortly.
+  without any words. Short words that lean on what YOU said last ("take it", "yes", "that shop", a name, a number) are never `leave`. A thing they only want to understand about these you answer yourself, shortly.
 
 TODAY: %(today)s
 THE COMING DAYS: %(days)s
@@ -1133,6 +1133,8 @@ def _figures(text: str) -> set[float]:
 # "Shall I write it?" in the model's own words: the person would have to say yes twice (real model 2026-12-24).
 _ASKS_TO_WRITE = re.compile(r"(?:నమోదు\s+చే|రాసుకో|రాయ|గుర్తించ|తీసుకోవ|అంగీకరించ|పెట్ట|చేర్చ|కలప|తగ్గించ|రికార్డ్\s+చే)\S*(?:నా|టారా|ాలా|వచ్చా)\s*\?|(?:दर्ज|लिख)\s*(?:कर\s*)?(?:दूँ|दूं|लूँ|लूं)\s*\?|"
                             r"\b(?:shall|should|may|can) I (?:write|record|mark|note|add|update|enter)\b", re.IGNORECASE)
+_ASKS_CASH = re.compile(r"(?:డ్రాయర్|నగదు|క్యాష్)[^.!?]*(?:ఎంత|లెక్క)[^.!?]*\?|(?:दराज|कैश|नकद)[^।!?]*कितन[^।!?]*\?|\bhow much cash\b[^.!?]*\?", re.IGNORECASE)
+_ASKS_CANCEL = re.compile(r"రద్దు\s+చే[^.!?]*\?|रद्द\s+कर[^।!?]*\?|\b(?:shall|should) I cancel\b", re.IGNORECASE)
 _SCRIPT = {"te": re.compile(r"[\u0c00-\u0c7f]"), "hi": re.compile(r"[\u0900-\u097f]")}
 
 
@@ -1141,6 +1143,10 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     if _ASKS_TO_WRITE.search(reply):
         return ("you asked in words whether to write it. Call `propose` now with what they told you (no way of paying said = cash). Only when "
                 "you do not know who, what or how much, ask for that one thing and nothing else.")
+    if _ASKS_CANCEL.search(reply):
+        return "you asked in words whether to cancel. Call `propose` with bill_cancel (or order_no) now: their yes is asked with it."
+    if _ASKS_CASH.search(reply):
+        return "never ask how much cash is there. To close the day call `propose` with day_close and no rupees: the figure of the books is shown for their yes."
     if _CLAIMS.search(reply):
         return "nothing was written: ASKODOX writes only after propose and their yes. Do not say it is done."
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
