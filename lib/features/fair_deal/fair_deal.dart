@@ -340,7 +340,9 @@ class _ShopFairStripState extends ConsumerState<AskodoxShopFairStrip> {
         _photos['$p'] = '';
         _repo.shopFairPhoto(widget.businessId, '${c['id']}', '$p').then((img) {
           if (mounted) setState(() => _photos['$p'] = '${img['image_base64'] ?? ''}');
-        }, onError: (_) => _photos.remove('$p'));
+        }, onError: (Object _) {
+          _photos.remove('$p');
+        });
       }
     }
   }
