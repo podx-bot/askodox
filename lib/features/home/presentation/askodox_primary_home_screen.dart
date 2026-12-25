@@ -2729,7 +2729,7 @@ class _AskodoxPrimaryHomeScreenState
     if (attachments.isEmpty && typed.isNotEmpty && ref.read(authSessionProvider).user != null &&
         askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
       setState(() => _sending = true);
-      final spec = await _clearBill(typed);
+      final spec = await _shopIsTalked() ? null : await _clearBill(typed);
       if (!mounted) return;
       if (spec != null) {
         final line = askodoxSkillCardLine('shop_new_bill', te: _te);
@@ -2749,7 +2749,7 @@ class _AskodoxPrimaryHomeScreenState
       setState(() => _sending = true);
       AskodoxJson? bill;
       try {
-        bill = await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
+        bill = await _shopIsTalked() ? null : await ref.read(askodoxPosRepositoryProvider).chatBill(typed, te: _te);
       } catch (_) {
         bill = null;
       }
@@ -4443,6 +4443,16 @@ class _AskodoxPrimaryHomeScreenState
       _scrollBottom();
     }
     return line;
+  }
+
+  /// This person's shop work is TALKED about (the server says so with each shop, owner 2026-12-25): no bill card before
+  /// the AI; "2 కాఫీ, 3 టీ" goes to the talk, which asks its one yes in words.
+  Future<bool> _shopIsTalked() async {
+    try {
+      return (await ref.read(askodoxMyShopsProvider.future)).any((s) => s['shop_talk'] == true);
+    } catch (_) {
+      return false;
+    }
   }
 
   /// The bill card for words the shop's own items explain completely; null = the AI should read them.
