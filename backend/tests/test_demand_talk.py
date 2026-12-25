@@ -430,3 +430,14 @@ def test_what_the_second_real_run_showed():
     w.go("customer", "పర్లేదు, అలాగే పంపండి", [use("take", {"lines": same})], [use("answer", {"says": "yes"})], OK)
     assert w.job["stage"] == "shop"  # "send it like that" is a yes, not a new slip
     assert dt.wrong_words("సరే, ఈ పని మీదే.", w.job, "worker", "", "te", "") and not dt.wrong_words("సరే, ఈ పని మీదే.", coming().job, "worker", "", "te", "")
+
+
+def test_a_thing_is_taken_off_while_the_shop_looks_and_asks_never_swallows_an_answer():
+    w = order()
+    w.go("customer", "అవును")
+    w.go("customer", "కోక్ వద్దు", [use("take", {"lines": [{"name": "చికెన్ బిర్యానీ", "qty": 1}]})], OK)
+    assert w.job["stage"] == "shop" and dt.goods(w.job) == 220
+    w = order()
+    w.go("customer", "అవును")
+    w.go("shop", "కోక్ లేదు", [use("shop_says", {"missing": ["కోక్"], "asks": True})], OK)
+    assert w.job["stage"] == "slip"

@@ -74,7 +74,13 @@ FOOD = [
 
 
 def run(service, model: str, only: list[str], cost_of) -> int:
-    ask, bad = st.asker(service, model), 0
+    real, bad, did = st.asker(service, model), 0, []
+
+    def ask(**more):
+        data = real(**more)
+        did.extend(f"{b['name']} {b['input']}" for b in data.get("content") or [] if b.get("type") == "tool_use")
+        did.extend(f"  -> {str(b.get('content'))[:160]}" for b in (more["messages"][-1]["content"] if isinstance(more["messages"][-1]["content"], list) else []) if isinstance(b, dict) and b.get("is_error"))
+        return data
     for name, script in (("demand-ac", AC), ("demand-bike", BIKE), ("demand-food", FOOD)):
         if not any(name.startswith(o) for o in only):
             continue
@@ -82,6 +88,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         state: dict = {}
         for who, words, must in script:
             began = time.monotonic()
+            did.clear()
             words = words.replace("{code}", (state.get("job") or {}).get("code") or "")
             try:
                 done = dt.turn(state, "" if words == "STEP" else words, who, ask=ask, enter=not words, step=words == "STEP")
@@ -96,7 +103,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
                 ok = False
             bad += not ok
             guide = done["guide"] or {}
-            print(f"  [{who}] {words or '(comes)'}\n    ASKODOX ({time.monotonic() - began:.1f}s): {done['reply']}" + (f"\n    PAPER {done['paper']['which']} {done['paper']['state']}: {[(r['left'], r['right']) for r in done['paper']['rows']]}" if done["paper"] else "")
+            print(f"  [{who}] {words or '(comes)'}\n    ASKODOX ({time.monotonic() - began:.1f}s): {done['reply']}" + "".join(f"\n    TOOL {d}" for d in did) + (f"\n    PAPER {done['paper']['which']} {done['paper']['state']}: {[(r['left'], r['right']) for r in done['paper']['rows']]}" if done["paper"] else "")
                   + f"\n    stage: {done['stage'] or 'talk'}; next: {guide.get('words', '-')}" + ("" if ok else "\n    !!!! NOT AS IT MUST BE"), flush=True)
         print(f"  usage {state.get('usage')} = about Rs {cost_of(state.get('usage') or {}, model):.1f}", flush=True)
     return bad

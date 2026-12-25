@@ -137,7 +137,7 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
         ANSWER, PASS_WORD, TROUBLE,
         {"name": "stars", "description": "How it went.", "input_schema": {"type": "object", "required": ["stars"], "properties": {"stars": {"type": "integer", "minimum": 1, "maximum": 5}, "words": _S}}}],
     "shop": [{"name": "shop_says", "description": "What the shop says to the order.", "input_schema": {"type": "object", "properties": {"minutes": {"type": "integer", "description": "until it is ready, as they said"},
-              "missing": {"type": "array", "items": _S, "description": "names as in the order"}, "instead": {"type": "array", "description": "what they offer in its place", "items": {"type": "object", "required": ["name"], "properties": {"name": _S, "rupees": {"type": "integer", "description": "only if they said it"}}}}, "cannot": {"type": "boolean", "description": "they do not take the order at all"}, "asks": {"type": "boolean", "description": "they only ask or tell something"}}}}, PASS_WORD, TROUBLE],
+              "missing": {"type": "array", "items": _S, "description": "names as in the order"}, "instead": {"type": "array", "description": "what they offer in its place", "items": {"type": "object", "required": ["name"], "properties": {"name": _S, "rupees": {"type": "integer", "description": "only if they said it"}}}}, "cannot": {"type": "boolean", "description": "they do not take the order at all"}, "asks": {"type": "boolean", "description": "true only when the SHOP asked you something and gave no answer to the order"}}}}, PASS_WORD, TROUBLE],
     "worker": [
         ANSWER,
         {"name": "moved", "description": "He tells how far he is: arrived = at the first place; started = the ride goes, or the thing is picked up; at_the_door = at the last place; finished = the work is done or the thing handed over.",
@@ -680,8 +680,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             raise JobError("The order is with a shop already.")
         return {**job, "stage": "", "shop": {"name": shop, "items": items[:14]}, "lines": [], "shop_ok": False}, "The shop is open. Tell what fits their wish, not everything.", ""
     if name == "take":
-        if not job["shop"] or job["stage"] not in ("", "slip"):
-            raise JobError("There is no open shop to take from now.")
+        if not job["shop"] or job["stage"] not in ("", "slip", "shop"):
+            raise JobError("The order is with the one who brings it already. A wish for the shop or for him: `pass_word`." if job["shop"] else "There is no open shop to take from now.")
         lines, off = [], []
         for x in given.get("lines") or []:
             if not isinstance(x, dict):
@@ -696,6 +696,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             raise JobError(f"Not in this shop: {', '.join(off)}. Take the names exactly as in the shop, or say it is not there.")
         if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"]:
             raise JobError("The slip says exactly that already. If they want it so: `answer` with yes. If they only asked, answer them.")
+        if job["stage"] == "shop" and lines and all(any(x["name"] == o["name"] and x["qty"] <= o["qty"] for o in job["lines"]) for x in lines):
+            return {**job, "lines": lines}, f"Taken off; the shop sees it so now: together ₹{sum(x['qty'] * x['rupees'] for x in lines)}. The shop has not answered yet.", ""
         new = {**job, "stage": "", "lines": lines, "shop_ok": job["shop_ok"] and all(any(x["name"] == o["name"] and x["qty"] <= o["qty"] for o in job["lines"]) for x in lines)}
         if not lines or _lacks(new):
             return new, f"Written: together ₹{goods(new)} without the bringing." + (f" Before the slip it still needs: {_lacks(new)[0]}." if lines else ""), ""
@@ -754,7 +756,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
     if name == "shop_says":
         if job["stage"] != "shop":
             raise JobError("No order waits for the shop's answer.")
-        if given.get("asks") is True:
+        if given.get("asks") is True and not any(given.get(k) for k in ("minutes", "missing", "instead", "cannot")):
             return job, "Then answer them; the order still waits.", ""
         if given.get("cannot") is True:
             new, told = take_no(job, side, "")
