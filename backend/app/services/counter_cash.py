@@ -9,10 +9,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Sequence, Tuple
 
-# Colours of the notes in use, new and old series (RBI, "Know Your Banknotes").
+# Colours of the notes in use, new and old series, as the model names them. Two values one digit apart (20 / 200,
+# 50 / 500, 10 / 100) never share a colour: that is what keeps a missed zero out of the sum.
 COLOURS: Dict[int, Tuple[str, ...]] = {
-    500: ("grey",), 200: ("orange", "yellow"), 100: ("purple", "blue"), 50: ("cyan", "purple"),
-    20: ("green", "red", "orange"), 10: ("brown", "orange"), 2000: ("pink",), 5: ("green",)}
+    500: ("grey",), 200: ("orange", "yellow"), 100: ("purple", "blue"), 50: ("cyan",),
+    20: ("green", "red", "pink"), 10: ("brown", "orange"), 5: ("green",)}
+# 2000 is out of use since 2023 and as pink as an old 20: always a question, never certain.
 NAMES = ("grey", "orange", "yellow", "purple", "blue", "cyan", "green", "red", "brown", "pink")
 MAX_NOTES = 40
 
