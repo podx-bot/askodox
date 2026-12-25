@@ -25,12 +25,19 @@ class Place(BaseModel):
     pin: str = Field(default="", max_length=10)
 
 
+class Buyer(BaseModel):
+    name: str = Field(default="", max_length=60)
+    phone: str = Field(default="", max_length=16)
+
+
 class TalkBody(BaseModel):
     talk_id: str = Field(default="", max_length=40)
     text: str = Field(default="", max_length=1500)
     enter: bool = False  # the page just opened: the seller speaks first
     language: str = Field(default="te", max_length=8)
     place: Optional[Place] = None  # from the bill's own boxes
+    buyer: Optional[Buyer] = None  # whose bill: from its boxes
+    details: Optional[dict[str, str]] = Field(default=None, max_length=10)  # its other boxes, by their label (patient, age ...)
     stars: int = Field(default=0, ge=0, le=5)  # tapped after the order
     card: str = Field(default="", max_length=40)  # the lead card on the screen now
     yes: bool = False  # its Yes button
@@ -59,6 +66,19 @@ def desks(request: Request) -> advisor_desk.AdvisorDesks:
         existing = advisor_desk.AdvisorDesks(container.settings.database_path)
         container.advisor_desks = existing
     return existing
+
+
+def _me(request: Request, user: str) -> dict:
+    """The signed-in person's own name and number, so the bill fills itself; they see both before the yes."""
+    phone = user[len("app-phone-"):][-10:] if user.startswith("app-phone-") else ""
+    try:
+        from app.database.reader import read_conn
+
+        row = read_conn(request.app.state.container.settings.database_path).execute("SELECT name FROM user_profiles WHERE user_id=?", (user,)).fetchone()
+        name = str((row or [""])[0] or "")
+    except Exception:
+        name = ""
+    return {"name": name, "phone": phone}
 
 
 def _own_goods(request: Request, names: str) -> list[dict]:
@@ -113,7 +133,7 @@ def talk(body: TalkBody, request: Request) -> dict:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
                        place=body.place.model_dump() if body.place else None,
-                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick,
+                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick, buyer=body.buyer.model_dump() if body.buyer else None, details=body.details, me=_me(request, user),
                        own=lambda names: _own_goods(request, names))
     except Exception:
         db.save(talk_id, None)

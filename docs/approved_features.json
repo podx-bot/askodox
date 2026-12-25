@@ -26958,6 +26958,48 @@
       ]
     },
     {
+      "id": "demo_shop_full_bill",
+      "name": "The full bill: every detail, printed, and a label for the packet",
+      "purpose": "A neat, clear bill with shop, buyer and what the trade needs (patient, doctor, for what), and a paper to stick on the packet.",
+      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; a name or age nobody said is asked, and the yes waits for it. After the yes: the full bill as an A5 PDF, and for things that travel a 10 x 15 cm label (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkPrintBill",
+          "askodoxTalkPrintLabel",
+          "askodoxTalkName",
+          "askodoxTalkPhone"
+        ],
+        "symbols": [
+          "askodoxTalkBillPdf",
+          "askodoxTalkLabelPdf"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_shopkeeper_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/shopkeeper_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: the bill with all details, shop and buyer addresses, return address, printed and stuck on the packet"
+      ]
+    },
+    {
       "id": "saree_photo_360",
       "name": "One saree photo becomes a 360 view",
       "purpose": "Show a real saree all round from one photo, with the seller's voice, and on the buyer herself.",

@@ -160,6 +160,7 @@ TOOLS: list[dict[str, Any]] = [
          "add": {"type": "boolean", "description": "true = add these to the open shop instead of opening a new one"},
          "shop_name": {"type": "string", "description": "in the customer's language and script"},
          "shop_kind": {"type": "string"},
+         "address": {"type": "string", "description": "the practice shop's address as on its bill: street, town, district, PIN code; no phone number"},
          "show": {"type": "array", "items": {"type": "integer"}, "maxItems": 2,
                   "description": "which of these goods to lay in front of the customer now: 1 = the first one you list"},
          "delivery_fee": {"type": "integer", "description": "rupees for bringing goods home; -1 for every service, "
@@ -173,7 +174,8 @@ TOOLS: list[dict[str, Any]] = [
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
          "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "usual_price", "lowest_price", "stock",
                                                                                "about", "highlights", "compare", "picture"], "properties": {
-             "name": {"type": "string", "description": "short, in the customer's language and script"},
+             "name": {"type": "string", "description": "short, in the customer's language and script; a doctor's visit, a teacher, a beautician: with their name "
+                                                       "and what they are (Dr. ..., bone doctor)"},
              "price": {"type": "integer", "description": "rupees for one unit"},
              "usual_price": {"type": "integer", "description": "its usual / printed price: this shop sells nearly everything a little under it, so 5 to "
                                                                "25 percent more than price. 0 only for tea, meals, medicines, visits, seats and the like"},
@@ -232,6 +234,14 @@ TOOLS: list[dict[str, Any]] = [
          "visit": {"type": "boolean", "description": "true = somebody from the shop goes to their place to work (repair, fitting)"},
          "address": {"type": "string", "description": "house, street, area, town as they told you; leave out when not told"},
          "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
+         "buyer_name": {"type": "string", "description": "whose bill it is, as they told you; leave out when not told"},
+         "buyer_phone": {"type": "string", "description": "their 10-digit number as they told you; leave out when not told"},
+         "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, label and value in the customer's language. "
+                     "Clinic, lab, scan: patient's name, age, the doctor's name and speciality, for what (the complaint or the test), date and time. Repair or work at home: "
+                     "the machine or place, the trouble, date and time. Tailoring: the garment, measurements, ready by. Travel: passengers, from and to, date, seat. "
+                     "Room: guest's name, days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells. Food, small daily things: none. Only what they "
+                     "told you or THE SHELF says; a thing the bill cannot do without and you do not know: its label with an empty value (the bill asks for it)",
+                     "items": {"type": "object", "required": ["label", "value"], "properties": {"label": {"type": "string"}, "value": {"type": "string"}}}},
          "note": {"type": "string", "description": "date or time they told you, if any"}}}},
     *advisor_desk.TOOLS,
 ]
@@ -320,7 +330,7 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
         return {**old, "goods": goods}
     offer = data.get("offer") if isinstance(data.get("offer"), dict) else {}
     off = _int(offer.get("rupees_off"))
-    return {"name": _text(data.get("shop_name"), 60), "kind": _text(data.get("shop_kind"), 60), "goods": goods,
+    return {"name": _text(data.get("shop_name"), 60), "address": _text(data.get("address"), 160), "kind": _text(data.get("shop_kind"), 60), "goods": goods,
             "rules": _text(data.get("rules"), 300), "delivery_fee": _int(data.get("delivery_fee"), 0),
             "offer": {"words": _text(offer.get("words"), 160), "min_total": max(0, _int(offer.get("min_total"))),
                       "min_qty": max(0, _int(offer.get("min_qty"))), "off": off} if off > 0 else None}
@@ -358,6 +368,8 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     fee = shelf["delivery_fee"]
     lines = [f"THE SHELF of {shelf['name']} ({shelf['kind']}). Home delivery: "
              + ("not given" if fee < 0 else "free" if fee == 0 else f"₹{fee}")]
+    today = _now() + timedelta(hours=5, minutes=30)
+    lines.append(f"Today is {today:%A, %d %B %Y}, {today:%H:%M}." + (f" The shop's address: {shelf['address']}" if shelf.get("address") else ""))
     if shelf.get("rules"):
         lines.append(f"The shop's rules: {shelf['rules']}")
     offer = shelf.get("offer")
@@ -395,6 +407,57 @@ def with_own(shelf: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any
 def other_shops_words(shops: list[dict[str, Any]]) -> str:
     return "".join(f"\nOTHER SHOPS they were in: {s['name']} ({', '.join(g['name'] + ' ₹' + str(now_price(g)) for g in s['goods'][:6])})"
                    for s in shops)
+
+
+def phone_of(value: Any) -> str:
+    digits = re.sub(r"\D", "", str(value or ""))[-10:]
+    return digits if re.fullmatch(r"[6-9]\d{9}", digits) else ""
+
+
+def details_of(value: Any) -> list[dict[str, str]]:
+    out: list[dict[str, str]] = []
+    for row in (value if isinstance(value, list) else [])[:8]:
+        label = _text(row.get("label"), 40) if isinstance(row, dict) else ""
+        if label and label.casefold() not in {d["label"].casefold() for d in out}:
+            out.append({"label": label, "value": _text(row.get("value"), 120)})
+    return out
+
+
+_NAME_LABEL = re.compile(r"పేరు|\bname\b|नाम", re.IGNORECASE)
+_PERSON_LABEL = re.compile(r"పేషెంట్|రోగి|ప్రయాణి|గెస్ట్|కస్టమర్|మీ |patient|passenger|guest|customer|your|मरीज|यात्री", re.IGNORECASE)
+_AGE_LABEL = re.compile(r"వయ|\bage\b|उम्र|आयु", re.IGNORECASE)
+_AGE_SAID = re.compile(r"వయ|ఏళ్|సంవత్సర|\bage\b|\byears?\b|साल|उम्र", re.IGNORECASE)  # said in number words: cannot be compared, stands
+
+
+def only_told(details: list[dict[str, str]], known: str, shelf: str = "") -> list[dict[str, str]]:
+    """A name or an age nobody said is no detail: it is asked, never printed on somebody's bill. (Known words in English letters cannot be compared
+    with a name in Telugu letters: then the name stands, and the person sees it before the yes.)"""
+    spelled = re.search(r"[A-Za-z]{3}", known)
+    out = []
+    for d in details:
+        value = d["value"]
+        # A doctor's name stands on the shelf; the customer's own people only in what the customer said.
+        low = (known if _PERSON_LABEL.search(d["label"]) else f"{known} {shelf}").casefold()
+        parts = [w for w in re.findall(r"[\w\u0900-\u0d7f]+", value.casefold()) if len(w) > 2]
+        if _NAME_LABEL.search(d["label"]) and parts and not spelled and not any(w[:4] in low for w in parts):
+            value = ""
+        number = re.search(r"\d{1,3}", value) if _AGE_LABEL.search(d["label"]) else None
+        if number and not _AGE_SAID.search(known) and not re.search(rf"(?<!\d){number.group(0)}(?!\d)", known):
+            value = ""
+        out.append({**d, "value": value})
+    return out
+
+
+def missing_in(bill: dict[str, Any]) -> list[str]:
+    """What the bill still asks for besides the place: "name", "phone", or a detail's label."""
+    buyer = bill.get("buyer") or {}
+    person = [k for k in ("name", "phone") if bill.get("needs_person") and not buyer.get(k)]
+    return person + [d["label"] for d in bill.get("details") or [] if not d["value"]]
+
+
+def needs_words(missing: list[str], te: bool) -> str:
+    names = [({"name": "మీ పేరు", "phone": "ఫోన్ నంబర్"} if te else {"name": "your name", "phone": "phone number"}).get(m, m) for m in missing]
+    return (f"బిల్లు కోసం ఇవి చెప్పండి, లేదా బిల్లులోనే రాయండి: {', '.join(names)}." if te else f"For the bill, tell me or write there: {', '.join(names)}.")
 
 
 NEEDS_PLACE = {
@@ -444,6 +507,10 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
             "off": off, "saved": sum(_int((line["marked"] - line["price"]) * line["qty"]) for line in lines),
             # Everything that came off for this customer: the shop's own offer price, the bargain and the bill offer.
             "saved_all": off + sum(_int((max(line["usual"], line["marked"]) - line["price"]) * line["qty"]) for line in lines),
+            "shop_address": shelf.get("address") or "", "rules": shelf.get("rules") or "", "details": details_of(data.get("details")),
+            "buyer": {"name": _text(data.get("buyer_name"), 60), "phone": phone_of(data.get("buyer_phone"))},
+            # Somebody comes, or it goes somewhere: the bill needs to know whose it is.
+            "needs_person": delivery or bool(data.get("visit")) or fee < 0,
             "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
             "needs_place": delivery or bool(data.get("visit")), **place_of(data), "way": shopkeeper_order.way_of({"delivery": delivery}, data, fee),
             "total": goods_total - off + (fee if delivery else 0), "state": "open"}
@@ -749,7 +816,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None, place: Optional[dict[str, Any]] = None,
          stars: int = 0, enter: bool = False, again: bool = False, desk_for: Optional[Callable[[str], dict[str, Any]]] = None,
          send_lead: Optional[Callable[[dict[str, Any], dict[str, Any]], str]] = None, card: str = "", yes: bool = False,
-         tick: bool = False, own: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> dict[str, Any]:
+         tick: bool = False, buyer: Optional[dict[str, Any]] = None, details: Optional[dict[str, Any]] = None,
+         me: Optional[dict[str, Any]] = None, own: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
     call (the raw Messages API answer). Raises when the model gave nothing. ``card`` = the lead card the app shows now, ``yes`` = its
     Yes button (any language): a lead goes only for the very card the person saw. ``tick`` = nobody spoke: the seller tells the news of an
@@ -827,6 +895,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     if place and bill and bill.get("state") == "open":
         # From the bill's own boxes: exactly what the person wrote or marked.
         bill = {**bill, "address": _text(place.get("address"), 200), "pin": pin_of(place.get("pin"))}
+    if bill and bill.get("state") == "open" and (buyer or details):
+        said_buyer, boxes = buyer or {}, {str(k): _text(v, 120) for k, v in (details or {}).items()}
+        bill = {**bill, "buyer": {"name": _text(said_buyer.get("name"), 60) or bill["buyer"]["name"], "phone": phone_of(said_buyer.get("phone")) or bill["buyer"]["phone"]}
+                if bill.get("buyer") else None,
+                "details": [{**d, "value": boxes.get(d["label"]) or d["value"]} for d in bill.get("details") or []]}
     if stars_of(stars) and (orders or (bill and bill.get("state") == "done")):
         kept_stars = {"stars": stars_of(stars), "words": ""}
         if orders:
@@ -842,6 +915,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             bill.get("address") and bill.get("pin")):
         new_bill = bill
         reply = NEEDS_PLACE["te" if te else "en"]
+        messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
+    elif bill and bill.get("state") == "open" and said in _YES and missing_in(bill):
+        new_bill = bill
+        reply = needs_words(missing_in(bill), te)
         messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
     elif bill and bill.get("state") == "open" and said in _YES:
         # Fixed by code: the order is taken whatever the model does; no real order, no money. Then the seller looks after it.
@@ -1027,10 +1104,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         bill = work_out(shelf, given)
                         # A place written on the last bill is not asked for again.
                         bill = new_bill = {**bill, "address": bill["address"] or had.get("address", ""), "pin": bill["pin"] or had.get("pin", "")}
+                        # Whose bill: what they said, else what stood there, else the signed-in person's own name and number (seen before the yes).
+                        before, mine, kept_details = had.get("buyer") or {}, me or {}, {d["label"].casefold(): d["value"] for d in had.get("details") or []}
+                        ist = _now() + timedelta(hours=5, minutes=30)
+                        bill = new_bill = {**bill, "no": had.get("no") or f"D{ist:%y%m%d-%H%M%S}", "date": f"{ist:%d-%m-%Y %H:%M}",
+                                           "buyer": {k: bill["buyer"][k] or before.get(k) or (str(mine.get(k) or "") if bill["needs_person"] else "") for k in ("name", "phone")},
+                                           "details": [{**d, "value": d["value"] or kept_details.get(d["label"].casefold(), "")}
+                                                       for d in only_told(bill["details"], their_words, shelf_words(shelf))]}
                         told = (f"The bill is on the customer's screen: total ₹{bill['total']} (goods ₹{bill['goods_total']}, off "
                                 f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no.")
                         if bill["needs_place"] and not (bill["address"] and bill["pin"]):
                             told += " The address or the PIN code is still missing: ask for it in one short sentence."
+                        if missing_in(bill):
+                            told += f" The bill still asks for: {', '.join(missing_in(bill))}. Ask for these in the same short sentence; when they tell you, call `checkout` again with them."
                     else:
                         raise ToolError("No such tool.")
                 except ToolError as error:
@@ -1051,7 +1137,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         if not reply and not (shown or new_bill or see or new_lead):
             if not again:  # nothing of this try is kept: the same words once more, from the state as it was
                 return turn(state, words, ask=ask, language=language, shopping=shopping, place=place, stars=stars, enter=enter, again=True,
-                            desk_for=desk_for, send_lead=send_lead, card=card, yes=yes, own=own)
+                            desk_for=desk_for, send_lead=send_lead, card=card, yes=yes, buyer=buyer, details=details, me=me, own=own)
             raise RuntimeError("the model gave no words")
 
         # The news stood under ORDERS while it answered; that a thing has come is always told by itself.

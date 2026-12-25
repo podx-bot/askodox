@@ -29,6 +29,11 @@ TALKS: list[tuple[str, list[str], bool]] = [
                      "అవును", "@32", "ఇప్పుడు ఎక్కడ ఉంది?", "అడ్రస్ మార్చొచ్చా?", "@62", "@92", "@122", "చాలా బాగుంది, 5 స్టార్లు"], True),
     # The owner's real sarees stand first and turn all round (2026-12-25).
     ("own-saree", ["", "మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "రోజూ కట్టుకోవడానికి కాదు, చిన్న ఫంక్షన్‌కి", "ఇది ప్యూర్ సిల్కేనా?", "వెనక నుంచి ఎలా ఉంటుంది?", "నాకు ఎలా ఉంటుందో చూపిస్తారా?", "సరే వైన్ రంగుది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా"], True),
+    # A bill with everything on it (2026-12-25): the patient and the doctor; whose parcel it is.
+    ("bill-doctor", ["మా అమ్మకి మోకాలి నొప్పి, డాక్టర్‌కి చూపించాలి", "ఎముకల డాక్టర్ అయితే బాగుంటుంది, రేపు ఉదయం", "సరే అదే బుక్ చేయండి",
+                     "అమ్మ పేరు సుజాత, వయసు 62", "అవును"], True),
+    ("bill-parcel", ["మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "వైన్ రంగుది ఇవ్వండి, ఇంటికి పంపండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును"], True),
+    ("bill-tea", ["రెండు టీ ఇవ్వండి, ఇక్కడే తాగుతాను", "అవును"], True),
     ("after-tea", ["రెండు కాఫీ ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "@37", "@77"], True),
     ("after-visit", ["ఏసీ సర్వీస్ చేయాలి, ఈ రోజే రండి", "సరే రండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును", "@32", "@62", "@92", "@122"], True),
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
@@ -103,7 +108,7 @@ def main() -> int:
                     st._now = lambda at=yes_at + timedelta(seconds=int(words[1:])): at
                 try:
                     done = st.turn(state, "" if tick else words, ask=ask, shopping=pictures, enter=not words, tick=tick,
-                                   desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
+                                   me={"name": "మనోహర్", "phone": "9000000001"}, desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
                                    card=(state.get("lead") or {}).get("id", ""), own=lambda names: cloth_view.own_goods(names, "https://img.example", []))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
@@ -127,6 +132,8 @@ def main() -> int:
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
                                                                                  "note", "saved_all", "address", "pin", "total", "state")}, ensure_ascii=False))
+                    print("  PAPER:", json.dumps({k: done["checkout"].get(k) for k in ("shop", "shop_address", "no", "date", "buyer", "details", "rules")},
+                                                 ensure_ascii=False), "| asks:", st.missing_in(done["checkout"]))
                 if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
                 if (st._TAKE_A_SEAT.search(done["reply"]) or re.search(r"లోపలికి రండి|నీళ్ళు తాగ|మంచినీళ్ళు", done["reply"])):
@@ -143,6 +150,10 @@ def main() -> int:
                 notes.append(f"not finished: {json.dumps(bill, ensure_ascii=False)[:300]}")
             if name.startswith("after-") and ((state.get("orders") or [{}])[-1]).get("state") != "done":
                 notes.append("the order never reached them")
+            if name.startswith("bill-") and bill.get("state") != "done":
+                notes.append("the bill was not finished")
+            if name == "bill-doctor" and not {"సుజాత", "62"} <= set(re.findall(r"[\w\u0C00-\u0C7F]+", " ".join(d["value"] for d in bill.get("details") or []))):
+                notes.append("the patient's name or age is not on the bill")
             if name == "other-shop":
                 print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
                 if not state.get("others"):

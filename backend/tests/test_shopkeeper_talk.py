@@ -233,7 +233,35 @@ def test_an_english_thought_beside_telugu_is_taken_out():
     assert st.without_thoughts("We do not sell that here, sorry.", "en") == "We do not sell that here, sorry."
 
 
-HOME = {"lines": [{"id": "g2", "qty": 1}], "delivery": True}
+HOME = {"lines": [{"id": "g2", "qty": 1}], "delivery": True, "buyer_name": "రమ్య", "buyer_phone": "9000000001"}
+
+
+def test_the_bill_says_whose_it_is_and_asks_for_what_is_missing():
+    state = opened()
+    given = {"lines": [{"id": "g2", "qty": 1}], "delivery": True, "address": "ఉయ్యూరు", "pin": "521165", "buyer_name": "రమ్య",
+             "details": [{"label": "పేషెంట్ పేరు", "value": "లక్ష్మి"}, {"label": "వయసు", "value": "45"}, {"label": "దేనికి", "value": "మోకాలి నొప్పి"}]}
+    brain = Brain([use("checkout", given)], [say("బిల్లు ఇదిగో. పేషెంట్ పేరు, వయసు చెప్పండి.")])
+    shown = st.turn(state, "అమ్మకి మోకాలి నొప్పి, ఇది ఇవ్వండి", ask=brain, me={"name": "Ramya", "phone": "9000000001"})
+    bill = shown["checkout"]
+    assert bill["buyer"] == {"name": "రమ్య", "phone": "9000000001"} and bill["no"].startswith("D") and bill["date"]
+    # Nobody told the patient's name or age: asked, never printed.
+    assert [d["value"] for d in bill["details"]] == ["", "", "మోకాలి నొప్పి"]
+    asked = st.turn(shown["state"], "అవును", ask=Brain())
+    assert asked["checkout"]["state"] == "open" and "పేషెంట్ పేరు" in asked["reply"] and "వయసు" in asked["reply"]
+    done = st.turn(asked["state"], "అవును", ask=Brain([say("థాంక్యూ అండీ!")]), details={"పేషెంట్ పేరు": "లక్ష్మి", "వయసు": "62", "వేరే": "x"},
+                   buyer={"name": "రమ్య", "phone": "+91 90000 00002"})
+    assert done["checkout"]["state"] == "done" and done["checkout"]["no"] == bill["no"]
+    assert [d["value"] for d in done["checkout"]["details"]] == ["లక్ష్మి", "62", "మోకాలి నొప్పి"]
+    assert done["checkout"]["buyer"]["phone"] == "9000000002"
+
+
+def test_a_told_name_and_age_stay_and_small_things_ask_for_nobody():
+    told = [{"label": "పేషెంట్ పేరు", "value": "లక్ష్మి గారు"}, {"label": "వయసు", "value": "62 ఏళ్ళు"}]
+    assert st.only_told(told, "పేరు లక్ష్మి, 62") == told
+    assert st.only_told(told, "లక్ష్మికి అరవై రెండు ఏళ్ళు") == told
+    assert st.only_told([{"label": "Patient name", "value": "లక్ష్మి"}], "her name is Lakshmi")[0]["value"] == "లక్ష్మి"
+    tea = st.work_out(opened()["shelf"], {"lines": [{"id": "g2", "qty": 1}], "delivery": False})
+    assert not tea["needs_person"] and st.missing_in(tea) == []
 
 
 def test_home_delivery_needs_an_address_and_a_real_pin_code():

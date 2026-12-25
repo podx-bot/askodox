@@ -12,6 +12,7 @@ import 'package:podx/features/guide/in_app_guide.dart' show AskodoxAnswerSpeaker
 import 'package:podx/features/home/presentation/question_mic.dart';
 import 'package:podx/features/shopkeeper_talk/see_on_me.dart';
 import 'package:podx/features/shopkeeper_talk/shopkeeper_talk_screen.dart';
+import 'package:podx/features/shopkeeper_talk/talk_bill_pdf.dart';
 import 'package:podx/services/chat_attachment_service.dart';
 import 'package:podx/services/media_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,7 +54,7 @@ const _bill = <String, Object?>{
 };
 
 void main() {
-  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice}) async {
+  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
@@ -65,6 +66,7 @@ void main() {
         askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
         askodoxMediaPickerProvider.overrideWithValue(_Photos()),
         askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
+        if (paper != null) askodoxTalkPaperProvider.overrideWithValue(paper),
         if (voice != null) askodoxAnswerSpeakerProvider.overrideWithValue(voice),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
       ],
@@ -243,6 +245,79 @@ void main() {
     await tap('askodoxTalkStar-4');
     expect(seller.sent.last['stars'], 4);
     expect(find.text('★'), findsNWidgets(4));
+  });
+
+  testWidgets('a clinic bill: who, which doctor, for what; an empty one is asked; then the full bill on paper', (tester) async {
+    final papers = <String>[];
+    final seller = await pump(tester, paper: (bytes, name) async {
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      papers.add(name);
+      return true;
+    });
+    const visit = <String, Object?>{
+      ..._bill, 'delivery': false, 'needs_person': true, 'shop': 'City Clinic', 'shop_address': 'Main Road, Vuyyuru 521165', 'no': 'D251225-1',
+      'date': '25-12-2026 11:30', 'buyer': {'name': 'Ravi', 'phone': ''},
+      'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Patient', 'value': ''}],
+    };
+    seller.answers.addAll([
+      _answer('Your bill.', bill: visit),
+      _answer('Booked.', bill: {
+        ...visit, 'state': 'done', 'buyer': {'name': 'Ravi', 'phone': '9000000001'},
+        'details': [{'label': 'Doctor', 'value': 'Dr. Sita, bones'}, {'label': 'Patient', 'value': 'Lakshmi'}],
+      }),
+    ]);
+    Future<void> tap(String key) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key(key)));
+      await tester.pumpAndSettle();
+    }
+
+    await say(tester, 'book it');
+    expect(find.text('City Clinic'), findsOneWidget);
+    expect(find.text('Dr. Sita, bones'), findsOneWidget);
+    await tap('askodoxTalkYes');
+    expect(seller.sent, hasLength(1)); // the patient and the phone are not known yet
+    await tester.enterText(find.byKey(const Key('askodoxTalkFact-Patient')), 'Lakshmi');
+    await tester.enterText(find.byKey(const Key('askodoxTalkPhone')), '9000000001');
+    await tap('askodoxTalkYes');
+    expect(seller.sent.last['buyer'], {'name': 'Ravi', 'phone': '9000000001'});
+    expect(seller.sent.last['details'], {'Patient': 'Lakshmi'});
+    expect(find.text('Lakshmi'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkPrintLabel')), findsNothing); // nothing travels
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkPrintBill')));
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('askodoxTalkPrintBill')));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pumpAndSettle();
+    expect(papers, ['bill_D251225-1']);
+  });
+
+  testWidgets('the paper for the packet: to, from, where it comes back, its number', (tester) async {
+    const parcel = <String, Object?>{
+      ..._bill, 'shop': 'Sri Sarees', 'shop_address': 'Bazaar Street, Vuyyuru 521165', 'no': 'D251225-2', 'rules': 'Exchange within 7 days',
+      'buyer': {'name': 'రమ్య', 'phone': '9000000001'},
+    };
+    final label = (await tester.runAsync(
+        () => askodoxTalkLabelPdf(parcel, te: false, place: '12, Gandhi Nagar, Vijayawada - 520001', compress: false)))!;
+    final written = String.fromCharCodes(label);
+    for (final words in ['RETURN', '520001', '9000000001', 'D251225-2']) {
+      expect(written.contains(words), isTrue, reason: words);
+    }
+    expect(written.contains('/Subtype/Image') || written.contains('/Subtype /Image'), isTrue); // the Telugu name is drawn
+    final bill = (await tester.runAsync(() => askodoxTalkBillPdf(parcel, te: true, place: 'విజయవాడ - 520001', compress: false)))!;
+    expect(String.fromCharCodes(bill.take(4)), '%PDF');
+    expect(askodoxTalkBillRs(123456), 'Rs 1,23,456');
+    // PREVIEW-BEGIN
+    for (final (name, bytes) in [('label', label), ('bill', bill)]) {
+      final text = base64Encode(bytes);
+      for (var i = 0; i < text.length; i += 800) {
+        // ignore: avoid_print
+        print('PDFOUT $name ${text.substring(i, i + 800 > text.length ? text.length : i + 800)}');
+      }
+    }
+    // PREVIEW-END
   });
 
   test('a PIN code is read out of a map address', () {

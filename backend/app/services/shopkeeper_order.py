@@ -54,7 +54,8 @@ def way_of(bill: dict[str, Any], given: dict[str, Any], delivery_fee: int) -> st
 def new(bill: dict[str, Any], number: int, now: datetime) -> dict[str, Any]:
     items = ", ".join(" ".join(str(p) for p in (line["qty"], line["name"], line["option"]) if p) for line in bill["lines"])
     where = " - ".join(p for p in (bill.get("address"), bill.get("pin")) if p) if bill.get("needs_place") else ""
-    return {"id": f"o{number}", "shop": bill["shop"], "way": bill.get("way") or "pickup", "items": items[:300], "where": where,
+    return {"id": f"o{number}", "shop": bill["shop"], "way": bill.get("way") or "pickup", "items": items[:300], "for": "; ".join(
+                f"{d['label']}: {d['value']}" for d in bill.get("details") or [] if d.get("value"))[:300], "where": where,
             "note": bill.get("note") or "", "at": now.isoformat(), "km": random.randint(15, 55) / 10, "told": 0, "state": "going", "rating": None}
 
 
@@ -102,7 +103,7 @@ def words(orders: list[dict[str, Any]], now: datetime) -> str:
             now_words = "cancelled at their wish"
         else:
             now_words = fact(o, now) + (" (NEWS: they do not know this yet, say it in this answer too)" if o["state"] == "going" and step_at(o, now) > o["told"] else "")
-        lines.append(f"{o['id']} ({o['shop']}): {o['items']}" + (f", to {o['where']}" if o["where"] else "") + (f", {o['note']}" if o["note"] else "")
+        lines.append(f"{o['id']} ({o['shop']}): {o['items']}" + (f" ({o['for']})" if o.get("for") else "") + (f", to {o['where']}" if o["where"] else "") + (f", {o['note']}" if o["note"] else "")
                      + f" | NOW: {now_words}" + ("" if o["state"] != "going" else " | it can still be cancelled or sent elsewhere" if can_change(o, now)
                                                  else " | the address can NOT be changed and it can NOT be cancelled any more") + (f" | they gave {o['rating']['stars']} stars" if o.get("rating") else ""))
     lines.append("\"Where is it?\", \"when will it come?\": answer from NOW at once. They want to cancel or give another address: call `change_order`. "

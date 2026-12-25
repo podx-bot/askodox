@@ -10,7 +10,8 @@ from app.services import shopkeeper_talk as st
 from tests.test_shopkeeper_talk import Brain, opened, say, use
 
 START = datetime(2026, 12, 25, 5, 0, tzinfo=timezone.utc)
-HOME = {"lines": [{"id": "g2", "qty": 1}], "delivery": True, "address": "గాంధీ నగర్, ఉయ్యూరు", "pin": "521165"}
+HOME = {"lines": [{"id": "g2", "qty": 1}], "delivery": True, "address": "గాంధీ నగర్, ఉయ్యూరు", "pin": "521165",
+        "buyer_name": "రమ్య", "buyer_phone": "9000000001"}
 
 
 @pytest.fixture
