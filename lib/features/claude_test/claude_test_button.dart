@@ -284,6 +284,18 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           child: Text(askodoxWords(_te, 'డెమో షాప్: Claude సెల్లర్, మీరు బయ్యర్', 'Demo shop: Claude sells, you buy')),
         ),
         const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestJoin'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=join'),
+          child: Text(askodoxWords(_te, 'రిజిస్ట్రేషన్ డెమో: మీ బిజినెస్ చేర్చండి', 'Registration demo: join with your business')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestCare'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=care'),
+          child: Text(askodoxWords(_te, 'హాస్పిటల్ డెమో: పేషెంట్‌కి తగ్గేదాకా', 'Hospital demo: one patient until well')),
+        ),
+        const SizedBox(height: 8),
         Container(
           key: const ValueKey('askodoxClaudeTestMicState'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
