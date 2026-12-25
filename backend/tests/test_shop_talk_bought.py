@@ -126,6 +126,19 @@ def test_a_cashier_cannot_and_the_reads_are_ones_own(shop):
     assert not shop.reads.bill_reads(OWNER)
 
 
+@pytest.mark.parametrize("card, data", [
+    ("skill", {"action": "record_worker_advance", "entities": {"skill": "shop_advance"}}),
+    ("order_rule", {"action": "shop_talk"}),
+])
+def test_a_half_named_job_still_reaches_the_talk(card, data):
+    chose = {"chat_card": card}
+    ai_choice.settle_skill(chose, data, dict(data.get("entities") or {}), ("skill", "order_rule", "shop_talk"))
+    assert chose["chat_card"] == "shop_talk"
+    rule = {"chat_card": "order_rule"}
+    ai_choice.settle_skill(rule, {"action": "set_order_rule"}, {}, ("skill", "order_rule", "shop_talk"))
+    assert rule["chat_card"] == "order_rule"
+
+
 def test_the_card_is_only_for_a_photo_that_comes_now():
     lines = ai_choice.cards_block(("skill", "shop_talk"))
     assert "BILL OF GOODS THEY BOUGHT" in lines and "PHOTO comes with this very message" in lines

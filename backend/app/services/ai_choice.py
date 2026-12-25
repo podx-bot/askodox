@@ -204,7 +204,13 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     card only by the exact key in ``entities["skill"]``. Real-model check 2026-12-23: action "shop_attendance" with no
     card, so the person got "open the page" words. The AI's own choice only -- never the person's words."""
     data = data if isinstance(data, dict) else {}
-    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
+    if "skill" not in tuple(cards or ()):
+        return
+    if "shop_talk" in tuple(cards or ()) and str(data.get("action") or "").strip().lower() == "shop_talk" and chose.get("chat_card") == "order_rule":
+        # One waiting order, not a standing rule: it said so itself (real-model check 2026-12-25, "tell them I take the order").
+        chose["chat_card"] = "shop_talk"
+        return
+    if chose.get("chat_card") not in ("", "skill"):
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
@@ -219,7 +225,8 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
-        chose.get("chat_card") == "" and _talk_name(data.get("action"))
+        # "skill" with a key that does not exist ("shop_advance") too: the chat promised to note 500 given and nobody did (2026-12-25).
+        _talk_name(data.get("action"))
         # The AI marks "set his salary" / "add this item" as commerce now and then (real-model check 2026-12-25); a search stays one.
         and not (data.get("transactional") and re.match(r"(?:shop_)?(?:show|check|list|get|view|find|search|price)_", str(data.get("action") or "").lower())))
     if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
