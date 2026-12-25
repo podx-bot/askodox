@@ -414,6 +414,8 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
     else:
         lines.append("Offer: none")
     if shelf.get("registered"):  # its owner told it in join_talk.py
+        if shelf.get("in_turn"):
+            lines.append("People are seen one after the other here: `checkout` always with `turn` (their number and the estimated time).")
         lines.append("THIS PLACE JOINED ASKODOX and is open: never call `open_shop` for what they need here. Its own people told everything here. Nothing else is true about it: no other doctor, thing, price, hour or service. What does "
                      "not stand here: say honestly that you must ask there. Prices are fixed, no bargain.\n" + "\n".join(f"- {k}" for k in shelf.get("known") or []))
     for g in shelf["goods"]:

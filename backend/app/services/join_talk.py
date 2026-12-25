@@ -13,6 +13,7 @@ from app.services import business_kit, kit_pages
 from app.services import shopkeeper_talk as st
 
 MAX_ROUNDS = 6
+MAX_MESSAGES = 200  # of one talk that the model still sees
 MAX_PEOPLE, MAX_THINGS, MAX_FACTS, MAX_ANSWERS, MAX_WISHES = 40, 60, 24, 20, 12
 
 # What a good first talk covers, per way of working of the Business Kit. A floor for the AI, never a script and never shown.
@@ -359,7 +360,7 @@ def shelf_from(file: dict[str, Any]) -> dict[str, Any]:
     return {"name": file["name"], "address": place(file), "kind": kind["en"], "goods": goods,
             "person_called": "" if st._PLAIN_WORD.search(called) else f"{called} పేరు" if re.search(r"[\u0c00-\u0c7f]", called) else called,
             "paper_called": "" if st._PLAIN_WORD.search(file["paper_called"]) else file["paper_called"],
-            "rules": f"open: {file['hours']}" if file["hours"] else "", "delivery_fee": file.get("delivery_fee", -1), "offer": None, "registered": True, "known": known[:40]}
+            "rules": f"open: {file['hours']}" if file["hours"] else "", "delivery_fee": file.get("delivery_fee", -1), "offer": None, "registered": True, "in_turn": any(p["minutes"] for p in file["people"]) or "9" in [str(f) for f in kind.get("flows") or []], "known": known[:40]}
 
 
 # ------------------------------------------------------------------- one turn --
@@ -437,8 +438,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     # THE FILE comes back with every `write`, so the talk itself holds it and stays cached; a file or a rule put beside their words was answered aloud
     # ("this is meant only for me", real model 2026-12-25). Only when the oldest part of a long talk is cut, the file stands in the system text.
-    cut = len(messages) > st.KEEP_MESSAGES
-    messages = st._recent_messages(messages) + [{"role": "user", "content": content}]
+    cut = bool(state.get("cut")) or len(messages) > MAX_MESSAGES
+    if len(messages) > MAX_MESSAGES:  # in one big step, so that what stays is cached again
+        messages = messages[-MAX_MESSAGES // 2:]
+        while messages and not (messages[0]["role"] == "user" and isinstance(messages[0]["content"], str)):
+            messages = messages[1:]
+    messages = messages + [{"role": "user", "content": content}]
     kinds = KINDS % _kinds()
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, yes or no and how, before anything else." if "?" in words and not enter else ""
     beside = ""
@@ -495,7 +500,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 told = (f"Written.\n{file_words(file)}\n" if file != was else "Nothing new was written.") + (
                     " NOT written: " + "; ".join(refused) + ". Leave it open or ask." if refused else "") + (
                     " You know their trade now. Speak like a person who is glad to have them: first one or two sentences on what will be easier for THEM from now on (WHAT ASKODOX DOES), "
-                    "then ONE question." if fresh_kind and not at else f" Not told yet: {'; '.join(left_open(file, False)) or 'nothing important'}." if not at else "")
+                    "then ONE question." if fresh_kind and not at else f" Not told yet: {'; '.join(left_open(file, False)) or 'nothing important'}. What is open for several people, ask for all of them "
+                    "in ONE question." if not at else "")
                 failed = bool(refused) and file == was
             elif call.get("name") == "show_paper":
                 missing = must_have(file)
@@ -510,7 +516,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         f" Still open, may be told any day: {', '.join(left_open(file, False))}." if left_open(file, False) else "") + (
                         " And FIRST answer what they asked just now." if "?" in words else "")
             elif call.get("name") == "register":
-                if at != "open" or show:
+                if at == "done":
+                    told = "It is registered already. " + AFTER_YES
+                elif at != "open" or show:
                     failed, told = True, "Only after they have seen the paper and agreed to it."
                 else:
                     at, show, told = "done", True, "It is registered now, as a practice. " + AFTER_YES
@@ -536,7 +544,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             {"who": "seller", "text": reply, "ms": int((time.monotonic() - started) * 1000)}]
     paper = paper_of(file, at or "talk", te)
     return {"reply": reply, "paper": paper if show else None, "file": paper, "go": go,
-            "state": {**state, "join": True, "file": file, "paper": at, "nudged": nudged, "messages": messages, "usage": usage, "log": log}}
+            "state": {**state, "join": True, "file": file, "paper": at, "nudged": nudged, "cut": cut, "messages": messages, "usage": usage, "log": log}}
 
 
 def _kinds() -> str:

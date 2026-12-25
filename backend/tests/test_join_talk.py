@@ -144,7 +144,7 @@ def test_the_file_comes_back_with_the_writing_and_rules_never_stand_beside_their
     brain = Brain([use("write", HOSPITAL)], [say("సంతోషం.")])
     done = jt.turn({}, TOLD, ask=brain)
     assert "THE FILE so far" in str(brain.seen[1][1][-1]) and "fee ₹300" in str(brain.seen[1][1][-1]) and "THE FILE so far" not in brain.seen[1][0]
-    long = {**done["state"], "messages": done["state"]["messages"] * 20}
+    long = {**done["state"], "messages": done["state"]["messages"] * 60}
     later = Brain([say("సరేనండి.")])
     jt.turn(long, "ఇంకోటి", ask=later)
     assert "THE FILE so far" in later.seen[0][0] and later.seen[0][1][-1]["content"] == "ఇంకోటి"
@@ -155,6 +155,8 @@ def test_a_yes_in_their_own_words_registers_it():
     assert done["paper"]["state"] == "open"  # nothing is registered before they saw it
     after = jt.turn(done["state"], "మిగతావన్నీ సరిగ్గానే ఉన్నాయి, అవును", ask=Brain([use("register")], [say("సంతోషం!")]))
     assert after["paper"]["state"] == "done"
+    twice = Brain([use("register")], [say("సంతోషం!")])  # the button's yes registered it, the model does it once more
+    assert jt.turn(done["state"], "అవును", ask=twice)["reply"] == "సంతోషం!" and "registered already" in str(twice.seen[1][1][-1])
 
 
 def test_a_photo_is_seen_once():
@@ -181,7 +183,7 @@ def test_the_owner_walks_into_his_own_hospital_as_a_patient():
     more = {"add": True, "shop_name": "శ్రీ సాయి హాస్పిటల్", "shop_kind": "hospital", "goods": [{"name": "Dr. New", "price": 100}]}
     seller = Seller([use("open_shop", more)], [say("నమస్తే అండి! శ్రీ సాయి హాస్పిటల్‌కి స్వాగతం. ఎలా సాయం చేయను?")])
     inside = st.turn({"shelf": shelf}, "", ask=seller, enter=True)
-    assert "JOINED ASKODOX" in seller.seen[0][0] and "Nothing can be added" in str(seller.seen[1][1])
+    assert "always with `turn`" in seller.seen[0][0] and "JOINED ASKODOX" in seller.seen[0][0] and "Nothing can be added" in str(seller.seen[1][1])
     assert len(inside["state"]["shelf"]["goods"]) == 1 and inside["shop"] == "శ్రీ సాయి హాస్పిటల్"
 
 
