@@ -103,6 +103,10 @@ def main() -> int:
     only = [t.strip() for t in os.environ.get("SHOPKEEPER_TALKS", "").split(",") if t.strip()]
     desk = {"id": "check", "name": "మనోహర్", "line": "PBPartners POSP", "offers": "కుటుంబ హెల్త్, టర్మ్, వాహన ఇన్సూరెన్స్; క్రెడిట్ కార్డులు"}
     for model in sys.argv[1:] or [service.anthropic_model]:
+        if any(o.startswith("care") for o in only):  # one patient until well
+            import care_check
+
+            bad += 3 * care_check.run(service, model, [o for o in only if o.startswith("care")], cost_of)
         if any(o.startswith("join") for o in only):  # a business joins by a talk
             import join_check
 

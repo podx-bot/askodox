@@ -136,7 +136,7 @@ TOOLS: list[dict[str, Any]] = [
         "they_want_to_finish": {"type": "boolean", "description": "true = they said it is enough / finish / show it; false = you think it is enough"}}}},
     {"name": "register", "description": "They agreed to the paper in front of them in their own words (\"it is all right, yes\"). Never when they only want a change, ask something or are silent.",
      "input_schema": {"type": "object", "properties": {}}},
-    {"name": "go_in_as_customer", "description": "Only after their yes, when they want to see it as a patient / guest / customer: opens their own place for them that way.",
+    {"name": "go_in_as_customer", "description": "Only after their yes, when they want to see it as a patient / guest / customer: opens their own place for them that way (in a hospital: the whole way of one patient until they are well).",
      "input_schema": {"type": "object", "properties": {}}},
 ]
 
@@ -327,7 +327,7 @@ def paper_of(file: dict[str, Any], state: str, te: bool = True) -> dict[str, Any
     """The last paper as the app draws it."""
     kind = business_kit.sub(file["kind"]) if file.get("kind") else None
     return {"state": state, "name": file["name"], "kind": (kind or {}).get("te" if te else "en", ""), "place": place(file),
-            "hours": file["hours"], "who": file["who"], "customer_called": file["customer_called"],
+            "hours": file["hours"], "who": file["who"], "customer_called": file["customer_called"], "care": "9" in [str(f) for f in (kind or {}).get("flows") or []],
             "people": [{k: p[k] for k in ("name", "what", "days", "hours", "minutes", "fee", "room", "note")} for p in file["people"]],
             "things": [dict(t) for t in file["things"]], "facts": list(file["facts"]), "troubles": list(file["troubles"]), "answers": list(file["answers"]), "wishes": list(file["wishes"]),
             "delivery_fee": file.get("delivery_fee", -1), "open": left_open(file, te)}

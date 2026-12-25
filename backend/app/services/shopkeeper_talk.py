@@ -666,7 +666,7 @@ class TalkStore:
             state = json.loads(field_crypt.open_(row["state"]) or "{}")
             out.append({"id": row["id"], "user": str(row["user_id"])[-4:], "updated_at": row["updated_at"],
                         "turns": row["turns"], "log": [{**r, "text": "(advisor desk: not shown)"} if r.get("desk") else r for r in state.get("log") or []], "shelf": state.get("shelf"),
-                        **({"join": state.get("file")} if state.get("join") else {}), "usage": state.get("usage") or {}})
+                        **({"join": state.get("file")} if state.get("join") else {}), **({"care": state.get("case")} if state.get("care") else {}), "usage": state.get("usage") or {}})
         return out
 
 
