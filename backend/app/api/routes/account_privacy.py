@@ -191,6 +191,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers
+        from app.services.kept_papers import erase_in as erase_kept_papers
+
+        erase_kept_papers(conn, user_id)  # their OP slips, tickets, bills
         from app.services.cloth_view import erase_in as erase_cloth_views
 
         erase_cloth_views(conn, user_id)  # sarees they turned into a 360 view

@@ -46,6 +46,8 @@ _MOVING = ("left", "half", "near")
 def way_of(bill: dict[str, Any], given: dict[str, Any], delivery_fee: int) -> str:
     if given.get("visit"):
         return "visit"
+    if isinstance(given.get("turn"), dict):
+        return "booked"  # they come and are seen: nothing is made ready or taken away (owner's phone 2026-12-25: "you have taken it" on an OP slip)
     if bill["delivery"]:
         return "parcel" if given.get("by_courier") else "home"
     return "booked" if delivery_fee < 0 else "pickup"
@@ -113,13 +115,16 @@ def words(orders: list[dict[str, Any]], now: datetime) -> str:
     return "\n".join(lines)
 
 
-def placed_note(order: dict[str, Any]) -> str:
+def placed_note(order: dict[str, Any], kept: str = "") -> str:
+    """``kept`` = what the paper is called that now stays in their own ASKODOX ("" = nobody needs that paper)."""
     later = {"home": "tell them yourself as soon as it leaves the shop, and where it is on the way",
              "parcel": "tell them yourself when it goes to the courier, and which town it has reached",
              "visit": "tell them yourself when your person starts, and how far they are",
              "pickup": "tell them yourself the moment it is ready to be taken", "booked": "remind them yourself when the time comes near"}[order["way"]]
     return (f"(They said yes: the bill is final and the order {order['id']} is taken. Now: {WAYS[order['way']][0][2]}. Thank them, say that their bill is "
-            f"ready and what you are doing with it now, and that you will {later}. This is a practice, so say in a few words that here it all passes in "
+            f"ready and what you are doing with it now, and that you will {later}."
+            + (f" The {kept} is kept for them in their own ASKODOX, in నా బిల్లులు: when it is asked for they only show the phone. Say this in a few words, "
+               "and never speak of printing it." if kept else "") + " This is a practice, so say in a few words that here it all passes in "
             "about two minutes. No rupees, no question.)")
 
 
@@ -172,7 +177,7 @@ def public(orders: list[dict[str, Any]], now: datetime, language: str) -> list[d
         if going:
             news = 1 if at > o["told"] else math.ceil(rows[at + 1][0] - _age(o, now)) + 1 if at + 1 < len(rows) else 1
         reached = o["told"] if going else at
-        out.append({"id": o["id"], "state": o["state"], "rating": o.get("rating"), "news_in": news, "place": o["where"],
+        out.append({"id": o["id"], "state": o["state"], "rating": o.get("rating"), "way": o["way"], "news_in": news, "place": o["where"],
                     "where": _where(o, now, language) if going and at == o["told"] else "",
                     "steps": [] if o["state"] == "cancelled" else
                     [{"text": r[3].get(language, r[3]["en"]), "done": i <= reached} for i, r in enumerate(rows)]})

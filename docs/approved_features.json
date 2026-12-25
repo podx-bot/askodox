@@ -26961,10 +26961,57 @@
       ]
     },
     {
+      "id": "right_paper_right_person",
+      "name": "The right paper for the right person: kept, shown on the phone, sent on WhatsApp",
+      "purpose": "A patient (guest, buyer) needs the paper later and has only a phone; the seller's AI decides who gets what.",
+      "expected_behavior": "Demo shop (staff + testers): the AI says whether a paper is needed later (keep_paper: an OP slip yes, a tea no); after the yes it is kept 180 days in My bills (/me/bills, 'Papers to show'), sealed, only for its own person, deleted with the account. In any later talk 'show my mother's OP slip' brings it (tool give_paper: show / whatsapp / print / packet; print and packet are stopped for who never spoke of it). An OP slip's steps are a booking, never a parcel. No fixed hour is promised where people are seen in turn. The 360 button stands only in a saree shop; the talk page has one box and one mic.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/kept-papers"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkKept",
+          "askodoxKeptPaper",
+          "askodoxKeptPaperWhatsApp",
+          "askodoxMyPapers"
+        ],
+        "symbols": [
+          "AskodoxKeptPaperScreen",
+          "askodoxPaperPicture"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_shopkeeper_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/shopkeeper_talk_screen_test.dart",
+          "test/features/steps/my_bills_steps_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: does a patient have a bill printer? WhatsApp, or our own history; the brain must know what to show to whom and where"
+      ]
+    },
+    {
       "id": "demo_shop_full_bill",
       "name": "The full bill: every detail, printed, and a label for the packet",
       "purpose": "A neat, clear bill with shop, buyer and what the trade needs (patient, doctor, for what), and a paper to stick on the packet.",
-      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; the person is called by the trade's own word (a hospital: patient, OP number, estimated visiting time); a name or age nobody said is asked, and the yes waits for it. After the yes: the full bill, and for things that travel a packet label, both laid out for the printer's own paper (A3, A4, A5, 100 x 150 mm, 80 / 58 mm roll; a small printer connected to ASKODOX directly) (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
+      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; the person is called by the trade's own word (a hospital: patient, OP number, estimated visiting time); a name or age nobody said is asked, and the yes waits for it. After the yes: the paper stays with the person (My bills), shown big or sent on WhatsApp; printing and, for things that travel, the packet label open when asked for in the talk, laid out for the printer's own paper (A3, A4, A5, 100 x 150 mm, 80 / 58 mm roll; a small printer connected to ASKODOX directly) (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
       "roles": [
         "staff"
       ],
@@ -26979,8 +27026,9 @@
       ],
       "ui": {
         "keys": [
-          "askodoxTalkPrintBill",
-          "askodoxTalkPrintLabel",
+          "askodoxTalkShowPaper",
+          "askodoxTalkWhatsApp",
+          "askodoxTalkOtherPrinter",
           "askodoxTalkName",
           "askodoxTalkPhone"
         ],
@@ -27001,7 +27049,8 @@
       },
       "status": "approved",
       "history": [
-        "2026-12-25 owner: the bill with all details, shop and buyer addresses, return address, printed and stuck on the packet"
+        "2026-12-25 owner: the bill with all details, shop and buyer addresses, return address, printed and stuck on the packet",
+        "2026-12-25 owner (phone test): a patient has no printer. The print and label buttons left the bill; the seller opens printing only for who asks for it, the packet label only for who packs; the paper is kept in My bills, shown big and sent on WhatsApp"
       ]
     },
     {

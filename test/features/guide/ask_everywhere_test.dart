@@ -46,6 +46,7 @@ void main() {
       expect(askodoxAskShownOn(root, root), isFalse, reason: root);
     }
     expect(askodoxAskShownOn('/onboarding', '/onboarding'), isFalse);
+    expect(askodoxAskShownOn('/shopkeeper-talk', '/shopkeeper-talk'), isFalse); // the talk has its own box and mic
     expect(askodoxAskShownOn('/pos/:id/items', '/pos/b1/items', keyboard: 280), isFalse);
     expect(askodoxAskShownOn('/pos/:id/items', '/pos/b1/items', guiding: true), isFalse);
     askodoxAskEverywhereOn = false;

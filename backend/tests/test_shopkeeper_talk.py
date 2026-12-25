@@ -544,3 +544,51 @@ def test_one_reduction_is_not_given_twice():
     shelf = st.make_shelf({"shop_name": "S", "offer": {"words": "₹50 off", "min_total": 0, "rupees_off": 50}, "goods": [
         {"name": "ఓపీ", "price": 300, "usual_price": 350, "stock": 9}]})
     assert shelf["offer"] is None
+
+
+def test_an_op_slip_is_kept_shown_and_never_printed_for_a_patient(tmp_path):
+    from app.services import kept_papers
+
+    op = {"called": "ఓపీ నంబర్", "day": "2026-12-26", "starts": "09:00", "ahead": 3, "minutes_each": 10}
+    given = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "details": [], "keep_paper": True, "turn": op, "buyer_name": "సుజాత"}
+    shelf = {**opened()["shelf"], "person_called": "పేషెంట్ పేరు", "paper_called": "ఓపీ చీటీ"}
+    me = {"name": "", "phone": "9000000001"}
+    shown = st.turn({"shelf": shelf}, "సుజాతకి ఓపీ", ask=Brain([use("checkout", given)], [say("బిల్లు చూడండి.")]), me=me)
+    done = st.turn(shown["state"], "అవును", ask=Brain([say("సరే అండి.")]), me=me)
+    bill = done["state"]["checkout"]
+    assert bill["state"] == "done" and bill["keep_paper"] and bill["way"] == "booked"  # nothing is made ready or taken away
+    assert "నా బిల్లులు" in str(done["state"]["messages"]) and not done["cloth"]
+    # The brain wants to print, the patient never spoke of it: stopped, it shows instead.
+    brain = Brain([use("give_paper", {"how": "print"})], [use("give_paper", {"how": "show"}, 2)], [say("ఇదిగో అండి.")])
+    got = st.turn(done["state"], "ఆ చీటీ ఇవ్వండి", ask=brain, me=me)
+    assert got["paper"]["how"] == "show" and got["paper"]["bill"]["no"] == bill["no"]
+    asked = st.turn(done["state"], "ప్రింట్ తీసుకోవచ్చా?", ask=Brain([use("give_paper", {"how": "print"})], [say("ఇదిగో.")]), me=me)
+    assert asked["paper"]["how"] == "print"
+    # Another day, another talk, only for its own person.
+    kept = kept_papers.KeptPapers(str(tmp_path / "k.db"))
+    kept.keep("app-phone-9000000001", {**bill, "cancelled": False})
+    assert (tmp_path / "k.db").exists()
+    assert kept.mine("app-phone-9000000002") == []
+    papers = kept.mine("app-phone-9000000001")
+    brain = Brain([use("give_paper", {"how": "show", "no": bill["no"]})], [say("ఇదిగో మీ చీటీ.")])
+    later = st.turn({}, "అమ్మ ఓపీ చీటీ చూపించు", ask=brain, papers=papers)
+    assert later["paper"]["bill"]["buyer"]["name"] == "సుజాత" and bill["no"] in brain.seen[0][0]
+    with sqlite3.connect(tmp_path / "k.db") as conn:
+        kept_papers.erase_in(conn, "app-phone-9000000001")
+    assert kept.mine("app-phone-9000000001") == []
+
+
+def test_the_label_is_only_for_who_packs():
+    bill = {"no": "D1", "state": "done", "delivery": True, "lines": []}
+    brain = Brain([use("give_paper", {"how": "packet"})], [say("సరే.")])
+    assert st.turn({"shelf": opened()["shelf"], "checkout": bill}, "బిల్లు చూపించు", ask=brain)["paper"] is None
+    brain = Brain([use("give_paper", {"how": "packet"})], [say("సరే.")])
+    assert st.turn({"shelf": opened()["shelf"], "checkout": bill}, "ప్యాక్ చేశాను, మీద అతికించేది ఇవ్వండి", ask=brain)["paper"]["how"] == "packet"
+
+
+def test_a_fixed_hour_is_not_promised_where_people_are_seen_in_turn():
+    shelf = opened()["shelf"] | {"delivery_fee": -1}
+    assert st.fixed_hour("రేపు ఉదయం ఎనిమిది గంటలకు ఓపీ కోసం బుక్ చేస్తాను.", shelf, None, False)  # owner's phone 2026-12-25
+    assert not st.fixed_hour("రేపు ఉదయం ఎనిమిది గంటలకు ఓపీ కోసం బుక్ చేస్తాను.", shelf, None, True)  # a seat may keep its hour
+    assert not st.fixed_hour("మీ వంతు సుమారు 8 గంటలకు బుక్ అవుతుంది.", shelf, None, False)
+    assert not st.fixed_hour("ఉదయం 9 గంటలకు డాక్టర్ గారు వస్తారు.", shelf, None, False)
