@@ -25,15 +25,23 @@ class Place(BaseModel):
     pin: str = Field(default="", max_length=10)
 
 
+class Buyer(BaseModel):
+    name: str = Field(default="", max_length=60)
+    phone: str = Field(default="", max_length=16)
+
+
 class TalkBody(BaseModel):
     talk_id: str = Field(default="", max_length=40)
     text: str = Field(default="", max_length=1500)
     enter: bool = False  # the page just opened: the seller speaks first
     language: str = Field(default="te", max_length=8)
     place: Optional[Place] = None  # from the bill's own boxes
+    buyer: Optional[Buyer] = None  # whose bill: from its boxes
+    details: Optional[dict[str, str]] = Field(default=None, max_length=10)  # its other boxes, by their label (patient, age ...)
     stars: int = Field(default=0, ge=0, le=5)  # tapped after the order
     card: str = Field(default="", max_length=40)  # the lead card on the screen now
     yes: bool = False  # its Yes button
+    tick: bool = False  # nobody spoke: is there news of an order?
 
 
 def store(request: Request) -> st.TalkStore:
@@ -60,6 +68,26 @@ def desks(request: Request) -> advisor_desk.AdvisorDesks:
     return existing
 
 
+def _me(request: Request, user: str) -> dict:
+    """The signed-in person's own name and number, so the bill fills itself; they see both before the yes."""
+    phone = user[len("app-phone-"):][-10:] if user.startswith("app-phone-") else ""
+    try:
+        from app.database.reader import read_conn
+
+        row = read_conn(request.app.state.container.settings.database_path).execute("SELECT name FROM user_profiles WHERE user_id=?", (user,)).fetchone()
+        name = str((row or [""])[0] or "")
+    except Exception:
+        name = ""
+    return {"name": name, "phone": phone}
+
+
+def _own_goods(request: Request, names: str) -> list[dict]:
+    from app.api.routes.cloth_view import base_of, views
+    from app.services import cloth_view
+
+    return cloth_view.own_goods(names, base_of(request), views(request).kept())
+
+
 def _send_lead(request: Request, user: str, desk: dict, lead: dict) -> str:
     made = desks(request).send(user, desk, lead)
     if made:
@@ -83,7 +111,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo shop")
     rate_limit.check(request, "shopkeeper_talk", limit=20)
-    if not body.text.strip() and not body.enter:
+    if not body.text.strip() and not body.enter and not (body.tick and body.talk_id):
         raise HTTPException(status_code=422, detail="Say something")
     container = request.app.state.container
     service = getattr(container, "universal_ai_assistant_service", None)
@@ -100,20 +128,23 @@ def talk(body: TalkBody, request: Request) -> dict:
     if state["turns"] >= st.MAX_TURNS:
         db.save(talk_id, None)
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
+    tick = body.tick and not body.text.strip()
     try:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
                        place=body.place.model_dump() if body.place else None,
-                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes)
+                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick, buyer=body.buyer.model_dump() if body.buyer else None, details=body.details, me=_me(request, user),
+                       own=lambda names: _own_goods(request, names))
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")
         raise HTTPException(status_code=503, detail="The seller could not answer. Say it once more")
-    db.save(talk_id, done["state"])
-    use = done["state"]["usage"]
-    print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
-          f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead")},
+    db.save(talk_id, None if done.get("quiet") else done["state"])  # no news: nothing changed, no turn is counted
+    use = done["state"].get("usage") or {}
+    if not done.get("quiet"):
+        print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
+              f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")},
             "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
 
 

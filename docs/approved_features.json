@@ -14818,7 +14818,8 @@
       "history": [
         "2026-12-06 owner: the Home chat's bottom bar on every page (~370-400), never disappearing, eye inside the box; eye open = watches only the ASKODOX screen and speaks when something goes wrong; tap = closed.",
         "2026-12-07 owner: people new to such technology must understand any page and option in their own language by themselves, without depending on anyone -- that impresses them.",
-        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."
+        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch.",
+        "2026-12-25 owner ('one AI everywhere'): the bar asks the Home chat's own brain (askodoxPageBrainOn, page_brain.dart -> /api/in-app/assistant with `page`), signed in and knowing the page, the shop in front and what was said before; /api/in-app/guide/ask stays as the fallback."
       ],
       "id": "chat_bar_eye_every_page",
       "name": "Chat bar with the eye on every page",
@@ -14830,11 +14831,13 @@
       "status": "approved",
       "tests": {
         "backend": [
+          "tests/test_page_bar_brain.py",
           "tests/test_conversation_backup.py"
         ],
         "flutter": [
           "test/features/guide/eye_bar_test.dart",
-          "test/features/guide/no_eye_test.dart"
+          "test/features/guide/no_eye_test.dart",
+          "test/features/guide/page_brain_test.dart"
         ]
       },
       "ui": {
@@ -26958,10 +26961,99 @@
       ]
     },
     {
+      "id": "demo_shop_full_bill",
+      "name": "The full bill: every detail, printed, and a label for the packet",
+      "purpose": "A neat, clear bill with shop, buyer and what the trade needs (patient, doctor, for what), and a paper to stick on the packet.",
+      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; the person is called by the trade's own word (a hospital: patient, OP number, estimated visiting time); a name or age nobody said is asked, and the yes waits for it. After the yes: the full bill, and for things that travel a packet label, both laid out for the printer's own paper (A3, A4, A5, 100 x 150 mm, 80 / 58 mm roll; a small printer connected to ASKODOX directly) (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/shopkeeper-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkPrintBill",
+          "askodoxTalkPrintLabel",
+          "askodoxTalkName",
+          "askodoxTalkPhone"
+        ],
+        "symbols": [
+          "askodoxTalkBillPaper",
+          "askodoxTalkLabelPaper",
+          "askodoxPaperPdf",
+          "askodoxPaperRoll"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_shopkeeper_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/shopkeeper_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: the bill with all details, shop and buyer addresses, return address, printed and stuck on the packet"
+      ]
+    },
+    {
+      "id": "saree_photo_360",
+      "name": "One saree photo becomes a 360 view",
+      "purpose": "Show a real saree all round from one photo, with the seller's voice, and on the buyer herself.",
+      "expected_behavior": "Demo shop (staff + testers): 'Turn my saree photo into a 360 view' = one photo, cloth_view.py takes only the cloth (no person), cloth-view.html draws it on one 3D saree shape on the phone; the seller hears / changes / refuses the voice, writes the price and it stands in the demo saree shop. A good marked 360 turns when tapped, with the seller's voice and the try-on. The photo itself is not kept.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/cloth-views"
+        },
+        {
+          "method": "GET",
+          "path": "/api/cloth-view/{view}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkCloth",
+          "askodoxClothOnMe",
+          "askodoxClothPrice"
+        ],
+        "symbols": [
+          "AskodoxClothViewScreen",
+          "AskodoxClothMakeScreen"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_cloth_view.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/cloth_view_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: one photo in a full 360 view, offer the seller a voice behind it, show the buyer how it looks on her with her own photo"
+      ]
+    },
+    {
       "id": "shopkeeper_talk_demo",
       "name": "Demo shop: Claude sells, the tester buys",
       "purpose": "Test the free shopkeeper talk (no fixed cards; only the bill is fixed) with any kind of shop before it reaches real shops.",
-      "expected_behavior": "/shopkeeper-talk for staff + testers. shopkeeper_talk.py: the model talks and uses open_shop / show_goods / checkout in a loop; prices, stock, options, offer and the bill come from the frozen shelf and are worked out in code; a lower price comes only from come_down (small steps, never up, never under the lowest) and goes to the bill by itself; out of stock or a missing size goes back to the seller. see_on opens a photo box in the talk (see_on_me.dart, /api/images/try-on). The seller speaks first when the page opens (enter), gets to know the person (who, occasion, budget, taste) before showing things chosen with care, serves quick needs at once, and knows the shop's own rules. Home delivery / a visit needs address + 6-digit PIN code in the bill (boxes, map or said) before yes; stars after the order (tap or said); open_shop add = more goods, a new name = another shop, go_to_shop = back (agreed prices stand); practice ratings are labelled demo. Goods carry highlights + compare for the seller to convince with (spoken, never a card) and a usual price; the bill shows everything taken off (saved_all). Yes on the bill ends the demo without a model call: no order, no money. Talks kept 30 days, erased with the account; staff read them at GET /admin/cc/shopkeeper-talks.",
+      "expected_behavior": "/shopkeeper-talk for staff + testers. shopkeeper_talk.py: the model talks and uses open_shop / show_goods / checkout in a loop; prices, stock, options, offer and the bill come from the frozen shelf and are worked out in code; a lower price comes only from come_down (small steps, never up, never under the lowest) and goes to the bill by itself; out of stock or a missing size goes back to the seller. see_on opens a photo box in the talk (see_on_me.dart, /api/images/try-on). The seller speaks first when the page opens (enter), gets to know the person (who, occasion, budget, taste) before showing things chosen with care, serves quick needs at once, and knows the shop's own rules. Home delivery / a visit needs address + 6-digit PIN code in the bill (boxes, map or said) before yes; stars after the order (tap or said); open_shop add = more goods, a new name = another shop, go_to_shop = back (agreed prices stand); practice ratings are labelled demo. Goods carry highlights + compare for the seller to convince with (spoken, never a card) and a usual price; the bill shows everything taken off (saved_all). Yes on the bill takes a demo order in code (no real order, no money); the seller says the bill is ready, then brings every step by himself (tick): packed, left, how far, delivered (shopkeeper_order.py WAYS: home, parcel, visit, pickup, booked), answers where it is from the clock, cancels or changes the address only while it is in the shop; stars once it has come. Talks kept 30 days, erased with the account; staff read them at GET /admin/cc/shopkeeper-talks.",
       "roles": [
         "staff"
       ],
@@ -26981,7 +27073,8 @@
           "askodoxSeeGallery",
           "askodoxTalkAddress",
           "askodoxTalkPin",
-          "askodoxTalkMap"
+          "askodoxTalkMap",
+          "askodoxTalkWay"
         ],
         "symbols": [
           "AskodoxShopkeeperTalkScreen"
@@ -26993,7 +27086,8 @@
       ],
       "tests": {
         "backend": [
-          "tests/test_shopkeeper_talk.py"
+          "tests/test_shopkeeper_talk.py",
+          "tests/test_shopkeeper_order.py"
         ],
         "flutter": [
           "test/features/shopkeeper_talk/shopkeeper_talk_screen_test.dart"

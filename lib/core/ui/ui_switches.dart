@@ -25,6 +25,11 @@ bool askodoxEyeBarOn = false;
 /// its day buttons, unspoken. Read it through `askodoxEyeOnProvider`. Tests keep the eye (default on).
 bool askodoxEyeShown = true;
 
+/// Owner 2026-12-25 ("one AI everywhere"): words on a page's bar go to the SAME brain as the Home chat
+/// (`features/guide/page_brain.dart`), not to a small helper of their own. On in his app; tests that check the older
+/// page help leave it off.
+bool askodoxPageBrainOn = false;
+
 /// The page search box + the one-touch chip row on top of the కొను / అమ్ము side pages. Owner 2026-12-10 crossed both
 /// out on his phone (the eye bar at the bottom already finds pages and does jobs). Tests may turn it on.
 bool askodoxSideTopRowsOn = false;
@@ -94,6 +99,7 @@ void askodoxApplyOwnerUi() {
   askodoxAskEverywhereOn = true;
   askodoxEyeBarOn = true;
   askodoxEyeShown = false;
+  askodoxPageBrainOn = true;
   askodoxShopPlansOn = true;
   askodoxMoneySaidOn = true;
   askodoxClaudeTestButtonOn = true;

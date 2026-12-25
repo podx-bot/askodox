@@ -31,7 +31,7 @@ DOWNLOADED_FONT_FAMILIES = (
 )
 
 _TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8",
-          ".tflite": "application/octet-stream", ".webp": "image/webp", ".mp4": "video/mp4"}
+          ".tflite": "application/octet-stream", ".webp": "image/webp", ".mp4": "video/mp4", ".bin": "application/octet-stream"}
 
 # Camera AI models (owner 2026-12-11, docs/designs/camera-ai-modes). A new model gets a NEW name (-v2), never the same
 # name with other bytes: phones keep the file and check it against the sha256 in the app.
@@ -59,12 +59,16 @@ BROWNIE_ACT_FILES = tuple(f"pet-brownie-{name}-v1.mp4" for name in BROWNIE_ACTS)
     f"pet-brownie-{name}-v2.mp4" for name in BROWNIE_BETTER)
 BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 
+# One saree shape for every saree (owner 2026-12-25, docs/designs/saree-360) and the owner's two sarees: cloth + front picture. A changed file
+# gets a NEW name (-v2).
+SAREE_FILES = ("saree-drape-v1.bin",) + tuple(f"saree-{name}{kind}-v1.webp" for name in ("wine", "blue") for kind in ("", "-front"))
+
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
     + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)
-    + list(BROWNIE_ACT_FILES)
+    + list(BROWNIE_ACT_FILES) + list(SAREE_FILES)
 )
 
 

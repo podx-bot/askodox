@@ -30,6 +30,20 @@ class AssistantTurn(BaseModel):
 MAX_CHAT_MESSAGE = 16000
 
 
+class GuidePageIn(BaseModel):
+    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
+    name: str = Field(min_length=1, max_length=120)
+
+
+class PageInFront(BaseModel):
+    """The page whose bottom bar these words came from (owner 2026-12-25: one brain for every page's bar)."""
+    title: str = Field(default="", max_length=120)
+    steps: list[str] = Field(default_factory=list, max_length=12)
+    business_id: str = Field(default="", max_length=60)
+    # The pages this person can open now (their shop's kit decides): more than the chat's own list of actions.
+    pages: list[GuidePageIn] = Field(default_factory=list, max_length=200)
+
+
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=MAX_CHAT_MESSAGE)
     locale: str = ""
@@ -47,6 +61,8 @@ class AssistantRequest(BaseModel):
     # What this app build can render (e.g. "meaning_tags"); older builds send
     # nothing and get replies without the new markers.
     capabilities: list[str] = Field(default_factory=list, max_length=20)
+    # Set when the words came from a page's bottom bar, not from the chat room.
+    page: PageInFront | None = None
 
 
 class AssistantDecision(BaseModel):
@@ -54,6 +70,10 @@ class AssistantDecision(BaseModel):
     domain: str
     transactional: bool
     action: str = ""
+    # A page's bar cannot draw this (results, a card, a file): the app takes the same words to the Home chat.
+    to_chat: bool = False
+    # The key of ``page.pages`` the person asked to open; the app opens it.
+    open_page: str = ""
     # The in-chat card the AI chose (owner 2026-12-11; only for apps that send capability chat_cards): "" = none.
     chat_card: str = ""
     confidence: float = 0.0
@@ -240,7 +260,65 @@ def assistant_decision_stream(payload: AssistantRequest, request: Request) -> An
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
 
+def _page_words(page: PageInFront, said: str = "") -> str:
+    """The page in front, after the person's own words (``_APP_CONTEXT_MARKERS`` keeps it out of every word check)."""
+    from app.services.romanized_language import script_language
+    from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
+
+    # Real check 2026-12-25: a Hindi question on a page was answered in Telugu. The note's last line names the language.
+    named = _LANGUAGE_NAMES.get(script_language(said) or "")
+    return (
+        "\n\nASKODOX page in front: " + (page.title.strip() or "a page of the app") + "\n"
+        + ("What this page does: " + " ".join(s.strip()[:300] for s in page.steps if s.strip()) + "\n" if page.steps else "")
+        + "They said this on the bar at the bottom of that page. 'This page', 'here' and 'this' mean that page. If they ask what "
+        "it is or how to use it, answer from what the page does, in plain words with one everyday example. Any other question "
+        "is answered as always; never describe a way through menus."
+        + ("\nPAGES (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages) + "\nOnly when they ask to OPEN, go to or "
+           "be SHOWN another page: action open_page with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
+           "with [[page:KEY]] (a key of this list, chosen by the page THEY name, in any language, not the page they are on; s. = their shop's pages, b. = their own as a customer). "
+           "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills. "
+           "Saying you open it without [[page:KEY]] opens nothing: never leave it out." if page.pages else "")
+        + (f"\nThe person wrote in {named}: `reply` is in {named}, in its own script." if named else "")
+    )
+
+
+_OPEN_PAGE = re.compile(r"\s*\[+\s*page\s*:\s*([A-Za-z0-9_.\-]+)\s*\]+", re.IGNORECASE)
+
+
+def _take_open_page(decision: dict, page: PageInFront) -> tuple[dict, str]:
+    """The page key off the words; only a page the app offered counts."""
+    reply = str(decision.get("reply") or "")
+    found = next((k for k in (m.lower() for m in _OPEN_PAGE.findall(reply)) if any(k == p.key for p in page.pages)), "")
+    return {**decision, "reply": _OPEN_PAGE.sub("", reply).strip()}, found
+
+
+def _ask_open_page(service: Any, user_words: str, page: PageInFront) -> str:
+    """The AI chose to open a page and did not say which (real check 2026-12-25: "opening it", and nothing opened): ONE tiny
+    question for the key."""
+    try:
+        said = service.write_text(
+            "Pages of an app (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages)
+            + f"\nThe person asked: {user_words[:300]}\nWhich page do they want opened? Answer with its key only, or none.", max_tokens=30)
+    except Exception:
+        logger.exception("page key failed")
+        return ""
+    words = re.findall(r"[a-z0-9_.\-]+", str(said or "").lower())
+    return next((p.key for p in page.pages if p.key in words), "")
+
+
+def _for_the_chat_room(decision: dict, user_words: str) -> bool:
+    """The AI chose something only the chat room can draw or make."""
+    from app.services import ai_choice
+
+    # "story" is how the AI marks any how-to answer: on a page's bar that stays a short spoken answer.
+    return bool(decision.get("transactional") or decision.get("shop_menu") or decision.get("chat_card")
+                or ai_choice.chosen_make(decision, user_words) not in ("", "story"))
+
+
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
+    page = payload.page
+    if page is not None:
+        payload = payload.model_copy(update={"message": payload.message + _page_words(page, payload.message)})
     container: Any = request.app.state.container
     service = container.universal_ai_assistant_service
     history = [{"role": turn.role, "text": turn.text} for turn in payload.history[-12:]]
@@ -278,9 +356,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
+    shop_here = page.business_id if page is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
-    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True)
+    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
     if talked:
         return talked
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
@@ -291,7 +370,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         needs_live = bool(getattr(service, "_needs_lookup", lambda _m: True)(user_words))
         from app.services import photo_video
 
-        if answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        if page is None and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             lib_key = answer_library.key(user_words, locale, capabilities)
             kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
@@ -346,7 +425,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
-            talked = _shop_talk(request, service, user_words, locale, history)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
             if talked:
                 return talked
             # The helper could not: the ordinary cards answer, as for everybody else.
@@ -354,16 +433,29 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
             # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
-            talked = _shop_talk(request, service, user_words, locale, history)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
             # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
-            talked = _shop_talk(request, service, user_words, locale, history)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
+
+        if page is not None and decision:
+            decision, open_page = _take_open_page(decision, page)
+            if not open_page and page.pages and decision.get("action") == "open_page" and not decision.get("app_action"):
+                open_page = _ask_open_page(service, user_words, page)
+            if open_page:
+                _release_credits(request, metered) if metered else None
+                return AssistantDecision(reply=decision["reply"], domain="GENERAL", transactional=False, action="open_page",
+                                         confidence=1.0, source="universal_ai", open_page=open_page, reply_language=str(locale or ""))
+        if page is not None and decision and _for_the_chat_room(decision, user_words):
+            _release_credits(request, metered) if metered else None  # the chat room's own turn answers (and counts)
+            return AssistantDecision(reply="", domain="GENERAL", transactional=False, action=str(decision.get("action") or ""),
+                                     source="universal_ai", to_chat=True, reply_language=str(locale or ""))
 
         from app.services import assistant_health
         assistant_health.observe("conversation_intelligence", decision is not None,
@@ -450,7 +542,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if not override:
         decision = _with_stock_check(request, container, service, decision, user_words, locale, payload)
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
-    decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
+    if page is None:
+        decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
+    else:
+        decision = {**decision, "reply": re.sub(r"(?m)^\s*@@\s*", "", str(decision.get("reply") or ""))}
     decision = _with_photo_video(request, container, service, decision, user_words, locale, payload)
     card = None
     video_url = decision.pop("video_url", None)
@@ -595,7 +690,7 @@ def _upi_page(request: Request, business: str, user: str, paise: int) -> str:
 
 
 def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
-               started: bool = False) -> AssistantDecision | None:
+               started: bool = False, in_view: str = "") -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
     is going on and these words follow it."""
     from app.services import shop_talk, shopkeeper_talk
@@ -613,7 +708,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         from app.api.routes import pos_frontdesk as desk_routes
         from app.api.routes.pos import _bill_photo, _online_sync
 
-        shop = (state.get("hint") or {}).get("shop") or state.get("shop") or ""
+        shop = in_view or (state.get("hint") or {}).get("shop") or state.get("shop") or ""
         desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
                               attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
                               in_view=shop, after=lambda business, items: _online_sync(request, business, items),
@@ -1914,11 +2009,6 @@ def _user_memory(request: Request) -> list[str]:
     except Exception:
         logger.exception("in_app_assistant: user memory unavailable")
         return []
-
-
-class GuidePageIn(BaseModel):
-    key: str = Field(min_length=1, max_length=40, pattern=r"^[a-z0-9_.\-]+$")
-    name: str = Field(min_length=1, max_length=120)
 
 
 class GuideAskIn(BaseModel):
