@@ -56,7 +56,8 @@ def test_real_sarees_stand_first_in_a_saree_shop_and_nowhere_else():
     done = st.turn({}, "చీర కావాలి", ask=Brain([use("open_shop", saree)], [say("ఇవి చూడండి.")]), own=own)
     assert [g["view"] for g in done["goods"]] == ["wine", "blue"] and done["goods"][0]["usual"] == 1100
     assert "| 360" in st.shelf_words(done["state"]["shelf"]) and "https://x.example/api/app-files/saree-wine-front-v1.webp" == done["goods"][0]["image"]
-    bill = st.work_out(done["state"]["shelf"], {"lines": [{"id": "g3", "qty": 1}], "delivery": False})
+    assert "speak of THESE now" in str(done["state"]["messages"]) and done["state"]["shelf"]["goods"][2]["name"] == "క్రీమ్ చొక్కా"
+    bill = st.work_out(done["state"]["shelf"], {"lines": [{"id": "g1", "qty": 1}], "delivery": False})
     assert bill["total"] == 550 and bill["saved_all"] == 550
     assert "'view':" not in str(st.turn({}, "చొక్కా", ask=Brain([use("open_shop", {**SHOP, "show": [1]})], [say("ఇది చూడండి.")]), own=own)["goods"])
 

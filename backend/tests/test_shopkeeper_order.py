@@ -156,3 +156,9 @@ def test_an_english_answer_gets_a_third_try_and_the_rules_are_kept_apart_for_the
     rules, moving = service.http.sent["system"]
     assert rules["cache_control"] and "THE SHELF" == moving["text"].rsplit("\n", 1)[1] and "HOW YOU TALK" in rules["text"]
     assert service.http.sent["tool_choice"] == {"type": "none"}
+
+
+def test_a_pin_code_said_in_the_address_is_not_asked_again():
+    assert st.place_of({"address": "గాంధీ నగర్ 3వ వీధి, ఉయ్యూరు, పిన్ 521165"}) == {"address": "గాంధీ నగర్ 3వ వీధి, ఉయ్యూరు", "pin": "521165"}
+    assert st.place_of({"address": "గాంధీ నగర్, ఇంటి నంబర్ 12"})["pin"] == ""
+    assert st.place_of({"address": "ఉయ్యూరు 521165", "pin": "521 165"}) == {"address": "ఉయ్యూరు", "pin": "521165"}

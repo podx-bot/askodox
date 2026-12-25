@@ -129,7 +129,8 @@ TOOLS
   name, its own goods, prices and way of talking. Then you are that shop's keeper; you already know what they are looking for, so
   greet in a few words and show. Never beg them to stay. To go back to a shop they were in, call `go_to_shop`.
 - A thing with "360" on THE SHELF is a REAL one that stands on their screen and can be turned all round: offer it first when it fits. When you show it say
-  once, in your own words, that they can tap it and turn it, and that with their own photo you show how it looks on them.
+  once, in your own words, that they can tap it and turn it, and that with their own photo you show how it looks on them. "How is it from behind?": lay
+  it with `show_goods` again and tell them to tap and turn it; never `see_on` for that.
 - "How will this look on me / in my house?": call `see_on` for that thing; the customer then adds a photo and sees it on
   themselves or in their room. When they ask it, call it at once, never ask whether to. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
   their body, face or skin colour.
@@ -257,6 +258,15 @@ def pin_of(value: Any) -> str:
     return digits if re.fullmatch(r"[1-9][0-9]{5}", digits) else ""
 
 
+def place_of(data: dict[str, Any]) -> dict[str, str]:
+    """A PIN code said inside the address is a PIN code: never asked for again (real model 2026-12-25)."""
+    address, pin = _text(data.get("address"), 200), pin_of(data.get("pin"))
+    inside = re.search(r"(?:(?:పిన్|PIN)\s*(?:కోడ్|code)?\s*[:-]?\s*)?(?<!\d)([1-9]\d{5})(?!\d)", address, re.IGNORECASE)
+    if inside and pin in ("", inside.group(1)):
+        pin, address = inside.group(1), (address[:inside.start()] + address[inside.end():]).strip(" ,-")
+    return {"address": address, "pin": pin}
+
+
 def stars_of(value: Any) -> int:
     n = _int(value)
     return n if 1 <= n <= 5 else 0
@@ -378,10 +388,8 @@ def public_goods(g: dict[str, Any]) -> dict[str, Any]:
 
 def with_own(shelf: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Real goods join a new demo shop of their kind (cloth_view.own_goods): their price is the seller's own, a tag's price is no guess."""
-    goods = list(shelf["goods"])
-    for row in rows:
-        goods.append({"id": f"g{len(goods) + 1}", "now": row["price"], "step": 0, "unit": "", "options": [], "rating": 0, "review": "", "picture": "", **row})
-    return {**shelf, "goods": goods}
+    real = [{"now": row["price"], "step": 0, "unit": "", "options": [], "rating": 0, "review": "", "picture": "", **row} for row in rows]
+    return {**shelf, "goods": [{**g, "id": f"g{i + 1}"} for i, g in enumerate([*real, *shelf["goods"]])]}
 
 
 def other_shops_words(shops: list[dict[str, Any]]) -> str:
@@ -437,8 +445,7 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
             # Everything that came off for this customer: the shop's own offer price, the bargain and the bill offer.
             "saved_all": off + sum(_int((max(line["usual"], line["marked"]) - line["price"]) * line["qty"]) for line in lines),
             "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
-            "needs_place": delivery or bool(data.get("visit")), "address": _text(data.get("address"), 200),
-            "pin": pin_of(data.get("pin")), "way": shopkeeper_order.way_of({"delivery": delivery}, data, fee),
+            "needs_place": delivery or bool(data.get("visit")), **place_of(data), "way": shopkeeper_order.way_of({"delivery": delivery}, data, fee),
             "total": goods_total - off + (fee if delivery else 0), "state": "open"}
 
 
@@ -932,11 +939,13 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                             others = others[:MAX_OTHER_SHOPS]
                         lay = [i for i in (given.get("show") or []) if isinstance(i, int) and i > 0][:2]
                         fresh = [shelf["goods"][had + i - 1] for i in lay if had + i <= len(shelf["goods"])]
-                        if fresh and real:  # the real ones are laid first
-                            fresh = shelf["goods"][-len(real):][:2]
+                        if fresh and real:  # the real ones stand first on the shelf and are laid first
+                            fresh = shelf["goods"][:min(2, len(real))]
                         shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
                         told = "The shop is open.\n" + shelf_words(shelf) + (
-                            "\nThey are looking at: " + ", ".join(g["name"] for g in fresh) if fresh else "")
+                            "\nThey are looking at: " + ", ".join(g["name"] for g in fresh) + (
+                                ". These are the shop's REAL goods: speak of THESE now, by their own facts, and of the others only when these do not fit." if real else "")
+                            if fresh else "")
                     elif call.get("name") == "open_desk":
                         topic = str(given.get("topic") or "")
                         if topic not in advisor_desk.TOPICS:
