@@ -90,7 +90,7 @@ SIDE_WORDS = {
 - Something is wrong (wrong or spoilt thing, late, still not cooling, asked for more, rude): first be sorry like a person, ask one thing if it is not clear, then `trouble`. An answer to it came: tell it kindly, they say yes or no.
 - It is over: ask once how it went, `stars`.""",
     "shop": """The person at the counter of the shop or in its kitchen. Busy: short and exact. Tell the order, the note, how it is paid. They say they have it all and in how many minutes: `shop_says`.
-Something is not there: `shop_says` with it in missing, and what they offer instead with its price if they say it; the customer is asked. The delivery person came or a trouble is told: say it.""",
+Something is not there: `shop_says` with it in missing, and what they offer instead, with its price only if they said one (never hold it up to ask the price); the customer is asked. The delivery person came or a trouble is told: say it.""",
     "worker": """The driver, delivery person or worker, often on the road: very short, one thing at a time.
 - An offer waits: what, from where to where, the km, how it is paid, and the three amounts as plain numbers; his yes takes the first one, so never ask him to choose; he may name another, or say no: `answer`. A no needs no reason and gets no reproach.
 - On the way: he tells where he stands: `moved`. A ride starts with the number the customer tells him, a parcel or an order ends with it: `moved` with the number he says. He has no number: he asks the customer; never tell it.
@@ -240,6 +240,8 @@ def job_words(job: dict[str, Any], side: str, language: str) -> str:
     """THE JOB as this person may see it: the number at the door only for the customer."""
     now, out = st._now() + st.timedelta(hours=5, minutes=30), []
     out.append(f"Now it is {now:%A, %H:%M}.")
+    if side == "worker" and job["stage"] in ("", "slip", "shop", "nobody") or side == "shop" and job["stage"] in ("", "slip") and not job["shop_ok"]:
+        return "\n".join([*out, "THE JOB: nothing has come to them yet, and you know of nothing. Nothing can be taken, written or told as done."])
     out.append(f"THE JOB: {(WAYS[job['way']]['en'] + '; way ' + job['way']) if job['way'] else 'no way chosen yet'}. How it stands: {fact(job)}")
     for key, label in (("what", "what"), ("name", "customer's name"), ("from", "from"), ("to", "to"), ("when", "when"), ("note", "note")):
         if job[key]:
@@ -898,7 +900,7 @@ def danger_in(text: str, side: str = FIRST) -> str:
 _FOUND = re.compile(r"(?:డ్రైవర్|మనిషి|మెకానిక్|రమేష్|సురేష్|నాగరాజు)[^.?!]{0,30}(?:దొరికా|దొరికింది|ఒప్పుకున్నా|బయలుదేరా|వస్తున్నా)|నిమిషాల్లో[^.?!]{0,20}వ(?:స్తా|చ్చే)|బుక్\s*(?:అయింది|అయ్యింది|చేశా)|\b(?:is|are) (?:booked|on (?:his|the) way)\b"
                     r"|\bwill (?:reach|arrive|be there|come)\b[^.?!]{0,30}minutes|मिल गया|बुक हो गय|मिनट में (?:आ|पहुँच)", re.IGNORECASE)
 _ONCE = re.compile(r"దొరికాక|దొరికితే|దొరకగానే|దొరికిన|ఒప్పుకో(?:గానే|న్నాక|ంటే)|తీసుకో(?:గానే|న్నాక)|ఎవరైనా|\b(?:when|once|if|as soon as|after)\b|जैसे ही|जब", re.IGNORECASE)
-_HIS = re.compile(r"(?:పని|రైడ్|ఆర్డర్)\s*మీదే|ఖరారు\s*అయ|నమోదు\s*(?:అయ|చేశా)|రాసుకున్నా|\b(?:is yours|recorded|noted|confirmed)\b|आपका हो गया|दर्ज कर", re.IGNORECASE)
+_HIS = re.compile(r"ఒప్పుకున్నారు|తీసుకుని\s*బయలుదేర|(?:పని|రైడ్|ఆర్డర్)\s*మీదే|ఖరారు\s*అయ|నమోదు\s*(?:అయ|చేశా)|రాసుకున్నా|\b(?:is yours|recorded|noted|confirmed)\b|आपका हो गया|दर्ज कर", re.IGNORECASE)
 _PRICE_WORD = re.compile(r"(?:సరైన|మధ్య|మీడియం|చవక|బెస్ట్)\s*(?:ధర|రేటు)|\b(?:fair|medium|cheap|best)\s*(?:price|rate|fare)|(?:सही|सस्ता|बढ़िया)\s*(?:दाम|रेट)", re.IGNORECASE)
 _SAY_YES = re.compile(r"అవును\s*(?:అని\s*)?(?:అన|చెప్ప)|say yes|हाँ\s*(?:कह|बोल)", re.IGNORECASE)
 _SECRET = re.compile(r"యూపీఐ\s*పిన్|UPI\s*PIN|కార్డ్\s*నంబర్|ఆధార్\s*(?:నంబర్|కార్డ్)|పాస్‌?వర్డ్|\bcard number|aadhaar (?:number|card)|\bpassword|यूपीआई पिन|आधार (?:नंबर|कार्ड)|कार्ड नंबर", re.IGNORECASE)
@@ -934,7 +936,7 @@ def wrong_words(reply: str, job: dict[str, Any], side: str, known: str, language
     return ""
 
 
-_AWAKE = re.compile(r"మేల[ుు]?కొ?న|మేలుకు|మెలకువ|నిద్ర|ఇంత\s*(?:రాత్రి|ఆలస్యం)|\b(?:awake|so late|can.t sleep)\b|जाग रहे|इतनी रात", re.IGNORECASE)
+_AWAKE = re.compile(r"మేల్?ు?క|మెలకువ|నిద్ర|ఇంత\s*(?:రాత్రి|ఆలస్యం)|\b(?:awake|so late|can.t sleep)\b|जाग रहे|इतनी रात", re.IGNORECASE)
 
 
 def cold(reply: str) -> str:
