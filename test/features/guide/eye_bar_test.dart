@@ -37,6 +37,7 @@ void main() {
     // Owner 2026-12-14: a person who already answered "ASKODOX మీకు కొత్తా?" (the new-account question has its own test).
     SharedPreferences.setMockInitialValues({askodoxGuideHelpPrefsKey: '{"asked":true}'});
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
     askodoxEyeShown = true; // these tests cover the eye; the owner's app has none (no_eye_test.dart)
   });
   tearDown(() {

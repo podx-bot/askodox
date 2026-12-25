@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../core/navigation/top_route.dart';
 
 import '../../core/providers/backend_providers.dart' show apiClientProvider;
@@ -14,6 +15,10 @@ import '../../core/startup/startup_hint.dart';
 import '../../core/ui/ui_switches.dart';
 import '../companion/companion_hub.dart' show AskodoxHubAction;
 import '../home/application/conversation_archive.dart';
+import '../home/presentation/askodox_primary_home_screen.dart' show askodoxAppActionRoute;
+import '../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
+import '../../shared/widgets/rich_reply.dart' show askodoxPlainReply;
+import '../pos/presentation/pos_shop_tool_screen.dart' show askodoxShopToolRoute, askodoxShopTools;
 import '../test_guide/test_guide_logic.dart' show askodoxTestGuideProvider;
 import 'eye_bar.dart';
 import 'box_walk.dart';
@@ -29,6 +34,7 @@ import '../location/presentation/map_pin_picker.dart';
 import 'guide_watch.dart';
 import 'guide_pages.dart';
 import 'guide_sheet.dart';
+import 'page_brain.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../money_home/pay_voice_first_logic.dart';
@@ -818,6 +824,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   }
 
   void _clearLine() {
+    _barAsks = false;
     final done = _lineDone;
     _lineTimer?.cancel();
     if (!mounted) return;
@@ -1189,24 +1196,32 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// Words on the bar (owner 2026-12-09): fill this page's boxes from them, else answer about the page -- in the
   /// small box above the bar, spoken. Nothing found = one button to take the words to the chat.
-  Future<void> _lineAsk(String words) async {
+  /// [answers] = a tapped answer to the bar's own question.
+  Future<void> _lineAsk(String words, {bool answers = false}) async {
     final question = words.trim();
     if (question.isEmpty) return;
+    // While the bar's own question is open, the words answer it: never a box of the page, never another reader.
+    final answering = askodoxPageBrainOn && (answers || _barAsks);
+    _barAsks = false;
+    final asked = Stopwatch()..start();
     final (pattern, path) = _where();
     final lang = _lang();
     final te = lang == 'te';
     _say(te ? 'ఆలోచిస్తున్నా…' : 'Thinking…', always: true, speak: false);
-    final got = await _fillBoxes(question);
+    final got = answering ? null : await _fillBoxes(question);
     if (!mounted) return;
     if (got != null && got.done.isNotEmpty) {
+      _barTalk.clear(); // a later yes is about these boxes, not about something asked before them
       _showFilled(got);
       return;
     }
-    final doer = AskodoxEyeBarWords.askerFor(pattern);
+    final shop = askodoxShopOfPath(path);
+    final doer = answering ? null : AskodoxEyeBarWords.askerFor(pattern);
     if (doer != null) {
       final did = await doer(question);
       if (!mounted) return;
       if (did != null) {
+        _barTalk.clear();
         if (did.isEmpty) {
           _clearLine();
         } else {
@@ -1216,10 +1231,17 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
     }
     final help = askodoxEyeHelpFor(pattern);
+    if (askodoxPageBrainOn && await _fromBrain(question, lang, help?.title(te) ?? '', help?.steps(te) ?? const [], shop)) return;
+    if (!mounted) return;
+    _barTalk.clear();
+    if (askodoxPageBrainOn && asked.elapsed > const Duration(seconds: 15)) {
+      _offerChat(question, te); // slow net: no second long wait
+      return;
+    }
     final pick = ref.read(askodoxGuidePagePickProvider);
     final pages = await ref.read(askodoxGuidePagesProvider)(path);
     if (!mounted) return;
-    pick.start(pages, shop: askodoxShopOfPath(path));
+    pick.start(pages, shop: shop);
     final answer = await ref.read(askodoxGuideAnswererProvider)(
         question,
         help?.title(te) ?? path,
@@ -1258,7 +1280,11 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       ]);
       return;
     }
-    _say(te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?',
+    _offerChat(question, te);
+  }
+
+  void _offerChat(String question, bool te, {String? line}) {
+    _say(line ?? (te ? 'దీనికి ఇక్కడ జవాబు దొరకలేదు. చాట్‌లో అడగనా?' : 'No answer for this here. Ask it in the chat?'),
         always: true,
         stays: const Duration(seconds: 30),
         buttons: [
@@ -1268,6 +1294,96 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
             widget.router?.go('/');
           }, icon: Icons.chat_bubble_outline_rounded, main: true),
         ]);
+  }
+
+  /// What was said on the bar and answered by the chat's brain, oldest first; forgotten after a quarter of an hour.
+  final List<(String, String)> _barTalk = [];
+  DateTime _barTalkAt = DateTime.fromMillisecondsSinceEpoch(0);
+  static final _link = RegExp(r'\[([^\]]*)\]\((https?://[^)\s]+)\)');
+
+  /// The answer in front asks something back (its chips are shown, or it holds a question).
+  bool _barAsks = false;
+
+  /// `/my-shop/<tool>` opens the shop chosen on Home; said on a page of one shop, it means THAT shop.
+  String _ofShop(String route, String shop) {
+    final uri = Uri.parse(route);
+    if (shop.isEmpty || uri.pathSegments.length != 2 || uri.pathSegments.first != 'my-shop') return route;
+    final tool = uri.pathSegments.last;
+    return askodoxShopTools.containsKey(tool) ? askodoxShopToolRoute(tool, shop, uri.query) : route;
+  }
+
+  /// The Home chat's own brain answers here (owner 2026-12-25: one AI). False = it gave nothing.
+  Future<bool> _fromBrain(String question, String lang, String title, List<String> steps, String shop) async {
+    if (DateTime.now().difference(_barTalkAt) >= const Duration(minutes: 15)) _barTalk.clear();
+    final from = _where().$2;
+    final pages = await ref.read(askodoxGuidePagesProvider)(from);
+    if (!mounted) return true;
+    final said = await ref.read(askodoxPageBrainProvider)(AskodoxPageAsk(
+        words: question, lang: lang, title: title, steps: steps, shop: shop, history: List.of(_barTalk),
+        // The page they are on is not one to open.
+        pages: [for (final p in pages) if (!askodoxAlreadyOn(from, p.route)) (p.key, p.en)]));
+    if (!mounted) return true;
+    if (said == null) return false;
+    final stayed = _where().$2 == from;
+    if (said.toChat) {
+      _barTalk.clear();
+      AskodoxPageBoxes.snapshotScreen();
+      final typed = AskodoxPageBoxes.current().any((f) => f.kind != 'search' && (f.controller?.text.trim() ?? '').isNotEmpty);
+      AskodoxPageBoxes.clearSnapshot();
+      if (!stayed || typed) {
+        // Going to the chat leaves this page: never with a half-filled form, never after they moved on.
+        final te = lang == 'te';
+        _offerChat(question, te,
+            line: te ? 'ఇది చాట్‌లో చూపిస్తాను. వెళ్దామా?' : 'I will show this in the chat. Shall we go there?');
+        return true;
+      }
+      _clearLine();
+      ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.ask(question);
+      widget.router?.go('/');
+      return true;
+    }
+    final action = said.action;
+    var route = '';
+    for (final p in pages) {
+      if (p.key == said.openPage) route = p.route;
+    }
+    if (route.isEmpty && action != null && askodoxRouteShownNow(action.route)) {
+      route = _ofShop(askodoxAppActionRoute(action.route, question), shop);
+    }
+    if (said.reply.isEmpty && route.isEmpty) return false;
+    _barTalk.add(('user', question));
+    if (said.reply.isNotEmpty) _barTalk.add(('assistant', said.reply));
+    if (_barTalk.length > 10) _barTalk.removeRange(0, _barTalk.length - 10);
+    _barTalkAt = DateTime.now();
+    if (route.isNotEmpty && stayed && !askodoxAlreadyOn(from, route)) {
+      _openPage(route);
+      // The page comes first; the words come on it (a page change hushes the voice of the page before).
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (!mounted) return true;
+    }
+    if (said.reply.isEmpty) {
+      _clearLine();
+      return true;
+    }
+    // A link (the UPI QR page, a WhatsApp reminder) is a button; the line and the voice carry only words.
+    final links = [
+      for (final m in _link.allMatches(said.reply))
+        if (Uri.tryParse(m.group(2)!) case final Uri uri) (m.group(1)!.trim(), uri)
+    ];
+    _say(askodoxPlainReply(said.reply.replaceAllMapped(_link, (m) => m.group(1)!)),
+        always: true,
+        asked: true,
+        stays: const Duration(seconds: 60),
+        chips: said.chips.take(4).toList(),
+        onChip: (v) => unawaited(_lineAsk(v, answers: true)),
+        buttons: [
+          for (final (i, (label, uri)) in links.take(2).indexed)
+            AskodoxEyeButton('askodoxEyeLink-$i', label.isEmpty ? (lang == 'te' ? 'తెరువు' : 'Open') : label,
+                () => unawaited(askodoxOpenOutside(null, uri, source: 'page_bar')),
+                icon: Icons.open_in_new_rounded, main: i == 0),
+        ]);
+    _barAsks = said.chips.isNotEmpty || said.reply.contains('?');
+    return true;
   }
 
   /// Opens a page picked by the AI: a bottom-bar tab is gone to, any other page goes on top (Back comes back here).
