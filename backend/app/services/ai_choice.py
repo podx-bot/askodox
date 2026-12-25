@@ -167,6 +167,7 @@ _TALK_ACTIONS = re.compile(
     r"(?:give|record|pay|add|note|enter)_(?:\w+_)?(?:salary|salaries|advance|bonus)(?:_\w+)?|(?:accept|reject|decline|complete)_(?:\w+_)?order|"
     r"(?:make|create|new|generate|cancel|void)_(?:\w+_)?(?:bill|invoice)|(?:add|new)_(?:new_|shop_)?(?:items?|products?|workers?|staff(?:_\w+)?|employee)|mark_order_\w+|(?:shop_)?(?:close|finish|end)_(?:the_|shop_|my_)?day|day_(?:close|summary|count|report|total)|(?:show|check|get|view|send)_(?:\w+_)?gst(?:_(?:report|summary|total))?|"
     r"(?:show|check|get|view)_(?:today|todays|daily|day)_(?:count|total|summary|sales?|report|collection|income)|"
+    r"(?:(?:show|list|view|get|check|find)_)?(?:\w+_)?(?:purchase|bought|supplier)_bills|"  # "shop_purchase_bills": promised to show them, showed nothing (2026-12-25)
     r"(?:payment|paid|due|dues|attendance)_(?:note|record|entry|update|received|in)\w*)$")
 
 
@@ -204,7 +205,14 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     card only by the exact key in ``entities["skill"]``. Real-model check 2026-12-23: action "shop_attendance" with no
     card, so the person got "open the page" words. The AI's own choice only -- never the person's words."""
     data = data if isinstance(data, dict) else {}
-    if "skill" not in tuple(cards or ()) or chose.get("chat_card") not in ("", "skill"):
+    if "skill" not in tuple(cards or ()):
+        return
+    if "shop_talk" in tuple(cards or ()) and chose.get("chat_card") == "order_rule" and (
+            (named_job := str(data.get("action") or "").strip().lower()) in ("shop_talk", *TALK_KEYS) or _TALK_ACTIONS.match(named_job)):
+        # One waiting order, not a standing rule: it said so itself (real-model check 2026-12-25, "tell them I take the order").
+        chose["chat_card"] = "shop_talk"
+        return
+    if chose.get("chat_card") not in ("", "skill"):
         return
     page = data.get("app_action")
     page = page.get("key") if isinstance(page, dict) else page
@@ -219,7 +227,8 @@ def settle_skill(chose: dict[str, str], data: Any, entities: dict[str, Any],
     drawn = tuple(k for k in SKILL_CARD_KEYS if k not in _KEY_GATE or _KEY_GATE[k] in tuple(cards or ()))
     key = next((found for found in (_one(value, drawn) for value in named) if found), "")
     said_talk = "shop_talk" in [str(v or "").strip().lower() for v in named] or bool(
-        chose.get("chat_card") == "" and _talk_name(data.get("action"))
+        # "skill" with a key that does not exist ("shop_advance") too: the chat promised to note 500 given and nobody did (2026-12-25).
+        _talk_name(data.get("action"))
         # The AI marks "set his salary" / "add this item" as commerce now and then (real-model check 2026-12-25); a search stays one.
         and not (data.get("transactional") and re.match(r"(?:shop_)?(?:show|check|list|get|view|find|search|price)_", str(data.get("action") or "").lower())))
     if "shop_talk" in tuple(cards or ()) and (key in TALK_KEYS or (said_talk and key in ("", "shop_find"))):
@@ -328,6 +337,7 @@ _WITHOUT_TALK_KEYS = (
     ("shop_orders to go through the orders customers placed (accept, ready, given) / ", ""),
     (" / shop_salary when they gave a worker salary or an advance, or to see salaries to give", ""),
     (" / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer bought and when", ""),
+    (" (a supplier's bill or slip; also when its photo came earlier in the chat -- the card reads that photo)", " when its PHOTO comes with this very message (told in words, or the photo came before = shop_talk)"),
     (" (never dues: that is shop_dues)", " (never dues: that is shop_talk)"),
 )
 
@@ -385,7 +395,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
+            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
             "'steel bottle \u20b9510 na shop lo pettu', 'కొత్త వర్కర్ వెంకట్'; who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold today or on a day ('ఈరోజు అమ్మకం ఎంత?', 'ఈ రోజు లెక్క', 'ivala entha vachindi': never ask which shop or what they mean), 'close the day', a month's GST or sending it to the accountant, "
@@ -395,7 +405,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo, a purchase bill")
+            "WHERE an item is kept, counting from a photo")
         for old, new in _WITHOUT_TALK_KEYS:
             meaning["skill"] = meaning["skill"].replace(old, new)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

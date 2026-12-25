@@ -279,7 +279,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
-    talked = _shop_talk(request, service, user_words, locale, history, started=True)
+    # A photo sent now is not something the talk can see: the chat reads it.
+    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True)
     if talked:
         return talked
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
@@ -351,6 +352,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             # The helper could not: the ordinary cards answer, as for everybody else.
             extra["chat_cards"] = tuple(c for c in cards if c != "shop_talk")
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+        elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
+            # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
+            talked = _shop_talk(request, service, user_words, locale, history)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
             # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
             talked = _shop_talk(request, service, user_words, locale, history)
@@ -563,6 +570,19 @@ def shop_talk_store(request: Request) -> Any:
     return kept
 
 
+def _bought_bill_known(request: Request, decision: dict, payload: Any) -> bool:
+    """The AI chose the bought-bill card, but nothing has to be photographed: a read waits, or it was all told in words."""
+    if decision.get("chat_card") != "skill" or (decision.get("entities") or {}).get("skill") != "shop_purchase_bill" or "Attachment facts:" in payload.message:
+        return False
+    try:
+        if shop_talk_store(request).bill_reads(_signed_user(request)):
+            return True
+    except Exception:
+        return False
+    # A photo sent a moment ago and not read yet is still on the phone: the card reads it.
+    return not any("Attachment facts:" in str(t.text or "") for t in payload.history[-6:])
+
+
 def _upi_page(request: Request, business: str, user: str, paise: int) -> str:
     """The page with the shop's own UPI QR for this amount; "" when the shop has no UPI ID (the bill goes on without it)."""
     from app.api.routes import pos
@@ -591,13 +611,13 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         if not shop_talk_on(request, user):
             return None
         from app.api.routes import pos_frontdesk as desk_routes
-        from app.api.routes.pos import _online_sync
+        from app.api.routes.pos import _bill_photo, _online_sync
 
         shop = (state.get("hint") or {}).get("shop") or state.get("shop") or ""
         desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
                               attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
                               in_view=shop, after=lambda business, items: _online_sync(request, business, items),
-                              qr=lambda business, paise: _upi_page(request, business, user, paise))
+                              qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept)
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
             state = {}
