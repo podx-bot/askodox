@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../config/theme/askodox_look.dart';
 import '../../core/pdf/askodox_pdf_text.dart';
 import '../pos/data/pos_raster.dart' show askodoxPaperDots;
 import '../pos/domain/escpos.dart';
@@ -161,7 +162,7 @@ Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) asy
   TextPainter words(String text, double size, bool bold, double wide) => TextPainter(
       text: TextSpan(
           text: text.isEmpty ? ' ' : text,
-          style: TextStyle(color: const Color(0xFF000000), fontSize: size * k, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
+          style: TextStyle(color: AskodoxLook.paperInk, fontSize: size * k, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
       textDirection: TextDirection.ltr)
     ..layout(maxWidth: math.max(1, wide));
   double lay(List<AskodoxPaperRow> list, double x, double wide, double y) {
@@ -175,7 +176,7 @@ Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) asy
           y += r.size * k;
         case _Kind.rule:
           final from = Offset(x, y + 4 * k), to = Offset(x + wide, y + 4 * k);
-          paints.add((c) => c.drawLine(from, to, Paint()..color = const Color(0xFF000000)..strokeWidth = 2));
+          paints.add((c) => c.drawLine(from, to, Paint()..color = AskodoxLook.paperInk..strokeWidth = 2));
           y += 9 * k;
         case _Kind.pair:
         case _Kind.fact:
@@ -192,13 +193,13 @@ Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) asy
           final top = y, thick = r.bold ? 4.0 : 2.0;
           y = lay(r.inside, x + 10, wide - 20, y + 8) + 8;
           final frame = Rect.fromLTRB(x + 2, top, x + wide - 2, y);
-          paints.add((c) => c.drawRect(frame, Paint()..color = const Color(0xFF000000)..style = PaintingStyle.stroke..strokeWidth = thick));
+          paints.add((c) => c.drawRect(frame, Paint()..color = AskodoxLook.paperInk..style = PaintingStyle.stroke..strokeWidth = thick));
         case _Kind.barcode:
           final high = 60.0, at = y + 8;
           for (final bar in pw.Barcode.code128().make(r.left, width: wide, height: high)) {
             if (bar is pw.BarcodeBar && bar.black) {
               final rect = Rect.fromLTWH(x + bar.left, at + bar.top, bar.width, bar.height);
-              paints.add((c) => c.drawRect(rect, Paint()..color = const Color(0xFF000000)..isAntiAlias = false));
+              paints.add((c) => c.drawRect(rect, Paint()..color = AskodoxLook.paperInk..isAntiAlias = false));
             }
           }
           final p = words(r.left, 9, false, wide), under = Offset(x + (wide - p.width) / 2, at + high + 4);
@@ -212,7 +213,7 @@ Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) asy
   final height = lay(content.rows, 0, dots.toDouble(), 0).ceil() + 8;
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder)
-    ..drawRect(Rect.fromLTWH(0, 0, dots.toDouble(), height.toDouble()), Paint()..color = const Color(0xFFFFFFFF));
+    ..drawRect(Rect.fromLTWH(0, 0, dots.toDouble(), height.toDouble()), Paint()..color = AskodoxLook.paperWhite);
   for (final paint in paints) {
     paint(canvas);
   }

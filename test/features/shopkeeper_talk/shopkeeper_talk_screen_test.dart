@@ -284,6 +284,8 @@ void main() {
       }),
     ]);
     Future<void> tap(String key) async {
+      FocusManager.instance.primaryFocus?.unfocus(); // a box being written in pulls the page back to itself
+      await tester.pump();
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key(key)));

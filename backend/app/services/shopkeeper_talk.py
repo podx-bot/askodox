@@ -176,7 +176,7 @@ TOOLS: list[dict[str, Any]] = [
                                                     "hours, exchange or return, how long a thing is kept aside, delivery days, "
                                                     "guarantee if any. No rupees here: a paid service (stitching, fitting) is one "
                                                     "of the goods"},
-         "offer": {"type": "object", "description": "at most one real offer, or leave out",
+         "offer": {"type": "object", "description": "at most one real offer on the whole BILL, on top of the prices above (never the reduction a usual_price already shows), or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
          "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "usual_price", "lowest_price", "stock",
@@ -348,6 +348,8 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
         return {**old, "goods": goods}
     offer = data.get("offer") if isinstance(data.get("offer"), dict) else {}
     off = _int(offer.get("rupees_off"))
+    if off > 0 and any(g["usual"] and g["usual"] - g["price"] == off for g in goods):
+        off = 0  # the same money told twice: the price on the shelf has it already (a visit of 350 at 300 became 250 on the bill)
     return {"name": _text(data.get("shop_name"), 60), "address": _text(data.get("address"), 160),
             **{k: "" if _PLAIN_WORD.search(_text(data.get(k), 30)) else _text(data.get(k), 30) for k in ("person_called", "paper_called")}, "kind": _text(data.get("shop_kind"), 60), "goods": goods,
             "rules": _text(data.get("rules"), 300), "delivery_fee": _int(data.get("delivery_fee"), 0),

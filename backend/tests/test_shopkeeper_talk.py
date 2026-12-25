@@ -537,3 +537,10 @@ def test_a_hospital_has_a_patient_an_op_number_and_only_an_estimated_time(monkey
     # "Booked" is not said before the yes.
     early = Brain([say("బుక్ చేశాను అండీ!")], [say("బిల్లు చూసి అవును అనండి.")])
     assert st.turn(shown["state"], "సరే అదే", ask=early, me=me)["reply"] == "బిల్లు చూసి అవును అనండి."
+
+
+def test_one_reduction_is_not_given_twice():
+    """A doctor's visit, usually 350, told as 300 "50 off", came to 250 on the bill (real model, 2026-12-25)."""
+    shelf = st.make_shelf({"shop_name": "S", "offer": {"words": "₹50 off", "min_total": 0, "rupees_off": 50}, "goods": [
+        {"name": "ఓపీ", "price": 300, "usual_price": 350, "stock": 9}]})
+    assert shelf["offer"] is None
