@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from PIL import Image, ImageFilter, ImageOps  # noqa: E402
 
-from app.services import cash_count, hand_sign  # noqa: E402
+from app.services import counter_cash, hand_sign  # noqa: E402
 from app.services.universal_image_service import UniversalImageService  # noqa: E402
 
 DATA = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/eyes")
@@ -48,16 +48,17 @@ def jpeg(im: Image.Image, quality: int = 80) -> bytes:
 
 def counter(rng: random.Random, values, how: str) -> Image.Image:
     """Notes on a dark counter seen from about two feet above: a note is a fifth of the picture's width."""
-    im = Image.new("RGB", (1000, 750), (92, 74, 58))
+    s = 1.5 if how != "small" else 1.0  # 1500 wide; "small" = the 1000 wide picture of the first run
+    im = Image.new("RGB", (int(1000 * s), int(750 * s)), (92, 74, 58))
     for i, v in enumerate(values):
-        note = ImageOps.exif_transpose(Image.open(NOTES / rng.choice(FLAT[v]))).convert("RGBA").resize((210, 96))
+        note = ImageOps.exif_transpose(Image.open(NOTES / rng.choice(FLAT[v]))).convert("RGBA").resize((int(210 * s), int(96 * s)))
         if how == "folded":  # half the note is folded under
-            note = note.crop((0, 0, 118, 96)) if rng.random() < .5 else note.crop((92, 0, 210, 96))
+            note = note.crop((0, 0, int(118 * s), note.height)) if rng.random() < .5 else note.crop((int(92 * s), 0, note.width, note.height))
         note = note.rotate(rng.uniform(0, 360), expand=True, resample=Image.BICUBIC)
         x, y = (60 + i % 3 * 300 + rng.randint(0, 50), 60 + i // 3 * 320 + rng.randint(0, 60))
         if how == "overlap":
             x, y = 330 + i * 85, 250 + i * 55
-        im.paste(note, (x, y), note)
+        im.paste(note, (int(x * s), int(y * s)), note)
     if how == "dim":
         im = im.point(lambda p: int(p * .4)).filter(ImageFilter.GaussianBlur(1.0))
     return im
@@ -69,25 +70,23 @@ def main() -> int:
 
     def notes(job):
         kind, name, data, truth = job
-        got = cash_count.clean(svc._analyze_claude(cash_count.PROMPT, data, "image/jpeg"))
-        have = Counter({l["value"]: l["count"] for l in got["lines"] if l["kind"] == "note"})
+        got = counter_cash.clean(svc._analyze_claude(counter_cash.PROMPT, data, "image/jpeg"))
         want = Counter(truth)
-        sure = not got["unclear"] and not got["looks_odd"]
-        return kind, name, have == want, sure, dict(want), dict(have), got["hints"]
+        return kind, name, Counter(got["notes"]) == want, not got["doubt"], dict(want), got["notes"], f"doubt {got['doubt']}"
 
     jobs = []
     for name, truth in MIXED.items():
         im = ImageOps.exif_transpose(Image.open(NOTES / "MixedImages" / f"{name}.jpg")).convert("RGB")
-        im.thumbnail((900, 900))
+        im.thumbnail((1100, 1100))
         jobs.append(("real", name, jpeg(im), truth))
     rng = random.Random(25)
-    for how in ("flat", "folded", "overlap", "dim"):
-        for n in range(10):
+    for how in ("flat", "small", "folded", "overlap", "dim"):
+        for n in range(12):
             values = [rng.choice(list(FLAT)) for _ in range(rng.choice((1, 2, 3)))]
             jobs.append((how, f"{how}{n}", jpeg(counter(rng, values, how)), values))
     with ThreadPoolExecutor(4) as pool:
         rows = list(pool.map(notes, jobs))
-    for kind in ("real", "flat", "folded", "overlap", "dim"):
+    for kind in ("real", "flat", "small", "folded", "overlap", "dim"):
         part = [r for r in rows if r[0] == kind]
         right, wrong_sure = sum(r[2] for r in part), sum(not r[2] and r[3] for r in part)
         print(f"NOTES {kind}: right {right}/{len(part)}, wrong and said sure {wrong_sure}")
