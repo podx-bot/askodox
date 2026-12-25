@@ -47,6 +47,8 @@ ASKS_A_SHOP_DAY = 60
 EVENTS_A_SHOP_DAY = 300
 # "this camera must do this" (owner 2026-12-25): one short text question to the AI, no picture
 SAYS_A_SHOP_DAY = 60
+# "what happened in this video" (owner 2026-12-25): one look at a recorded video's stills
+CLIPS_A_SHOP_DAY = 30
 DOWN_AFTER_MIN = 15
 DEFAULT_NIGHT = ("22:00", "06:00")
 MAX_PICTURE_BYTES = 1_500_000
@@ -470,6 +472,8 @@ class CameraEyes:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN events INTEGER NOT NULL DEFAULT 0")
             if "says" not in cols:
                 conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN says INTEGER NOT NULL DEFAULT 0")
+            if "clips" not in cols:
+                conn.execute("ALTER TABLE camera_eye_usage ADD COLUMN clips INTEGER NOT NULL DEFAULT 0")
             for statement in camera_plan_look.SCHEMA:
                 conn.execute(statement)
 
@@ -1010,7 +1014,7 @@ class CameraEyes:
     def _use(self, business_id: str, user: str, what: str) -> None:
         day = _now().date().isoformat()
         cap = {"guesses": GUESSES_A_SHOP_DAY, "asks": ASKS_A_SHOP_DAY, "events": EVENTS_A_SHOP_DAY,
-               "says": SAYS_A_SHOP_DAY}[what]
+               "says": SAYS_A_SHOP_DAY, "clips": CLIPS_A_SHOP_DAY}[what]
         with self._connect() as conn:
             conn.execute("INSERT OR IGNORE INTO camera_eye_usage (business_id, day) VALUES (?, ?)", (business_id, day))
             used = conn.execute(f"SELECT {what} FROM camera_eye_usage WHERE business_id = ? AND day = ?",
@@ -1091,6 +1095,29 @@ class CameraEyes:
                 raw = ""
         camera_plan_look.note_cost(self.db_path, business_id, "say", _now().date().isoformat(), rows)
         return camera_plan_look.clean_say(raw, opts)
+
+    def clip_look(self, business_id: str, user: str, pictures: Sequence[Tuple[bytes, str]], times: Sequence[int],
+                  seconds: int, images: Any) -> Dict[str, Any]:
+        """The stills of ONE recorded video (faces blurred on the phone) -> what happened in it (owner 2026-12-25). The
+        owner or a manager; never where children / patients / private rooms are. Pictures dropped."""
+        from app.services import camera_clip_look
+
+        self._reader(business_id, user)
+        if (not pictures or len(pictures) > camera_clip_look.PICTURES or len(times) != len(pictures)
+                or list(times) != sorted(times) or any(not d or len(d) > camera_clip_look.MAX_BYTES for d, _ in pictures)):
+            raise EyesError(422, "picture", "The video's pictures could not be read.")
+        plan = self._plan(business_id)
+        if plan["no_guess"] or plan.get("private_rooms"):
+            raise EyesError(403, "no_guess", "In this business no camera picture goes to an AI.")
+        opts = camera_plan_look.options(plan)
+        if images is None:
+            return camera_clip_look.clean({}, times, opts)
+        self._use(business_id, user, "clips")
+        out = camera_clip_look.clean(
+            self._ask(business_id, "clip", images, pictures, camera_clip_look.prompt_for(times, seconds, opts)), times, opts)
+        print(f"ASKODOX CLIP LOOK: pictures={len(pictures)} seconds={seconds} read={out['read']} "
+              f"moments={len(out['moments'])} jobs={len(out['jobs'])} kind={out['kind']}", flush=True)
+        return out
 
     def guess(self, business_id: str, user: str, picture: bytes, mime: str, images: Any) -> Dict[str, Any]:
         """ONE setup picture (faces blurred on the phone) -> which job this camera does. Picture dropped."""

@@ -250,6 +250,25 @@ def say(business_id: str, body: SayIn, request: Request) -> dict:
     return _run(_service(request).say, business_id, _user(request), body.words, writer)
 
 
+class ClipStillIn(BaseModel):
+    data: str = Field(min_length=4, max_length=400_000)
+    at: int = Field(ge=0, le=7200)  # seconds into the video
+
+
+class ClipLookIn(BaseModel):
+    stills: List[ClipStillIn] = Field(min_length=1, max_length=24)
+    seconds: int = Field(ge=1, le=7200)
+
+
+@router.post("/api/pos/businesses/{business_id}/camera-eyes/clip-look")
+def clip_look(business_id: str, body: ClipLookIn, request: Request) -> dict:
+    """What happened in the video he just recorded (owner 2026-12-25): its stills, faces blurred on the phone -> the
+    place, the moments with their times, and the works this spot could watch. ASKODOX pays (capped); stills dropped."""
+    images = getattr(request.app.state.container, "universal_image_service", None)
+    return _run(_service(request).clip_look, business_id, _user(request),
+                [(_picture(s.data), "image/jpeg") for s in body.stills], [s.at for s in body.stills], body.seconds, images)
+
+
 @router.get("/admin/cc/camera-costs")
 def camera_costs(request: Request, days: int = 30) -> dict:
     """Staff: what the cameras' AI looks cost, a shop a day (estimate from the provider's own token counts)."""
