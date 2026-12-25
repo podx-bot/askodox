@@ -653,7 +653,7 @@ def _real_story(container: Any, decision: dict, writer: Any, user: str, use_id: 
                 credits.reserve(user, "image", scene_ref)
             except CreditsError:
                 break
-        result, reason = service.generate(real_photo.prompt_for(
+        result, reason = getattr(service, "generate_fast", service.generate)(real_photo.prompt_for(
             writer, f"{scene['title']}: {scene['caption']}", context))
         if result is None:
             credits.release(user, scene_ref)
@@ -1104,7 +1104,7 @@ def _real_photo(request: Request, container: Any, card: dict | None, decision: d
     if scenes:
         return _real_story(container, decision, writer, user, use_id, ref, credits, service, scenes, context, lines,
                            str(request.base_url), say)
-    result, reason = service.generate(real_photo.prompt_for(writer, user_words, context))
+    result, reason = getattr(service, "generate_fast", service.generate)(real_photo.prompt_for(writer, user_words, context))
     if result is None:
         credits.release(user, ref)
         _finish(container, use_id, "failed", reason=reason)
@@ -1148,8 +1148,9 @@ def open_picture(token: str, request: Request):
     data = diagram_file.read(request.app.state.container.settings.database_path, token)
     if data is None:
         raise HTTPException(status_code=404, detail="expired")
-    return Response(content=data, media_type="image/png",
-                    headers={"Content-Disposition": 'inline; filename="askodox-picture.png"'})
+    kind = "jpeg" if data[:3] == b"\xff\xd8\xff" else "png"
+    return Response(content=data, media_type=f"image/{kind}",
+                    headers={"Content-Disposition": f'inline; filename="askodox-picture.{"jpg" if kind == "jpeg" else "png"}"'})
 
 
 @router.get("/files/pdf/{token}")

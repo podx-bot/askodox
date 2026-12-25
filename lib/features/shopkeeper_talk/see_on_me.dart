@@ -12,6 +12,7 @@ import '../../core/api/api_models.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../services/media_picker.dart';
+import '../try_on/making_picture.dart';
 import '../try_on/try_on_screen.dart' show askodoxTryOnProblem;
 
 /// Reads the shop's picture of the thing (a provider, so tests need no network).
@@ -43,6 +44,10 @@ class _AskodoxSeeOnMeState extends ConsumerState<AskodoxSeeOnMe> with AutomaticK
   String _label = '';
   String _problem = '';
   bool _busy = false;
+  Uint8List? _mine;
+
+  /// The thing's own picture is read while the person picks theirs, so the making starts at once.
+  Future<Uint8List?>? _thing;
 
   /// A made picture stays while the talk is scrolled.
   @override
@@ -51,14 +56,17 @@ class _AskodoxSeeOnMeState extends ConsumerState<AskodoxSeeOnMe> with AutomaticK
   Future<void> _make(String source) async {
     if (_busy) return;
     final te = Localizations.localeOf(context).languageCode == 'te';
+    _thing ??= ref.read(askodoxSeePictureProvider)(widget.imageUrl);
     final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
     setState(() {
       _busy = true;
+      _mine = picked.first.bytes;
       _problem = '';
     });
     updateKeepAlive();
-    final thing = await ref.read(askodoxSeePictureProvider)(widget.imageUrl);
+    final thing = await _thing;
+    if (thing == null) _thing = null; // the next tap reads it again
     if (!mounted) return;
     var problem = thing == null
         ? askodoxWords(te, 'ఈ వస్తువు ఫోటో తెరుచుకోలేదు. ఇంకోటి అడిగి చూడండి.', 'The picture of this thing did not open. Try another one.')
@@ -123,12 +131,8 @@ class _AskodoxSeeOnMeState extends ConsumerState<AskodoxSeeOnMe> with AutomaticK
                       'Add your photo, or one of an adult (over 18) who agreed. It is not kept.'),
               style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
         const SizedBox(height: 6),
-        if (_busy)
-          Row(children: [
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-            const SizedBox(width: 10),
-            Expanded(child: Text(askodoxWords(te, 'తయారు చేస్తున్నాను… ఒక నిమిషం పట్టొచ్చు', 'Making it… it may take a minute'))),
-          ])
+        if (_busy && _mine != null)
+          AskodoxMakingPicture(photo: _mine!)
         else
           Row(children: [
             Expanded(
