@@ -1152,7 +1152,7 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
     if odd:
         return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there."
-    if language in _SCRIPT and not _SCRIPT[language].search(reply):
+    if _foreign(reply, language):
         return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
 
@@ -1165,6 +1165,12 @@ def _spoken_dates(reply: str, language: str, today: Any) -> str:
         except ValueError:
             return found.group(0)
     return re.sub(r"\b\d{4}-\d{2}-\d{2}\b", words, reply)
+
+
+def _foreign(reply: str, language: str) -> bool:
+    """Not in their language: none of its letters, or more English than it (a shop's name and "GST" are fine)."""
+    own = len(_SCRIPT[language].findall(reply)) if language in _SCRIPT else 1
+    return language in _SCRIPT and len(re.findall(r"[A-Za-z]", reply)) > own
 
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
@@ -1182,11 +1188,12 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         {"role": "assistant" if t.get("role") == "assistant" else "user", "text": str(t.get("text") or "")[:600]}
         for t in (before or [])[-4:] if str(t.get("text") or "").strip()]
     calls = 0
+    written = list(state.get("wrote") or [])[-3:]  # what ASKODOX itself wrote in this talk, for the words that follow
 
     def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False) -> dict[str, Any]:
         kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
         return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else [], "wrote": wrote, "calls": calls,
-                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply}}
+                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
 
     def write() -> dict[str, Any]:
         good, bad = [], []
@@ -1200,6 +1207,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         for before, now in (("ధరలు మారతాయి", "ధరలు మారాయి"), ("दाम बदलेंगे", "दाम बदल गए"), ("prices change.", "prices changed."), ("వద్దని చెప్తాం", "వద్దని చెప్పాం")):
             lines = [line.replace(before, now) for line in lines]
         reply = ""
+        written[:] = [*written, *lines][-3:]
         if good:
             told = all(c["kind"].startswith("order_") for c in good)
             if all(c["kind"] == "day_close" for c in good):
@@ -1228,6 +1236,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         return None
     look = desk.look()
     held = (("WAITING FOR THEIR YES: " if asked else "NOT AGREED YET: ") + question(waiting["changes"], "en", today)) if waiting else "Nothing is waiting for their yes."
+    if written:  # real model 2026-12-25: it said the bill it had just made was never made
+        held += "\nALREADY WRITTEN in this talk after their yes, it is true and in the books: " + " | ".join(written)
     messages: list[dict[str, Any]] = []
     for t in talk:  # the model wants turns one after the other, the person first
         if messages and messages[-1]["role"] == t["role"]:
@@ -1249,7 +1259,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
         if not uses:
             why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
-            if not why or (checked >= 2 and why.startswith("you answered in another language")):
+            if not why or (checked >= 2 and why.startswith("you answered in another language") and language in _SCRIPT and _SCRIPT[language].search(reply)
+                           and len(re.findall(r"[A-Za-z]", reply)) < 60):
                 return done(_spoken_dates(reply, language, today), waits=waiting)
             if checked >= 2:
                 break

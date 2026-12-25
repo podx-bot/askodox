@@ -180,7 +180,7 @@ _NOT_TALK = frozenset("explain how open page help search find product products o
 
 
 def _talk_name(action: Any) -> bool:
-    name = str(action or "").strip().lower()
+    name = str(action or "").strip().lower().removeprefix("shop_")
     words = set(name.split("_"))
     return bool(_TALK_ACTIONS.match(name) or (words & _TALK_THINGS and words & _TALK_DOING and not words & _NOT_TALK))
 
