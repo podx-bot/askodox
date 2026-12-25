@@ -108,13 +108,14 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     final own = !enter && !step;
     final aim = ask.isNotEmpty ? ask : (own && !yes ? _aim : '');
     final mine = _Line(true, text, photo: photo.isNotEmpty);
+    final keptAim = pick.isEmpty ? aim : _aim, keptWords = pick.isEmpty ? text : (_aim.isEmpty ? '' : _box.text);
     _byVoice = spoken || (_byVoice && !(own && !yes && photo.isEmpty));
     setState(() {
       _busy = true;
       _note = '';
       if (own) {
         _lines.add(mine);
-        if (pick.isEmpty) _box.clear();
+        if (pick.isEmpty || _aim.isNotEmpty) _box.clear(); // words begun for one question are not left for another
         _aim = '';
       }
     });
@@ -162,6 +163,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
         _place = '${data['place'] ?? _place}';
         final now = '${data['side'] ?? side}';
         _side = askodoxCareSides.contains(now) ? now : side; // time passed: the patient hears it
+        if (_side != side) _dropAim();
         _guide = guide is Map ? guide.cast<String, Object?>() : null;
         _papers = (papers as List?)?.whereType<Map>().map((p) => p.cast<String, Object?>()).toList() ?? const [];
         _waiting = waiting;
@@ -175,8 +177,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       _busy = false;
       if (own) {
         _lines.remove(mine); // not heard: the words go back to the box
-        if (_box.text.isEmpty && pick.isEmpty) _box.text = text;
-        if (pick.isEmpty) _aim = aim;
+        if (_box.text.isEmpty) _box.text = keptWords;
+        _aim = keptAim;
       }
       _note = switch (failure?.statusCode) {
         403 => askodoxWords(te, 'ఈ డెమో ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo is only for ASKODOX staff and testers.'),
@@ -187,14 +189,20 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     });
   }
 
+  /// What was laid ready for the doctor goes with him: the next one must not find it in the box and send it as their own words.
+  void _dropAim() {
+    if (_aim.isNotEmpty) _box.clear();
+    _aim = '';
+  }
+
   /// Somebody else speaks now; ASKODOX tells them first what is new for them.
   void _become(String side) {
     if (_busy || side == _side || !askodoxCareSides.contains(side)) return;
     setState(() {
+      _dropAim();
       _side = side;
       _papers = const [];
       _waiting = const [];
-      _aim = '';
       _guide = null;
     });
     unawaited(_send('', enter: true));
@@ -228,7 +236,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       _talks.clear();
       _papers = const [];
       _waiting = const [];
-      _aim = '';
+      _dropAim();
       _guide = null;
       _side = 'patient';
       _talk = '';

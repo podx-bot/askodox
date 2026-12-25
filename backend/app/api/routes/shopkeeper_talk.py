@@ -202,12 +202,14 @@ class JoinBody(BaseModel):
 
 def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
     """What they asked for and ASKODOX has not yet: the paper they said yes to tells that the team hears it. Without a name."""
+    import sqlite3
+
     from app.services.guide_session import FeatureRequests, GuideError
 
     for wish in file.get("wishes") or []:
         try:
             FeatureRequests(request.app.state.container.settings.database_path).submit(user, wish, consent=True)
-        except (GuideError, OSError):
+        except (GuideError, OSError, sqlite3.Error):
             logger.exception("join_talk: a wish was not kept")
 
 

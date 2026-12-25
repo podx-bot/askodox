@@ -137,6 +137,20 @@ void main() {
     expect(api.sent.last.$2['text'], 'Stop that tablet, come tomorrow');
   });
 
+  testWidgets('a ready answer that is being changed never lands in the box of the patient', (tester) async {
+    final api = await pump(tester, [
+      _answer('Welcome.'),
+      _answer('', side: 'doctor', quiet: true, box: [question('Take it after food.')]),
+      _answer('How are you?', side: 'patient'),
+    ]);
+    await tap(tester, 'askodoxCareSide-doctor');
+    await tester.ensureVisible(find.byKey(const Key('askodoxDoctorBoxEdit')));
+    await tap(tester, 'askodoxDoctorBoxEdit');
+    await tap(tester, 'askodoxCareSide-patient');
+    expect(tester.widget<TextField>(find.byKey(const Key('askodoxCareBox'))).controller!.text, '');
+    expect(api.sent.last.$2['side'], 'patient');
+  });
+
   testWidgets('no answer lies ready: he says it or the assistant does; an urgent one stays with him', (tester) async {
     final api = await pump(tester, [
       _answer('Welcome.'),

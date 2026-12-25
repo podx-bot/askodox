@@ -216,7 +216,7 @@ def test_not_so_keeps_the_question_and_his_own_words_go():
 def test_no_answer_is_laid_ready_that_decides_something_new(draft):
     j = home()
     asked(j, draft=draft)
-    assert j.state["case"]["asks"][-1]["draft"] == ""
+    assert j.state["case"]["asks"][-1]["draft"] == ct.COME["te"]
 
 
 def test_the_patient_never_hears_what_the_doctor_may_say():
@@ -254,6 +254,109 @@ def test_a_paper_or_a_bill_goes_to_the_assistant_and_a_standing_word_is_kept():
     asked(j)
     j.go("doctor", "తిన్నాక వేసుకోమనండి. మంట అని అడిగితే ఎప్పుడూ ఇదే చెప్పండి", [use("answer_patient", {"words": "తిన్నాక వేసుకోండి", "standing": "మంట"})], [say("సరే.")])
     assert "standing word, asked about మంట: తిన్నాక వేసుకోండి" in ct.case_words(j.state["case"], "patient")
+
+
+@pytest.mark.parametrize("words", ["రోజుకి మూడు మాత్రలు వేసుకోండి", "ఆపేయమనండి", "ఆపేయొచ్చు", "మందు ఇక వద్దు", "వాడొద్దు", "వేసుకోకండి", "మాత్ర అవసరం లేదు", "పారాసిటమాల్ ఆపేయండి", "దాన్ని ఆపేయండి", "stop it", "गोली मत खाइए",
+                                   "మళ్ళీ మొదలుపెట్టండి", "రెండు మాత్రలు ఒకేసారి వేసుకోండి", "సగం మాత్ర వేసుకోండి", "ఇప్పుడు తీసుకోండి", "మెట్ఫార్మిన్ వేసుకోండి"])
+def test_a_word_about_a_medicine_from_the_assistant_goes_to_the_doctor(words):
+    j = home()
+    asked(j)
+    j.go("doctor", "", aim=j.state["case"]["asks"][-1]["id"], pick="pass")
+    j.go("helper", words, [use("answer_patient", {"words": words})], [say("డాక్టర్‌కి పంపాను.")])
+    (row,) = ct.waiting(j.state["case"], "doctor")
+    assert row["answer"] == "" and words in row["words"] and not ct.may_pass(row)  # he sees what the assistant would say, and it cannot go round and round
+
+
+def test_what_the_doctor_wrote_the_assistant_may_say():
+    j = home()
+    asked(j)
+    j.go("doctor", "", aim=j.state["case"]["asks"][-1]["id"], pick="pass")
+    j.go("helper", "డాక్టర్ రాసినట్టే తిన్నాక వేసుకోండి", [use("answer_patient", {"words": "డాక్టర్ రాసినట్టే తిన్నాక వేసుకోండి"})], [say("చెప్తాను.")])
+    assert j.state["case"]["asks"][-1]["by"] == "helper" and j.state["case"]["asks"][-1]["state"] == "answered"
+
+
+def test_an_answer_of_the_assistant_never_opens_the_way_to_stop_a_medicine():
+    j = home()
+    asked(j, "లీవ్ లెటర్ కావాలి", to="helper")
+    j.go("helper", "కౌంటర్‌లో తీసుకోమనండి", [use("answer_patient", {"words": "కౌంటర్‌లో తీసుకోండి"})], [say("చెప్తాను.")])
+    assert ct.wrong_words("ఆ మాత్ర ఆపేయండి.", j.state["case"], ct.SAMPLE, "patient", "", "te", False)
+
+
+def test_a_yes_to_a_question_never_signs_a_prescription():
+    j = home()
+    asked(j)
+    j.state["case"] = ct._with(j.state["case"], rx="open")
+    aim = j.state["case"]["asks"][-1]["id"]
+    j.go("doctor", "అవును", [say("ఏమని చెప్పమంటారు?")], aim=aim)
+    assert j.state["case"]["visits"][0]["rx"] == "open"
+
+
+def test_no_answer_is_lost_behind_another():
+    j = home()
+    asked(j)
+    asked(j, "లీవ్ లెటర్ కావాలి", to="helper")
+    j.go("doctor", "ఆ మాత్ర ఆపేయమనండి", [use("answer_patient", {"words": "ఆ మాత్ర ఆపేయండి", "stop": ["ఆ మాత్ర"]})], [say("చెప్తాను.")])
+    assert j.state["case"]["visits"][0]["medicines"][0]["stopped"]  # one medicine runs: "that tablet" is that one
+    j.go("helper", "కౌంటర్‌లో తీసుకోమనండి", [use("answer_patient", {"words": "కౌంటర్‌లో తీసుకోండి"})], [say("చెప్తాను.")])
+    for well in (False, True):
+        told = ct._answers({**j.state["case"], "well": well}, "patient")
+        assert "ఆపేయండి" in told and "కౌంటర్‌లో" in told
+
+
+def test_a_second_complaint_is_never_closed_by_an_answer_to_the_other():
+    j = home()
+    asked(j, "కడుపులో మంటగా ఉంది")
+    before = j.state["case"]["asks"][-1]["id"]
+    asked(j, "వ్యాయామం రోజూ చేయాలా", draft="రోజూ మోకాలి వ్యాయామం చేయండి")
+    (row,) = ct.waiting(j.state["case"], "doctor")
+    assert "మంట" in row["words"] and "వ్యాయామం" in row["words"] and row["draft"] == ct.COME["te"] and row["id"] != before
+    j.go("doctor", "", aim=before, pick="yes")  # he saw the older one
+    assert ct.waiting(j.state["case"], "doctor")
+
+
+def test_the_doctors_words_are_not_turned_round():
+    j = home()
+    asked(j)
+    aim = j.state["case"]["asks"][-1]["id"]
+    j.go("doctor", "ఆ మాత్ర ఆపొద్దని చెప్పండి", [use("answer_patient", {"words": "ఆ మాత్ర ఆపేయండి", "stop": ["పారాసిటమాల్ 650"]})], [use("answer_patient", {"words": "ఆ మాత్ర ఆపొద్దు"})], [say("చెప్తాను.")])
+    assert not j.state["case"]["visits"][0]["medicines"][0].get("stopped") and "ఆపొద్దు" in j.state["case"]["asks"][-1]["answer"]
+    asked(j, "మళ్ళీ మంటగా ఉంది")
+    aim = j.state["case"]["asks"][-1]["id"]
+    j.go("doctor", "మజ్జిగ తాగమనండి, మంట తగ్గుతుంది", [use("answer_patient", {"words": "మజ్జిగ తాగండి"})], [say("చెప్తాను.")], aim=aim)
+    assert j.state["case"]["asks"][-1]["answer"] == "మజ్జిగ తాగమనండి, మంట తగ్గుతుంది"  # tapped: exactly his words
+
+
+def test_words_sent_twice_answer_no_other_question():
+    j = home()
+    asked(j)
+    aim = j.state["case"]["asks"][-1]["id"]
+    j.go("doctor", "తిన్నాక వేసుకోమనండి", [use("answer_patient", {"words": "తిన్నాక వేసుకోండి"})], [say("చెప్తాను.")], aim=aim)
+    j.go("shop", "ఇంకో సైజు ఉంది, పర్లేదా", [use("ask_doctor", {"words": "ఇంకో సైజు ఉంది, పర్లేదా"})], [say("డాక్టర్‌ని అడిగాను.")])
+    j.go("doctor", "తిన్నాక వేసుకోమనండి", aim=aim)  # no model
+    assert j.last["quiet"] and ct.waiting(j.state["case"], "doctor")[0]["from"] == "shop" and not j.last["box"][0]["can_pass"]
+
+
+def test_what_nobody_agreed_to_never_reaches_the_patient():
+    j = home()
+    asked(j, "మోకాలు పట్టేసినట్టు ఉంది", draft="మోకాలి వ్యాయామం రోజూ చేయండి. తగ్గకపోతే రండి.")
+    j.go("doctor", "", aim=j.state["case"]["asks"][-1]["id"], pick="no")
+    case = j.state["case"]
+    assert ct.wrong_words("మోకాలి వ్యాయామం రోజూ చేయండి.", case, ct.SAMPLE, "patient", "", "te", False)
+    assert "మోకాలి వ్యాయామం రోజూ" not in str(j.state["logs"]["patient"] if "logs" in j.state else j.state.get("log"))
+
+
+def test_told_it_is_written_and_nothing_was_is_asked_again():
+    j = treated()
+    j.go("shop", "అన్నీ ఇచ్చాను, 30 రూపాయలు, యూపీఐ", [say("రాసుకున్నాను, ధన్యవాదాలు.")], [use("gave", {"paid_by": "యూపీఐ"})], [say("రాసుకున్నాను.")])
+    assert j.state["case"]["visits"][0]["given"]["total"] == 30  # the one amount they said, also when the model leaves it out
+
+
+def test_a_number_is_only_given_inside_the_doctors_own_hours():
+    case = {**ct.new_case(), "name": "లక్ష్మి", "age": "58", "trouble": "మోకాలి నొప్పి"}
+    now = ct.clock(case)
+    with pytest.raises(ct.CaseError, match="sits"):
+        ct.op_slip(case, ct.SAMPLE, {**slot(case), "starts": "18:00", "ends": "23:00"}, "te", now)
+    assert ct.op_slip(case, ct.SAMPLE, slot(case), "te", now)["visits"][-1]["op_state"] == "open"
 
 
 def test_a_talk_from_before_the_box_goes_on():
