@@ -1422,6 +1422,7 @@ class UniversalAIAssistantService:
         "The customer shared attachment",
         "The customer is ending the conversation",
         "Attachment facts:",
+        "ASKODOX page in front:",
     )
     _ABOUT_SHOWN_MARKERS = _APP_CONTEXT_MARKERS[:3]
     # Instructions the APP writes in place of the user's words (attachment
@@ -1565,6 +1566,12 @@ class UniversalAIAssistantService:
         context = text[cut:].strip()
         about = any(m in context for m in cls._ABOUT_SHOWN_MARKERS)
         return (user or text.strip()), context, about
+
+    @classmethod
+    def _page_in_front(cls, message: str) -> str:
+        """The page whose bar these words came from, for the long writer (it gets only the person's own words otherwise)."""
+        context = cls.split_app_context(message)[1]
+        return "\n" + context if context.startswith("ASKODOX page in front:") else ""
 
     # Advice / decision questions get reasoning, not result cards.
     _ADVICE_ASK = re.compile(
@@ -2477,7 +2484,7 @@ class UniversalAIAssistantService:
             prepared_guide, _meta = self._advise(
                 said_early, compact_history, locale, clean_location, ledger, capabilities,
                 user_memory=user_memory, lessons=lessons, reading=reading,
-                evidence=runtime_block + "\n" + (grounding_block or ""),
+                evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                 guide=True, attachment_facts=facts_early, on_text=on_text)
             answer_ms = int((time.monotonic() - t0) * 1000)
         if prepared_guide:
@@ -2651,7 +2658,7 @@ class UniversalAIAssistantService:
                     t0 = time.monotonic()
                     answer, _meta = self._advise(said, compact_history, locale, clean_location, ledger,
                                                  capabilities, user_memory=user_memory, lessons=lessons, reading=reading,
-                                                 evidence=runtime_block + "\n" + (grounding_block or ""),
+                                                 evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                                                  guide=True, attachment_facts=facts, on_text=on_text)
                     answer_ms = int((time.monotonic() - t0) * 1000)
                 if answer:
@@ -2673,7 +2680,7 @@ class UniversalAIAssistantService:
                 else:
                     advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
                                                        user_memory=user_memory, lessons=lessons, reading=reading,
-                                                       evidence=runtime_block + "\n" + (grounding_block or ""),
+                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
                                                        on_text=on_text)
                 if advice:
                     reply = advice
