@@ -267,10 +267,10 @@ def _page_words(page: PageInFront) -> str:
         + ("What this page does: " + " ".join(s.strip()[:300] for s in page.steps if s.strip()) + "\n" if page.steps else "")
         + "They said this on the bar at the bottom of that page. 'This page', 'here' and 'this' mean that page. If they ask what "
         "it is or how to use it, answer from what the page does, in plain words with one everyday example. Any other question "
-        "is answered as always; never describe a way through menus."
+        "is answered as always; never describe a way through menus. Write in the language and letters of THEIR words above, whatever language this note is in."
         + ("\nPAGES (key = name): " + "; ".join(f"{p.key} = {p.name}" for p in page.pages) + "\nOnly when they ask to OPEN, go to or "
            "be SHOWN another page: action answer_app_question with no chat_card and no app_action, say in one short line that you are opening it, and end `reply` "
-           "with [[page:KEY]] (a key of this list, chosen by meaning in any language; s. = their shop's pages, b. = their own as a customer). "
+           "with [[page:KEY]] (a key of this list, chosen by the page THEY name, in any language, not the page they are on; s. = their shop's pages, b. = their own as a customer). "
            "Bill words from a shop mean the page that MAKES a bill (s.bill) unless they say old bills." if page.pages else "")
     )
 

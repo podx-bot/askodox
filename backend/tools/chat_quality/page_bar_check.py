@@ -31,6 +31,8 @@ CASES = [
     ("seller_mode", STOCK, "బాకీ త్వరగా వసూలు చేయాలంటే ఏం చేయాలి?", "words"),
     ("seller_mode", STOCK, "బిల్లు పేజీ తెరువు", "open:s.bill"),
     ("seller_mode", DUES, "open stock page", "open:s.stock"),
+    ("seller_mode", DUES, "స్టాక్ పేజీ తెరువు", "open:s.stock"),
+    ("seller_mode", STOCK, "open dues page", "open:s.dues"),
     ("seller_mode", STOCK, "స్టాఫ్ హాజరు పేజీ చూపించు", "open:s.attendance"),
     ("seller_mode", DUES, "జాబ్ కార్డ్స్ చూపించు", "open:s.jobs"),
     ("seller_mode", DUES, "kitchen page open cheyyi", "open:s.kitchen"),
@@ -57,6 +59,10 @@ def main() -> int:
         reply, key = str(got.get("reply") or ""), str(got.get("open_page") or (got.get("app_action") or {}).get("key") or "")
         came = "chat" if got.get("to_chat") else f"open:{key}" if key else "words" if reply else "nothing"
         ok = came == want if want in ("chat", "words") else came.startswith("open:") and want.partition(":")[2] in key
+        if words.isascii() and want == "words" and " page " in f" {words} " and "ela" not in words:
+            ok = ok and any(w in reply.lower() for w in ("your", "you", "this page"))  # asked in English
+        if any("\u0900" <= c <= "\u097f" for c in words):
+            ok = ok and any("\u0900" <= c <= "\u097f" for c in reply)  # asked in Hindi
         bad += not ok
         print("OK  " if ok else "FAIL", "| want", want, "| got", came, "|", got.get("action"), "|", words, "|", f"{time.monotonic() - begun:.1f}s |",
               (reply or out.text)[:300].replace("\n", " "), flush=True)
