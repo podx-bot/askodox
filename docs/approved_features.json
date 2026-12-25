@@ -1565,6 +1565,95 @@
       ]
     },
     {
+     "id": "keep_goods_pay_less",
+     "name": "Keep the goods, pay less; the second time staff see it",
+     "purpose": "Late, leaned, broken or bad goods end with a fair amount less instead of a quarrel; customer, shop and delivery person are treated the same.",
+     "expected_behavior": "On a billed order the customer says late / leaned / broken / bad / missing / wrong (order page, chat order card, tracking link). The owner's one-time rule offers an amount by itself only when a photo shows the trouble or the clock says the promised delivery is late, never on an account that had the same trouble before, at most 10 a shop a day; everything else waits for the shop (yes / change / no with a reason). The customer answers yes / change (once) / no (goods back by the ordinary return). Unpaid: the due becomes less everywhere, also for the delivery person; already paid: the shop gives it back itself, a negative payment row, the customer says it came. Never counted as money received; a cancelled bill or a credit note never gives back more than was paid. The mark is seen by staff only and can be cleared. ASKODOX holds no money.",
+     "roles": [
+      "buyer",
+      "delivery",
+      "owner",
+      "staff"
+     ],
+     "domains": [
+      "pos",
+      "delivery",
+      "admin"
+     ],
+     "api": [
+      {
+       "method": "GET",
+       "path": "/api/pos/order-desk/mine/{order_id}/fair"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/order-desk/mine/{order_id}/fair"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/order-desk/mine/{order_id}/fair/{fair_id}/answer"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/order-desk/mine/{order_id}/fair/{fair_id}/got"
+      },
+      {
+       "method": "POST",
+       "path": "/api/me/delivery-jobs/{job_id}/refused"
+      },
+      {
+       "method": "GET",
+       "path": "/api/pos/businesses/{business_id}/fair"
+      },
+      {
+       "method": "PUT",
+       "path": "/api/pos/businesses/{business_id}/fair/rule"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/businesses/{business_id}/fair/{fair_id}/decide"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/businesses/{business_id}/fair/{fair_id}/paid"
+      },
+      {
+       "method": "GET",
+       "path": "/admin/cc/fair"
+      }
+     ],
+     "ui": {
+      "keys": [
+       "askodoxFairOpen",
+       "askodoxFairSend",
+       "askodoxFairRuleCard",
+       "askodoxRiderRefused"
+      ],
+      "symbols": [
+       "AskodoxFairCard",
+       "AskodoxShopFairStrip",
+       "AskodoxFairRuleCard",
+       "AskodoxRiderRefused"
+      ]
+     },
+     "flags": {},
+     "dependencies": [
+      "change_at_the_door"
+     ],
+     "tests": {
+      "backend": [
+       "tests/test_fair_deal.py"
+      ],
+      "flutter": [
+       "test/features/fair_deal/fair_deal_test.dart"
+      ]
+     },
+     "status": "approved",
+     "history": [
+      "2026-12-25 owner: close it with compensation as far as we can; look once, the second time an orange mark, the same again no refund"
+     ]
+    },
+    {
      "id": "change_at_the_door",
      "name": "Change at the door: both phones show the same figures",
      "purpose": "A 1000 rupee note for a 400 rupee bill never becomes a quarrel; customer, shop and delivery person are treated the same.",

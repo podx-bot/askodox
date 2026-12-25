@@ -24,6 +24,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.services import fair_deal
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, _id
 
@@ -173,13 +174,13 @@ class PosBills:
     def _due(self, conn: sqlite3.Connection, inv: sqlite3.Row) -> int:
         if inv["status"] != "issued":
             return 0
-        return max(0, int(inv["balance_paise"] or 0) - self._settled(conn, inv["id"]))
+        return max(0, int(inv["balance_paise"] or 0) - self._settled(conn, inv["id"]) - fair_deal.allowed(conn, inv["id"]))
 
     def _modes(self, conn: sqlite3.Connection, invoice_id: str) -> List[str]:
         try:
-            rows = conn.execute("SELECT method, app FROM pos_payments WHERE invoice_id = ? ORDER BY at", (invoice_id,)).fetchall()
+            rows = conn.execute("SELECT method, app FROM pos_payments WHERE invoice_id = ? AND kind != 'allowance' ORDER BY at", (invoice_id,)).fetchall()
         except sqlite3.OperationalError:
-            rows = conn.execute("SELECT method, '' AS app FROM pos_payments WHERE invoice_id = ? ORDER BY at",
+            rows = conn.execute("SELECT method, '' AS app FROM pos_payments WHERE invoice_id = ? AND kind != 'allowance' ORDER BY at",
                                 (invoice_id,)).fetchall()
         return list(dict.fromkeys(mode_of(r["method"], r["app"] or "") for r in rows))
 
@@ -205,7 +206,8 @@ class PosBills:
         out = {"token": share["token"], "business_id": share["business_id"], "shop": biz["name"],
                "invoice_id": inv["id"], "number": inv["number"], "title": inv["document_type"],
                "issued_at": inv["issued_at"], "lines": lines, "total_paise": int(totals.get("grand_total_paise") or 0),
-               "paid_paise": int(totals.get("grand_total_paise") or 0) - due, "due_paise": due,
+               "paid_paise": max(0, int(totals.get("grand_total_paise") or 0) - due - fair_deal.not_kept(conn, inv["id"])), "due_paise": due,
+               "less_paise": fair_deal.not_kept(conn, inv["id"]),
                "status": "cancelled" if inv["status"] != "issued" else ("paid" if due == 0 else "due"),
                "paid_with": [APP_LABELS.get(m, m) for m in modes],
                "customer_says_paid": bool(share["customer_says_paid_at"]), "pay": []}

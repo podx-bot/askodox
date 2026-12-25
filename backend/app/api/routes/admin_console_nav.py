@@ -348,6 +348,9 @@ NAV: List[Dict[str, Any]] = [
              _v("supportdesk", "support:view", "సపోర్ట్ డెస్క్",
                 "సాయం కోసం ఆగినవన్నీ ఒకే చోట: tickets, తప్పు జవాబులు, సలహాలు, రీఛార్జ్ సమస్యలు.",
                 "పైన ఎరుపు వాటితో మొదలుపెట్టండి; కింద ఎక్కువసేపు ఆగిన ticket ముందు ఉంటుంది."),
+             _v("fairdesk", "support:view", "ఆర్డర్ సమస్యలు",
+                "ఆలస్యం, పగిలింది, బాగాలేదు అన్నవి; ఒకే సమస్య మళ్ళీ మళ్ళీ చెప్పేవాళ్ళు, వచ్చే షాపులు.",
+                "ఎవరినీ నిందించకండి; నిజంగా తప్పు లేదనిపిస్తే ఆ గుర్తు తీసేయండి."),
              _v("support", "support:view", "Support Tickets",
                 "Customers చెప్పిన సమస్యలు.",
                 "పాతవాటికి ముందు జవాబివ్వండి; పరిష్కారం అయ్యాకే close చేయండి."),
@@ -483,7 +486,7 @@ _HEADINGS = [
         ("ఎదగడానికి", ["insights", "automations", "demand", "r:demand_alert_rules", "outcomes", "featurerequests"]),
     ]),
     ("support", "🎧", "#B0362A", "కస్టమర్ సపోర్ట్", "సాయం కోసం ఆగినవాళ్ళు, ఫిర్యాదులు, అర్థం కానివి.", [
-        ("సాయం కోసం ఆగినవాళ్ళు", ["supportdesk", "support", "r:feedback_reports", "rechargeshops", "phonereports"]),
+        ("సాయం కోసం ఆగినవాళ్ళు", ["supportdesk", "fairdesk", "support", "r:feedback_reports", "rechargeshops", "phonereports"]),
         ("జనానికి అర్థం కానివి", ["pagefeedback", "guidefeedback", "r:answer_corrections", "r:interview_lessons",
                                "resultdiag"]),
         ("Testers", ["r:early_access", "eadash"]),

@@ -17,6 +17,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
+from app.services import fair_deal
 from app.services.pos_store import PosError
 
 log = logging.getLogger(__name__)
@@ -85,7 +86,7 @@ def due_paise(conn: sqlite3.Connection, invoice_id: Optional[str]) -> Optional[i
         return None
     from app.services.pos_bills import PosBills
 
-    return max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, invoice_id))
+    return max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, invoice_id) - fair_deal.allowed(conn, invoice_id))
 
 
 def received_paise(conn: sqlite3.Connection, invoice_id: Optional[str]) -> int:
@@ -95,7 +96,7 @@ def received_paise(conn: sqlite3.Connection, invoice_id: Optional[str]) -> int:
     if row is None:
         return 0
     total = int(json.loads(row["totals"] or "{}").get("grand_total_paise") or 0)
-    return max(0, total - int(due_paise(conn, invoice_id) or 0))
+    return max(0, total - int(due_paise(conn, invoice_id) or 0) - fair_deal.not_kept(conn, invoice_id))
 
 
 def unpaid(conn: sqlite3.Connection, row: Any) -> bool:

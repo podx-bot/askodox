@@ -271,6 +271,22 @@ class AskodoxPosRepository {
         'given_paise': given,
       });
   Future<AskodoxJson> changePaid(String biz, String orderId) => _send('POST', '${_b(biz)}/desk/orders/$orderId/change-paid');
+  // ---- Keep the goods, pay less (fair_deal.py, owner 2026-12-25).
+  Future<AskodoxJson> fairReport(String orderId, String kind, {List<int> lines = const [], List<String> photos = const []}) =>
+      _send('POST', '/api/pos/order-desk/mine/$orderId/fair',
+          body: {'kind': kind, 'lines': lines, 'photos': photos}, timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> fairAnswer(String orderId, String id, String answer, {required int seen, int amount = 0}) =>
+      _send('POST', '/api/pos/order-desk/mine/$orderId/fair/$id/answer', body: {'answer': answer, 'seen_paise': seen, 'amount_paise': amount});
+  Future<AskodoxJson> fairGot(String orderId, String id, String answer, {required int seen, int amount = 0}) =>
+      _send('POST', '/api/pos/order-desk/mine/$orderId/fair/$id/got', body: {'answer': answer, 'seen_paise': seen, 'amount_paise': amount});
+  Future<AskodoxJson> riderRefused(String jobId) => _send('POST', '/api/me/delivery-jobs/$jobId/refused');
+  Future<AskodoxJson> shopFair(String biz) => _send('GET', '${_b(biz)}/fair');
+  Future<AskodoxJson> shopFairRule(String biz, AskodoxJson rule) => _send('PUT', '${_b(biz)}/fair/rule', body: rule);
+  Future<AskodoxJson> shopFairDecide(String biz, String id, String answer, {required int seen, int amount = 0, String reason = ''}) =>
+      _send('POST', '${_b(biz)}/fair/$id/decide', body: {'answer': answer, 'seen_paise': seen, 'amount_paise': amount, 'reason': reason});
+  Future<AskodoxJson> shopFairPaid(String biz, String id, String how, int seen) =>
+      _send('POST', '${_b(biz)}/fair/$id/paid', body: {'how': how, 'seen_paise': seen});
+  Future<AskodoxJson> shopFairPhoto(String biz, String id, String pid) => _send('GET', '${_b(biz)}/fair/$id/photo/$pid');
   Future<AskodoxJson> collectDeliveryJob(String jobId) => _send('POST', '/api/me/delivery-jobs/$jobId/collect');
   Future<AskodoxJson> setWorkStatus(String colour) => _send('PUT', '/api/me/work-status', body: {'colour': colour});
 
