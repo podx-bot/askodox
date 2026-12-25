@@ -13,6 +13,7 @@ import '../../core/share/askodox_image_share.dart';
 import '../../services/media_picker.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import 'making_picture.dart';
 
 /// Photo try-on (owner 2026-11-24): "this dress / chappal / frame / hairstyle on ME", "this stove / TV / tile / paint
 /// on MY table / wall / floor". Your photo + the item's photo -> one AI picture (POST /api/images/try-on), labelled as
@@ -266,8 +267,12 @@ class _AskodoxTryOnScreenState extends ConsumerState<AskodoxTryOnScreen> {
           icon: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.auto_awesome),
-          label: Text(_busy ? (askodoxWords(te, 'తయారు చేస్తున్నాను… (30-60 సెకన్లు)', 'Making it… (30-60 seconds)')) : (askodoxWords(te, 'చూపించు', 'Show me'))),
+          label: Text(_busy ? (askodoxWords(te, 'తయారు చేస్తున్నాను…', 'Making it…')) : (askodoxWords(te, 'చూపించు', 'Show me'))),
         ),
+        if (_busy && _mine != null) ...[
+          const SizedBox(height: 14),
+          AskodoxMakingPicture(photo: _mine!),
+        ],
         if (_problem != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),
