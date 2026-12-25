@@ -508,7 +508,7 @@ class _AskodoxCameraTrialScreenState extends ConsumerState<AskodoxCameraTrialScr
     ];
     return Scaffold(
       backgroundColor: AskodoxLook.bg,
-      appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా ట్రయల్', 'Camera trial'))),
+      appBar: AskodoxAppBar(title: Text(askodoxWords(_te, 'కెమెరా', 'Camera'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
