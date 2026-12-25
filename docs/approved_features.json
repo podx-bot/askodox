@@ -14817,7 +14817,8 @@
       "flags": {},
       "history": [
         "2026-12-06 owner: the Home chat's bottom bar on every page (~370-400), never disappearing, eye inside the box; eye open = watches only the ASKODOX screen and speaks when something goes wrong; tap = closed.",
-        "2026-12-07 owner: people new to such technology must understand any page and option in their own language by themselves, without depending on anyone -- that impresses them."
+        "2026-12-07 owner: people new to such technology must understand any page and option in their own language by themselves, without depending on anyone -- that impresses them.",
+        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."
       ],
       "id": "chat_bar_eye_every_page",
       "name": "Chat bar with the eye on every page",
@@ -14832,7 +14833,8 @@
           "tests/test_conversation_backup.py"
         ],
         "flutter": [
-          "test/features/guide/eye_bar_test.dart"
+          "test/features/guide/eye_bar_test.dart",
+          "test/features/guide/no_eye_test.dart"
         ]
       },
       "ui": {
@@ -14891,7 +14893,8 @@
       "flags": {},
       "history": [
         "2026-12-08 owner phone: 'ఆ బాక్స్ ఫిల్ చేయండి' got 'say it in the chat'; menu names without rates got 'no items found'; 'every box: what to write, how much, suggestions by voice and as boxes, refill'.",
-        "2026-12-17 owner 'Fix' (advice check): a rate guess is only ASKODOX's estimate -- 3+ shops, rounded, labelled అంచనా; never 'వేరే షాపుల్లో'."
+        "2026-12-17 owner 'Fix' (advice check): a rate guess is only ASKODOX's estimate -- 3+ shops, rounded, labelled అంచనా; never 'వేరే షాపుల్లో'.",
+        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."
       ],
       "id": "eye_fills_every_box",
       "name": "The eye fills every box with suggestions",
@@ -25763,7 +25766,8 @@
       "status": "approved",
       "history": [
         "2026-12-12 owner (voice, Telugu): make the chat bar like Claude's -- the eye in the circled place, then the mic, then the Talk button; what is being heard shows in a separate box above; Stop stops, Send sends; every chat box in the whole app, inner-page side boxes too, must look like this.",
-        "2026-12-15 owner (phone, 2016): the bar's wave already says it is listening -- remove the second 'Listening' box above it; the box shows only when live words are heard. A reply being read is no longer cut short by a screenshot / pop-up (inactive, not paused)."
+        "2026-12-15 owner (phone, 2016): the bar's wave already says it is listening -- remove the second 'Listening' box above it; the box shows only when live words are heard. A reply being read is no longer cut short by a screenshot / pop-up (inactive, not paused).",
+        "2026-12-25 owner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."
       ]
     },
     {
@@ -26308,7 +26312,8 @@
         {
           "date": "2026-12-14",
           "change": "Built from the owner's ask: one On / Off switch for tour and all guide help (new users on, old users can turn it off), box highlight guide, phone settings and Gmail forwarding picture guides, as in the approved mockup canvas."
-        }
+        },
+        {"date": "2026-12-25", "change": "wner: 'take the eye off every page, I see no big use' -- no eye button in the owner's app (askodoxEyeShown = false in askodoxApplyOwnerUi) and nothing is said by itself on a page; the bar still answers and does what is asked, a place box keeps its map and a time box its day buttons (unspoken). Code and keys stay behind the switch."}
       ],
       "id": "guide_help_switch_box_walk_picture_guides",
       "name": "Guide help: one On / Off switch, box highlight guide and picture guides",

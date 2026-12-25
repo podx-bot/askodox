@@ -58,7 +58,7 @@ import '../../phone_os/phone_os.dart'
         askodoxPhoneOsProvider,
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
+import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxEyeShown, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
@@ -8102,8 +8102,9 @@ class _AskodoxPrimaryHomeScreenState
           ),
           agent: askodoxOneSetupOn ? AskodoxAgentPill(te: te, chatOpen: _active) : null,
           eyeOn: ref.watch(askodoxEyeOnProvider),
-          onEye: (on) => _eyeFromChat(on, te),
-          onCamera: () => unawaited(_pickAttachment('camera')),
+          // Owner 2026-12-25: no eye. Its place goes to the words (the camera is under +).
+          onEye: askodoxEyeShown ? (on) => _eyeFromChat(on, te) : null,
+          onCamera: askodoxEyeShown ? () => unawaited(_pickAttachment('camera')) : null,
           onMic: () => unawaited(_startVoice()),
           onMicLongPress: () => unawaited(_voiceModes(te)),
           onTalk: _enterTalkMode,
