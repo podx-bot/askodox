@@ -8,6 +8,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../change_money/change_money.dart';
 import '../../pack_check/pack_check.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
