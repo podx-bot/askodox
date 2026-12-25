@@ -33,7 +33,7 @@ import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/meeting/meeting_logic.dart' show askodoxMeetingAgents, askodoxMeetingNoKey, AskodoxMeetingAgent;
 import '../../core/i18n/app_words.dart';
-import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../core/ui/ui_switches.dart' show askodoxEyeShown, askodoxOneSetupOn;
 import 'one_menu.dart';
 
 /// Header Menu: ONE list of the places that already exist (no new screens,
@@ -884,14 +884,16 @@ class _HelpRow extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
           child: Row(children: [
-            Icon(Icons.visibility_outlined, color: color, size: 24),
+            Icon(askodoxEyeShown ? Icons.visibility_outlined : Icons.support_agent_rounded, color: color, size: 24),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes'),
+                Text(askodoxEyeShown ? askodoxWords(te, 'సహాయ మోడ్స్', 'Help modes') : askodoxWords(te, 'నేర్చుకోండి', 'Learn ASKODOX'),
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 Text(
-                    on
+                    !askodoxEyeShown
+                        ? askodoxWords(te, 'ప్రాక్టీస్, యాప్ టూర్, వాయిస్', 'Practice, app tour, voice')
+                        : on
                         ? (askodoxWords(te, 'ఆన్ · మోడ్స్, టూర్ కోసం నొక్కండి', 'On · tap for the modes and the tour'))
                         : (askodoxWords(te, 'ఆఫ్ · మోడ్స్, టూర్ కోసం నొక్కండి', 'Off · tap for the modes and the tour')),
                     maxLines: 1,
@@ -899,6 +901,7 @@ class _HelpRow extends ConsumerWidget {
                     style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
               ]),
             ),
+            if (askodoxEyeShown)
             Switch(
               key: const ValueKey('askodoxMenuHelpSwitch'),
               value: on,
