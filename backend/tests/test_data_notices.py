@@ -62,6 +62,9 @@ def test_retention_days_match_the_code():
     assert days["kept_papers"] == kept_papers.KEEP_DAYS
 
     assert days["flow_progress"] == flow_watch.KEEP_DAYS
+    from app.services import change_money
+
+    assert days["change_money"] == change_money.KEEP_DAYS
     for row in data_notices.RETENTION:
         if row.get("days"):
             assert str(row["days"]) in row["en"] and str(row["days"]) in row["te"], row["id"]

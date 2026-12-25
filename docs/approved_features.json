@@ -1565,6 +1565,72 @@
       ]
     },
     {
+     "id": "change_at_the_door",
+     "name": "Change at the door: both phones show the same figures",
+     "purpose": "A 1000 rupee note for a 400 rupee bill never becomes a quarrel; customer, shop and delivery person are treated the same.",
+     "expected_behavior": "A delivery order asks (optional) which amount the customer will hand over in cash; a wrong value never stops the order. The delivery person sees the change to carry and says I have it / from the shop / nowhere; at the door they write what was given and the customer sees the same figures with yes / change / no, also when the person only tapped cash done (any app). After the customer's yes the person cannot rewrite it. No change = the shop owes it, only after the customer agrees to the amount; the held money counts in the person's cash. The person who carries never gets the customer's tracking link. The tracking link page has the same questions. Nothing blocks a delivery; ASKODOX holds no money.",
+     "roles": [
+      "buyer",
+      "delivery",
+      "owner",
+      "cashier"
+     ],
+     "domains": [
+      "pos",
+      "delivery"
+     ],
+     "api": [
+      {
+       "method": "POST",
+       "path": "/api/pos/order-desk/mine/{order_id}/cash-note"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/order-desk/mine/{order_id}/change"
+      },
+      {
+       "method": "POST",
+       "path": "/api/me/delivery-jobs/{job_id}/change"
+      },
+      {
+       "method": "POST",
+       "path": "/api/me/delivery-jobs/{job_id}/door"
+      },
+      {
+       "method": "POST",
+       "path": "/api/pos/businesses/{business_id}/desk/orders/{order_id}/change-paid"
+      }
+     ],
+     "ui": {
+      "keys": [
+       "askodoxChangeCard",
+       "askodoxRiderChange",
+       "askodoxDoorFinish",
+       "askodoxOrderDeskStepsCashAsk"
+      ],
+      "symbols": [
+       "AskodoxChangeCard",
+       "AskodoxRiderChange",
+       "askodoxCashAtDoor",
+       "askodoxCashNotes"
+      ]
+     },
+     "flags": {},
+     "dependencies": [],
+     "tests": {
+      "backend": [
+       "tests/test_change_money.py"
+      ],
+      "flutter": [
+       "test/features/change_money/change_money_test.dart"
+      ]
+     },
+     "status": "approved",
+     "history": [
+      "2026-12-25 owner: say at order time how much cash will be given; the same message to the delivery person at once; nobody is blamed"
+     ]
+    },
+    {
       "id": "push_readiness_and_test_send",
       "name": "Push notification readiness + staff test send (FCM, honest NOT_CONFIGURED)",
       "purpose": "Show exactly what is missing for background push and let staff test a real send once credentials exist.",

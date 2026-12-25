@@ -8,6 +8,7 @@ import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
+import '../../change_money/change_money.dart';
 import '../../pack_check/pack_check.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
@@ -326,6 +327,10 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
           _big('askodoxChatOrderSaidPaid', askodoxWords(te, 'కట్టాను', 'I have paid'), _paid, main: false),
         ],
       ],
+      // Owner 2026-12-25: which amount will be handed over, and is the change in the hand.
+      if (o['change'] is Map)
+        AskodoxChangeCard(
+            key: Key('askodoxChatOrderChange-${widget.orderId}'), orderId: widget.orderId, change: askodoxPosMap(o['change']), te: te, onChanged: _load),
       // Cash or online is the buyer's choice; online opens only once the shop's bill is there.
       if (toPay > 0) ...[
         const SizedBox(height: 6),
