@@ -13,7 +13,7 @@ import '../../core/net/shop_changes_watch.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarWords;
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxGuideSpeakerProvider;
 import '../home/presentation/question_mic.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
@@ -183,10 +183,11 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     });
   }
 
-  Future<void> _say(String text) async {
+  /// [answer] = free words for this person: in short parts, the first heard in a second; a fixed line is kept ready.
+  Future<void> _say(String text, {bool answer = false}) async {
     if (text.trim().isEmpty) return;
     try {
-      await ref.read(askodoxGuideSpeakerProvider)(text, _lang);
+      await ref.read(answer ? askodoxAnswerSpeakerProvider : askodoxGuideSpeakerProvider)(text, _lang);
     } catch (_) {}
   }
 
@@ -227,7 +228,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
         _reply = '${out['reply'] ?? ''}';
         _txn = askodoxNewTxnId();
       });
-      unawaited(_say(_reply));
+      unawaited(_say(_reply, answer: true));
       if (out['confirm'] == true && !_cart.isEmpty) await _place();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));

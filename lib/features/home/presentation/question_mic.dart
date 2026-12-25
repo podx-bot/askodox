@@ -5,6 +5,7 @@ import 'package:podx/config/theme/askodox_look.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../../core/ui/ui_switches.dart';
 import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
@@ -133,6 +134,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
       });
 
   Future<void> _start() async {
+    askodoxHushGuide(); // a line still being said, or its next part, never talks into the person's own words
     setState(() => _phase = _MicPhase.recording);
     _tell(_MicPhase.recording);
     var silent = false; // permission (own message) or no mic bridge at all (tests, web)

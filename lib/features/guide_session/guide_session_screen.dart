@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../guide/in_app_guide.dart' show askodoxGuideSpeakerProvider;
+import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import '../location/application/location_controller.dart' show LocationController;
 import '../pos/data/pos_repository.dart';
 import '../steps/presentation/step_kit.dart';
@@ -145,7 +145,7 @@ class _AskodoxGuideSessionScreenState extends ConsumerState<AskodoxGuideSessionS
 
   void _speak(String text) {
     if (!LocationController.askOnStart || text.isEmpty) return; // the real app only; tests stay silent
-    unawaited(ref.read(askodoxGuideSpeakerProvider)(text, _lang));
+    unawaited(ref.read(askodoxAnswerSpeakerProvider)(text, _lang));
   }
 
   Future<void> _send({bool notUnderstood = false, bool why = false, bool skip = false}) async {
