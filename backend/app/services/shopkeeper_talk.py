@@ -160,11 +160,14 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "open_shop",
      "description": "Set up the practice shop: its goods or services with believable Indian prices of today. "
                     "Keep it small: 4 to 6 things at different prices that fit what the customer asked, first the best fit.",
-     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "address", "rules", "goods"], "properties": {
+     "input_schema": {"type": "object", "required": ["shop_name", "shop_kind", "address", "person_called", "paper_called", "rules", "goods"], "properties": {
          "add": {"type": "boolean", "description": "true = add these to the open shop instead of opening a new one"},
          "shop_name": {"type": "string", "description": "in the customer's language and script"},
          "shop_kind": {"type": "string"},
          "address": {"type": "string", "description": "the practice shop's address as on its bill: street, town, district, PIN code; no phone number"},
+         "person_called": {"type": "string", "description": "the label before the person's name on THIS trade's paper, in the customer's language and letters: "
+                           "పేషెంట్ పేరు (hospital, clinic, lab, scan), గెస్ట్ పేరు (rooms), ప్యాసింజర్ పేరు (travel), స్టూడెంట్ పేరు (classes), else కస్టమర్ పేరు"},
+         "paper_called": {"type": "string", "description": "what this trade calls the paper it gives: ఓపీ చీటీ (doctor), టికెట్ (travel), else బిల్లు"},
          "show": {"type": "array", "items": {"type": "integer"}, "maxItems": 2,
                   "description": "which of these goods to lay in front of the customer now: 1 = the first one you list"},
          "delivery_fee": {"type": "integer", "description": "rupees for bringing goods home; -1 for every service, "
@@ -173,7 +176,7 @@ TOOLS: list[dict[str, Any]] = [
                                                     "hours, exchange or return, how long a thing is kept aside, delivery days, "
                                                     "guarantee if any. No rupees here: a paid service (stitching, fitting) is one "
                                                     "of the goods"},
-         "offer": {"type": "object", "description": "at most one real offer, or leave out",
+         "offer": {"type": "object", "description": "at most one real offer on the whole BILL, on top of the prices above (never the reduction a usual_price already shows), or leave out",
                    "properties": {"words": {"type": "string"}, "min_total": {"type": "integer"},
                                   "min_qty": {"type": "integer"}, "rupees_off": {"type": "integer"}}},
          "goods": {"type": "array", "items": {"type": "object", "required": ["name", "price", "usual_price", "lowest_price", "stock",
@@ -238,9 +241,6 @@ TOOLS: list[dict[str, Any]] = [
          "visit": {"type": "boolean", "description": "true = somebody from the shop goes to their place to work (repair, fitting)"},
          "address": {"type": "string", "description": "house, street, area, town as they told you; leave out when not told"},
          "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
-         "person_called": {"type": "string", "description": "what a bill of THIS trade calls the person it is for, in the customer's language and letters, when that is not "
-                           "\"customer\": పేషెంట్ పేరు (hospital, clinic, lab, scan), గెస్ట్ పేరు (room), ప్యాసింజర్ పేరు (travel), స్టూడెంట్ పేరు (classes). A shop: leave out"},
-         "paper_called": {"type": "string", "description": "what that trade calls this paper, when it is not a bill: ఓపీ చీటీ (doctor), టికెట్ (travel). Else leave out"},
          "for_themselves": {"type": "boolean", "description": "true = that person (patient, guest ...) is the one talking to you, false = somebody else, like their mother"},
          "buyer_name": {"type": "string", "description": "the name of the person the bill is for (the patient, the guest, the customer), as they told you; leave out when not told"},
          "buyer_phone": {"type": "string", "description": "their 10-digit number as they told you; leave out when not told"},
@@ -348,7 +348,10 @@ def make_shelf(data: dict[str, Any], old: Optional[dict[str, Any]] = None) -> di
         return {**old, "goods": goods}
     offer = data.get("offer") if isinstance(data.get("offer"), dict) else {}
     off = _int(offer.get("rupees_off"))
-    return {"name": _text(data.get("shop_name"), 60), "address": _text(data.get("address"), 160), "kind": _text(data.get("shop_kind"), 60), "goods": goods,
+    if off > 0 and any(g["usual"] and g["usual"] - g["price"] == off for g in goods):
+        off = 0  # the same money told twice: the price on the shelf has it already (a visit of 350 at 300 became 250 on the bill)
+    return {"name": _text(data.get("shop_name"), 60), "address": _text(data.get("address"), 160),
+            **{k: "" if _PLAIN_WORD.search(_text(data.get(k), 30)) else _text(data.get(k), 30) for k in ("person_called", "paper_called")}, "kind": _text(data.get("shop_kind"), 60), "goods": goods,
             "rules": _text(data.get("rules"), 300), "delivery_fee": _int(data.get("delivery_fee"), 0),
             "offer": {"words": _text(offer.get("words"), 160), "min_total": max(0, _int(offer.get("min_total"))),
                       "min_qty": max(0, _int(offer.get("min_qty"))), "off": off} if off > 0 else None}
@@ -447,6 +450,7 @@ _PERSON_LABEL = re.compile(r"పేషెంట్|రోగి|ప్రయా�
 _KIN = re.compile(r"అమ్మ|నాన్న|మా ఆవిడ|మా ఆయన|భార్య|భర్త|అబ్బాయి|అమ్మాయి|బాబు|పాప|కొడుకు|కూతురు|అత్త|మామ|తాత|నానమ్మ|అమ్మమ్మ|అన్నయ్య|తమ్ముడు|అక్క|చెల్లి|"
                   r"\b(?:mother|father|mom|dad|wife|husband|son|daughter|child|baby|brother|sister)\b|माँ|मां|पिता|पापा|पत्नी|पति|बेटा|बेटी", re.IGNORECASE)
 _KIN_REST = re.compile(r"గార\w*|మీ|మా|కస్టమర్\w*|\b(?:your|my|the|customer)\b|आपक\w*|मेर\w*|जी|[\W\d_ాిీుూెేైొోౌ్ం]", re.IGNORECASE)
+_PLAIN_WORD = re.compile(r"కస్టమర్|customer|ग्राहक|^\s*(?:బిల్లు?|bill|बिल)\s*$", re.IGNORECASE)  # the ordinary words: nothing special to call it
 _AGE_LABEL = re.compile(r"వయ|\bage\b|उम्र|आयु", re.IGNORECASE)
 _AGE_SAID = re.compile(r"వయ|ఏళ్|సంవత్సర|\bage\b|\byears?\b|साल|उम्र", re.IGNORECASE)  # said in number words: cannot be compared, stands
 
@@ -556,7 +560,7 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
     delivery = bool(data.get("delivery")) and fee >= 0
     if data.get("delivery") and not delivery:
         raise ToolError("This shop does not deliver. Tell the customer.")
-    details, called, name = details_of(data.get("details")), _text(data.get("person_called"), 30), _text(data.get("buyer_name"), 60)
+    details, called, name = details_of(data.get("details")), shelf.get("person_called") or "", _text(data.get("buyer_name"), 60)
     if not (delivery or data.get("visit")):
         # A patient's (guest's, passenger's) name IS whose bill it is, never one more line beside a "customer".
         own = next((d for d in details if _PERSON_LABEL.search(d["label"]) and _NAME_LABEL.search(d["label"])), None)
@@ -569,7 +573,7 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
             # Everything that came off for this customer: the shop's own offer price, the bargain and the bill offer.
             "saved_all": off + sum(_int((max(line["usual"], line["marked"]) - line["price"]) * line["qty"]) for line in lines),
             "shop_address": shelf.get("address") or "", "rules": shelf.get("rules") or "", "details": details,
-            "person_called": called, "paper_called": _text(data.get("paper_called"), 30), "turn": None,
+            "person_called": called, "paper_called": shelf.get("paper_called") or "", "turn": None,
             "buyer": {"name": name, "phone": phone_of(data.get("buyer_phone"))},
             # Somebody comes, or it goes somewhere: the bill needs to know whose it is.
             "needs_person": delivery or bool(data.get("visit")) or bool(fee < 0 and details) or bool(called or data.get("turn")),
@@ -745,6 +749,7 @@ _THE_HOUR = re.compile(r"పొద్దు|ఉదయ|మధ్యాహ్న|�
 # "This is not our shop, I do not sell insurance" (owner's phone, 2026-12-24).
 _NOT_OUR_TRADE = re.compile(r"మా\s+షాప్\S*\s+కాదు|అమ్మ(?:ను|ము|డం\s+లేదు|ట్లేదు)(?![\u0c00-\u0c7f])|नहीं\s+बेचत")
 # "I am writing her name on the bill": then the bill itself must change, not only the words.
+_BOOKED = re.compile(r"బుక్\s*(?:చేశా|చేసేశా|అయింది|అయ్యింది|అయిపోయింది)|\b(?:is|are|have) (?:now )?booked\b|बुक (?:कर दिया|हो गय)", re.IGNORECASE)
 _WRITES_BILL = re.compile(r"బిల్లు\w*.{0,60}(?:నమోదు|రాస్త|రాశ|రాసు|చేర్చ|చేరుస్త|మారుస్త|మార్చాను|సరిచేస్త|సరిచేశ)|"
                           r"\b(?:adding|added|writing|wrote|updated?|updating|noting|noted)\b.{0,60}\bbill\b|बिल.{0,60}(?:लिख|जोड़|बदल)", re.IGNORECASE | re.S)
 _ASKS_WHO = re.compile(r"ఫోన్\s*(?:నంబర్|నెంబర్|నంబరు)|మీ పేరు|phone number|your name|(?:फोन|फ़ोन)\s*नंबर|आपका नाम", re.IGNORECASE)
@@ -1041,6 +1046,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                           or (cold_welcome(" ".join(words_now)) if welcome and not shelf and not desk else "")
                           or ("begin with a wish for the time of day (good morning, afternoon, evening) or a namaste, then the welcome."
                               if enter and without_a_wish(" ".join(words_now), language) else "")
+                          or ("nothing is booked before their yes on the bill: do not say it is booked. Ask them in a few words to look at the bill and say yes."
+                              if bill and bill.get("state") == "open" and not orders and _BOOKED.search(" ".join(words_now)) else "")
                           or ("you say you write on the bill, but the bill did not change: call `checkout` now with everything they told you (all its lines and details), "
                               "then answer." if bill and bill.get("state") == "open" and not new_bill and _WRITES_BILL.search(" ".join(words_now)) else "")
                           or wrong_words(" ".join(words_now), shelf, bill, language, looked, waiting)

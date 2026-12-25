@@ -32,6 +32,7 @@ void main() {
     // Page explanation off: these tests are about typing, not the first-visit question.
     SharedPreferences.setMockInitialValues({askodoxGuideHelpPrefsKey: '{"asked":true,"page":false}'});
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
     askodoxEyeShown = true; // these tests cover the eye; the owner's app has none (no_eye_test.dart)
   });
   tearDown(() {

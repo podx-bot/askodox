@@ -46,6 +46,7 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
     ...fact(askodoxWords(te, 'తేదీ', 'Date'), bill['date']),
     ...fact(called.isNotEmpty ? called : askodoxWords(te, 'కస్టమర్ పేరు', 'Customer'), buyer['name']),
     ...fact(askodoxWords(te, 'ఫోన్', 'Phone'), buyer['phone']),
+    for (final d in _maps(bill['details'])) ...fact(_text(d['label']), d['value']),
     if (turn.isNotEmpty) ...[
       ...fact(_text(turn['called']), turn['number']),
       ...fact(askodoxWords(te, 'ముందు ఉన్నవారు', 'Before you'), turn['ahead']),
@@ -53,7 +54,6 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
       _R.text(askodoxTalkEstimateLine(te), size: 8),
     ],
     ...fact(askodoxWords(te, 'అడ్రస్', 'Address'), place),
-    for (final d in _maps(bill['details'])) ...fact(_text(d['label']), d['value']),
     ...fact(askodoxWords(te, 'గమనిక', 'Note'), bill['note']),
     const _R.rule(),
     for (final line in _maps(bill['lines'])) ...[
@@ -70,7 +70,7 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
     if (n('saved_all') > 0) _R.pair(askodoxWords(te, 'మొత్తం తగ్గింది', 'Saved in all'), askodoxTalkBillRs(n('saved_all'))),
     if (_text(bill['rules']).isNotEmpty) ...[
       const _R.rule(),
-      _R.text(askodoxWords(te, 'షాప్ నియమాలు', 'Shop rules'), size: 9, bold: true),
+      _R.text(askodoxWords(te, 'నియమాలు', 'Rules'), size: 9, bold: true),
       _R.text(_text(bill['rules']), size: 9),
     ],
   ]);

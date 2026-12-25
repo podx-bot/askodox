@@ -284,6 +284,8 @@ void main() {
       }),
     ]);
     Future<void> tap(String key) async {
+      FocusManager.instance.primaryFocus?.unfocus(); // a box being written in pulls the page back to itself
+      await tester.pump();
       await tester.ensureVisible(find.byKey(Key(key)));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(Key(key)));
@@ -337,7 +339,7 @@ void main() {
     };
     final label = askodoxTalkLabelPaper(parcel, te: false, place: '12, Gandhi Nagar, Vijayawada - 520001');
     final bill = askodoxTalkBillPaper(parcel, te: true, place: 'విజయవాడ - 520001');
-    for (final MapEntry(key: name, value: paper) in AskodoxPaper.known.entries) {
+    for (final MapEntry(key: name, value: paper) in AskodoxPrintSize.known.entries) {
       final written = String.fromCharCodes((await tester.runAsync(() => askodoxPaperPdf(label, paper, compress: false)))!);
       for (final words in ['RETURN', '520001', '9000000001', 'D251225-2']) {
         expect(written.contains(words), isTrue, reason: '$words on $name');

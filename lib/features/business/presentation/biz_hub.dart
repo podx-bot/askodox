@@ -6,9 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart';
-import '../../../core/ui/ui_switches.dart' show askodoxAskEverywhereOn, askodoxEyeBarOn;
+import '../../../core/ui/ui_switches.dart' show askodoxAskEverywhereOn, askodoxEyeBarOn, askodoxPageBrainOn;
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
+import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/presentation/pos_common.dart';
@@ -696,6 +697,15 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
   }
 
   /// Words from the page bar: null = not about running this shop, so the page help answers.
+  Future<bool> _talked() async {
+    try {
+      final shops = await ref.read(askodoxMyShopsProvider.future).timeout(const Duration(seconds: 4));
+      return shops.any((s) => '${s['id']}' == widget.businessId && s['shop_talk'] == true);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<String?> _fromPageBar(String words) async {
     if (!mounted) return null;
     if (_busy) return '';
@@ -709,7 +719,11 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
     setState(() => _busy = true);
     final repo = ref.read(askodoxPosRepositoryProvider);
     try {
-      final out = await repo.ask(widget.businessId, text, page: widget.page, lang: te ? 'te' : 'en');
+      // A shop whose books are talked about: "chat" = the server hands dues, stock, sales ... to the talk (one AI) and this
+      // reader keeps only the rest (an item off today, an expense, a staff task).
+      final talked = pageBar && askodoxPageBrainOn && await _talked();
+      if (!mounted) return '';
+      final out = await repo.ask(widget.businessId, text, page: talked ? 'chat' : widget.page, lang: te ? 'te' : 'en');
       _text.clear();
       if (!mounted) return '';
       if (pageBar && '${out['intent'] ?? ''}' == 'unknown') return null;

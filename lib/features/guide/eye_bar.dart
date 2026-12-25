@@ -442,10 +442,12 @@ class AskodoxEyeLine extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(text,
-                  style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text),
-                  maxLines: 9,
-                  overflow: TextOverflow.ellipsis),
+              // A long answer (a list of dues) scrolls here, it is never cut.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 200),
+                child: SingleChildScrollView(
+                    child: Text(text, style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text))),
+              ),
               if (chips.isNotEmpty && onChip != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
