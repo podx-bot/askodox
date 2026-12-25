@@ -424,6 +424,13 @@ def _change_purge(container: Any) -> Any:
     return {"rows": ChangeMoney(PosStore(container.settings.database_path)).purge()}
 
 
+def _fair_tick(container: Any) -> Any:
+    """Keep the goods, pay less (owner 2026-12-25): the shop is reminded; photos 90 days."""
+    from app.api.routes.fair_deal import engine_of
+
+    return engine_of(container).tick()
+
+
 def _page_feedback_purge(container: Any) -> Any:
     """Page feedback (owner 2026-12-09): photos / videos 90 days, words 1 year."""
     from app.api.routes.page_feedback import feedback
@@ -611,7 +618,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
-            ("page_feedback_purge", 21600.0, _page_feedback_purge), ("change_purge", 21600.0, _change_purge), ("advisor_leads_purge", 21600.0, _advisor_leads_purge),
+            ("page_feedback_purge", 21600.0, _page_feedback_purge), ("change_purge", 21600.0, _change_purge), ("fair_tick", 600.0, _fair_tick), ("advisor_leads_purge", 21600.0, _advisor_leads_purge),
             ("outbound_purge", 21600.0, _outbound_purge),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("camera_trial_tick", 300.0, _camera_trial_tick),

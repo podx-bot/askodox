@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
+from app.services import fair_deal
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -215,6 +216,7 @@ class PosFrontDesk:
 
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
             pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
+            fair_deal.ensure_schema(conn)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
             change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
         self.printer: Any = None
@@ -1900,6 +1902,7 @@ class PosFrontDesk:
         self._view_extras(conn, row, out)
         out.update(pay_when.view(conn, row))
         out["change"] = change_money.view(conn, row)
+        out["fair"] = fair_deal.peek(self.store, conn, row) if not staff and row.get("invoice_id") else None
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
                                (row["invoice_id"],)).fetchone()
@@ -1907,9 +1910,10 @@ class PosFrontDesk:
                 totals = json.loads(inv["totals"])
                 total = int(totals.get("grand_total_paise") or totals.get("total_paise") or 0)
                 # money the shop marked as received later (bill_settle) is off the balance
-                balance = max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]))
+                balance = max(0, int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]) - fair_deal.allowed(conn, row["invoice_id"]))
+                off = fair_deal.not_kept(conn, row["invoice_id"])
                 out["invoice"] = {"id": row["invoice_id"], "number": inv["number"], "total_paise": total,
-                                  "paid_paise": total - balance, "balance_paise": balance}
+                                  "paid_paise": max(0, total - balance - off), "balance_paise": balance, "less_paise": off}
                 if balance > 0 and business and (row.get("pay_choice") or "") != "escrow":  # safe-pay: paid already
                     try:
                         out["pay"] = self.pay_to(business["owner_user_id"], balance, f"Bill {inv['number']}", row["id"])
@@ -1982,7 +1986,7 @@ class PosFrontDesk:
                         open_window = self._now() - datetime.fromisoformat(since) <= timedelta(days=int(rules["days"]), hours=12)
                     except (TypeError, ValueError):
                         open_window = True
-            out["can_return"] = bool(row.get("customer_user")) and open_window and row["kind"] != "dine_in"
+            out["can_return"] = bool(row.get("customer_user")) and (open_window or fair_deal.goes_back(conn, row["invoice_id"])) and row["kind"] != "dine_in"
             out["return_invoice_id"] = row["invoice_id"] if out["can_return"] else None
 
     @staticmethod
@@ -2057,7 +2061,7 @@ class PosFrontDesk:
             return True
         inv = conn.execute("SELECT status, balance_paise FROM pos_invoices WHERE id = ?", (row["invoice_id"],)).fetchone()
         return inv is not None and inv["status"] == "issued" \
-            and int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]) <= 0
+            and int(inv["balance_paise"] or 0) - PosBills._settled(conn, row["invoice_id"]) - fair_deal.allowed(conn, row["invoice_id"]) <= 0
 
     def _auto_steps(self, conn: sqlite3.Connection, business_id: Optional[str] = None) -> List[tuple]:
         """One step per order per look (the buyer's page and the shop's page look every few seconds). Returns

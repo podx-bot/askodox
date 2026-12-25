@@ -113,3 +113,26 @@ GET/POST `/api/pos/order-desk/mine/{oid}/fair` ({kind, items, note, photos}); PO
 seen_paise, amount_paise}; POST `.../fair/got` {yes}; shop: GET `/api/pos/businesses/{b}/fair` (rule + open cases), PUT
 `.../fair/rule`, POST `.../fair/{id}/decide` {answer, amount_paise, reason}, POST `.../fair/{id}/paid`, GET
 `.../fair/{id}/photo/{pid}`; POST `/t/{token}/fair`. Permission `return`. Purge: photos 90 days, cases 400 days.
+
+## V2 -- BINDING for B + C (after 1 fresh review, 12 findings, 2026-12-26). Wins over the draft above
+1. NO = goods back: the case waits as `asked` with `want_back`; the shop's yes = `take_back`, and the customer's ordinary Return
+   (goods, credit note, refund) is then accepted by itself. `pos_fair` itself only ever lowers the price of goods that are kept.
+2. A bill cancelled later: the allowance leaves the customer's account again, the case closes. A credit note never gives back
+   more than the customer really paid: `max refund = bill - earlier credit notes - what was taken off / given back`.
+3. Money on its way (a payment request open, "I paid" said, the door sum written, the delivery finished) = everything becomes
+   `back`, nothing comes off the due.
+4. `_settled` stays money only. `pos_fair.allowed(conn, invoice)` is its own figure, taken off in `_due`, `due_paise`, `_view`,
+   `_paid_up`; `received_paise` leaves it out; the bill shows "తగ్గించింది" as its own line.
+5. Money the shop gives back = a negative payment row (kind `allowance`, cash / UPI, the day it was given), so the drawer is right.
+6. Automatic only when the photo `matches`; no answer / dark picture = the shop looks. At most 10 automatic a shop a day.
+7. Late by the clock only for `promise_how = delivery`, 10 min grace, arrival known (or still on the way). Start: delivery =
+   out_for_delivery, parcel = handed, table = served; until 2 days after arrival.
+8. UNIQUE (order_id, kind), 3 cases an order, together never more than bill - credit notes.
+9. The mark hangs on the signed-in account (`customer_user`), never on a typed phone. Link / counter customers: never marked, never
+   automatic. `pos_fair_clears` = staff cleared it. A clean order = arrived, no case; five after the last counted case clear it.
+10. ONE line for every case the shop must decide: "ఫోటో చూసి మీరే చెప్పండి". Marked twice or more = no figure filled in, staff see it.
+11. The link has report / answer / got as plain forms, open until 2 days after arrival. Shop silent: reminded at 2 h and 24 h, then
+    the customer also sees 1915. The customer names another amount once. `got`: yes / change (how much came) / no.
+12. Items = bill lines (`line_no`, `total_paise`). Every answer carries the figure it saw (409 `changed`), one `_tx`. The law line shows
+    for every kind, late too.
+No new page: customer = order page, chat order card, link; shop = strip on top of Live orders + the rule in Desk settings.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../fair_deal/fair_deal.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/my_payment_alerts_screen.dart' show askodoxStaffRoleLabel;
 import '../../pos/presentation/pos_common.dart';
@@ -238,6 +239,7 @@ class _DeskSettingsState extends ConsumerState<AskodoxDeskSettingsStepsScreen> {
       hint: askodoxWords(te, 'ఎవరినీ ఎంచుకోకపోతే ఆ పాత్ర ఉన్నవాళ్లకి (మీకు కూడా) వెళ్తుంది.', 'Choose nobody and the people of that role (and you) are told.'),
       more: _more(),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+        AskodoxFairRuleCard(businessId: widget.businessId, te: te),
         if (_payFirst != null)
           AskodoxStepPersonRow(
             key: const Key('askodoxDeskStepsPay'),
