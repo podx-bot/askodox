@@ -23,7 +23,8 @@ class Brain:
     def __init__(self, *rounds):
         self.rounds, self.seen = list(rounds), []
 
-    def __call__(self, *, system, tools, messages, keep=True):
+    def __call__(self, *, system, tools, messages, keep=True, force=""):
+        self.forced = getattr(self, "forced", []) + [force]
         self.seen.append((system, [t["name"] for t in tools], [dict(m) for m in messages]))
         step = self.rounds.pop(0)
         if isinstance(step, Exception):
@@ -357,6 +358,12 @@ def test_a_number_is_only_given_inside_the_doctors_own_hours():
     with pytest.raises(ct.CaseError, match="sits"):
         ct.op_slip(case, ct.SAMPLE, {**slot(case), "starts": "18:00", "ends": "23:00"}, "te", now)
     assert ct.op_slip(case, ct.SAMPLE, slot(case), "te", now)["visits"][-1]["op_state"] == "open"
+
+
+def test_the_desk_said_it_and_it_is_written():
+    j = booked()
+    j.go("desk", "ఆవిడ వచ్చారు, ఫీజు ఇచ్చారు", [say("రాసుకున్నాను, కూర్చోబెట్టండి.")], [use("at_desk", {"arrived": True, "paid": True})], [say("రాసుకున్నాను.")])
+    assert j.brain.forced == ["", "at_desk", ""] and j.state["case"]["visits"][0]["arrived"] and j.state["case"]["visits"][0]["paid"]
 
 
 def test_a_talk_from_before_the_box_goes_on():

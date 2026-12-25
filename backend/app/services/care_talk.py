@@ -88,7 +88,7 @@ together: say it before you write.
 - A question that waits is in THE CASE, with an answer ready when there was one. The doctor agrees to that answer: `answer_patient` with as_drafted. Says it in own words: exactly those. Several wait: one at a
   time, the urgent first. "The assistant can tell them": `pass_on`. "Always tell them so" or "such things the assistant answers": also set `standing`.
 - The doctor says that the patient is well and needs nothing more: `well`.""",
-    "helper": """The doctor's assistant or nurse. To them come the questions that the doctor passed on, and those that are not about the body or a medicine. Say in one sentence who asks what; when they answer call
+    "helper": """The doctor's assistant or nurse, not a doctor: never call them doctor. To them come the questions that the doctor passed on, and those that are not about the body or a medicine. Say in one sentence who asks what; when they answer call
 `answer_patient` with exactly that. A medicine stopped, changed or new, what a report means, something that got worse: only the doctor, `to_doctor`.""",
     "lab": """The person in the lab or at the X-ray. Say whose test it is, the OP number, which test, who asked for it. When it is done they tell the result or show a photo of the report: `report` with what stands there,
 word for word and number for number. What they SAY is enough: never ask for a photo or a paper on top. You never say what it means: the doctor does.""",
@@ -1055,7 +1055,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     content: Any = [photo, {"type": "text", "text": about or "(They showed this photo.)"}] if photo else about
     messages = messages + [{"role": "user", "content": content}]
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
-    reply, note, checked, silent, beside, wrote, forced = "", "", 0, 0, "", False, False
+    reply, note, checked, silent, beside, wrote, forced, must = "", "", 0, 0, "", False, False, ""
     # Told something and nothing was written: reminded once ("send me the photo" to a lab that had just said the result, real model 2026-12-25).
     remind = not enter and (about == text or aim) and len(text) > 8 and side != "manager"
     to_whom = "" if side == "patient" else f" You are talking with the {SIDES[side]['en']}, not with the patient: answer them."
@@ -1064,7 +1064,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     for _round in range(MAX_ROUNDS):
         try:
             data = ask(system=SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "who": f"WHO IS TALKING: {SIDES[side]['en']}. {SIDE_WORDS[side]}\n{place_words(file)}",
-                                         "moving": case_words(case, side)} + asked + note, tools=TOOLS[side], messages=messages, keep=False)
+                                         "moving": case_words(case, side)} + asked + note, tools=TOOLS[side], messages=messages, keep=False, **({"force": must} if must else {}))
+            must = ""
         except Exception:
             if show or danger:
                 break
@@ -1079,6 +1080,8 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         wrote = wrote or bool(calls)
         if not calls and not wrote and not enter and spoken and side in ("desk", "lab", "shop") and _CLAIMS.search(spoken) and not forced:
             forced, note = True, "\n\nBEFORE YOU ANSWER THIS TIME: you said that it is written, and nothing is. Call the tool now with what they told."
+            now = case["visits"][-1]
+            must = "at_desk" if side == "desk" and now["op_state"] == "done" and not (now["arrived"] and now["paid"]) else ""  # told only, the model said it again and wrote nothing (2026-12-25)
             continue
         if not calls and remind and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE CASE, or agreed to something, use the tool for it now, then answer; "
