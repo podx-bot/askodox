@@ -631,3 +631,44 @@ def test_names_that_are_not_the_books_stay_with_the_chat() -> None:
     for name in ("explain_stock", "open_dues_page", "search_products", "show_market_price", "payment_voice_setup", "check_bank_payment", "show_payment_history",
                  "compare_prices", "add_new_item_price", "answer_app_question", "advise", ""):
         assert not ai_choice._talk_name(name), name
+
+
+def test_a_page_of_one_shop_talks_about_that_shop(monkeypatch, tmp_path):
+    """Owner 2026-12-25: said on the bar of a page of shop B, "how much was sold today" is about shop B."""
+    from app.api.routes import in_app_assistant
+    from app.services import shop_talk
+
+    seen = []
+
+    class Seen(shop_talk.Desk):
+        def __init__(self, user, **kw):
+            super().__init__(user, **kw)
+            seen.append(self.in_view)
+
+    client, head, shops = _two_shops(monkeypatch, tmp_path)
+    monkeypatch.setattr(shop_talk, "Desk", Seen)
+    monkeypatch.setattr(shop_talk, "turn", lambda state, words, desk, **kw: None)
+    monkeypatch.setattr(in_app_assistant, "shop_talk_on", lambda request, user: True)
+    for shop in (*shops, "someone-elses-shop"):
+        client.post("/api/in-app/assistant", headers=head, json={
+            "message": "ఈ రోజు ఎంత అమ్మాం?", "locale": "te", "capabilities": CAPS, "page": {"title": "Sales", "business_id": shop}})
+    assert seen == [shops[0], shops[1], ""]
+
+
+def _two_shops(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.services.session_tokens import issue_token
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "app.db"))
+    monkeypatch.setenv("SESSION_TOKEN_SECRET", "shop-talk-test-secret-0000000000001")
+    app = create_app()
+    client = TestClient(app)
+    head = {"Authorization": f"Bearer {issue_token(OWNER, app.state.container.settings.session_token_secret)}"}
+    shops = [client.post("/api/pos/businesses", headers=head, json={
+        "name": name, "registration_type": "unregistered", "state_code": "37"}).json()["id"] for name in ("Sai Kirana", "Sai Tiffins")]
+    monkeypatch.setattr(app.state.container.universal_ai_assistant_service, "decide", lambda message, chat_cards=None, **kw: {
+        "reply": "…", "domain": "GENERAL", "transactional": False, "action": "x", "confidence": 1.0, "entities": {},
+        "chat_card": "shop_talk" if "shop_talk" in (chat_cards or ()) else ""})
+    return client, head, shops

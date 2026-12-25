@@ -22,6 +22,7 @@ void main() {
     // The eye was left OPEN on this phone, and the new-account question was never answered.
     SharedPreferences.setMockInitialValues({askodoxEyeOnPrefsKey: true, askodoxGuideHelpPrefsKey: '{}'});
     askodoxApplyOwnerUi();
+    askodoxPageBrainOn = false; // the older page help; the one brain: page_brain_test.dart
     askodoxPageFeedbackOn = false;
     askodoxEyeWatchOn = true;
   });
