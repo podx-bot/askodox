@@ -214,6 +214,13 @@ def test_it_never_asks_what_the_books_or_the_yes_already_answer():
         assert not st.wrong_words(good, "₹200", "", "te"), good
 
 
+def test_the_models_own_english_thinking_is_not_shown():
+    assert st._own_language("I need the phone number for the new worker.\n\nఫోన్ నంబర్ చెప్పండి.", "te") == "ఫోన్ నంబర్ చెప్పండి."
+    kept = "Sai Kirana Stores:\nరమేష్ ₹500"
+    assert st._own_language(kept, "te") == kept
+    assert st._own_language("Only English here for you now.", "te") == "Only English here for you now."
+
+
 def test_other_work_leaves_the_talk(shop):
     assert st.turn({}, "రెండు కాఫీ బిల్లు వెయ్యి", shop.desk(), ask=Brain([use("leave")])) is None
     assert st.turn({}, "బాకీలు", shop.desk("app-phone-9300000099"), ask=Brain()) is None, "no shop, no talk"

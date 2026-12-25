@@ -77,6 +77,7 @@ DOING THINGS
   figures and correct them). Never guess an amount, a count or a person:
   two people who fit = ask which one, with something that tells them apart.
 - Workers who are not named are left alone, except when they say "everybody", "all others", "only X did not come".
+  "Everybody came except X" ("X తప్ప అందరూ వచ్చారు") = X absent AND all the others present: X is in the call too.
 - Stock that came in = stock_in; "only 5 left" / "I counted 5" = stock_count; spoiled, broken, thrown = stock_waste. The unit
   is the item's own unit in the records: turn grams into kilos and a dozen into 12 yourself; a unit you cannot turn = ask.
 - A new rate of an item = price (rupees = the new price itself; "5 more" / "10%% less" on named items = work with add_rupees /
@@ -1167,6 +1168,13 @@ def _spoken_dates(reply: str, language: str, today: Any) -> str:
     return re.sub(r"\b\d{4}-\d{2}-\d{2}\b", words, reply)
 
 
+def _own_language(reply: str, language: str) -> str:
+    """Lines in another language beside the answer (the model thinking aloud in English) are not for the shop keeper."""
+    lines = [line for line in reply.split("\n") if line.strip()]
+    mine = [line for line in lines if language not in _SCRIPT or _SCRIPT[language].search(line) or not re.search(r"[A-Za-z]{2,}(?:\W+[A-Za-z]{2,}){3,}", line)]
+    return "\n".join(mine) if any(_SCRIPT[language].search(m) for m in mine if language in _SCRIPT) else reply
+
+
 def _foreign(reply: str, language: str) -> bool:
     """Not in their language: none of its letters, or more English than it (a shop's name and "GST" are fine)."""
     own = len(_SCRIPT[language].findall(reply)) if language in _SCRIPT else 1
@@ -1257,6 +1265,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         uses = [b for b in blocks if b.get("type") == "tool_use"]
         reply = " ".join(re.sub(r"[*_#`]+", "", str(b.get("text") or "")).strip() for b in blocks if b.get("type") == "text").strip()
+        reply = _own_language(reply, language)
         if not uses:
             why = wrong_words(reply, known, words + " ".join(t["text"] for t in talk), language) if reply else "say something to the shop keeper."
             if not why or (checked >= 2 and why.startswith("you answered in another language") and language in _SCRIPT and _SCRIPT[language].search(reply)
