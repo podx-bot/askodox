@@ -53,12 +53,16 @@ import '../page_feedback/page_feedback.dart';
 /// is never sent to the chat room unless they choose it.
 const askodoxAskShellRoots = {'/', '/money-home', '/mode', '/updates', '/profile'};
 
+/// A page that IS a talk has its own box and mic; the bar beside it would be a second pair (owner's phone 2026-12-25).
+const askodoxAskTalkPages = {'/shopkeeper-talk'};
+
 /// Where the Ask button shows: a page outside the bottom bar, not a private page (sign-in / payment), no keyboard
 /// open, no walkthrough running.
 bool askodoxAskShownOn(String pattern, String path, {double keyboard = 0, bool guiding = false}) =>
     askodoxAskEverywhereOn &&
     pattern.isNotEmpty &&
     !askodoxAskShellRoots.contains(pattern) &&
+    !askodoxAskTalkPages.contains(pattern) &&
     !askodoxGuideIsPrivate(path) &&
     keyboard == 0 &&
     !guiding;

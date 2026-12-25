@@ -157,7 +157,29 @@ void _draw(pw.Document doc, AskodoxPaperContent content, AskodoxPrintSize paper,
 Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) async {
   final dots = askodoxPaperDots(paperMm);
   final paper = AskodoxPrintSize(paperMm >= 80 ? 80 : 58);
-  final k = paper.scaleFor(content.base) * dots / paper.wide;
+  final image = await _drawn(content, dots, paper.scaleFor(content.base) * dots / paper.wide);
+  final height = image.height;
+  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  image.dispose();
+  final mono = askodoxMonochrome(data!.buffer.asUint8List(), dots, height);
+  final out = AskodoxEscPos().init();
+  for (var row = 0; row < mono.height; row += 255) {
+    // Bands of 255 rows: some printers cannot buffer a tall single image.
+    final rows = math.min(255, mono.height - row);
+    out.raster(Uint8List.sublistView(mono.bytes, row * mono.widthBytes, (row + rows) * mono.widthBytes), widthBytes: mono.widthBytes, height: rows);
+  }
+  return out.feed(3).cut().bytes();
+}
+
+/// The same content as one picture (PNG), for a phone: WhatsApp shows it at once, nothing to open.
+Future<Uint8List> askodoxPaperPicture(AskodoxPaperContent content) async {
+  final image = await _drawn(content, 1080, 1000 / content.base, edge: 40);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
+Future<ui.Image> _drawn(AskodoxPaperContent content, int dots, double k, {double edge = 0}) async {
   final paints = <void Function(ui.Canvas canvas)>[];
   TextPainter words(String text, double size, bool bold, double wide) => TextPainter(
       text: TextSpan(
@@ -210,24 +232,14 @@ Future<Uint8List> askodoxPaperRoll(AskodoxPaperContent content, int paperMm) asy
     return y;
   }
 
-  final height = lay(content.rows, 0, dots.toDouble(), 0).ceil() + 8;
+  final height = (lay(content.rows, edge, dots - 2 * edge, edge) + edge).ceil() + 8;
   final recorder = ui.PictureRecorder();
   final canvas = ui.Canvas(recorder)
     ..drawRect(Rect.fromLTWH(0, 0, dots.toDouble(), height.toDouble()), Paint()..color = AskodoxLook.paperWhite);
   for (final paint in paints) {
     paint(canvas);
   }
-  final image = await recorder.endRecording().toImage(dots, height);
-  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-  image.dispose();
-  final mono = askodoxMonochrome(data!.buffer.asUint8List(), dots, height);
-  final out = AskodoxEscPos().init();
-  for (var row = 0; row < mono.height; row += 255) {
-    // Bands of 255 rows: some printers cannot buffer a tall single image.
-    final rows = math.min(255, mono.height - row);
-    out.raster(Uint8List.sublistView(mono.bytes, row * mono.widthBytes, (row + rows) * mono.widthBytes), widthBytes: mono.widthBytes, height: rows);
-  }
-  return out.feed(3).cut().bytes();
+  return recorder.endRecording().toImage(dots, height);
 }
 
 const _system = MethodChannel('com.askodox.app/print');
