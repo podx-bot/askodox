@@ -36,8 +36,8 @@ WAYS: dict[str, list[tuple[int, str, str, dict[str, str]]]] = {
         (35, "ready", "it is ready and kept aside in their name, they may come for it", {"te": "సిద్ధంగా ఉంది, మీ పేరు మీద ఉంచాం", "hi": "तैयार है, आपके नाम से रखा है", "en": "Ready, kept in your name"}),
         (75, "done", "they have taken it from the shop", {"te": "మీరు తీసుకున్నారు", "hi": "आपने ले लिया", "en": "Taken by you"})],
     "booked": [
-        (0, "packing", "it is booked in their name", {"te": "మీ పేరు మీద బుక్ అయింది", "hi": "आपके नाम से बुक हो गया", "en": "Booked in your name"}),
-        (35, "ready", "the time they booked is near: remind them", {"te": "మీ సమయం దగ్గర పడింది", "hi": "आपका समय पास आ गया", "en": "Your time is near"}),
+        (0, "packing", "it is booked", {"te": "బుక్ అయింది", "hi": "बुक हो गया", "en": "Booked"}),
+        (35, "ready", "their turn is near: remind them to come", {"te": "వంతు దగ్గర పడింది", "hi": "बारी पास आ गई", "en": "The turn is near"}),
         (75, "done", "what they booked is over", {"te": "పూర్తయింది", "hi": "पूरा हुआ", "en": "Over"})],
 }
 _MOVING = ("left", "half", "near")
@@ -54,8 +54,10 @@ def way_of(bill: dict[str, Any], given: dict[str, Any], delivery_fee: int) -> st
 def new(bill: dict[str, Any], number: int, now: datetime) -> dict[str, Any]:
     items = ", ".join(" ".join(str(p) for p in (line["qty"], line["name"], line["option"]) if p) for line in bill["lines"])
     where = " - ".join(p for p in (bill.get("address"), bill.get("pin")) if p) if bill.get("needs_place") else ""
-    return {"id": f"o{number}", "shop": bill["shop"], "way": bill.get("way") or "pickup", "items": items[:300], "for": "; ".join(
-                f"{d['label']}: {d['value']}" for d in bill.get("details") or [] if d.get("value"))[:300], "where": where,
+    return {"id": f"o{number}", "shop": bill["shop"], "way": bill.get("way") or "pickup", "items": items[:300], "for": "; ".join([
+                *([f"{bill['person_called']}: {bill['buyer']['name']}"] if bill.get("person_called") and (bill.get("buyer") or {}).get("name") else []),
+                *([f"{bill['turn']['called']} {bill['turn']['number']}, estimated {bill['turn']['at']}"] if bill.get("turn") else []),
+                *(f"{d['label']}: {d['value']}" for d in bill.get("details") or [] if d.get("value"))])[:400], "where": where,
             "note": bill.get("note") or "", "at": now.isoformat(), "km": random.randint(15, 55) / 10, "told": 0, "state": "going", "rating": None}
 
 

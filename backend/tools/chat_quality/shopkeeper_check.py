@@ -132,7 +132,7 @@ def main() -> int:
                 if done["checkout"]:
                     print("  BILL :", json.dumps({k: done["checkout"][k] for k in ("lines", "off", "saved", "delivery_fee",
                                                                                  "note", "saved_all", "address", "pin", "total", "state")}, ensure_ascii=False))
-                    print("  PAPER:", json.dumps({k: done["checkout"].get(k) for k in ("shop", "shop_address", "no", "date", "buyer", "details", "rules")},
+                    print("  PAPER:", json.dumps({k: done["checkout"].get(k) for k in ("shop", "shop_address", "paper_called", "no", "person_called", "buyer", "turn", "details", "rules")},
                                                  ensure_ascii=False), "| asks:", st.missing_in(done["checkout"]))
                 if re.search(r"\*\*|^#|^\s*(?:[-•]|\d+[.)])\s", done["reply"], re.M):
                     notes.append("looks like a form or list")
@@ -152,8 +152,10 @@ def main() -> int:
                 notes.append("the order never reached them")
             if name.startswith("bill-") and bill.get("state") != "done":
                 notes.append("the bill was not finished")
-            if name == "bill-doctor" and not {"సుజాత", "62"} <= set(re.findall(r"[\w\u0C00-\u0C7F]+", " ".join(d["value"] for d in bill.get("details") or []))):
+            if name == "bill-doctor" and not {"సుజాత", "62"} <= set(re.findall(r"[\w\u0C00-\u0C7F]+", " ".join([(bill.get("buyer") or {}).get("name", ""), *(d["value"] for d in bill.get("details") or [])]))):
                 notes.append("the patient's name or age is not on the bill")
+            if name == "bill-doctor" and not (bill.get("turn") and "పేషెంట్" in (bill.get("person_called") or "")):
+                notes.append("no patient's word or no OP number and estimated time")
             if name == "other-shop":
                 print("  SHOPS:", (state.get("shelf") or {}).get("name"), [s["name"] for s in state.get("others") or []])
                 if not state.get("others"):

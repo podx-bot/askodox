@@ -26961,7 +26961,7 @@
       "id": "demo_shop_full_bill",
       "name": "The full bill: every detail, printed, and a label for the packet",
       "purpose": "A neat, clear bill with shop, buyer and what the trade needs (patient, doctor, for what), and a paper to stick on the packet.",
-      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; a name or age nobody said is asked, and the yes waits for it. After the yes: the full bill as an A5 PDF, and for things that travel a 10 x 15 cm label (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
+      "expected_behavior": "Demo shop (staff + testers): the bill shows the shop's name and address, number, date, the buyer's name and phone and up to 8 details the AI picks for that trade; the person is called by the trade's own word (a hospital: patient, OP number, estimated visiting time); a name or age nobody said is asked, and the yes waits for it. After the yes: the full bill, and for things that travel a packet label, both laid out for the printer's own paper (A3, A4, A5, 100 x 150 mm, 80 / 58 mm roll; a small printer connected to ASKODOX directly) (TO, FROM, RETURN TO, PIN code, number with a barcode, how many things, never what).",
       "roles": [
         "staff"
       ],
@@ -26982,8 +26982,10 @@
           "askodoxTalkPhone"
         ],
         "symbols": [
-          "askodoxTalkBillPdf",
-          "askodoxTalkLabelPdf"
+          "askodoxTalkBillPaper",
+          "askodoxTalkLabelPaper",
+          "askodoxPaperPdf",
+          "askodoxPaperRoll"
         ]
       },
       "tests": {

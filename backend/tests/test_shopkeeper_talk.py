@@ -241,7 +241,7 @@ def test_the_bill_says_whose_it_is_and_asks_for_what_is_missing():
     given = {"lines": [{"id": "g2", "qty": 1}], "delivery": True, "address": "ఉయ్యూరు", "pin": "521165", "buyer_name": "రమ్య",
              "details": [{"label": "పేషెంట్ పేరు", "value": "లక్ష్మి"}, {"label": "వయసు", "value": "45"}, {"label": "దేనికి", "value": "మోకాలి నొప్పి"}]}
     brain = Brain([use("checkout", given)], [say("బిల్లు ఇదిగో. పేషెంట్ పేరు, వయసు చెప్పండి.")])
-    shown = st.turn(state, "అమ్మకి మోకాలి నొప్పి, ఇది ఇవ్వండి", ask=brain, me={"name": "Ramya", "phone": "9000000001"})
+    shown = st.turn(state, "రమ్య పేరు మీద, అమ్మకి మోకాలి నొప్పి, ఇది ఇవ్వండి", ask=brain, me={"name": "Ramya", "phone": "9000000001"})
     bill = shown["checkout"]
     assert bill["buyer"] == {"name": "రమ్య", "phone": "9000000001"} and bill["no"].startswith("D") and bill["date"]
     # Nobody told the patient's name or age: asked, never printed.
@@ -483,7 +483,7 @@ def test_a_patient_on_the_bill_means_a_phone_number_too():
     shelf = opened()["shelf"]
     line = {"lines": [{"id": "g2", "qty": 1}], "delivery": False}
     visit = st.work_out(shelf, {**line, "details": [{"label": "రోగి పేరు", "value": "సుజాత"}]})
-    assert visit["needs_person"] and st.missing_in(visit) == ["name", "phone"]
+    assert visit["needs_person"] and visit["person_called"] == "రోగి పేరు" and visit["buyer"]["name"] == "సుజాత" and visit["details"] == [] and st.missing_in(visit) == ["phone"]
     assert not st.work_out(shelf, {**line, "details": [{"label": "రంగు", "value": "వైన్"}]})["needs_person"]
 
 
@@ -501,9 +501,30 @@ def test_mother_is_not_a_name_and_a_word_never_replaces_the_bill():
                                ("సుజాతమ్మ", "అమ్మ పేరు సుజాతమ్మ", True)):
         assert bool(st.only_told([{"label": label, "value": value}], said)[0]["value"]) is stays, value
     state = opened()
-    line = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "buyer_name": "రమ్య", "buyer_phone": "9000000001"}
+    line = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "buyer_phone": "9000000001"}
     state["checkout"] = st.work_out(state["shelf"], {**line, "details": [{"label": label, "value": ""}]})
     brain = Brain([say("సుజాత గారి పేరు బిల్లులో నమోదు చేస్తున్నాను.")],
                   [use("checkout", {**line, "details": [{"label": label, "value": "సుజాత"}]})], [say("బిల్లులో పేరు రాశాను. సరేనా?")])
     done = st.turn(state, "అమ్మ పేరు సుజాత", ask=brain)
-    assert done["checkout"]["details"] == [{"label": label, "value": "సుజాత"}] and done["reply"] == "బిల్లులో పేరు రాశాను. సరేనా?"
+    assert done["checkout"]["buyer"]["name"] == "సుజాత" and done["checkout"]["details"] == [] and done["reply"] == "బిల్లులో పేరు రాశాను. సరేనా?"
+
+
+def test_a_hospital_has_a_patient_an_op_number_and_only_an_estimated_time(monkeypatch):
+    from datetime import datetime, timezone
+    monkeypatch.setattr(st, "_now", lambda: datetime(2026, 12, 25, 7, 0, tzinfo=timezone.utc))
+    op = {"called": "ఓపీ నంబర్", "day": "2026-12-26", "starts": "09:00", "ahead": 6, "minutes_each": 10}
+    given = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "person_called": "పేషెంట్ పేరు", "paper_called": "ఓపీ చీటీ", "note": "రేపు 9 గంటలకు",
+             "details": [{"label": "వయసు", "value": ""}, {"label": "సమయం", "value": "9 గంటలకు"}], "turn": op}
+    me = {"name": "మనోహర్", "phone": "9000000001"}
+    shown = st.turn(opened(), "మా అమ్మకి రేపు ఓపీ కావాలి", ask=Brain([use("checkout", given)], [say("ఓపీ నంబర్ 7. అమ్మగారి పేరు, వయసు చెప్పండి.")]), me=me)
+    bill = shown["checkout"]
+    # The one who talks is not the patient: the name is asked, by the hospital's word.
+    assert bill["buyer"] == {"name": "", "phone": "9000000001"} and st.missing_in(bill) == ["పేషెంట్ పేరు", "వయసు"]
+    assert bill["turn"]["number"] == 7 and bill["turn"]["at"] == "శనివారం 26-12-2026, సుమారు ఉదయం 10:00"
+    assert bill["note"] == "" and [d["label"] for d in bill["details"]] == ["వయసు"]
+    # Called again with another guess: the number once given stays.
+    again = {**given, "buyer_name": "సుజాత", "details": [{"label": "వయసు", "value": "62"}], "turn": {**op, "ahead": 11}}
+    told = st.turn(shown["state"], "సుజాత, 62", ask=Brain([use("checkout", again)], [say("సరే, బిల్లు చూడండి.")]), me=me)["checkout"]
+    assert told["turn"]["number"] == 7 and told["buyer"]["name"] == "సుజాత" and st.missing_in(told) == []
+    mine = st.turn(opened(), "నాకు జ్వరం, ఓపీ కావాలి", ask=Brain([use("checkout", {**given, "for_themselves": True})], [say("వయసు చెప్పండి.")]), me=me)["checkout"]
+    assert mine["buyer"]["name"] == "మనోహర్"

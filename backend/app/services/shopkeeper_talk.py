@@ -98,6 +98,8 @@ A VISIT, AS IT REALLY GOES (its feeling, not a fixed order; skip what does not s
 - Something goes to their home, or somebody comes to their place: the bill has a place for the address, the 6-digit PIN code and the
   map, so call `checkout` FIRST, without it, and then ask in one short sentence where to send it. What they say in the talk goes into `checkout` (`address`, `pin`), as they
   said it, never guessed. It is the address of THEIR home or place, never "your shop's address".
+- Speak and write in the trade's own words, everywhere. A hospital has patients and OP (ఓపీ, ఓపీ నంబర్), never "customer", "goods" or "order"; a room has guests, a bus has
+  passengers. Where people are seen one after the other, they get a number and an estimated time from those before them (`turn`), never a promised hour.
 - The same with whose bill it is (name, phone, patient, age): `checkout` FIRST, with what you know; the bill has boxes for the rest and the app
   already knows the customer's own name and phone. Then ask for what is missing in one short sentence.
 - The yes on the bill is not the end: you look after the order until it is with them, and tell them by yourself how it goes (a note in brackets
@@ -236,15 +238,29 @@ TOOLS: list[dict[str, Any]] = [
          "visit": {"type": "boolean", "description": "true = somebody from the shop goes to their place to work (repair, fitting)"},
          "address": {"type": "string", "description": "house, street, area, town as they told you; leave out when not told"},
          "pin": {"type": "string", "description": "the 6-digit PIN code they told you; leave out when not told"},
-         "buyer_name": {"type": "string", "description": "whose bill it is, as they told you; leave out when not told"},
+         "person_called": {"type": "string", "description": "what a bill of THIS trade calls the person it is for, in the customer's language and letters, when that is not "
+                           "\"customer\": పేషెంట్ పేరు (hospital, clinic, lab, scan), గెస్ట్ పేరు (room), ప్యాసింజర్ పేరు (travel), స్టూడెంట్ పేరు (classes). A shop: leave out"},
+         "paper_called": {"type": "string", "description": "what that trade calls this paper, when it is not a bill: ఓపీ చీటీ (doctor), టికెట్ (travel). Else leave out"},
+         "for_themselves": {"type": "boolean", "description": "true = that person (patient, guest ...) is the one talking to you, false = somebody else, like their mother"},
+         "buyer_name": {"type": "string", "description": "the name of the person the bill is for (the patient, the guest, the customer), as they told you; leave out when not told"},
          "buyer_phone": {"type": "string", "description": "their 10-digit number as they told you; leave out when not told"},
          "details": {"type": "array", "maxItems": 8, "description": "what a proper bill of THIS trade also says, each thing on its own line, label and value both in the customer's language and letters (Telugu: పేషెంట్ పేరు, వయసు, డాక్టర్, దేనికి, రోజు, రంగు, బట్ట, సైజ్, ఉతకడం, మార్పిడి). "
-                     "Clinic, lab, scan: patient's name, age, doctor (name and speciality, always its own line), for what (the complaint or the test), date and time. Repair or work at home: "
-                     "the machine or place, the trouble, date and time. Tailoring: the garment, measurements, ready by. Travel: passengers, from and to, date, seat. "
-                     "Room: guest's name, days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells, at least two of them. Food, small daily things: none. Only what they "
+                     "Clinic, lab, scan: age, doctor (name and speciality, always its own line), for what (the complaint or the test); the patient's name goes in `buyer_name`, the "
+                     "day and time in `turn`. Repair or work at home: "
+                     "the machine or place, the trouble, date and time. Tailoring: the garment, measurements, ready by. Travel: from and to, date, seat. "
+                     "Room: days. Clothes and things: fabric, colour, size, care, guarantee as THE SHELF tells, at least two of them. Food, small daily things: none. Only what they "
                      "told you or THE SHELF says; a thing the bill cannot do without and you do not know: its label with an empty value (the bill asks for it)",
                      "items": {"type": "object", "required": ["label", "value"], "properties": {"label": {"type": "string"}, "value": {"type": "string"}}}},
-         "note": {"type": "string", "description": "date or time they told you, if any"}}}},
+         "turn": {"type": "object", "required": ["called", "day", "starts", "ahead", "minutes_each"],
+                  "description": "where people are seen one after the other (a doctor's OP, a lab, a scan, a salon): their number and an ESTIMATED time, worked out from those before "
+                                 "them. A room, a seat with a fixed hour, a home visit: leave out",
+                  "properties": {
+                      "called": {"type": "string", "description": "in the customer's language and letters: ఓపీ నంబర్, టోకెన్ నంబర్"},
+                      "day": {"type": "string", "description": "YYYY-MM-DD, a day this place is open"},
+                      "starts": {"type": "string", "description": "HH:MM, 24 hours: when the morning or evening session they chose begins, as the shop's rules say"},
+                      "ahead": {"type": "integer", "description": "how many are booked before them in that session: a believable number that still fits before it closes"},
+                      "minutes_each": {"type": "integer", "description": "minutes one person usually takes there"}}},
+         "note": {"type": "string", "description": "date or time they told you, if any and if there is no `turn`"}}}},
     *advisor_desk.TOOLS,
 ]
 
@@ -456,10 +472,39 @@ def only_told(details: list[dict[str, str]], known: str, shelf: str = "") -> lis
     return out
 
 
+_DAY_PART = {"te": ("ఉదయం", "మధ్యాహ్నం", "సాయంత్రం", "రాత్రి"), "hi": ("सुबह", "दोपहर", "शाम", "रात"), "en": ("morning", "afternoon", "evening", "night")}
+_WEEK = {"te": ("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"),
+         "hi": ("सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार")}
+_WHEN_LABEL = re.compile(r"సమయ|టైమ్|టైం|రోజు$|తేదీ|\b(?:time|date|day)\b|समय|दिन|तारीख", re.IGNORECASE)
+
+
+def turn_of(given: Any, now_ist: datetime, language: str, had: Optional[dict[str, Any]] = None) -> Optional[dict[str, Any]]:
+    """Their number and about when they are seen: the session's start + those before them. An estimate, never a fixed hour (owner 2026-12-25: OP)."""
+    if not isinstance(given, dict):
+        return had or None
+    try:
+        starts = datetime.strptime(f"{given.get('day')} {given.get('starts')}", "%Y-%m-%d %H:%M").replace(tzinfo=now_ist.tzinfo)
+    except ValueError:
+        return had or None
+    if starts.date() < now_ist.date():
+        raise ToolError("That day is over. Give a day from today on.")
+    key = f"{starts:%Y-%m-%d %H:%M}"
+    if had and had.get("key") == key:
+        return had  # a number once given stays theirs
+    ahead, each = min(60, max(0, _int(given.get("ahead")))), min(120, max(3, _int(given.get("minutes_each"), 10)))
+    at = max(starts, now_ist) + timedelta(minutes=ahead * each)
+    at += timedelta(minutes=-at.minute % 5)
+    part = _DAY_PART.get(language, _DAY_PART["en"])[0 if at.hour < 12 else 1 if at.hour < 16 else 2 if at.hour < 19 else 3]
+    clock, week = f"{at.hour % 12 or 12}:{at:%M}", _WEEK[language][at.weekday()] if language in _WEEK else f"{at:%A}"
+    return {"key": key, "called": _text(given.get("called"), 30) or ("టోకెన్ నంబర్" if language == "te" else "Token number"), "number": ahead + 1, "ahead": ahead,
+            "at": {"te": f"{week} {at:%d-%m-%Y}, సుమారు {part} {clock}", "hi": f"{week} {at:%d-%m-%Y}, लगभग {part} {clock}"}.get(
+                language, f"{week} {at:%d-%m-%Y}, about {clock} in the {part}" if part != "night" else f"{week} {at:%d-%m-%Y}, about {clock} at night")}
+
+
 def missing_in(bill: dict[str, Any]) -> list[str]:
     """What the bill still asks for besides the place: "name", "phone", or a detail's label."""
     buyer = bill.get("buyer") or {}
-    person = [k for k in ("name", "phone") if bill.get("needs_person") and not buyer.get(k)]
+    person = [(bill.get("person_called") or k) if k == "name" else k for k in ("name", "phone") if bill.get("needs_person") and not buyer.get(k)]
     return person + [d["label"] for d in bill.get("details") or [] if not d["value"]]
 
 
@@ -511,16 +556,24 @@ def work_out(shelf: Optional[dict[str, Any]], data: dict[str, Any]) -> dict[str,
     delivery = bool(data.get("delivery")) and fee >= 0
     if data.get("delivery") and not delivery:
         raise ToolError("This shop does not deliver. Tell the customer.")
+    details, called, name = details_of(data.get("details")), _text(data.get("person_called"), 30), _text(data.get("buyer_name"), 60)
+    if not (delivery or data.get("visit")):
+        # A patient's (guest's, passenger's) name IS whose bill it is, never one more line beside a "customer".
+        own = next((d for d in details if _PERSON_LABEL.search(d["label"]) and _NAME_LABEL.search(d["label"])), None)
+        if own:
+            details, called, name = [d for d in details if d is not own], called or own["label"], name or own["value"]
+    if isinstance(data.get("turn"), dict):
+        details = [d for d in details if not _WHEN_LABEL.search(d["label"])]
     return {"shop": shelf["name"], "lines": lines, "goods_total": goods_total, "offer": offer["words"] if off else "",
             "off": off, "saved": sum(_int((line["marked"] - line["price"]) * line["qty"]) for line in lines),
             # Everything that came off for this customer: the shop's own offer price, the bargain and the bill offer.
             "saved_all": off + sum(_int((max(line["usual"], line["marked"]) - line["price"]) * line["qty"]) for line in lines),
-            "shop_address": shelf.get("address") or "", "rules": shelf.get("rules") or "", "details": details_of(data.get("details")),
-            "buyer": {"name": _text(data.get("buyer_name"), 60), "phone": phone_of(data.get("buyer_phone"))},
+            "shop_address": shelf.get("address") or "", "rules": shelf.get("rules") or "", "details": details,
+            "person_called": called, "paper_called": _text(data.get("paper_called"), 30), "turn": None,
+            "buyer": {"name": name, "phone": phone_of(data.get("buyer_phone"))},
             # Somebody comes, or it goes somewhere: the bill needs to know whose it is.
-            "needs_person": delivery or bool(data.get("visit")) or bool(fee < 0 and data.get("details")) or any(
-                _PERSON_LABEL.search(d["label"]) for d in details_of(data.get("details"))),
-            "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": _text(data.get("note"), 120),
+            "needs_person": delivery or bool(data.get("visit")) or bool(fee < 0 and details) or bool(called or data.get("turn")),
+            "delivery": delivery, "delivery_fee": fee if delivery else 0, "note": "" if data.get("turn") else _text(data.get("note"), 120),
             "needs_place": delivery or bool(data.get("visit")), **place_of(data), "way": shopkeeper_order.way_of({"delivery": delivery}, data, fee),
             "total": goods_total - off + (fee if delivery else 0), "state": "open"}
 
@@ -1126,16 +1179,25 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         # Whose bill: what they said, else what stood there, else the signed-in person's own name and number (seen before the yes).
                         before, mine, kept_details = had.get("buyer") or {}, me or {}, {d["label"].casefold(): d["value"] for d in had.get("details") or []}
                         ist = _now() + timedelta(hours=5, minutes=30)
+                        # Somebody else's paper (a patient, a guest) never gets the name of the one who is talking; only what was told, or it is asked.
+                        same = (had.get("person_called") or "") == bill["person_called"]
+                        name = only_told([{"label": "patient name", "value": bill["buyer"]["name"]}], their_words)[0]["value"] or (before.get("name") if same else "") or (
+                            str(mine.get("name") or "") if bill["needs_person"] and (not bill["person_called"] or given.get("for_themselves") is True) else "")
+                        bill["turn"] = turn_of(given.get("turn"), ist, language, had.get("turn"))
                         bill = new_bill = {**bill, "no": had.get("no") or f"D{ist:%y%m%d-%H%M%S}", "date": f"{ist:%d-%m-%Y %H:%M}",
-                                           "buyer": {k: bill["buyer"][k] or before.get(k) or (str(mine.get(k) or "") if bill["needs_person"] else "") for k in ("name", "phone")},
+                                           "buyer": {"name": name, "phone": bill["buyer"]["phone"] or before.get("phone") or (str(mine.get("phone") or "") if bill["needs_person"] else "")},
                                            "details": [{**d, "value": d["value"] or kept_details.get(d["label"].casefold(), "")}
                                                        for d in only_told(bill["details"], their_words, shelf_words(shelf))]}
                         told = (f"The bill is on the customer's screen: total ₹{bill['total']} (goods ₹{bill['goods_total']}, off "
                                 f"₹{bill['off']}, delivery ₹{bill['delivery_fee']}). They will answer yes, change or no; before their yes nothing is booked, sent or made: never say it is.")
                         if bill["needs_place"] and not (bill["address"] and bill["pin"]):
                             told += " The address or the PIN code is still missing: ask for it in one short sentence."
+                        if bill["turn"]:
+                            t = bill["turn"]
+                            told += (f" On it: {t['called']} {t['number']}, {t['ahead']} before them, estimated time {t['at']}. Tell them the number and the time, as an estimate that "
+                                     "moves with those before them, never as a fixed time.")
                         if bill["buyer"]["name"] and bill["buyer"]["phone"]:
-                            told += " The customer's name and phone number already stand on it: do not ask for them."
+                            told += " The name and the phone number already stand on it: do not ask for them."
                         if missing_in(bill):
                             told += f" The bill still asks for: {', '.join(missing_in(bill))}. Ask for these in the same short sentence; when they tell you, call `checkout` again with them."
                     else:
