@@ -1,13 +1,13 @@
 name: Shopkeeper talk check (real model)
 
 # About 30 small calls with the real model: whole demo shop talks, printed for reading, with their cost.
+# Started by hand only: all talks cost about Rs 100, a few chosen ones a rupee or two.
 on:
   workflow_dispatch:
-  push:
-    branches: ["claude/**"]
-    paths:
-      - "backend/tools/chat_quality/shopkeeper_check.py"
-      - "backend/app/services/shopkeeper_talk.py"
+    inputs:
+      talks:
+        description: "Only talks whose name begins with one of these (comma), empty = all"
+        default: ""
 
 permissions:
   contents: read
@@ -29,4 +29,5 @@ jobs:
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SHOPKEEPER_TALKS: ${{ inputs.talks }}
         run: python tools/chat_quality/shopkeeper_check.py
