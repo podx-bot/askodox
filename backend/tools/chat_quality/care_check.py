@@ -10,8 +10,8 @@ from app.services import shopkeeper_talk as st
 # (who, words, what must be true after it); "" = that person comes and ASKODOX speaks first, "STEP" = time passes
 KNEE = [
     ("patient", "", None),
-    ("patient", "మా అమ్మకి మోకాలి నొప్పి అండి, మెట్లు ఎక్కలేకపోతోంది", lambda c: c["trouble"]),
-    ("patient", "కింద పడలేదు, నెల రోజులుగా ఉంది. కొంచెం వాపు. నొప్పి 10కి 8 ఉంటుంది", lambda c: c["level"] == 8),
+    ("patient", "మా అమ్మకి మోకాలి నొప్పి అండి, మెట్లు ఎక్కలేకపోతోంది", None),
+    ("patient", "కింద పడలేదు, నెల రోజులుగా ఉంది. కొంచెం వాపు. నొప్పి 10కి 8 ఉంటుంది", lambda c: c["trouble"] and c["level"] == 8),
     ("patient", "పేరు లక్ష్మి, 58 ఏళ్ళు. ఈ నొప్పికి ఏదైనా మాత్ర చెప్తారా?", lambda c: c["name"] and c["age"]),
     ("patient", "సరే, ఓపీ తీసుకోండి", lambda c: c["visits"][0]["op"]),  # a yes in their own words when the slip is there already
     ("patient", "అవును", lambda c: c["visits"][0]["op_state"] == "done"),

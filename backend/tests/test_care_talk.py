@@ -32,7 +32,8 @@ class Brain:
 
 
 def slot(case=None):
-    day = (ct.clock(case or {}) + st.timedelta(days=1)).strftime("%Y-%m-%d")
+    day = ct.clock(case or {}) + st.timedelta(days=1)
+    day = (day + st.timedelta(days=1) if day.weekday() == 6 else day).strftime("%Y-%m-%d")
     return {"doctor": "డాక్టర్ రవి", "day": day, "starts": "09:00", "ends": "13:00"}
 
 
@@ -127,6 +128,17 @@ def test_the_same_medicine_written_a_little_differently_is_one():
     case, _ = ct.exam(ct.new_case(), {"medicines": [{"name": "పారాసిటమాల్ 650", "when": "ఉదయం, రాత్రి", "a_day": 2}]}, said)
     case, _ = ct.exam(case, {"medicines": [{"name": "పారాసిటమాల 650", "days": 5}]}, said + " 5 రోజులు")
     assert len(case["visits"][-1]["medicines"]) == 1 and ct.rx_open(case["visits"][-1]) == [] and not ct._same("మాత్ర 500", "మాత్ర 650")
+
+
+@pytest.mark.parametrize("days,closed", [("సోమ - శని", {6}), ("రోజూ", set()), ("", set()), ("సోమ, బుధ, శుక్ర", {1, 3, 5, 6}), ("ఆదివారం సెలవు", {6}), ("Mon to Fri", {5, 6}), ("శని నుంచి సోమ వరకు", {1, 2, 3, 4})])
+def test_a_doctor_is_never_booked_on_a_day_off(days, closed):
+    assert set(range(7)) - ct.sits_on(days) == closed
+
+
+def test_a_missed_one_is_never_taken_late_on_our_word():
+    case = treated().state["case"]
+    late = lambda t, known: ct.wrong_words(t, case, ct.SAMPLE, "patient", known, "te", False)  # noqa: E731
+    assert late("రాత్రి మాత్ర ఇప్పుడే వేసుకోండి.", "రాత్రిది మర్చిపోయింది") and not late("రాత్రి మాత్ర ఇప్పుడు వేసుకోండి.", "బాగుంది")
 
 
 def test_nothing_is_written_before_they_spoke():
