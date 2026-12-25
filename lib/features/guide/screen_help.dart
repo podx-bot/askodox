@@ -645,11 +645,11 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'రాబోయే చెల్లింపులు: EMI, కరెంట్ బిల్, అద్దె, రీఛార్జ్ జోడించండి; గడువుకు 2 రోజుల ముందు, ఆ రోజు ఫోన్ చెప్తుంది.',
   ]),
   '/me/bills': _H('My bills', 'నా బిల్లులు', [
-    'The number on top is what is left to pay on the bills shops sent to your number. Tap a bill to see it.',
+    'The number on top is what is left to pay on the bills shops sent to your number. Tap a bill to see it. Below: papers to show, like an OP slip.',
     'Pay by UPI opens your UPI app with the amount filled in; the money goes straight to the shop. Not today? Tell the shop the date.',
     'After paying, tap "I have paid" so the shop checks and closes the bill. Paid bills are in the three-dots menu.',
   ], [
-    'పైన ఉన్న సంఖ్య షాపులు మీ నంబర్‌కి పంపిన బిల్లుల్లో ఇంకా కట్టాల్సింది. బిల్లు నొక్కి చూడండి.',
+    'పైన ఉన్న సంఖ్య షాపులు మీ నంబర్‌కి పంపిన బిల్లుల్లో ఇంకా కట్టాల్సింది. బిల్లు నొక్కి చూడండి. కింద: ఓపీ చీటీ లాంటి చూపించే కాగితాలు.',
     '"UPI లో కట్టు" నొక్కితే మొత్తం నిండిన UPI యాప్ తెరుచుకుంటుంది; డబ్బు నేరుగా షాప్‌కి వెళ్తుంది. ఇవాళ కాదా? షాప్‌కి తేదీ చెప్పండి.',
     'కట్టాక "కట్టేశాను" నొక్కితే షాప్ చూసి బిల్లు ముగిస్తుంది. కట్టినవి మూడు చుక్కల మెనూలో ఉన్నాయి.',
   ]),
@@ -1351,13 +1351,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   '/shopkeeper-talk': _H('Demo shop', 'డెమో షాప్', [
     'Talk by typing or the mic, as if you walked into any shop: clothes, food, repair, a doctor visit. That shop opens at once.',
     'Bargain, compare, change your mind. Ask for more things or another shop. For home delivery write the address and PIN code in the bill, or show the map.',
-    '"Turn my saree photo into a 360 view": one photo, then you hear the voice, write the price and it stands in this shop. A picture marked 360 turns when you tap it.',
-    'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes print the full bill, or the paper the shop sticks on the packet.',
+    'In a saree shop, "Turn my saree photo into a 360 view": one photo, then you hear the voice, write the price and it stands in this shop. A picture marked 360 turns when you tap it.',
+    'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes a paper you need later is kept in My bills: show the phone, or send it on WhatsApp. Need it printed? Just say so.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
     'బేరమాడండి, పోల్చండి, మనసు మార్చుకోండి. ఇంకా వస్తువులు, ఇంకో షాప్ అడగండి. ఇంటికి పంపాలంటే బిల్లులో అడ్రస్, పిన్ కోడ్ రాయండి, లేదా మ్యాప్ చూపించండి.',
-    '"నా చీర ఫోటోని 360 వ్యూ చేయి": ఒక్క ఫోటో, వాయిస్ వినడం, ధర రాయడం, అంతే, ఈ షాప్‌లో ఉంటుంది. 360 అని ఉన్న ఫోటో నొక్కితే చుట్టూ తిరుగుతుంది.',
+    'చీరల షాప్‌లో "నా చీర ఫోటోని 360 వ్యూ చేయి": ఒక్క ఫోటో, వాయిస్ వినడం, ధర రాయడం, అంతే, ఈ షాప్‌లో ఉంటుంది. 360 అని ఉన్న ఫోటో నొక్కితే చుట్టూ తిరుగుతుంది.',
     'బిల్లులో షాప్ పేరు, అడ్రస్, మీ పేరు, ఫోన్, ఆ పనికి కావాల్సిన వివరాలు ఉంటాయి: పేషెంట్, డాక్టర్, లేదా రంగు, సైజ్. అవును తర్వాత మొత్తం బిల్లు, ప్యాకెట్ మీద అతికించే కాగితం ప్రింట్ చేయొచ్చు.',
     'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అయితే కార్డ్ మీద అవును నొక్కితేనే మీ వివరాలు సలహాదారుకి వెళ్తాయి. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
   ]),
