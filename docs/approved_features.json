@@ -26958,6 +26958,51 @@
       ]
     },
     {
+      "id": "saree_photo_360",
+      "name": "One saree photo becomes a 360 view",
+      "purpose": "Show a real saree all round from one photo, with the seller's voice, and on the buyer herself.",
+      "expected_behavior": "Demo shop (staff + testers): 'Turn my saree photo into a 360 view' = one photo, cloth_view.py takes only the cloth (no person), cloth-view.html draws it on one 3D saree shape on the phone; the seller hears / changes / refuses the voice, writes the price and it stands in the demo saree shop. A good marked 360 turns when tapped, with the seller's voice and the try-on. The photo itself is not kept.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/cloth-views"
+        },
+        {
+          "method": "GET",
+          "path": "/api/cloth-view/{view}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTalkCloth",
+          "askodoxClothOnMe",
+          "askodoxClothPrice"
+        ],
+        "symbols": [
+          "AskodoxClothViewScreen",
+          "AskodoxClothMakeScreen"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_cloth_view.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/cloth_view_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: one photo in a full 360 view, offer the seller a voice behind it, show the buyer how it looks on her with her own photo"
+      ]
+    },
+    {
       "id": "shopkeeper_talk_demo",
       "name": "Demo shop: Claude sells, the tester buys",
       "purpose": "Test the free shopkeeper talk (no fixed cards; only the bill is fixed) with any kind of shop before it reaches real shops.",

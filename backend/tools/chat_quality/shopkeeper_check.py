@@ -27,6 +27,8 @@ TALKS: list[tuple[str, list[str], bool]] = [
     # After the yes (owner 2026-12-25). "@35" = 35 seconds after the yes nobody spoke: the seller brings the news himself.
     ("after-saree", ["మా ఆవిడకి పండక్కి ఒక కాటన్ చీర కావాలి, వెయ్యి లోపు", "మొదటిది బాగుంది, ఇవ్వండి, ఇంటికి పంపండి, రంగు మీ ఇష్టం", "గాంధీ నగర్ 3వ వీధి, ఇంటి నంబర్ 12, ఉయ్యూరు, పిన్ 521165",
                      "అవును", "@32", "ఇప్పుడు ఎక్కడ ఉంది?", "అడ్రస్ మార్చొచ్చా?", "@62", "@92", "@122", "చాలా బాగుంది, 5 స్టార్లు"], True),
+    # The owner's real sarees stand first and turn all round (2026-12-25).
+    ("own-saree", ["", "మా ఆవిడకి ఒక చీర కావాలి, ఆరేడు వందల్లో", "రోజూ కట్టుకోవడానికి కాదు, చిన్న ఫంక్షన్‌కి", "ఇది ప్యూర్ సిల్కేనా?", "వెనక నుంచి ఎలా ఉంటుంది?", "నాకు ఎలా ఉంటుందో చూపిస్తారా?", "సరే వైన్ రంగుది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా"], True),
     ("after-tea", ["రెండు కాఫీ ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "@37", "@77"], True),
     ("after-visit", ["ఏసీ సర్వీస్ చేయాలి, ఈ రోజే రండి", "సరే రండి, గాంధీ నగర్ 3వ వీధి ఉయ్యూరు 521165", "అవును", "@32", "@62", "@92", "@122"], True),
     ("angry", ["", "నిన్న మీ షాప్‌లో కొన్న మిక్సీ పని చేయట్లేదు! ఏం అమ్ముతున్నారు మీరు?", "బిల్లు ఉంది, నాకు కొత్తది కావాలి"], False),
@@ -65,6 +67,7 @@ PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
 
 def main() -> int:
     from app.api.app_factory import create_app
+    from app.services import cloth_view
     from app.services import shopkeeper_talk as st
 
     service = create_app().state.container.universal_ai_assistant_service
@@ -101,7 +104,7 @@ def main() -> int:
                 try:
                     done = st.turn(state, "" if tick else words, ask=ask, shopping=pictures, enter=not words, tick=tick,
                                    desk_for=lambda topic: {**desk, "topic": topic}, send_lead=lambda _desk, _lead: "sent",
-                                   card=(state.get("lead") or {}).get("id", ""))
+                                   card=(state.get("lead") or {}).get("id", ""), own=lambda names: cloth_view.own_goods(names, "https://img.example", []))
                 except Exception as error:
                     notes.append(f"turn failed: {type(error).__name__} {str(error)[:200]}")
                     break

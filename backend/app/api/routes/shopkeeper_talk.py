@@ -61,6 +61,13 @@ def desks(request: Request) -> advisor_desk.AdvisorDesks:
     return existing
 
 
+def _own_goods(request: Request, names: str) -> list[dict]:
+    from app.api.routes.cloth_view import base_of, views
+    from app.services import cloth_view
+
+    return cloth_view.own_goods(names, base_of(request), views(request).kept())
+
+
 def _send_lead(request: Request, user: str, desk: dict, lead: dict) -> str:
     made = desks(request).send(user, desk, lead)
     if made:
@@ -106,7 +113,8 @@ def talk(body: TalkBody, request: Request) -> dict:
         done = st.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(),
                        shopping=_shopping(container), stars=body.stars, enter=body.enter and not state["turns"],
                        place=body.place.model_dump() if body.place else None,
-                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick)
+                       desk_for=desks(request).desk_for, send_lead=lambda desk, lead: _send_lead(request, user, desk, lead), card=body.card, yes=body.yes, tick=tick,
+                       own=lambda names: _own_goods(request, names))
     except Exception:
         db.save(talk_id, None)
         logger.exception("shopkeeper_talk: turn failed")

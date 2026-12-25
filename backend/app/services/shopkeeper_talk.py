@@ -128,6 +128,8 @@ TOOLS
 - "Show me another shop", or they are not happy here: call `open_shop` (no `add`) for a DIFFERENT shop of the same trade: its own
   name, its own goods, prices and way of talking. Then you are that shop's keeper; you already know what they are looking for, so
   greet in a few words and show. Never beg them to stay. To go back to a shop they were in, call `go_to_shop`.
+- A thing with "360" on THE SHELF is a REAL one that stands on their screen and can be turned all round: offer it first when it fits. When you show it say
+  once, in your own words, that they can tap it and turn it, and that with their own photo you show how it looks on them.
 - "How will this look on me / in my house?": call `see_on` for that thing; the customer then adds a photo and sees it on
   themselves or in their room. When they ask it, call it at once, never ask whether to. Offer it yourself once when they cannot decide about something worn or put in a home. Never judge
   their body, face or skin colour.
@@ -361,7 +363,7 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
         lines.append(f"{g['id']}: {g['name']} | ₹{g['price']} per {g['unit'] or 'piece'}{usual}{agreed} | stock "
                      f"{g['stock']} | options: {', '.join(g['options']) or '-'} | {g['about']}"
                      + (f" | highlights: {'; '.join(g['highlights'])}" if g.get("highlights") else "")
-                     + (f" | compare: {g['compare']}" if g.get("compare") else "") + said)
+                     + (f" | compare: {g['compare']}" if g.get("compare") else "") + said + (" | 360" if g.get("view") else ""))
     kept = [f"{g['id']} {g['name']}" for g in shelf["goods"] if g["id"] in (shelf.get("kept") or [])]
     if kept:
         lines.append("KEPT ASIDE for this customer: " + ", ".join(kept))
@@ -371,7 +373,15 @@ def shelf_words(shelf: Optional[dict[str, Any]]) -> str:
 def public_goods(g: dict[str, Any]) -> dict[str, Any]:
     """What the buyer may see: never the lowest price."""
     return {**{k: g[k] for k in ("id", "name", "price", "unit", "image")}, "usual": g.get("usual") or 0, "rating": g.get("rating") or 0,
-            "review": g.get("review") or ""}
+            "review": g.get("review") or "", **({"view": g["view"]} if g.get("view") else {})}
+
+
+def with_own(shelf: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Real goods join a new demo shop of their kind (cloth_view.own_goods): their price is the seller's own, a tag's price is no guess."""
+    goods = list(shelf["goods"])
+    for row in rows:
+        goods.append({"id": f"g{len(goods) + 1}", "now": row["price"], "step": 0, "unit": "", "options": [], "rating": 0, "review": "", "picture": "", **row})
+    return {**shelf, "goods": goods}
 
 
 def other_shops_words(shops: list[dict[str, Any]]) -> str:
@@ -732,7 +742,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
          shopping: Optional[Callable[[str, int], list[dict[str, Any]]]] = None, place: Optional[dict[str, Any]] = None,
          stars: int = 0, enter: bool = False, again: bool = False, desk_for: Optional[Callable[[str], dict[str, Any]]] = None,
          send_lead: Optional[Callable[[dict[str, Any], dict[str, Any]], str]] = None, card: str = "", yes: bool = False,
-         tick: bool = False) -> dict[str, Any]:
+         tick: bool = False, own: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> dict[str, Any]:
     """One thing the buyer said -> {"reply", "goods", "checkout", "state"}. ``ask(system=, tools=, messages=)`` = one model
     call (the raw Messages API answer). Raises when the model gave nothing. ``card`` = the lead card the app shows now, ``yes`` = its
     Yes button (any language): a lead goes only for the very card the person saw. ``tick`` = nobody spoke: the seller tells the news of an
@@ -914,12 +924,16 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         shelf = make_shelf({**given, "add": given.get("add") and not desk}, shelf)
                         desk, lead, new_lead = None, None, None
                         find_pictures(shelf["goods"], shopping)
+                        real = own(" ".join([shelf["kind"], *(g["name"] for g in shelf["goods"])])) if own and not given.get("add") else []
+                        shelf = with_own(shelf, real)
                         if not given.get("add"):
                             bill, new_bill, shown, seen_before, see = None, None, [], set(), None
                             others = ([was] if was else []) + [s for s in others if s["name"] != shelf["name"]]
                             others = others[:MAX_OTHER_SHOPS]
                         lay = [i for i in (given.get("show") or []) if isinstance(i, int) and i > 0][:2]
                         fresh = [shelf["goods"][had + i - 1] for i in lay if had + i <= len(shelf["goods"])]
+                        if fresh and real:  # the real ones are laid first
+                            fresh = shelf["goods"][-len(real):][:2]
                         shown += [public_goods(g) for g in fresh if g["id"] not in {x["id"] for x in shown}]
                         told = "The shop is open.\n" + shelf_words(shelf) + (
                             "\nThey are looking at: " + ", ".join(g["name"] for g in fresh) if fresh else "")
@@ -1028,7 +1042,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         if not reply and not (shown or new_bill or see or new_lead):
             if not again:  # nothing of this try is kept: the same words once more, from the state as it was
                 return turn(state, words, ask=ask, language=language, shopping=shopping, place=place, stars=stars, enter=enter, again=True,
-                            desk_for=desk_for, send_lead=send_lead, card=card, yes=yes)
+                            desk_for=desk_for, send_lead=send_lead, card=card, yes=yes, own=own)
             raise RuntimeError("the model gave no words")
 
         # The news stood under ORDERS while it answered; that a thing has come is always told by itself.

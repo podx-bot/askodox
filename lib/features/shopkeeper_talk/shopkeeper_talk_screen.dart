@@ -15,6 +15,7 @@ import '../home/presentation/question_mic.dart';
 import '../location/presentation/map_pin_picker.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'advisor_desk_screen.dart' show AskodoxLeadFacts;
+import 'cloth_view.dart';
 import 'see_on_me.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
@@ -335,6 +336,18 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     });
   }
 
+  Future<void> _oneCloth() async {
+    _hush();
+    final kept = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AskodoxClothMakeScreen()));
+    if (kept == true && mounted) _newShop(); // the shop opens anew with it
+  }
+
+  void _turn(Map<String, Object?> g) {
+    _hush();
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AskodoxClothViewScreen(view: '${g['view']}', name: '${g['name'] ?? ''}', picture: '${g['image'] ?? ''}'))));
+  }
+
   void _newShop() {
     _hush();
     _newsAt?.cancel();
@@ -390,6 +403,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
               onPressed: () => unawaited(context.push('/me/advisor-desk')),
               child: Text(askodoxWords(te, 'నా సెల్లర్ డెస్క్: లీడ్లు, కాగితాలు', 'My seller desk: leads, papers')),
             ),
+          // The seller's side of the same demo: one photo of a saree becomes a 360 view on this shop's shelf.
+          TextButton(
+            key: const Key('askodoxTalkCloth'),
+            onPressed: () => unawaited(_oneCloth()),
+            child: Text(askodoxWords(te, 'నా చీర ఫోటోని 360 వ్యూ చేయి', 'Turn my saree photo into a 360 view')),
+          ),
           Expanded(
             child: _lines.isEmpty && !_busy
                 ? Center(
@@ -507,13 +526,35 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         color: AskodoxLook.raised,
         alignment: Alignment.center,
         child: Icon(Icons.storefront_rounded, color: AskodoxLook.accentInk));
+    final turns = '${g['view'] ?? ''}'.isNotEmpty; // a real one: tapped, it turns all round
+    final picture = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: url.isEmpty
+          ? none
+          : Image.network(url,
+              height: turns ? 190 : 110,
+              width: double.infinity,
+              fit: turns ? BoxFit.contain : BoxFit.cover,
+              errorBuilder: (_, __, ___) => none),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: url.isEmpty
-            ? none
-            : Image.network(url, height: 110, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => none),
-      ),
+      if (turns)
+        InkWell(
+          key: Key('askodoxTalkTurn-${g['id']}'),
+          onTap: () => _turn(g),
+          child: Stack(alignment: AlignmentDirectional.bottomEnd, children: [
+            picture,
+            Container(
+              margin: const EdgeInsets.all(6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: AskodoxLook.headerBar, borderRadius: BorderRadius.circular(12)),
+              child: Text(askodoxWords(_te, '360° తిప్పి చూడండి', '360° turn it'),
+                  style: TextStyle(color: AskodoxLook.headerInk, fontSize: 13, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        )
+      else
+        picture,
       const SizedBox(height: 4),
       Text('${g['name'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 14)),
       Text.rich(TextSpan(children: [
