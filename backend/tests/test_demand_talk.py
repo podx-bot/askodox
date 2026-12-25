@@ -92,7 +92,7 @@ def test_no_is_no_and_the_next_one_is_asked_until_nobody_is_left():
     names = []
     for _ in range(3):
         names.append(w.job["person"]["en"])
-        w.go("worker", "కుదరదు", [use("answer_offer", {"takes": False})], OK)
+        w.go("worker", "కుదరదు", [use("answer", {"says": "no"})], OK)
     assert len(set(names)) == 3 and w.job["stage"] == "nobody" and w.last["guide"]["side"] == "customer"
     w.go("customer", "మళ్ళీ అడగండి", [use("lay_slip")], OK)
     assert w.job["stage"] == "slip" and w.job["tried"] == 0
@@ -102,22 +102,22 @@ def test_another_amount_only_in_the_lawful_range_and_only_with_the_customers_yes
     w = ride()
     w.go("customer", "అవును")
     p = w.job["prices"]
-    w.go("worker", "5000 కావాలి", [use("answer_offer", {"takes": True, "rupees": 5000})], OK)
+    w.go("worker", "5000 కావాలి", [use("answer", {"says": "yes", "rupees": 5000})], OK)
     assert w.job["stage"] == "finding"
-    w.go("worker", f"{p['p2']} కి వస్తా", [use("answer_offer", {"takes": True, "rupees": p["p2"]})], OK)
+    w.go("worker", f"{p['p2']} కి వస్తా", [use("answer", {"says": "yes", "rupees": p["p2"]})], OK)
     assert w.job["stage"] == "coming" and w.job["rupees"] == p["p2"]  # inside what the customer said yes to
     x = ride()
     x.go("customer", "అవును")
-    x.go("worker", f"{p['max']} కావాలి", [use("answer_offer", {"takes": True, "rupees": p["max"]})], OK)
+    x.go("worker", f"{p['max']} కావాలి", [use("answer", {"says": "yes", "rupees": p["max"]})], OK)
     assert x.job["stage"] == "quoted" and x.last["guide"]["side"] == "customer"
-    x.go("customer", "వద్దు", [use("not_agreed")], OK)
+    x.go("customer", "వద్దు", [use("answer", {"says": "no"})], OK)
     assert x.job["stage"] == "finding" and x.job["person"]["en"] == "Suresh"
 
 
 def test_a_late_cancel_costs_the_small_amount_and_none_on_the_way():
     w = ride()
     w.go("customer", "వద్దు, మార్చాలి", [use("change", {"cancel": True})], OK)
-    assert w.job["stage"] == "slip"
+    assert w.job["stage"] == ""  # before the yes it is simply left
     w = coming()
     fee = dt.cancel_fee(w.job)
     w.go("customer", "వద్దు క్యాన్సిల్ చేయండి", [use("change", {"cancel": True})], OK)
@@ -145,7 +145,7 @@ def test_food_a_missing_thing_the_change_and_the_number_at_the_door():
     assert w.job["stage"] == "slip" and dt.goods(w.job) == 220 and "కోక్" in w.job["slip_note"]
     w.go("customer", "అవును")
     assert w.job["stage"] == "finding"  # the shop has said yes to the rest already
-    w.go("worker", "వస్తాను", [use("answer_offer", {"takes": True})], OK)
+    w.go("worker", "వస్తాను", [use("answer", {"says": "yes"})], OK)
     due = 220 + w.job["rupees"]
     assert dt.due(w.job) == due and dt.change_back(w.job) == 500 - due
     w.go("customer", "", step=True)
@@ -167,7 +167,7 @@ def test_a_trouble_is_settled_with_the_customers_yes_and_no_amount_of_the_model(
     assert w.last["guide"]["side"] == "office" and "₹90" in dt.job_words(w.job, "office", "te") and "₹90" not in dt.job_words(w.job, "customer", "te")
     w.go("office", "క్షమించమనండి, కొంత డబ్బు తిరిగి ఇస్తాం", [use("settle", {"words": "కొంత డబ్బు తిరిగి ఇస్తాం", "rupees_back": 90})], [use("settle", {"words": "కొంత డబ్బు తిరిగి ఇస్తాం"})], OK)
     assert w.job["trouble"]["state"] == "offer" and w.job["trouble"]["rupees"] == 0  # 90 was never said
-    w.go("customer", "వద్దు, సగం ఇవ్వాలి", [use("not_agreed", {"words": "సగం ఇవ్వాలి"})], OK)
+    w.go("customer", "వద్దు, సగం ఇవ్వాలి", [use("answer", {"says": "no", "words": "సగం ఇవ్వాలి"})], OK)
     assert w.job["trouble"]["state"] == "again"
     w.go("office", "175 తిరిగి ఇస్తాం", [use("settle", {"words": "175 తిరిగి ఇస్తాం", "rupees_back": 175})], OK)
     w.go("customer", "అవును")
@@ -176,9 +176,9 @@ def test_a_trouble_is_settled_with_the_customers_yes_and_no_amount_of_the_model(
 
 def visit():
     w = Way()
-    w.go("customer", "ఏసీ చల్లబడటం లేదు, గాంధీ నగర్", [use("tell", {"way": "visit", "what": "ఏసీ చల్లబడటం లేదు", "worker_called": "ఏసీ మెకానిక్", "to": "గాంధీ నగర్"})], [use("lay_slip", {"visit_fee": 199})], OK)
+    w.go("customer", "ఏసీ చల్లబడటం లేదు, గాంధీ నగర్", [use("tell", {"way": "visit", "what": "ఏసీ చల్లబడటం లేదు", "worker_called": "ఏసీ మెకానిక్", "to": "గాంధీ నగర్"})], [use("lay_slip")], OK)
     w.go("customer", "అవును")
-    w.go("worker", "సరే వస్తా", [use("answer_offer", {"takes": True})], OK)
+    w.go("worker", "సరే వస్తా", [use("answer", {"says": "yes"})], OK)
     w.go("customer", "", step=True)
     return w
 
@@ -186,13 +186,11 @@ def visit():
 def test_a_repair_needs_a_yes_before_the_work_and_the_coming_is_not_charged_on_top():
     w = visit()
     assert w.job["stage"] == "there" and w.last["sides"][1]["words"] == "ఏసీ మెకానిక్"
-    w.go("worker", "పని అయింది", [use("moved", {"now": "finished"})], OK)
-    assert w.job["stage"] == "there"
     w.go("worker", "గ్యాస్ లేదు. గ్యాస్ 1800, లేబర్ 400", [use("found", {"found": "గ్యాస్ లేదు", "lines": [{"name": "గ్యాస్", "rupees": 1800}, {"name": "లేబర్", "rupees": 400}]})], OK)
     assert w.last["guide"]["side"] == "customer" and dt.waits(w.job, "customer") == "work" and dt.due(w.job) == w.job["rupees"]
     no = Way()
     no.state = {**w.state}
-    no.go("customer", "వద్దు", [use("not_agreed")], OK)
+    no.go("customer", "వద్దు", [use("answer", {"says": "no"})], OK)
     assert no.job["stage"] == "at_end" and dt.due(no.job) == no.job["rupees"]
     w.go("customer", "అవును")
     assert w.job["stage"] == "working" and dt.due(w.job) == 2200
@@ -271,3 +269,153 @@ def test_the_route(monkeypatch):
     assert client.post("/api/me/care-talk", json={"text": "హాయ్", "talk_id": first["talk_id"]}).status_code == 404  # another kind of talk
     monkeypatch.setattr(st, "asker", lambda service: Brain([use("tell", {"way": "ride", "what": "బైక్"})], [say("ఎక్కడ నుంచి ఎక్కడికి?")]))
     assert client.post("/api/me/demand-talk", json={"text": "బైక్ కావాలి", "talk_id": first["talk_id"]}).json()["reply"] == "ఎక్కడ నుంచి ఎక్కడికి?"
+
+
+# ---- a fresh reviewer's findings, 2026-12-25 ----
+@pytest.mark.parametrize("words,side,number", [
+    ("నాన్నకి ఊపిరి ఆడటం లేదు", "customer", "108"), ("అమ్మకి స్పృహ లేదు", "customer", "108"), ("డ్రైవర్ బండి ఆపడం లేదు, భయంగా ఉంది", "customer", "112"), ("రక్తం ఆగడం లేదు", "worker", "108"),
+    ("He is not stopping and I am scared", "customer", "112"), ("गाड़ी नहीं रोक रहा, डर लग रहा है", "customer", "112"), ("somebody attacked me", "worker", "112"), ("ఇంట్లో గ్యాస్ లీక్ అవుతోంది", "customer", "1906"),
+    ("ఏసీ గ్యాస్ లీక్ అవుతోంది", "worker", ""), ("AC gas leak, 1800 for refill", "worker", ""), ("Help me book an auto", "customer", ""), ("ట్రాఫిక్ ఉంది వేరే దారిలో వెళ్తున్నాను", "worker", ""),
+    ("స్టవ్ మంటలు చిన్నగా వస్తున్నాయి", "customer", ""), ("భయం లేదు, పర్లేదు", "customer", ""), ("యాక్సిడెంట్ ఏమీ కాలేదు", "customer", "")])
+def test_danger_is_told_from_ordinary_words(words, side, number):
+    assert dt.danger_in(words, side) == number
+
+
+@pytest.mark.parametrize("n,words,ok", [(1800, "పద్దెనిమిది వందలు", True), (2200, "రెండువేల రెండు వందలు", True), (500, "ఐదొందలు", True), (150, "నూట యాభై", True), (1000, "వెయ్యి రూపాయలు", True), (90, "తొంభై", True), (15, "पंद्रह", True),
+                                        (7300, "పది నిమిషాల్లో చూస్తాను", False), (400, "నాలుగు రోజులు", False), (250, "two hundred", False), (100, "వంద తిరిగి ఇస్తాం", True)])
+def test_a_number_in_words_is_compared(n, words, ok):
+    assert dt.said(n, words) is ok
+
+
+def costs(w, n=1800, name="గ్యాస్"):
+    return w.go("worker", f"{name} {n}", [use("found", {"found": name, "lines": [{"name": name, "rupees": n}]})], OK)
+
+
+def test_an_old_cost_dies_with_the_worker_who_named_it():
+    w = visit()
+    costs(w)
+    w.go("worker", "నాకు కుదరదు, వెళ్ళాలి", [use("gives_up")], OK)
+    assert w.job["stage"] == "finding" and dt.waits(w.job, "customer") == "" and w.last["guide"]["side"] == "worker"
+    w = visit()
+    costs(w)
+    w.go("customer", "వద్దు, ఆపేయండి", [use("change", {"cancel": True})], OK)
+    w.go("customer", "అవును")
+    assert w.job["stage"] == "cancelled"
+    assert w.last["guide"]["side"] == "worker"  # he is told
+    w.go("worker", "ఇచ్చారు", [use("paid", {"by": "cash"})], OK)
+    assert w.job["paid"]["rupees"] == w.job["cancelled"]["fee"] > 0
+
+
+def test_nothing_was_wrong_and_more_came_out():
+    w = visit()
+    w.go("worker", "ప్లగ్ ఊడింది, పెట్టేశాను", [use("moved", {"now": "finished"})], OK)
+    assert w.job["stage"] == "at_end" and dt.due(w.job) == w.job["rupees"]
+    w = visit()
+    costs(w)
+    w.go("customer", "అవును")
+    costs(w, 900, "పైప్")
+    assert dt.waits(w.job, "customer") == "work" and dt.due(w.job) == 1800
+    w.go("customer", "వద్దు", [use("answer", {"says": "no"})], OK)
+    assert w.job["stage"] == "working" and dt.due(w.job) == 1800
+    costs(w, 900, "పైప్")
+    w.go("customer", "అవును")
+    assert dt.due(w.job) == 2700
+
+
+def at_door():
+    w = order()
+    w.state["job"].update(stage="at_end", person=dict(dt.PEOPLE[0]), rupees=50, code="4321", shop_ok=True)
+    return w
+
+
+def test_a_settlement_changes_what_is_paid_and_how_it_goes_on():
+    w = at_door()
+    before = dt.due(w.job)
+    w.go("customer", "కోక్ లేదు ఇందులో", [use("trouble", {"words": "కోక్ లేదు"})], OK)
+    w.go("office", "80 తగ్గించండి", [use("settle", {"words": "80 తగ్గించండి", "rupees_back": 80, "then": "goes_on"})], OK)
+    w.go("customer", "అవును")
+    assert dt.due(w.job) == before - 80
+    w = at_door()
+    w.go("customer", "పాడైపోయింది, తీసుకోను", [use("trouble", {"words": "పాడైపోయింది, తీసుకోను"})], OK)
+    w.go("office", "డబ్బు వద్దు, వెనక్కి తీసుకోండి", [use("settle", {"words": "డబ్బు వద్దు, వెనక్కి తీసుకోండి", "then": "ends"})], OK)
+    w.go("customer", "అవును")
+    assert w.job["stage"] == "cancelled" and dt.due(w.job) == 0
+    w = visit()
+    w.state["job"].update(stage="over", paid={"by": "cash", "rupees": 2200, "given": 0})
+    w.go("customer", "మళ్ళీ చల్లగా రావట్లేదు", [use("trouble", {"words": "మళ్ళీ చల్లగా రావట్లేదు"})], OK)
+    w.go("office", "మళ్ళీ పంపిస్తాం", [use("settle", {"words": "మళ్ళీ పంపిస్తాం", "then": "again"})], OK)
+    w.go("customer", "అవును")
+    assert w.job["stage"] == "coming" and dt.due(w.job) == 0
+    w.go("customer", "", step=True)
+    w.go("worker", "బాగైపోయింది", [use("moved", {"now": "finished"})], OK)
+    assert w.job["stage"] == "over"
+
+
+def test_both_are_heard_in_one_trouble_and_the_customer_has_the_word():
+    w = at_door()
+    w.go("customer", "బిర్యానీ చల్లగా ఉంది", [use("trouble", {"words": "బిర్యానీ చల్లగా ఉంది"})], OK)
+    w.go("worker", "ఆయన డబ్బు ఇవ్వట్లేదు", [use("trouble", {"words": "ఆయన డబ్బు ఇవ్వట్లేదు"})], OK)
+    seen = dt.job_words(w.job, "office", "te")
+    assert "చల్లగా" in seen and "ఇవ్వట్లేదు" in seen
+    w.go("office", "డబ్బు మొత్తం ఇవ్వాలి", [use("settle", {"words": "డబ్బు మొత్తం ఇవ్వాలి", "then": "goes_on"})], OK)
+    assert w.job["trouble"]["state"] == "offer" and w.last["guide"]["side"] == "customer"
+
+
+def test_after_the_end_a_name_deletes_nothing_and_a_new_need_keeps_the_old_bill():
+    w = at_door()
+    w.state["job"].update(stage="over", paid={"by": "cash", "rupees": 350, "given": 0})
+    w.go("customer", "నా పేరు మనోహర్", [use("tell", {"way": "order", "name": "మనోహర్"})], OK)
+    assert w.job["paid"] and w.job["name"] == "మనోహర్"
+    w.go("customer", "బస్టాండ్ నుంచి గుడికి ఆటో కావాలి", [use("tell", {"way": "ride", "what": "ఆటో", "from": "బస్టాండ్", "to": "గుడి", "km": 3, "vehicle": "auto"})], OK)
+    assert w.job["stage"] == "slip" and "350" in w.job["old"][0]
+
+
+def test_how_they_pay_the_time_and_the_place_change_after_the_yes():
+    w = coming()
+    w.go("customer", "ఆన్‌లైన్‌లో ఇస్తా", [use("change", {"pay": "online"})], OK)
+    assert w.job["pay"] == "online" and w.job["stage"] == "coming"
+    w.go("customer", "క్యాష్ 500 నోటు ఇస్తా", [use("change", {"pay": "cash", "cash_note": 500})], OK)
+    assert dt.change_back(w.job) == 500 - w.job["rupees"]
+    w.go("customer", "రేపు పొద్దున్న రమ్మనండి", [use("change", {"when": "రేపు పొద్దున్న"})], OK)
+    assert w.job["stage"] == "booked"
+    w.go("customer", "కాదు ఇప్పుడే", [use("change", {"when": "ఇప్పుడే"})], OK)
+    assert w.job["stage"] == "coming" and not w.job["when"]
+    old = w.job["rupees"]
+    w.go("customer", "ఎయిర్‌పోర్ట్‌కి వెళ్ళాలి", [use("change", {"to": "ఎయిర్‌పోర్ట్", "km": 45})], OK)
+    assert w.job["stage"] == "slip" and w.job["prices"]["p1"] > old
+
+
+def test_the_shop_offers_another_thing_and_three_gone_is_nobody():
+    w = order()
+    w.go("customer", "అవును")
+    w.go("shop", "కోక్ లేదు, పెప్సీ 40 ఉంది", [use("shop_says", {"missing": ["కోక్"], "instead": [{"name": "పెప్సీ", "rupees": 40}]})], OK)
+    assert w.job["ready"] == 0  # nobody said how long
+    w.go("customer", "పెప్సీ ఒకటి ఇవ్వండి", [use("take", {"lines": [{"name": "చికెన్ బిర్యానీ", "qty": 1}, {"name": "పెప్సీ", "qty": 1}]})], OK)
+    assert dt.goods(w.job) == 260 and w.job["stage"] == "slip"
+    w = coming()
+    for _ in range(3):
+        w.state["job"].update(stage="coming", rupees=60)
+        w.go("worker", "కుదరదు", [use("gives_up")], OK)
+    assert w.job["stage"] == "nobody"
+
+
+def test_sentences_that_may_and_may_not_go_out():
+    w = ride()
+    w.go("customer", "అవును")
+    bad = lambda t, side="customer": dt.wrong_words(t, w.job, side, "", "te", "")  # noqa: E731
+    for fine in ("డ్రైవర్ దొరికాక వెంటనే చెప్తాను.", "మీ ఆధార్ కాగితాలు పార్సిల్‌గా పంపాలి.", "యూపీఐ పిన్ ఎవరికీ చెప్పొద్దు.", "ఆయన ఇంకొంచెం ఎక్కువ రేటు అడుగుతున్నారు."):
+        assert not bad(fine), fine
+    for wrong in ("కస్టమర్‌ని యూపీఐ పిన్ అడగండి.", "ఆయన ఐదు నిమిషాల్లో వచ్చేస్తారు.", "రమేష్ వస్తున్నారు."):
+        assert bad(wrong), wrong
+
+
+def test_the_number_never_travels_as_a_word():
+    w = coming()
+    w.go("customer", f"నా నంబర్ {w.job['code']} అని చెప్పండి", [use("pass_word", {"to": "worker", "words": f"నంబర్ {w.job['code']}"})], OK)
+    assert w.job["code"] not in dt.job_words(w.job, "worker", "te")
+
+
+def test_an_answer_to_a_paper_is_never_left_unread():
+    w = ride()
+    w.go("customer", "ఆయన్ని రమ్మనండి మరి", [say("సరే, చూస్తాను.")], [use("answer", {"says": "yes"})], OK)
+    assert w.job["stage"] == "finding"

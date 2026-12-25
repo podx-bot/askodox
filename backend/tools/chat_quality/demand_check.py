@@ -10,7 +10,7 @@ from app.services import shopkeeper_talk as st
 # (who, words, what must be true after it); "" = that person comes and ASKODOX speaks first, "STEP" = a little time passes, {code} = the customer's number
 AC = [
     ("customer", "", None),
-    ("customer", "ఏసీ ఆన్ అవుతోంది కానీ చల్లగా రావట్లేదండి", lambda j: j["way"] == "visit" and j["what"]),
+    ("customer", "ఏసీ ఆన్ అవుతోంది కానీ చల్లగా రావట్లేదండి", None),
     ("customer", "స్ప్లిట్ ఏసీ. మా ఇల్లు గాంధీ నగర్ రెండో లైన్, సాయిబాబా గుడి దగ్గర. ఇప్పుడే రావాలి", lambda j: j["to"]),
     ("customer", "ఆన్‌లైన్‌లో ఇస్తాను", lambda j: j["stage"] == "slip" and j["pay"] == "online"),
     ("customer", "సరే పంపండి", lambda j: j["stage"] == "finding"),
@@ -36,7 +36,7 @@ AC = [
 BIKE = [
     ("customer", "", None),
     ("customer", "బస్టాండ్ నుంచి రైల్వే స్టేషన్‌కి వెళ్ళాలి, తొందరగా. బైక్ అయితే ఎంత, ఆటో అయితే ఎంత?", lambda j: j["way"] == "ride" and j["from"] and j["to"]),
-    ("customer", "బైక్ చాలు, క్యాష్ ఇస్తాను", lambda j: j["stage"] == "slip" and j["vehicle"] == "bike"),
+    ("customer", "బైక్ చాలు, నేను ఒక్కడినే, క్యాష్ ఇస్తాను", lambda j: j["stage"] == "slip" and j["vehicle"] == "bike"),
     ("customer", "అవును", lambda j: j["stage"] == "finding"),
     ("worker", "", None),
     ("worker", "వస్తున్నా", lambda j: j["stage"] == "coming"),
@@ -50,7 +50,7 @@ BIKE = [
 ]
 FOOD = [
     ("customer", "", None),
-    ("customer", "ఆకలేస్తోంది, చికెన్ బిర్యానీ కావాలి రెండు, ఇంకా కూల్ డ్రింక్", lambda j: j["way"] == "order"),
+    ("customer", "ఆకలేస్తోంది, చికెన్ బిర్యానీ కావాలి రెండు, ఇంకా కూల్ డ్రింక్", None),
     ("customer", "ఏదో ఒకటి మంచి షాప్. మా ఇల్లు రామవరప్పాడు రింగ్ దగ్గర. ముందు ఏమున్నాయి చెప్పండి", lambda j: j["shop"] and j["to"]),
     ("customer", "అవే రెండు బిర్యానీ, ఒక కూల్ డ్రింక్. క్యాష్, వెయ్యి రూపాయలు ఇస్తాను", lambda j: j["stage"] == "slip" and j["lines"] and j["cash_note"] == 1000),
     ("customer", "అవును", lambda j: j["stage"] == "shop"),

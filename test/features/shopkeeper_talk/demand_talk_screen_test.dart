@@ -68,6 +68,15 @@ void main() {
       expect(api.sent.last.$2['side'], 'worker');
       expect(find.text('Bus stand to the station, 5 km.'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // The keyboard on a short phone: the talk keeps its room.
+      await tester.binding.setSurfaceSize(Size(width, 568));
+      tester.view.viewInsets = FakeViewPadding(bottom: 260 * tester.view.devicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('askodoxDemoDemand')), findsNothing);
+      expect(find.byKey(const Key('askodoxCareBox')), findsOneWidget);
+      expect(tester.getSize(find.byKey(const Key('askodoxCareList'))).height, greaterThan(100));
+      expect(tester.takeException(), isNull);
     });
   }
 }

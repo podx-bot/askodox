@@ -236,6 +236,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     if (guide == null || _busy) return;
     if (guide['time'] == true) {
       unawaited(_send('', step: true));
+    } else if (guide['side'] == _side) {
+      unawaited(_send('', enter: true)); // the next person near by, in the same place
     } else {
       _become('${guide['side']}');
     }
@@ -297,6 +299,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     final te = _te;
     final last = _lines.lastIndexWhere((l) => l.paper != null);
     final guide = _guide;
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0; // a small phone: the talk keeps its room while the keyboard is up
     return Scaffold(
       appBar: AskodoxAppBar(
         title: Text(widget.demand
@@ -314,8 +317,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       ),
       body: SafeArea(
         child: Column(children: [
-          if (widget.top != null) widget.top!,
-          Container(
+          if (widget.top != null && !typing) widget.top!,
+          if (!typing) Container(
             width: double.infinity,
             color: AskodoxLook.warnBg,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -325,7 +328,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                     : askodoxWords(te, 'డెమో: నిజమైన వైద్యం కాదు. ఎమర్జెన్సీ అయితే 108 కి ఫోన్ చేయండి.', 'Demo: not real treatment. In an emergency call 108.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
-          Padding(
+          if (!typing) Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(askodoxWords(te, 'ఇప్పుడు మీరు:', 'Now you are:'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
@@ -346,7 +349,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                 ),
             ]),
           ),
-          if (_papers.isNotEmpty)
+          if (_papers.isNotEmpty && !typing)
             TextButton(
               key: const Key('askodoxCarePapers'),
               onPressed: _showPapers,
@@ -387,7 +390,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
               child: Text(askodoxWords(te, 'మీ జవాబు చెప్పండి. మీరు చెప్పినట్టే వెళ్తుంది.', 'Say your answer. It goes as you say it.'),
                   key: const Key('askodoxDoctorBoxAim'), style: TextStyle(color: AskodoxLook.accentText, fontSize: 14)),
             ),
-          if (guide != null && !_busy)
+          if (guide != null && !_busy && !typing)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
               child: OutlinedButton(
