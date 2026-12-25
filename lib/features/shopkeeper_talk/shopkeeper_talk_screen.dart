@@ -1,21 +1,28 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_models.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/pdf/askodox_pdf_share.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
 import '../home/presentation/question_mic.dart';
 import '../location/presentation/map_pin_picker.dart';
+import '../pos/data/pos_printer.dart';
+import '../print/askodox_paper.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'advisor_desk_screen.dart' show AskodoxLeadFacts;
+import 'cloth_view.dart';
 import 'see_on_me.dart';
+import 'talk_bill_pdf.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -29,7 +36,7 @@ class AskodoxShopkeeperTalkScreen extends ConsumerStatefulWidget {
 
 /// One line of the talk.
 class AskodoxTalkLine {
-  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill, this.see, this.lead});
+  const AskodoxTalkLine(this.mine, this.text, {this.goods = const [], this.bill, this.see, this.lead, this.news = false});
   final bool mine;
   final String text;
   final List<Map<String, Object?>> goods;
@@ -40,6 +47,9 @@ class AskodoxTalkLine {
 
   /// What would go to an insurance / card advisor, waiting for the person's yes (or already gone).
   final Map<String, Object?>? lead;
+
+  /// The seller spoke by himself about an order on its way: the bill or card before it still waits for its answer.
+  final bool news;
 }
 
 /// "₹1,240" (Indian grouping); a missing number is ₹0.
@@ -70,12 +80,24 @@ String askodoxPinIn(String address) => RegExp(r'(?<!\d)[1-9]\d{5}(?!\d)').firstM
 final askodoxTalkMapProvider = Provider<Future<String?> Function(BuildContext context, String title)>(
     (ref) => (context, title) async => (await AskodoxMapPinPicker.open(context, title: title))?.label);
 
+/// Hands a printout to the phone's own share sheet (print, WhatsApp, files); a provider, so tests open nothing.
+final askodoxTalkPaperProvider = Provider<Future<bool> Function(Uint8List bytes, String name)>((ref) => (bytes, name) => askodoxSharePdf(bytes, name: name));
+
+/// The phone's print window (a provider, so tests open nothing).
+final askodoxPrintWindowProvider = Provider<Future<bool?> Function(AskodoxPaperContent paper, String name)>((ref) => askodoxSystemPrint);
+
 class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperTalkScreen> {
   final _box = TextEditingController();
   final _scroll = ScrollController();
   final _address = TextEditingController();
   final _pin = TextEditingController();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _facts = <String, TextEditingController>{}; // what this bill still asks for, by its label (patient, age ...)
   bool _placeMissing = false;
+  String _paperNote = '';
+  VoidCallback? _paperAgain;
+  String _billNo = '';
   int _stars = 0;
   final _lines = <AskodoxTalkLine>[];
   String _talk = '';
@@ -86,6 +108,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   bool _realDesk = false; // an advisor who really gets the lead
   int _visit = 0;
   bool _spoke = false; // the seller's voice may still be heard
+  bool _byVoice = false; // the last words were spoken, so the seller's news is heard too
+  bool _listening = false;
+  final _orders = <String, Map<String, Object?>>{}; // where each order is now (services/shopkeeper_order.py)
+  Timer? _newsAt;
+  Future<void>? _asking;
+  int _missed = 0;
 
   void _hush() {
     if (_spoke) askodoxHushGuide();
@@ -124,12 +152,76 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     });
   }
 
+  /// Where the orders are, and when the next news of one is due.
+  void _takeOrders(Object? list) {
+    if (list is! List) return;
+    var next = 0;
+    for (final o in _maps(list)) {
+      _orders['${o['id']}'] = o;
+      final due = o['news_in'];
+      if (due is num && due > 0 && (next == 0 || due < next)) next = due.ceil();
+    }
+    _newsAt?.cancel();
+    _newsAt = next == 0 ? null : Timer(Duration(seconds: next), _askNews);
+  }
+
+  /// Nobody spoke: the seller tells how the order goes. Never over the person's own words; a failure is asked again.
+  void _askNews() {
+    if (!mounted) return;
+    if (_busy || _listening || _asking != null) {
+      _newsAt = Timer(const Duration(seconds: 3), _askNews);
+      return;
+    }
+    _asking = _news().whenComplete(() => _asking = null);
+  }
+
+  Future<void> _news() async {
+    final lang = Localizations.localeOf(context).languageCode;
+    final visit = _visit;
+    ApiResult<Map<String, Object?>>? result;
+    try {
+      result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/shopkeeper-talk',
+          body: {'talk_id': _talk, 'text': '', 'tick': true, 'language': lang}, options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
+    } catch (_) {
+      result = null;
+    }
+    if (!mounted || visit != _visit) return;
+    if (result is! ApiSuccess<Map<String, Object?>>) {
+      final gone = result is ApiError<Map<String, Object?>> && const {403, 404}.contains(result.failure.statusCode);
+      if (!gone && _missed++ < 5) _newsAt = Timer(const Duration(seconds: 10), _askNews);
+      return;
+    }
+    _missed = 0;
+    final data = result.data;
+    final reply = '${data['reply'] ?? ''}';
+    if (reply.isNotEmpty && _byVoice && !_listening && !_busy) {
+      _spoke = true;
+      try {
+        await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+      } catch (_) {
+        // The words show now and the voice follows.
+      }
+      if (!mounted || visit != _visit) return;
+    }
+    setState(() {
+      if (reply.isNotEmpty) _lines.add(AskodoxTalkLine(false, reply, news: true));
+      _takeOrders(data['orders']);
+    });
+    if (reply.isNotEmpty) _toEnd();
+  }
+
   @override
   void dispose() {
+    _newsAt?.cancel();
     _hush();
     _box.dispose();
     _address.dispose();
     _pin.dispose();
+    _name.dispose();
+    _phone.dispose();
+    for (final c in _facts.values) {
+      c.dispose();
+    }
     _scroll.dispose();
     super.dispose();
   }
@@ -153,14 +245,18 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final visit = _visit;
     final open = _openBill;
     final card = _openLead;
+    final mine = AskodoxTalkLine(true, text);
+    _byVoice = spoken || (_byVoice && (yes || stars > 0 || open != null)); // a tap on the bill does not end a spoken talk
     setState(() {
       _placeMissing = false;
       _busy = true;
       _note = '';
-      _lines.add(AskodoxTalkLine(true, text));
+      _lines.add(mine);
       _box.clear();
     });
     _toEnd();
+    await _asking; // the server answers one at a time
+    if (!mounted || visit != _visit) return;
     ApiResult<Map<String, Object?>>? result;
     try {
       result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/shopkeeper-talk',
@@ -170,6 +266,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             'language': lang,
             // What stands in the bill's own boxes goes along, however the yes is given.
             if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim()},
+            if (open?['needs_person'] == true) 'buyer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
+            if (open != null && _asked(open).isNotEmpty) 'details': {for (final label in _asked(open)) label: _factBox(label).text.trim()},
             if (stars > 0) 'stars': stars,
             // The very card this person sees now: a yes to anything else sends nothing.
             if (card != null) 'card': '${card['id'] ?? ''}',
@@ -184,7 +282,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       final data = result.data;
       final reply = '${data['reply'] ?? ''}';
       final bill = data['checkout'], see = data['see'], lead = data['lead'];
-      if (spoken && reply.isNotEmpty) {
+      if (_byVoice && reply.isNotEmpty) {
         // In short parts with the live voice, words and voice together (owner 2026-12-25: the whole answer went to the
         // slow recording voice in one piece, so it was heard 10-20 seconds after the words).
         _spoke = true;
@@ -197,9 +295,19 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       }
       setState(() {
         _busy = false;
+        _stars = 0;
+        _takeOrders(data['orders']);
         if (bill is Map) {
           if ('${bill['address'] ?? ''}'.isNotEmpty) _address.text = '${bill['address']}';
           if ('${bill['pin'] ?? ''}'.isNotEmpty) _pin.text = '${bill['pin']}';
+          final buyer = bill['buyer'];
+          final no = '${bill['no'] ?? ''}';
+          if (no != _billNo) _name.clear(); // another bill: a patient's name never moves on to it
+          _billNo = no;
+          if (buyer is Map) {
+            if ('${buyer['name'] ?? ''}'.isNotEmpty) _name.text = '${buyer['name']}';
+            if ('${buyer['phone'] ?? ''}'.isNotEmpty) _phone.text = '${buyer['phone']}';
+          }
         }
         _talk = '${data['talk_id'] ?? _talk}';
         _shop = '${data['shop'] ?? _shop}';
@@ -214,7 +322,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final failure = result is ApiError<Map<String, Object?>> ? result.failure : null;
     setState(() {
       _busy = false;
-      _lines.removeLast(); // not heard: the words go back to the box, nothing is lost
+      _stars = 0;
+      _lines.remove(mine); // not heard: the words go back to the box, nothing is lost
       if (_box.text.isEmpty) _box.text = text;
       _note = switch (failure?.statusCode) {
         403 => askodoxWords(te, 'ఈ డెమో షాప్ ASKODOX స్టాఫ్, టెస్టర్లకు మాత్రమే.', 'This demo shop is only for ASKODOX staff and testers.'),
@@ -228,20 +337,30 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
 
   /// The bill waiting for a yes, when it is the last thing said.
   Map<String, Object?>? get _openBill {
-    final bill = _lines.lastWhere((l) => !l.mine, orElse: () => const AskodoxTalkLine(false, '')).bill;
+    final bill = _lines.lastWhere((l) => !l.mine && !l.news, orElse: () => const AskodoxTalkLine(false, '')).bill;
     return bill?['state'] == 'open' ? bill : null;
   }
 
   /// The lead card waiting for a yes, when it is the last thing said.
   Map<String, Object?>? get _openLead {
-    final lead = _lines.isEmpty ? null : _lines.last.lead;
+    final lead = _lines.lastWhere((l) => !l.news, orElse: () => const AskodoxTalkLine(false, '')).lead;
     return lead?['state'] == 'open' ? lead : null;
   }
 
+  /// The details this bill still asks for: their labels.
+  List<String> _asked(Map<String, Object?> bill) =>
+      [for (final d in _maps(bill['details'])) if ('${d['value'] ?? ''}'.isEmpty) '${d['label']}'];
+
+  TextEditingController _factBox(String label) => _facts.putIfAbsent(label, TextEditingController.new);
+
   void _yes() {
-    final missing = _openBill?['needs_place'] == true &&
+    final open = _openBill;
+    final noPlace = open?['needs_place'] == true &&
         (_address.text.trim().isEmpty || !RegExp(r'^[1-9]\d{5}$').hasMatch(_pin.text.replaceAll(' ', '')));
-    if (missing) {
+    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    final noPerson = open?['needs_person'] == true && (_name.text.trim().isEmpty || !RegExp(r'[6-9]\d{9}$').hasMatch(digits));
+    final noFact = open != null && _asked(open).any((label) => _factBox(label).text.trim().isEmpty);
+    if (noPlace || noPerson || noFact) {
       setState(() => _placeMissing = true);
       return;
     }
@@ -260,12 +379,113 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     });
   }
 
+  /// The full bill, or the paper for the packet, made for the printer they have: the small one connected to ASKODOX by
+  /// its own width, any other through the phone's print window (the printer says its paper). An app without that
+  /// window asks the size once and remembers it. [other] = not the last printer: choose again.
+  Future<void> _print(Map<String, Object?> b, {required bool label, bool other = false}) async {
+    final te = _te;
+    final place = _placeOf(b);
+    final paper = label ? askodoxTalkLabelPaper(b, te: te, place: place) : askodoxTalkBillPaper(b, te: te, place: place);
+    final name = '${label ? 'label' : 'bill'}_${b['no'] ?? 'demo'}';
+    setState(() {
+      _paperNote = '';
+      _paperAgain = null;
+    });
+    var note = askodoxWords(te, 'ప్రింట్ కాగితం తయారవలేదు. మళ్ళీ నొక్కండి.', 'The paper could not be made. Tap again.');
+    try {
+      final small = other ? null : await AskodoxSavedPrinter.load();
+      if (small != null) {
+        await ref.read(askodoxPrinterTransportProvider).write(small.id, await askodoxPaperRoll(paper, small.paperMm));
+        note = '${small.name} (${small.paperMm} mm): ${askodoxWords(te, 'ప్రింటర్‌కి పంపాం.', 'Sent to the printer.')}';
+      } else {
+        final window = await ref.read(askodoxPrintWindowProvider)(paper, name);
+        if (window == null) {
+          final size = await _paperSize(label: label, ask: other);
+          if (size == null || !mounted) return;
+          final sent = await ref.read(askodoxTalkPaperProvider)(await askodoxPaperPdf(paper, AskodoxPrintSize.known[size]!), name);
+          if (sent) note = '${askodoxWords(te, 'కాగితం సైజ్', 'Paper size')}: $size';
+        } else {
+          note = '';
+        }
+      }
+    } on AskodoxPrinterException catch (e) {
+      note = e.message(te);
+    } catch (_) {
+      // The line above says it.
+    }
+    if (!mounted) return;
+    setState(() {
+      _paperNote = note;
+      _paperAgain = () => unawaited(_print(b, label: label, other: true));
+    });
+  }
+
+  Future<String?> _paperSize({required bool label, required bool ask}) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'askodox.print.paper.v1.${label ? 'label' : 'bill'}';
+    final kept = prefs.getString(key);
+    if (!ask && AskodoxPrintSize.known.containsKey(kept)) return kept;
+    if (!mounted) return null;
+    final te = _te;
+    final size = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxWords(te, 'మీ ప్రింటర్‌లో ఏ కాగితం ఉంది?', 'Which paper is in your printer?'),
+                style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 10),
+            for (final name in AskodoxPrintSize.known.keys)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: OutlinedButton(
+                    key: Key('askodoxPaper-$name'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => Navigator.of(context).pop(name),
+                    child: Text(name)),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (size != null) await prefs.setString(key, size);
+    return size;
+  }
+
+  /// Where it goes now: the bill's place, or the one it was changed to after the yes.
+  String _placeOf(Map<String, Object?> b) {
+    final changed = '${_orders['${b['order']}']?['place'] ?? ''}';
+    return changed.isNotEmpty ? changed : ['${b['address'] ?? ''}', '${b['pin'] ?? ''}'].where((t) => t.isNotEmpty).join(' - ');
+  }
+
+  Future<void> _oneCloth() async {
+    _hush();
+    final kept = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const AskodoxClothMakeScreen()));
+    if (kept == true && mounted) _newShop(); // the shop opens anew with it
+  }
+
+  void _turn(Map<String, Object?> g) {
+    _hush();
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AskodoxClothViewScreen(view: '${g['view']}', name: '${g['name'] ?? ''}', picture: '${g['image'] ?? ''}'))));
+  }
+
   void _newShop() {
     _hush();
+    _newsAt?.cancel();
     setState(() {
       _visit++;
+      _orders.clear();
+      _byVoice = false;
       _stars = 0;
       _placeMissing = false;
+      _paperNote = '';
+      _paperAgain = null;
+      for (final c in _facts.values) {
+        c.clear(); // another shop, another bill: a patient's name never stands on it
+      }
       _lines.clear();
       _talk = '';
       _shop = '';
@@ -279,6 +499,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   @override
   Widget build(BuildContext context) {
     final te = _te;
+    final lastSaid = _lines.lastIndexWhere((l) => !l.news); // news never closes the bill or card before it
     return Scaffold(
       appBar: AskodoxAppBar(
         title: Text(_shop.isEmpty ? askodoxWords(te, 'డెమో షాప్', 'Demo shop') : _shop),
@@ -311,6 +532,12 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
               onPressed: () => unawaited(context.push('/me/advisor-desk')),
               child: Text(askodoxWords(te, 'నా సెల్లర్ డెస్క్: లీడ్లు, కాగితాలు', 'My seller desk: leads, papers')),
             ),
+          // The seller's side of the same demo: one photo of a saree becomes a 360 view on this shop's shelf.
+          TextButton(
+            key: const Key('askodoxTalkCloth'),
+            onPressed: () => unawaited(_oneCloth()),
+            child: Text(askodoxWords(te, 'నా చీర ఫోటోని 360 వ్యూ చేయి', 'Turn my saree photo into a 360 view')),
+          ),
           Expanded(
             child: _lines.isEmpty && !_busy
                 ? Center(
@@ -328,7 +555,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                     controller: _scroll,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                     children: [
-                      for (final (i, line) in _lines.indexed) _line(line, i == _lines.length - 1),
+                      for (final (i, line) in _lines.indexed) _line(line, i == lastSaid),
                       if (_busy)
                         const Align(
                           alignment: AlignmentDirectional.centerStart,
@@ -365,6 +592,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 lang: Localizations.localeOf(context).languageCode,
                 always: true,
                 followCentre: false,
+                onPhase: (phase) => _listening = phase != 'idle',
                 onText: (words) => unawaited(_say(words, spoken: true)),
               ),
               IconButton(
@@ -427,13 +655,35 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         color: AskodoxLook.raised,
         alignment: Alignment.center,
         child: Icon(Icons.storefront_rounded, color: AskodoxLook.accentInk));
+    final turns = '${g['view'] ?? ''}'.isNotEmpty; // a real one: tapped, it turns all round
+    final picture = ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: url.isEmpty
+          ? none
+          : Image.network(url,
+              height: turns ? 190 : 110,
+              width: double.infinity,
+              fit: turns ? BoxFit.contain : BoxFit.cover,
+              errorBuilder: (_, __, ___) => none),
+    );
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: url.isEmpty
-            ? none
-            : Image.network(url, height: 110, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => none),
-      ),
+      if (turns)
+        InkWell(
+          key: Key('askodoxTalkTurn-${g['id']}'),
+          onTap: () => _turn(g),
+          child: Stack(alignment: AlignmentDirectional.bottomEnd, children: [
+            picture,
+            Container(
+              margin: const EdgeInsets.all(6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: AskodoxLook.headerBar, borderRadius: BorderRadius.circular(12)),
+              child: Text(askodoxWords(_te, '360° తిప్పి చూడండి', '360° turn it'),
+                  style: TextStyle(color: AskodoxLook.headerInk, fontSize: 13, fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        )
+      else
+        picture,
       const SizedBox(height: 4),
       Text('${g['name'] ?? ''}', style: TextStyle(color: AskodoxLook.text, fontSize: 14)),
       Text.rich(TextSpan(children: [
@@ -465,7 +715,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   /// Where it goes: address, PIN code, map -- part of the fixed bill. An old or finished bill only shows it.
   Widget _place(Map<String, Object?> b, bool last) {
     final te = _te;
-    final where = ['${b['address'] ?? ''}', '${b['pin'] ?? ''}'].where((t) => t.isNotEmpty).join(' - ');
+    final where = _placeOf(b);
     if (b['state'] == 'done' || !last) {
       return where.isEmpty
           ? const SizedBox.shrink()
@@ -505,19 +755,64 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 child: Text(askodoxWords(te, 'మ్యాప్ మీద చూపించు', 'Show on the map'), textAlign: TextAlign.center)),
           ),
         ]),
-        if (_placeMissing)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(askodoxWords(te, 'అడ్రస్, 6 అంకెల పిన్ కోడ్ రాయండి.', 'Write the address and the 6-digit PIN code.'),
-                key: const Key('askodoxTalkPlaceMissing'), style: TextStyle(color: AskodoxLook.bad)),
-          ),
       ]),
     );
   }
 
+  /// Whose bill it is and what a bill of this trade also says. What was told stands as words; what is not known yet is a box.
+  Widget _person(Map<String, Object?> b, bool last) {
+    final te = _te;
+    final open = b['state'] == 'open' && last;
+    final buyer = b['buyer'] is Map ? (b['buyer']! as Map).cast<String, Object?>() : const <String, Object?>{};
+    final asks = open && b['needs_person'] == true;
+    Widget fact(String name, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(flex: 2, child: Text(name, style: TextStyle(color: AskodoxLook.muted, fontSize: 14))),
+            const SizedBox(width: 8),
+            Expanded(flex: 3, child: Text(value, style: TextStyle(color: AskodoxLook.text, fontSize: 15, fontWeight: FontWeight.w600))),
+          ]),
+        );
+    Widget box(Key key, TextEditingController words, String name, {TextInputType? keyboard}) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: TextField(key: key, controller: words, keyboardType: keyboard, decoration: InputDecoration(labelText: name)),
+        );
+    // A hospital has a patient, a room a guest: the trade's own word, else "customer".
+    final called = '${b['person_called'] ?? ''}';
+    final turn = b['turn'] is Map ? (b['turn']! as Map).cast<String, Object?>() : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (asks) ...[
+        box(const Key('askodoxTalkName'), _name, called.isNotEmpty ? called : askodoxWords(te, 'మీ పేరు', 'Your name')),
+        box(const Key('askodoxTalkPhone'), _phone, askodoxWords(te, 'ఫోన్ నంబర్', 'Phone number'), keyboard: TextInputType.phone),
+        const SizedBox(height: 6),
+      ] else ...[
+        if ('${buyer['name'] ?? ''}'.isNotEmpty) fact(called.isNotEmpty ? called : askodoxWords(te, 'కస్టమర్ పేరు', 'Customer'), '${buyer['name']}'),
+        if ('${buyer['phone'] ?? ''}'.isNotEmpty) fact(askodoxWords(te, 'ఫోన్', 'Phone'), '${buyer['phone']}'),
+      ],
+      if (turn != null)
+        Container(
+          key: const Key('askodoxTalkTurn'),
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(10)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            fact('${turn['called']}', '${turn['number']}'),
+            fact(askodoxWords(te, 'ముందు ఉన్నవారు', 'Before you'), '${turn['ahead']}'),
+            fact(askodoxWords(te, 'అంచనా విజిటింగ్ టైం', 'Estimated visiting time'), '${turn['at']}'),
+            Text(askodoxTalkEstimateLine(te), style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+          ]),
+        ),
+      for (final d in _maps(b['details']))
+        if ('${d['value'] ?? ''}'.isNotEmpty)
+          fact('${d['label']}', '${d['value']}')
+        else if (open)
+          box(Key('askodoxTalkFact-${d['label']}'), _factBox('${d['label']}'), '${d['label']}'),
+    ]);
+  }
+
   /// Stars after the order: one tap; words about it are just said in the talk.
   Widget _rate(Map<String, Object?> b) {
-    final kept = b['rating'];
+    final kept = b['rating'] ?? _orders['${b['order']}']?['rating'];
     final stars = kept is Map && kept['stars'] is num ? (kept['stars']! as num).toInt() : _stars;
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       for (var i = 1; i <= 5; i++)
@@ -532,6 +827,28 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 },
           child: Text(i <= stars ? '★' : '☆',
               semanticsLabel: _te ? '$i స్టార్లు' : '$i stars', style: TextStyle(color: AskodoxLook.accentInk, fontSize: 30)),
+        ),
+    ]);
+  }
+
+  /// Where the order is: its steps, one under the other, and how far it is now. Part of the bill, nothing to press.
+  Widget _way(Map<String, Object?> order) {
+    final te = _te;
+    final steps = _maps(order['steps']);
+    final where = '${order['where'] ?? ''}';
+    final now = steps.lastIndexWhere((s) => s['done'] == true);
+    return Column(key: const Key('askodoxTalkWay'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (order['state'] == 'cancelled')
+        Text(askodoxWords(te, 'ఆర్డర్ రద్దు చేశాం', 'Order cancelled'), style: TextStyle(color: AskodoxLook.bad, fontWeight: FontWeight.w700)),
+      for (final (i, s) in steps.indexed)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text('${i <= now ? '●' : '○'}  ${s['text']}${i == now && where.isNotEmpty ? '\n     $where' : ''}',
+              style: TextStyle(
+                  color: i == now ? AskodoxLook.good : i < now ? AskodoxLook.text : AskodoxLook.muted,
+                  fontSize: 15,
+                  height: 1.4,
+                  fontWeight: i == now ? FontWeight.w700 : null)),
         ),
     ]);
   }
@@ -583,6 +900,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     final te = _te;
     int n(String key) => b[key] is num ? (b[key]! as num).round() : 0;
     final note = '${b['note'] ?? ''}';
+    final order = _orders['${b['order']}'];
     return Container(
       key: const Key('askodoxTalkBill'),
       margin: const EdgeInsets.only(top: 10),
@@ -590,8 +908,13 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       decoration: BoxDecoration(
           color: AskodoxLook.cardA, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 1.5)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(askodoxWords(te, 'మీ బిల్లు (డెమో)', 'Your bill (demo)'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
-        const SizedBox(height: 4),
+        Text('${b['paper_called'] ?? ''}'.isNotEmpty ? '${b['paper_called']} (${askodoxWords(te, 'డెమో', 'demo')})' : askodoxWords(te, 'మీ బిల్లు (డెమో)', 'Your bill (demo)'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        if ('${b['shop'] ?? ''}'.isNotEmpty)
+          Text('${b['shop']}', key: const Key('askodoxTalkBillShop'), style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w800)),
+        if ('${b['shop_address'] ?? ''}'.isNotEmpty) Text('${b['shop_address']}', style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+        if ('${b['no'] ?? ''}'.isNotEmpty)
+          Text('${askodoxWords(te, 'బిల్లు నంబర్', 'Bill number')} ${b['no']}   ${b['date'] ?? ''}', style: TextStyle(color: AskodoxLook.muted, fontSize: 12)),
+        const Divider(),
         for (final l in _maps(b['lines'])) ...[
           _row(['${l['name'] ?? ''}', if ('${l['option'] ?? ''}'.isNotEmpty) '${l['option']}', '× ${l['qty'] ?? 1}'].join('  '),
               askodoxTalkRupees(l['amount'])),
@@ -621,14 +944,54 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 strong: true, color: AskodoxLook.good),
           ),
         if (note.isNotEmpty) Text(note, style: TextStyle(color: AskodoxLook.muted)),
+        const SizedBox(height: 6),
+        _person(b, last),
         if (b['needs_place'] == true) _place(b, last),
+        if (_placeMissing && last && b['state'] == 'open')
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+                askodoxWords(te, 'ఖాళీగా ఉన్నవి రాయండి. ఫోన్ నంబర్ 10 అంకెలు, పిన్ కోడ్ 6 అంకెలు.',
+                    'Fill the empty ones. The phone number has 10 digits, the PIN code 6.'),
+                key: const Key('askodoxTalkPlaceMissing'), style: TextStyle(color: AskodoxLook.bad)),
+          ),
         if (b['state'] == 'done') ...[
           Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(askodoxWords(te, 'డెమో ఆర్డర్ పూర్తయింది', 'Demo order done'),
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(
+                order == null || order['state'] == 'done'
+                    ? askodoxWords(te, 'డెమో ఆర్డర్ పూర్తయింది', 'Demo order done')
+                    : askodoxWords(te, 'డెమో ఆర్డర్ ఎక్కడ ఉంది', 'Where the demo order is'),
                 key: const Key('askodoxTalkDone'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
           ),
-          if (last || b['rating'] is Map) _rate(b),
+          if (order != null) _way(order),
+          if (order?['state'] != 'cancelled') ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+                key: const Key('askodoxTalkPrintBill'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () => unawaited(_print(b, label: false)),
+                child: Text(askodoxWords(te, 'మొత్తం బిల్లు ప్రింట్ చేయి / పంపు', 'Print or send the full bill'), textAlign: TextAlign.center)),
+            // Something travels: the paper the shop sticks on the packet.
+            if (b['delivery'] == true)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: OutlinedButton(
+                    key: const Key('askodoxTalkPrintLabel'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => unawaited(_print(b, label: true)),
+                    child: Text(askodoxWords(te, 'ప్యాకెట్ మీద అతికించే కాగితం', 'The paper for the packet'), textAlign: TextAlign.center)),
+              ),
+            if (_paperNote.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(_paperNote, style: TextStyle(color: AskodoxLook.muted))),
+            if (_paperAgain != null)
+              TextButton(
+                  key: const Key('askodoxTalkOtherPrinter'),
+                  onPressed: _paperAgain,
+                  child: Text(askodoxWords(te, 'వేరే ప్రింటర్ / వేరే కాగితం', 'Another printer / another paper'))),
+          ],
+          // Stars once it has come, on the newest order.
+          if (order == null ? last || b['rating'] is Map : order['rating'] is Map || (order['state'] == 'done' && b['order'] == _orders.keys.last)) _rate(b),
         ] else if (last) ...[
           const SizedBox(height: 10),
           AskodoxYesNoStop(
