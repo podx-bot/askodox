@@ -90,6 +90,8 @@ class OrderIn(BaseModel):
     # Owner 2026-12-22: this app can ask "the shop wants the money first, yes / change / no" (older apps do not send it)
     pay_first_ask: bool = False
     pay_first_ok: bool = False
+    # Owner 2026-12-25: what the customer will hand over in cash (-1 = exactly the bill). Any = a wrong value never stops an order.
+    cash_note_paise: Any = None
 
     @model_validator(mode="after")
     def _items_or_print(self) -> "OrderIn":

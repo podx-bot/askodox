@@ -17,6 +17,7 @@ import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
 import '../../bargain/bargain.dart';
 import '../../bargain/group_buy.dart';
 import 'marketplace_widgets.dart';
+import '../../change_money/change_money.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -203,6 +204,9 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         _ => askodoxWords(te, 'పార్సిల్', 'Takeaway'),
       };
 
+  /// What the customer will hand over in cash (owner 2026-12-25); 0 = not said, never needed to send the order.
+  int _cashNote = 0;
+
   int get _total {
     var sum = 0;
     _qty.forEach((id, q) {
@@ -330,7 +334,13 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         'client_txn_id': _txn,
         'pay_first_ask': true,
         if (payFirstOk) 'pay_first_ok': true,
+        if (_kind == 'delivery' && _cashNote != 0 && _cashNote != askodoxCashUpi) 'cash_note_paise': _cashNote,
       });
+      if (_kind == 'delivery' && _cashNote == askodoxCashUpi) {
+        try {
+          await _repo.deskPayChoice('${order['id']}', 'online');
+        } catch (_) {}
+      }
       if (mounted) await ref.read(askodoxLiveOrdersProvider.notifier).refresh();
       if (mounted) context.pushReplacement('/order-desk/track/${order['id']}');
     } on AskodoxPosException catch (e) {
@@ -821,6 +831,21 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             amountColor: askodoxStepInk,
             onTap: () => _itemSheet(e.key),
           ),
+      if (_kind == 'delivery') ...[
+        const SizedBox(height: 14),
+        Text(askodoxWords(te, 'క్యాష్ అయితే ఎంత ఇస్తారు?', 'If you pay cash, how much will you give?'),
+            key: const Key('askodoxOrderDeskStepsCashAsk'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        AskodoxCashNoteChips(
+            notes: askodoxCashNotes(_total),
+            value: _cashNote,
+            te: te,
+            upi: true,
+            onPick: (v) => setState(() => _cashNote = _cashNote == v ? 0 : v)),
+        const SizedBox(height: 6),
+        Text(askodoxWords(te, 'ముందే చెబితే డెలివరీ మనిషి చిల్లర తెస్తారు.', 'Say it now and the delivery person brings the change.'),
+            style: TextStyle(fontSize: 13, color: askodoxStepMuted)),
+      ],
       const SizedBox(height: 8),
       AskodoxStepPersonRow(
         key: const Key('askodoxOrderDeskStepsWho'),

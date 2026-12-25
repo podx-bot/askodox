@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import pay_when
+from app.services import change_money, pay_when
 from app.services.pos_store import IST, PosError
 
 SCHEMA = [
@@ -197,6 +197,7 @@ class PosDeliveryJobs:
         with store._connect() as conn:
             for statement in SCHEMA:
                 conn.execute(statement)
+            change_money.ensure_schema(conn)
             for table, column, kind in MIGRATIONS:
                 have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
                 if column not in have:
@@ -401,16 +402,27 @@ class PosDeliveryJobs:
             "desk_order_id": row.get("desk_order_id") or "",
             "customer_phone": self._order_phone(conn, row) if row["assignee_user"] == viewer else "",
             **self._customer_part(row, viewer, shop["name"], {a["user"] for a in asks}),
+            "change": self._change(conn, row, viewer, {a["user"] for a in asks}),
         }
+
+    def _change(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str, carriers: set) -> Optional[Dict[str, Any]]:
+        """The note / change of the order: the person who goes and the shop, never the others who were only asked."""
+        if not row.get("desk_order_id") or (viewer in carriers and viewer != row["assignee_user"]) or not self._has_desk(conn):
+            return None
+        order = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+        if order is None or (not row["collect_paise"] and row["status"] != "done"):  # nothing to take at the door
+            return None
+        return change_money.view(conn, dict(order))
 
     @staticmethod
     def _customer_part(row: Dict[str, Any], viewer: str, shop: str, carriers: set) -> Dict[str, Any]:
         """Tracking link + drop code for the CUSTOMER. The person carrying the parcel never sees the code: they get it
         from the customer at the door, which proves the hand-over (owner list 2026-11-30)."""
         token = row.get("track_token") or ""
-        out: Dict[str, Any] = {"track_path": f"/t/{token}" if token else "", "code_needed": bool(row.get("code_shared_at")),
+        carries = viewer == row.get("assignee_user") or viewer in carriers  # they could answer in the customer's name
+        out: Dict[str, Any] = {"track_path": f"/t/{token}" if token and not carries else "", "code_needed": bool(row.get("code_shared_at")),
                                "proof": row.get("proof") or ""}
-        if token and row.get("drop_code") and viewer != row.get("assignee_user") and viewer not in carriers:
+        if token and row.get("drop_code") and not carries:
             out["drop_code"] = row["drop_code"]
             # a fast order may have no address yet: the same link asks the customer for it
             where = "ఈ లింక్‌లో మీ చోటు పెట్టండి · Mark your place here: " if row.get("ask_place") else \
@@ -615,7 +627,9 @@ class PosDeliveryJobs:
         if self.dispatcher is not None:
             self.dispatcher.stop("shop", job_id)
         self._set_trip_targets(business_id, job_id, to_text)
-        self._push(person, f"#{no} మీకే · It's yours", f"→ {to_text}", "/me/deliveries", f"dlv:{job_id}:given")
+        with self.store._connect() as conn:
+            carry = change_money.carry_line(self._change(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), person, set()))
+        self._push(person, f"#{no} మీకే · It's yours", f"→ {to_text}" + (f"\n{carry}" if carry else ""), "/me/deliveries", f"dlv:{job_id}:given")
         for other in others:
             self._push(other, f"#{no} వేరే వాళ్ళకి ఇచ్చారు · Given to someone else", "", "/me/deliveries", f"dlv:{job_id}:closed")
         return self.job(business_id, user if not by_rule else person, job_id)
@@ -640,13 +654,20 @@ class PosDeliveryJobs:
             running = conn.execute("SELECT * FROM pos_dlv_jobs WHERE assignee_user = ? AND status IN ('given','picked')"
                                    " ORDER BY created_at", (user,)).fetchall()
             today = self._now().astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0)
-            cash = conn.execute("SELECT business_id, COALESCE(SUM(collect_paise), 0) AS paise, COUNT(*) AS n FROM"
-                                " pos_dlv_jobs WHERE assignee_user = ? AND status = 'done' AND money_mode = 'cash' AND"
-                                " done_at >= ? GROUP BY business_id", (user, today.astimezone(timezone.utc).isoformat())
-                                ).fetchall()
+            cash: Dict[str, Dict[str, Any]] = {}
+            for r in conn.execute("SELECT business_id, desk_order_id, money_mode, collect_paise FROM pos_dlv_jobs WHERE"
+                                  " assignee_user = ? AND status = 'done' AND done_at >= ?",
+                                  (user, today.astimezone(timezone.utc).isoformat())).fetchall():
+                own = int(r["collect_paise"]) if r["money_mode"] == "cash" else 0
+                extra = change_money.extra_cash(conn, r["desk_order_id"]) if self._has_desk(conn) else 0
+                if own or extra or r["money_mode"] == "cash":
+                    line = cash.setdefault(r["business_id"], {"business_id": r["business_id"], "paise": 0, "jobs": 0})
+                    line["paise"] += own + extra
+                    line["jobs"] += 1
             out = {"offers": [], "running": [self._view(conn, dict(r), user) for r in running],
                    "status": self.status_of(conn, user),
-                   "cash_today": [{"business_id": c["business_id"], "paise": c["paise"], "jobs": c["n"]} for c in cash]}
+                   "cash_today": list(cash.values()),
+                   "change_open": change_money.ChangeMoney.open_for(self, conn, user) if self._has_desk(conn) else []}
             for r in offers:
                 view = self._view(conn, dict(r), user)
                 view["my_answer"] = next((a["answer"] for a in view["asks"] if a["user"] == user), "waiting")
@@ -769,7 +790,8 @@ class PosDeliveryJobs:
         """picked -> done (money cash / upi / prepaid) or cancelled. Done turns the person green again.
         When the shop sent the customer the drop code, "done" needs that code (from the customer at the door), or a
         reason why it could not be had (``no_code``) -- then the owner is told the parcel went without the code."""
-        wrong = False
+        wrong = ask_change = False
+        change_order: Dict[str, Any] = {}
         with self.store._tx() as conn:
             row = self._member_job(conn, user, job_id)
             if row["assignee_user"] != user:
@@ -813,14 +835,24 @@ class PosDeliveryJobs:
                     fields["note"] = (row["note"] + " · UPI: owner check pending").strip(" ·") \
                         if not got or got["status"] != "confirmed" else row["note"]
                 fields["money_mode"] = money or "prepaid"
+                if collect and money == "cash" and row.get("desk_order_id") and self._has_desk(conn):
+                    order = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+                    if order is not None:
+                        ask_change = change_money.on_finish(conn, dict(order), collect, self._now().isoformat())
+                        change_order = dict(order)
                 fields["done_at"] = self._now().isoformat()
                 self._set_status(conn, user, "free", "job_done")
             if step == "cancelled":
                 self._set_status(conn, user, "free", "job_cancelled")
+                if row.get("desk_order_id") and self._has_desk(conn):  # the next person says for themselves
+                    conn.execute("UPDATE pos_change SET has = '', from_shop_paise = 0 WHERE order_id = ? AND door = ''", (row["desk_order_id"],))
             sets = ", ".join(f"{k} = ?" for k in fields)
             conn.execute(f"UPDATE pos_dlv_jobs SET {sets} WHERE id = ?", (*fields.values(), job_id))
             owner = self.store._business_row(conn, row["business_id"])["owner_user_id"]
             label = next((p["label"] for p in self._people(conn, row["business_id"]) if p["id"] == user), "")
+        if ask_change and change_order.get("customer_user") and not str(change_order["customer_user"]).startswith("weblink-"):
+            self._push(change_order["customer_user"], "చిల్లర వచ్చిందా? · Did the change come?",
+                       "రాసుకున్న లెక్క ఒకసారి చూడండి · Check what was written", f"/order-desk/track/{change_order['id']}", f"change:{change_order['id']}:finish")
         if step == "done" and str(fields.get("proof", "")).startswith("no_code"):
             for target in dict.fromkeys([row["created_by"], owner]):
                 self._push(target, f"#{row['order_no']} కోడ్ లేకుండా ఇచ్చారు · Delivered WITHOUT the code",
@@ -951,6 +983,11 @@ class PosDeliveryJobs:
                 out["minutes"] = max(1, round(km / FALLBACK_KMPH * 60))
         return out
 
+    def token_of(self, job_id: str) -> str:
+        """The tracking token, for the server's own steps (a person who carries the parcel is never shown it)."""
+        with self.store._connect() as conn:
+            return conn.execute("SELECT track_token FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()["track_token"]
+
     def order_of(self, token: str) -> str:
         """The order behind a live tracking link ('' = none): its customer may mark the place."""
         if not re.fullmatch(r"[A-Za-z0-9_-]{12,40}", str(token or "")):
@@ -1008,9 +1045,12 @@ class PosDeliveryJobs:
                 return None  # old links stop showing anything
             shop = self.store._business_row(conn, row["business_id"])["name"]
             names = {p["id"]: p for p in self._people(conn, row["business_id"])}
-            order = None
+            order = change = None
             if row.get("desk_order_id") and self._has_desk(conn):
                 order = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
+                if order is not None and row["collect_paise"]:
+                    change = change_money.view(conn, dict(order))
+                    row["collect_paise"] = self._to_collect(conn, row)
         extra: Dict[str, Any] = {}
         if order is not None:
             order = dict(order)
@@ -1022,6 +1062,7 @@ class PosDeliveryJobs:
                 row["status"] = status
             extra = {"ask_place": order["lat"] is None and len(order["address"] or "") < 6
                      and row["status"] not in ("done", "cancelled"),
+                     "change": change,
                      "ready_by": (order.get("ready_by") or "") if order["stage"] in ("accepted", "preparing") else ""}
             if extra["ask_place"]:
                 row["to_text"] = ""  # no place is known yet
@@ -1072,6 +1113,8 @@ class PosDeliveryJobs:
                                 " AND done_at < ? ORDER BY done_at", (business_id, start.astimezone(timezone.utc).isoformat(),
                                                                       end.astimezone(timezone.utc).isoformat())).fetchall()
             names = {p["id"]: p["label"] for p in self._people(conn, business_id)}
+            # change from the shop, or change that could not be given: the person still has it
+            extra = {r["id"]: change_money.extra_cash(conn, r["desk_order_id"]) for r in rows} if self._has_desk(conn) else {}
         per: Dict[str, Dict[str, Any]] = {}
         for r in rows:
             p = per.setdefault(r["assignee_user"], {"user": r["assignee_user"], "label": names.get(r["assignee_user"], ""),
@@ -1080,6 +1123,7 @@ class PosDeliveryJobs:
             p["jobs"] += 1
             p["fee_paise"] += r["fee_paise"]
             p["orders"].append(f"#{r['order_no']}")
+            p["cash_paise"] += extra.get(r["id"], 0)
             if r["money_mode"] == "cash":
                 p["cash_paise"] += r["collect_paise"]
             elif r["money_mode"] == "upi":

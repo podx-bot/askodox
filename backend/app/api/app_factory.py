@@ -469,6 +469,9 @@ def create_app() -> FastAPI:
     from app.api.routes.pos_delivery import router as pos_delivery_router
 
     app.include_router(pos_delivery_router)
+    from app.api.routes.change_money import router as change_money_router
+
+    app.include_router(change_money_router)  # owner 2026-12-25: the note at order time, the change at the door
     from app.api.routes.pos_returns import router as pos_returns_router
 
     app.include_router(pos_returns_router)
