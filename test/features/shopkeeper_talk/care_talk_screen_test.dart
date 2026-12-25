@@ -30,9 +30,9 @@ Map<String, Object?> _paper(String state) => {
       ],
     };
 
-Map<String, Object?> _answer(String reply, {String side = 'patient', String? paper, Map<String, Object?>? guide, bool quiet = false}) => {
+Map<String, Object?> _answer(String reply, {String side = 'patient', String? paper, Map<String, Object?>? guide, bool quiet = false, List<Object?> box = const []}) => {
       'talk_id': 'c1', 'reply': reply, 'side': side, 'quiet': quiet, 'paper': paper == null ? null : _paper(paper),
-      'papers': [if (paper != null) _paper(paper)], 'guide': guide, 'stage': '', 'place': 'Sri Sai Hospital',
+      'papers': [if (paper != null) _paper(paper)], 'guide': guide, 'box': box, 'stage': '', 'place': 'Sri Sai Hospital',
     };
 
 void main() {
@@ -98,5 +98,72 @@ void main() {
     await say(tester, 'My knee hurts');
     expect(find.byKey(const Key('askodoxCareNote')), findsOneWidget);
     expect(tester.widget<TextField>(find.byKey(const Key('askodoxCareBox'))).controller!.text, 'My knee hurts');
+  });
+
+  Map<String, Object?> question(String draft, {bool urgent = false}) =>
+      {'id': 'q1', 'who': 'Patient', 'about': 'Lakshmi, 58', 'taking': 'Paracetamol', 'words': 'It burns after the tablet', 'draft': draft, 'urgent': urgent, 'can_pass': !urgent};
+
+  testWidgets('a question from home: one tap sends the answer that is ready', (tester) async {
+    final api = await pump(tester, [
+      _answer('Welcome.'),
+      _answer('', side: 'doctor', quiet: true, box: [question('Take it after food.')]),
+      _answer('All right, I tell them.', side: 'doctor'),
+    ]);
+    await tap(tester, 'askodoxCareSide-doctor');
+    expect(api.sent.last.$2['box'], true);
+    expect(find.text('It burns after the tablet'), findsOneWidget);
+    expect(find.text('Take it after food.'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxDoctorBoxYes')));
+    await tap(tester, 'askodoxDoctorBoxYes');
+    expect(api.sent.last.$2['pick'], 'yes');
+    expect(api.sent.last.$2['ask'], 'q1');
+    expect(find.byKey(const Key('askodoxDoctorBox-q1')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('change puts the ready answer into the box, and his own words go to that question', (tester) async {
+    final api = await pump(tester, [
+      _answer('Welcome.'),
+      _answer('', side: 'doctor', quiet: true, box: [question('Take it after food.')]),
+      _answer('I tell them.', side: 'doctor'),
+    ]);
+    await tap(tester, 'askodoxCareSide-doctor');
+    await tester.ensureVisible(find.byKey(const Key('askodoxDoctorBoxEdit')));
+    await tap(tester, 'askodoxDoctorBoxEdit');
+    expect(tester.widget<TextField>(find.byKey(const Key('askodoxCareBox'))).controller!.text, 'Take it after food.');
+    await say(tester, 'Stop that tablet, come tomorrow');
+    expect(api.sent.last.$2['ask'], 'q1');
+    expect(api.sent.last.$2.containsKey('pick'), false);
+    expect(api.sent.last.$2['text'], 'Stop that tablet, come tomorrow');
+  });
+
+  testWidgets('a ready answer that is being changed never lands in the box of the patient', (tester) async {
+    final api = await pump(tester, [
+      _answer('Welcome.'),
+      _answer('', side: 'doctor', quiet: true, box: [question('Take it after food.')]),
+      _answer('How are you?', side: 'patient'),
+    ]);
+    await tap(tester, 'askodoxCareSide-doctor');
+    await tester.ensureVisible(find.byKey(const Key('askodoxDoctorBoxEdit')));
+    await tap(tester, 'askodoxDoctorBoxEdit');
+    await tap(tester, 'askodoxCareSide-patient');
+    expect(tester.widget<TextField>(find.byKey(const Key('askodoxCareBox'))).controller!.text, '');
+    expect(api.sent.last.$2['side'], 'patient');
+  });
+
+  testWidgets('no answer lies ready: he says it or the assistant does; an urgent one stays with him', (tester) async {
+    final api = await pump(tester, [
+      _answer('Welcome.'),
+      _answer('', side: 'doctor', quiet: true, box: [question('')]),
+      _answer('The assistant answers.', side: 'doctor', box: [question('', urgent: true)]),
+    ]);
+    await tap(tester, 'askodoxCareSide-doctor');
+    expect(find.byKey(const Key('askodoxDoctorBoxYes')), findsNothing);
+    expect(find.byKey(const Key('askodoxDoctorBoxSay')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxDoctorBoxPass')));
+    await tap(tester, 'askodoxDoctorBoxPass');
+    expect(api.sent.last.$2['pick'], 'pass');
+    expect(find.text('Urgent'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDoctorBoxPass')), findsNothing);
   });
 }

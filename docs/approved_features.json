@@ -27069,6 +27069,46 @@
       ]
     },
     {
+      "id": "doctor_box_demo",
+      "name": "The doctor's box: one tap for a question from home (demo)",
+      "purpose": "A doctor is not asked everything: what he wrote already is told at once, papers and bills go to his assistant, the rest comes with an answer ready.",
+      "expected_behavior": "In the hospital demo a question that waits stands as one row with who, the question and, when it can be made only from what the doctor wrote, an answer ready: yes sends exactly that (code, no model call), change = his own words, no = the question stays. 'Send it to the assistant' passes it on; what got worse cannot be passed on. The assistant can never stop, change or name a medicine. The patient hears nothing before the yes and is told who answered. A standing word is used from then on. In the joining talk 'not there yet' always comes with the way that works today, and with the yes on the paper the wishes go to the team's list without a name.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/care-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDoctorBoxSay",
+          "askodoxDoctorBoxPass"
+        ],
+        "symbols": [
+          "AskodoxDoctorBox"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_care_talk.py",
+          "tests/test_join_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/care_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: when it is sent to the doctor a notification box with yes / no or his own solution, or he forwards it to his assistants; a way out also where 'not built yet' was said"
+      ]
+    },
+    {
       "id": "join_by_talk_demo",
       "name": "Joining ASKODOX by a talk (demo): the business talks, ASKODOX writes",
       "purpose": "A business (hospital first, every Business Kit kind) registers by talking, with no form, question list or cards.",

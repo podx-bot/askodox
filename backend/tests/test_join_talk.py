@@ -221,3 +221,9 @@ def test_the_route(tmp_path, monkeypatch):
     monkeypatch.setattr(st, "asker", lambda service: Seller([say("నమస్తే అండి! శ్రీ సాయి హాస్పిటల్‌కి స్వాగతం.")]))
     inside = client.post("/api/me/shopkeeper-talk", json=visit).json()
     assert inside["shop"] == "శ్రీ సాయి హాస్పిటల్" and inside["reply"].startswith("నమస్తే")
+
+
+def test_not_there_yet_comes_with_the_way_that_works_today():
+    file, _ = jt.write({}, {"wishes": [{"wish": "ఇన్సూరెన్స్ క్లెయిమ్ పెట్టడం", "today": "మీ ఇన్సూరెన్స్ డెస్క్ మనిషి పెడతారు"}]}, "ఇన్సూరెన్స్ క్లెయిమ్ కూడా పెట్టాలి")
+    assert file["wishes"] == ["ఇన్సూరెన్స్ క్లెయిమ్ పెట్టడం"]
+    assert jt.paper_of({**jt.new_file(), **file}, "open")["wishes"] == ["ఇన్సూరెన్స్ క్లెయిమ్ పెట్టడం\nఇప్పటికి ఇలా: మీ ఇన్సూరెన్స్ డెస్క్ మనిషి పెడతారు"]
