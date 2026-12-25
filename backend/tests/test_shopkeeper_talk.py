@@ -513,10 +513,14 @@ def test_a_hospital_has_a_patient_an_op_number_and_only_an_estimated_time(monkey
     from datetime import datetime, timezone
     monkeypatch.setattr(st, "_now", lambda: datetime(2026, 12, 25, 7, 0, tzinfo=timezone.utc))
     op = {"called": "ఓపీ నంబర్", "day": "2026-12-26", "starts": "09:00", "ahead": 6, "minutes_each": 10}
-    given = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "person_called": "పేషెంట్ పేరు", "paper_called": "ఓపీ చీటీ", "note": "రేపు 9 గంటలకు",
+    def clinic():
+        state = opened()
+        state["shelf"] = {**state["shelf"], "person_called": "పేషెంట్ పేరు", "paper_called": "ఓపీ చీటీ"}
+        return state
+    given = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "note": "రేపు 9 గంటలకు",
              "details": [{"label": "వయసు", "value": ""}, {"label": "సమయం", "value": "9 గంటలకు"}], "turn": op}
     me = {"name": "మనోహర్", "phone": "9000000001"}
-    shown = st.turn(opened(), "మా అమ్మకి రేపు ఓపీ కావాలి", ask=Brain([use("checkout", given)], [say("ఓపీ నంబర్ 7. అమ్మగారి పేరు, వయసు చెప్పండి.")]), me=me)
+    shown = st.turn(clinic(), "మా అమ్మకి రేపు ఓపీ కావాలి", ask=Brain([use("checkout", given)], [say("ఓపీ నంబర్ 7. అమ్మగారి పేరు, వయసు చెప్పండి.")]), me=me)
     bill = shown["checkout"]
     # The one who talks is not the patient: the name is asked, by the hospital's word.
     assert bill["buyer"] == {"name": "", "phone": "9000000001"} and st.missing_in(bill) == ["పేషెంట్ పేరు", "వయసు"]
@@ -526,5 +530,10 @@ def test_a_hospital_has_a_patient_an_op_number_and_only_an_estimated_time(monkey
     again = {**given, "buyer_name": "సుజాత", "details": [{"label": "వయసు", "value": "62"}], "turn": {**op, "ahead": 11}}
     told = st.turn(shown["state"], "సుజాత, 62", ask=Brain([use("checkout", again)], [say("సరే, బిల్లు చూడండి.")]), me=me)["checkout"]
     assert told["turn"]["number"] == 7 and told["buyer"]["name"] == "సుజాత" and st.missing_in(told) == []
-    mine = st.turn(opened(), "నాకు జ్వరం, ఓపీ కావాలి", ask=Brain([use("checkout", {**given, "for_themselves": True})], [say("వయసు చెప్పండి.")]), me=me)["checkout"]
+    mine = st.turn(clinic(), "నాకు జ్వరం, ఓపీ కావాలి", ask=Brain([use("checkout", {**given, "for_themselves": True})], [say("వయసు చెప్పండి.")]), me=me)["checkout"]
     assert mine["buyer"]["name"] == "మనోహర్"
+    shop = {"shop_name": "క్లినిక్", "shop_kind": "clinic", "person_called": "పేషెంట్ పేరు", "paper_called": "బిల్లు", "rules": "", "goods": []}
+    assert st._PLAIN_WORD.search("కస్టమర్ పేరు") and st._PLAIN_WORD.search(shop["paper_called"]) and not st._PLAIN_WORD.search(shop["person_called"])
+    # "Booked" is not said before the yes.
+    early = Brain([say("బుక్ చేశాను అండీ!")], [say("బిల్లు చూసి అవును అనండి.")])
+    assert st.turn(shown["state"], "సరే అదే", ask=early, me=me)["reply"] == "బిల్లు చూసి అవును అనండి."
