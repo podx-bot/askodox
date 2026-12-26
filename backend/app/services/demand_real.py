@@ -171,6 +171,7 @@ def _tell_tool() -> dict[str, Any]:
         "way": {"type": "string", "enum": list(WAYS), "description": "; ".join(f"{k} = {dt.WAYS[k]['en']}" for k in WAYS)}, **fields,
         "to": {"type": "string", "description": "where it ends; for a work: their place"},
         "from_here": {"type": "boolean", "description": "it starts where they are now"}, "to_here": {"type": "boolean", "description": "the work is where they are now"},
+        "trade": {"type": "string", "enum": list(dj.TRADES), "description": "a work at home: who can do it. ac_fridge = AC, fridge, cooling; appliances = washing machine, mixer, TV; care = nurse, looking after somebody"},
         "vehicle": {"type": "string", "enum": [v for w in WAYS for v in dt.VEHICLES[w]]}}}}
 
 
@@ -191,7 +192,10 @@ TOOLS = {
 }
 
 
-# ------------------------------------------------------------------ the job, live --
+# ------------------------------------------------------------------ the job, live --# A place that is wherever they stand: never looked up by its name.
+HERE = {"te": "మీరు ఉన్న చోటు", "hi": "आप जहाँ हैं", "en": "where you are"}
+
+
 class Real:
     """The names demand_talk.turn uses (SYSTEM, TOOLS, act, take_yes, papers ...) over a job of the engine."""
 
@@ -393,7 +397,7 @@ class Real:
 
         near = str((self.here or {}).get("label") or "")
         maps, point = getattr(self.box, "google_maps_service", None), None
-        for query in ([f"{words}, {near}"] if near and near.casefold() not in words.casefold() else []) + [words]:
+        for query in [] if words in HERE.values() else ([f"{words}, {near}"] if near and near.casefold() not in words.casefold() else []) + [words]:
             hit = geocode_text(maps, query).get("point")
             if hit and (not self.here or dj._km(float(self.here["lat"]), float(self.here["lng"]), float(hit["latitude"]), float(hit["longitude"])) <= FAR_KM):
                 point = hit
@@ -466,7 +470,7 @@ class Real:
         from app.services import platform_settings
         from app.services.owner_os import match_delivery
 
-        at, workers = job["to_at"], self.rd._test_partners(self.box)
+        at, workers = job["to_at"], [p for p in self.rd._test_partners(self.box) if dj.can_do(p, job.get("trade") or "")]
         near = match_delivery(workers, service="home_service", latitude=at["lat"], longitude=at["lng"])["independent"]
         for w in sorted(near, key=lambda w: w["distance_km"]):
             if own := self.rd.partner_visit_fee(self.box, self.rd._partner_user(self.box, w["id"])):
@@ -531,7 +535,7 @@ class Real:
         run = {"limit": one, "offer_seconds": rd.OFFER_SECONDS_FOR.get(kind, 20), "quote_seconds": rd.CUSTOMER_SECONDS}
         kept: dict[str, Any] = {"run": run, "talk": {k: job[k] for k in ("way", "worker_called", "name", "pay", "cash_note") if job[k]}}
         if way == "visit":
-            kept["visit_fee"] = one
+            kept.update(visit_fee=one, trade=job.get("trade") or "")
         e = rd.open_request(self.box, self.user, body, matching=True, is_test=True, road_km=job["km"] or None, heat=(job.get("rush") or {}).get(kind), kept=kept, run=run)
         self.wrote, self.draft = True, {"id": e["id"], "old": job["old"]}
         self.job = self.load(e["id"])
@@ -626,10 +630,7 @@ class Real:
             raise JobError("You are still looking for the last one. They want something else: first `keep_looking` with on false.")
         if given.get("way") not in WAYS:
             raise JobError("Things from a shop go with `find_shop`.")
-        for key, flag in (("from", "from_here"), ("to", "to_here")):
-            if given.get(flag) is True and not self.here:
-                raise JobError("Their phone does not tell where they are. Ask for the place, or they mark it with the map button.")
-        plain = {k: v for k, v in given.items() if k not in ("km", "visit_fee", "when", "from_here", "to_here")}
+        plain = {k: v for k, v in given.items() if k not in ("km", "visit_fee", "when", "from_here", "to_here", "trade")}
         clean = {**job, "km": 0.0, "fee": 0, "prices": None, **({"stage": ""} if job["stage"] == "slip" else {})}
         new, told, _ = dt.act("tell", plain, clean, "customer", known, self.language, own, "")
         if new["stage"] in ("over", "cancelled"):
@@ -639,10 +640,13 @@ class Real:
         new = {**{k: v for k, v in new.items() if k in dt.new_job()}, **{k: v for k, v in keep.items() if v}, "stage": "", "fee": 0, "km": job["km"] if keep.get("road") else 0.0, "amounts": job.get("amounts") or []}
         if new["way"] == "visit":
             new["from"] = ""
+            new["trade"] = given["trade"] if given.get("trade") in dj.TRADES else "" if fresh else job.get("trade") or ""
         for key, flag in (("from", "from_here"), ("to", "to_here")):
-            if given.get(flag) is True:
-                words = {"te": "మీరు ఉన్న చోటు", "hi": "आप जहाँ हैं"}.get(self.language, "where you are")
+            if given.get(flag) is True and self.here:
+                words = HERE.get(self.language, HERE["en"])
                 new.update({key: words, f"{key}_at": {"words": words, "label": self.here.get("label") or "", "lat": self.here["lat"], "lng": self.here["lng"]}})
+            elif given.get(flag) is True and (new["way"] != "visit" or key == "to"):  # their phone does not tell where they are: the map button comes
+                new[key], new[f"{key}_at"] = HERE.get(self.language, HERE["en"]), None
         for key in ("from", "to") if new["way"] != "visit" else ("to",):
             new = self._place(new, key)
         self.draft = {"old": new["old"]} if fresh else self.draft
@@ -732,6 +736,15 @@ class Real:
         paper = self.waits(job, self.side)
         if not paper:
             raise JobError("No paper waits for their answer now.")
+        rupees, p = st._int(given.get("rupees")), job.get("prices") or {}
+        if paper == "offer" and paper == waited and p and given.get("says") != "no":
+            if not (rupees > 0 and dt.said(rupees, known)):  # "130 and I come" is an amount, not a question (real model 2026-12-26)
+                named = {n for n in (int(x) for x in re.findall(r"\d{2,5}", own.translate(st._DIGITS))) if p["minimum"] <= n <= p["max"] and n != p["p1"]}
+                if len(named) == 1 and not getattr(self, "asked_amount", False):
+                    self.asked_amount = True  # once: it may be something else he counted
+                    raise JobError(f"They said {next(iter(named))}: if that is the amount they come for, `answer` again with rupees. If it is something else, `answer` again as before.")
+            else:
+                return self._takes("quote", rupees)
         if given.get("says") == "asks":
             return job, "Then answer them, or write what they told with the other tools. The paper still waits.", ""
         if given.get("says") == "no":
@@ -739,9 +752,6 @@ class Real:
             return new, told, ""
         if paper != waited:
             raise JobError("They have not seen this paper yet when they spoke: show it, then wait for their word.")
-        rupees = st._int(given.get("rupees"))
-        if paper == "offer" and rupees > 0 and dt.said(rupees, known):
-            return self._takes("quote", rupees)
         return self._yes(job, self.side, paper)
 
     def _do_keep_looking(self, given: dict[str, Any], job: dict[str, Any], known: str, own: str, waited: str) -> tuple[dict[str, Any], str, str]:

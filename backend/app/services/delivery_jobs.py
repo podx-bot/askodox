@@ -101,6 +101,15 @@ def fare_quote(rule: Optional[Dict[str, Any]], distance_km: float, *, weight_kg:
             "note": "Estimate from the configured rate; the partner confirms the final fare."}
 
 
+# What somebody who works at homes can do (owner's AC repair 2026-12-26: a plumber is not asked for it). Told when joining; nothing told = asked for all.
+TRADES = ("ac_fridge", "electrician", "plumber", "carpenter", "painter", "cleaning", "appliances", "phone_computer", "mason", "beauty", "care", "cook", "other")
+
+
+def can_do(partner: Dict[str, Any], trade: str) -> bool:
+    told = (partner.get("data") or {}).get("trades") or []
+    return not trade or not told or trade in told
+
+
 class DeliveryError(ValueError):
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)

@@ -126,6 +126,8 @@ def main() -> int:
             more = {"yes": words == "@yes", "no": words == "@no", "tick": words == "@look", "enter": words == "", "card": cards.get(who, "")}
             if words == "@pin" and pin:
                 more.update(mark=pin["which"], marked={"lat": A[0], "lng": A[1], "label": "Gandhi road"})
+            if words == "@pin" and not pin:
+                continue  # said wrong above already
             text = {"@yes": "అవును", "@no": "కాదు"}.get(words, "" if words.startswith("@") else words)
             try:
                 out = dr.turn(box, NAMES[who], states[who], text, ask=st.asker(service), language=language, job_id=job_id if who == "worker" else "", shops=lambda w: [], **more)

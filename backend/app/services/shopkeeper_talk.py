@@ -1328,7 +1328,8 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     chosen = model or service.anthropic_model
 
     def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "", quiet: bool = False, keep: bool = True) -> dict[str, Any]:
-        """``keep`` False = the talk is not cached: where the part before it changes at every answer it would only be paid for more (care_talk)."""
+        """``keep`` False = the talk is not cached: where the part before it changes at every answer it would only be paid for more (care_talk).
+        ``force`` = the tool it must use now, or "any"."""
         last = messages[-1]
         content = last["content"] if isinstance(last["content"], list) else [{"type": "text", "text": last["content"]}]
         marked = [*messages[:-1], {**last, "content": [*content[:-1],
@@ -1349,7 +1350,7 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
                          "content-type": "application/json"},
                 json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": parts,
                       "tools": tools, "messages": marked,
-                      **({"tool_choice": {"type": "tool", "name": must}} if must else {"tool_choice": {"type": "none"}} if quiet else {})}, timeout=45.0)
+                      **({"tool_choice": {"type": "any"} if must == "any" else {"type": "tool", "name": must}} if must else {"tool_choice": {"type": "none"}} if quiet else {})}, timeout=45.0)
 
         response = post(force)
         if force and response.status_code == 400:  # a model that cannot be made to use a tool answers freely

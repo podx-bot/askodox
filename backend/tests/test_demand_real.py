@@ -70,11 +70,11 @@ class World:
     def head(self, user):
         return {"Authorization": f"Bearer {issue_token(user, self.box.settings.session_token_secret)}"}
 
-    def worker(self, *services, tester=True, at=None, name="Ravi"):
+    def worker(self, *services, tester=True, at=None, name="Ravi", trades=()):
         user, h = self.person(tester), None
         h = self.head(user)
         motor = services[0] != "home_service"
-        made = self.client.post("/api/delivery/partners/apply", headers=h, json={"name": name, "services": list(services), "vehicle": "three_wheeler" if motor else "any", "trip_location_consent": True}).json()
+        made = self.client.post("/api/delivery/partners/apply", headers=h, json={"name": name, "services": list(services), "vehicle": "three_wheeler" if motor else "any", "trip_location_consent": True, "trades": list(trades)}).json()
         self.client.post(f"/admin/cc/platform/r/delivery_partners/{made['id']}/actions/approve", headers=ADMIN, json={})
         self.client.patch(f"/admin/cc/platform/r/delivery_partners/{made['id']}", headers=ADMIN, json={"data": {"docs_checked": ["driving_licence", "vehicle_rc", "insurance", "id_proof"]}})
         lat, lng = at or self.a
@@ -273,6 +273,21 @@ def test_a_work_at_home_with_its_estimate(w):
     assert over["stage"] == "over" and w.job(over)["details"]["talk"]["paid"]["rupees"] == 2100
 
 
+def test_only_the_one_who_can_do_the_work_is_asked(w):
+    """An AC that does not cool is not a plumber's work; one who never told what he does is asked for everything."""
+    customer, plumber, cooler = w.person(), w.worker("home_service", name="Raju", trades=["plumber"]), w.worker("home_service", name="Suresh", trades=["ac_fridge", "appliances"])
+    w.go(customer, "ఏసీ చల్లగా రావట్లేదు, గాంధీ నగర్", [use("tell", {"way": "visit", "what": "ఏసీ చల్లగా రావట్లేదు", "trade": "ac_fridge", "to": "గాంధీ నగర్"})], OK)
+    asked = w.go(customer, "అవును", OK, yes=True)
+    assert w.job(asked)["details"]["trade"] == "ac_fridge"
+    offer = w.go(cooler, enter=True, job=asked["job_id"])
+    assert offer["paper"]["which"] == "offer"
+    assert plumber not in [p[0] for p in w.pushed] and cooler in [p[0] for p in w.pushed]
+    w.go(cooler, "కాదు", no=True, card=offer["paper"]["card"])
+    w.now[0] += timedelta(seconds=200)
+    w.go(customer, tick=True)
+    assert plumber not in [p[0] for p in w.pushed], "nor when the first one says no"
+
+
 def test_a_no_to_the_work_pays_only_the_coming(w):
     customer, man = w.person(), w.worker("home_service")
     visit_slip(w, customer)
@@ -371,6 +386,25 @@ def test_a_place_that_is_not_on_the_map_is_marked_by_hand(w):
     here = w.person()
     got = w.go(here, "నేను ఉన్న చోటు నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], OK, here={"lat": w.a[0], "lng": w.a[1], "address": "Vuyyuru"})
     assert got["paper"]["which"] == "slip" and "రైల్వే స్టేషన్, Vuyyuru" in w.maps.asked, "looked for near them first"
+
+
+def test_a_phone_that_tells_no_place_gets_the_map_button(w):
+    """Real model 2026-12-26: "from my home" was refused, nothing was written and no map button came."""
+    customer = w.person()
+    got = w.go(customer, "ఇక్కడి నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], [say("మీ చోటు మ్యాప్‌లో పెట్టండి.")])
+    assert got["pin"] == {"which": "from", "words": "మీరు ఉన్న చోటు"} and "మీరు ఉన్న చోటు" not in " ".join(w.maps.asked)
+    put = w.go(customer, "", [say("సరే, చూడండి.")], mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
+    assert put["paper"]["which"] == "slip"
+
+
+def test_an_amount_beside_other_words_is_never_lost(w):
+    customer, one = w.person(), w.worker("ride_auto", name="Ravi")
+    slip(w, customer)
+    asked = w.go(customer, "అవును", OK, yes=True)
+    more = rd._prices(w.job(asked))["p1"] + 20
+    w.go(one, enter=True, job=asked["job_id"])
+    got = w.go(one, f"ట్రాఫిక్ ఎక్కువ, {more} ఇస్తే చూస్తా", [use("answer", {"says": "asks", "words": "traffic"})], [use("answer", {"says": "yes", "rupees": more})], [say("అడుగుతున్నాను, ఆగండి.")])
+    assert got["stage"] == "quoted" and f"₹{more}" in w.go(customer, tick=True)["reply"]
 
 
 def test_the_tools_of_the_practice_do_not_exist_here(w):

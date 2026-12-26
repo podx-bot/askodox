@@ -54,6 +54,9 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "take_back", "description": "They want the shop to take the goods back.",
      "input_schema": {"type": "object", "properties": {"words": {"type": "string"}, "kind": {"type": "string", "enum": list(GOODS[1:])}}}},
     {"name": "ask_person", "description": "They want a person of ASKODOX to look at it.", "input_schema": {"type": "object", "properties": {"words": {"type": "string"}}}}]
+# Only when an answer without a tool is sent back: it must say what their words were, and "nothing to write" is one of the choices.
+NOTHING = {"name": "nothing_to_write", "description": "Their words only asked, greeted or thanked: no trouble was told and nothing that waits was answered.",
+           "input_schema": {"type": "object", "properties": {}}}
 
 _SAID = {"te": {"hello": "నమస్తే అండి. {shop} ఆర్డర్ గురించి చెప్పండి, ఏమైంది?", "again": "సరిగ్గా వినలేదండి, ఇంకోసారి చెప్తారా?"},
          "hi": {"hello": "नमस्ते जी। {shop} के ऑर्डर के बारे में बताइए, क्या हुआ?", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
@@ -113,10 +116,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         messages += [{"role": "user", "content": "(The customer has come.)"}, {"role": "assistant", "content": reply}]
         return out()
     messages = st._recent_messages(messages) + [{"role": "user", "content": words}]
-    spoken, note, checked, unsafe = [], "", 0, False
+    spoken, note, checked, unsafe, must = [], "", 0, False, False
     for _round in range(MAX_ROUNDS):
         facts = order_words(view)
-        data = ask(system=RULES % {"language": st._LANG.get(language, "the language they write in, in its own script."), "order": facts} + note, tools=TOOLS, messages=messages)
+        data = ask(system=RULES % {"language": st._LANG.get(language, "the language they write in, in its own script."), "order": facts} + note,
+                   tools=[*TOOLS, NOTHING] if must else TOOLS, messages=messages, **({"force": "any"} if must else {}))
+        must = False
         for key, count in (data.get("usage") or {}).items():
             if isinstance(count, int):
                 usage[key] = usage.get(key, 0) + count
@@ -126,13 +131,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
             why = "speak to the customer now, in their language." if not texts else wrong(" ".join(texts), facts, language)
-            if not why and _round == 0 and not view.get("care") and any(t.rstrip().endswith("?") for t in texts):  # real model 2026-12-26: five of ten asked first and wrote nothing
-                why = "nothing is written yet. If they told you anything that went wrong or that they want, call the tool now and speak after it; if they only asked something, answer it."
+            waits = [f"{n}. {c['en']}" for n, c in enumerate(view.get("care") or [], 1) if c["can"]]
+            # Real model 2026-12-26: it asked which plate and wrote nothing, and said "I am writing it" to a yes without writing the yes.
+            if not why and _round == 0 and (waits or not view.get("care") and any(t.rstrip().endswith("?") for t in texts)):
+                must, note = True, "\n\nBEFORE YOU ANSWER: nothing of what they just said is written. " + (
+                    "This waits for their word: " + " / ".join(waits) + " They agree (enough, fine, all right) -> `answer` yes; another amount -> `answer` change; they refuse -> `answer` no. " if waits else "") + (
+                    "Anything new that went wrong -> `tell_trouble` with their words, whatever is still unclear. They only asked -> `nothing_to_write`.")
+                continue
             if why and checked < 1:
                 checked, note = 1, f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
             spoken = [p for t in texts for p in re.split(r"(?<=[.?!।\n])\s+", t) if not wrong(p, facts, language)]
             break
+        note = ""
         messages.append({"role": "assistant", "content": blocks})
         answers = []
         for call in calls:
@@ -157,6 +168,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
 
 def _do(care: Any, view: dict[str, Any], user: str, order_id: str, name: str, given: dict[str, Any]) -> tuple[str, bool]:
     words = st._text(given.get("words"), 300)
+    if name == "nothing_to_write":
+        return "Then answer what they asked.", False
     if name == "tell_trouble":
         kind, items = str(given.get("kind") or ""), view.get("items") or []
         if kind not in SAID:

@@ -32,7 +32,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import delivery_jobs as dj
-from app.services.delivery_jobs import KINDS, DeliveryError, DeliveryJobs
+from app.services.delivery_jobs import KINDS, TRADES, DeliveryError, DeliveryJobs
 
 router = APIRouter(prefix="/api/delivery", tags=["delivery"])
 admin_router = APIRouter(tags=["delivery-admin"])
@@ -494,6 +494,7 @@ class PartnerBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=2, max_length=80)
     services: List[str] = Field(min_length=1, max_length=len(PARTNER_SERVICES))
+    trades: List[str] = Field(default_factory=list, max_length=13)  # home service: which works
     vehicle: str = Field(pattern="^(walk|bicycle|two_wheeler|three_wheeler|car|van|truck|any)$")
     vehicle_number: str = Field(default="", max_length=20)
     licence_last4: str = Field(default="", pattern=r"^(|\d{4})$")
@@ -507,7 +508,7 @@ class PartnerBody(BaseModel):
 def _partner_view(p: Dict[str, Any]) -> Dict[str, Any]:
     d = p.get("data") or {}
     return {"id": p["id"], "status": p["status"], "name": p.get("name") or d.get("name"),
-            "services": d.get("services") or [], "vehicle": d.get("vehicle") or "",
+            "services": d.get("services") or [], "trades": d.get("trades") or [], "vehicle": d.get("vehicle") or "",
             "vehicle_number": d.get("vehicle_number") or "", "town": d.get("town") or "",
             "radius_km": d.get("radius_km"), "available": bool(d.get("available")),
             "verified": bool(d.get("verified")), "review_note": d.get("review_note") or "",
@@ -520,7 +521,10 @@ def _partner_data(body: PartnerBody, user: str) -> Dict[str, Any]:
     bad = [s for s in body.services if s not in PARTNER_SERVICES]
     if bad:
         raise HTTPException(status_code=422, detail=f"Unknown service: {bad[0]}")
+    if any(t not in TRADES for t in body.trades):
+        raise HTTPException(status_code=422, detail="Unknown work")
     return {"name": body.name, "kind": "independent", "user_ref": user_ref(user), "services": body.services,
+            "trades": body.trades if "home_service" in body.services else [],
             "vehicle": body.vehicle, "vehicle_number": body.vehicle_number.upper(),
             "licence_last4": body.licence_last4, "rc_last4": body.rc_last4.upper(), "town": body.town, "country": "IN", "radius_km": body.radius_km,
             "available": False, "verified": False}

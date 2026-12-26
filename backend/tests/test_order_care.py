@@ -461,8 +461,8 @@ class Brain:
     def __init__(self, *rounds):
         self.rounds, self.systems = list(rounds), []
 
-    def __call__(self, *, system, tools, messages, **_):
-        self.systems.append(system)
+    def __call__(self, *, system, tools, messages, force="", **_):
+        self.systems.append(system + (f" FORCE {force}" if force else ""))
         return {"content": self.rounds.pop(0), "usage": {"input_tokens": 1}}
 
 
@@ -503,6 +503,19 @@ def test_the_talk_answers_an_offer_and_calls_108_first(food):
     assert not out["cases"] or out["cases"][0]["state"] == "ok"
     out, _ = _talk(food, oid, "తిన్నాక పాపకి వాంతులు", [use("tell_trouble", {"kind": "unsafe", "words": "వాంతులు"})], [say("మనిషి చూస్తారు.")])
     assert "108" in out["reply"] and food.tasks
+
+
+def test_a_yes_that_was_only_spoken_of_is_written_and_a_question_stays_a_question(food):
+    """Real model 2026-12-26: "I am writing it" to a yes, and nothing was written."""
+    oid = food.came()
+    out, brain = _talk(food, oid, "ఒక ప్లేట్ రాలేదు", [say("ఏ ప్లేట్ రాలేదండి?")], [use("tell_trouble", {"kind": "missing", "words": "ఒక ప్లేట్ రాలేదు"})], [say("రాశాను, షాపుని అడిగాం.")])
+    assert "FORCE any" in brain.systems[1] and out["cases"][0]["kind"] == "missing"
+    ask = food.care.shop_view(food.biz, OWNER)["cases"][0]
+    food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=ask["paise"], amount_paise=3000)
+    out, _ = _talk(food, oid, "ఎందుకు అంతే?", [say("షాపు అంతే అంది.")], [use("nothing_to_write", {})], [say("షాపు ₹30 అంది. సరేనా?")], state=out["state"])
+    assert out["cases"][0]["state"] == "offer" and out["reply"] == "షాపు ₹30 అంది. సరేనా?"
+    out, brain = _talk(food, oid, "సరే, అంత తగ్గిస్తే చాలు", [say("సరే అండి, నమోదు చేస్తున్నాను.")], [use("answer", {"trouble": 1, "answer": "yes"})], [say("సరే అండి, షాపుకి చెప్పాను.")], state=out["state"])
+    assert "FORCE any" in brain.systems[1] and (not out["cases"] or out["cases"][0]["state"] == "ok")
 
 
 def test_a_wrong_tool_call_changes_nothing(food):

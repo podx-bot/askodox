@@ -206,7 +206,9 @@ class PaymentMethods:
         return self._out(row, full=True) if row else None
 
     def default_upi(self, user_id: str) -> Optional[Dict[str, Any]]:
-        with closing(self._connect()) as conn:
+        from app.services.pos_store import _pool_for
+
+        with closing(_pool_for(self.db_path).get()) as conn:  # read on every order: a pooled connection, as in ``list``
             row = conn.execute("SELECT * FROM user_payment_methods WHERE user_id = ? AND active = 1 AND kind = 'upi'"
                                " ORDER BY is_default DESC, created_at LIMIT 1", (user_id,)).fetchone()
         return self._out(row, full=False) if row else None

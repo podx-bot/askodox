@@ -330,7 +330,8 @@ def _look_again(container: Any, job_id: str, *, at_once: bool = False) -> bool:
     from app.services.owner_os import match_delivery
 
     pick = job.get("pickup") or {}
-    match = match_delivery([p for p in _test_partners(container, job.get("requester") or "") if not _busy(container, p["id"])] if job.get("is_test") else [],
+    match = match_delivery([p for p in _test_partners(container, job.get("requester") or "") if not _busy(container, p["id"])
+                            and dj.can_do(p, str((job.get("details") or {}).get("trade") or ""))] if job.get("is_test") else [],
                            service=dj.SERVICE_FOR_KIND.get(job["kind"], job["kind"]), latitude=pick.get("latitude"), longitude=pick.get("longitude"), limit=30)
     d = dispatcher(container)
     run = d.get("network", job_id) or {}
@@ -588,6 +589,7 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
             "code": "one_ride", "message": "You already have a ride running. Finish or cancel it first.",
             "message_te": "మీ రైడ్ ఒకటి ఇప్పటికే నడుస్తోంది. అది అయ్యాక లేదా రద్దు చేశాక కొత్తది అడగండి."})
     ready = _test_partners(container, user) if is_test else [p for p in delivery._partners(container) if not delivery.docs_missing(p)]
+    ready = [p for p in ready if dj.can_do(p, str((kept or {}).get("trade") or ""))]
     free_partners = [p for p in ready if not _busy(container, p["id"])]
     heat = heat or rush_near(container, kind, pickup, user, free_partners)
     details: Dict[str, Any] = {"via": "chat", "heat": heat, **(kept or {})}

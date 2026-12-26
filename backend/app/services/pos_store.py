@@ -329,25 +329,59 @@ def imei_valid(value: str) -> bool:
     return (10 - total % 10) % 10 == int(value[14])
 
 
-class _PooledConnection(sqlite3.Connection):
-    """``close()`` gives the connection back to its pool (an open transaction is rolled back first, as a real close
-    would). Code never uses a connection after closing it (that raises today), so this is safe; a connection that is
-    never closed (``with store._connect() as conn:``) is simply dropped by Python as before."""
+class _Lease:
+    """A pooled connection while somebody uses it. ``close()`` gives it back; so does simply letting go of it: most code
+    writes ``with store._connect() as conn:`` and never closes, and each of those threw its connection away (load test
+    2026-12-26: 818 of 1,472 connections in ten seconds were new ones, 3.5 ms each). An open transaction is rolled back
+    first, as a real close would."""
 
-    _pool: "Optional[_ConnectionPool]" = None
+    __slots__ = ("_conn", "_pool", "__weakref__")
+
+    def __init__(self, conn: sqlite3.Connection, pool: "_ConnectionPool") -> None:
+        object.__setattr__(self, "_conn", conn)
+        object.__setattr__(self, "_pool", pool)
+
+    def _real(self) -> sqlite3.Connection:
+        if self._conn is None:
+            raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+        return self._conn
+
+    def execute(self, *args: Any) -> sqlite3.Cursor:
+        return self._real().execute(*args)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._real(), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(self._real(), name, value)
+
+    def __enter__(self) -> "_Lease":
+        self._real()
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> Any:
+        return self._real().__exit__(exc_type, exc, tb)
 
     def close(self) -> None:
-        pool = self._pool
-        self._pool = None
-        if pool is not None:
-            try:
-                if self.in_transaction:
-                    self.execute("ROLLBACK")
-                if pool.put(self):
-                    return
-            except sqlite3.Error:
-                pass
-        super().close()
+        conn = self._conn
+        if conn is None:
+            return
+        object.__setattr__(self, "_conn", None)
+        try:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            conn.row_factory = sqlite3.Row
+            if self._pool.put(conn):
+                return
+        except sqlite3.Error:
+            pass
+        conn.close()
+
+    def __del__(self) -> None:
+        try:
+            self.close()
+        except Exception:  # noqa: BLE001 - while Python itself is closing down
+            pass
 
 
 class _ConnectionPool:
@@ -361,7 +395,7 @@ class _ConnectionPool:
     def __init__(self, path: str) -> None:
         self.path = path
         self.idle: List[Tuple[Any, sqlite3.Connection]] = []
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()  # a lease let go by the garbage collector may come back while this thread is in here
 
     def _ident(self) -> Any:
         try:
@@ -370,7 +404,7 @@ class _ConnectionPool:
         except OSError:
             return None
 
-    def get(self) -> sqlite3.Connection:
+    def get(self) -> _Lease:
         ident = self._ident()
         conn = None
         stale: List[sqlite3.Connection] = []
@@ -381,17 +415,15 @@ class _ConnectionPool:
                     conn = c
                     break
                 stale.append(c)
-        for c in stale:
+        if conn is None:
+            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False)
+            conn.row_factory = sqlite3.Row
+        for c in stale:  # after the new file is there: else it could get the old file's number and pass for it
             try:
-                sqlite3.Connection.close(c)
+                c.close()
             except sqlite3.Error:
                 pass
-        if conn is None:
-            conn = sqlite3.connect(self.path, timeout=15, isolation_level=None, check_same_thread=False,
-                                   factory=_PooledConnection)
-            conn.row_factory = sqlite3.Row
-        conn._pool = self
-        return conn
+        return _Lease(conn, self)
 
     def put(self, conn: sqlite3.Connection) -> bool:
         ident = self._ident()
@@ -472,7 +504,7 @@ class PosStore:
     def _connect(self) -> sqlite3.Connection:
         """A connection from the pool of this database file (load test 2026-12-19: every new connection reads the
         whole schema -- hundreds of tables -- before its first query, about 2.5 ms each, 6-10 times a request; that
-        was most of the server's time). ``close()`` gives it back (see ``_PooledConnection``)."""
+        was most of the server's time). ``close()`` gives it back (see ``_Lease``)."""
         return _pool_for(self.db_path).get()
 
     class _Tx:

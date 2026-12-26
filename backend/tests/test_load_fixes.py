@@ -9,6 +9,8 @@ import os
 import sqlite3
 from datetime import timedelta
 
+import pytest
+
 from app.services import periodic_jobs
 from app.services.pos_frontdesk import QR_PREFIX, PosFrontDesk
 from app.services.pos_restaurant import PosRestaurant
@@ -54,19 +56,34 @@ def test_connections_are_reused_safely(tmp_path):
     pool = _pool_for(path)
     c1 = store._connect()
     c1.execute("SELECT 1").fetchone()
+    first = c1._conn
     c1.close()
+    with pytest.raises(sqlite3.ProgrammingError):
+        c1.execute("SELECT 1")  # given back: this hand has nothing any more
     c2 = store._connect()
-    assert c2 is c1  # given back, reused
+    assert c2._conn is first  # given back, reused
     c3 = store._connect()
-    assert c3 is not c2  # one in use is never handed out twice
+    assert c3._conn is not first  # one in use is never handed out twice
+    third = c3._conn
     c2.execute("BEGIN IMMEDIATE")
     c2.execute("CREATE TABLE IF NOT EXISTS t (x INTEGER)")
     c2.close()  # closed inside a transaction = rolled back, as a real close would
     c4 = store._connect()
     assert c4.in_transaction is False
     assert c4.execute("SELECT name FROM sqlite_master WHERE name = 't'").fetchone() is None
+    fourth = c4._conn
     c4.close()
     c3.close()
+
+    def look():  # the way most code is written: never closed. It goes back all the same (load test 2026-12-26)
+        with store._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.row_factory = None
+            return conn._conn
+
+    before = len(pool.idle)
+    used = look()
+    assert len(pool.idle) == before and not used.in_transaction and used.row_factory is sqlite3.Row
     with store._tx() as conn:  # a transaction's connection goes back too
         conn.execute("SELECT 1")
     assert len(pool.idle) >= 1
@@ -74,7 +91,7 @@ def test_connections_are_reused_safely(tmp_path):
     os.remove(path)
     PosStore(path)
     fresh = store._connect()
-    assert all(fresh is not c for c in (c1, c3, c4))
+    assert all(fresh._conn is not c for c in (first, third, fourth))
     assert fresh.execute("SELECT COUNT(*) FROM pos_businesses").fetchone()[0] == 0
     fresh.close()
 
