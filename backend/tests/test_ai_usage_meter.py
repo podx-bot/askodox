@@ -196,3 +196,56 @@ def test_my_credits_shows_usage_and_staff_route_is_protected(monkeypatch):
     assert set(usage["today"]["by_feature"]) >= {"chat", "voice", "web_search", "image"}
     assert client.get("/admin/cc/ai-credits/users").status_code in (401, 403)
 
+
+
+def test_cached_and_streamed_tokens_are_paid_too(tmp_path):
+    db = str(tmp_path / "c.db")
+    meter.install(db)
+    p = meter.DEFAULT_PRICES
+    plain = {"provider": "anthropic", "model": "claude-haiku-5-5", "feature": "chat", "calls": 1, "input_tokens": 1000, "output_tokens": 0}
+    one = meter.cost_inr(p, plain)
+    assert meter.cost_inr(p, {**plain, "input_tokens": 0, "cache_read_tokens": 1000}) == pytest.approx(one * 0.1)
+    assert meter.cost_inr(p, {**plain, "input_tokens": 0, "cache_write_tokens": 1000}) == pytest.approx(one * 1.25)
+    meter.streamed("anthropic", "claude-haiku-5-5", {"input_tokens": 10, "output_tokens": 20, "cache_read_input_tokens": 4000, "cache_creation_input_tokens": 100})
+    row = meter.report(db, days=1)["rows"][0]
+    assert (row["calls"], row["input_tokens"], row["output_tokens"], row["cache_read_tokens"], row["cache_write_tokens"]) == (0, 10, 20, 4000, 100)
+
+
+def test_an_older_database_gets_the_new_columns(tmp_path):
+    import sqlite3
+
+    db = str(tmp_path / "old.db")
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE ai_usage_daily (day TEXT NOT NULL, feature TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL,"
+                     " calls INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0, input_tokens INTEGER NOT NULL DEFAULT 0,"
+                     " output_tokens INTEGER NOT NULL DEFAULT 0, chars INTEGER NOT NULL DEFAULT 0, seconds REAL NOT NULL DEFAULT 0,"
+                     " PRIMARY KEY (day, feature, provider, model))")
+    meter.install(db)
+    meter.record(provider="anthropic", model="claude-haiku-5-5", feature="chat", input_tokens=5, cache_read_tokens=7)
+    assert meter.report(db, days=1)["rows"][0]["cache_read_tokens"] == 7
+
+
+def test_one_talk_carries_its_voice_and_its_order(tmp_path):
+    db = str(tmp_path / "t.db")
+    meter.install(db)
+    token = meter.bind_user("app-phone-9000000001")
+    try:
+        meter.in_talk("talk1", "counter", "biz")
+        meter.record(provider="anthropic", model="claude-haiku-5-5", feature="chat", input_tokens=10_000, output_tokens=100)
+        meter.talk_turn("talk1", "order9")
+    finally:
+        meter.reset_user(token)
+    token = meter.bind_user("app-phone-9000000001")  # the answer's voice comes in its own request
+    try:
+        meter.record(provider="elevenlabs", model="eleven_v4_turbo", feature="voice_out", chars=100)
+    finally:
+        meter.reset_user(token)
+    token = meter.bind_user("app-phone-9000000002")  # somebody else
+    try:
+        meter.record(provider="elevenlabs", model="eleven_v4_turbo", feature="voice_out", chars=100)
+    finally:
+        meter.reset_user(token)
+    row, = meter.talk_report(db, days=1)["rows"]
+    assert row["ordered"] and row["talks"] == 1 and row["letters"] == 100
+    assert row["voice_out"] == pytest.approx(100 / 1000 * 0.04 * 88 * 1.18 * 100, abs=0.1)
+    assert row["chat"] > 0 and row["total"] == pytest.approx(row["chat"] + row["voice_out"], abs=0.2)

@@ -17,7 +17,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, care_talk, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -147,6 +147,7 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
     if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand") else 1):  # several people speak in one case
         db.save(talk_id, None)
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
+    ai_usage_meter.in_talk(talk_id, kind or "demo_shop")
     return service, talk_id, state
 
 
@@ -186,6 +187,7 @@ def talk(body: TalkBody, request: Request) -> dict:
     _keep(request, user, done)
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
+        ai_usage_meter.talk_turn(talk_id)
         print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
@@ -245,6 +247,7 @@ def join(body: JoinBody, request: Request) -> dict:
     if done["state"]["paper"] == "done" and state.get("paper") != "done":
         _wishes_to_the_team(request, user, done["state"]["file"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
           f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "paper", "file", "go")}}
@@ -293,6 +296,7 @@ def care(body: CareBody, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="No answer came. Say it once more")
     db.save(talk_id, None if done["quiet"] else done["state"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
 
@@ -329,6 +333,7 @@ def demand(body: DemandBody, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="No answer came. Say it once more")
     db.save(talk_id, None if done["quiet"] else done["state"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX DEMAND TALK: way={done['state']['job']['way'] or 'no'} side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
 
@@ -402,6 +407,7 @@ def counter(body: CounterBody, request: Request) -> dict:
         # The shop of a talk never changes on the way, whatever is sent later.
         state["counter"] = where = state.get("counter") or where
         shop = shop_of(where, running=bool(state.get("order")))
+        ai_usage_meter.in_talk(talk_id, "counter", shop["id"])
         done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
                                  tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]))
@@ -415,6 +421,7 @@ def counter(body: CounterBody, request: Request) -> dict:
     db.save(talk_id, None if done.get("quiet") else done["state"])
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
+        ai_usage_meter.talk_turn(talk_id, str((done["state"].get("order") or {}).get("id") or ""))
         print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
