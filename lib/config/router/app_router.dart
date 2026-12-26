@@ -69,6 +69,7 @@ import '../../core/startup/startup_hint.dart';
 import '../../features/guide_session/guide_session_screen.dart';
 import '../../features/phone_health/phone_health_screen.dart';
 import '../../features/glasses/glasses_screen.dart';
+import '../../features/staff/askodox_staff_access.dart';
 import '../../features/phone_os/phone_os_screens.dart';
 import '../../features/phone_os/write_for_app.dart';
 import '../../features/services/presentation/service_request_screen.dart';
@@ -323,6 +324,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
           path: '/phone-health',
           builder: (context, state) => AskodoxPhoneHealthScreen(why: state.uri.queryParameters['why'] ?? 'user_asked')),
+      GoRoute(path: '/staff-calls', builder: (context, state) => const AskodoxStaffCallsScreen()),
       GoRoute(path: '/glasses', builder: (context, state) => const AskodoxGlassesScreen()),
       // Phone-as-OS (owner 2026-12-08): one-time setup (screen 4) and the optional ASKODOX home screen (screen 2).
       GoRoute(path: '/phone-os', builder: (context, state) => const AskodoxPhoneOsSetupScreen()),

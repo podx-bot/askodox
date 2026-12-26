@@ -68,7 +68,7 @@ class AskodoxStaffRepository {
   }
 
   /// ``/staff`` with a one-time sign-in code (and an optional shared link).
-  Future<Uri?> workspaceUri(String? token, {String? sharedUrl, String type = 'product'}) async {
+  Future<Uri?> workspaceUri(String? token, {String? sharedUrl, String type = 'product', String tab = ''}) async {
     final base = _baseUrl;
     if (base == null || !_signedIn(token)) return null;
     final result = await _client.post<Map<String, Object?>>('/api/staff/handoff', options: _auth(token));
@@ -77,6 +77,7 @@ class AskodoxStaffRepository {
     if (code.isEmpty) return null;
     final fragment = Uri(queryParameters: {
       'code': code,
+      if (tab.isNotEmpty) 'tab': tab,
       if (sharedUrl != null && sharedUrl.isNotEmpty) 'url': sharedUrl,
       if (sharedUrl != null && sharedUrl.isNotEmpty) 'type': type,
     }).query;
@@ -527,4 +528,62 @@ Future<bool> openStaffWorkspace(BuildContext context, WidgetRef ref, {String? sh
   if (uri == null || !context.mounted) return false;
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StaffWorkspaceScreen(uri: uri)));
   return true;
+}
+
+/// `/staff-calls` (owner 2026-12-27): "a customer waits for our call" was tapped. The staff page opens on its calls.
+class AskodoxStaffCallsScreen extends ConsumerStatefulWidget {
+  const AskodoxStaffCallsScreen({super.key});
+
+  @override
+  ConsumerState<AskodoxStaffCallsScreen> createState() => _AskodoxStaffCallsScreenState();
+}
+
+class _AskodoxStaffCallsScreenState extends ConsumerState<AskodoxStaffCallsScreen> {
+  Uri? _uri;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    setState(() => _failed = false);
+    Uri? uri;
+    try {
+      uri = await ref.read(askodoxStaffRepositoryProvider).workspaceUri(ref.read(authSessionProvider).tokenPlaceholder, tab: 'calls');
+    } catch (_) {} // no net: said below
+    if (mounted) {
+      setState(() {
+        _uri = uri;
+        _failed = uri == null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_uri case final uri?) return StaffWorkspaceScreen(uri: uri);
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    return Scaffold(
+      appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'కాల్ చేయాల్సినవాళ్ళు', 'People to call back'))),
+      body: Center(
+        child: !_failed
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(
+                      askodoxWords(te, 'తెరవలేకపోయాం. నెట్ చూసి మళ్ళీ నొక్కండి. ఇది ASKODOX స్టాఫ్ నంబర్లకే తెరుచుకుంటుంది.',
+                          'Could not open. Check the net and tap again. It opens only for ASKODOX staff numbers.'),
+                      textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                      key: const Key('askodoxStaffCallsAgain'), onPressed: () => unawaited(_open()), child: Text(askodoxWords(te, 'మళ్ళీ చూడు', 'Try again'))),
+                ]),
+              ),
+      ),
+    );
+  }
 }

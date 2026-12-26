@@ -36,7 +36,6 @@ VEHICLES = {"ride": ("bike", "auto", "cab", "cab_xl"), "parcel": ("parcel_bike",
 SIDE_NAMES = {"customer": {"te": "కస్టమర్", "hi": "ग्राहक", "en": "Customer"}, "shop": {"te": "షాప్", "hi": "दुकान", "en": "Shop"},
               "worker": {"te": "పని చేసే మనిషి", "hi": "काम करने वाला", "en": "Worker"}, "office": {"te": "ఏజెన్సీ", "hi": "एजेंसी", "en": "Agency"}}
 SIDES = tuple(SIDE_NAMES)
-VISIT_CANCEL = 50  # the worker had started already
 # Practice people. When one says no the next is asked; the tester plays them all.
 PEOPLE = ({"te": "రమేష్", "hi": "रमेश", "en": "Ramesh", "stars": 4.6, "km": 1.8}, {"te": "సురేష్", "hi": "सुरेश", "en": "Suresh", "stars": 4.4, "km": 2.6}, {"te": "నాగరాజు", "hi": "नागराजू", "en": "Nagaraju", "stars": 4.8, "km": 3.4})
 HELP = {"112": "112", "108": "108", "101": "101", "1906": "1906"}
@@ -316,7 +315,7 @@ def cancel_fee(job: dict[str, Any]) -> int:
     if job["stage"] not in ("coming", "there"):
         return 0
     if job["way"] == "visit":
-        return job["rupees"] if job["stage"] == "there" else min(VISIT_CANCEL, job["rupees"])
+        return job["rupees"] if job["stage"] == "there" else min(fare_estimate.visit_cancel(), job["rupees"])
     return fare_estimate.cancel_fee(job["vehicle"] or "parcel_bike")
 
 

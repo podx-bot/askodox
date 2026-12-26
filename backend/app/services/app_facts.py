@@ -73,7 +73,7 @@ FACTS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ('photo_search', ('send a photo and ask', 'photo పంపి', 'फोटो भेजकर'), 'Yes: attach a photo in the chat; the app reads it and answers or searches.'),
     ('fake_sms', ('bank sms is fake', 'sms నకిలీ', 'sms नकली'), 'Checks short links, broken amount grouping, whole account numbers; flags as suspect and never speaks it as money.'),
     ('refund', (), 'Do not promise; explain to contact customer care / the ideas page and keep the payment reference; never invent a policy.'),
-    ('customer_care', (), 'Menu > Customer care opens the chat; unsolved goes to a ticket.'),
+    ('customer_care', (), 'Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.'),
     ('suggest', ('idea to improve the app', 'ఐడియా ఉంది', 'आइडिया है'), 'Menu > Ideas & suggestions.'),
     ('hide_pages', ('hide pages', 'money screen', 'మనీ స్క్రీన్', 'मनी स्क्रीन'), 'Press and hold to arrange; hide never deletes; reset restores.'),
     ('self_shop', ('self-shopping', 'self shopping', 'సెల్ఫ్ షాపింగ్', 'सेल्फ शॉपिंग'), "Scan the shop's daily code, scan items, checkout with an exit code; payment stays at the counter."),

@@ -1504,6 +1504,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "notices.per_day_receiver": (1, 10, 3),
     "video_ai.daily_max": (0, 500, 40),  # AI product videos per day (all staff); 0 = off
     "demand.visit_fee": (49, 999, 199),  # coming and looking at home, when neither the worker nor the services table says it
+    "demand.visit_cancel": (0, 500, 50),  # they cancel while the worker is already on the way (0 = nothing); never more than his coming costs
     "studio.voice_line_cost": (0.0, 100.0, 3.0),  # ₹ per NEW Studio voice line (cached lines cost 0)
     "video_upload.max_mb": (1, 200, 60),
     "advisor.max_questions_per_turn": (0, 3, 1),

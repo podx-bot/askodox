@@ -34,6 +34,7 @@ SERVICES = {
 }
 # The settings of other parts shown here when they exist (key -> words); they live in the platform settings.
 OTHER_SETTINGS = {
+    "demand.visit_fee": "ఇంటికి వచ్చి చూడటానికి ₹ (పనివాళ్ళు తమ ధర చెప్పకపోతే)", "demand.visit_cancel": "పనివాళ్ళు బయల్దేరాక రద్దు చేస్తే ₹ (0 = ఏమీ లేదు)",
     "care.food_minutes": "ఫుడ్ ఆర్డర్ ఫిర్యాదు: షాపు ఇన్ని నిమిషాల్లో చెప్పాలి", "care.other_hours": "వేరే ఆర్డర్ ఫిర్యాదు: ఇన్ని గంటల్లో",
     "care.close_days": "జవాబు లేకపోతే ఇన్ని రోజులకి ఫిర్యాదు ముగుస్తుంది", "care.everybody": "కేర్ అందరికీ (0 = staff, testers మాత్రమే)",
     "company.on": "కంపెనీ ఏజెంట్లు (1 = on)", "company.rupees_a_night": "కంపెనీ ఏజెంట్లకి రాత్రికి ₹ హద్దు",

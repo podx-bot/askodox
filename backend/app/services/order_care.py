@@ -220,8 +220,8 @@ _LINES: Dict[str, Tuple[str, str, str]] = {  # what the customer reads and hears
     "no": ("షాపు ఒప్పుకోలేదు{why}. ASKODOX మనిషి చూడాలా?", "The shop said no{why}. Should an ASKODOX person look at it?", "दुकान ने मना किया{why}। ASKODOX का व्यक्ति देखे?"),
     "says": ("షాపు చెప్పింది: {reason}. ఇది సరేనా?", "The shop says: {reason}. Is that all right?", "दुकान ने कहा: {reason}। ठीक है?"),
     "ok": ("ఇది సరిపోయిందా?", "Is it settled now?", "अब ठीक है?"),
-    "person": ("ఇప్పుడు ASKODOX మనిషి దీన్ని చూస్తున్నారు. ఏం తేలిందో మీకు చెప్తాం.", "An ASKODOX person looks at it now. You will be told what comes of it.",
-               "अब ASKODOX का एक व्यक्ति इसे देख रहा है। नतीजा आपको बताएँगे।"),
+    "person": ("ఇప్పుడు ASKODOX మనిషి దీన్ని చూస్తున్నారు. మీకు తిరిగి కాల్ చేస్తారు.", "An ASKODOX person looks at it now and will call you back.",
+               "अब ASKODOX का एक व्यक्ति इसे देख रहा है। वे आपको वापस कॉल करेंगे।"),
     "closed": ("ఇది ముగిసింది.", "This is closed.", "यह पूरा हो गया।"), "gone": ("", "", "")}
 _CAN = {"offer": ["yes", "change", "no"], "gave": ["yes", "no"], "no": ["yes", "no"], "says": ["yes", "change", "no"], "ok": ["yes", "no"]}
 

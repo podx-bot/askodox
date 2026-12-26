@@ -3,7 +3,8 @@
 /// "I want to talk to Customer Care" never opens a staff chat. ASKODOX AI first solves it with everything it knows
 /// about the app -- the same help text every screen has -- and asks what the problem is when the person has not
 /// said. Only when the problem is STILL not solved does the chat offer "Send to ASKODOX team": a ticket in the
-/// Command Center plus an email and a phone notification to the owner. There is no live chat with staff.
+/// Command Center plus an email and a phone notification to the staff, who call back (owner 2026-12-27). There is no live
+/// chat with staff.
 library;
 
 import '../../../core/flags/askodox_release_phase.dart';
@@ -39,8 +40,8 @@ String askodoxAppCareGuidance() => 'ASKODOX app help (Customer Care, first line)
     'or reported a problem with the app. Solve it YOURSELF first, in the language of the conversation: if the '
     'problem is not clear, ask ONE short question about what is going wrong; otherwise give the exact steps in the '
     'app (screen names and buttons from the list below) or on the phone (Android settings: notifications, battery, '
-    'permissions). Never say a staff member will chat or call; there is no live chat. If after your answer it is '
-    'still not solved, tell them they can tap "Send to ASKODOX team" and the team will look at it. Never invent a '
+    'permissions). There is no live chat with staff. If after your answer it is still not solved, tell them to '
+    'tap "Send to ASKODOX team": a person of ASKODOX looks at it and calls them back. Never say at what hour. Never invent a '
     'screen or button that is not in this list.\n'
     'ASKODOX screens and what to do on each:\n${askodoxAppKnowledge()}';
 

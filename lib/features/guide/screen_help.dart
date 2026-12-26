@@ -21,6 +21,7 @@ typedef _H = AskodoxScreenHelp;
 
 /// Screens that intentionally have no guide button (with the reason).
 const askodoxScreenHelpExempt = <String, String>{
+  '/staff-calls': 'opens the staff page (its own words are on it); only ASKODOX staff',
   '/me/payments/voice-start': 'the page IS a spoken guide: it says and shows each tap for this phone, one step at a time',
   '/soon': 'Early Access: the page itself says what the page being built will do and asks how the person wants it',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',

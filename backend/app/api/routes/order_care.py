@@ -53,15 +53,17 @@ def engine_of(container: Any) -> OrderCare:
 
     def to_person(case_id: str) -> bool:
         from app.api.routes.platform import platform
-        from app.api.routes.staff_workspace import alert_new_task, create_task_once
+        from app.api.routes.staff_workspace import create_task_once
+        from app.services import call_back
 
         # Only the case's number: who it is and what they said is on its own page, which is audited.
         record, new = create_task_once(platform(container), {
             "title": f"ఆర్డర్ సమస్య {case_id[-5:]}", "kind": "support", "priority": "high", "assignee_role": "customer_support", "dedupe_key": f"{TASK_KEY}{case_id}",
             "why": "షాపు సమయానికి జవాబు ఇవ్వలేదు, లేదా ఇద్దరూ ఒప్పుకోలేదు.",
-            "expected_action": f"Command Center: 'ఆర్డర్ సమస్యలు' పేజీలో {case_id} తెరవండి. ఇద్దరితో మాట్లాడి ఏం తేలిందో రాయండి."}, actor="system:order_care")
-        if new:
-            alert_new_task(container, record)
+            "expected_action": f"Command Center: 'ఆర్డర్ సమస్యలు' పేజీలో {case_id} తెరవండి. కస్టమర్‌కి కాల్ చేసి, షాపుతో కూడా మాట్లాడి ఏం తేలిందో రాయండి."}, actor="system:order_care")
+        if new:  # everybody who may do support, the owner when there is nobody (a role that nobody holds told no one)
+            for who in call_back.people(container):
+                push(who, "కస్టమర్‌కి మన కాల్ కావాలి · Call a customer back", f"ఆర్డర్ సమస్య {case_id[-5:]}. AI తో తేలలేదు.", call_back.ROUTE, f"staff_task:{record.get('id')}")
         return True
 
     def done_with(case_id: str) -> None:
@@ -240,7 +242,9 @@ def staff_case(case_id: str, request: Request) -> Dict[str, Any]:
     principal = _require(request, "support:view")
     out = _call(engine(request).staff_case, case_id)
     _audit(request, principal, "order_care.open", case_id)
-    return out
+    from app.services import call_back
+
+    return {**out, "calls": call_back.calls(request.app.state.container.settings.database_path, "order", case_id)}
 
 
 @admin_router.post("/care/{case_id}")

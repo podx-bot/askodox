@@ -1654,6 +1654,21 @@
      ]
     },
     {
+     "id": "staff_call_back",
+     "name": "Our person calls back",
+     "purpose": "The AI answers at any hour; what it cannot settle reaches the staff's phones and a person calls the customer back.",
+     "expected_behavior": "call_back.py: an order trouble that comes to a person and a support ticket push to every active staff member who may do support (the owner when there is none), route /staff-calls = the staff page on its calls tab. The number is shown to one staff member on a tap, only while it is open, and who saw it is audited (never the number). Talked / did not pick up is written; not picked up = the customer is told. Nobody called: reminders after 30 minutes, 2 and 8 hours, 8 to 21 India time, for 3 days, the owner too. A call back is promised only to somebody signed in, never an hour. The visit amount and the late cancel amount of home work are the owner's to change on the today page of the Command Center.",
+     "roles": ["buyer", "owner", "staff"],
+     "domains": ["any"],
+     "api": [{"method": "GET", "path": "/admin/cc/call-back", "response_keys": ["waiting"]}],
+     "ui": {"keys": ["askodoxStaffCallsAgain"], "symbols": ["AskodoxStaffCallsScreen"]},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_call_back.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-27 owner: the AI brain answers at any time; not solved = notification to staff, who call back"]
+    },
+    {
      "id": "order_care_until_settled",
      "name": "Care for an order until its trouble is settled",
      "purpose": "Nobody is left alone after something went wrong with an order: the shop is asked, reminded once, and then an ASKODOX person looks.",
