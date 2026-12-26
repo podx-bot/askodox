@@ -199,6 +199,18 @@ _PAY_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://check
             "base-uri 'none'; form-action 'self'")
 
 
+@page_router.get("/billing/invoice/{purchase_id}", response_class=HTMLResponse)
+def invoice_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
+    """The GST invoice (or credit note) of one paid plan, to print or keep as a PDF."""
+    from app.services import plan_invoice
+
+    paper = billing.gst_paper(request.app.state.container, _linked(request, purchase_id, t))
+    if paper is None:
+        raise HTTPException(status_code=404, detail="No GST invoice for this payment")
+    return HTMLResponse(plan_invoice.page(paper), headers={
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store"})
+
+
 @page_router.get("/billing/pay/{purchase_id}", response_class=HTMLResponse)
 def pay_page(purchase_id: str, request: Request, t: str = "") -> HTMLResponse:
     """Razorpay Standard Checkout for ONE purchase. Amount, order and key come

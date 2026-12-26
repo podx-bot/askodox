@@ -54,7 +54,11 @@ def month(request: Request, month: str = "") -> Dict[str, Any]:
 
     bills, manage = _bills(request), _can(staff, "finance:manage")
     out = {**bills.month(month), "can_manage": manage}
-    return {**out, "address": bills.address(), "gstin": bills._get("gstin")} if manage else out
+    from app.services import plan_invoice
+
+    db = request.app.state.container.settings.database_path
+    out["sold"] = plan_invoice.month(db, str(out["month"]))
+    return {**out, "address": bills.address(), "gstin": bills._get("gstin"), "seller": plan_invoice.seller(db)} if manage else out
 
 
 @router.post("/own-bills/file")
@@ -76,6 +80,26 @@ async def add_file(request: Request) -> Dict[str, Any]:
 
 class GstinIn(BaseModel):
     gstin: str = Field(default="", max_length=20)
+
+
+class SellerIn(BaseModel):
+    name: str = Field(default="", max_length=200)
+    address: str = Field(default="", max_length=400)
+    sac: str = Field(default="", max_length=10)
+
+
+@router.put("/own-bills/seller")
+def save_seller(body: SellerIn, request: Request) -> Dict[str, bool]:
+    """What stands on the GST bills ASKODOX gives."""
+    from app.services import plan_invoice
+
+    staff = _staff(request, "finance:manage")
+    try:
+        plan_invoice.save_seller(request.app.state.container.settings.database_path, body.model_dump())
+    except plan_invoice.InvoiceError as error:
+        raise HTTPException(status_code=422, detail={"name": "పేరు సరిగ్గా లేదు.", "address": "చిరునామా పూర్తిగా రాయండి.", "sac": "SAC కోడ్ 99 తో మొదలయ్యే 6 అంకెలు."}[str(error)]) from None
+    _audit(request, staff, "own_bill.seller", "own_bill", "settings")
+    return {"ok": True}
 
 
 @router.put("/own-bills/gstin")

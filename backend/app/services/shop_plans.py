@@ -604,6 +604,11 @@ class ShopPlans:
                          " VALUES(?, ?, ?, ?, ?)", (purchase_id, business_id, quote["trial_off_paise"], quote["plan_off_paise"],
                                                     json.dumps(quote["snap"]) if quote.get("snap") else ""))
 
+    def purchases(self, business_id: str) -> List[str]:
+        """The payments made for this shop's plans, the newest first."""
+        with closing(self._connect()) as conn:
+            return [r[0] for r in conn.execute("SELECT purchase_id FROM shop_plan_carts WHERE business_id = ? ORDER BY rowid DESC LIMIT 24", (business_id,))]
+
     def _family(self, conn: sqlite3.Connection, business_id: str, family: str) -> List[sqlite3.Row]:
         """The paid plans of one family, running or paid ahead."""
         return [t for t in self._terms(conn, business_id, later=True) if t["kind"] == "plan" and BY_CODE[t["code"]]["family"] == family]

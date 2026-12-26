@@ -27,6 +27,9 @@ class AskodoxShopPlanView {
   List<AskodoxJson> get plans => askodoxPosList(json['plans']);
   List<AskodoxJson> get trials => askodoxPosList(json['trials']);
   List<AskodoxJson> get terms => askodoxPosList(json['terms']);
+
+  /// The GST bills of the plans this shop paid for (the owner sees them).
+  List<AskodoxJson> get bills => askodoxPosList(json['bills']);
   List<AskodoxJson> get taste => askodoxPosList(json['taste']);
 
   /// false only when the server said this feature is used up; anything unknown is never a "no".

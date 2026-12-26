@@ -247,6 +247,10 @@ def test_a_shop_plan_is_bought_for_one_shop_with_test_money(env, monkeypatch):
         "purchase_id": out["purchase_id"], "razorpay_order_id": order, "razorpay_payment_id": "pay_SP1",
         "razorpay_signature": sig}).json()
     assert paid["purchase"]["status"] == "TEST_PAID"
+    (bill,) = client.get(page, headers=me).json()["bills"]
+    assert bill["number"] == "TEST" and bill["total_paise"] == 70682
+    path = "/billing/invoice/" + bill["url"].split("/billing/invoice/")[1]
+    assert "not a tax invoice" in client.get(path).text and client.get(path[:-4] + "zzzz").status_code == 404
     (term,) = client.get(page, headers=me).json()["terms"]
     assert term["code"] == "shop_gold" and term["mode"] == "test" and term["credits_left_paise"] == 30000
     assert client.post(f"{page}/used", headers=me, json={"kind": "voice", "ref": "sale-000001"}).json()["source"] == "plan"

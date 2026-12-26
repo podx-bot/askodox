@@ -228,6 +228,11 @@ def checkout(container: Any, user_id: str, plan_code: str, business_id: str = ""
         # GST after every deduction: only on what is really paid for the plan.
         tax = {"net_paise": quote["price_paise"], "gst_paise": gst_of(quote["price_paise"], quote["snap"]["gst_bp"])}
         amount = sum(tax.values()) / 100
+        if mode == "live" and tax["gst_paise"]:
+            from app.services import plan_invoice
+
+            if plan_invoice.lacks(container.settings.database_path):  # GST is taken only with an invoice: our name, address, GSTIN, code first
+                raise BillingError("GST_DETAILS_MISSING")
     purchase = store(container).create(user_id=user_id, plan_code=plan["code"], kind=kind,
                                        amount=amount, provider=provider, mode=mode, status="PENDING", **tax)
     if quote is not None:
@@ -396,6 +401,7 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
             target = growth(container).activate_paid(purchase["user_id"], plan, payment_id=payment["id"])
         purchase = store(container).update(purchase["id"], status="ACTIVE", target_id=str(target["id"]))
         store(container).log(purchase["id"], "activated", "gateway", {"payment_id": payment["id"]})
+        gst_paper(container, purchase)
         _notify(container, purchase, "activated")
     elif status == "FAILED" and purchase["status"] == "PENDING":
         purchase = store(container).update(purchase["id"], status="FAILED")
@@ -416,8 +422,28 @@ def on_payment(container: Any, payment: Dict[str, Any]) -> Optional[Dict[str, An
                 growth(container).cancel_subscription(int(purchase["target_id"]))
         purchase = store(container).update(purchase["id"], status="REFUNDED")
         store(container).log(purchase["id"], "refunded", "gateway", {"payment_id": payment["id"]})
+        gst_paper(container, purchase)
         _notify(container, purchase, "refunded")
     return purchase
+
+
+def gst_paper(container: Any, purchase: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The newest GST paper of a paid plan; a failure never holds the plan up, the next look makes it."""
+    from app.services import plan_invoice
+    from app.services.shop_plans import BY_CODE
+
+    name = str((BY_CODE.get(purchase["plan_code"]) or {}).get("name") or purchase["plan_code"])
+    db = container.settings.database_path
+    try:
+        if purchase["status"] == "TEST_PAID" and purchase.get("gst_paise"):
+            return plan_invoice.sample(db, purchase, name)
+        if purchase["status"] not in ("ACTIVE", "REFUNDED"):
+            return None
+        paper = plan_invoice.ensure(db, purchase, name)
+        return plan_invoice.ensure(db, purchase, name, "credit") or paper if purchase["status"] == "REFUNDED" else paper
+    except Exception:
+        logging.getLogger(__name__).exception("billing: no GST paper for %s yet", purchase["id"])
+        return None
 
 
 def _start_shop_plan(container: Any, purchase: Dict[str, Any], plan: Dict[str, Any], mode: str) -> Dict[str, Any]:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -196,6 +198,21 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
           ),
         if (view.online.isNotEmpty) _Online(online: view.online, te: te),
         for (final term in view.terms) _Term(term: term, te: te),
+        if (view.bills.isNotEmpty)
+          _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxWords(te, 'మీ GST బిల్లులు', 'Your GST bills'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            for (final bill in view.bills)
+              TextButton(
+                key: ValueKey('askodoxPlanBill-${bill['number']}'),
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: AlignmentDirectional.centerStart),
+                onPressed: () {
+                  final url = Uri.tryParse('${bill['url']}');
+                  if (url != null) unawaited(ref.read(askodoxPayLauncherProvider)(url));
+                },
+                child: Text(
+                    '${bill['credit'] == true ? askodoxWords(te, 'డబ్బు తిరిగి ఇచ్చిన బిల్', 'Money returned') : askodoxWords(te, 'బిల్', 'Bill')} ${bill['number']} · ${_rs(bill['total_paise'])}'),
+              ),
+          ])),
         if (view.on && view.terms.isEmpty) _Taste(view: view, te: te),
         if (view.on && view.owner)
           _card(Material(

@@ -121,6 +121,15 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
                 item["can_buy"] = bool((pay.get(code) or {}).get("payable"))
             except plans.PlanError as error:
                 item["why_not"] = error.code
+    out["bills"] = []
+    if out["owner"]:  # the GST bills of this shop's plans; the link opens for an hour
+        base = str(getattr(container.settings, "public_base_url", "") or request.base_url).rstrip("/")
+        for pid in service.purchases(business_id):
+            purchase = billing.store(container).get(pid)
+            paper = billing.gst_paper(container, purchase) if purchase and purchase["user_id"] == user else None
+            if paper:
+                out["bills"].append({"number": paper["number"], "date": paper["date"], "total_paise": paper["total_paise"], "credit": paper["kind"] == "credit",
+                                     "url": f"{base}/billing/invoice/{pid}?t={billing.pay_token(container, pid, ttl=3600)}"})
     return out
 
 

@@ -1654,6 +1654,21 @@
      ]
     },
     {
+     "id": "plan_gst_invoice",
+     "name": "GST invoice for a plan a shop buys",
+     "purpose": "GST is only taken with an invoice: the shop that pays for a plan gets ASKODOX's own tax invoice by itself.",
+     "expected_behavior": "plan_invoice.py: our name, address, GSTIN and service code are typed once in the Command Center (own bills page), kept sealed. Any of them missing = no plan is sold for real money (GST_DETAILS_MISSING). One paid purchase = one invoice, numbered without gaps in a financial year, never changed afterwards; money returned = a credit note naming it; TEST money = a sample without a number. Same State CGST + SGST, else IGST. The shop owner opens it from the plans page (a link of one hour); the own bills page shows how much GST was collected in a month.",
+     "roles": ["owner", "staff"],
+     "domains": ["any"],
+     "api": [{"method": "GET", "path": "/billing/invoice/{purchase_id}", "response_keys": []}],
+     "ui": {"keys": [], "symbols": []},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_plan_invoice.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-27 owner: gave his GSTIN; plans are sold with 18% GST"]
+    },
+    {
      "id": "one_map_google_or_open",
      "name": "One map picture for the whole app",
      "purpose": "Every map in the app comes from one widget: Google's map where the build carries the owner's Android key, OpenStreetMap elsewhere.",
