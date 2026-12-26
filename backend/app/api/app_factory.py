@@ -561,6 +561,9 @@ def create_app() -> FastAPI:
     from app.api.routes.own_bills import router as own_bills_router
 
     app.include_router(own_bills_router)
+    from app.api.routes.company_agents import router as company_agents_router
+
+    app.include_router(company_agents_router)
     # ONDC buyer app (owner 2026-12-19; design docs/designs/ondc-buyer/): off until ASKODOX_ONDC_MODE says otherwise.
     from app.api.routes.ondc import admin_router as ondc_admin_router, protocol_router as ondc_protocol_router
     from app.api.routes.ondc import router as ondc_router

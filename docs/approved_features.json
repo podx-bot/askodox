@@ -7507,6 +7507,49 @@
       "history": []
     },
     {
+      "id": "company_agents_night_reports",
+      "name": "ASKODOX's own company agents (Command Center only)",
+      "purpose": "Owner 2026-12-26: CEO, CFO, shops, marketing, social media, quality and care agents of the company itself: a short report each night and the week's posts, he says yes / change / no.",
+      "expected_behavior": "Off until the owner switches it on (setting company.on). Once a night (03:00-05:30 India) code counts the facts and ONE Haiku call a role writes at most 3 lines + 2 proposals; a role with nothing new makes no call; each call sets its largest cost aside under company.rupees_a_night. A line with a number that is not in the facts, a link, a phone number or a promise is dropped. Shops are letters for the model, people's words never go to it. A yes only marks and gives the page or ready text; nothing is posted, sent, paid or priced. The same proposal is not made again for 14 days. A shop's photo only while its yes for that photo stands. Rows go after 180 days and with the shop owner's account.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "admin"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/company-agents",
+          "response_keys": []
+        },
+        {
+          "method": "POST",
+          "path": "/admin/cc/company-agents/proposals/{proposal_id}",
+          "response_keys": []
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/company-agents/settings",
+          "response_keys": []
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "dependencies": [],
+      "tests": {
+        "backend": [
+          "tests/test_company_agents.py"
+        ],
+        "flutter": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
       "id": "usage_report_support_desk",
       "name": "Usage report and support desk in the Command Center",
       "purpose": "Owner 2026-12-16: who uses ASKODOX, how much, own or business, which business, daily users, what to do to grow, and everything waiting for customer support.",
