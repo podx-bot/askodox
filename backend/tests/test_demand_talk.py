@@ -530,3 +530,17 @@ def test_a_thing_taken_off_is_not_told_to_the_one_who_brings_it():
     job = {**dt.new_job(), "way": "order", "what": "ఇడ్లీ 2, కోక్ 1", "to": "గాంధీ నగర్", "lines": [{"name": "ఇడ్లీ", "qty": 2, "rupees": 40}], "km": 3.0, "stage": "finding", "vehicle": "parcel_bike"}
     job["prices"], job["person"] = dt.price_of(job, "parcel_bike"), dict(dt.PEOPLE[0])
     assert "కోక్" not in dt.job_words(job, "worker", "te") and "కోక్" not in str(dt.papers(job, "worker", "te")) and "ఇడ్లీ" in str(dt.papers(job, "worker", "te"))
+
+
+@pytest.mark.parametrize("words", ["ఒప్పుకుంటున్నాను", "సరే చేస్తానండి", "ఈ పని తీసుకుంటాను", "వస్తాను.", "I accept", "आ रहा हूँ"])
+def test_a_worker_who_takes_it_is_never_left_waiting(words):
+    w = ride()
+    w.go("customer", "అవును")
+    w.go("worker", "", enter=True)
+    w.go("worker", words)
+    assert w.job["stage"] == "coming" and w.job["code"]
+
+
+@pytest.mark.parametrize("words", ["రాను", "వస్తాను కానీ 500 కావాలి", "చేస్తానా?", "రేపు వస్తాను", "చేయను", "ఎంత ఇస్తారు"])
+def test_what_is_not_a_plain_yes_goes_to_the_model(words):
+    assert not dt.takes_it(words)

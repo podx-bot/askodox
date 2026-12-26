@@ -77,7 +77,8 @@ OLD_PAPERS = [
      "lines": [{"name": "ఎముకల డాక్టర్ ఓపీ", "qty": 1, "amount": 300}], "total": 300, "state": "done"},
 ]
 # rupees per million tokens (input, cache write, cache read, output) at Rs 88 a dollar
-PRICE = {"haiku": (88, 110, 8.8, 440), "sonnet": (264, 330, 26.4, 1320)}
+# Rs per million tokens at Rs 88: input, cache write, cache read, output (Claude price page, read 2026-12-26). The Haiku row was ten times too high before.
+PRICE = {"haiku": (8.8, 11, 0.88, 44), "sonnet": (176, 220, 8.8, 880)}
 
 
 def cost_of(use: dict, model: str) -> float:

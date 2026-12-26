@@ -1423,6 +1423,14 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # Commission way (owner 2026-12-26, docs/designs/market-money): starting figures at the low end of the known apps; no money moves yet.
+    "market.food_percent": (0, 40, 18),
+    "market.goods_percent": (0, 40, 4),
+    "market.goods_free_below_inr": (0, 100000, 1000),  # under this a thing is sold without commission
+    "market.service_percent": (0, 40, 20),
+    "market.ride_day_inr": (0, 1000, 19),  # a fee for a day he works, no share of the fare
+    "market.parcel_day_inr": (0, 1000, 19),
+    "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     # Camera trial (owner 2026-12-18, docs/designs/camera-trial): money is NOT decided -- 0 = "not decided yet" in the app.
     "trial.fees_decided": (0, 1, 0),  # 1 = the monthly fee below is real
     "trial.fee_base_inr": (0, 1000000, 0),  # monthly base fee a shop
