@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import time
@@ -18,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 from urllib.parse import quote
 
-from app.services import pos_bulk_price
+from app.services import pos_bulk_price, pos_tax, sell_price
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
 from app.services.pos_store import PosError
@@ -115,6 +116,11 @@ DOING THINGS
   a few words). They want to KNOW: never offer to close the day. "Close the day" / "finish today" = day_close alone with the shop's id;
   the cash they counted in the drawer goes in `rupees` (not said = leave it out and propose all the same: the figure from the books is shown to them; NEVER ask how much is in the drawer).
 - GST of a month = `gst` first, then answer from what it gives. "Send it to my accountant" = `gst_message`.
+- SELLING ONLINE: "if I sell it at 200, how much reaches my hand", "what will be cut", "what price must I put to keep 40" = `in_hand` at once, with only
+  what they told (never guess delivery, packing or cost); the shop in view when no shop is named. A figure they add after it (delivery, packing, what it cost them, another price) = `in_hand` AGAIN with everything told
+  so far in this talk, never a sum of your own. Say first what reaches the hand, then the one or two
+  biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
+  with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
@@ -195,6 +201,19 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "gst_message", "description": "Make the GST figures of a month ready to send on WhatsApp. Only when they ask to send them to somebody.",
      "input_schema": {"type": "object", "properties": {"id": {"type": "string", "description": "the id of the shop, left out = the shop in view"},
                                                        "month": {"type": "string", "description": "YYYY-MM, left out = this month"}}}},
+    {"name": "in_hand", "description": "What reaches the shop keeper's hand from ONE online order at a price that holds everything (GST, delivery, packing, payment fee), "
+                                       "or the price needed to keep a profit. Nothing is written.",
+     "input_schema": {"type": "object", "properties": {
+         "id": {"type": "string", "description": "the id of the item in the records; not an item there = the id of the shop"},
+         "qty": {"type": "number", "description": "how much of the item is in the order, in its own unit (left out = 1), only when no price was said"},
+         "rupees": {"type": "number", "description": "the price of the whole order, when they said one (left out = the item's own price)"},
+         "discount_rupees": {"type": "number", "description": "what they take off that price for the customer"},
+         "delivery_rupees": {"type": "number", "description": "what the delivery costs them, only when said; 0 = they said there is none"},
+         "packing_rupees": {"type": "number", "description": "only when said"},
+         "cost_rupees": {"type": "number", "description": "what making or buying all of it costs them, only when said"},
+         "keep_rupees": {"type": "number", "description": "the profit they want to keep: gives the price needed (cost_rupees is needed too)"},
+         "gst": {"type": "number", "description": "GST percent of the goods, only when they said it"},
+         "app_percent": {"type": "number", "description": "the commission of another food app, only when they said it"}}}},
     {"name": "month_of", "description": "One worker's attendance of a month.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "month": {"type": "string", "description": "YYYY-MM"}}}},
     {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
@@ -659,6 +678,96 @@ class Desk:
                  ("GST का हिसाब तैयार है। नीचे दबाएँ, WhatsApp खुलेगा, किसे भेजना है आप चुनें।", "WhatsApp खोलें"),
                  ("The GST figures are ready. Tap below: WhatsApp opens and you choose who gets them.", "Open WhatsApp"))[_at(language)]
         return f"{words[0]}\n[{words[1]}](https://wa.me/?text={quote(text)})"
+
+    def in_hand(self, given: dict[str, Any]) -> str:
+        """One online order as sums in words (sell_price.py does them); reads only."""
+        ref = str(given.get("id") or "")
+        i = self.items.get(ref)
+        shop = i["shop"] if i else self.shop_ids.get(ref) or next((s for s in self.shops if s["id"] == self.in_view), self.shops[0] if len(self.shops) == 1 else None)
+        if shop is None or (ref and not i and ref not in self.shop_ids):
+            raise ToolError("Give the id of the item, or of the shop. Several shops and none named: ask which one.")
+        if not self._may(shop, "products"):
+            raise ToolError("This person's role may not see the shop's margins: the owner can allow it.")
+
+        def number(key: str, low: float, high: float) -> Optional[float]:
+            if given.get(key) is None:
+                return None
+            try:
+                value = float(re.sub(r"[₹%,\s]", "", str(given[key])))
+            except ValueError:
+                value = math.nan
+            if not low <= value <= high:  # also false for nan
+                raise ToolError(f"{key} cannot be {str(given[key])[:20]}: ask them.")
+            return value
+
+        def money(key: str) -> Optional[int]:
+            value = number(key, 0, sell_price.MAX_PAISE / 100)
+            return None if value is None else _milli(value) // 10
+
+        row = next((p for p in self._products(shop) if i and p["id"] == i["product"]), {})
+        taxable, said_gst, qty = row.get("category", "taxable") == "taxable", number("gst", 0, 40), number("qty", 0.001, 100_000)
+        rate = round(said_gst * 100) if said_gst is not None else int(row.get("rate_bp") or 0) if taxable else 0
+        cess = int(row.get("cess_bp") or 0) if taxable else 0
+        if rate not in pos_tax.ALLOWED_RATES_BP:
+            raise ToolError(f"{rate / 100:g}% is not a GST rate: ask them.")
+        app_percent = number("app_percent", 0, 50)
+        regular = shop.get("registration_type") == "regular"
+        price = money("rupees")
+        if price is None and i and i["price"] and given.get("keep_rupees") is None:
+            price = pos_tax.line_tax(qty_milli=_milli(1 if qty is None else qty), unit_price_paise=int(row.get("online_price_paise") or i["price"]), rate_bp=rate, cess_bp=cess,
+                                     price_includes_tax=bool(row.get("price_includes_tax", 1)), collect_tax=regular)["total_paise"]
+        parts = {"template": str(shop.get("template") or ""), "registration": str(shop.get("registration_type") or ""), "rate_bp": rate, "cess_bp": cess, "packed": bool(row) and (not taxable or rate > 500), "discount": money("discount_rupees") or 0,
+                 "delivery": money("delivery_rupees"), "packing": money("packing_rupees"), "cost": money("cost_rupees")}
+        keep, out = money("keep_rupees"), []
+        try:
+            if keep is not None:
+                if parts["cost"] is None:
+                    raise ToolError("To find the price, what it costs them is needed: ask only that.")
+                got = sell_price.price_for(keep, **parts)
+                if got is None:
+                    raise ToolError("No price can keep that much: tell them.")
+                out.append(f"To keep {rupees(keep)} the price must be {rupees(got['price'])}.")
+            elif price:
+                got = sell_price.in_hand(price=price, **parts)
+            else:
+                raise ToolError("At what price? Ask only that.")
+        except ValueError:
+            raise ToolError("One of these amounts cannot be right (the discount must be less than the price): ask them.") from None
+        by = {"askodox": "ASKODOX must pay it to the government for restaurant food, so it is cut from the sale",
+              "seller": "the shop keeper pays it with his own GST return", "nobody": ""}[got["gst_by"]]
+        out += [f"ESTIMATE of one online order{' of ' + i['name'] if i else ''}: price {rupees(got['price'])}, everything is inside it."
+                + (f" Taken off for the customer {rupees(got['discount'])}, the customer pays {rupees(got['paid'])}." if got["discount"] else " The customer pays that and nothing more."),
+                f"  GST {got['rate_bp'] / 100:g}% inside it: {rupees(got['gst'])} ({by})" if got["gst"] else
+                "  GST: none on this item" if got["gst_by"] == "seller" and (not taxable or said_gst == 0) else
+                "  GST: NOT COUNTED, its GST rate is not in the books" if got["gst_by"] == "seller" else
+                "  GST: nothing is cut, this shop is not one that adds GST to its sales",
+                f"  payment company's fee, about {rupees(got['fee'])}", "  ASKODOX commission: none"]
+        out += [f"  {name}: {rupees(got[key])}" for key, name in (("delivery", "delivery"), ("packing", "packing")) if got[key] is not None]
+        left = {"gst": "its GST rate (the hand gets less by it)", "delivery": "delivery", "packing": "packing", "cost": "what it costs them"}
+        missing = (["gst"] if got["gst_by"] == "seller" and not got["rate_bp"] and taxable and said_gst is None else []) + got["missing"]
+        out.append(f"TOTAL CUT {rupees(got['cut'])}. REACHES THE HAND: {self._signed(got['hand'])}" + (f"; after its cost {rupees(got['cost'])}: " + (
+            f"PROFIT {rupees(got['profit'])}" if got["profit"] >= 0 else f"LOSS {rupees(got['profit'])}") if got["cost"] is not None else ""))
+        if got["profit"] is not None and got["profit"] < 0 and (even := sell_price.price_for(0, **parts)):
+            out.append(f"No loss from a price of {rupees(even['price'])}.")
+        if missing:
+            out.append("NOT TOLD, so not counted: " + ", ".join(left[k] for k in missing))
+        here = sell_price.pickup(price=got["price"], **parts)
+        out.append(f"IF THE CUSTOMER COMES TO THE SHOP AND PAYS CASH: no delivery and no payment fee, at the same price {self._signed(here['hand'])} reaches the hand, {rupees(here['more'])} more. "
+                   f"They can take up to {rupees(here['off'])} off for such a customer and still have what the online order leaves; half of it each is fair to both"
+                   + ("" if got["delivery"] is not None else " (more once the delivery cost is told)")
+                   + ("; the food GST has to be given to ASKODOX all the same" if got["gst_by"] == "askodox" else "") + ".")
+        if got["gst_by"] == "askodox":
+            other = sell_price.big_app(price=got["paid"], packing=got["packing"], cost=got["cost"], percent=app_percent)
+            out.append(f"Another food app, ONLY AN ESTIMATE, if it takes {other['percent']:g}% and 18% GST on that: it takes {rupees(other['taken'])}, reaches the hand {self._signed(other['hand'])}"
+                       + (f", after its cost {self._signed(other['profit'])}" if other["profit"] is not None else "") + "; there the customer pays delivery, fees and GST on top")
+        out.append("Paying online through ASKODOX is not open to every shop yet: these are the sums for when it is.")
+        told = "\n".join(out)
+        whole = sorted({round(n) for n in _figures(told) if n != int(n)})  # said to a person: "about 147"
+        return told + ("\nIn whole rupees, better to say: " + ", ".join(f"₹{n}" for n in whole) if whole else "")
+
+    @staticmethod
+    def _signed(paise: int) -> str:
+        return ("minus " if paise < 0 else "") + rupees(paise)
 
     def month_of(self, ref: Any, month: Any) -> str:
         who = self.staff.get(str(ref))
@@ -1327,7 +1436,7 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
         return "nothing was written: ASKODOX writes only after propose and their yes. Do not say it is done."
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
     if odd:
-        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there."
+        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there. (About selling online: call `in_hand` with every figure told so far and use its figures.)"
     if _foreign(reply, language):
         return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
@@ -1507,6 +1616,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     told = desk.salaries(given.get("month"))
                 elif name == "gst":
                     told = desk.gst(given.get("month"))
+                elif name == "in_hand":
+                    told = desk.in_hand(given)
                 elif name == "month_of":
                     told = desk.month_of(given.get("id"), given.get("month"))
                 else:

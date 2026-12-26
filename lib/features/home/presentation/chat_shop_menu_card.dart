@@ -12,6 +12,7 @@ import '../../pos/domain/pos_item_icons.dart';
 import '../../pos/domain/pos_pricing.dart';
 import '../../pos/presentation/pos_reservation_sheets.dart';
 import '../../pos/presentation/shop_rating_screens.dart' show askodoxRatingLine;
+import '../../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../../core/net/outbound_clicks.dart';
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
 import '../application/chat_shop_cart.dart';
@@ -740,6 +741,12 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
                 key: const Key('askodoxChatShopMenuWhole'),
                 onPressed: () => context.push('/order-desk?code=${Uri.encodeQueryComponent(_code)}'),
                 child: Text(te ? 'మొత్తం మెనూ (+$more)' : 'Whole menu (+$more)'),
+              ),
+            if (askodoxEarlyAccessFull && _code.isNotEmpty)
+              TextButton(
+                key: const Key('askodoxChatShopMenuSeller'),
+                onPressed: () => context.push('/shopkeeper-talk?code=${Uri.encodeQueryComponent(_code)}'),
+                child: Text(askodoxWords(te, 'షాపుతో మాట్లాడుతూ కొనండి', 'Talk to the shop and buy')),
               ),
             const SizedBox(height: 4),
             if (_askSend && count > 0)

@@ -1319,6 +1319,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             "state": {"desk": desk, "lead": lead, "shelf": shelf, "others": others, "orders": orders, "seen": sorted({g["id"] for g in shown} | seen_before), "checkout": bill, "messages": messages, "usage": usage, "log": log}}
 
 
+MOMENT = "\nTHE MOMENT:"  # after it stands what changes with every answer; before it a shop's own shelf (counter_talk.py)
+
+
 def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     """One Messages API call through the chat brain's own client (same key, meter, busy waits, thinking setting)."""
     chosen = model or service.anthropic_model
@@ -1334,6 +1337,9 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
         # without this, real model 2026-12-25).
         rules, mark, moving = system.partition("\nLANGUAGE:")
         parts = [{"type": "text", "text": rules, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": mark + moving}] if moving else system
+        if MOMENT in moving:
+            fixed, now_mark, rest = moving.partition(MOMENT)
+            parts[1:] = [{"type": "text", "text": mark + fixed, "cache_control": {"type": "ephemeral"}}, {"type": "text", "text": now_mark + rest}]
 
         def post(must: str = "") -> Any:
             return service.http.post(

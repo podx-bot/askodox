@@ -160,7 +160,83 @@ class AgentsMeeting:
         if isinstance(tip, dict) and tip.get("te"):
             agents.append(_agent("advice", ("Advice agent", "సలహా agent"), (tip["en"], tip["te"]),
                                  ask=(f"{tip['button_en']}?", f"{tip['button_te']}?"), route=tip["route"], busy=False))
+        cfo = self._cfo(store, dues, business_id, user)
+        if cfo:
+            agents.insert(0, cfo)
+        ceo = self._ceo(store, business_id, user, agents)
+        if ceo:
+            agents.insert(0, ceo)
         return self._head("shop", agents, business_id=business_id, role=role, day=self._today())
+
+    # Owner 2026-12-26: "join the CEO, CFO agents": two who look over the others, for those who may see the reports. Sums from the
+    # shop's own books, no AI, nothing guessed; what cannot be read is left out.
+    def _cfo(self, store: Any, dues: Any, business_id: str, user: str) -> Optional[Dict[str, Any]]:
+        """Money: yesterday's sale, how it came in, the GST inside it, and all that customers still owe."""
+        yesterday = (self.clock().astimezone(IST).date() - timedelta(days=1)).isoformat()
+        try:
+            with store._connect() as conn:
+                store._require(conn, business_id, user, "reports")
+                day = store._day(conn, business_id, yesterday)
+                owed = 0
+                for inv in conn.execute("SELECT * FROM pos_invoices WHERE business_id = ? AND status = 'issued' AND doc_kind = 'invoice'"
+                                        " AND balance_paise > 0", (business_id,)).fetchall():
+                    owed += max(0, int(dues.bills._due(conn, inv)))
+        except PosError as error:
+            if error.status == 404:
+                raise
+            return None
+        except (sqlite3.OperationalError, AttributeError, KeyError):
+            return None
+        en, te = [], []
+        if day["invoices"]:
+            cash = day["payments"].get("cash", {}).get("net_paise", 0)
+            other = sum(v["net_paise"] for k, v in day["payments"].items() if k != "cash")
+            en.append(f"Yesterday's sales {_rupees(day['sales_paise'])}; came in: cash {_rupees(cash)}, UPI / card / bank {_rupees(other)}.")
+            te.append(f"నిన్న అమ్మకం {_rupees(day['sales_paise'])}. వచ్చిన డబ్బు: క్యాష్ {_rupees(cash)}, UPI / కార్డ్ / బ్యాంక్ {_rupees(other)}.")
+            if day["credit_notes_paise"]:
+                en.append(f"Goods brought back: {_rupees(day['credit_notes_paise'])}.")
+                te.append(f"వెనక్కి వచ్చిన సరుకు: {_rupees(day['credit_notes_paise'])}.")
+            if day["tax_paise"]:
+                en.append(f"GST on yesterday's bills {_rupees(day['tax_paise'])}: that is not profit, keep it aside.")
+                te.append(f"నిన్నటి బిల్లుల్లో GST {_rupees(day['tax_paise'])}: అది లాభం కాదు, పక్కన ఉంచండి.")
+        if owed:
+            en.append(f"Customers still owe {_rupees(owed)} in all.")
+            te.append(f"కస్టమర్ల దగ్గర నుంచి మొత్తం {_rupees(owed)} రావాలి.")
+        if not te:
+            return None
+        return _agent("cfo", ("CFO · money", "CFO · డబ్బు లెక్కలు"), (" ".join(en), " ".join(te)),
+                      route=f"/biz/{business_id}/reports/day?date={yesterday}" if day["invoices"] else f"/pos/{business_id}/dues")
+
+    def _ceo(self, store: Any, business_id: str, user: str, agents: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """The whole shop in a line: today's orders by the door they came in, and which agent's question to answer first."""
+        doors: Dict[str, int] = {}
+        try:
+            with store._connect() as conn:
+                store._require(conn, business_id, user, "reports")
+                if MorningBrief._has(conn, "pos_desk_orders"):
+                    for row in conn.execute("SELECT source, COUNT(*) AS n FROM pos_desk_orders WHERE business_id = ? AND placed_at >= ?"
+                                            " AND stage NOT IN ('rejected', 'cancelled', 'awaiting_pay') GROUP BY source",
+                                            (business_id, self._day_start_utc())):
+                        door = {"desk_phone": "desk", "counter": "counter", "reception": "counter"}.get(row["source"], "phone")
+                        doors[door] = doors.get(door, 0) + int(row["n"])
+        except PosError as error:
+            if error.status == 404:
+                raise
+            return None
+        first = next((a for a in agents if a.get("ask_te") and a["id"] != "advice"), None)  # their order is the owner's own order of priority
+        names = {"phone": ("customers' own phones", "కస్టమర్ల ఫోన్ల నుంచి"), "desk": ("the desk phone", "డెస్క్ ఫోన్ నుంచి"), "counter": ("the counter", "కౌంటర్ నుంచి")}
+        en, te = [], []
+        if doors:
+            total = sum(doors.values())
+            en.append(f"{total} orders today: " + ", ".join(f"{doors[d]} from {names[d][0]}" for d in names if d in doors) + ".")
+            te.append(f"ఈ రోజు {total} ఆర్డర్లు: " + ", ".join(f"{names[d][1]} {doors[d]}" for d in names if d in doors) + ".")
+        if first:
+            en.append(f"First thing to settle: {first['name_en']}. {first['ask_en']}")
+            te.append(f"ముందు తేల్చాల్సింది: {first['name_te']}. {first['ask_te']}")
+        if not te:
+            return None
+        return _agent("ceo", ("CEO · the whole shop", "CEO · మొత్తం షాపు"), (" ".join(en), " ".join(te)), count=sum(doors.values()),
+                      route=first["yes_route"] if first else f"/desk/{business_id}")
 
     def _desk_today(self, store: Any, business_id: str, user: str) -> Optional[Dict[str, int]]:
         try:

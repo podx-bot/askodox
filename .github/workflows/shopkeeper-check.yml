@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       talks:
-        description: "Only talks whose name begins with one of these (comma), empty = all"
+        description: "Only talks whose name begins with one of these (comma), empty = all; counter = the real shop's seller"
         default: ""
 
 permissions:
@@ -30,4 +30,8 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SHOPKEEPER_TALKS: ${{ inputs.talks }}
-        run: python tools/chat_quality/shopkeeper_check.py
+        run: |
+          case "$SHOPKEEPER_TALKS" in
+            counter*) python tools/chat_quality/counter_check.py ;;
+            *) python tools/chat_quality/shopkeeper_check.py ;;
+          esac

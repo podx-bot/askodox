@@ -208,6 +208,12 @@ class PosBargain:
                           (now + timedelta(hours=DEAL_HOURS)).isoformat() if yes else "", bid))
         return self.mine_one(user, bid)
 
+    def give_back(self, user: str, order_id: str) -> None:
+        """The order never came to be (the shop's own rule refused it): the agreed price is theirs again, as long as it was given for."""
+        with self.store._tx() as conn:
+            conn.execute("UPDATE pos_bargains SET status = 'accepted', order_id = '', updated_at = ? WHERE customer_user = ? AND order_id = ? AND status = 'used'",
+                         (self.clock().isoformat(), user, order_id))
+
     # ------------------------------------------------------------------ owner
     def shop_list(self, business_id: str, user: str) -> Dict[str, Any]:
         self._expire()

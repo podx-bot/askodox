@@ -1031,6 +1031,25 @@ class PosFrontDesk:
         except Exception:
             return ""
 
+    def tell_owner_question(self, business_id: str, question: str) -> bool:
+        """A customer's question nobody here can answer: the owner hears it (once a day for the same one) and answers it for everyone."""
+        from app.services import business_kit
+        from app.services.shop_follows import ShopFollows
+
+        norm = " ".join(business_kit.tokens(question))
+        if not norm:
+            return False
+        try:
+            with self.store._connect() as conn:
+                owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+            key = "c:" + hashlib.sha1(norm.encode("utf-8")).hexdigest()[:12]
+            if ShopFollows(self.store.db_path).asked(business_id, key, question, "customer"):
+                self.notify(owner, "కస్టమర్ ప్రశ్న / A customer asked", question[:120], f"/me/business/{business_id}/profile?qa=1",
+                            f"shopqa:{business_id}:{key}:{datetime.now(timezone.utc).date().isoformat()}")
+            return True
+        except Exception:
+            return False
+
     @staticmethod
     def _km(a: tuple, b: tuple) -> float:
         import math
@@ -1539,11 +1558,10 @@ class PosFrontDesk:
 
     def _bill_total(self, conn: sqlite3.Connection, business_id: str, items: List[Dict[str, Any]]) -> Optional[int]:
         """What the bill of these items will really be (GST, offers, quantity rates): a rolled-back run of the bill engine,
-        so nobody collects the plain price x count. None = not known (an agreed price, out of stock ...)."""
+        so nobody collects the plain price x count. An agreed price (pos_bargain) comes off as when it is billed: the better of it
+        and the shop's offer. None = not known (out of stock ...)."""
         merged: Dict[str, int] = {}
         for i in items:
-            if i.get("deal_id"):
-                return None
             if i.get("status") != "unavailable":
                 merged[i["product_id"]] = merged.get(i["product_id"], 0) + int(i["qty_milli"])
         if not merged:
@@ -1551,7 +1569,11 @@ class PosFrontDesk:
         conn.execute("SAVEPOINT desk_total")
         try:
             owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
-            saved = self.store.order_discounts(conn, business_id, merged)
+            saved = dict(self.store.order_discounts(conn, business_id, merged))
+            if any(i.get("deal_id") for i in items):
+                prices = {r["id"]: int(r["price_paise"] or 0) for r in conn.execute("SELECT id, price_paise FROM pos_products WHERE business_id = ?", (business_id,))}
+                for pid, off in pos_bargain.deal_discounts(items, prices).items():
+                    saved[pid] = max(int(saved.get(pid) or 0), off)
             made = self.store._issue(conn, business_id, owner, "owner", {
                 "lines": [{"product_id": p, "qty_milli": q, **({"discount_paise": saved[p]} if saved.get(p) else {})}
                           for p, q in merged.items()], "pay_full_method": "cash"}, f"desktotal-{uuid.uuid4().hex[:12]}", "quote")
@@ -1872,7 +1894,7 @@ class PosFrontDesk:
             "next_stage": nxt, "flow": list(flow), "reason": row["reason"], "items": [
                 {"product_id": i["product_id"], "name": i["name"], "qty": round(i["qty_milli"] / 1000, 3),
                  "price_paise": i["price_paise"], "note": i.get("note", ""), "status": i.get("status", "ok")} for i in items],
-            "estimate_paise": estimate, "customer_name": row["customer_name"], "notes": row["notes"],
+            "estimate_paise": estimate, "bill_paise": int(row.get("bill_paise") or 0) or estimate, "customer_name": row["customer_name"], "notes": row["notes"],
             "address": row["address"], "landmark": row["landmark"], "lat": row["lat"], "lng": row["lng"],
             "maps_url": _maps_url(row["lat"], row["lng"], row["address"]) if row["kind"] == "delivery" else "",
             "assignee": row["assignee"], "assignee_user": row.get("assignee_user") or "", "placed_at": row["placed_at"], "updated_at": row["updated_at"],
