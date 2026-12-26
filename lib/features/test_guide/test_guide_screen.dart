@@ -192,6 +192,12 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   child: Text(askodoxWords(te, 'హాస్పిటల్ డెమో: పేషెంట్‌కి తగ్గేదాకా', 'Hospital demo: one patient until well')),
                 ),
                 const SizedBox(height: 12),
+                FilledButton(
+                  key: const Key('askodoxOpenDemandTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=demand'),
+                  child: Text(askodoxWords(te, 'రైడ్, డెలివరీ, రిపేర్ డెమో', 'Ride, delivery and repair demo')),
+                ),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   key: const Key('askodoxTesterInterview'),
                   onPressed: () => context.push('/guide-session?tester=1'),

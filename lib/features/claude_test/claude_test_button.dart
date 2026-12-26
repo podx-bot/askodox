@@ -296,6 +296,12 @@ class _AskodoxClaudeTestSheetState extends ConsumerState<AskodoxClaudeTestSheet>
           child: Text(askodoxWords(_te, 'హాస్పిటల్ డెమో: పేషెంట్‌కి తగ్గేదాకా', 'Hospital demo: one patient until well')),
         ),
         const SizedBox(height: 8),
+        OutlinedButton(
+          key: const ValueKey('askodoxClaudeTestDemand'),
+          onPressed: _sending ? null : () => Navigator.of(context).pop('/shopkeeper-talk?mode=demand'),
+          child: Text(askodoxWords(_te, 'రైడ్, డెలివరీ, రిపేర్ డెమో', 'Ride, delivery and repair demo')),
+        ),
+        const SizedBox(height: 8),
         Container(
           key: const ValueKey('askodoxClaudeTestMicState'),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
