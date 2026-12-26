@@ -1472,6 +1472,9 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
     "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
     "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
+    # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): off until the owner switches it on; AI rupees of one night.
+    "company.on": (0, 1, 0),
+    "company.rupees_a_night": (0, 500, 10),
     # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
     "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it

@@ -188,6 +188,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.usage_report import erase_in as erase_usage
 
         erase_usage(conn, user_id)  # how much / which kind of work they used (counts)
+        from app.services.company_agents import erase_in as erase_company_reports
+
+        erase_company_reports(conn, user_id)  # our night reports about their shops, photos they allowed in our posts
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers

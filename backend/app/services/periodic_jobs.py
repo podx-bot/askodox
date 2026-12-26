@@ -600,6 +600,13 @@ def _notice_results(container: Any) -> Any:
     return offers.tell_results(push_service(container).notify)
 
 
+def _company_agents(container: Any) -> Any:
+    """ASKODOX's own company agents: one short report a role, once a night, only when the owner switched it on."""
+    from app.services import company_agents
+
+    return company_agents.run_soon(container)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -627,4 +634,5 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
-            ("flow_watch", 600.0, _flow_watch), ("notice_results", 600.0, _notice_results)]
+            ("flow_watch", 600.0, _flow_watch), ("notice_results", 600.0, _notice_results),
+            ("company_agents", 600.0, _company_agents)]
