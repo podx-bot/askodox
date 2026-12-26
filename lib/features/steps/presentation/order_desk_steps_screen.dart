@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
@@ -738,6 +739,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: AskodoxStepPill(te ? 'టేబుల్ ${table['name']}' : 'Table ${table['name']}'),
+        ),
+      if (askodoxEarlyAccessFull && _search.text.trim().isEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const Key('askodoxOrderDeskStepsSeller'),
+            onPressed: () => context.push('/shopkeeper-talk?code=${Uri.encodeQueryComponent(widget.code)}'),
+            child: Text(askodoxWords(te, 'షాపుతో మాట్లాడుతూ కొనండి', 'Talk to the shop and buy')),
+          ),
         ),
       if (_search.text.trim().isEmpty) ..._stepOneTop(d, te, groups),
       if (_reply.isNotEmpty)

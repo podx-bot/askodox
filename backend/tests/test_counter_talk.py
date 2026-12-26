@@ -1,0 +1,259 @@
+"""One AI seller for a REAL shop behind the customer's phone and the desk phone (owner 2026-12-26)."""
+import json
+import uuid
+
+import pytest
+
+from app.services import counter_talk as ct
+from app.services import platform_settings
+from app.services.pos_bargain import PosBargain
+from app.services.pos_frontdesk import PosFrontDesk
+from app.services.pos_restaurant import PosRestaurant
+from app.services.pos_store import PosError, PosStore
+
+OWNER, BUYER, STRANGER = "app-phone-9400000801", "app-phone-9400000803", "app-phone-9400000809"
+ME = {"name": "Ravi", "phone": "9400000803"}
+
+
+def use(name, given):
+    return {"type": "tool_use", "id": f"t{uuid.uuid4().hex[:6]}", "name": name, "input": given}
+
+
+def say(text):
+    return {"type": "text", "text": text}
+
+
+class Brain:
+    def __init__(self, *rounds):
+        self.rounds, self.systems = list(rounds), []
+
+    def __call__(self, *, system, tools, messages, force="", quiet=False, keep=True):
+        self.systems.append(system)
+        self.tools, self.messages = [t["name"] for t in tools], messages
+        return {"content": self.rounds.pop(0), "usage": {"input_tokens": 1}}
+
+
+class Talk:
+    """A customer in the shop: keeps the state between turns as the route does."""
+
+    def __init__(self, env, door="phone", user=BUYER, code="", bargain=None):
+        self.desk, self.biz = env["desk"], env["biz"]
+        self.door, self.user, self.code, self.bargain, self.state, self.id = door, user, code or self.biz, bargain, {}, uuid.uuid4().hex
+
+    def __call__(self, words="", *rounds, **more):
+        self.brain = Brain(*rounds)
+        shop = ct.shop_now(self.desk, self.user, door=self.door, code=self.code, business_id=self.biz, photo=lambda b, p: f"https://x/{p}")
+        out = ct.turn(self.state, words, ask=self.brain, desk=self.desk, shop=shop, user=self.user, talk=self.id, me=ME, bargain=self.bargain, **more)
+        if not out["quiet"]:
+            self.state = json.loads(json.dumps(out["state"], ensure_ascii=False))
+        return out
+
+
+@pytest.fixture()
+def env(tmp_path):
+    saved = (platform_settings._SOURCE, platform_settings._SOURCE_KEY)
+    platform_settings.set_source(lambda: [])
+    platform_settings.invalidate()
+    pushes = []
+    store = PosStore(str(tmp_path / "c.db"))
+    desk = PosFrontDesk(store, PosRestaurant(store), notify=lambda u, t, b, r, k, *_a: pushes.append((u, t, r)), pay_to=lambda *a: [])
+    biz = store.create_business(OWNER, {"name": "లక్ష్మి చికెన్", "state_code": "37"})["id"]
+    items = {}
+    for key, name, unit, price in (("chicken", "Chicken", "kg", 24000), ("egg", "Egg", "pcs", 700), ("tea", "Tea", "pcs", 1250)):
+        items[key] = store.add_product(biz, OWNER, {"name": name, "unit": unit, "price_paise": price})["id"]
+    yield {"desk": desk, "store": store, "biz": biz, "items": items, "pushes": pushes}
+    platform_settings._SOURCE, platform_settings._SOURCE_KEY = saved
+    platform_settings.invalidate()
+
+
+def _orders(env):
+    with env["store"]._connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM pos_desk_orders ORDER BY placed_at")]
+
+
+CHICKEN, EGG = "i1", "i2"
+
+
+def test_the_welcome_costs_nothing_and_knows_the_last_order(env):
+    talk = Talk(env)
+    out = talk(enter=True)
+    assert "లక్ష్మి చికెన్" in out["reply"] and talk.brain.systems == []
+    env["desk"].place(BUYER, env["biz"], {"client_txn_id": "before-1234", "items": [{"product_id": env["items"]["egg"], "qty": 6}]})
+    assert "6 Egg" in Talk(env)(enter=True)["reply"]
+    assert "6 Egg" not in Talk(env, door="desk", user=OWNER)(enter=True)["reply"], "a shared phone never tells who came before"
+
+
+def test_nothing_goes_to_the_shop_before_the_yes_and_then_exactly_one_order(env):
+    talk = Talk(env)
+    out = talk("కిలో చికెన్, 6 గుడ్లు ఇవ్వండి", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN, "qty": 1}, {"id": EGG, "qty": 6}]})],
+               [say("మొత్తం ₹282 అయింది అండి, సరేనా?")])
+    bill = out["checkout"]
+    assert bill["total"] == 282 and bill["state"] == "open" and "items" not in bill and _orders(env) == []
+    before = json.loads(json.dumps(talk.state))
+    out = talk("అవును")
+    assert talk.brain.systems == [], "the yes never waits for the model"
+    assert out["checkout"]["state"] == "done" and len(_orders(env)) == 1
+    row = _orders(env)[0]
+    assert row["customer_user"] == BUYER and row["customer_phone"] == "9400000803" and row["kind"] == "takeaway" and row["source"] == "shop_qr"
+    assert any(p[0] == OWNER for p in env["pushes"]), "the shop hears it"
+    assert out["orders"][0]["id"] == row["id"] and out["orders"][0]["news_in"] > 0
+    talk.state = before  # the answer was lost on the way: the same yes again
+    talk("అవును")
+    assert len(_orders(env)) == 1
+
+
+def test_half_a_kilo_and_a_hundred_rupees_worth(env):
+    talk = Talk(env)
+    out = talk("అర కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN, "qty": 0.5}]})], [say("సరేనా?")])
+    assert out["checkout"]["total"] == 120
+    out = talk("₹60 కి", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN, "rupees": 60}]})], [say("సరేనా?")])
+    assert out["checkout"]["lines"][0]["qty"] == 0.25 and out["checkout"]["total"] == 60
+    out = talk("₹50 కి గుడ్లు", [use("checkout", {"way": "pickup", "lines": [{"id": EGG, "rupees": 50}]})], [say("ఏడు గుడ్లు వస్తాయి అండి, ఇవ్వనా?")])
+    assert out["checkout"] is None, "an egg is not cut"
+    out = talk("రెండు టీ", [use("checkout", {"way": "pickup", "lines": [{"id": "i3", "qty": 3}]})], [say("సరేనా?")])
+    assert out["checkout"]["total"] in (37.5, 38), "paise are not lost"
+
+
+def test_a_price_nobody_gave_never_reaches_the_customer(env):
+    talk = Talk(env)
+    out = talk("ఎంత?", [say("మీకు ₹200కే ఇస్తాను.")], [say("మీకు ₹210కి ఇస్తాను.")], [say("చికెన్ కిలో ₹240. మీకు ₹200కి ఇస్తాను.")])
+    assert "₹240" in out["reply"] and "200" not in out["reply"]
+
+
+def test_ordered_is_never_said_before_the_yes(env):
+    out = Talk(env)("కిలో ఇవ్వండి", [say("మీ ఆర్డర్ పెట్టాను అండి.")], [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("బిల్లు చూసి అవును అనండి.")])
+    assert out["reply"] == "బిల్లు చూసి అవును అనండి." and out["checkout"]["total"] == 240
+
+
+def test_the_price_changed_while_they_thought(env):
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    env["store"].update_product(env["biz"], OWNER, env["items"]["chicken"], {"price_paise": 26000})
+    out = talk("అవును")
+    assert out["checkout"]["total"] == 260 and out["checkout"]["state"] == "open" and "260" in out["reply"] and _orders(env) == []
+    assert talk("అవును")["checkout"]["state"] == "done" and len(_orders(env)) == 1
+
+
+def test_finished_meanwhile_nothing_goes(env):
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    env["desk"].set_availability(env["biz"], OWNER, env["items"]["chicken"], False)
+    out = talk("అవును")
+    assert out["checkout"] is None and "Chicken" in out["reply"] and _orders(env) == [] and talk.state["checkout"] is None
+
+
+def test_home_delivery_asks_the_place_then_goes(env):
+    talk = Talk(env)
+    out = talk("ఇంటికి కిలో పంపండి", [use("checkout", {"way": "delivery", "lines": [{"id": CHICKEN}]})], [say("అడ్రస్ చెప్పండి.")])
+    assert out["checkout"]["needs_place"] is True and out["checkout"]["delivery_fee"] == 0 and out["checkout"]["delivery"] is False
+    assert "పిన్" in talk("అవును")["reply"] and _orders(env) == []
+    out = talk("అవును", place_={"address": "గాంధీ నగర్ 3వ వీధి, ఉయ్యూరు", "pin": "521165"})
+    row = _orders(env)[0]
+    assert out["checkout"]["state"] == "done" and row["kind"] == "delivery" and "521165" in row["address"]
+
+
+def test_a_shop_that_does_not_deliver(env):
+    env["desk"].set_order_rules(env["biz"], OWNER, {"no_delivery": True})
+    out = Talk(env)("ఇంటికి పంపండి", [use("checkout", {"way": "delivery", "lines": [{"id": CHICKEN}]})], [say("మేము ఇంటికి పంపడం లేదండి, వచ్చి తీసుకుంటారా?")])
+    assert out["checkout"] is None
+
+
+def test_the_owners_rule_says_no_and_no_order_is_claimed(env):
+    env["desk"].set_order_rules(env["biz"], OWNER, {"auto_accept": True, "min_order_paise": 50000})
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    assert "₹500" in talk.brain.systems[0], "the seller knows the smallest order beforehand"
+    out = talk("అవును")
+    assert out["checkout"] is None and "వెళ్ళింది" not in out["reply"] and not talk.state.get("order")
+
+
+def test_the_shops_real_steps_are_told_only_when_they_change(env):
+    env["desk"].set_order_rules(env["biz"], OWNER, {"auto_accept": False})
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    talk("అవును")
+    assert talk(tick=True)["quiet"] is True
+    env["desk"].confirm(env["biz"], OWNER, _orders(env)[0]["id"])
+    out = talk(tick=True)
+    assert out["quiet"] is False and out["reply"] and out["orders"][0]["steps"][1]["done"] is True and talk.brain.systems == []
+
+
+def test_desk_phone_one_shared_phone_gives_a_token(env):
+    talk = Talk(env, door="desk", user=OWNER)
+    talk(enter=True)
+    out = talk("ఒక టీ ఇక్కడే", [use("checkout", {"way": "here", "lines": [{"id": "i3", "qty": 2}]})], [say("సరేనా?")])
+    assert out["checkout"]["needs_place"] is False and "offer_price" not in talk.brain.tools
+    out = talk("అవును")
+    row = _orders(env)[0]
+    assert out["placed"]["id"] == row["id"] and row["source"] == "desk_phone" and "Eat here" in row["notes"] and row["customer_phone"] == ""
+    assert "టోకెన్ 1" in out["reply"] and out["orders"] == []
+    with pytest.raises(PosError):
+        ct.shop_now(env["desk"], STRANGER, door="desk", business_id=env["biz"])
+
+
+def test_bargaining_goes_by_the_owners_own_rule(env):
+    bargains = PosBargain(env["store"], notify=lambda *a: None)
+    bargains.say_rules(env["biz"], OWNER, "5% వరకు తగ్గించొచ్చు")
+
+    class Mine:
+        def offer(self, pid, qty, rupees):
+            return bargains.offer(BUYER, env["biz"], {"product_id": pid, "qty": qty, "price_paise": rupees * 100})
+
+        def take(self, bid):
+            return bargains.answer_counter(BUYER, bid, True)
+
+        def mine(self, bid):
+            return bargains.mine_one(BUYER, bid)
+
+    talk = Talk(env, bargain=Mine())
+    talk("₹200 కి ఇస్తారా?", [use("offer_price", {"id": CHICKEN, "price": 200, "qty": 2})], [say("₹228 కి ఇవ్వగలను అండి.")])
+    assert "228" in talk.state["log"][-1]["text"]
+    out = talk("సరే రెండు కిలోలు", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN, "qty": 2}]})], [say("మొత్తం ₹456, సరేనా?")])
+    assert out["checkout"]["total"] == 456 and out["checkout"]["saved"] == 24
+    talk("అవును")
+    assert json.loads(_orders(env)[0]["items_json"])[0]["price_paise"] == 22800
+    # a price they did not say is never put to the shop in their name
+    talk("ఇంకా తగ్గించండి", [use("offer_price", {"id": CHICKEN, "price": 150, "qty": 1})], [say("కిలో ₹240 అండి.")])
+    assert "Do not name one" in json.dumps(talk.state["messages"])
+
+
+def test_the_moving_part_stands_after_the_shelf(env):
+    talk = Talk(env)
+    talk("నమస్తే", [say("చెప్పండి.")])
+    shelf, _, moment = talk.brain.systems[0].partition(ct.st.MOMENT)
+    assert "i1: Chicken" in shelf and "₹240 per kg" in shelf and "THE BILL (" not in shelf and moment
+
+
+def test_the_route_real_order_testers_only(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.api.routes import pos_frontdesk, shopkeeper_talk as route, test_runs
+    from app.services.session_tokens import issue_token
+
+    monkeypatch.setenv("PODX_DATABASE_PATH", str(tmp_path / "app.db"))
+    monkeypatch.setenv("SESSION_TOKEN_SECRET", "shopkeeper-test-secret-000000000001")
+    app = create_app()
+    client, url = TestClient(app), "/api/me/counter-talk"
+    secret = app.state.container.settings.session_token_secret
+    head = {"Authorization": f"Bearer {issue_token(BUYER, secret)}"}
+    owner = {"Authorization": f"Bearer {issue_token(OWNER, secret)}"}
+    biz = client.post("/api/pos/businesses", json={"name": "Sri Tea", "state_code": "37"}, headers=owner).json()["id"]
+    assert client.post(f"/api/pos/businesses/{biz}/products", json={"name": "Tea", "unit": "pcs", "price_paise": 1000}, headers=owner).status_code < 300
+    assert client.post(url, json={"enter": True, "code": biz}).status_code == 401
+    assert client.post(url, json={"enter": True, "code": biz}, headers=head).status_code == 403
+    monkeypatch.setattr(test_runs, "who_tests", lambda *_a: (None, True))
+    app.state.container.universal_ai_assistant_service.anthropic_api_key = "k"
+    brain = Brain()
+    monkeypatch.setattr(route.st, "asker", lambda _service: brain)
+    assert client.post(url, json={"enter": True, "code": "biz_doesnotexist"}, headers=head).status_code == 404
+    assert client.post(url, json={"enter": True, "desk": biz}, headers=head).status_code == 404, "the desk phone is the shop's own"
+    got = client.post(url, json={"enter": True, "code": biz}, headers=head).json()
+    assert "Sri Tea" in got["reply"] and got["real"] is True
+    talk = {"talk_id": got["talk_id"]}
+    brain.rounds += [[use("checkout", {"way": "pickup", "lines": [{"id": "i1", "qty": 2}]})], [say("మొత్తం ₹20, సరేనా?")]]
+    assert client.post(url, json={**talk, "text": "రెండు టీ"}, headers=head).json()["checkout"]["total"] == 20
+    assert client.post("/api/me/shopkeeper-talk", json={**talk, "text": "అవును"}, headers=head).status_code == 404, "a real talk never goes on in the demo shop"
+    done = client.post(url, json={**talk, "text": "అవును"}, headers=head).json()
+    assert done["checkout"]["state"] == "done" and done["orders"][0]["id"].startswith("dsk_")
+    assert client.post(url, json={**talk, "tick": True}, headers=head).status_code == 200

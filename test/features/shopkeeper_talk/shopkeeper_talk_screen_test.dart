@@ -68,7 +68,7 @@ const _bill = <String, Object?>{
 };
 
 void main() {
-  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer, List<String>? sent}) async {
+  Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer, List<String>? sent, Widget page = const AskodoxShopkeeperTalkScreen()}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
@@ -91,7 +91,7 @@ void main() {
         if (voice != null) askodoxAnswerSpeakerProvider.overrideWithValue(voice),
         askodoxSeePictureProvider.overrideWithValue((_) async => Uint8List.fromList(_png)),
       ],
-      child: const MaterialApp(home: AskodoxShopkeeperTalkScreen()),
+      child: MaterialApp(home: page),
     ));
     await tester.pumpAndSettle();
     return seller;
@@ -158,6 +158,40 @@ void main() {
     expect(seller.sent.last['text'], 'Yes');
     expect(find.byKey(const Key('askodoxTalkDone')), findsOneWidget);
     expect(find.byKey(const Key('askodoxTalkYes')), findsNothing); // the old bill keeps no live buttons
+  });
+
+  test('paise of a real shop are not lost', () {
+    expect(askodoxTalkRupees(12.5), '₹12.50');
+    expect(askodoxTalkRupees(1240), '₹1,240');
+    expect(askodoxTalkRupees(-1240.25), '-₹1,240.25');
+  });
+
+  testWidgets('a real shop: its own code goes along, no demo words, and the order opens after the yes', (tester) async {
+    final seller = await pump(tester, page: const AskodoxShopkeeperTalkScreen(code: 'biz_1:tbl_2'));
+    final bill = {..._bill, 'real': true, 'delivery': false, 'total': 37.5, 'extra': 2, 'note': 'You come for it'};
+    seller.answers.addAll([
+      _answer('Here is your bill.', bill: bill),
+      {
+        ..._answer('Your order went to the shop.', bill: {...bill, 'state': 'done', 'order': 'dsk_1'}),
+        'orders': [
+          {'id': 'dsk_1', 'state': 'going', 'news_in': 0, 'where': '', 'place': '', 'rating': null, 'way': 'shop', 'steps': [
+            {'text': 'Order sent.', 'done': true},
+            {'text': 'Accepted.', 'done': false}
+          ]}
+        ],
+      },
+    ]);
+    expect(find.textContaining('real'), findsOneWidget);
+    await say(tester, 'three teas');
+    expect(seller.sent.last.containsKey('code'), isFalse); // the talk knows its shop already
+    expect(find.text('₹37.50'), findsOneWidget);
+    expect(find.text('Your bill'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
+    await tester.tap(find.byKey(const Key('askodoxTalkYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTalkTrack')), findsOneWidget);
+    expect(find.textContaining('demo'), findsNothing);
+    expect(find.byKey(const Key('askodoxTalkStar-5')), findsNothing);
   });
 
   testWidgets('after the yes the seller brings the news by himself, and stars come when it has come', (tester) async {

@@ -3,6 +3,7 @@
   POST /api/me/shopkeeper-talk        {talk_id?, text, language, place?, stars?, enter?} -> the seller's words, pictures, checkout (staff + testers)
   POST /api/me/join-talk              {talk_id?, text, language, enter?, yes?, photo?} -> a business joins by a talk (services/join_talk.py)
   POST /api/me/care-talk              {talk_id?, side, text, enter?, step?, yes?, photo?, from_join?} -> one patient until well (services/care_talk.py)
+  POST /api/me/counter-talk           {talk_id?, code | desk, text, language, enter?, tick?, place?} -> a REAL shop's AI seller (services/counter_talk.py)
   GET  /api/me/kept-papers            the person's own OP slips, tickets, bills to show (services/kept_papers.py)
   GET  /admin/cc/shopkeeper-talks     the latest talks with their cost numbers (analytics:view)
   GET|PUT /api/me/advisor-desk        the invited seller's desk: name, licence line, papers, leads (services/advisor_desk.py)
@@ -16,7 +17,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, care_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, care_talk, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 
 logger = logging.getLogger(__name__)
@@ -140,7 +141,7 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state is None:
         raise HTTPException(status_code=409, detail="The seller is still answering")
-    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "") != kind:
+    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "") != kind:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand") else 1):  # several people speak in one case
@@ -330,6 +331,90 @@ def demand(body: DemandBody, request: Request) -> dict:
     use = done["state"].get("usage") or {}
     print(f"ASKODOX DEMAND TALK: way={done['state']['job']['way'] or 'no'} side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'}", flush=True)
     return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
+
+
+class CounterBody(BaseModel):
+    talk_id: str = Field(default="", max_length=40)
+    code: str = Field(default="", max_length=120)  # the customer's phone: the shop's (or its table's) order code
+    desk: str = Field(default="", max_length=60)  # the shop's own entrance phone: its business id
+    text: str = Field(default="", max_length=1500)
+    language: str = Field(default="te", max_length=8)
+    enter: bool = False
+    tick: bool = False  # nobody spoke: did the shop move the order on?
+    place: Optional[Place] = None
+
+
+class _Bargain:
+    """The shop's own price talk for this customer (services/pos_bargain.py): the owner's rule, or the owner."""
+
+    def __init__(self, request: Request, user: str, business_id: str) -> None:
+        from app.api.routes.pos_bargain import _bargain
+
+        self.talk, self.user, self.business_id = _bargain(request), user, business_id
+
+    def offer(self, product_id: str, qty: float, rupees: int) -> dict:
+        return self.talk.offer(self.user, self.business_id, {"product_id": product_id, "qty": qty, "price_paise": rupees * 100})
+
+    def take(self, bid: str) -> dict:
+        return self.talk.answer_counter(self.user, bid, True)
+
+    def mine(self, bid: str) -> dict:
+        from app.services.pos_store import PosError
+
+        try:
+            return self.talk.mine_one(self.user, bid)
+        except PosError:
+            return {}
+
+
+@router.post("/api/me/counter-talk")
+def counter(body: CounterBody, request: Request) -> dict:
+    """A REAL shop's AI seller: its own menu, and a real order after the yes (staff and tester numbers for now)."""
+    from app.api.routes.cloth_view import base_of
+    from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.pos_frontdesk import _desk as frontdesk
+    from app.api.routes.test_runs import who_tests
+    from app.services.pos_store import PosError
+
+    user = _authenticated_app_user(request)
+    if not any(who_tests(request, user)):
+        raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use this now")
+    rate_limit.check(request, "shopkeeper_talk", limit=30)
+    if not (body.text.strip() or body.enter or (body.tick and body.talk_id)) or not (body.talk_id or bool(body.code) != bool(body.desk)):
+        raise HTTPException(status_code=422, detail="Say something")
+    orders, base, db = frontdesk(request), base_of(request), store(request)
+
+    def shop_of(where: dict) -> dict:
+        try:
+            return counter_talk.shop_now(orders, user, door=where["door"], code=where["code"], business_id=where["desk"],
+                                         photo=lambda biz, item: f"{base}/api/pos/shops/{biz}/photo/product/{item}")
+        except PosError as error:
+            raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from None
+
+    where = {"door": "desk" if body.desk else "phone", "code": body.code, "desk": body.desk}
+    if not body.talk_id:
+        shop_of(where)  # no talk is begun with a shop that is not there
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="counter")
+    try:
+        # The shop of a talk never changes on the way, whatever is sent later.
+        state["counter"] = where = state.get("counter") or where
+        shop = shop_of(where)
+        done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
+                                 me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
+                                 tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]))
+    except HTTPException:
+        db.save(talk_id, None)
+        raise
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("counter_talk: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more") from None
+    db.save(talk_id, None if done.get("quiet") else done["state"])
+    use = done["state"].get("usage") or {}
+    if not done.get("quiet"):
+        print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
+              f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
+    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
 
 
 @router.get("/api/me/kept-papers")

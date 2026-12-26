@@ -9,6 +9,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../core/net/shop_changes_watch.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/ui/askodox_breakpoints.dart';
@@ -195,6 +196,18 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     _go(AskodoxDeskStage.order);
     unawaited(_say(_t('నమస్తే! ఏం కావాలో చెప్పండి, లేదా కింద నొక్కండి.', 'Hello! Tell me what you would like, or tap below.',
         'नमस्ते! बताइए क्या चाहिए, या नीचे दबाइए।')));
+  }
+
+  /// A free talk with the shop's AI seller (owner 2026-12-26); it comes back with the placed order, paid here as always.
+  Future<void> _seller() async {
+    final order = await context.push<Object?>('/shopkeeper-talk?desk=${Uri.encodeQueryComponent(widget.businessId)}&lang=$_lang');
+    if (!mounted || order is! Map) return;
+    setState(() => _order = order.cast<String, Object?>());
+    _go(AskodoxDeskStage.pay);
+    final total = askodoxPaise(askodoxPosInt(_order?['estimate_paise']));
+    unawaited(_say(_t('ఆర్డర్ వచ్చింది. మొత్తం $total. QR స్కాన్ చేసి కట్టండి, లేదా క్యాష్ నొక్కండి.',
+        'Order taken. Total $total. Scan the QR to pay, or tap cash.', 'ऑर्डर मिल गया। कुल $total. QR स्कैन करके पैसे दीजिए, या कैश दबाइए।')));
+    await _showQr();
   }
 
   static const _barPattern = '/pos/:id/desk-phone';
@@ -519,6 +532,15 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
             const SizedBox(height: 16),
             Text(_t('ఇక్కడ నొక్కండి', 'Tap here to start', 'यहाँ दबाइए'),
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
+            if (askodoxEarlyAccessFull) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                key: const Key('askodoxDeskSeller'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(220, 56)),
+                onPressed: () => unawaited(_seller()),
+                child: Text(_t('మాట్లాడుతూ కొనండి', 'Talk and buy', 'बात करके ख़रीदिए'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              ),
+            ],
             const SizedBox(height: 28),
             Text(_t('UPI · Cash రెండూ తీసుకుంటాం', 'UPI and cash both welcome', 'UPI और कैश दोनों चलेंगे'),
                 style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),

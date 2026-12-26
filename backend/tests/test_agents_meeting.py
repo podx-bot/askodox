@@ -125,3 +125,24 @@ def test_a_buyer_hears_about_their_running_order(env):
     out = meeting.me(bills, autos, BUYER)
     agents = {a["id"]: a for a in out["agents"]}
     assert out["scope"] == "me" and "my_orders" in agents and "Sample Tiffins" in agents["my_orders"]["report_te"]
+
+
+def test_ceo_and_cfo_look_over_the_others_for_those_who_may_see_reports(env):
+    """Owner 2026-12-26: join the CEO, CFO agents; three doors of orders in one line."""
+    meeting, autos, store, _, dues, desk, biz = env
+    with store._connect() as conn:
+        conn.execute("UPDATE pos_payments SET local_date = ? WHERE invoice_id = ?", ((FRIDAY.date() - timedelta(days=1)).isoformat(), _bill(store, biz, paid=True, days_ago=1)["id"]))
+        conn.commit()
+    _bill(store, biz, paid=False, phone="9300003050", days_ago=6)
+    item = store.add_product(biz, OWNER, {"name": "Tea", "price_paise": 1000, "unit": "pcs"})["id"]
+    desk.place(BUYER, biz, {"client_txn_id": "phone-1111", "items": [{"product_id": item}]})
+    for source in ("desk_phone", "counter"):
+        desk.place(CASHIER, None, {"client_txn_id": f"{source}-111", "items": [{"product_id": item}]}, business_id=biz, source=source)
+    out = meeting.shop(store, dues, autos, biz, OWNER)
+    assert [a["id"] for a in out["agents"]][:2] == ["ceo", "cfo"]
+    ceo, cfo = out["agents"][:2]
+    assert "3 ఆర్డర్లు" in ceo["report_te"] and "డెస్క్ ఫోన్ నుంచి 1" in ceo["report_te"] and "బాకీ" in ceo["report_te"]
+    assert "₹100" in cfo["report_te"] and "క్యాష్ ₹100" in cfo["report_te"] and "మొత్తం ₹100 రావాలి" in cfo["report_te"]
+    assert not ceo.get("ask_te") and not cfo.get("ask_te"), "one question is asked once, by the agent whose work it is"
+    seen = {a["id"] for a in meeting.shop(store, dues, autos, biz, CASHIER)["agents"]}
+    assert not seen & {"ceo", "cfo"}
