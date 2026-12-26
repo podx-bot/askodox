@@ -104,31 +104,34 @@ def preview(body: Audience, request: Request) -> Dict[str, Any]:
 @router.post("/api/notices")
 def send(body: NoticeIn, request: Request) -> Dict[str, Any]:
     user = _user(request, bucket="notices_send", limit=10)
-    container: Any = request.app.state.container
-    from app.api.routes.ai_credits import ai_credits
-    from app.services.ai_credits import CreditsError
-
     image = b""
     if body.image_base64:
         try:
             image = base64.b64decode(body.image_base64, validate=True)
         except (binascii.Error, ValueError):
             raise HTTPException(status_code=400, detail={"code": "image", "message": "The picture could not be read."})
-    credits = ai_credits(container)
+    return _call(send_one, request, user, title=body.title, body=body.body, image=image, image_mime=body.image_mime,
+                 audience=body.audience, business_id=body.business_id, radius_km=body.radius_km, lat=body.lat,
+                 lon=body.lon, client_txn_id=body.client_txn_id, ref=body.ref, auto=body.auto, lang=body.lang)
+
+
+def send_one(request: Request, user: str, **fields: Any) -> Dict[str, Any]:
+    """Stores, charges and sends one notification (the offer page and the shop talk)."""
+    container: Any = request.app.state.container
+    from app.api.routes.ai_credits import ai_credits
+    from app.services.ai_credits import CreditsError
+
+    credits, service = ai_credits(container), _service(request)
 
     def charge(ref: str, paise: int) -> Dict[str, Any]:
         try:
             return credits.spend(user, paise, f"notice:{ref}", feature="notice", note="notification",
-                                 people=paise // rate if (rate := int(_service(request).setting("notices.rate_paise"))) > 0 else 0)
+                                 people=paise // rate if (rate := int(service.setting("notices.rate_paise"))) > 0 else 0)
         except CreditsError as error:
             raise NoticeError(402, "AI_CREDITS_LOW", "Not enough AI Credits for this many people. Recharge a little "
                                                      "or choose fewer people.", **(error.detail or {}))
 
-    service = _service(request)
-    out = _call(service.create, user, title=body.title, body=body.body, image=image, image_mime=body.image_mime,
-                audience=body.audience, business_id=body.business_id, radius_km=body.radius_km, lat=body.lat,
-                lon=body.lon, client_txn_id=body.client_txn_id, charge=charge, ref=body.ref, auto=body.auto,
-                lang=body.lang)
+    out = service.create(user, charge=charge, **fields)
     people = out.pop("people", None)
     if people is not None:  # a new notification (a repeat of the same tap returns the stored one)
         def unused(paise: int) -> None:
@@ -139,6 +142,33 @@ def send(body: NoticeIn, request: Request) -> Dict[str, Any]:
         service.deliver_async(out["id"], push_service(container), on_unused=unused)
         out["people"] = len(people)
     return out
+
+
+class Reach:
+    """What the shop talk needs to reach people (``services/shop_reach.py``)."""
+
+    def __init__(self, request: Request, user: str) -> None:
+        from app.api.routes.shop_links import links
+
+        self.request, self.user = request, user
+        self.offers, self.links = _offers(request), links(request)
+
+    def send(self, c: Dict[str, Any], txn: str) -> None:
+        image, mime = self.offers.picture_of(self.user, c["business"], c["title"], c["ref"])
+        send_one(self.request, self.user, title=c["title"], body=c["body"], image=image, image_mime=mime, audience=c["audience"],
+                 business_id=c["business"], radius_km=c["km"], client_txn_id=txn, ref=c["ref"], auto=c["auto"], lang=c["lang"])
+
+    def credits(self) -> int | None:
+        from app.api.routes.ai_credits import ai_credits
+
+        credits = ai_credits(self.request.app.state.container)
+        return int(credits.balance(self.user).get("live", 0)) if credits.settings()["charging"] else None
+
+    def waiting(self, business_id: str) -> list:
+        from app.services.pos_customer_suggestions import suggestions
+
+        with _store(self.request)._connect() as conn:
+            return suggestions(conn, business_id)
 
 
 @router.get("/api/notices/mine")

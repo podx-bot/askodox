@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -19,7 +20,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
-         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4}
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4, "link": False, "offers": 0, "customers": 3}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -71,7 +72,13 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఒక బిల్లు ఉంది, సరుకు కొన్నాం", "లక్ష్మి ఏజెన్సీస్ దగ్గర", "పాలు 20 ప్యాకెట్లు, ఒక్కోటి 24. నూనె 10, ఒక్కోటి 130", "మొత్తం సేవ్ చెయ్యి", "అవును"], {"stock పాలు": 32, "stock నూనె": 13, "bought": 1780}, TALK),
     (["photo: ఆ బిల్లు మొత్తం సేవ్ చెయ్యి", "అవును", "సేవ్ చెయ్యి"], {"stock బియ్యం": 125, "bought": 1000}, TALK),  # owner's phone 2026-12-25: read, then started over
     (["photo: కొన్న బిల్లులు చూపించు"], {}, TALK),
-    (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
+    (["నా షాప్ లింక్ ఇవ్వు", "అవును"], {"link": True}, TALK),
+    (["na shop link WhatsApp lo pampu"], {}, TALK),
+    (["బియ్యం కిలో 55 కే ఇస్తున్నాం అని అందరికీ చెప్పు", "అవును"], {"offers": 1}, TALK),
+    (["ఆఫర్ పంపు", "వద్దు"], {}, TALK),
+    (["కొత్త కస్టమర్ రవి, 9200000499", "అవును"], {"customers": 4}, TALK),
+    (["రమేష్ నంబర్ ఎంత?"], {}, TALK),
+    (["సంక్రాంతి శుభాకాంక్షల పోస్ట్ పెట్టు"], {}, OTHER),
     (["ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),
     (["me: ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),  # owner's phone 2026-12-24: the Me side asked back, then a card came
     (["me: ఈ రోజు లెక్క ఎంత?", "me: చికెన్ షాప్"], {}, TALK),
@@ -130,6 +137,16 @@ def main() -> int:
         front = pos_frontdesk._desk(_Req)
         order = front.place("app-phone-9200000401", f"{pos_frontdesk_service.QR_PREFIX}{shop}", {
             "kind": "takeaway", "client_txn_id": f"check-order-{index:03d}", "name": "సీత", "phone": "9200000401", "items": [{"product_id": goods["బియ్యం"], "qty": 2}]})["id"]
+        from app.api.routes import notices as notice_routes
+        from app.services.push_service import push_service
+        from app.services.shop_follows import ShopFollows
+
+        cast = notice_routes._service(_Req)
+        cast.clock = lambda: datetime.now(timezone.utc).replace(hour=6)  # noon in India: offers may go out
+        for n in range(3):
+            follower = f"app-phone-93{index:03d}{n:05d}"
+            ShopFollows(store.db_path).follow(shop, follower)
+            push_service(app.state.container).register(follower, f"token-{index}-{n}")
         head = {"Authorization": f"Bearer {issue_token(owner, app.state.container.settings.session_token_secret)}"}
         print(f"\n===== {index + 1}", flush=True)
         history, last, problems = [], {}, []
@@ -166,6 +183,12 @@ def main() -> int:
         books["day"] = closed["counted_cash_paise"] / 100 if closed else None
         books["bill"] = store.day_summary(shop, owner, store._local(store.clock()))["sales_paise"] / 100 - 1730 - (120 if books["order"] not in ("placed", "rejected") else 0)
         books["bought"] = sum(p["total_paise"] for p in _purchases(_Req).purchases(shop, owner) if p["status"] == "recorded") / 100
+        with store._connect() as conn:
+            books["link"] = bool(conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'shop_links'").fetchone()) and bool(
+                conn.execute("SELECT 1 FROM shop_links WHERE business_id = ? AND enabled = 1", (shop,)).fetchone())
+            books["offers"] = conn.execute("SELECT COUNT(*) FROM notices WHERE business_id = ?", (shop,)).fetchone()[0] if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE name = 'notices'").fetchone() else 0
+        books["customers"] = len(store.customers(shop, owner))
         books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():
             if books.get(key) != want:

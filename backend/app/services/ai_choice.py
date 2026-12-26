@@ -76,7 +76,8 @@ _KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys
              **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
 _GATES = tuple(set(_KEY_GATE.values()))
 # With the talk these jobs have no card (owner 2026-12-24: no fixed cards, it goes by whatever is asked).
-TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders", "shop_day", "shop_gst", "shop_new_bill", "shop_items")
+TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders", "shop_day", "shop_gst", "shop_new_bill", "shop_items",
+                             "send_offer", "shop_link", "shop_customers")  # the marketing cards (owner 2026-12-27); only the picture post stays
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -339,7 +340,8 @@ _WITHOUT_TALK_KEYS = (
     (" / shop_salary when they gave a worker salary or an advance, or to see salaries to give", ""),
     (" / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer bought and when", ""),
     (" (a supplier's bill or slip; also when its photo came earlier in the chat -- the card reads that photo)", " when its PHOTO comes with this very message (told in words, or the photo came before = shop_talk)"),
-    (" (never dues: that is shop_dues)", " (never dues: that is shop_talk)"),
+    ("send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's own web link / ", ""),
+    (" / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)", ""),
 )
 
 
@@ -354,7 +356,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "recharge": "a mobile / DTH / bill recharge done through a shop",
         "partner_join": "they want to drive or deliver with ASKODOX",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
-        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link: that is skill shop_link)",
+        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
@@ -406,7 +408,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo. "
+            "WHERE an item is kept, counting from a photo, a picture post for their followers. "
+            "ALSO this card: telling people an offer or a price ('ఆఫర్ అందరికీ పంపు', 'chicken 200 ani andariki cheppu', 'how did my offer do'), their shop's own web LINK "
+            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...'). "
             "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
             "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
         for old, new in _WITHOUT_TALK_KEYS:

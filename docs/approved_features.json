@@ -1654,6 +1654,21 @@
      ]
     },
     {
+     "id": "shop_talk_reaches_people",
+     "name": "Offers, shop link and customers by talk",
+     "purpose": "The offer, shop link and customer cards of the chat are gone where the shop talk is on: the owner says it, the AI brain does it.",
+     "expected_behavior": "shop_reach.py inside the shop talk: an offer (the owner's words, or one made from the shop's items) is shown with how many people and how many credits, and goes out once after the yes; at night, with nobody to reach or too few credits it is told before any yes. The shop's web link is made, renamed, closed and handed over with a WhatsApp button. Customers are looked up and added; a whole phone number reaches the model only when one person was asked for. The picture post stays a card.",
+     "roles": ["owner", "staff"],
+     "domains": ["any"],
+     "api": [{"method": "POST", "path": "/api/notices", "response_keys": []}],
+     "ui": {"keys": [], "symbols": []},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_shop_talk_reach.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-27 owner: change the remaining cards to the AI brain"]
+    },
+    {
      "id": "plan_gst_invoice",
      "name": "GST invoice for a plan a shop buys",
      "purpose": "GST is only taken with an invoice: the shop that pays for a plan gets ASKODOX's own tax invoice by itself.",
