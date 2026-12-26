@@ -442,6 +442,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     file, at = {**new_file(), **(state.get("file") or {})}, str(state.get("paper") or "")  # "" | open | done
     messages, usage, log = list(state.get("messages") or []), dict(state.get("usage") or {}), list(state.get("log") or [])
     known = " ".join([*(r.get("text", "") for r in log if r.get("who") == "buyer"), "" if enter else words])
+    opened = bool(state.get("opened"))
     shop, tools, rules_text, must = str(state.get("shop") or ""), TOOLS, SYSTEM, must_have
     if opener:
         tools, rules_text, must = join_open.tools(TOOLS), join_open.prompt(SYSTEM), join_open.missing
@@ -484,7 +485,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     kinds = KINDS % _kinds()
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, yes or no and how, before anything else." if "?" in words and not enter else ""
     beside = ""
-    nudged, opened = bool(state.get("nudged")), bool(state.get("opened"))
+    nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
         system = rules_text % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file) + (f"\n{file_words(file)}" if cut else "")}
