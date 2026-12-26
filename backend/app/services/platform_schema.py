@@ -1464,6 +1464,10 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
     "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
     "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
+    # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
+    "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
+    "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it
+    "price.food_app_percent": (0, 50, 22),  # what a big food app may take (reports say 18 to 25), before 18% GST on it
     # Workers' independent (స్వతంత్రుడు) badge (owner plan 2026-11-24 rule 9).
     "workforce.badge_days": (0, 730, 90),
     "workforce.badge_jobs": (0, 1000, 50),
