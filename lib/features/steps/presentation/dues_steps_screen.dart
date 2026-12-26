@@ -300,7 +300,7 @@ class _AskodoxDuesStepsScreenState extends ConsumerState<AskodoxDuesStepsScreen>
           sub: _shopName,
           step: 1,
           question: askodoxWords(te, 'ఎవరు కట్టారు?', 'Who paid?'),
-          more: _more(),
+          // "Send reminders" is this step's big button; it stands under the title only on the later steps.
           body: _peopleStep(te),
           bottom: AskodoxStepBottom(
             buttonKey: const Key('askodoxDuesStepsRemindAll'),

@@ -37,7 +37,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
     final id = widget.businessId;
-    final title = askodoxWords(te, 'మెనూ', 'Menu');
+    final title = askodoxWords(te, 'ఐటమ్స్ లిస్ట్', 'Items list'); // its button's name: one page, one name
     final menu = ref.watch(askodoxBizMenuProvider(id));
     final more = [
       AskodoxStepMore('askodoxBizMenuStepsSort', askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'), Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
