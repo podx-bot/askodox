@@ -27145,6 +27145,50 @@
       ]
     },
     {
+      "id": "demand_talk_real",
+      "name": "Something needed now for real: ride, parcel, a work at home (staff + testers)",
+      "purpose": "Owner 2026-12-26 (docs/designs/full-setup part F): the on demand talk makes a real job; the one who comes says yes on his own phone.",
+      "expected_behavior": "POST /api/me/demand-talk with real true (staff + testers, else 403): the person speaks as the customer only, the job goes into delivery_jobs + dispatch with is_test. Only approved partners who are testers and not the customer are asked; a test job is in no figure, rush or demand count. Places come from the map or are marked by hand before the slip; km and amount from the engine; one amount is agreed to, more needs the customer's own yes. The offer (what, how far, price) and yes / another price / no are by code without the model: 20 s on the road, 3 minutes for a visit at home. A work at home: the worker's own coming fee, else setting demand.visit_fee; one kept estimate (visit_estimates, 180 days), no work before the customer's yes (409 needs_yes by any door), more work = a new yes, a no pays only the coming. A yes for a paper that changed does nothing. Nobody: ten minutes more if they want (nobody asked twice, can be stopped), then other apps. The pick-up / drop numbers are the customer's. Late cancel fee is said first. Looks by themselves (tick) cost no model call. App: button on the demand page, map, shop, app and pay buttons; the push opens the work. The practice stays.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/demand-talk"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/dispatch/visit-fee"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDemandReal",
+          "askodoxDemandPin",
+          "askodoxDemandPay"
+        ],
+        "symbols": [
+          "AskodoxCareTalkScreen"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_demand_real.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/demand_real_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-26 owner: design full-setup part F built for staff + testers"
+      ]
+    },
+    {
       "id": "demand_demo",
       "name": "Something needed now: ride, parcel, order, a work at home (demo)",
       "purpose": "Everything on demand by talk: bike, auto, cab, parcel, food, groceries, AC repair and any other work, from the need until it is paid and everybody is content.",

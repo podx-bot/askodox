@@ -327,7 +327,8 @@ def test_a_word_between_them_and_a_trouble(w):
     w.go(driver, "వస్తున్నా")
     w.go(customer, "వెనక గేట్ దగ్గరికి రమ్మనండి", [use("pass_word", {"words": "వెనక గేట్ దగ్గరికి రండి"})], OK)
     told = w.go(driver, tick=True)
-    assert "వెనక గేట్" in told["reply"] and w.go(driver, tick=True)["quiet"]
+    assert told["reply"].endswith("వెనక గేట్ దగ్గరికి రండి."), "only the word, not the whole job again"
+    assert w.go(driver, tick=True)["quiet"]
     w.go(customer, "ఇంకా రాలేదు, చాలా ఆలస్యం", [use("trouble", {"words": "ఇంకా రాలేదు, చాలా ఆలస్యం"})], [say("అయ్యో, చూస్తాం.")])
     assert any("ఆలస్యం" in r["reason"] and r["subject_id"] == asked["job_id"] for r in rd._delivery().jobs(w.box).reports())
 

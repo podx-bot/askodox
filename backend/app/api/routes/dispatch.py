@@ -297,13 +297,13 @@ RETRY_MINUTES = 10
 RETRY_EVERY = 20  # seconds between two looks for somebody new
 
 
-def _test_partners(container: Any) -> List[Dict[str, Any]]:
+def _test_partners(container: Any, asker: str = "") -> List[Dict[str, Any]]:
     """Approved, papers checked, and themselves staff or testers: a practice of ours never reaches anybody else."""
     from app.api.routes.test_runs import is_test_person
 
     delivery = _delivery()
-    return [p for p in delivery._partners(container) if p.get("status") == "ACTIVE" and not delivery.docs_missing(p)
-            and is_test_person(container, _partner_user(container, p["id"]))]
+    mine = [(p, _partner_user(container, p["id"])) for p in delivery._partners(container) if p.get("status") == "ACTIVE" and not delivery.docs_missing(p)]
+    return [p for p, who in mine if who != asker and is_test_person(container, who)]  # nobody is asked for their own need
 
 
 def keep_looking(container: Any, job_id: str) -> None:
@@ -330,7 +330,7 @@ def _look_again(container: Any, job_id: str, *, at_once: bool = False) -> bool:
     from app.services.owner_os import match_delivery
 
     pick = job.get("pickup") or {}
-    match = match_delivery([p for p in _test_partners(container) if not _busy(container, p["id"])] if job.get("is_test") else [],
+    match = match_delivery([p for p in _test_partners(container, job.get("requester") or "") if not _busy(container, p["id"])] if job.get("is_test") else [],
                            service=dj.SERVICE_FOR_KIND.get(job["kind"], job["kind"]), latitude=pick.get("latitude"), longitude=pick.get("longitude"), limit=30)
     d = dispatcher(container)
     run = d.get("network", job_id) or {}
@@ -587,7 +587,7 @@ def open_request(container: Any, user: str, body: RequestBody, *, matching: bool
         raise HTTPException(status_code=409, detail={
             "code": "one_ride", "message": "You already have a ride running. Finish or cancel it first.",
             "message_te": "మీ రైడ్ ఒకటి ఇప్పటికే నడుస్తోంది. అది అయ్యాక లేదా రద్దు చేశాక కొత్తది అడగండి."})
-    ready = _test_partners(container) if is_test else [p for p in delivery._partners(container) if not delivery.docs_missing(p)]
+    ready = _test_partners(container, user) if is_test else [p for p in delivery._partners(container) if not delivery.docs_missing(p)]
     free_partners = [p for p in ready if not _busy(container, p["id"])]
     heat = heat or rush_near(container, kind, pickup, user, free_partners)
     details: Dict[str, Any] = {"via": "chat", "heat": heat, **(kept or {})}

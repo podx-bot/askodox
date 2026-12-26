@@ -984,12 +984,14 @@ def _line(key: str, language: str, **values: Any) -> str:
     return row.get(language, row["en"]).format(**values)
 
 
-def line(real: Real) -> str:
-    """How it stands now, in one or two sentences, by code: no model, no cost."""
+def line(real: Real, only_words: bool = False) -> str:
+    """How it stands now, in one or two sentences, by code: no model, no cost. ``only_words`` = nothing moved, somebody only sent a word."""
     job, la, stage, way = real.job, real.language, real.job["stage"], real.job["way"]
     bit = lambda key, **v: _line(key, la, **v)  # noqa: E731
-    out = [bit("said", who=dt.SIDE_NAMES["customer"].get(la, "The customer") if m["from"] == "customer" else (job["person"] or {}).get("en") or dt.worker_name(job, la), words=m["words"])
+    out = [bit("said", who=dt.SIDE_NAMES["customer"].get(la, "The customer") if m["from"] == "customer" else (job["person"] or {}).get("en") or dt.worker_name(job, la), words=m["words"].rstrip(" .") + ".")
            for m in job["said"] if m["to"] == real.side and not m["told"]]
+    if out and only_words:
+        return " ".join(out)
     work, total = job["work"] or {}, sum(x["rupees"] for x in (job["work"] or {}).get("lines") or [])
     change = bit("change", n=dt.change_back(job)) if job["rupees"] and dt.change_back(job) else ""
     if real.side == "customer":
@@ -1097,7 +1099,8 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
                     "place": "ASKODOX", "state": {**state, "talks": talks, "log": log}})
 
     if tick:
-        return by_code("", quiet=True) if _sign(real.job, side) == state.get("sign") else by_code(line(real), paper)
+        now, told = json.loads(_sign(real.job, side)), json.loads(state.get("sign") or "[]")
+        return by_code("", quiet=True) if now == told else by_code(line(real, only_words=now[:-1] == told[:-1]), paper)
     if enter and real.job.get("id"):
         return by_code(line(real), paper)
     if (yes or no) and card and paper and card != card_of(real.job, paper) or (yes or no) and card and not paper:
