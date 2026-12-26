@@ -397,6 +397,10 @@ def test_a_phone_that_tells_no_place_gets_the_map_button(w):
     assert put["paper"]["which"] == "slip"
     again = w.go(customer, "మా ఇంటి నుంచే, క్యాష్ ఇస్తాను", [use("tell", {"way": "ride", "from": "మా ఇల్లు", "to": "రైల్వే స్టేషన్", "vehicle": "auto", "pay": "cash"}), use("answer", {"says": "asks"})], OK)
     assert again["pin"] is None and again["stage"] == "slip" and [p["which"] for p in again["papers"]] == ["slip"], "what they marked themselves stays"
+    still = w.go(customer, "ఇక్కడి నుంచే", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"}), use("answer", {"says": "asks"})], OK)
+    assert still["pin"] is None and still["stage"] == "slip"
+    named = w.go(w.person(), "ఇక్కడ ఏసీ పని, గాంధీ నగర్", [use("tell", {"way": "visit", "what": "ఏసీ పని", "to_here": True, "to": "గాంధీ నగర్"})], OK)
+    assert named["pin"] is None and named["paper"]["which"] == "slip", "the name they said is looked up"
 
 
 def test_the_money_that_came_is_written_not_asked_about(w):

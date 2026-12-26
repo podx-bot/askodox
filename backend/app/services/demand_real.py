@@ -192,7 +192,8 @@ TOOLS = {
 }
 
 
-# ------------------------------------------------------------------ the job, live --# A place that is wherever they stand: never looked up by its name.
+# ------------------------------------------------------------------ the job, live --
+# A place that is wherever they stand: never looked up by its name.
 HERE = {"te": "మీరు ఉన్న చోటు", "hi": "आप जहाँ हैं", "en": "where you are"}
 
 
@@ -647,7 +648,7 @@ class Real:
             if given.get(flag) is True and self.here:
                 words = HERE.get(self.language, HERE["en"])
                 new.update({key: words, f"{key}_at": {"words": words, "label": self.here.get("label") or "", "lat": self.here["lat"], "lng": self.here["lng"]}})
-            elif given.get(flag) is True and (new["way"] != "visit" or key == "to"):  # their phone does not tell where they are: the map button comes
+            elif given.get(flag) is True and not given.get(key) and not (new.get(f"{key}_at") or {}).get("hand") and (new["way"] != "visit" or key == "to"):  # their phone does not tell where they are: the map button comes
                 new[key], new[f"{key}_at"] = HERE.get(self.language, HERE["en"]), None
         for key in ("from", "to") if new["way"] != "visit" else ("to",):
             new = self._place(new, key)
