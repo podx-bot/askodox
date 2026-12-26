@@ -232,7 +232,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     ApiResult<Map<String, Object?>>? result;
     try {
       result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(_url,
-          body: {'talk_id': _talk, 'text': '', 'tick': true, 'language': lang}, options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
+          body: {'talk_id': _talk, 'text': '', 'tick': true, 'language': lang, if (_real) 'spoken': _byVoice}, options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
     } catch (_) {
       result = null;
     }
@@ -245,7 +245,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     _missed = 0;
     final data = result.data;
     final reply = '${data['reply'] ?? ''}';
-    if (reply.isNotEmpty && _byVoice && !_listening && !_busy) {
+    if (reply.isNotEmpty && _byVoice && data['voice'] != false && !_listening && !_busy) {
       _spoke = true;
       try {
         await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
@@ -320,6 +320,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             if (_talk.isEmpty) ..._where,
             'text': text,
             'language': lang,
+            if (_real) 'spoken': _byVoice,
             // What stands in the bill's own boxes goes along, however the yes is given.
             if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim(), if (_spotStands) 'lat': _spot!.lat, if (_spotStands) 'lng': _spot!.lng},
             if (open?['needs_person'] == true) 'buyer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
@@ -344,7 +345,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       _touched();
       final reply = '${data['reply'] ?? ''}';
       final bill = data['checkout'], see = data['see'], lead = data['lead'];
-      if (_byVoice && reply.isNotEmpty) {
+      // voice false = the shopper's spoken answers of the day are used up: the words only.
+      if (_byVoice && reply.isNotEmpty && data['voice'] != false) {
         // In short parts with the live voice, words and voice together (owner 2026-12-25: the whole answer went to the
         // slow recording voice in one piece, so it was heard 10-20 seconds after the words).
         _spoke = true;

@@ -20186,6 +20186,89 @@
       }
     },
     {
+      "id": "online_order_month_plans_trial_gst",
+      "name": "Month plans counted in online orders, a free trial, Rs 30 over the plan, GST on top",
+      "purpose": "Owner 2026-12-26: no commission. A shop pays a month plan for the orders customers send from their own phones; everything at the counter stays free.",
+      "roles": [
+        "shop owner",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "shop",
+        "billing"
+      ],
+      "expected_behavior": "online_plans.py: a customer's own takeaway / delivery order is counted once when the shop accepts it, in the same transaction, and goes back when it ends before the goods left or the money was returned; never table, counter, desk phone, print or test orders; counting never fails an order. Free trial 15 days or 50 orders, once per shop / phone / UPI / GSTIN (kept as codes), with one rupee limit for all trials. Over the plan Rs 30 + GST from the live recharge only; without it the order still goes and is owed, then new online orders wait and customers are told; the next recharge pays what is owed first. online.state off counts only and stops nobody; on is refused until Play billing is ready. Plan families do not replace each other; a term keeps a snapshot of what it was sold with. GST is added after every deduction and shown apart. Shopper talk: 200 answers, 60 spoken a day.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-26); NOT PHONE VERIFIED",
+          "date": "2026-12-26"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/shop-plan"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/shop-plans"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_online_plans.py",
+          "tests/test_shop_plans.py"
+        ],
+        "flutter": [
+          "test/features/shop_plans/shop_plans_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxOnlineOrders",
+          "askodoxOnlineSaid"
+        ]
+      }
+    },
+    {
+      "id": "command_center_company_today",
+      "name": "ASKODOX today: one page of the company, first in the Command Center",
+      "purpose": "Owner 2026-12-26: money in, cost per service, cost of one order, trials, where new shops and buyers stop, care, company agents, and every price and limit in boxes on one page.",
+      "roles": [
+        "owner",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "command center"
+      ],
+      "expected_behavior": "company_today.py: every figure is one India day or the month so far; every row says measured, estimate or typed; nothing recorded is shown as no data, never 0. Reads the ledger, plan terms, ai_usage_meter (days are India days), online_plans, support_desk and own_bills; order_care.waiting and company_agents.latest are shown when those parts exist, else not yet. Saving needs the permission of each part; agents' switch and answers are the owner's; audited.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-26); opened only in a local test browser",
+          "date": "2026-12-26"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/today"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/today"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_company_today.py"
+        ]
+      }
+    },
+    {
       "id": "shop_plans_silver_gold_platinum_diamond",
       "name": "Shop plans: Silver / Gold / Platinum / Diamond, one trial each, free taste, off until the owner switches them on",
       "purpose": "Owner 2026-12-16: by hand is free, what ASKODOX does for the shop (voice, photo, video, camera) is a monthly plan; trials let a shop use every feature of a plan a few times.",

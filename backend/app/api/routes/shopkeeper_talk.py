@@ -12,12 +12,13 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_open, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_open, join_talk, kept_papers, online_plans, rate_limit
 from app.services import shopkeeper_talk as st
 from app.services.aloud import spoken
 
@@ -368,6 +369,11 @@ class CounterBody(BaseModel):
     enter: bool = False
     tick: bool = False  # nobody spoke: did the shop move the order on?
     place: Optional[Place] = None
+    spoken: Optional[bool] = None  # did they speak (so the answer is said)? None = an older app: taken as spoken
+
+
+class _TalkOver(Exception):
+    """This shopper's free answers of the day are used up."""
 
 
 class _Bargain:
@@ -442,11 +448,22 @@ def counter(body: CounterBody, request: Request) -> dict:
         state["counter"] = where = state.get("counter") or where
         shop = shop_of(where, running=bool(state.get("order")))
         ai_usage_meter.in_talk(talk_id, "counter", shop["id"])
-        done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
+        ask, shopper = st.asker(service), where["door"] == "phone"
+        left = online_plans.talk_left(db.db_path, user, datetime.now(timezone.utc)) if shopper else {"answers": True, "voice": True}
+
+        def within(**more: Any) -> dict:  # the limit is on the AI's answers: a yes to the bill and the shop's news still work
+            if not left["answers"]:
+                raise _TalkOver()
+            return ask(**more)
+
+        done = counter_talk.turn(state, body.text, ask=within, desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
                                  tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]),
                                  after=counter_after.After(orders, change_engine(request), fair_engine(request), user),
                                  locate=lambda words: _locate(request.app.state.container, words))
+    except _TalkOver:
+        db.save(talk_id, None)
+        return {"talk_id": talk_id, **counter_talk.over_for_today(shop, body.language[:2].lower())}
     except HTTPException:
         db.save(talk_id, None)
         raise
@@ -457,10 +474,13 @@ def counter(body: CounterBody, request: Request) -> dict:
     db.save(talk_id, None if done.get("quiet") else done["state"])
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
+        if shopper:
+            online_plans.talked(db.db_path, user, datetime.now(timezone.utc), spoken=body.spoken is not False and not body.enter and left["voice"])
         ai_usage_meter.talk_turn(talk_id, str((done["state"].get("order") or {}).get("id") or ""))
         print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
-    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), "voice": left["voice"],
+            **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
 
 
 @router.get("/api/me/kept-papers")

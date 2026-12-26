@@ -129,7 +129,7 @@ def in_talk(talk_id: str, kind: str, business_id: str = "") -> None:
     _TALKS[bound.user] = (talk_id, now + TALK_KEPT_S)
     _write_talk(db, "INSERT INTO ai_talk_costs(talk_id, kind, business_id, day) VALUES(?,?,?,?) ON CONFLICT(talk_id) DO UPDATE SET"
                     " business_id = CASE WHEN excluded.business_id = '' THEN business_id ELSE excluded.business_id END",
-                (talk_id, kind, business_id, datetime.now(timezone.utc).date().isoformat()))
+                (talk_id, kind, business_id, india_day()))
 
 
 def talk_turn(talk_id: str, order_id: str = "") -> None:
@@ -154,23 +154,23 @@ def _talk_of(user: str) -> str:
     return talk if until > time.monotonic() else ""
 
 
-def talk_report(db_path: str, *, days: int = 30, kind: str = "") -> Dict[str, Any]:
-    """MEASURED uses at the price table: what a talk cost, and what a talk that became an order cost."""
-    since = (datetime.now(timezone.utc).date() - timedelta(days=max(1, days) - 1)).isoformat()
+def talk_report(db_path: str, *, days: int = 30, kind: str = "", day: str = "") -> Dict[str, Any]:
+    """MEASURED uses at the price table: what a talk cost, and what a talk that became an order cost. ``day`` = that India day alone."""
+    since = india_day(max(1, days) - 1)
     with closing(sqlite3.connect(db_path)) as conn:
         _schema(conn)
         conn.row_factory = sqlite3.Row
         rows = [dict(r) for r in conn.execute(
             "SELECT kind, order_id != '' AS ordered, COUNT(*) AS talks, SUM(turns) AS turns, SUM(chars) AS letters, SUM(chat_paise) AS chat,"
             " SUM(voice_out_paise) AS voice_out, SUM(voice_in_paise) AS voice_in, SUM(other_paise) AS other FROM ai_talk_costs"
-            " WHERE day >= ? AND turns > 0 AND (? = '' OR kind = ?) GROUP BY kind, ordered ORDER BY kind, ordered", (since, kind, kind))]
+            " WHERE day >= ? AND day <= ? AND turns > 0 AND (? = '' OR kind = ?) GROUP BY kind, ordered ORDER BY kind, ordered", (day or since, day or "9999", kind, kind))]
     for row in rows:
         row["ordered"] = bool(row["ordered"])
         row["total"] = sum(row[k] or 0 for k in ("chat", "voice_out", "voice_in", "other"))
         row["per_talk_paise"] = round(row["total"] / row["talks"], 1)
         for k in ("chat", "voice_out", "voice_in", "other", "total"):
             row[k] = round(row[k] or 0, 1)
-    return {"since": since, "days": days, "rows": rows}
+    return {"since": day or since, "days": 1 if day else days, "rows": rows}
 
 
 _ROWS: contextvars.ContextVar[Optional[List[Dict[str, Any]]]] = contextvars.ContextVar("askodox_ai_usage_rows", default=None)
@@ -226,6 +226,14 @@ DEFAULT_PRICES: Dict[str, Any] = {
     "overhead_pct": 15.0,            # servers, support, refunds -- share of net revenue
     "target_margin_pct": 25.0,
 }
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def india_day(back: int = 0) -> str:
+    """The India day of now, ``back`` days ago. Every day label of this file (rows before 2026-12-26 carry the UTC day)."""
+    return (datetime.now(IST).date() - timedelta(days=back)).isoformat()
+
 
 _HOSTS = {
     "generativelanguage.googleapis.com": "gemini",
@@ -380,7 +388,7 @@ def record(*, provider: str, model: str, feature: str, input_tokens: int = 0, ou
     db = _state.get("db")
     if not db:
         return
-    day = day or datetime.now(timezone.utc).date().isoformat()
+    day = day or india_day()
     bound = _USER.get()
     paise, group = 0.0, ""
     if bound is not None:
@@ -515,7 +523,7 @@ def markup(p: Dict[str, Any]) -> float:
 
 def report(db_path: str, *, days: int = 7) -> Dict[str, Any]:
     p = prices(db_path)
-    since = (datetime.now(timezone.utc).date() - timedelta(days=max(1, days) - 1)).isoformat()
+    since = india_day(max(1, days) - 1)
     with closing(sqlite3.connect(db_path)) as conn:
         _schema(conn)
         conn.row_factory = sqlite3.Row
@@ -551,8 +559,8 @@ def user_usage(db_path: str, user_id: str) -> Dict[str, Any]:
     """The user's OWN usage: uses and VALUE (estimated cost x markup = what it would cost at the target margin)."""
     p = prices(db_path)
     factor = markup(p)
-    now = datetime.now(timezone.utc)
-    today, month = now.date().isoformat(), _month_start(now)
+    now = datetime.now(IST)
+    today, month = india_day(), _month_start(now)
     with closing(sqlite3.connect(db_path)) as conn:
         _schema(conn)
         rows = conn.execute("SELECT day, feature, uses, cost_paise FROM ai_usage_user_daily WHERE user_id = ? AND"
@@ -578,7 +586,7 @@ def users_report(db_path: str, *, days: int = 7, limit: int = 200) -> Dict[str, 
     """Staff view: per user uses, our estimated cost, the value shown to them (cost x markup), and totals."""
     p = prices(db_path)
     factor = markup(p)
-    since = (datetime.now(timezone.utc).date() - timedelta(days=max(1, days) - 1)).isoformat()
+    since = india_day(max(1, days) - 1)
     with closing(sqlite3.connect(db_path)) as conn:
         _schema(conn)
         rows = conn.execute("SELECT user_id, feature, SUM(uses), SUM(calls), SUM(cost_paise), COUNT(DISTINCT day)"

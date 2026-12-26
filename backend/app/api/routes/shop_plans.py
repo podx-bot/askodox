@@ -2,6 +2,7 @@
 
 Members: GET /api/pos/businesses/{id}/shop-plan, POST .../shop-plan/used (a bill / dues entry already made by voice).
 Owner: PUT .../shop-plan/go-on, POST .../shop-plan/shops. Buying = POST /api/billing/checkout with business_id.
+The answer's ``online`` = the month plan of online orders and the free trial (online_plans.py).
 Staff: GET|PUT /admin/cc/shop-plans. ``plan_use`` is the ONE check other routes wrap around a paid AI job."""
 from __future__ import annotations
 
@@ -13,7 +14,9 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.pos import _store, _user
+from app.services import online_plans
 from app.services import shop_plans as plans
+from app.services.online_plans import gst_of
 from app.services.pos_store import PosError
 
 router = APIRouter(prefix="/api/pos/businesses/{business_id}/shop-plan", tags=["shop-plans"])
@@ -101,7 +104,7 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
     except Exception:
         pass
     # Until it is switched on, only ASKODOX's own people and billing testers see the page (design section 6).
-    out["show"] = out["on"] or service.settings()["state"] == "on" or tester or staff
+    out["show"] = out["on"] or out["online"]["on"] or service.settings()["state"] == "on" or tester or staff
     info = billing.options(container, user) if out["owner"] and out["show"] else {"items": [], "mode": None}
     pay = {i["plan_code"]: i for i in info["items"] if i["kind"] == "shop_plan"}
     prices = {p["code"]: int(round(float(p["price"]) * 100)) for p in growth(container).plans() if p["code"] in plans.BY_CODE}
@@ -112,7 +115,9 @@ def my_plan(business_id: str, request: Request) -> Dict[str, Any]:
         if out["owner"] and out["show"]:
             try:
                 quote = service.price_for(business_id, user, code, item["full_price_paise"], mode=info["mode"] or "live")
-                item.update(quote)
+                item.update({k: v for k, v in quote.items() if k != "snap"})
+                item["gst_paise"] = gst_of(quote["price_paise"], quote["snap"]["gst_bp"])  # shown apart, paid together
+                item["total_paise"] = item["price_paise"] + item["gst_paise"]
                 item["can_buy"] = bool((pay.get(code) or {}).get("payable"))
             except plans.PlanError as error:
                 item["why_not"] = error.code
@@ -169,13 +174,15 @@ class SettingsIn(BaseModel):
     state: Optional[Literal["off", "test", "on"]] = None
     play_ready: Optional[bool] = None
     soon: Optional[List[str]] = Field(default=None, max_length=20)
+    online: Optional[Dict[str, Any]] = None  # online_plans.BOXES + "state" + "gst.food_by_app"
 
 
 def _staff_view(container: Any) -> Dict[str, Any]:
     service = shop_plans(container)
     return {**service.settings(), **service.counts(), "charging": _credits(container).settings()["charging"],
             "codes": [{"code": c, "kind": p["kind"], "name": p.get("name") or plans.BY_CODE[p["plan"]]["name"] + " trial",
-                       "price": p["price"]} for c, p in plans.BY_CODE.items()]}
+                       "price": p["price"]} for c, p in plans.BY_CODE.items() if p["price"]],
+            "boxes": [{"key": k, "least": lo, "most": hi, "label": words, "unit": unit} for k, (_s, lo, hi, words, unit) in online_plans.BOXES.items()]}
 
 
 @admin_router.get("")

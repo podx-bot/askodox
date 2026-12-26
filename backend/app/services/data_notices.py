@@ -174,6 +174,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
     {"id": "company_reports", "days": 180, "en": "ASKODOX's own nightly work reports: counts, and which shop our team should help (no customer's name, number or words): 180 days, removed earlier with the shop owner's account.",
      "te": "ASKODOX సొంత రాత్రి రిపోర్టులు: లెక్కలు, మా టీమ్ ఏ షాపుకి సాయం చేయాలి అన్నది (కస్టమర్ పేరు, నంబర్, మాటలు ఉండవు): 180 రోజులు; షాపు ఓనర్ అకౌంట్ తొలగిస్తే ముందే పోతాయి."},
+    {"id": "talk_days", "days": 7, "en": "How many AI answers you had each day from shops (a count, no words): 7 days. That a shop had its free trial is kept as a code without its number.",
+     "te": "షాపుల AI నుంచి రోజుకి ఎన్ని జవాబులు వచ్చాయి (లెక్క మాత్రమే, మాటలు కాదు): 7 రోజులు. ఒక షాపు ఫ్రీ ట్రయల్ వాడిందని నంబర్ లేకుండా ఒక code గా ఉంచుతాం."},
     {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days.",
      "te": "ఆఫర్ నోటిఫికేషన్లు: ఆఫర్, ఎవరికి చేరింది, తెరిచారా లేదా (పంపినవాళ్ళకి సంఖ్యలు మాత్రమే, పేర్లు కనిపించవు): 180 రోజులు."},
     {"id": "change_money", "days": 180, "en": "Cash at the door: the bill, the amount you gave and the change that came back, so both sides see the same: 180 days.",
