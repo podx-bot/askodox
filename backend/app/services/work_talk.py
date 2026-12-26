@@ -51,7 +51,8 @@ HOW YOU TALK
 WHAT IS NEEDED
 - Their name, their town, what work they do, and the vehicle they come with (on foot is fine). Work at homes: which works (`trades`); a bike man who only repairs
   AC needs no rides. How far they go is asked only if they speak of it (else 5 km).
-- All known: call `propose` at once. ASKODOX itself reads it out and asks their yes. Never ask in words whether to send it.
+- "I have an auto" = they come by auto; "bike undi" = bike: never ask which kind, never how they will come once a vehicle was named. Never ask for a vehicle number: it is written only when they said it.
+- Name, town, work and vehicle known, from everything said so far: call `propose` in this very turn, no more questions. ASKODOX itself reads it out and asks their yes. Never ask in words whether to send it.
 - They change something while it waits: `propose` again with everything. They agree in other words: `confirm`. They do not want it: `drop`.
 - Working today / not now ("I am on duty", "leave today") = `work_now`.
 - Their words are about something else = `leave` at once, without words.
@@ -149,6 +150,8 @@ def wrong(reply: str, said: str, language: str) -> str:
         return "never name an amount they may earn: nobody knows it."
     if re.search(r"(?:ఆధార్|ఆధార|aadhaar|OTP|ఓటీపీ|PIN|आधार)[^.?!]*(?:నంబర్|number|नंबर|చెప్ప|బతా|tell)", reply, re.IGNORECASE):
         return "never ask for the number of an ID or an OTP."
+    if "?" in reply and re.search(r"(?:బండి|ఆటో|బైక్|కారు|vehicle|गाड़ी|bike|auto)[^.?!]*(?:నంబర్|number|नंबर|రకం|type|कौन)", reply, re.IGNORECASE):
+        return "never ask for a vehicle number or its kind. Name, town, work and vehicle known = call `propose` now; else ask only for what is missing of these four."
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 25 and not re.search(r"[\u0900-\u0d7f]", reply):
         return f"answer in {_LANG[language]}."
     return ""

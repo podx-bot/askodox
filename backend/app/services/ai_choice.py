@@ -193,7 +193,7 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
     2026-12-25: "100 rupees of rice given" was asked back once in a few runs). The books are looked at first."""
     action = str(decision.get("action") or "").strip().lower()
     return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
-        action.startswith("clarify") or action in ("shop_staff", "shop_items", "shop_new_bill", "shop_customers"))
+        action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
 
 
 def _job_of(action: Any) -> str:
@@ -359,7 +359,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     meaning = {
         "fare": "a ride / auto / cab / parcel price or a trip between two places",
         "recharge": "a mobile / DTH / bill recharge done through a shop",
-        "partner_join": "they want to drive or deliver with ASKODOX",
+        "partner_join": "they want to WORK with ASKODOX: drive, deliver, or repair / clean / cook at people's homes ('నేను AC రిపేర్ చేస్తాను, మీతో పని చేయాలి', 'delivery boy ga join avvali'), or ask how that application stands",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
         "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
@@ -404,7 +404,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
+            "whatever a seller says, asks or wants done about THEIR OWN shop, also their shop LINK, OFFERS to people, their CUSTOMERS and a customer's phone number, what the shop's CAMERAS saw, and what reaches their hand at an ONLINE price: the talk has all of these and you have none, so never answer them yourself and never say you cannot see. In full: making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
             "'steel bottle \u20b9510 na shop lo pettu', 'కొత్త వర్కర్ వెంకట్'; who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold today or on a day ('ఈరోజు అమ్మకం ఎంత?', 'ఈ రోజు లెక్క', 'ivala entha vachindi': never ask which shop or what they mean), 'close the day', a month's GST or sending it to the accountant, "
