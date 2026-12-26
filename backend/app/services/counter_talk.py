@@ -405,7 +405,7 @@ def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
     steps = [{"text": stage_words({"stage": s, "stage_text": {"en": STAGE_TEXT[s][0], "te": STAGE_TEXT[s][1]}}, language), "done": i <= at} for i, s in enumerate(flow)]
     closed = stage in _CLOSED
     return {"id": view["id"], "state": "cancelled" if stage in ("cancelled", "rejected") else "done" if stage == "done" else "going", "rating": None, "way": "shop",
-            "news_in": 0 if closed and not view.get("care") else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"]}
+            "news_in": 0 if closed and not any(c["state"] != "closed" for c in view.get("care") or []) else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"]}
 
 
 def tell_shop(after: Any, shop: dict[str, Any], order: dict[str, Any], given: dict[str, Any]) -> tuple[str, dict[str, Any]]:

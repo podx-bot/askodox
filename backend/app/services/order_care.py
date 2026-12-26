@@ -230,11 +230,15 @@ def lines_of(stand: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, str]:
     reason = _clean(stand.get("reason"), 160).rstrip(".")
     values = {"money": rupees(stand["paise"]) if stand["paise"] else "", "reason": reason, "why": f": {reason}" if reason else ""}
     te, en, hi = _LINES[stand["state"]]
+    if stand["state"] == "closed" and case.get("outcome"):
+        te, en, hi = (("{found}",) * 3 if case["outcome_words"] else
+                      ("ఇద్దరినీ అడిగి చూశాం. షాపు చేసింది సరిగ్గానే ఉంది.", "We asked both sides. What the shop did was in order.", "हमने दोनों से पूछा। दुकान ने जो किया वह ठीक था।"))
+        values["found"] = case["outcome_words"]
     if stand["state"] == "says" and not reason:
         te, en, hi = "షాపు సరే అంది. ఇది సరేనా?", "The shop agreed. Is that all right?", "दुकान मान गई। ठीक है?"
     if stand["state"] == "gave" and not stand["paise"]:
         te, en, hi = "షాపు డబ్బు తిరిగి ఇచ్చానంటోంది. మీకు వచ్చిందా?", "The shop says it returned the money. Did you get it?", "दुकान कहती है पैसे लौटा दिए। मिले क्या?"
-    if case["kind"] == "unsafe" and stand["state"] == "person":
+    if stand["state"] == "person" and (case["kind"] == "unsafe" or case.get("staff_why", "").startswith("a medicine")):
         te, en, hi = (f"{extra} {line}" for extra, line in zip(EMERGENCY, (te, en, hi)))
     return {"te": " ".join(te.format(**values).split()), "en": " ".join(en.format(**values).split()), "hi": " ".join(hi.format(**values).split())}
 
@@ -253,9 +257,14 @@ def _open_cases(conn: sqlite3.Connection, order_id: str) -> List[Dict[str, Any]]
 
 
 def peek(store: Any, conn: sqlite3.Connection, order: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """The open cases of an order, for its page (no write, no new connection)."""
-    del store
-    return [public(c, _stand(c, truth(conn, c, order))) for c in _open_cases(conn, order["id"])]
+    """The open cases of an order, for its page (no write, no new connection), and for three days what an ASKODOX person found."""
+    out = [public(c, _stand(c, truth(conn, c, order))) for c in _open_cases(conn, order["id"])]
+    try:
+        ended = conn.execute("SELECT * FROM care_cases WHERE order_id = ? AND close_why IN ('explained', 'customer_wrong') AND closed_at > ? ORDER BY closed_at",
+                             (order["id"], (store.clock() - timedelta(days=3)).isoformat())).fetchall()
+    except sqlite3.OperationalError:
+        ended = []
+    return out + [public(dict(c), _is("closed")) for c in ended]
 
 
 def waiting(db_path: str) -> List[Dict[str, Any]]:
@@ -292,6 +301,8 @@ _BACK_REASON = {"leaned": "damaged", "broken": "damaged", "bad": "quality", "wro
 
 
 class OrderCare:
+    """The cases of the shops' orders: the customer, the shop, the clock, an ASKODOX person."""
+
     def __init__(self, desk: Any, fair: Any, returns: Any = None, *, push: Optional[Callable[[str, str, str, str, str], None]] = None,
                  to_person: Optional[Callable[[str], bool]] = None, done_with: Optional[Callable[[str], None]] = None,
                  allow: Optional[Callable[[str], bool]] = None, number: Optional[Callable[[str, float], float]] = None) -> None:
@@ -377,6 +388,8 @@ class OrderCare:
             raise PosError(400, "fair_kind", "Say what happened.")
         if not self.allow(user):
             raise PosError(403, "care_off", "This is not open for everybody yet. Call the shop.")
+        if set(crisis_support.crises_in(words)) - {"money_lost"}:  # somebody is in danger: that comes before the goods
+            kind = "unsafe"
         view = self.desk.view_mine(user, order_id)
         now = self._now()
         with self.store._connect() as conn:
@@ -390,6 +403,7 @@ class OrderCare:
             lines = [r["line_no"] for r in conn.execute("SELECT line_no, product_id FROM pos_invoice_lines WHERE invoice_id = ?", (order.get("invoice_id") or "",))
                      if r["product_id"] in (products or [])]
             due = pay_when.due_paise(conn, order.get("invoice_id"))
+            medicine = kind in ("bad", "wrong") and (_row(conn, "SELECT template FROM pos_businesses WHERE id = ?", (order["business_id"],)) or {}).get("template") == "pharmacy"
         ways = open_ways(kind, order["stage"], bool(order.get("invoice_id")), less=kind in open_fair["kinds"], can_return=bool(view.get("can_return")),
                          fresh=came is None or now - came <= OPEN_FOR)
         if kind == "cancel" and view.get("can_cancel"):  # still theirs to cancel: done, no case is needed
@@ -397,7 +411,7 @@ class OrderCare:
             return {"case": None, "cancelled": True, "ways": ways, **self.view(order_id, user)}
         if kind == "cancel" and order["stage"] in (*OFF, *ARRIVED):
             raise PosError(409, "stage", "This order is closed.")
-        why = "health or safety" if kind == "unsafe" or crisis_support.crises_in(words) else "they asked for a person" if person else "no other way is open" if ways[0] == "person" else ""
+        why = "health or safety" if kind == "unsafe" else "a medicine is wrong or not good" if medicine else "they asked for a person" if person else "no other way is open" if ways[0] == "person" else ""
         if ways[0] == "less" and not why:
             try:
                 self.fair.report(order_id, kind, lines=lines, note=words, photos=photos, customer=user)
@@ -526,7 +540,7 @@ class OrderCare:
     def person(self, order_id: str, user: str, words: str = "") -> Dict[str, Any]:
         """They ask for a person: at once when the shop has had its say or is asked nothing, else when its time is over (told so)."""
         out = self.view(order_id, user)
-        if not out["cases"]:
+        if all(c["state"] == "closed" for c in out["cases"]):
             return self.report(order_id, "other", user, words=words, person=True)
         with self.store._tx() as conn:
             for case in _open_cases(conn, order_id):
@@ -913,7 +927,7 @@ class OrderCare:
             if order.get("refund_state") == "claimed":
                 self.desk.claim_answer(case["business_id"], order["id"], False, 0, staff)
             fields.update(closed_at=now, close_why=outcome, act_at="")
-            self._tell(order, "మీ సమస్య చూశాం · We looked at it", words or "షాపు చెప్పింది సరిగ్గానే ఉంది · What the shop did was in order", f"{case_id}:{outcome}")
+            self._tell(order, "మీ సమస్య చూశాం · We looked at it", words or "షాపు చేసింది సరిగ్గానే ఉంది · What the shop did was in order", f"{case_id}:{outcome}")
         with self.store._tx() as conn:
             self._set(conn, case_id, **fields)
             self.store._audit(conn, case["business_id"], staff, f"care.{outcome}", case_id, {"paise": int(amount_paise or 0)}, now)

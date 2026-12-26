@@ -7,6 +7,7 @@ import time
 from typing import Any, Callable, Optional
 
 from app.services import counter_talk as ct
+from app.services import crisis_support
 from app.services import shopkeeper_talk as st
 from app.services.aloud import SAY_LITTLE
 from app.services.order_care import EMERGENCY, GOODS, SAID
@@ -146,6 +147,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     reply = " ".join(spoken) or " ".join(c[("te", "en", "hi")[lang]] for c in view.get("care") or [])[:400] or said["again"]
     if unsafe and "108" not in reply and "112" not in reply:
         reply = f"{EMERGENCY[lang]} {reply}"
+    reply = crisis_support.ensure_help_line(words, reply)[0]
     messages.append({"role": "assistant", "content": reply})
     return out()
 

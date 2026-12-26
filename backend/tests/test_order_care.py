@@ -92,7 +92,7 @@ def food(tmp_path):
 
 @pytest.fixture()
 def cloth(tmp_path):
-    return Shop(tmp_path, "retail")
+    return Shop(tmp_path, "clothing")
 
 
 def _code(call, *args, **kw):
@@ -189,10 +189,10 @@ def test_one_clock_fair_leaves_a_held_order_alone(food):
     oid = food.came()
     food.care.report(oid, "bad", BUYER)
     food.now[0] += timedelta(hours=3)
-    assert food.fair.tick() == 0
+    assert food.fair.tick()["told"] == 0
     with food.store._tx() as conn:
         conn.execute("DELETE FROM care_cases")
-    assert food.fair.tick() == 1
+    assert food.fair.tick()["told"] == 1
 
 
 # ------------------------------------------------------------------ money that was said is never lost
@@ -378,6 +378,12 @@ def test_danger_goes_to_a_person_at_once(food, kind, words):
         assert "108" in case["te"] and "112" in case["en"]
 
 
+def test_a_wrong_medicine_goes_to_a_person(tmp_path):
+    shop = Shop(tmp_path, "pharmacy")
+    case = shop.care.report(shop.came(), "wrong", BUYER, words="వేరే మందు")["case"]
+    assert case["state"] == "person" and "108" in case["te"] and shop.tasks
+
+
 def test_only_their_own_order_and_only_the_shops_people(food):
     oid = food.came()
     case = food.care.report(oid, "bad", BUYER)["case"]
@@ -410,7 +416,11 @@ def test_what_a_person_decides_is_told_and_the_shop_can_be_hidden(food):
     assert food.desk.search_shops("Test Shop")
     food.pushes.clear()
     food.care.staff_outcome(case["id"], "staff-1", "explained", words="షాపు కొత్తది పంపింది")
-    assert food.cases(oid) == [] and food.to(BUYER)[-1][2] == "షాపు కొత్తది పంపింది"
+    assert food.to(BUYER)[-1][2] == "షాపు కొత్తది పంపింది"
+    found = food.cases(oid)[0]  # also for who has no app: it stands on the order page for three days
+    assert (found["state"], found["te"], found["can"]) == ("closed", "షాపు కొత్తది పంపింది", [])
+    food.later(days=4)
+    assert food.cases(oid) == []
 
 
 def test_waiting_has_no_person_in_it_and_needs_no_tables(food, tmp_path):
@@ -540,3 +550,84 @@ def test_the_link_page_shows_the_state_and_a_plain_form(food):
     food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=ask["paise"], amount_paise=3000)
     html = status_html(page, food.desk.view_mine(BUYER, oid), "tok")
     assert "₹30" in html and 'name="rupees"' in html and "/s/test-shop/o/tok/care" in html
+
+
+# ------------------------------------------------------------------ over HTTP: the link, the shop, an ASKODOX person
+def test_the_link_the_shop_and_a_person_over_http(monkeypatch):
+    import dataclasses
+    import re
+    import uuid
+
+    from fastapi.testclient import TestClient
+
+    from app.services import rate_limit
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    rate_limit.reset_for_tests()
+    for name in ("pos_store", "pos_frontdesk", "pos_bills", "shop_links"):
+        monkeypatch.setattr(container, name, None, raising=False)
+    key = "care-owner-key"
+    monkeypatch.setattr(container, "settings", dataclasses.replace(container.settings, admin_seed_key=key))
+    monkeypatch.setattr(OrderCare, "_food", lambda self, conn, biz: True)
+    opened = {"care.everybody": 0}
+    real = platform_settings.get
+    monkeypatch.setattr(platform_settings, "get", lambda k, d=None: opened.get(k, real(k, d)))
+    client, admin, tail = TestClient(app), {"X-ASKODOX-Admin-Key": key}, str(uuid.uuid4().int)[:5]
+    h = {"Authorization": f"Bearer {issue_token(f'app-phone-94112{tail}', container.settings.session_token_secret)}"}
+    bid = client.post("/api/pos/businesses", headers=h, json={"name": "Care Tiffins", "template": "restaurant", "state_code": "37"}).json()["id"]
+    pid = client.post(f"/api/pos/businesses/{bid}/products", headers=h, json={"name": "Idli", "unit": "plate", "price_paise": 4000}).json()["id"]
+    slug = f"care-{tail}"
+    assert client.put(f"/api/pos/businesses/{bid}/link", headers=h, json={"slug": slug}).status_code == 200
+    sent = client.post(f"/s/{slug}/order", follow_redirects=False, data={f"q_{pid}": "2", "name": "Ravi", "phone": f"94113{tail}", "kind": "takeaway", "via": "shop"})
+    page = sent.headers["location"]
+    assert "?care=1" not in client.get(page).text  # staff and testers first
+    opened["care.everybody"] = 1
+    assert "?care=1" in client.get(page).text
+    form = client.get(page + "?care=1").text
+    assert "<select" in form and 'http-equiv="refresh"' not in form  # what they type is not lost
+    done = client.post(page + "/care", follow_redirects=False, data={"act": "report", "kind": "other", "words": "ప్లేటు ఎక్కడ"})
+    assert done.status_code == 303 and done.headers["location"] == page
+    assert "వేరే సమస్య" in client.get(page).text
+    assert client.post(page[:-3] + "abc/care", follow_redirects=False, data={"act": "person"}).status_code == 303  # a wrong token changes nothing
+    assert client.get(f"/api/pos/businesses/{bid}/care").status_code == 401
+    ask = client.get(f"/api/pos/businesses/{bid}/care", headers=h).json()["cases"][0]
+    assert ask["words"] == "ప్లేటు ఎక్కడ"
+    said = client.post(f"/api/pos/businesses/{bid}/care/{ask['id']}", headers=h, json={"answer": "yes", "words": "ఇప్పుడే పంపుతున్నాం"})
+    assert said.status_code == 200, said.text
+    html = client.get(page).text
+    assert "ఇప్పుడే పంపుతున్నాం" in html
+    client.post(page + "/care", data={"act": "no", "id": re.search(r'name="id" value="(care_[^"]+)"', html).group(1)})
+    assert "ASKODOX మనిషి" in client.get(page).text
+    # The staff task holds the number of the case, never what was said or by whom.
+    from app.api.routes.platform import platform
+
+    tasks = [r for r in platform(container).repo.list("staff_tasks") if (r["data"] or {}).get("dedupe_key") == f"order_care:{ask['id']}"]
+    assert len(tasks) == 1 and tasks[0]["data"]["assignee_role"] == "customer_support"
+    assert "ప్లేటు" not in json.dumps(tasks[0], ensure_ascii=False) and f"94113{tail}" not in json.dumps(tasks[0])
+    assert client.get("/admin/cc/care").status_code in (401, 403)
+    assert ask["id"] in [w["id"] for w in client.get("/admin/cc/care", headers=admin).json()["waiting"]]
+    one = client.get(f"/admin/cc/care/{ask['id']}", headers=admin)
+    assert one.status_code == 200 and f"94113{tail}" not in one.text
+    out = client.post(f"/admin/cc/care/{ask['id']}", headers=admin, json={"outcome": "explained", "words": "షాపు కొత్త ప్లేటు పంపింది"})
+    assert out.status_code == 200 and out.json()["closed"]
+    assert next(r for r in platform(container).repo.list("staff_tasks") if r["id"] == tasks[0]["id"])["status"] == "DONE"
+    audit = client.get("/admin/cc/audit?entity_type=order_care", headers=admin).text
+    assert "order_care.open" in audit and ask["id"] in audit
+    from app.services.periodic_jobs import default_jobs
+
+    assert "moved" in next(fn for name, _every, fn in default_jobs() if name == "care_tick")(container)
+
+
+def test_the_care_routes_are_for_staff_and_testers():
+    from fastapi.testclient import TestClient
+
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    client = TestClient(app)
+    h = {"Authorization": f"Bearer {issue_token('app-phone-9411455555', container.settings.session_token_secret)}"}
+    assert client.get("/api/me/order-care").status_code == 401
+    assert client.get("/api/me/order-care", headers=h).json() == {"cases": []}
+    assert client.post("/api/me/order-care/talk", headers=h, json={"order_id": "x", "text": "hello"}).status_code == 403
+    assert client.post("/api/me/order-care/orders/nope", headers=h, json={"kind": "bad"}).status_code == 403
