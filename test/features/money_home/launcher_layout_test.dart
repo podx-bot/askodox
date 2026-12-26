@@ -201,7 +201,7 @@ void main() {
       final owner = {for (final p in askodoxSellerPages('k1', {'role': 'owner', 'template': 'kirana'})) p.id: p};
       for (final (id, route) in [
         ('s.collect', '/pos/k1/collect'),
-        ('s.bills', '/pos/k1/invoices'),
+        ('s.history', '/biz/k1/money/history'),
         ('s.prices', '/pos/k1/prices'),
         ('s.expiry', '/pos/k1/stock-report'),
         ('s.purchaseorders', '/pos/k1/purchase-orders'),
@@ -219,7 +219,7 @@ void main() {
       final cashier = {
         for (final p in askodoxSellerPages('k1', {'my_role': 'cashier', 'template': 'kirana', 'permissions': ['sell']})) p.id
       };
-      expect(cashier.intersection({'s.prices', 's.brief', 's.noticed', 's.plans', 's.advance', 's.staffall', 's.bills'}),
+      expect(cashier.intersection({'s.prices', 's.brief', 's.noticed', 's.plans', 's.advance', 's.staffall'}),
           isEmpty);
       final ticked = {
         for (final p in askodoxSellerPages('k1', {
@@ -229,8 +229,20 @@ void main() {
         }))
           p.id
       };
-      expect(ticked, containsAll(['s.collect', 's.camera', 's.bills']));
+      expect(ticked, containsAll(['s.collect', 's.camera', 's.history']));
       expect(ticked.contains('s.prices'), isFalse);
+      // Owner 2026-12-26: "Bills" and "Bill history" opened the same card. Everyone who had "Bills" (the `bills` tick, or a
+      // role that may return / cancel) has "Bill history", and there is one button.
+      for (final shop in [
+        {'role': 'owner'},
+        {'my_role': 'waiter', 'tools': ['bills']},
+        {'my_role': 'manager', 'permissions': ['return']},
+        {'my_role': 'manager', 'permissions': ['cancel']},
+      ]) {
+        final seen = [for (final p in askodoxSellerPages('k1', {...shop, 'template': 'kirana'})) p.id];
+        expect(seen.where((id) => id == 's.history'), hasLength(1), reason: '$shop');
+        expect(seen, isNot(contains('s.bills')), reason: '$shop');
+      }
       // Two pages never share one id (the hospital entrance tab and the shop-phone attendance used to).
       final ids = [for (final p in askodoxSellerPages('h1', {'role': 'owner', 'template': 'hospital'})) p.id];
       expect(ids.toSet().length, ids.length);
@@ -241,16 +253,16 @@ void main() {
         AskodoxLaunchEntry.page('s.day'),
         AskodoxLaunchEntry.page('s.bill'),
         AskodoxLaunchEntry.folder('u1', 'Mine', ['s.dues', 's.link']),
-        AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.bills']),
+        AskodoxLaunchEntry.folder('step.sell', '', ['s.collect', 's.gst']),
         AskodoxLaunchEntry.page('s.mystery'),
       ], hidden: {'s.qr'}, version: 2);
       final shipped = askodoxSellerShippedLayout();
       final got = old.adoptSteps(shipped).fitTo(
-          ['s.bill', 's.day', 's.dues', 's.link', 's.collect', 's.bills', 's.qr', 's.voice', 's.mystery'],
+          ['s.bill', 's.day', 's.dues', 's.link', 's.collect', 's.gst', 's.qr', 's.voice', 's.mystery'],
           shipped: shipped);
       expect(ids(got), ['f:u1', 's.bill', 'f:step.a.money', 's.mystery']);
       expect(got.entry('f:u1')!.children, ['s.dues', 's.link'], reason: "the person's own folder stays as made");
-      expect(got.entry('f:step.a.money')!.children, ['s.voice', 's.collect', 's.bills', 's.day']);
+      expect(got.entry('f:step.a.money')!.children, ['s.voice', 's.collect', 's.day', 's.gst']);
       expect(got.hidden, {'s.qr'});
       // Saved again it is version 3, and is never regrouped after the person's own moves.
       final again = AskodoxLaunchLayout.decode(got.takeOut('s.day').encode())!;

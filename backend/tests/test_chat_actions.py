@@ -192,4 +192,40 @@ def test_every_chat_key_has_one_of_the_agent_groups():
 
     assert set(AGENT_OF) == set(_BY_KEY)
     assert set(AGENT_OF.values()) <= set(AGENT_GROUPS)
-    assert {g for g in AGENT_GROUPS if g != 'manager'} <= set(AGENT_OF.values())
+    assert set(AGENT_GROUPS) <= set(AGENT_OF.values())
+
+
+def test_a_chat_key_and_its_button_in_the_app_have_one_group():
+    """Owner 2026-12-26: "returns" must not live with one agent in the app and another on the server."""
+    from pathlib import Path
+
+    from app.services.chat_actions import AGENT_OF, _BY_KEY
+
+    lib = Path(__file__).resolve().parents[2] / "lib" / "features"
+    source = (lib / "agents" / "agent_pages.dart").read_text(encoding="utf-8")
+    pages = (lib / "money_home" / "money_home_pages.dart").read_text(encoding="utf-8")
+    home: dict[str, str] = {}
+    for side in ("_sellerSections", "_buyerSections"):
+        block = source.split(f"final {side} =", 1)[1].split("\n};", 1)[0]
+        for agent, body in re.findall(r"\n  '(\w+)': \[(.*?)\n  \]", block, re.S):
+            home.update({page: agent for page in re.findall(r"'([sb]\.\w+)'", body)})
+    assert len(home) > 80
+    # Me side: the same address = the same page.
+    routes = {route: page for page, route in re.findall(r"AskodoxLaunchPage\('(b\.\w+)'(?:(?!AskodoxLaunchPage).)*?route: '([^']+)'", pages + source, re.S)}
+    pairs = {key: routes[row[1]] for key, row in _BY_KEY.items() if row[1] in routes}
+    assert {"updates", "my_returns", "follow_ups", "mentor", "agents_meeting", "money_study"} <= set(pairs)
+    # My Business side: /my-shop/<tool> of the shop in view.
+    pairs.update({
+        "shop_new_bill": "s.counter", "shop_items": "s.stock", "shop_prices": "s.prices", "shop_suppliers": "s.purchases",
+        "shop_expiry": "s.expiry", "shop_bills": "s.history", "shop_tables": "s.tables", "shop_kitchen": "s.kitchen",
+        "shop_bookings": "s.bookings", "shop_monthly": "s.monthly", "shop_jobs": "s.jobs", "shop_print": "s.print",
+        "shop_desk_phone": "s.deskphone", "shop_day": "s.day", "shop_gst": "s.gst", "shop_dues": "s.dues",
+        "shop_collect": "s.collect", "shop_advance": "s.advance", "shop_orders": "s.orders", "shop_send": "s.send",
+        "shop_returns": "s.returns", "shop_bargains": "s.bargains", "shop_staff": "s.people",
+        "shop_attendance": "s.attendance", "shop_salary": "s.salary", "shop_order_split": "s.split",
+        "shop_customers": "s.customers", "crm": "s.crm", "send_offer": "s.notice", "shop_today_board": "s.today",
+        "agent_study": "s.agentstudy", "shop_camera_eyes": "s.camera",
+    })
+    wrong = {key: (AGENT_OF[key], home.get(page)) for key, page in pairs.items()
+             if key in AGENT_OF and AGENT_OF[key] != home.get(page)}
+    assert not wrong, f"(server group, app agent): {wrong}"
