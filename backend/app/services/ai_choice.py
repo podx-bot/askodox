@@ -198,6 +198,8 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
 
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
+    if name.removeprefix("shop_") in SKILL_CARD_KEYS:  # "shop_camera_today" (real-model check 2026-12-27)
+        return name.removeprefix("shop_")
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
 
 
@@ -398,6 +400,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     if "shop_talk" in cards:
+        meaning["seller_catalogue"] = "a seller wants a ready ITEM LIST for their kind of shop (a shop LINK, however it is said, is shop_talk)"
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
@@ -413,7 +416,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
             "counting from a photo, setting up a camera, a picture post for their followers. "
             "ALSO this card: telling people an offer or a price ('ఆఫర్ అందరికీ పంపు', 'chicken 200 ani andariki cheppu', 'how did my offer do'), their shop's own web LINK "
-            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...'); what their "
+            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...', the phone number of a customer: 'రమేష్ నంబర్ ఎంత?': the list has it, never say you do not); what their "
             "shop's CAMERAS saw today, the work they found, who does it ('ఈ రోజు కెమెరాలు ఏం చూశాయి?', 'camera panulu evariki'), and where an item is kept ('5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?'). "
             "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
             "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import '../../config/theme/askodox_look.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -219,7 +220,7 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
       },
       polylines: {
         if (widget.line.length > 1)
-          g.Polyline(polylineId: const g.PolylineId('way'), points: widget.line.map(ll).toList(), width: 4, color: widget.lineColour ?? Colors.black),
+          g.Polyline(polylineId: const g.PolylineId('way'), points: widget.line.map(ll).toList(), width: 4, color: widget.lineColour ?? AskodoxLook.mockInk),
       },
       circles: {
         if (widget.area case (final middle, final metres, final colour)?)
@@ -268,7 +269,7 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
           if (widget.tiles) TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
           if (widget.area case (final middle, final metres, final colour)?)
             CircleLayer(circles: [CircleMarker(point: middle, radius: metres, useRadiusInMeter: true, color: colour)]),
-          if (widget.line.length > 1) PolylineLayer(polylines: [Polyline(points: widget.line, strokeWidth: 4, color: widget.lineColour ?? Colors.black)]),
+          if (widget.line.length > 1) PolylineLayer(polylines: [Polyline(points: widget.line, strokeWidth: 4, color: widget.lineColour ?? AskodoxLook.mockInk)]),
           MarkerLayer(markers: [for (final m in widget.marks) if (!m.glides) _osmMark(m)]),
           for (final m in widget.marks)
             if (m.glides)

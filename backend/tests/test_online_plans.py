@@ -340,3 +340,29 @@ def test_the_seller_says_it_before_they_choose(env):
     assert any("NO online" in k for k in ct.shop_now(env.desk, BUYER, door="phone", code=env.biz)["known"])
     assert not any("NO online" in k for k in ct.shop_now(env.desk, OWNER, door="desk", business_id=env.biz)["known"])
     assert ct.over_for_today({"name": "x", "phone": "94"}, "te")["reply"].endswith("94.")
+
+
+def test_a_camera_minute_is_one_however_many_pictures_and_the_day_ends(env, monkeypatch):
+    from types import SimpleNamespace
+
+    from fastapi import HTTPException
+
+    from app.api.routes import shop_plans as routes
+    from app.services import push_service
+
+    told = []
+    monkeypatch.setattr(push_service, "push_service", lambda _c: SimpleNamespace(notify_async=lambda user, **k: told.append((user, k["event_key"]))))
+    container = SimpleNamespace(settings=SimpleNamespace(database_path=env.path), shop_plans=env.plans)
+    routes.camera_minute(container, env.biz)  # the switch is off: nobody is stopped
+    env.on(**{"camera.online_300": 2})
+    env.buy("online_300")
+    for _picture in range(5):
+        routes.camera_minute(container, env.biz)
+    env.now += timedelta(minutes=1)
+    routes.camera_minute(container, env.biz)
+    env.now += timedelta(minutes=1)
+    with pytest.raises(HTTPException) as over:
+        routes.camera_minute(container, env.biz)
+    assert over.value.status_code == 402 and told == [(OWNER, f"camera_minutes:{env.biz}:2026-12-28")]
+    env.now += timedelta(days=1)
+    routes.camera_minute(container, env.biz)

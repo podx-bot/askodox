@@ -454,7 +454,9 @@ class ShopPlans:
         key = f"{business_id}:{kind}:{ref}"
         conn = self._connect()
         try:
-            if not self._checks(conn, business_id):
+            from app.services import online_plans
+
+            if not self._checks(conn, business_id) and not (kind == "camera" and online_plans.camera_counts(conn, business_id, self.clock())):
                 return {"ok": True, "source": "off"}
             conn.execute("BEGIN IMMEDIATE")
             before = conn.execute("SELECT source FROM shop_plan_uses WHERE ref = ?", (key,)).fetchone()

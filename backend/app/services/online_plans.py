@@ -179,6 +179,14 @@ def term_now(conn: sqlite3.Connection, business_id: str, now: datetime) -> Optio
             "over_paise": int(spec.get("over_paise") or 0), "gst_bp": int(spec.get("gst_bp") or 0)}
 
 
+def camera_counts(conn: sqlite3.Connection, business_id: str, now: datetime) -> bool:
+    """The camera time of a month plan is counted once these plans run and the shop bought one. In the free trial, or without a plan,
+    a camera look is paid in credits as before."""
+    on, _mode = _on(conn, business_id)
+    term = term_now(conn, business_id, now) if on else None
+    return bool(term) and term["kind"] == "plan"
+
+
 def owed_paise(conn: sqlite3.Connection, business_id: str) -> int:
     return int(conn.execute("SELECT COALESCE(SUM(charge_paise + gst_paise), 0) FROM online_orders WHERE business_id = ? AND money = 'owed'",
                             (business_id,)).fetchone()[0])

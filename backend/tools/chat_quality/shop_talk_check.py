@@ -220,7 +220,7 @@ def main() -> int:
                 conn.execute("SELECT 1 FROM shop_links WHERE business_id = ? AND enabled = 1", (shop,)).fetchone())
             books["offers"] = conn.execute("SELECT COUNT(*) FROM notices WHERE business_id = ?", (shop,)).fetchone()[0] if conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name = 'notices'").fetchone() else 0
-        books["customers"] = len(store.customers(shop, owner))
+        books["customers"] = sum(1 for c in store.customers(shop, owner) if c["name"] != "సీత")  # an accepted order adds its customer
         books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():
             if books.get(key) != want:

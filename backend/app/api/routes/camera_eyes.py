@@ -299,11 +299,13 @@ def ask(business_id: str, body: AskIn, request: Request) -> dict:
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import camera_minute
     from app.services.ai_credits import CreditsError
 
     service = _service(request)
     _run(service._device, business_id, user, _secret(request))  # never charge a call that is not the camera phone
     credits = ai_credits(container)
+    camera_minute(container, business_id)
     ref = f"eyes:{uuid.uuid4().hex}"
     try:
         credits.reserve(user, "photo_read", ref, business_id=business_id)
@@ -336,6 +338,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
     container: Any = request.app.state.container
     images = getattr(container, "universal_image_service", None)
     from app.api.routes.ai_credits import ai_credits
+    from app.api.routes.shop_plans import camera_minute
     from app.services.ai_credits import CreditsError
 
     service = _service(request)
@@ -344,6 +347,7 @@ def event_look(business_id: str, body: EventLookIn, request: Request) -> dict:
     if plan["no_guess"] or plan.get("private_rooms"):
         raise HTTPException(status_code=403, detail={"code": "no_guess", "message": "No camera picture goes to an AI here."})
     credits = ai_credits(container)
+    camera_minute(container, business_id)
     ref = f"eyes-event:{uuid.uuid4().hex}"
     try:
         credits.reserve(user, "photo_read", ref, business_id=business_id)

@@ -7,6 +7,7 @@ Staff: GET|PUT /admin/cc/shop-plans. ``plan_use`` is the ONE check other routes 
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from contextlib import contextmanager
 from typing import Any, Dict, Iterator, List, Literal, Optional
 
@@ -83,6 +84,28 @@ def plan_use(request: Request, business_id: str, user: str, kind: str, *, ref: s
     finally:
         if use.nothing and use.source != "off":
             service.give_back(business_id, kind, ref, credits=credits)
+
+
+def camera_minute(container: Any, business_id: str) -> None:
+    """The AI looks through this shop's cameras now: one minute of the plan's camera time, however many pictures and cameras that
+    minute has. Over = refused until tomorrow (the phone's own watching and recording go on), and the owner hears it once a day."""
+    service = shop_plans(container)
+    now = service.clock()
+    try:
+        service.allow(business_id, "camera", now.strftime("%Y%m%d%H%M"))
+    except plans.PlanError as error:
+        try:
+            from app.services.push_service import push_service
+
+            with service._connect() as conn:
+                owner = plans.shop_owner(conn, business_id)
+            day = (now + timedelta(hours=5, minutes=30)).date().isoformat()
+            push_service(container).notify_async(owner, title="ఈ రోజు కెమెరా AI నిమిషాలు అయిపోయాయి",
+                                                 body="ఫోన్ చూడడం, రికార్డ్ చేయడం ఆగవు. AI మళ్ళీ రేపు చూస్తుంది. ఇంకా కావాలంటే పెద్ద ప్లాన్ చూడండి.",
+                                                 route=f"/pos/{business_id}/plans", event_key=f"camera_minutes:{business_id}:{day}")
+        except Exception:
+            pass
+        raise _refuse(error) from None
 
 
 @router.get("")
