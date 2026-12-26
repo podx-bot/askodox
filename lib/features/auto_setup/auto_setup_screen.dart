@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/ui/askodox_breakpoints.dart';
 import '../../services/media_picker.dart';
+import '../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../home/presentation/question_mic.dart';
 import '../location/application/location_controller.dart';
 import '../pos/data/pos_repository.dart';
@@ -35,6 +36,9 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   bool _busy = false;
   String _error = '';
   Map<String, String> _states = const {};
+
+  /// The place did not tell the State: it is shown on the preview to pick (or check).
+  bool _askState = false;
   String _shopId = '';
   final Set<String> _undone = {};
 
@@ -69,9 +73,15 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     try {
       final loc = ref.read(locationControllerProvider);
       final out = await _repo.autoSetupGuess(said, place: _place, words: words);
-      final draft = AskodoxAutoSetupDraft.fromGuess(out,
+      var draft = AskodoxAutoSetupDraft.fromGuess(out,
           lat: loc.hasPlace ? loc.centre.latitude : null, lng: loc.hasPlace ? loc.centre.longitude : null);
-      if (draft.stateCode.isEmpty) await _loadStates();
+      _askState = draft.stateCode.isEmpty;
+      if (_askState) {
+        await _loadStates();
+        // Someone who already has a shop: that shop's State is filled in, still shown to change.
+        final here = await _shopState();
+        if (_states.containsKey(here)) draft = draft.withState(here);
+      }
       // Let the ticks finish so the person sees what was filled (a fast answer still shows every line).
       while (mounted && _filled < askodoxAutoSetupSteps.length) {
         await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -89,6 +99,15 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           _stage = AskodoxAutoSetupStage.name;
         });
       }
+    }
+  }
+
+  Future<String> _shopState() async {
+    try {
+      final shops = await _repo.businesses();
+      return [for (final s in shops) if ('${s['role']}' == 'owner') '${s['state_code'] ?? ''}'].firstOrNull ?? '';
+    } catch (_) {
+      return '';
     }
   }
 
@@ -120,18 +139,17 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   }
 
   Future<void> _typeName() async {
-    final box = TextEditingController();
+    var typed = ''; // no controller: disposing one here broke the box while the dialog was still closing
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(askodoxWords(_te, 'షాప్ పేరు', 'Shop name')),
-        content: TextField(key: const Key('askodoxAutoSetupNameBox'), controller: box, autofocus: true, maxLength: 80),
+        content: TextField(key: const Key('askodoxAutoSetupNameBox'), onChanged: (v) => typed = v, autofocus: true, maxLength: 80),
         actions: [
-          FilledButton(onPressed: () => Navigator.pop(ctx, box.text), child: Text(askodoxWords(_te, 'సరే', 'OK'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, typed), child: Text(askodoxWords(_te, 'సరే', 'OK'))),
         ],
       ),
     );
-    box.dispose();
     if (name != null) await _fromName(name);
   }
 
@@ -146,8 +164,12 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     try {
       final out = await _repo.autoSetupCreate(d.toCreate(te: _te));
       if (!mounted) return;
+      final id = '${out['id'] ?? ''}';
+      // The shop just made is the one in view, also for someone who already has shops.
+      await askodoxShowNewShop(ref, id);
+      if (!mounted) return;
       setState(() {
-        _shopId = '${out['id'] ?? ''}';
+        _shopId = id;
         _stage = AskodoxAutoSetupStage.done;
       });
     } on AskodoxPosException catch (e) {
@@ -355,9 +377,10 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             _line('description', askodoxWords(te, 'వివరణ', 'About'), d.description(te: te), te),
             _line('hours', askodoxWords(te, 'సమయం', 'Hours'), d.hours, te),
             _line('place', askodoxWords(te, 'చోటు', 'Place'), d.place, te),
-            if (d.stateCode.isEmpty && _states.isNotEmpty)
+            if (_askState && _states.isNotEmpty)
               DropdownButtonFormField<String>(isExpanded: true, 
                 key: const Key('askodoxAutoSetupState'),
+                initialValue: _states.containsKey(d.stateCode) ? d.stateCode : null,
                 decoration: InputDecoration(labelText: askodoxWords(te, 'రాష్ట్రం', 'State')),
                 items: [
                   for (final e in _states.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
@@ -443,8 +466,9 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
           child: FilledButton(
             key: const Key('askodoxAutoSetupOpen'),
             style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
-            onPressed: _shopId.isEmpty ? null : () => context.go('/pos/$_shopId/meeting'),
-            child: Text(askodoxWords(te, 'మీ షాప్ Meeting చూడండి', 'See your shop\'s meeting'),
+            // A new shop has nothing to meet about yet: its items come first (audit 2026-12-26).
+            onPressed: _shopId.isEmpty ? null : () => context.go('/desk/$_shopId/menu'),
+            child: Text(askodoxWords(te, 'ఐటమ్స్ చేర్చండి', 'Add your items'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ),

@@ -47,6 +47,17 @@ void askodoxOpenAgentPage(BuildContext context, AskodoxLaunchPage page, String? 
   if (route != null) askodoxOpenRoute(context, route);
 }
 
+/// A shop was just made: My Business opens with THIS shop in view and the button back on Auto, wherever the person goes
+/// next (owner audit 2026-12-26: a new seller landed on the Me side, where there is no shop).
+Future<void> askodoxShowNewShop(WidgetRef ref, String shopId) async {
+  if (shopId.isEmpty) return;
+  final shop = ref.read(askodoxMoneyShopProvider.notifier);
+  ref.invalidate(askodoxMyShopsProvider);
+  ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
+  await askodoxSetSellerMode(ref, true);
+  await shop.choose(shopId);
+}
+
 /// Every page this person has on the side in view, with the shop it belongs to. Loading / error stay visible.
 class AskodoxSidePages {
   const AskodoxSidePages(this.pages, {this.shop, this.noShop = false, this.signedOut = false});
