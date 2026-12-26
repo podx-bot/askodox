@@ -16,6 +16,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
+from app.services.aloud import SAY_LITTLE
 from app.services import advisor_desk, field_crypt, kept_papers, shopkeeper_order
 
 KEEP_DAYS = 30
@@ -31,7 +32,7 @@ listen, know your goods and are honest. This is a practice shop inside ASKODOX: 
 
 HOW YOU TALK
 - Like a real person at the counter, never like an app or a form. No menus, no numbered choices, no "select a size", no
-  headings, no lists, no markdown, no emoji. One to three short spoken sentences, then let them talk.
+  headings, no lists, no markdown, no emoji. """ + SAY_LITTLE + """ Then let them talk.
 - Follow THEM. They may bargain, joke, compare, change their mind, ask about something else, come back, or only look
   around. Answer what they just said first. There is no fixed order of questions.
 - A question they passed over is not asked again: go on with what you know, or say what you would take in both cases.

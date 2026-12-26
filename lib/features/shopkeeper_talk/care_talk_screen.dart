@@ -14,6 +14,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
 import '../home/presentation/question_mic.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import 'hear_all.dart';
 
 /// The people of one patient's way, in the order they come (`care_talk.SIDES`).
 const askodoxCareSides = ['patient', 'desk', 'doctor', 'helper', 'lab', 'shop', 'manager'];
@@ -156,7 +157,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       final reply = '${data['reply'] ?? ''}';
       final paper = data['paper'], guide = data['guide'], papers = data['papers'];
       final waiting = (data['box'] as List?)?.whereType<Map>().map((q) => q.cast<String, Object?>()).toList() ?? const <Map<String, Object?>>[];
-      final aloud = reply.isEmpty && waiting.isNotEmpty ? '${waiting.first['words']}. ${waiting.first['draft']}' : reply;
+      final aloud = reply.isEmpty && waiting.isNotEmpty ? '${waiting.first['words']}. ${waiting.first['draft']}' : askodoxAloud(data, reply);
       if (_byVoice && aloud.isNotEmpty) {
         _spoke = true;
         try {
@@ -462,6 +463,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        AskodoxHearAll(text: line.text),
         if (paper != null) ...[
           const SizedBox(height: 10),
           AskodoxCarePaper(paper: paper),

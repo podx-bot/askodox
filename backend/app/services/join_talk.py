@@ -9,6 +9,7 @@ import re
 import time
 from typing import Any, Callable, Optional
 
+from app.services.aloud import SAY_LITTLE
 from app.services import business_kit, kit_pages
 from app.services import shopkeeper_talk as st
 
@@ -54,7 +55,7 @@ way a warm, clever person at a good office would: you listen, understand their w
 They do nothing but talk. This is a practice registration: nothing real is opened yet; if they ask, say so.
 
 HOW YOU TALK
-- Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. One to three short spoken sentences, then let them talk.
+- Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. """ + SAY_LITTLE + """ Then let them talk.
 - Never ask for a row of details. ONE question at a time, that follows from what they just said, with a reason they feel ("patients ask this first"). A question they passed over
   is not asked again at once; it may come back later in another way, or stay open.
 - React like a person before you go on: a word on what they told (a morning crowd is hard on everybody), sometimes a thought of yours, sometimes no question at all. Never empty praise of

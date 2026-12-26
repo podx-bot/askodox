@@ -320,3 +320,97 @@ def test_the_route_real_order_testers_only(tmp_path, monkeypatch):
     done = client.post(url, json={**talk, "text": "అవును"}, headers=head).json()
     assert done["checkout"]["state"] == "done" and done["orders"][0]["id"].startswith("dsk_")
     assert client.post(url, json={**talk, "tick": True}, headers=head).status_code == 200
+
+
+# ------------------------------------------------------- after the yes, by talk --
+def _after(env):
+    from app.services.change_money import ChangeMoney
+    from app.services.counter_after import After
+    from app.services.fair_deal import FairDeal
+
+    return After(env["desk"], ChangeMoney(env["store"]), FairDeal(env["store"]), BUYER)
+
+
+def _ordered(env, way="pickup", **place):
+    talk, after = Talk(env), _after(env)
+    talk("chicken", [use("checkout", {"lines": [{"id": CHICKEN, "qty": 1}], "way": way, **({"address": "Gandhi road 4", "pin": "521165"} if way == "delivery" else {})})], [say("సరేనా?")], after=after)
+    out = talk("అవును", after=after, **place)
+    return talk, after, out, _orders(env)[-1]
+
+
+def _step(env, order, *stages):
+    if env["desk"].view_mine(BUYER, order["id"])["stage"] == "placed":
+        env["desk"].confirm(env["biz"], OWNER, order["id"])
+    for stage in stages:
+        if env["desk"].view_mine(BUYER, order["id"])["stage"] != stage:
+            env["desk"].advance(env["biz"], OWNER, order["id"], stage)
+
+
+def test_from_the_yes_until_it_was_good(env):
+    talk, after, out, order = _ordered(env)
+    assert "about_order" not in getattr(talk.brain, "tools", [])
+    _step(env, order)
+    out = talk("క్యాష్ ఇస్తాను", [use("about_order", {"what": "pay_cash", "note_rupees": 500})], [say("సరే అండి.")], after=after)
+    assert "about_order" in talk.brain.tools and out["reply"] == "సరే అండి."
+    now = env["desk"].view_mine(BUYER, order["id"])
+    assert now["pay_choice"] == "cash"
+    assert "THE ORDER" in talk.brain.systems[-1]
+    _step(env, order, "preparing", "ready")
+    out = talk("తీసుకున్నాను", [use("about_order", {"what": "came"})], [say("అంతా బాగుందా?")], after=after)
+    assert env["desk"].view_mine(BUYER, order["id"])["stage"] in ("handed", "done")
+    talk("ఐదు స్టార్లు", [use("about_order", {"what": "stars", "stars": 5})], [say("చాలా సంతోషం.")], after=after)
+    with env["store"]._connect() as conn:
+        assert conn.execute("SELECT stars FROM pos_ratings WHERE ref = ? AND product_id = ''", (order["id"],)).fetchone()["stars"] == 5
+
+
+def test_something_wrong_reaches_the_shop_and_no_money_is_promised(env):
+    talk, after, _, order = _ordered(env)
+    _step(env, order)
+    env["desk"].bill(env["biz"], OWNER, order["id"], [{"method": "cash", "amount_paise": 24000}])
+    _step(env, order, "preparing", "ready", "handed")
+    talk("చికెన్ బాగాలేదు", [use("about_order", {"what": "trouble", "kind": "bad", "ids": [CHICKEN], "words": "వాసన వస్తోంది"})], [say("క్షమించండి. షాపుకి చెప్పాను.")], after=after)
+    told = [b for m in talk.brain.messages for b in (m["content"] if isinstance(m["content"], list) else []) if b.get("type") == "tool_result"]
+    assert "Promise no money" in told[-1]["content"] and not told[-1].get("is_error"), told
+    case, = after.fair.view(order["id"], BUYER)["cases"]
+    assert case["status"] == "asked" and case["kind"] == "bad"
+    after.fair.decide(env["biz"], OWNER, case["id"], "change", case["offer_paise"], 5000)
+    assert ct.order_facts(after.view(order["id"])), after.fair.view(order["id"], BUYER)
+    talk("ఏమైంది?", [say("₹50 తగ్గిస్తారు, సరేనా?")], after=after)
+    assert "the shop offers ₹" in talk.brain.systems[-1]
+    talk("సరే", [use("about_order", {"what": "take_offer"})], [say("ధన్యవాదాలు.")], after=after)
+    assert after.fair.view(order["id"], BUYER)["cases"][0]["status"] == "agreed"
+
+
+def test_news_of_the_goods_in_hand_asks_once_whether_all_is_well(env):
+    talk, after, _, order = _ordered(env)
+    _step(env, order, "preparing", "ready", "handed")
+    out = talk(tick=True, after=after)
+    assert out["reply"].endswith("అంతా బాగుందా అండీ?")
+    assert talk(tick=True, after=after)["quiet"]
+
+
+def test_a_far_place_is_measured_and_an_unknown_one_waits_for_the_owner(env):
+    env["desk"].set_order_rules(env["biz"], OWNER, {"max_km": 5})
+    env["desk"].shop_pins = lambda ids: {i: (16.36, 80.84) for i in ids}
+    # nobody could say where it is: the shop decides, it is never taken by itself
+    *_, order = _ordered(env, "delivery")
+    assert env["desk"].view_mine(BUYER, order["id"])["stage"] == "placed"
+    from datetime import datetime, timezone
+
+    from app.services import shop_order_rules
+    verdict = shop_order_rules.decide({"max_km": 5}, {"kind": "delivery", "items": ["Chicken"]}, datetime.now(timezone.utc), short=[], alternatives=[])
+    assert (verdict["action"], verdict["code"]) == ("owner", "distance_unknown")
+    # marked on the map 60 km away: the owner's rule says no
+    *_, out, order = _ordered(env, "delivery", place_={"address": "Gandhi road 4", "pin": "521165", "lat": 16.9, "lng": 80.84})
+    assert order["stage"] == "rejected" and "5 km" in out["reply"]
+    # near by, found from the address
+    *_, order = _ordered(env, "delivery", locate=lambda words: [16.37, 80.84])
+    assert order["lat"] == 16.37 and order["stage"] != "rejected"
+
+
+def test_the_note_they_will_hand_over_at_the_door(env):
+    talk, after, _, order = _ordered(env, "delivery")
+    _step(env, order)
+    talk("500 నోటు ఇస్తాను", [use("about_order", {"what": "pay_cash", "note_rupees": 500})], [say("₹260 చిల్లర తెస్తారు.")], after=after)
+    now = env["desk"].view_mine(BUYER, order["id"])
+    assert now["change"]["note_paise"] == 50000

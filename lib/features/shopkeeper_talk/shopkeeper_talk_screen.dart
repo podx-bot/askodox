@@ -20,6 +20,7 @@ import 'kept_paper.dart';
 import 'see_on_me.dart';
 import 'talk_bill_pdf.dart';
 import 'talk_print.dart';
+import 'hear_all.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -238,7 +239,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     if (reply.isNotEmpty && _byVoice && !_listening && !_busy) {
       _spoke = true;
       try {
-        await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+        await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
       } catch (_) {
         // The words show now and the voice follows.
       }
@@ -339,7 +340,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         // slow recording voice in one piece, so it was heard 10-20 seconds after the words).
         _spoke = true;
         try {
-          await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+          await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
         } catch (_) {
           // Slower than that: the words show now and the voice follows.
         }
@@ -669,6 +670,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        AskodoxHearAll(text: line.text),
         if (line.goods.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),

@@ -17,8 +17,9 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, ai_usage_meter, care_talk, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
+from app.services.aloud import spoken
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["shopkeeper-talk"])
@@ -27,6 +28,8 @@ router = APIRouter(tags=["shopkeeper-talk"])
 class Place(BaseModel):
     address: str = Field(default="", max_length=300)
     pin: str = Field(default="", max_length=10)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)  # marked on the map
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class Buyer(BaseModel):
@@ -190,7 +193,7 @@ def talk(body: TalkBody, request: Request) -> dict:
         ai_usage_meter.talk_turn(talk_id)
         print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
             "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
 
 
@@ -250,7 +253,7 @@ def join(body: JoinBody, request: Request) -> dict:
     ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
           f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "paper", "file", "go")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "paper", "file", "go")}}
 
 
 class CareBody(JoinBody):
@@ -298,7 +301,7 @@ def care(body: CareBody, request: Request) -> dict:
     use = done["state"].get("usage") or {}
     ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
 
 
 class DemandBody(BaseModel):
@@ -335,7 +338,7 @@ def demand(body: DemandBody, request: Request) -> dict:
     use = done["state"].get("usage") or {}
     ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX DEMAND TALK: way={done['state']['job']['way'] or 'no'} side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
 
 
 class CounterBody(BaseModel):
@@ -375,10 +378,23 @@ class _Bargain:
             return {}
 
 
+def _locate(container: Any, words: str) -> Optional[list[float]]:
+    from app.api.routes.discover import geocode_text
+
+    try:
+        point = geocode_text(getattr(container, "google_maps_service", None), words).get("point")
+    except Exception:
+        logger.exception("counter_talk: place not found")
+        return None
+    return [point["latitude"], point["longitude"]] if point else None
+
+
 @router.post("/api/me/counter-talk")
 def counter(body: CounterBody, request: Request) -> dict:
     """A REAL shop's AI seller: its own menu, and a real order after the yes (staff and tester numbers for now)."""
+    from app.api.routes.change_money import engine as change_engine
     from app.api.routes.cloth_view import base_of
+    from app.api.routes.fair_deal import engine as fair_engine
     from app.api.routes.in_app_deal import _authenticated_app_user
     from app.api.routes.pos_frontdesk import _desk as frontdesk
     from app.api.routes.test_runs import who_tests
@@ -410,7 +426,9 @@ def counter(body: CounterBody, request: Request) -> dict:
         ai_usage_meter.in_talk(talk_id, "counter", shop["id"])
         done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
-                                 tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]))
+                                 tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]),
+                                 after=counter_after.After(orders, change_engine(request), fair_engine(request), user),
+                                 locate=lambda words: _locate(request.app.state.container, words))
     except HTTPException:
         db.save(talk_id, None)
         raise
@@ -424,7 +442,7 @@ def counter(body: CounterBody, request: Request) -> dict:
         ai_usage_meter.talk_turn(talk_id, str((done["state"].get("order") or {}).get("id") or ""))
         print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
 
 
 @router.get("/api/me/kept-papers")

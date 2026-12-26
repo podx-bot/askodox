@@ -206,6 +206,9 @@ def decide(rules: Dict[str, Any], order: Dict[str, Any], now: datetime, *, short
         return reject("too_far", f"మీ చోటు {km:g} km — ఈ షాప్ {rules['max_km']:g} km లోపే డెలివరీ చేస్తుంది.",
                       f"You are {km:g} km away -- this shop delivers within {rules['max_km']:g} km.",
                       "టేక్‌అవే ఎంచుకోండి లేదా దగ్గర్లోని షాప్ చూడండి.", "Choose takeaway or a shop nearer to you.")
+    if kind == "delivery" and rules.get("max_km") and km is None:  # a place nobody could measure is never taken by itself (2026-12-26)
+        return {"action": "owner", "code": "distance_unknown", "te": f"ఎంత దూరమో తెలియదు (మీ రూల్ {rules['max_km']:g} km). అడ్రస్ చూసి చెప్పండి: అవును / కాదు",
+                "en": f"The distance is not known (your rule: {rules['max_km']:g} km). Look at the address and answer: Yes / No"}
     minimum = int(rules.get("min_order_paise") or 0)
     if minimum and int(order.get("total_paise") or 0) < minimum:
         gap = (minimum - int(order.get("total_paise") or 0) + 99) // 100

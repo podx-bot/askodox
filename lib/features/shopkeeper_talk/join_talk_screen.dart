@@ -14,6 +14,7 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
 import '../home/presentation/question_mic.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import 'hear_all.dart';
 import 'shopkeeper_talk_screen.dart' show askodoxTalkRupees;
 
 /// A business joins ASKODOX by talking (owner 2026-12-25): no form, no question list, no cards. Only the last paper is fixed. A demo: nothing real
@@ -121,7 +122,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
       if (_byVoice && reply.isNotEmpty) {
         _spoke = true;
         try {
-          await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+          await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
         } catch (_) {
           // Slower than that: the words show now and the voice follows.
         }
@@ -315,6 +316,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        AskodoxHearAll(text: line.text),
         if (paper != null) ...[
           const SizedBox(height: 10),
           AskodoxJoinPaper(paper: paper),

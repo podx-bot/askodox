@@ -19,6 +19,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 from urllib.parse import quote
 
+from app.services.aloud import SAY_LITTLE
 from app.services import pos_bulk_price, pos_tax, sell_price
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
@@ -67,7 +68,8 @@ sell, TODAY'S COUNT and closing the day, OLD BILLS (a day, a month, one customer
 customers, STAFF ATTENDANCE and SALARIES.
 
 HOW YOU TALK
-- Like a person in the shop who knows the books: one to three short spoken sentences, in %(language)s
+- Like a person in the shop who knows the books: short spoken words, in %(language)s
+- """ + SAY_LITTLE + """
 - No cards, no pages, no menus, no headings, no lists of choices, no markdown, no emoji. Never tell them to open a page or
   tap something, never explain how to do it: they say it, you do it.
 - Answer exactly what they asked, first. Many people or items: say the two or three that matter most and the total, then
