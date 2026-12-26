@@ -192,8 +192,10 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
     """On the seller side the AI chose no job at all: it only asks back, or opens the workers' / items' page (real-model check
     2026-12-25: "100 rupees of rice given" was asked back once in a few runs). The books are looked at first."""
     action = str(decision.get("action") or "").strip().lower()
+    # Rupees the chat worked out by itself for a seller ("sell it at 200", no GST, no fee in it): the helper has the exact sums.
+    own_sum = action.startswith(("advise", "answer", "calc")) and re.search(r"(?:₹|Rs\.?|రూ\.?)\s*\d|\d\s*(?:రూపాయ|rupa|rupee|रुपय)", str(decision.get("reply") or ""), re.IGNORECASE)
     return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
-        action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
+        bool(own_sum) or action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
 
 
 def _job_of(action: Any) -> str:

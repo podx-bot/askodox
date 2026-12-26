@@ -40,6 +40,14 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+class NoLink(Exception):
+    """This shop has no open link yet."""
+
+    def __init__(self, shop: str) -> None:
+        super().__init__(shop)
+        self.shop = shop
+
+
 def _error() -> type[Exception]:
     from app.services.shop_talk import ToolError
 
@@ -76,7 +84,7 @@ def share_link(desk: Any, ref: Any, language: str) -> str:
     except PosError as error:
         raise _error()(error.message) from None
     if not row or not row["enabled"]:
-        raise _error()("There is no open link yet: `propose` link with `on` true now.")
+        raise NoLink(next((k for k, s in desk.shop_ids.items() if s["id"] == shop["id"]), ""))
     url = PUBLIC_BASE + row["slug"]
     at = {"te": 0, "hi": 1}.get(language, 2)
     text = (f"{shop['name']} లో ఏమున్నాయో చూసి ఆర్డర్ చెయ్యండి: {url}", f"{shop['name']} में क्या है देखिए और ऑर्डर कीजिए: {url}",

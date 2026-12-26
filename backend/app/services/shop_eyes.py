@@ -17,7 +17,7 @@ SYSTEM = """
 - THE SHOP'S CAMERAS ("what did the cameras see today", "any work from the camera?") = `cameras` first, then answer from what it gives. A count there = people
   seen at one time in pictures taken now and then, never "so many customers came". Work that is finished = camera_done with its id. An alarm that is not true
   ("that is not smoke") = camera_false. "Give the camera work to Ramu" = camera_jobs with the worker's id and ALL the jobs that person should have in `jobs`.
-  Adding or turning a camera needs its picture: say it is done on the Camera page.
+  Adding or turning a camera needs its picture: it is done from the Camera button of the shop.
 - "WHERE is the 5 litre oil?" = `where_is`."""
 
 CHANGE_FIELDS = {"jobs": {"type": "array", "items": {"type": "string", "enum": list(JOBS)}, "description": "camera_jobs: every camera job this worker should have; empty = none"}}
@@ -46,7 +46,7 @@ def cameras(desk: Any, ref: Any) -> str:
     except JobsError as error:
         raise _error()(error.message) from None
     if not view["has_camera"]:
-        return "No camera is set up in this shop yet. It is set up on the Camera page, with this phone, an old phone or the shop's own cameras."
+        return "No camera is set up in this shop yet. It is set up from the Camera button of the shop, with this phone, an old phone or the shop's own cameras."
     out = []
     try:
         t = desk.eyes.cameras.today(shop["id"], desk.user)

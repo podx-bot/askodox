@@ -94,7 +94,7 @@ def test_an_offer_that_cannot_go_is_told_before_any_yes(shop, why):
 
 
 def test_the_shop_link_is_made_after_the_yes_and_then_handed_over(shop):
-    brain = Brain([use("share_link")], [use("propose", changes=[{"kind": "link", "id": ref(shop), "on": True}])])
+    brain = Brain([use("share_link")])
     asked = st.turn({}, "నా షాప్ లింక్ ఇవ్వు", shop.desk(), ask=brain)
     assert asked["reply"] == "మీ షాప్ లింక్ askodox.com/s/sai-kirana. ఇలా పెట్టనా?"
     done = talk(shop, state=asked["state"], words="అవును")

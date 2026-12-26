@@ -29,7 +29,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 CARD = "shop_talk"  # the routing AI's choice (``ai_choice.CHAT_CARDS``); no app draws anything for it
 PAGES = ("money.dues", "staff.attendance", "money.stock", "menu.stock", "money.history", "money.sales", "staff.salary", "orders",
          "orders.incoming", "money.day", "money.gst", "settings.gst", "money.bill", "menu.add", "staff.add", "money.purchases")  # hub pages whose work is talked about here
-MAX_ROUNDS = 4
+MAX_ROUNDS = 6
 WORK = "#work"  # the same store keeps the talk of joining to work (work_talk.py) under the person's id + this
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
@@ -1576,7 +1576,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     if messages and messages[-1]["role"] == "user":
         messages.append({"role": "assistant", "content": "…"})
     messages.append({"role": "user", "content": words})
-    known, note, checked = look, "", 0
+    known, note, checked, spare = look, "", 0, ""
     for _round in range(MAX_ROUNDS):
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                     "today": today.strftime("%Y-%m-%d, %A"),
@@ -1593,6 +1593,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                            and len(re.findall(r"[A-Za-z]", reply)) < 60):
                 return done(_spoken_dates(reply, language, today), waits=waiting)
             print(f"ASKODOX SHOP TALK sent back: {re.sub(r'[0-9]', '#', why)[:90]}", flush=True)  # the reason only, no figures and nobody's words
+            if why.startswith("you answered in another language"):
+                spare = reply  # true words from the books: better than the ordinary chat, which has no books (real model 2026-12-27)
             if checked >= 2:
                 break
             checked += 1
@@ -1639,7 +1641,11 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 if name == "gst_message":
                     return done(desk.gst_message(given.get("id"), given.get("month"), language), waits=waiting)
                 if name == "share_link" and desk.reach is not None:
-                    return done(shop_reach.share_link(desk, given.get("id"), language), waits=waiting)
+                    try:
+                        return done(shop_reach.share_link(desk, given.get("id"), language), waits=waiting)
+                    except shop_reach.NoLink as none:  # made at once, after one yes: never "shall I?" in words first
+                        first = [desk.check({"kind": "link", "id": none.shop, "on": True}, language)]
+                        return done(question(first, language, today), asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": first})
                 if name == "customers" and desk.reach is not None:
                     told = shop_reach.customers(desk, given)
                 elif name == "cameras" and desk.eyes is not None:
@@ -1678,6 +1684,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                 told, failed = error.message, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": told, **({"is_error": True} if failed else {})})
         messages += [{"role": "assistant", "content": blocks}, {"role": "user", "content": answers}]
+    if spare:
+        return done(_spoken_dates(spare, language, today), waits=waiting)
     raise RuntimeError("the model gave no usable words")
 
 

@@ -520,6 +520,11 @@ def test_the_talk_goes_on_only_right_after_its_own_words():
     assert st.goes_on({"hint": {"words": "బాకీలు"}}, " బాకీలు ", [])
 
 
+def test_true_words_in_the_wrong_language_are_said_rather_than_lost(shop):
+    done = st.turn({}, "బియ్యం ఎంత ఉంది?", shop.desk(), ask=Brain(*[[say("There are one hundred kilos of rice left in the shop now.")]] * 3))
+    assert done["reply"].startswith("There are one hundred")
+
+
 def test_rupees_and_amounts():
     assert [st.rupees(p) for p in (5000, 123456700, 45050, 0, 100000)] == ["₹50", "₹12,34,567", "₹450.50", "₹0", "₹1,000"]
     assert st.amount(1500, "kg", "te") == "1.5 కిలోలు" and st.amount(3000, "pcs", "te") == "3"
