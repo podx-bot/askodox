@@ -524,3 +524,9 @@ def test_send_it_without_that_is_their_yes_to_what_is_left(words, stage):
     w.go("customer", "", enter=True)
     w.go("customer", words, [use("take", {"lines": [{"name": "ఇడ్లీ", "qty": 2}]})], OK, [use("answer", {"says": "asks"}, 2)], OK)
     assert w.job["stage"] == stage and w.job["shop_ok"]
+
+
+def test_a_thing_taken_off_is_not_told_to_the_one_who_brings_it():
+    job = {**dt.new_job(), "way": "order", "what": "ఇడ్లీ 2, కోక్ 1", "to": "గాంధీ నగర్", "lines": [{"name": "ఇడ్లీ", "qty": 2, "rupees": 40}], "km": 3.0, "stage": "finding", "vehicle": "parcel_bike"}
+    job["prices"], job["person"] = dt.price_of(job, "parcel_bike"), dict(dt.PEOPLE[0])
+    assert "కోక్" not in dt.job_words(job, "worker", "te") and "కోక్" not in str(dt.papers(job, "worker", "te")) and "ఇడ్లీ" in str(dt.papers(job, "worker", "te"))
