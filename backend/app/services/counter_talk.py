@@ -90,7 +90,7 @@ TOOLS: list[dict[str, Any]] = [
 AFTER = {"name": "about_order", "description": "The customer told something about THE ORDER. One call for one thing; only what they themselves said, never a guess.",
          "input_schema": {"type": "object", "required": ["what"], "properties": {
              "what": {"type": "string", "enum": ["pay_cash", "pay_online", "paid", "came", "stars", "trouble", "take_offer", "ask_more", "give_back"],
-                      "description": "pay_cash / pay_online: how they will pay. paid: they say they HAVE paid. came: they have the goods in hand. stars: how good it was. "
+                      "description": "pay_cash / pay_online: how they will pay. paid: they say they HAVE paid or sent it, also inside a question (\"I sent it, has it come?\"): write it first, then answer that the shop looks and says. came: they have the goods in hand. stars: how good it was. "
                                      "trouble: something is wrong with goods that came, or it is late. their answer to the shop's offer of money off: take_offer = yes, "
                                      "ask_more = another amount they named, give_back = they want the goods taken back"},
              "rupees": {"type": "integer", "description": "ask_more: the amount they named"},
