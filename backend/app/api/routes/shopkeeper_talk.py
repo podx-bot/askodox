@@ -358,6 +358,9 @@ class _Bargain:
     def take(self, bid: str) -> dict:
         return self.talk.answer_counter(self.user, bid, True)
 
+    def give_back(self, order_id: str) -> None:
+        self.talk.give_back(self.user, order_id)
+
     def mine(self, bid: str) -> dict:
         from app.services.pos_store import PosError
 
@@ -384,9 +387,9 @@ def counter(body: CounterBody, request: Request) -> dict:
         raise HTTPException(status_code=422, detail="Say something")
     orders, base, db = frontdesk(request), base_of(request), store(request)
 
-    def shop_of(where: dict) -> dict:
+    def shop_of(where: dict, running: bool = False) -> dict:
         try:
-            return counter_talk.shop_now(orders, user, door=where["door"], code=where["code"], business_id=where["desk"],
+            return counter_talk.shop_now(orders, user, door=where["door"], code=where["code"], business_id=where["desk"], running=running,
                                          photo=lambda biz, item: f"{base}/api/pos/shops/{biz}/photo/product/{item}")
         except PosError as error:
             raise HTTPException(status_code=error.status, detail={"code": error.code, "message": error.message}) from None
@@ -398,7 +401,7 @@ def counter(body: CounterBody, request: Request) -> dict:
     try:
         # The shop of a talk never changes on the way, whatever is sent later.
         state["counter"] = where = state.get("counter") or where
-        shop = shop_of(where)
+        shop = shop_of(where, running=bool(state.get("order")))
         done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
                                  tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]))

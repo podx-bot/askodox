@@ -205,6 +205,9 @@ def test_bargaining_goes_by_the_owners_own_rule(env):
         def mine(self, bid):
             return bargains.mine_one(BUYER, bid)
 
+        def give_back(self, order_id):
+            bargains.give_back(BUYER, order_id)
+
     talk = Talk(env, bargain=Mine())
     talk("₹200 కి ఇస్తారా?", [use("offer_price", {"id": CHICKEN, "price": 200, "qty": 2})], [say("₹228 కి ఇవ్వగలను అండి.")])
     assert "228" in talk.state["log"][-1]["text"]
@@ -212,9 +215,69 @@ def test_bargaining_goes_by_the_owners_own_rule(env):
     assert out["checkout"]["total"] == 456 and out["checkout"]["saved"] == 24
     talk("అవును")
     assert json.loads(_orders(env)[0]["items_json"])[0]["price_paise"] == 22800
+    # two kinds of pieces at the agreed price: nothing is lost; the shop's rule refuses the order: the price stays theirs
+    env["desk"].set_order_rules(env["biz"], OWNER, {"auto_accept": True, "min_order_paise": 100000})
+    talk = Talk(env, bargain=Mine())
+    talk("₹230 కి మూడు కిలోలు?", [use("offer_price", {"id": CHICKEN, "price": 230, "qty": 5})], [say("సరే ₹230 కి ఇస్తాను.")])
+    both = [{"id": CHICKEN, "qty": 1, "note": "small"}, {"id": CHICKEN, "qty": 2, "note": "big"}]
+    out = talk("కిలో చిన్నవి, రెండు పెద్దవి", [use("checkout", {"way": "pickup", "lines": both})], [say("సరేనా?")])
+    assert out["checkout"]["lines"][0]["qty"] == 3 and out["checkout"]["total"] == 690
+    assert talk("అవును")["checkout"] is None
+    out = talk("ఐదు కిలోలు", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN, "qty": 5}]})], [say("సరేనా?")])
+    assert out["checkout"]["total"] == 1150
     # a price they did not say is never put to the shop in their name
     talk("ఇంకా తగ్గించండి", [use("offer_price", {"id": CHICKEN, "price": 150, "qty": 1})], [say("కిలో ₹240 అండి.")])
     assert "Do not name one" in json.dumps(talk.state["messages"])
+
+
+def test_a_yes_after_no_or_after_another_question_orders_nothing(env):
+    """Fresh review 2026-12-26: "no" -> "shall I show eggs too?" -> "yes" sent the order."""
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    talk("కాదు, ఇప్పుడు వద్దు", [say("సరే అండి. గుడ్లు కూడా చూపించనా?")])
+    talk("అవును", [use("show_goods", {"ids": [EGG]})], [say("ఇవిగో అండి.")])
+    assert _orders(env) == []
+    assert "AN EARLIER BILL" in talk.brain.systems[0]
+
+
+def test_a_lost_answer_gives_the_same_order_again(env):
+    for door, user in (("desk", OWNER), ("phone", BUYER)):
+        talk = Talk(env, door=door, user=user)
+        talk("ఒక టీ", [use("checkout", {"way": "pickup", "lines": [{"id": "i3", "qty": 2}]})], [say("సరేనా?")])
+        first, second = talk("అవును"), talk("అవును")
+        assert first["reply"] == second["reply"] and second["checkout"]["state"] == "done"
+        if door == "desk":
+            assert first["placed"]["id"] == second["placed"]["id"]
+    assert len(_orders(env)) == 2
+
+
+def test_the_desk_qr_asks_what_the_bill_said(env):
+    from app.services import pos_collect_refs
+
+    env["store"].update_product(env["biz"], OWNER, env["items"]["tea"], {"offer": {"kind": "bxgy", "buy": 1, "free": 1}})
+    talk = Talk(env, door="desk", user=OWNER)
+    told = talk("రెండు టీ", [use("checkout", {"way": "here", "lines": [{"id": "i3", "qty": 2}]})], [say("సరేనా?")])["checkout"]["total"]
+    placed = talk("అవును")["placed"]
+    with env["store"]._connect() as conn:
+        amount, _label = pos_collect_refs._label_amount(conn, env["biz"], "desk", placed["id"], "")
+    assert amount == placed["bill_paise"] == round(told * 100) < 2500
+
+
+def test_after_closing_time_the_running_order_is_still_followed(env):
+    env["desk"].set_order_rules(env["biz"], OWNER, {"auto_accept": False})
+    talk = Talk(env)
+    talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")])
+    talk("అవును")
+    env["store"].set_status(env["biz"], OWNER, "paused")
+    with pytest.raises(PosError):
+        ct.shop_now(env["desk"], BUYER, door="phone", code=env["biz"])
+    assert ct.shop_now(env["desk"], BUYER, door="phone", code=env["biz"], running=True)["name"]
+
+
+def test_an_unknown_question_reaches_the_owner(env):
+    talk = Talk(env)
+    talk("ఈ చికెన్ ఎప్పుడు కోశారు?", [use("ask_shop", {"question": "Chicken ఎప్పుడు కోశారు?"})], [say("నాకు తెలియదండి, ఓనర్‌కి చెప్పాను.")])
+    assert any(p[0] == OWNER and "profile?qa=1" in p[2] for p in env["pushes"])
 
 
 def test_the_moving_part_stands_after_the_shelf(env):

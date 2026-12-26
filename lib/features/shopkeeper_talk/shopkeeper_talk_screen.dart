@@ -535,7 +535,9 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
           ),
         ],
       ),
-      body: SafeArea(
+      body: Listener(
+        onPointerDown: (_) => _touched(), // looking or scrolling is not leaving
+        child: SafeArea(
         child: Column(children: [
           if (widget.top != null) widget.top!,
           Container(
@@ -620,6 +622,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 child: TextField(
                   key: const Key('askodoxTalkBox'),
                   controller: _box,
+                  onChanged: (_) => _touched(),
                   minLines: 1,
                   maxLines: 4,
                   textInputAction: TextInputAction.send,
@@ -645,6 +648,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             ]),
           ),
         ]),
+      ),
       ),
     );
   }

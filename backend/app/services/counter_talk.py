@@ -46,9 +46,12 @@ TOOLS
 - `show_goods` lays 1 to 3 things with picture and price before them, when they would want to see.
 - They want to buy, or say things with numbers ("two coffee one tea"): call `checkout` in the same turn, with no question before it. Half a kilo = qty 0.5.
   "Chicken for 100 rupees" = `rupees` 100 instead of qty. No number said = 1. Something changes = call it again with ALL the lines.
+  "Give that one", "ok, one plate", "yes" to a thing you named = they want to buy: `checkout` now, with what is already clear.
+- Never ask how they get it, how many, or "is that right?" BEFORE `checkout`: take the usual (`way` below, 1) and say in your one sentence after it that it can be changed.
 - %(ways)s
 - After `checkout` say one short sentence and ask them to say yes. The bill shows the numbers. Before their yes nothing is ordered: never say it is.
-- Their yes is taken by the app itself. If they have said yes in other words and THE BILL is still open, ask them to say or tap "%(yes)s".
+- Their yes is taken by the app itself. A bill counts only right after you showed it: when they say yes later, or after other talk, call `checkout` again with the same
+  lines. If they have said yes in other words to the bill just shown, ask them to say or tap "%(yes)s".
 - `cancel_order` only when they themselves ask to cancel the order under THE ORDER.
 - Never speak of tools, a shelf / షెల్ఫ్, systems. "మా దగ్గర ఉంది" is how a seller says it.
 - Prescription medicines, liquor, tobacco: only what stands in THE SHELF, and never advise a medicine or a dose: the pharmacist or doctor tells that.
@@ -150,7 +153,7 @@ def shop_words(shop: dict[str, Any], state: dict[str, Any]) -> str:
         lines.append(f"AGREED WITH THE SHOP for this customer: {d['name']} at ₹{d['price']} for one, up to {d['qty']:g}")
     bill = state.get("checkout")
     if bill and bill.get("state") == "open":
-        lines.append("THE BILL (open, waiting for their yes): " + ", ".join(f"{x['qty']} {x['name']}" for x in bill["lines"]) + f", total ₹{bill['total']}, way {bill['way']}")
+        lines.append(("THE BILL (on their screen, waiting for their yes): " if state.get("fresh") == "bill" else "AN EARLIER BILL (never said yes to; `checkout` again if they want it): ") + ", ".join(f"{x['qty']} {x['name']}" for x in bill["lines"]) + f", total ₹{bill['total']}, way {bill['way']}")
     order = state.get("order")
     if order:
         lines.append(f"THE ORDER (already with the shop): {order['items']}. The shop says now: {order['text']}")
@@ -217,11 +220,17 @@ def line_items(shop: dict[str, Any], state: dict[str, Any], given: dict[str, Any
         qty = round(qty or 1, 3)
         if g["unit"] not in _WEIGHED and qty != int(qty):
             raise st.ToolError(f"{g['name']} is sold whole. Say how many {_unit(g['unit'])}.")
-        deal = (state.get("deals") or {}).get(g["product_id"])
-        items.append({"product_id": g["product_id"], "qty": qty, "note": st._text(row.get("note"), 120),
-                      **({"deal_id": deal["id"]} if deal and qty <= deal["qty"] else {})})
+        note, had = st._text(row.get("note"), 120), next((i for i in items if i["product_id"] == g["product_id"]), None)
+        if had:  # the same thing said twice (some small, some big pieces) is one line of the shop's bill
+            had.update(qty=round(had["qty"] + qty, 3), note="; ".join(n for n in (had["note"], f"{qty:g}: {note}" if note else "") if n)[:120])
+        else:
+            items.append({"product_id": g["product_id"], "qty": qty, "note": note})
     if not items:
         raise st.ToolError("Nothing to bill.")
+    for item in items:
+        deal = (state.get("deals") or {}).get(item["product_id"])
+        if deal and item["qty"] <= deal["qty"]:
+            item["deal_id"] = deal["id"]
     return items
 
 
@@ -284,6 +293,18 @@ _HI = {"placed": "ऑर्डर भेज दिया। दुकान क�
 _CLOSED = ("done", "rejected", "cancelled")
 
 
+def _after_sent(order: dict[str, Any], language: str) -> str:
+    """Right after "your order went": the stage only when it says something more."""
+    if order["stage"] != "placed":
+        return order["text"]
+    return {"te": "షాపు ఒప్పుకోవాలి.", "hi": "दुकान के मानने का इंतज़ार है।"}.get(language, "The shop has to accept it.")
+
+
+def _to(name: str, end: str) -> str:
+    """A Telugu ending after a name: apart when the name ends in a bare consonant ("మటన్" + "కి" would join letters)."""
+    return name + ("\u200c" if name.endswith("\u0c4d") else "" if re.search(r"[\u0c00-\u0c7f]$", name) else " ") + end
+
+
 def stage_words(view: dict[str, Any], language: str) -> str:
     text = view.get("stage_text") or {}
     line = _HI.get(view["stage"], text.get("en", "")) if language == "hi" else text.get(language) or text.get("en") or ""
@@ -318,7 +339,7 @@ def welcome(shop: dict[str, Any], language: str) -> str:
             "hi": "नमस्ते जी!"}.get(language, {"morning": "Good morning!", "afternoon": "Good afternoon!", "evening": "Good evening!"}.get(part, "Hello!"))
     last = ", ".join(f"{i['qty']:g} {i['name']}" for i in (shop.get("last") or [])[:3]) if shop["door"] == "phone" else ""
     if language == "te":
-        return f"{wish} {shop['name']}కి స్వాగతం. " + (f"పోయినసారి {last} తీసుకున్నారు. అవే ఇవ్వనా, వేరేవి కావాలా?" if last else "ఏం కావాలో చెప్పండి.")
+        return f"{wish} {_to(shop['name'], 'కి')} స్వాగతం. " + (f"పోయినసారి {last} తీసుకున్నారు. అవే ఇవ్వనా, వేరేవి కావాలా?" if last else "ఏం కావాలో చెప్పండి.")
     if language == "hi":
         return f"{wish} {shop['name']} में आपका स्वागत है। " + (f"पिछली बार {last} लिया था। वही दूँ, या कुछ और?" if last else "बताइए क्या चाहिए।")
     return f"{wish} Welcome to {shop['name']}. " + (f"Last time you took {last}. The same again, or something else?" if last else "Tell me what you would like.")
@@ -327,7 +348,7 @@ def welcome(shop: dict[str, Any], language: str) -> str:
 _SAID = {
     "te": {"place": "ఎక్కడికి పంపాలి అండీ? అడ్రస్, 6 అంకెల పిన్ కోడ్ చెప్పండి, లేదా బిల్లులో రాయండి.",
            "changed": "ఒక్క నిమిషం అండి, ధర ఇప్పుడే మారింది. కొత్త బిల్లు ఇదిగో, మొత్తం ₹{total}. సరేనా?",
-           "sent": "మీ ఆర్డర్ {shop}కి వెళ్ళింది. {stage} ఏదైనా మారితే నేనే చెప్తాను.", "token": "మీ టోకెన్ {token}. మొత్తం ₹{total}.",
+           "sent": "మీ ఆర్డర్ {shop} వెళ్ళింది. {stage} ఏదైనా మారితే నేనే చెప్తాను.", "token": "మీ టోకెన్ {token}. మొత్తం ₹{total}.",
            "again": "సరిగ్గా వినలేదండి, ఇంకోసారి చెప్తారా?"},
     "hi": {"place": "कहाँ भेजना है? पता और 6 अंकों का पिन कोड बताइए, या बिल में लिखिए।", "changed": "एक मिनट, दाम अभी बदला है। नया बिल देखिए, कुल ₹{total}। ठीक है?",
            "sent": "आपका ऑर्डर {shop} को भेज दिया। {stage} कुछ बदलेगा तो मैं ख़ुद बताऊँगा।", "token": "आपका टोकन {token}। कुल ₹{total}।", "again": "ठीक से सुना नहीं, एक बार फिर बताइए?"},
@@ -364,6 +385,16 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         return {"reply": reply, "goods": shown, "checkout": clean, "see": None, "lead": None, "shop": shop["name"], "orders": orders, "quiet": quiet,
                 "placed": placed, "real": True, "state": kept}
 
+    def again() -> None:
+        """The yes was heard but its answer was lost on the way: the same order once more, never a second one."""
+        nonlocal reply, new_bill, placed, orders
+        view = desk.order(shop["id"], user, order["id"]) if shop["door"] == "desk" else desk.view_mine(user, order["id"])
+        new_bill = bill
+        if shop["door"] == "desk":
+            placed, reply = view, _line(language, "token", token=order["token"] or view["id"][-4:], total=order["total"])
+        else:
+            orders, reply = [public_order(view, language)], _line(language, "sent", shop=_to(shop["name"], "కి") if language == "te" else shop["name"], stage=_after_sent(order, language))
+
     if tick:
         quiet = True
         if order and shop["door"] == "phone":
@@ -377,13 +408,19 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         return out()
     if enter:
         reply = welcome(shop, language)
+        state["fresh"] = ""
         messages += [{"role": "user", "content": "(A customer has come.)"}, {"role": "assistant", "content": reply}]
         return out()
 
     if place_ and bill and bill.get("state") == "open" and bill.get("needs_place"):
         bill = {**bill, "address": st._text(place_.get("address"), 200), "pin": st.pin_of(place_.get("pin"))}
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
-    if bill and bill.get("state") == "open" and said in _YES:
+    if said in _YES and state.get("fresh") == "order" and order and bill:
+        again()
+        return out()
+    # A yes is for the bill only when that bill was the last thing shown: after "no", or another question, it would send an order nobody
+    # wanted (fresh review 2026-12-26). Any later yes goes to the talk, which shows the bill again.
+    if bill and bill.get("state") == "open" and state.get("fresh") == "bill" and said in _YES:
         if bill["needs_place"] and not (bill.get("address") and bill.get("pin")):
             new_bill, reply = bill, _line(language, "place")
         else:
@@ -397,6 +434,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     view = place(desk, shop, user, bill, talk, me, pay_ok=bool(bill.get("pay_first")))
                     if view["stage"] == "rejected":  # the owner's own rule (smallest order, closing time, too far): nothing goes, say what can be done
                         bill, reply = None, stage_words(view, language)
+                        if bargain:
+                            bargain.give_back(view["id"])
                     else:
                         order = state["order"] = order_of(view, bill, language)
                         bill = new_bill = {**bill, "state": "done", "order": view["id"]}
@@ -408,7 +447,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                         reply = _line(language, "token", token=order["token"] or view["id"][-4:], total=bill["total"])
                     else:
                         orders = [public_order(view, language)]
-                        reply = _line(language, "sent", shop=shop["name"], stage=order["text"])
+                        reply = _line(language, "sent", shop=_to(shop["name"], "కి") if language == "te" else shop["name"], stage=_after_sent(order, language))
             except PosError as error:
                 if error.code == "pay_first" and not bill.get("pay_first"):
                     # The shop is paid first: told before the order goes, and asked once more.
@@ -416,6 +455,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     reply = str(error.extra.get("te" if language == "te" else "en") or said_error(error))
                 else:  # finished meanwhile, the shop closed: nothing went, the bill is no bill any more
                     bill, reply = None, said_error(error)
+                    if error.code == "deal":
+                        state["deals"] = {}
+        state["fresh"] = "bill" if bill and bill["state"] == "open" else "order" if bill else ""
         messages += [{"role": "user", "content": words}, {"role": "assistant", "content": reply}]
         return out()
 
@@ -485,8 +527,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     if bill["needs_place"] and not (bill["address"] and bill["pin"]):
                         told += " The address or the PIN code is still missing: ask for it in the same sentence."
                 elif call.get("name") == "ask_shop":
-                    told = desk._shop_qa(shop["id"], st._text(given.get("question"), 200), language == "te") or \
-                        "The shop has no answer for that here. Say honestly that you do not know it, and that they can call the shop" + (f" on {shop['phone']}." if shop.get("phone") else ".")
+                    question = st._text(given.get("question"), 200)
+                    told = desk._shop_qa(shop["id"], question, language == "te")
+                    if not told:
+                        heard = desk.tell_owner_question(shop["id"], question)
+                        told = "Not known here. Say honestly that you do not know it" + (", that the owner was told their question" if heard else "") + \
+                            ", and that they can call the shop" + (f" on {shop['phone']}." if shop.get("phone") else ".")
                 elif call.get("name") == "offer_price" and bargain:
                     g = next((g for g in shop["goods"] if g["id"] == str(given.get("id"))), None)
                     price, qty = st._int(given.get("price")), _number(given.get("qty")) or 1
@@ -514,6 +560,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 else:
                     raise st.ToolError("No such tool.")
             except (st.ToolError, PosError) as error:
+                if getattr(error, "code", "") == "deal":  # used or run out: the shop's own price again
+                    state["deals"] = {}
                 told, failed = (said_error(error) if isinstance(error, PosError) else str(error)), True
             answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": told, **({"is_error": True} if failed else {})})
         messages.append({"role": "user", "content": answers})
@@ -521,21 +569,24 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         spoken = [t for t in (only_true(t, shop, state, bill, language) for t in beside) if t]
     reply = "\n".join(spoken) or ("" if new_bill else _line(language, "again"))
     messages.append({"role": "assistant", "content": reply or "…"})
+    state["fresh"] = "bill" if new_bill else ""
     return out()
 
 
 # ------------------------------------------------------------------ the shop --
-def shop_now(desk: Any, user: str, *, door: str, code: str = "", business_id: str = "", photo: Callable[[str, str], str] = lambda b, p: "") -> dict[str, Any]:
-    """The shop as it stands this minute. Raises PosError (404 not on ASKODOX, 409 closed)."""
+def shop_now(desk: Any, user: str, *, door: str, code: str = "", business_id: str = "", photo: Callable[[str, str], str] = lambda b, p: "",
+             running: bool = False) -> dict[str, Any]:
+    """The shop as it stands this minute. Raises PosError (404 not on ASKODOX, 409 closed). ``running`` = they have an order here: it is
+    followed and cancelled also after the shop closed (an empty shelf then)."""
     if door == "desk":
         with desk.store._connect() as conn:
             desk._floor(conn, business_id, user)
         code = business_id
     data = desk.resolve(code, "" if door == "desk" else user)
     biz = data["business"]
-    if not data["open"]:
+    if not data["open"] and not running:
         raise PosError(409, "shop", data["message"])
-    known = []
+    known = [] if data["open"] else ["CLOSED now: nothing can be ordered. Only their running order can be spoken of"]
     with desk.store._connect() as conn:
         rules = desk._rules(conn, biz["id"])
     no_delivery = bool(rules.get("no_delivery"))
@@ -555,7 +606,7 @@ def shop_now(desk: Any, user: str, *, door: str, code: str = "", business_id: st
         known += [f"{q['question']} {q['answer']}"[:300] for q in ShopFollows(desk.store.db_path).known_answers(biz["id"]) if str(q.get("answer") or "").strip()][:20]
     except Exception:
         pass  # the owner's answers are a help, never a need
-    if not data["menu"]:
+    if not data["menu"] and not running:
         raise PosError(409, "menu", "ఈ షాప్ ఇంకా ఐటమ్స్ పెట్టలేదు (This shop has no items yet).")
     return {"id": biz["id"], "code": code, "door": door, "name": biz["name"], "address": biz.get("address") or "", "phone": biz.get("phone") or "",
             "table": (data.get("table") or {}).get("name") or "", "known": known, "no_delivery": no_delivery, "last": data["last_items"] if door == "phone" else [],

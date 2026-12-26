@@ -204,7 +204,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
     if (!mounted || order is! Map) return;
     setState(() => _order = order.cast<String, Object?>());
     _go(AskodoxDeskStage.pay);
-    final total = askodoxPaise(askodoxPosInt(_order?['estimate_paise']));
+    final total = askodoxPaise(askodoxPosInt(_order?['bill_paise'] ?? _order?['estimate_paise']));
     unawaited(_say(_t('ఆర్డర్ వచ్చింది. మొత్తం $total. QR స్కాన్ చేసి కట్టండి, లేదా క్యాష్ నొక్కండి.',
         'Order taken. Total $total. Scan the QR to pay, or tap cash.', 'ऑर्डर मिल गया। कुल $total. QR स्कैन करके पैसे दीजिए, या कैश दबाइए।')));
     await _showQr();
@@ -273,7 +273,7 @@ class _DeskKioskState extends ConsumerState<AskodoxDeskKioskScreen> {
       if (!mounted) return;
       setState(() => _order = order);
       _go(AskodoxDeskStage.pay);
-      final total = askodoxPaise(askodoxPosInt(order['estimate_paise']));
+      final total = askodoxPaise(askodoxPosInt(order['bill_paise'] ?? order['estimate_paise']));
       unawaited(_say(_t('ఆర్డర్ వచ్చింది. మొత్తం $total. QR స్కాన్ చేసి కట్టండి, లేదా క్యాష్ నొక్కండి.',
           'Order taken. Total $total. Scan the QR to pay, or tap cash.', 'ऑर्डर मिल गया। कुल $total. QR स्कैन करके पैसे दीजिए, या कैश दबाइए।')));
       await _showQr();
