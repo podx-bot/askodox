@@ -172,6 +172,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "రైడ్‌లు: ట్రిప్ పాయింట్లు 24 గంటలు; SOS నొక్కితే ఆ రైడ్ పాయింట్లు, SOS రికార్డు 7 రోజులు; పంపిన రైడ్ లింక్ రైడ్ అయిపోగానే ఆగుతుంది; రద్దు ఫీజు రికార్డులు ఇచ్చే వరకు లేదా వదిలేసే వరకు, అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "flow_progress", "days": 180, "en": "Setup reminders (which step is left): 180 days after the setup ends.",
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
+    {"id": "talk_days", "days": 7, "en": "How many AI answers you had each day from shops (a count, no words): 7 days. That a shop had its free trial is kept as a code without its number.",
+     "te": "షాపుల AI నుంచి రోజుకి ఎన్ని జవాబులు వచ్చాయి (లెక్క మాత్రమే, మాటలు కాదు): 7 రోజులు. ఒక షాపు ఫ్రీ ట్రయల్ వాడిందని నంబర్ లేకుండా ఒక code గా ఉంచుతాం."},
     {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days.",
      "te": "ఆఫర్ నోటిఫికేషన్లు: ఆఫర్, ఎవరికి చేరింది, తెరిచారా లేదా (పంపినవాళ్ళకి సంఖ్యలు మాత్రమే, పేర్లు కనిపించవు): 180 రోజులు."},
     {"id": "change_money", "days": 180, "en": "Cash at the door: the bill, the amount you gave and the change that came back, so both sides see the same: 180 days.",

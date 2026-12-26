@@ -322,6 +322,41 @@ def test_the_route_real_order_testers_only(tmp_path, monkeypatch):
     assert client.post(url, json={**talk, "tick": True}, headers=head).status_code == 200
 
 
+def test_a_shoppers_free_answers_of_the_day_end_in_words_and_a_yes_still_works(tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+
+    from fastapi.testclient import TestClient
+
+    from app.api.app_factory import create_app
+    from app.api.routes import shopkeeper_talk as route, test_runs
+    from app.services import online_plans
+    from app.services.session_tokens import issue_token
+
+    path = str(tmp_path / "app.db")
+    monkeypatch.setenv("PODX_DATABASE_PATH", path)
+    monkeypatch.setenv("SESSION_TOKEN_SECRET", "shopkeeper-test-secret-000000000001")
+    app = create_app()
+    client, url, secret = TestClient(app), "/api/me/counter-talk", app.state.container.settings.session_token_secret
+    head, owner = ({"Authorization": f"Bearer {issue_token(who, secret)}"} for who in (BUYER, OWNER))
+    biz = client.post("/api/pos/businesses", json={"name": "Sri Tea", "state_code": "37", "phone": "9400000101"}, headers=owner).json()["id"]
+    client.post(f"/api/pos/businesses/{biz}/products", json={"name": "Tea", "unit": "pcs", "price_paise": 1000}, headers=owner)
+    monkeypatch.setattr(test_runs, "who_tests", lambda *_a: (None, True))
+    app.state.container.universal_ai_assistant_service.anthropic_api_key = "k"
+    brain = Brain()
+    monkeypatch.setattr(route.st, "asker", lambda _service: brain)
+    monkeypatch.setitem(online_plans.BOXES, "talk.voice_free_a_day", (1, 0, 9, "", ""))
+    monkeypatch.setitem(online_plans.BOXES, "talk.free_a_day", (2, 1, 9, "", ""))
+    talk = {"talk_id": client.post(url, json={"enter": True, "code": biz}, headers=head).json()["talk_id"]}
+    brain.rounds += [[use("checkout", {"way": "pickup", "lines": [{"id": "i1", "qty": 2}]})], [say("మొత్తం ₹20, సరేనా?")]]
+    first = client.post(url, json={**talk, "text": "రెండు టీ", "spoken": True}, headers=head).json()
+    assert first["voice"] is True and first["checkout"]["total"] == 20
+    assert online_plans.talk_left(path, BUYER, datetime.now(timezone.utc)) == {"answers": False, "voice": False}
+    over = client.post(url, json={**talk, "text": "ఇంకేం ఉన్నాయి?"}, headers=head).json()
+    assert over["limit"] == "answers" and "రేపు" in over["reply"] and "9400000101" in over["reply"]
+    done = client.post(url, json={**talk, "text": "అవును"}, headers=head).json()
+    assert done["checkout"]["state"] == "done" and done["voice"] is False
+
+
 # ------------------------------------------------------- after the yes, by talk --
 def _after(env):
     from app.services.change_money import ChangeMoney

@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 from app.services.aloud import SAY_LITTLE
+from app.services import online_plans
 from app.services import shopkeeper_talk as st
 from app.services.pos_store import PosError
 
@@ -474,6 +475,16 @@ def _line(language: str, key: str, **values: Any) -> str:
     return " ".join(_SAID.get(language, _SAID["en"])[key].format(**values).split())
 
 
+def over_for_today(shop: dict[str, Any], language: str) -> dict[str, Any]:
+    """The free AI answers of the day are used up: said in words; the order page and the shop's phone still work."""
+    call = shop.get("phone") or ""
+    reply = {"te": "ఈ రోజుకి నాతో మాటలు అయిపోయాయండి, రేపు మళ్ళీ మాట్లాడదాం. ఇప్పుడు కావాలంటే షాపు ఐటమ్స్ పేజీలో ఎంచుకుని ఆర్డర్ చేయండి" + (f", లేదా షాపుకి కాల్ చేయండి: {call}." if call else "."),
+             "hi": "आज की बातचीत पूरी हो गई, कल फिर बात करेंगे। अभी चाहिए तो दुकान के पेज से चुनकर ऑर्डर कीजिए" + (f", या दुकान को फ़ोन कीजिए: {call}।" if call else "।")
+             }.get(language, "That is all I can talk today; let us talk again tomorrow. To order now, choose from the shop's items page" + (f", or call the shop: {call}." if call else "."))
+    return {"reply": reply, "aloud": reply.split(".")[0], "voice": True, "limit": "answers", "goods": [], "checkout": None, "see": None, "shop": shop["name"], "lead": None,
+            "orders": [], "placed": None, "real": True}
+
+
 # ------------------------------------------------------------------ one turn --
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], desk: Any, shop: dict[str, Any], user: str, talk: str,
          language: str = "te", me: Optional[dict[str, Any]] = None, place_: Optional[dict[str, Any]] = None, enter: bool = False, tick: bool = False,
@@ -723,6 +734,11 @@ def shop_now(desk: Any, user: str, *, door: str, code: str = "", business_id: st
             known.append(f"Smallest order: ₹{rupees(rules['min_order_paise'])}")
         if rules.get("pay_first"):
             known.append("Paid before it is made ready: " + ", ".join(rules["pay_first"]))
+    if door == "phone" and not (data.get("table") or {}).get("name"):
+        with desk.store._connect() as conn:  # a month plan that is used up: told before they choose, not after the yes
+            shut = online_plans.closed_for(conn, conn.execute("SELECT * FROM pos_businesses WHERE id = ?", (biz["id"],)).fetchone(), "takeaway", "shop_qr", user, desk._now())
+        if shut:
+            known.append("NOW this shop takes NO online orders: say so kindly at once, and that they can call the shop or go there. No `checkout`. Answer their other questions")
     if biz.get("phone"):
         known.append(f"The shop's phone: {biz['phone']}")
     known.append("The prices hold GST or it is added on the bill, as the shop set it" if biz.get("gst") else "No GST is added")

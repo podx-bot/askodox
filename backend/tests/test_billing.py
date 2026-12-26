@@ -239,7 +239,8 @@ def test_a_shop_plan_is_bought_for_one_shop_with_test_money(env, monkeypatch):
     assert client.post("/api/billing/checkout", headers=them, json=buy).status_code in (403, 409)
     assert client.post("/api/billing/checkout", headers=me, json={"plan_code": "shop_gold"}).status_code == 404
     out = client.post("/api/billing/checkout", headers=me, json=buy).json()
-    assert out["kind"] == "shop_plan" and out["amount"] == 599
+    assert out["kind"] == "shop_plan" and out["amount"] == 706.82  # 599 + 18% GST on top
+    assert (out["net_paise"], out["gst_paise"]) == (59900, 10782)
     order = out["checkout"]["order_id"]
     sig = hmac.new(RZP_SECRET.encode(), f"{order}|pay_SP1".encode(), hashlib.sha256).hexdigest()
     paid = client.post("/api/billing/razorpay/verify", headers=me, json={

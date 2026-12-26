@@ -600,6 +600,16 @@ def _notice_results(container: Any) -> Any:
     return offers.tell_results(push_service(container).notify)
 
 
+def _online_plans(container: Any) -> Any:
+    """Online orders of the shops' plans: the trial's day words, ends of plans, "80 % used", "it waits" (online_plans.py)."""
+    from datetime import datetime, timezone
+
+    from app.services import online_plans
+    from app.services.push_service import push_service
+
+    return online_plans.tick(container.settings.database_path, datetime.now(timezone.utc), push_service(container).notify_async)
+
+
 def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
     return [("usage_flush", 60.0, _usage_flush), ("usage_purge", 21600.0, _usage_purge),
             ("promotions", 60.0, _promotions), ("selfheal", 120.0, _selfheal), ("feeds", 900.0, _feeds),
@@ -627,4 +637,4 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("escrow_release", 300.0, _escrow_release), ("service_extras", 3600.0, _service_extras),
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
-            ("flow_watch", 600.0, _flow_watch), ("notice_results", 600.0, _notice_results)]
+            ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results)]

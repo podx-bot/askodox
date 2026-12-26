@@ -32,6 +32,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
+from app.services import online_plans
 from app.services import fair_deal
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
@@ -216,6 +217,7 @@ class PosFrontDesk:
 
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
             pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
+            online_plans.ensure_schema(conn)  # owner 2026-12-26: a month plan counts online orders
             fair_deal.ensure_schema(conn)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
             change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
@@ -1371,6 +1373,9 @@ class PosFrontDesk:
                                 (business_id, txn)).fetchone()
             if seen:
                 return self._view(conn, dict(seen), user)
+            not_online = "" if staff_made or print_block is not None else online_plans.closed_for(conn, business, kind, src, user, self._now())
+            if not_online:
+                raise PosError(409, "online_paused", not_online, phone=str(business["phone"] or ""))
             reserved_note = ""
             if kind == "dine_in" and not table_id and payload.get("reservation_id") and not staff_made:
                 # Owner 2026-11-19: a person who reserved a table may order the food BEFORE arriving -- the table comes
@@ -2372,6 +2377,7 @@ class PosFrontDesk:
                 raise PosError(409, "stage", "The shop already accepted this order. Ask the shop to cancel it.")
             conn.execute("UPDATE pos_desk_orders SET stage = 'cancelled', updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))
             self._event(conn, order_id, row["business_id"], "cancelled", user, "cancelled by the customer")
+            online_plans.stage_changed(conn, row, "cancelled", self._now())
             if open_first:
                 pay_when.close_request(conn, order_id, self._now().isoformat())
             view = self._view(conn, dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()), user)
@@ -2465,6 +2471,7 @@ class PosFrontDesk:
         sets = ", ".join(["stage = ?", "updated_at = ?"] + [f"{k} = ?" for k in fields])
         conn.execute(f"UPDATE pos_desk_orders SET {sets} WHERE id = ?", (stage, now, *fields.values(), row["id"]))
         self._event(conn, row["id"], row["business_id"], stage, actor, note)
+        online_plans.stage_changed(conn, row, stage, self._now())
 
     def _tell_customer(self, row: Dict[str, Any], stage: str, extra: str = "") -> None:
         if not row.get("customer_user"):
@@ -2626,6 +2633,7 @@ class PosFrontDesk:
                 conn.execute("UPDATE pos_desk_orders SET refund_state = 'returned', updated_at = ? WHERE id = ?",
                              (now.isoformat(), order_id))
                 self._event(conn, order_id, business_id, row["stage"], user, "డబ్బు తిరిగి ఇచ్చాం (money returned)")
+                online_plans.money_returned(conn, order_id, now)
             else:
                 if row["stage"] in ("placed", "rejected", "cancelled", "done"):
                     raise PosError(409, "stage", "This order is closed.")
