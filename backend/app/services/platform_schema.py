@@ -1532,6 +1532,11 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "radio.geocode_inr_per_call": (0, 50, 0.42),
     "radio.cell_km": (0.5, 20, 5),
     "radio.nearby_places": (0, 1, 1),
+    # Care for orders (owner 2026-12-26): how long a shop has to answer before an ASKODOX person looks.
+    "care.food_minutes": (5, 240, 30),
+    "care.other_hours": (1, 72, 24),
+    "care.close_days": (1, 14, 3),  # silence after an answer closes a case, never while money or goods are owed
+    "care.everybody": (0, 1, 0),  # 0 = staff and tester numbers only
 }
 
 _register(Resource(

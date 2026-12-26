@@ -209,7 +209,11 @@ def shop_order_status(slug: str, token: str, request: Request):
 
         view = with_pay(request, page, token, view)
         return HTMLResponse(order_html(page, view, token, lang_of(request)), headers=HEADERS)
-    return HTMLResponse(pages.status_html(page, view, token), headers=HEADERS)
+    from app.api.routes.order_care import engine as care_engine
+
+    care = care_engine(request)
+    view["care_kinds"] = care.kinds(view) if care.allow(view.pop("care_user", "")) else []
+    return HTMLResponse(pages.status_html(page, view, token, care=request.query_params.get("care") == "1"), headers=HEADERS)
 
 
 @page_router.post("/s/{slug}/o/{token}/cancel")

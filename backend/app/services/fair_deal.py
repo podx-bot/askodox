@@ -613,6 +613,20 @@ class FairDeal:
         return {"image_base64": base64.b64encode(bytes(row["data"])).decode("ascii"), "mime": row["mime"]}
 
     # ------------------------------------------------------------------ staff
+    def staff_offer(self, order_id: str, kind: str, amount: int, staff: str) -> Dict[str, Any]:
+        """An ASKODOX person talked with the shop and it gives this much: the customer is asked, as with the shop's own offer."""
+        with self.store._tx() as conn:
+            order = self._order(conn, order_id, None)
+            got = conn.execute("SELECT * FROM pos_fair WHERE order_id = ? AND kind = ?", (order_id, kind)).fetchone()
+            if got is None or got["status"] not in ("asked", "offered", "declined"):
+                raise PosError(409, "changed", "This changed. Look once more.")
+            if not 0 < int(amount) <= self._left(conn, self._invoice(conn, got["invoice_id"]), got["id"]):
+                raise PosError(400, "fair_amount", "The amount cannot be more than these goods.")
+            self._set(conn, got["id"], status="offered", offer_paise=int(amount), want_back=0, reminded=0)
+            self.store._audit(conn, got["business_id"], staff, "fair.staff_offer", got["id"], {"offer_paise": int(amount)}, self.store.clock().isoformat())
+        self._tell_customer(order, *self._offer_words(int(amount)), f"{got['id']}:staff:{amount}")
+        return self.view(order_id)
+
     def staff_view(self) -> Dict[str, Any]:
         """Who keeps having the same trouble. Three sides, one rule; last 4 digits only."""
         since = (self.store.clock() - SHOP_DAYS).isoformat()
@@ -642,12 +656,16 @@ class FairDeal:
     # ------------------------------------------------------------------ the clock
     def tick(self) -> Dict[str, int]:
         """The shop is reminded after 2 hours and after a day; old photos and cases go."""
+        from app.services import order_care
+
         now, told = self.store.clock(), 0
         with self.store._tx() as conn:
             if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'pos_desk_orders'").fetchone() is None:
                 return {"told": 0}
+            order_care.ensure_schema(conn)  # one clock: an order whose trouble is held there is reminded there
             rows = conn.execute("SELECT f.id, f.business_id, f.kind, f.status, f.back_paise, f.reminded, f.updated_at, b.owner_user_id FROM pos_fair f JOIN pos_businesses b"
-                                " ON b.id = f.business_id WHERE (f.status = 'asked' OR (f.status = 'agreed' AND f.back_paise > 0)) AND f.reminded < 2 LIMIT 200").fetchall()
+                                " ON b.id = f.business_id WHERE (f.status = 'asked' OR (f.status = 'agreed' AND f.back_paise > 0)) AND f.reminded < 2"
+                                " AND NOT EXISTS (SELECT 1 FROM care_cases c WHERE c.order_id = f.order_id AND c.closed_at = '') LIMIT 200").fetchall()
             tell = []
             for row in rows:
                 waited = now - (_when(row["updated_at"]) or now)

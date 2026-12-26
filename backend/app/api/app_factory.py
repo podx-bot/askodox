@@ -487,6 +487,10 @@ def create_app() -> FastAPI:
 
     app.include_router(fair_router)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
     app.include_router(fair_admin_router)
+    from app.api.routes.order_care import admin_router as care_admin_router, router as care_router
+
+    app.include_router(care_router)  # owner 2026-12-26: a trouble about an order stays open until it is settled
+    app.include_router(care_admin_router)
     from app.api.routes.pos_returns import router as pos_returns_router
 
     app.include_router(pos_returns_router)

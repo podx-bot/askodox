@@ -145,7 +145,7 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state is None:
         raise HTTPException(status_code=409, detail="The seller is still answering")
-    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "") != kind:
+    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "order_care" if state.get("order_care") else "") != kind:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand", "join") else 1):  # several people speak in one case
@@ -420,6 +420,7 @@ def counter(body: CounterBody, request: Request) -> dict:
     from app.api.routes.cloth_view import base_of
     from app.api.routes.fair_deal import engine as fair_engine
     from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.order_care import engine as care_engine
     from app.api.routes.pos_frontdesk import _desk as frontdesk
     from app.api.routes.test_runs import who_tests
     from app.services.pos_store import PosError
@@ -459,7 +460,7 @@ def counter(body: CounterBody, request: Request) -> dict:
         done = counter_talk.turn(state, body.text, ask=within, desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
                                  tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]),
-                                 after=counter_after.After(orders, change_engine(request), fair_engine(request), user),
+                                 after=counter_after.After(orders, change_engine(request), fair_engine(request), user, care_engine(request)),
                                  locate=lambda words: _locate(request.app.state.container, words))
     except _TalkOver:
         db.save(talk_id, None)

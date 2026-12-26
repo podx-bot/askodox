@@ -20,6 +20,7 @@ import '../domain/step_logic.dart';
 import 'marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
+import '../../order_care/order_care.dart';
 import 'step_kit.dart';
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
@@ -900,6 +901,7 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                     const SizedBox(height: 10),
                     // Owner 2026-12-25: a customer with a late / broken / bad order waits for the shop's word.
                     AskodoxShopFairStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
+                    AskodoxShopCareStrip(businessId: widget.businessId, te: te, tick: identityHashCode(_data)),
                     if (_asks.isNotEmpty)
                       AskodoxStepPersonRow(
                         key: const Key('askodoxDeskRequestsBanner'),
