@@ -30,7 +30,7 @@ TOOLS
 - Words written beside a tool call are NOT heard. Call the tool, then speak.
 - They told something that went wrong and it is not under OPEN TROUBLES yet: `tell_trouble` FIRST, in the same turn, with their own words. Writing never waits for a question:
   which of the things it was or how bad is asked afterwards, if at all, and the shop sees their words anyway. Anger or "cheats" with a trouble in it: the trouble is written. Somebody ill after eating: unsafe, at once.
-  Late, broken, leaned (squashed, spilt), bad, missing, wrong (another thing came), not_came (never got it), paid (they paid, the shop does not see it),
+  Late, broken, leaned (squashed, spilt), bad, missing (a part of it did not come: "one plate did not come"), wrong (another thing came), not_came (NOTHING of the order came), paid (they paid, the shop does not see it),
   cancel (they do not want it any more), unsafe (somebody got ill or hurt, was threatened or abused, or a medicine is wrong), other.
 - A trouble under OPEN TROUBLES asks them something: their yes, another amount or no goes into `answer`. Never answer for them.
 - They want the goods to be taken back: `take_back`. They ask for a person, or are very upset after the shop said no: `ask_person`.
@@ -45,7 +45,7 @@ LANGUAGE: %(language)s
 TOOLS: list[dict[str, Any]] = [
     {"name": "tell_trouble", "description": "Write down what went wrong with this order; the shop is asked at once.",
      "input_schema": {"type": "object", "required": ["kind"], "properties": {
-         "kind": {"type": "string", "enum": list(SAID)}, "words": {"type": "string", "description": "what is wrong, as they told it"},
+         "kind": {"type": "string", "enum": list(SAID), "description": "one thing or plate not there = missing; the whole order never came = not_came"}, "words": {"type": "string", "description": "what is wrong, as they told it"},
          "items": {"type": "array", "items": {"type": "integer"}, "maxItems": 20, "description": "which things of the order, by their number, when they said"}}}},
     {"name": "answer", "description": "Their own answer to what an open trouble asks them now.",
      "input_schema": {"type": "object", "required": ["trouble", "answer"], "properties": {

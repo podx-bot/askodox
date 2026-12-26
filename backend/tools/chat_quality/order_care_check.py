@@ -71,7 +71,7 @@ def main() -> int:
                 if not ask or not mine:
                     bad.append(f"{name}: the shop was not asked")
                     break
-                care.shop_answer(biz, OWNER, mine[0]["id"], "change", seen_paise=mine[0]["paise"], amount_paise=5000)
+                care.shop_answer(biz, OWNER, mine[0]["id"], "change", seen_paise=mine[0]["paise"], amount_paise=5000, words="ఇంతే తగ్గించగలం")
                 print("  * the shop offers ₹50", flush=True)
                 continue
             out = oct_.turn(state, words, ask=st.asker(service), care=care, desk=desk, user=user, order_id=order, language=language, enter=not words)
