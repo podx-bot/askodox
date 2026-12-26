@@ -150,7 +150,9 @@ def talk(body: TalkIn, request: Request) -> dict:
 
 @router.get("/api/me/order-care/orders/{order_id}")
 def of_order(order_id: str, request: Request) -> dict:
-    return _call(engine(request).view, order_id, _user(request, "care-view", 300))
+    user = _user(request, "care-view", 300)
+    care = engine(request)
+    return {"open": care.allow(user), **_call(care.view, order_id, user)}
 
 
 @router.post("/api/me/order-care/orders/{order_id}")

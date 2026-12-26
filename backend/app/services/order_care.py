@@ -246,7 +246,7 @@ def lines_of(stand: Dict[str, Any], case: Dict[str, Any]) -> Dict[str, str]:
 def public(case: Dict[str, Any], stand: Dict[str, Any]) -> Dict[str, Any]:
     """What the customer sees of a case: never a mark, never what staff wrote."""
     return {"id": case["id"], "order_id": case["order_id"], "kind": case["kind"], "kind_te": WORDS[case["kind"]][0], "kind_en": WORDS[case["kind"]][1],
-            "state": stand["state"], "who": stand["who"], "paise": stand["paise"], "can": list(_CAN.get(stand["state"], [])), "since": case["since"], **lines_of(stand, case)}
+            "state": stand["state"], "who": stand["who"], "by": stand["by"], "paise": stand["paise"], "can": list(_CAN.get(stand["state"], [])), "since": case["since"], **lines_of(stand, case)}
 
 
 def _open_cases(conn: sqlite3.Connection, order_id: str) -> List[Dict[str, Any]]:
@@ -571,7 +571,7 @@ class OrderCare:
                 until = (_when(case["since"]) or self._now()) + self.limit(state, food)
                 out.append({"id": case["id"], "order_id": order["id"], "order_no": order["id"][-5:], "kind": case["kind"], "kind_te": WORDS[case["kind"]][0],
                             "kind_en": WORDS[case["kind"]][1], "state": state, "customer": order["customer_name"], "items": items, "words": case["words"],
-                            "paise": stand["paise"], "te": te, "en": en, "until": until.isoformat(), "with_person": bool(case["staff_at"]),
+                            "paise": stand["paise"], "te": te, "en": en, "until": until.isoformat(), "by": stand["by"], "with_person": bool(case["staff_at"]),
                             "asks": "how" if state in ("owed", "back") else "words" if self._own_answer(case, state) else "", "can": ["yes", "change", "no"]})
             return {"cases": out}
 
@@ -620,6 +620,10 @@ class OrderCare:
         fields: Dict[str, Any] = {}
         if by == "fair" and state == "wait":
             self.fair.decide(business_id, user, fair["id"], answer, stand["paise"], amount_paise, words)
+        elif state in ("owed", "back") and answer == "change":  # a part was given, or it stands otherwise: a person sorts that out with both
+            if not words:
+                raise PosError(400, "reason", "Say why, in a few words.")
+            fields = {"staff_at": self._now().isoformat(), "staff_why": f"the shop says: {words}"}
         elif state == "owed":
             if answer == "yes" and by == "fair":
                 self.fair.shop_paid(business_id, user, fair["id"], how, stand["paise"])
@@ -859,7 +863,7 @@ class OrderCare:
             stand = _stand(case, truth(conn, case, order))
             shop = _row(conn, "SELECT name, phone, status FROM pos_businesses WHERE id = ?", (case["business_id"],)) or {}
             out: Dict[str, Any] = {"id": case["id"], "kind": case["kind"], "kind_te": WORDS[case["kind"]][0], "state": stand["state"], "under": stand.get("under") or "", "opened_by": case["opened_by"],
-                                   "words": mask_sensitive(case["words"]), "why": case["staff_why"], "shop_answer": case["shop_answer"], "shop_words": mask_sensitive(case["shop_words"]),
+                                   "words": mask_sensitive(case["words"]), "why": mask_sensitive(case["staff_why"]), "shop_answer": case["shop_answer"], "shop_words": mask_sensitive(case["shop_words"]),
                                    "outcome": case["outcome"], "closed": bool(case["closed_at"]), "close_why": case["close_why"], "created_at": case["created_at"], "paise": stand["paise"],
                                    "shop": {"id": case["business_id"], "name": shop.get("name") or "", "phone": shop.get("phone") or "",
                                             "hidden": _row(conn, "SELECT 1 AS x FROM care_hidden WHERE business_id = ?", (case["business_id"],)) is not None}, "order": None, "fair": [], "photos": []}

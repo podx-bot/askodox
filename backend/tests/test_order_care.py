@@ -145,6 +145,20 @@ def test_broken_goods_offer_yes_money_back_and_closed(food):
     assert food.cases(oid) == [] and food.stored(oid)[0]["closed_at"]
 
 
+def test_a_shop_that_gave_only_a_part_is_sorted_out_by_a_person(food):
+    oid = food.place()
+    food.go(oid)
+    food.set(oid, pay_said_at=food.now[0].isoformat())
+    food.desk.reject(food.biz, OWNER, oid, "closed")
+    food.later(minutes=1)
+    ask = food.care.shop_view(food.biz, OWNER)["cases"][0]
+    food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=20000, amount_paise=15000)  # so much came
+    assert (food.cases(oid)[0]["state"], food.cases(oid)[0]["paise"]) == ("owed", 15000)
+    food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=15000, words="100 ఇచ్చాం")
+    assert food.cases(oid)[0]["state"] == "person" and food.row(oid)["refund_state"] == "owed"
+    assert "100 ఇచ్చాం" in food.care.staff_case(ask["id"])["why"]
+
+
 def test_an_answer_on_the_old_screen_moves_the_case_by_itself(food):
     oid = food.came()
     food.care.report(oid, "bad", BUYER)

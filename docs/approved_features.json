@@ -1654,6 +1654,69 @@
      ]
     },
     {
+     "id": "order_care_until_settled",
+     "name": "Care for an order until its trouble is settled",
+     "purpose": "Nobody is left alone after something went wrong with an order: the shop is asked, reminded once, and then an ASKODOX person looks.",
+     "expected_behavior": "One open case for one trouble of one order (table care_cases); its state is worked out on every look from the order, pos_fair and pos_returns, so an answer on any old screen moves it. Opened by the seller's talk (about_order), the order page, the shop link's order page, customer care by talk, or the clock (the shop is silent, late, paid but nobody looked, money not back). Open ways are code; the model only talks and never promises money. The shop has 30 minutes (food) or 24 hours, gets one reminder, then a person. Silence never closes a case while money or goods are owed. Money the customer said was paid is never lost when an order is turned down: the shop is asked whether it came (refund_state claimed). Health, danger and wrong medicine go to a person at once with 108 / 112. The staff task holds only the number of the case; the page is audited and people's numbers are masked. Hiding a shop from new customers is a person's decision. The shop gives money back, ASKODOX holds none. Staff and testers until setting care.everybody = 1; claimed money is watched for everybody.",
+     "roles": [
+      "buyer",
+      "owner",
+      "staff"
+     ],
+     "domains": [
+      "any"
+     ],
+     "api": [
+      {
+       "method": "GET",
+       "path": "/api/me/order-care",
+       "response_keys": [
+        "cases"
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/api/pos/businesses/{business_id}/care",
+       "response_keys": [
+        "cases"
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/admin/cc/care",
+       "response_keys": [
+        "waiting",
+        "with_shop",
+        "shops"
+       ]
+      }
+     ],
+     "ui": {
+      "keys": [
+       "askodoxCareOpen",
+       "askodoxCareTalk"
+      ],
+      "symbols": [
+       "AskodoxOrderCareCard",
+       "AskodoxShopCareStrip"
+      ]
+     },
+     "flags": {},
+     "dependencies": [],
+     "tests": {
+      "backend": [
+       "tests/test_order_care.py"
+      ],
+      "flutter": [
+       "test/features/order_care/order_care_test.dart"
+      ]
+     },
+     "status": "approved",
+     "history": [
+      "2026-12-26 owner: customer care by AI until it is settled, a person when the shop does not answer"
+     ]
+    },
+    {
      "id": "change_at_the_door",
      "name": "Change at the door: both phones show the same figures",
      "purpose": "A 1000 rupee note for a 400 rupee bill never becomes a quarrel; customer, shop and delivery person are treated the same.",

@@ -15,6 +15,7 @@ import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequ
 import '../../pos/presentation/shop_rating_screens.dart';
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
+import '../../order_care/order_care.dart';
 import '../../pack_check/pack_check.dart';
 import '../../print/print_track_card.dart';
 import 'marketplace_widgets.dart';
@@ -335,6 +336,12 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
           if (o['change'] is Map)
             AskodoxChangeCard(
                 key: Key('askodoxOrderTrackChange-${widget.orderId}'), orderId: widget.orderId, change: askodoxPosMap(o['change']), te: te, onChanged: _load),
+          AskodoxOrderCareCard(
+              key: Key('askodoxOrderTrackCare-${widget.orderId}'),
+              orderId: widget.orderId,
+              cases: askodoxCareToShow(askodoxPosList(o['care']), askodoxPosMap(o['fair'])),
+              te: te,
+              onChanged: _load),
           if (o['fair'] is Map)
             AskodoxFairCard(
                 key: Key('askodoxOrderTrackFair-${widget.orderId}'), orderId: widget.orderId, fair: askodoxPosMap(o['fair']), te: te, onChanged: _load),

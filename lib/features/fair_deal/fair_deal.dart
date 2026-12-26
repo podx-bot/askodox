@@ -199,7 +199,7 @@ class _FairCardState extends ConsumerState<AskodoxFairCard> {
                   onSend: (v) => _got(c, 'change', amount: v)),
           ],
         'take_back' => [
-            Text(askodoxWords(te, 'షాప్ సరుకు తిరిగి తీసుకుంటుంది. ఈ పేజీలో రిటర్న్ పెట్టండి.', 'The shop takes it back. Send the return on this page.'), style: _bold),
+            Text(askodoxWords(te, 'షాప్ సరుకు తిరిగి తీసుకుంటుంది. రిటర్న్ ఇంకా రాయకపోతే ఈ పేజీలో పెట్టండి.', 'The shop takes it back. If the return is not written yet, send it on this page.'), style: _bold),
           ],
         'declined' => [
             Text('${askodoxWords(te, 'షాప్ కాదంది', 'The shop said no')}: ${c['reason'] ?? ''}', style: _bold),
