@@ -20,6 +20,8 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
+
 IST = timezone(timedelta(hours=5, minutes=30))
 AUDIENCES = ("followers", "nearby", "both")
 MAX_TITLE = 60
@@ -87,7 +89,7 @@ class NoticeBroadcast:
             have = {r[1] for r in conn.execute("PRAGMA table_info(notices)")}
             for name, ddl in MIGRATIONS:
                 if name not in have:
-                    conn.execute(f"ALTER TABLE notices ADD COLUMN {name} {ddl}")
+                    add_column(conn, f"ALTER TABLE notices ADD COLUMN {name} {ddl}")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:

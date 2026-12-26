@@ -236,7 +236,8 @@ def main() -> int:
         chosen = list(range(len(TALKS)))
     bad = 0
     with ThreadPoolExecutor(4) as pool:  # four shops at once: each talk has its own shop, the tokens a minute stay under the limit
-        for out, problems in pool.map(one, chosen):
+        first = [one(n) for n in chosen[:1]]  # alone: it makes the tables
+        for out, problems in [*first, *pool.map(one, chosen[1:])]:
             print("\n".join(out), flush=True)
             bad += bool(problems)
     bad += work_talks(client, app, issue_token)

@@ -24,6 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services import change_money, fair_deal, pay_when
 from app.services.pos_store import IST, PosError
 
@@ -201,7 +202,7 @@ class PosDeliveryJobs:
             for table, column, kind in MIGRATIONS:
                 have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
                 if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def _now(self) -> datetime:
         return self.clock()

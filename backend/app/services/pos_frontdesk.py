@@ -30,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 from contextlib import closing
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
 from app.services import fair_deal, online_plans, order_care
@@ -174,38 +175,38 @@ class PosFrontDesk:
             for statement in SCHEMA:
                 conn.execute(statement)
             try:
-                conn.execute("ALTER TABLE pos_products ADD COLUMN item_no INTEGER")
+                add_column(conn, "ALTER TABLE pos_products ADD COLUMN item_no INTEGER")
             except sqlite3.OperationalError:
                 pass
             try:  # who the order is assigned to (an app user), next to the typed name
-                conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN assignee_user TEXT NOT NULL DEFAULT ''")
+                add_column(conn, "ALTER TABLE pos_desk_orders ADD COLUMN assignee_user TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
             try:  # owner 2026-11-18: the customer says how they will pay -- cash or online ('' = not said)
-                conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN pay_choice TEXT NOT NULL DEFAULT ''")
+                add_column(conn, "ALTER TABLE pos_desk_orders ADD COLUMN pay_choice TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass
             for column in ("courier", "awb"):  # owner 2026-12-04: sent by courier -> its name + AWB number
                 try:
-                    conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                    add_column(conn, f"ALTER TABLE pos_desk_orders ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
                 except sqlite3.OperationalError:
                     pass
             # Owner 2026-12-11 (marketplace gaps): when it will reach the buyer, when it was handed over, its cart.
             for column, kind in (("promise_by", "TEXT"), ("promise_how", "TEXT NOT NULL DEFAULT ''"),
                                  ("delivered_at", "TEXT"), ("basket_id", "TEXT NOT NULL DEFAULT ''")):
                 try:
-                    conn.execute(f"ALTER TABLE pos_desk_orders ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE pos_desk_orders ADD COLUMN {column} {kind}")
                 except sqlite3.OperationalError:
                     pass
             from app.services.shop_order_rules import SCHEMA as RULES_SCHEMA
 
             conn.execute(RULES_SCHEMA)  # owner 2026-12-01: auto-accept rules said in the chat
             try:  # owner 2026-12-12: the steps after the yes move by themselves unless the owner says no
-                conn.execute("ALTER TABLE pos_order_rules ADD COLUMN auto_steps INTEGER NOT NULL DEFAULT 1")
+                add_column(conn, "ALTER TABLE pos_order_rules ADD COLUMN auto_steps INTEGER NOT NULL DEFAULT 1")
             except sqlite3.OperationalError:
                 pass
             try:  # owner 2026-12-12: when an automatically-moving order turns Ready (None = the shop says it)
-                conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN ready_by TEXT")
+                add_column(conn, "ALTER TABLE pos_desk_orders ADD COLUMN ready_by TEXT")
             except sqlite3.OperationalError:
                 pass
             for statement in ("ALTER TABLE pos_desk_orders ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0",  # a new shop's own trial of itself
@@ -215,7 +216,7 @@ class PosFrontDesk:
                 except sqlite3.OperationalError:
                     pass
             try:  # owner 2026-12-16: the real bill total (GST, offers), so the right money is asked for at the door
-                conn.execute("ALTER TABLE pos_desk_orders ADD COLUMN bill_paise INTEGER")
+                add_column(conn, "ALTER TABLE pos_desk_orders ADD COLUMN bill_paise INTEGER")
             except sqlite3.OperationalError:
                 pass
 

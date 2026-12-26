@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
+from app.database.columns import add_column
 from app.services.owner_os import _km, match_delivery
 
 RIDE_KINDS = ("ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only")
@@ -137,7 +138,7 @@ class DeliveryJobs:
                              # Owner 2026-12-26: a tester's own job (demand_real.py): only testers are asked, it is in no figure.
                              ("is_test", "INTEGER NOT NULL DEFAULT 0"), ("retry_until", "TEXT")):
                 if col not in cols:
-                    conn.execute(f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
+                    add_column(conn, f"ALTER TABLE delivery_jobs ADD COLUMN {col} {ddl}")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS carpool_rides (
                     id TEXT PRIMARY KEY, host TEXT NOT NULL, origin_json TEXT NOT NULL, dest_json TEXT NOT NULL,

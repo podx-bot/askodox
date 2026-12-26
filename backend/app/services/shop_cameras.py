@@ -21,6 +21,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
+
 IST = timezone(timedelta(hours=5, minutes=30))
 ROLES = ("door", "rack", "counter", "gate", "kitchen", "store_room", "other")
 RACK_STATES = ("full", "half", "empty", "unknown")
@@ -263,7 +265,7 @@ class ShopCameras:
                 conn.execute(statement)
             for table, column, kind in ADDED_COLUMNS:
                 if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
 
     def _connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.db_path, timeout=30)
