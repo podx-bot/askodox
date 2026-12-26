@@ -720,7 +720,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
 
     if (_status['listenerDeclared'] != false) {
       row('access', _status['listenerAllowed'] == true, askodoxWords(te, '1. పేమెంట్ మెసేజ్ చదివే అనుమతి', '1. Permission to read payment messages'),
-          askodoxWords(te, 'లిస్ట్‌లో ASKODOX ఆన్ చేసి వెనక్కి రండి.', 'Switch ASKODOX on in the list, then come back.'), _bridge.openListenerSettings);
+          _status['listenerPageDirect'] == true
+              ? askodoxWords(te, 'తెరుచుకునే పేజీలో ఒకే స్విచ్ ఉంటుంది. అది ఆన్ చేసి "Allow" నొక్కండి.', 'The page that opens has one switch. Switch it on and tap "Allow".')
+              : askodoxWords(te, 'లిస్ట్‌లో ASKODOX ఆన్ చేసి వెనక్కి రండి.', 'Switch ASKODOX on in the list, then come back.'), _bridge.openListenerSettings);
     }
     row('battery', _status['batteryUnrestricted'] != false, askodoxWords(te, '2. ఫోన్ ASKODOX ను మూసేయకూడదు', '2. The phone must not stop ASKODOX'),
         _batteryHow(te), _bridge.openBatterySettings);

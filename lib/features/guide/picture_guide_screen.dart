@@ -95,7 +95,7 @@ class _PictureGuideState extends ConsumerState<AskodoxPictureGuideScreen> with W
         });
         return;
       }
-      final steps = askodoxNotificationAccessSteps(askodoxPicFamily('${s['maker'] ?? ''}'));
+      final steps = askodoxNotificationAccessSteps(s['listenerPageDirect'] == true ? 'direct' : askodoxPicFamily('${s['maker'] ?? ''}'));
       setState(() {
         _steps = steps;
         _at = 0;

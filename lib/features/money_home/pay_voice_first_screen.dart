@@ -58,6 +58,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
   }
 
   String get _maker => '${_status['maker'] ?? ''}';
+  bool get _direct => _status['listenerPageDirect'] == true;
 
   List<AskodoxPayVoiceStep> get _steps => askodoxPayVoiceSteps(_status, confirmed: _confirmed);
 
@@ -134,7 +135,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
     } else if (_grey && next.id == 'access') {
       _speak('$prefix${askodoxPayVoiceSpoken('grey', maker: _maker, te: _te)}');
     } else if (!_askHeard) {
-      _speak('$prefix${askodoxPayVoiceSpoken(next.id, maker: _maker, te: _te, reason: widget.reason)}');
+      _speak('$prefix${askodoxPayVoiceSpoken(next.id, maker: _maker, te: _te, reason: widget.reason, direct: _direct)}');
     }
   }
 
@@ -374,7 +375,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
         ? <String>[]
         : (_notHeard && next.id == 'sound')
             ? askodoxPayVoiceNotHeardTaps(te: te)
-            : askodoxPayVoiceTaps(shown, maker: _maker, te: te);
+            : askodoxPayVoiceTaps(shown, maker: _maker, te: te, direct: _direct);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       header,
       const SizedBox(height: 18),
@@ -407,7 +408,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
               key: const Key('askodoxPayVoiceFirstSayAgain'),
               onPressed: () => _speak(
                   _askHeard ? (askodoxWords(te, 'వినిపించిందా?', 'Did you hear it?'))
-                      : askodoxPayVoiceSpoken(shown, maker: _maker, te: te, reason: widget.reason),
+                      : askodoxPayVoiceSpoken(shown, maker: _maker, te: te, reason: widget.reason, direct: _direct),
                   force: true),
               child: Text(askodoxWords(te, '🔊 మళ్లీ చెప్పు', '🔊 Say it again')),
             ),
