@@ -420,3 +420,21 @@ def test_how_long_it_takes_comes_from_the_shops_own_clock():
     view = {"stage": "accepted", "pay_choice": "cash", "invoice": None, "promise": {"en": "Ready for pickup by 6:30 PM today"}}
     assert any("6:30 PM" in line and "estimate" in line for line in ct.order_facts(view))
     assert any("no time" in line for line in ct.order_facts({**view, "promise": None}))
+
+
+def test_i_sent_the_money_reaches_the_shop_also_when_nothing_was_asked_first(env):
+    talk, after, _, order = _ordered(env)
+    _step(env, order)
+    before = env["desk"].view_mine(BUYER, order["id"])
+    assert before["invoice"]["balance_paise"] == 24000 and not before.get("said_paid")
+    talk("డబ్బు పంపేశాను, వచ్చిందా?", [use("about_order", {"what": "paid"})], [say("షాపు చూసి చెప్తుంది.")], after=after)
+    now = env["desk"].view_mine(BUYER, order["id"])
+    assert now["said_paid"] and now["invoice"]["balance_paise"] == 24000 and any("they have paid" in f for f in ct.order_facts(now))
+    # never "nothing is due" while the shop has not written it
+    out = talk("వచ్చిందా?", [say("పేమెంట్ ఏమీ పెండింగ్‌లో లేదు అండి.")], [say("షాపు ఇంకా చూస్తోంది అండి.")], after=after)
+    assert out["reply"] == "షాపు ఇంకా చూస్తోంది అండి."
+    env["desk"].bill(env["biz"], OWNER, order["id"], [{"method": "upi", "amount_paise": 24000}])
+    paid = env["desk"].view_mine(BUYER, order["id"])
+    assert not paid.get("said_paid") and "Paid in full, the shop has written it" in ct.order_facts(paid)
+    with pytest.raises(PosError):
+        env["desk"].said_paid(BUYER, order["id"])

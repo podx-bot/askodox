@@ -2008,6 +2008,8 @@ class PosFrontDesk:
                         out["pay"] = self._pay_list(conn, row["business_id"], business["owner_user_id"], balance, f"Bill {inv['number']}", row["id"])
                     except Exception:
                         out["pay"] = []
+        if row.get("pay_said_at") and out["pay_when"] != pay_when.FIRST and (out["invoice"] or {}).get("balance_paise"):
+            out["said_paid"] = True  # the shop is looking whether it came
         if out["pay_when"] == pay_when.FIRST:
             state = out["pay_first"]["state"]
             request = pay_when.request_of(conn, row["id"])
@@ -2676,12 +2678,14 @@ class PosFrontDesk:
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND customer_user = ?", (order_id, user)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")
-            if not pay_when.unpaid(conn, row) or row["stage"] in ("placed", "rejected", "cancelled"):
+            # Any order whose money is still due, not only a pay-first one (2026-12-26: a customer who had paid by UPI was told nothing was due).
+            due = pay_when.due_paise(conn, row["invoice_id"])
+            if row["stage"] in ("placed", "accepting", "rejected", "cancelled") or due == 0:
                 raise PosError(409, "stage", "There is nothing to pay on this order now.")
             again = bool(row["pay_said_at"])
             conn.execute("UPDATE pos_desk_orders SET pay_said_at = COALESCE(pay_said_at, ?) WHERE id = ?",
                          (self._now().isoformat(), order_id))
-            amount = pay_when.view(conn, row)["pay_first"]["amount_paise"]
+            amount = pay_when.view(conn, row)["pay_first"]["amount_paise"] if pay_when.is_first(row) else 100 if row["is_test"] else due or int(row["bill_paise"] or 0)
             people = self._targets(conn, row["business_id"], "new")
         if not again:
             self._push(people, f"{pay_when.rupees(amount)} వచ్చిందా? · Did it come?", f"#{order_id[-5:]} కస్టమర్ కట్టానన్నారు. బ్యాంక్‌లో చూసి చెప్పండి",

@@ -194,6 +194,11 @@ _ORDERED = re.compile(r"ఆర్డర్\S*\s+(?:\S+\s+)?(?:పంపా|ప�
                       r"\border (?:is|has been|was) (?:placed|sent|confirmed|taken)\b|ऑर्डर (?:हो गय|भेज दिय|ले लिय)", re.IGNORECASE)
 
 
+_NO_DUE = re.compile(r"(?:పేమెంట్|డబ్బు|చెల్లింపు|బాకీ|పెండింగ్)[^.?!]{0,30}(?:పెండింగ్\S*\s+లేదు|ఏమీ లేదు|బాకీ లేదు|అవసరం లేదు|వచ్చింది అండి|వచ్చేసింది|అందింది)|"
+                     r"\b(?:nothing (?:is )?(?:due|pending)|no payment (?:is )?(?:due|pending)|payment (?:has been |is |was )?received|money has come)\b|"
+                     r"(?:पेमेंट|पैसे?)[^।?!]{0,30}(?:बाकी नहीं|आ गय|मिल गय)", re.IGNORECASE)
+
+
 def wrong(reply: str, shop: dict[str, Any], state: dict[str, Any], bill: Optional[dict[str, Any]], language: str) -> str:
     """Why this answer may not go out; "" = it may."""
     if language in ("te", "hi") and len(re.findall(r"[A-Za-z]", reply)) > 6 and not re.search(r"[\u0900-\u0d7f]", reply):
@@ -205,6 +210,8 @@ def wrong(reply: str, shop: dict[str, Any], state: dict[str, Any], bill: Optiona
                 "a lower price only from `offer_price`.")
     if not state.get("order") and _ORDERED.search(reply):
         return "nothing is ordered before their yes on the bill: never say it is. If they agreed to buy, call `checkout` now."
+    if any(f.startswith("Due") for f in state.get("order_facts") or []) and _NO_DUE.search(reply):
+        return "the money of the order is still due as far as the shop has written: never say it came or that nothing is due. If they say they paid, call `about_order` with paid."
     if st._TAKE_A_SEAT.search(reply):
         return "never ask them to sit. Go on with what they need."
     return ""
@@ -374,7 +381,7 @@ def order_facts(view: dict[str, Any]) -> list[str]:
     change = view.get("change") or {}
     if change.get("note_paise") and change.get("carry_paise"):
         out.append(f"They will hand over ₹{rupees(change['note_paise'])}: ₹{rupees(change['carry_paise'])} change is brought")
-    if first.get("state") == "said":
+    if first.get("state") == "said" or view.get("said_paid"):
         out.append("They said they have paid; the shop is looking whether it came")
     for case in ((view.get("fair") or {}).get("cases") or []):
         if case.get("status") == "offered":

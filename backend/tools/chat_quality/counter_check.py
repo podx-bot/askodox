@@ -54,7 +54,7 @@ AFTER = {  # what the order must hold at the end
     "after-good": lambda v, a, o: stars_of(a.desk.store, o) == 5 or "five stars not written",
     "after-bad": lambda v, a, o: bool(a.fair.view(o, a.user)["cases"]) or "the trouble was not written",
     "after-change": lambda v, a, o: (v.get("change") or {}).get("note_paise") == 50000 or "the 500 note was not written",
-    "after-paid": lambda v, a, o: v.get("pay_choice") == "online" or "online was not written",
+    "after-paid": lambda v, a, o: (v.get("pay_choice") == "online" and bool(v.get("said_paid"))) or "online / 'I paid' was not written",
 }
 
 
