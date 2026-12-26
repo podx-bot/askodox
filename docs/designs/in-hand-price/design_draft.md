@@ -13,7 +13,12 @@ other apps. One price holds everything (packing, delivery, GST); ASKODOX takes n
 - Compared with another app only for restaurant food: a big store takes no referral fee on many goods under Rs 1,000 now, so a general
   "we are cheaper" would be false.
 
+- The customer comes and pays cash at the shop (owner 2026-12-26): no delivery, no payment fee = the saving is said, with the most the shop may
+  take off and still have the same in hand. Restaurant food GST is still owed.
+
 ## Later parts, not built
+0. Buyer's side of the same: on the item and the bill, "come and take it: Rs X" beside "delivered: Rs Y", only when the shop agreed to it.
+   Offers in plain rupees ("Rs 80 off"), never "50% off up to Rs 80" (owner's video of a food app's own man calling that not honest).
 2. Payment company for every online order: `escrow.py` already holds, releases and refunds through Razorpay Route (sandbox works, flag
    `payments.escrow` off). Needed: Route on the owner's Razorpay account, his CA's answers (GST on food and delivery, TDS), 24 h window
    (food 2 h), the food GST kept apart.
