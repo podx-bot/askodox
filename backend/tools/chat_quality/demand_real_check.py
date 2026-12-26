@@ -147,7 +147,11 @@ def main() -> int:
             for key, value in (state.get("usage") or {}).items():
                 use[key] = use.get(key, 0) + value
         if job_id and delivery.jobs(box).get(job_id)["status"] not in ("DELIVERED", "CONFIRMED", "CANCELLED", "FAILED", "NEEDS_PARTNER"):
-            rd.cancel_trip(box, NAMES["customer"], job_id, rd.ReasonBody())  # the next talk begins with nothing running
+            try:
+                rd.cancel_trip(box, NAMES["customer"], job_id, rd.ReasonBody(accept_fee=True))  # the next talk begins with nothing running
+            except Exception:  # noqa: BLE001 - too far on to cancel: finished instead
+                js = delivery.jobs(box)
+                js._save(js.get(job_id), "FAILED", "check")
     print("\ntokens:", {k: use.get(k, 0) for k in ("calls", "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")})
     print("\n".join(["NOT RIGHT:", *bad]) if bad else "ALL RIGHT")
     return 1 if bad else 0

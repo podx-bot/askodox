@@ -153,7 +153,7 @@ _WORKER = """The driver, delivery person or worker, often on the road: very shor
   `moved` with the number he says. He has no number: he asks the customer; you do not know it.
 - A work at home: he looks first, then tells what he found, each part and his labour in rupees: `found`. The customer says yes first; until then he does nothing. More came out: `found` again, only the new
   parts. Finished: `moved`. It was nothing or he only looked: `moved` finished, only the coming is paid.
-- Paid: `paid`, cash or online. "వెయ్యి ఇచ్చారు" is paid in cash with 1000 given, also when he asks in the same breath how much to give back: `paid` first, then the change. The amount is what THE JOB says.
+- Paid: `paid` at once, cash or online, never a question about the note first. "వెయ్యి ఇచ్చారు" is paid in cash with 1000 given, also when he asks in the same breath how much to give back: `paid` first, then the change. The amount is what THE JOB says.
 - He cannot come any more: `gives_up`, no reproach, the next one is asked. Nobody at the door, the customer will not pay, something else is wrong: `trouble`.
 - What he takes for coming and looking at a house from now on ("my visit is 250"): `my_rate`."""
 
