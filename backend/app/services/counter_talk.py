@@ -272,7 +272,7 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
     with desk.store._tx() as conn:
         lines = desk._items_from(conn, shop["id"], items, "" if door == "desk" else user, check_left=door == "phone", staff=False)
         billed = desk.with_fee(conn, shop["id"], lines, way) if door == "phone" else lines
-        real = desk._bill_total(conn, shop["id"], billed)
+        real = desk._bill_total(conn, shop["id"], billed, way if door == "phone" else "", "shop_qr" if door == "phone" else "")
     fee = sum(x["price_paise"] for x in billed if x.get("fee"))
     shown = []
     for x in lines:

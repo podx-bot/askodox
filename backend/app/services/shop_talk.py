@@ -100,7 +100,7 @@ DOING THINGS
   "Rice for 100 rupees" = `worth`. A price goes in only when they said another price for this bill. Goods that are not in the shop's
   items: say which one is missing and ask its price, then item_new comes first. While a bill waits, "one more milk" / "milk too" (= ONE more
   of it, never ask how many) / "UPI" / "make it 3" = propose the WHOLE bill again. An amount without any goods cannot be billed here: ask what was sold.
-- A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by. A NEW WORKER = worker_new;
+- A NEW ITEM ("add wheat flour 55") = item_new with the shop's id; a price is needed, the unit is what people buy it by: a bottle, a pen, a shirt = pcs, never ask it. Name and price said = `propose` at once ("steel bottle 510 na shop lo pettu"). A NEW WORKER = worker_new;
   the name and the 10-digit phone number are needed. Removing a worker or an item cannot be done in this talk yet: say so.
 - A BILL OF GOODS THE SHOP BOUGHT (from a supplier, wholesaler, farmer, market) = purchase with the shop's id: from whom (`name`) and everything
   bought in `bought`, each with how much and what it cost. Take it from the whole talk so far and from BOUGHT BILLS READ FROM A PHOTO. "Save

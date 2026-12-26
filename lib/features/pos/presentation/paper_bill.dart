@@ -130,6 +130,7 @@ class AskodoxPaperBill extends StatelessWidget {
         ],
         if (askodoxPosInt(paper['round_off_paise']) != 0) row(askodoxWords(te, 'రౌండ్ ఆఫ్', 'Round off'), rupees(askodoxPosInt(paper['round_off_paise']))),
         row(askodoxWords(te, 'మొత్తం', 'Total'), rupees(askodoxPosInt(paper['total_paise'])), bold: true, color: _ink),
+        if ('${paper['gst_note'] ?? ''}'.isNotEmpty) Text('${paper['gst_note']}', style: const TextStyle(fontSize: 10.5, color: _ink)),
         const SizedBox(height: 6),
         Container(
           padding: const EdgeInsets.all(8),

@@ -24,7 +24,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import fair_deal
+from app.services import fair_deal, food_gst
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, _id
 
@@ -263,6 +263,7 @@ class PosBills:
             "tax_paise": int(totals.get("tax_paise") or 0), "cgst_paise": int(totals.get("cgst_paise") or 0),
             "sgst_paise": int(totals.get("sgst_paise") or 0), "igst_paise": int(totals.get("igst_paise") or 0),
             "round_off_paise": int(totals.get("round_off_paise") or 0),
+            "gst_note": food_gst.note(int(totals.get("gst_by_app_paise") or 0)),
             "cash_paise": cash, "online_paise": online, "online_apps": apps, "bill_kind": kind,
             "revised_from": "",
         }

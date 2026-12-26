@@ -33,7 +33,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 from app.database.columns import add_column
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
-from app.services import fair_deal, online_plans, order_care
+from app.services import fair_deal, food_gst, online_plans, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -1430,7 +1430,7 @@ class PosFrontDesk:
             first = (not test and not staff_made and print_block is None and not awaiting_pay and src != "desk_phone"
                      and self.pays_first(conn, business_id, kind))
             if first and payload.get("pay_first_ask") and not payload.get("pay_first_ok"):
-                about = self._bill_total(conn, business_id, items) or sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
+                about = self._bill_total(conn, business_id, items, kind, src) or sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
                 words = pay_when.ask_words(business["name"], about)
                 raise PosError(409, "pay_first", words["en"], amount_paise=about, **words)
             address = _clean(payload.get("address"), 240)
@@ -1474,7 +1474,7 @@ class PosFrontDesk:
                           "awaiting_pay" if awaiting_pay else "placed", order_id))
             if staff_made or kind == "delivery":
                 conn.execute("UPDATE pos_desk_orders SET bill_paise = ? WHERE id = ?",
-                             (self._bill_total(conn, business_id, items), order_id))
+                             (self._bill_total(conn, business_id, items, kind, src), order_id))
             if payload.get("cash_note_paise") is not None:
                 saved = dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
                 if not awaiting_pay and change_money.keep_note(conn, saved, payload["cash_note_paise"], now):
@@ -1605,7 +1605,8 @@ class PosFrontDesk:
             conn.execute("UPDATE pos_products SET price_paise = ?, rate_bp = ?, active = 1, updated_at = ? WHERE id = ?", (fee, rate, now, pid))
         return [*items, {"product_id": pid, "name": "డెలివరీ ఛార్జ్ (Delivery charge)", "qty_milli": 1000, "note": "", "price_paise": fee, "fee": True}]
 
-    def _bill_total(self, conn: sqlite3.Connection, business_id: str, items: List[Dict[str, Any]]) -> Optional[int]:
+    def _bill_total(self, conn: sqlite3.Connection, business_id: str, items: List[Dict[str, Any]], kind: str = "",
+                    source: str = "") -> Optional[int]:
         """What the bill of these items will really be (GST, offers, quantity rates): a rolled-back run of the bill engine,
         so nobody collects the plain price x count. An agreed price (pos_bargain) comes off as when it is billed: the better of it
         and the shop's offer. None = not known (out of stock ...)."""
@@ -1617,7 +1618,8 @@ class PosFrontDesk:
             return None
         conn.execute("SAVEPOINT desk_total")
         try:
-            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+            shop = conn.execute("SELECT * FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
+            owner = shop["owner_user_id"]
             saved = dict(self.store.order_discounts(conn, business_id, merged))
             if any(i.get("deal_id") for i in items):
                 prices = {r["id"]: int(r["price_paise"] or 0) for r in conn.execute("SELECT id, price_paise FROM pos_products WHERE business_id = ?", (business_id,))}
@@ -1625,7 +1627,7 @@ class PosFrontDesk:
                     saved[pid] = max(int(saved.get(pid) or 0), off)
             made = self.store._issue(conn, business_id, owner, "owner", {
                 "lines": [{"product_id": p, "qty_milli": q, **({"discount_paise": saved[p]} if saved.get(p) else {})}
-                          for p, q in merged.items()], "pay_full_method": "cash"}, f"desktotal-{uuid.uuid4().hex[:12]}", "quote")
+                          for p, q in merged.items()], "pay_full_method": "cash", "gst_by_app": food_gst.covers(conn, shop, kind, source)}, f"desktotal-{uuid.uuid4().hex[:12]}", "quote")
             totals = json.loads(conn.execute("SELECT totals FROM pos_invoices WHERE id = ?", (made,)).fetchone()["totals"])
             return int(totals.get("grand_total_paise") or 0) or None
         except Exception:
@@ -2597,7 +2599,7 @@ class PosFrontDesk:
             conn.execute("UPDATE pos_desk_orders SET items_json = ? WHERE id = ?", (json.dumps(items), order_id))
             if dropped and row.get("bill_paise"):
                 conn.execute("UPDATE pos_desk_orders SET bill_paise = ? WHERE id = ?",
-                             (self._bill_total(conn, business_id, items), order_id))
+                             (self._bill_total(conn, business_id, items, row["kind"], row["source"]), order_id))
             owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
             if not kept:
                 self._set_stage(conn, row, "rejected", user, note or "no item available", reason=_clean(note, 160) or "not_available")
@@ -3022,7 +3024,9 @@ class PosFrontDesk:
                 line_discounts = pos_bargain.deal_discounts(items, prices)
         except Exception:
             line_discounts = {}
-        bill_data = {"client_txn_id": txn, "payments": payments or [], "include_unsent": True,
+        with self.store._connect() as conn:
+            by_app = food_gst.covers(conn, self.store._business_row(conn, business_id), row["kind"], row["source"])
+        bill_data = {"client_txn_id": txn, "payments": payments or [], "include_unsent": True, "gst_by_app": by_app,
                      "customer_id": customer_id, "line_discounts": line_discounts}
         if pay_full:  # paid in full by one way (QR print: the owner confirmed the UPI / the counter took it)
             bill_data.update(pay_full_method=pay_full.get("method") or "cash", pay_reference=pay_full.get("reference"))

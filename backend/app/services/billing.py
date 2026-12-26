@@ -433,8 +433,8 @@ def gst_paper(container: Any, purchase: Dict[str, Any]) -> Optional[Dict[str, An
     from app.services.shop_plans import BY_CODE
 
     name = str((BY_CODE.get(purchase["plan_code"]) or {}).get("name") or purchase["plan_code"])
-    db = container.settings.database_path
     try:
+        db = container.settings.database_path
         if purchase["status"] == "TEST_PAID" and purchase.get("gst_paise"):
             return plan_invoice.sample(db, purchase, name)
         if purchase["status"] not in ("ACTIVE", "REFUNDED"):

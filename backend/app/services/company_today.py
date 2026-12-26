@@ -225,7 +225,7 @@ def boxes(conn: sqlite3.Connection, plan_of: Callable[[str], Optional[Dict[str, 
         if row:
             prices.append({"code": code, "name": row["name"], "price": row["price"], "active": bool(row["active"]), "family": spec["family"], "kind": spec["kind"]})
     known = platform_settings.SETTING_BOUNDS
-    return {"state": now["state"], "food_by_app": False, "prices": prices,
+    return {"state": now["state"], "food_by_app": now["gst.food_by_app"], "prices": prices,
             "online": [{"key": k, "value": now[k], "least": lo, "most": hi, "label": words, "unit": unit} for k, (_s, lo, hi, words, unit) in online_plans.BOXES.items()],
             "settings": [{"key": k, "value": platform_settings.get(k), "least": known[k][0], "most": known[k][1], "label": words} for k, words in OTHER_SETTINGS.items() if k in known],
             "services": [{"key": k, "label": v[0]} for k, v in SERVICES.items()]}

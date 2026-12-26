@@ -30,7 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from app.services import name_change_policy, pos_tax
+from app.services import food_gst, name_change_policy, pos_tax
 from app.services.account_identity import phone_key
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -1738,6 +1738,8 @@ class PosStore:
                           "cess_bp": product["cess_bp"], "category": product["category"],
                           "price_includes_tax": bool(product["price_includes_tax"]), "weight": weight,
                           "track_stock": bool(product["track_stock"]), "track_batches": bool(product["track_batches"])})
+        if data.get("gst_by_app"):  # online food of a restaurant: the app pays its GST (food_gst.py)
+            lines = food_gst.move(lines, business["registration_type"])
         place = data.get("place_of_supply")
         if place:
             place = str(place).zfill(2)
@@ -1750,6 +1752,9 @@ class PosStore:
         except pos_tax.TaxError as error:
             raise PosError(400, error.code, error.message)
         totals = computed["totals"]
+        by_app = food_gst.of(computed["lines"]) if data.get("gst_by_app") else 0
+        if by_app:
+            totals["gst_by_app_paise"] = by_app
         grand = totals["grand_total_paise"]
         problems = self._hsn_problems(business, customer, computed)
         if problems:
@@ -1842,6 +1847,8 @@ class PosStore:
             if paid:
                 self._ledger(conn, business_id, customer["id"], "payment", invoice_id, credit=paid, at=at,
                              note=f"paid with {number}", user=user)
+        if by_app:
+            food_gst.billed(conn, business_id, invoice_id, by_app, self.clock())
         closed = conn.execute("SELECT 1 FROM pos_day_close WHERE business_id = ? AND local_date = ?",
                               (business_id, local_date)).fetchone()
         self._audit(conn, business_id, user, "invoice.issue", invoice_id,
@@ -1975,6 +1982,7 @@ class PosStore:
         for key in ("customer_snapshot", "business_snapshot", "totals", "rate_summary"):
             out[key] = json.loads(out[key])
         out["offline"] = bool(out["offline"])
+        out["gst_note"] = food_gst.note(int(out["totals"].get("gst_by_app_paise") or 0))
         out["lines"] = []
         for line in lines:
             item = dict(line)
@@ -2100,6 +2108,9 @@ class PosStore:
         except pos_tax.TaxError as error:
             raise PosError(400, error.code, error.message)
         total = computed["totals"]["grand_total_paise"]
+        by_app = food_gst.of(computed["lines"])
+        if by_app:
+            computed["totals"]["gst_by_app_paise"] = by_app
         # Never more than the customer really paid: what was taken off this bill (or already given back) stays off.
         from app.services import fair_deal
 
@@ -2173,6 +2184,8 @@ class PosStore:
             if refund_amount:
                 self._ledger(conn, business_id, original["customer_id"], "refund", note_id, debit=refund_amount, at=at,
                              note=f"refund {number}", user=user)
+        if by_app:
+            food_gst.came_back(conn, invoice_id, note_id, by_app, self.clock())
         self._audit(conn, business_id, user, "credit_note.issue", note_id,
                     {"number": number, "against": original["number"], "total_paise": total, "reason": reason}, now)
         return note_id
@@ -2225,6 +2238,7 @@ class PosStore:
             from app.services import fair_deal
 
             fair_deal.on_cancel(self, conn, business_id, row, user, at)
+            food_gst.came_back(conn, invoice_id, f"cancel:{invoice_id}", -1, self.clock())
             self._audit(conn, business_id, user, "invoice.cancel", invoice_id, {"number": row["number"], "reason": reason}, now)
         return self.invoice(business_id, user, invoice_id)
 

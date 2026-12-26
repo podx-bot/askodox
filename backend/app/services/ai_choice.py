@@ -194,6 +194,8 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
     action = str(decision.get("action") or "").strip().lower()
     # Rupees the chat worked out by itself for a seller ("sell it at 200", no GST, no fee in it): the helper has the exact sums.
     own_sum = action.startswith(("advise", "answer", "calc")) and re.search(r"(?:₹|Rs\.?|రూ\.?)\s*\d|\d\s*(?:రూపాయ|rupa|rupee|रुपय)", str(decision.get("reply") or ""), re.IGNORECASE)
+    if own_sum and decision.get("chat_card") == "seller_catalogue" and not decision.get("make"):  # asked what an item brings, not to list it
+        return True
     return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
         bool(own_sum) or action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
 

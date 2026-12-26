@@ -527,7 +527,7 @@ async function today(){const d=await call("today"+(STATE.tdDay?"?day="+STATE.tdD
    (K.cases.length?grid(K.cases,[["kind_te","ఏమిటి"],["shop","షాపు"],["who","ఎవరు చెప్పాలి"],["minutes","ఎంతసేపు",mins]]):"")+
   '<h3 class="cath">కంపెనీ ఏజెంట్లు</h3>'+tdAgents(d.agents,C.agents)+
   '<h3 class="cath">ధరలు, హద్దులు, switches</h3><div class="card"><div><b>ఆన్‌లైన్ ప్లాన్‌ల switch:</b> <select id="td_state" '+(C.prices?'':'disabled')+'>'+["off","test","on"].map(s=>'<option '+(s===B.state?'selected':'')+'>'+s+'</option>').join("")+'</select> <span class="muted">off = లెక్కపెడుతుంది, ఎవరినీ ఆపదు. test = billing testers షాపులకి. on = Play Billing పూర్తయ్యాకే.</span></div>'+
-   '<div class="muted">ఫుడ్ మీద 5% GST మనం కట్టడం: ఇంకా కట్టలేదు (ముందు షాపు బిల్లులో ఆ GST రాకుండా చేయాలి).</div>'+
+   '<div><label><input type="checkbox" id="td_food" '+(B.food_by_app?'checked':'')+(C.prices?'':' disabled')+'> ఆన్‌లైన్ హోటల్ ఆర్డర్ల 5% GST మనం కట్టాలి</label> <span class="muted">మీ CA అవును అన్నాకే ఆన్ చేయండి. ఆన్ చేస్తే షాపు బిల్లులో ఆ GST రాదు; షాపు రీఛార్జ్ నుంచి తీసుకుని మనం ప్రభుత్వానికి కడతాం.</span></div>'+
    '<table><tr><th>ప్లాన్ ధర (GST కాకుండా)</th><th>₹</th><th></th></tr>'+B.prices.map(p=>line(p.name,tdBox(p.code,p.price,{part:"prices",may:C.prices}),p.active?"అమ్మకంలో ఉంది":"ఇంకా అమ్మకంలో లేదు")).join("")+
    '<tr><th>హద్దులు</th><th></th><th></th></tr>'+B.online.map(x=>line(x.label,tdBox(x.key,x.value,{part:"online",least:x.least,most:x.most,may:C.prices}),x.unit)).join("")+
    (B.settings.length?'<tr><th>ఇంటి పనులు, కేర్, ఏజెంట్లు</th><th></th><th></th></tr>'+B.settings.map(x=>line(x.label,tdBox(x.key,x.value,{part:"settings",least:x.least,most:x.most,may:x.key.startsWith("company.")?C.agents&&C.settings:C.settings}))).join(""):"")+
@@ -536,6 +536,7 @@ async function today(){const d=await call("today"+(STATE.tdDay?"?day="+STATE.tdD
 async function tdSave(){const out={prices:{},online:{},settings:{}},bills={},d=STATE.td;let n=0;
   document.querySelectorAll(".td_b").forEach(e=>{if(e.disabled||e.value===e.dataset.was)return;const v=e.value===""?null:Number(e.value);if(e.dataset.part==="bills"){bills[e.dataset.key]=v;n++}else if(v!==null){out[e.dataset.part][e.dataset.key]=v;n++}});
   const st=document.querySelector("#td_state").value;if(st!==d.boxes.state){out.online.state=st;n++}
+  const fo=document.querySelector("#td_food").checked;if(fo!==d.boxes.food_by_app){if(fo&&!confirm("మీ CA అవును అన్నారా? ఆన్ చేస్తే హోటల్ ఆన్‌లైన్ ఆర్డర్ల 5% GST మనం కట్టాలి."))return;out.online["gst.food_by_app"]=fo;n++}
   if(Object.keys(bills).length)out.bills={month:d.month,rupees:bills};if(!n)return;
   if(st==="on"&&d.boxes.state!=="on"&&!confirm("ఆన్‌లైన్ ప్లాన్‌లు ON చేయాలా? షాపులకి ట్రయల్, హద్దులు మొదలవుతాయి."))return;
   try{await call("today","PUT",out);today()}catch(e){document.querySelector("#tderr").textContent=errText(e)}}

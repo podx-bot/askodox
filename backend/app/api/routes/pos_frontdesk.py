@@ -1214,6 +1214,7 @@ def bill_page(token: str, request: Request):
             + rows + '</table><div class="tot">' + disc + tax
             + (f'<div class="k"><span>రౌండ్ ఆఫ్</span><span>{_rupees(int(bill["round_off_paise"]))}</span></div>' if bill.get("round_off_paise") else "")
             + '<div class="k g"><span>మొత్తం · Total</span><span>' + _rupees(bill["total_paise"]) + '</span></div></div>'
+            + (f'<div class="f">{esc(bill["gst_note"])}</div>' if bill.get("gst_note") else "")
             + (f'<div class="pay">{paid}</div>' if paid else '') + action
             + '<div class="f">ధన్యవాదాలు · ASKODOX ద్వారా పంపిన బిల్లు</div></div></body></html>')
     return HTMLResponse(page, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer",

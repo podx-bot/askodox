@@ -1669,6 +1669,36 @@
      "history": ["2026-12-27 owner: change the remaining cards to the AI brain"]
     },
     {
+     "id": "camera_minutes_a_day",
+     "name": "Camera AI minutes a day of a month plan",
+     "purpose": "A month plan with the camera has its minutes a day: more pictures in one minute are one minute.",
+     "expected_behavior": "A shop on a bought online plan: camera_minute (routes/shop_plans.py) counts one use of the kind camera for each clock minute in which the AI looked, before any credit is taken; over the day's minutes the look answers 402 and the owner gets one push a day, and the next India day starts again. In the free trial or without a plan a look is paid in credits as before. Movement on the phone, counting and recording never stop.",
+     "roles": ["owner", "staff"],
+     "domains": ["any"],
+     "api": [{"method": "GET", "path": "/admin/cc/shop-plans", "response_keys": []}],
+     "ui": {"keys": [], "symbols": []},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_online_plans.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-27 owner: camera hours inside the month plans"]
+    },
+    {
+     "id": "online_food_gst_by_app",
+     "name": "5% GST of online restaurant food paid by ASKODOX (switch, off)",
+     "purpose": "CGST Act s. 9(5): the app pays this GST, so the restaurant's own bill must not carry it too.",
+     "expected_behavior": "food_gst.py behind the Command Center switch gst.food_by_app (off until the owner's CA says yes, refused while ASKODOX's own GST details are empty). On: a customer's own online order from a restaurant is billed at the same total without the shop's GST, the paper says ASKODOX pays it, the amount is taken from the owner's recharge in the same transaction or written as owed, a recharge pays it first, returned goods give it back, and over the owner's limit new online orders wait while the counter runs. Goods at a higher rate, items without GST, the counter and every other shop stay as they were.",
+     "roles": ["owner", "admin"],
+     "domains": ["food"],
+     "api": [{"method": "GET", "path": "/admin/cc/today", "response_keys": []}],
+     "ui": {"keys": [], "symbols": []},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_food_gst.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-26 owner: food 5% GST with a switch"]
+    },
+    {
      "id": "shop_talk_reaches_people",
      "name": "Offers, shop link and customers by talk",
      "purpose": "The offer, shop link and customer cards of the chat are gone where the shop talk is on: the owner says it, the AI brain does it.",

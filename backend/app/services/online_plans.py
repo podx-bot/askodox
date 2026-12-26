@@ -52,6 +52,7 @@ BOXES: Dict[str, Tuple[int, int, int, str, str]] = {
     "trial.cap_rupees": (27_000, 0, 10_000_000, "అన్ని ట్రయల్స్‌కి కలిపి మన ఖర్చు హద్దు", "₹"),
     "trial.rest_paise": (650, 0, 100_000, "ఒక ఆర్డర్‌కి మాటల ఖర్చు కాకుండా మిగతా ఖర్చు (అంచనా)", "పైసలు"),
     "gst.plan_bp": (1800, 0, 2800, "ప్లాన్ మీద GST (1800 = 18%)", "bp"),
+    "gst.owed_most": (500, 0, 100_000, "ఫుడ్ GST: ఒక షాపు ఇంత బాకీ దాటితే ఆన్‌లైన్ ఆర్డర్లు ఆగుతాయి", "₹"),
     "talk.free_a_day": (200, 1, 10_000, "ఒక కస్టమర్‌కి రోజుకి AI జవాబులు", "జవాబులు"),
     "talk.voice_free_a_day": (60, 0, 10_000, "అందులో గొంతుతో చెప్పేవి", "జవాబులు"),
 }
@@ -93,14 +94,14 @@ def boxes(conn: sqlite3.Connection) -> Dict[str, Any]:
     """{state, food_by_app, <every number>}: what staff saved, else the start value."""
     row = conn.execute("SELECT data FROM shop_plan_settings WHERE id = 1").fetchone()
     saved = (json.loads(row[0]) if row else {}).get("online") or {}
-    out: Dict[str, Any] = {"state": saved.get("state") if saved.get("state") in sp.STATES else "off", "gst.food_by_app": False}
+    out: Dict[str, Any] = {"state": saved.get("state") if saved.get("state") in sp.STATES else "off", "gst.food_by_app": saved.get("gst.food_by_app") is True}
     for key, (start, least, most, _words, _unit) in BOXES.items():
         value = saved.get(key)
         out[key] = value if isinstance(value, int) and least <= value <= most else start
     return out
 
 
-def checked(new: Dict[str, Any], *, play_ready: bool) -> Dict[str, Any]:
+def checked(new: Dict[str, Any], *, play_ready: bool, lacks: bool = False) -> Dict[str, Any]:
     """Staff's boxes before they are saved. Raises PlanError."""
     out: Dict[str, Any] = {}
     for key, value in new.items():
@@ -112,9 +113,10 @@ def checked(new: Dict[str, Any], *, play_ready: bool) -> Dict[str, Any]:
                                    "Play యాప్‌లో ఇంకా కొనలేరు: ముందు Google Play Billing పూర్తవ్వాలి.")
             out[key] = value
         elif key == "gst.food_by_app":
-            if value:  # never the tax twice: the shop's own bill still carries its GST (and does not say who pays it)
-                raise sp.PlanError(409, "food_gst_not_built", "Not built yet: the shop's bill must first stop carrying this GST.",
-                                   "ఇది ఇంకా కట్టలేదు: ముందు షాపు బిల్లులో ఈ GST రాకుండా చేయాలి.")
+            if value and lacks:  # we may only pay a tax in our own GST number
+                raise sp.PlanError(409, "gst_details_missing", "Type ASKODOX's own GST details first (My bills & GST).",
+                                   "ముందు \"మన బిల్లులు & GST\" పేజీలో ASKODOX GST వివరాలు నింపండి.")
+            out[key] = bool(value)
         elif key in BOXES:
             _start, least, most, words, _unit = BOXES[key]
             try:
@@ -201,6 +203,11 @@ def _live(conn: sqlite3.Connection, business_id: str) -> int:
 
 def online_ok(conn: sqlite3.Connection, business_id: str, now: datetime) -> Dict[str, Any]:
     """May this shop take one more online order? {"ok", "why"}."""
+    from app.services import food_gst
+
+    owed = food_gst.owed(conn, business_id)
+    if owed and boxes(conn)["gst.food_by_app"] and owed > boxes(conn)["gst.owed_most"] * 100:
+        return {"ok": False, "why": "food_gst"}
     on, mode = _on(conn, business_id)
     if not on:
         return {"ok": True, "why": "off"}
@@ -388,12 +395,15 @@ def give_back_order(conn: sqlite3.Connection, order_id: str, now: datetime) -> b
 
 
 def collect_owed(conn: sqlite3.Connection, owner: str, now: datetime) -> int:
-    """A recharge came: what is owed is taken first, the oldest order first. -> paise taken."""
+    """A recharge came: what is owed is taken first (the food GST, then the oldest order). -> paise taken."""
+    from app.services import food_gst
+
+    gst = food_gst.collect(conn, owner, now)
     try:
         rows = conn.execute("SELECT o.order_id, o.business_id, o.charge_paise + o.gst_paise, o.times FROM online_orders o JOIN pos_businesses b ON b.id ="
                             " o.business_id WHERE b.owner_user_id = ? AND o.money = 'owed' ORDER BY o.counted_at", (owner,)).fetchall()
     except sqlite3.OperationalError:  # no online order was ever counted here
-        return 0
+        return gst
     taken, shops = 0, set()
     for order_id, business_id, paise, times in rows:
         if not _take(conn, business_id, order_id, times, int(paise), now):
@@ -404,7 +414,7 @@ def collect_owed(conn: sqlite3.Connection, owner: str, now: datetime) -> int:
     for business_id in shops:
         if online_ok(conn, business_id, now)["ok"]:
             _note(conn, f"again:{business_id}:{now.isoformat()}", business_id, "again", now, {"taken_paise": taken})
-    return taken
+    return taken + gst
 
 
 # ------------------------------------------------------- what the front desk calls --
@@ -502,6 +512,8 @@ def _words(what: str, d: Dict[str, Any]) -> Dict[str, str]:
                  f"All {orders} orders of your plan are used. From now {over} an order comes from your recharge. Or take a bigger plan."),
         "paused": (f"రీఛార్జ్ అయిపోయింది, ఆన్‌లైన్ ఆర్డర్లు ఆగాయి. బాకీ {_rs(d.get('owed_paise'))}. రీఛార్జ్ చేస్తే దానంతట అదే మొదలవుతాయి.",
                    f"The recharge is used up, online orders wait. Owed {_rs(d.get('owed_paise'))}. They begin again by themselves after a recharge."),
+        "food_gst": (f"ఆన్‌లైన్ ఫుడ్ ఆర్డర్ల 5% GST {_rs(d.get('owed_paise'))} బాకీ ఉంది, ఆన్‌లైన్ ఆర్డర్లు ఆగాయి. రీఛార్జ్ చేస్తే అందులోంచి కట్టి మళ్ళీ మొదలవుతాయి. కౌంటర్ మామూలే.",
+                     f"The 5% GST of online food orders, {_rs(d.get('owed_paise'))}, is owed: online orders wait. After a recharge it is paid from there and they begin again. The counter runs as usual."),
         "again": ("ఆన్‌లైన్ ఆర్డర్లు మళ్ళీ మొదలయ్యాయి.", "Online orders are on again."),
         "plan_end": ("ఆన్‌లైన్ ప్లాన్ అయింది. కొత్త నెల తీసుకునే వరకు ఆన్‌లైన్ ఆర్డర్లు ఆగుతాయి. కౌంటర్ పని అంతా ఫ్రీ.",
                      "The online plan has ended. Online orders wait until you take a new month. All counter work is free."),
@@ -516,7 +528,7 @@ def _note(conn: sqlite3.Connection, key: str, business_id: str, what: str, now: 
                  (key, business_id, what, json.dumps(data or {}), now.isoformat()))
 
 
-AT_ONCE = ("full", "trial_full", "paused", "again")
+AT_ONCE = ("full", "trial_full", "paused", "food_gst", "again")
 _ENDS = {"trial": "trial_end", "plan": "plan_end"}
 
 
@@ -577,7 +589,12 @@ def view(conn: sqlite3.Connection, business_id: str, now: datetime) -> Dict[str,
     month = _day(now)[:8] + "01"
     out["this_month"] = int(conn.execute("SELECT COUNT(*) FROM online_orders WHERE business_id = ? AND back_at IS NULL AND day >= ?", (business_id, month)).fetchone()[0])
     say = {"owed": "paused", "recharge": "paused", "trial_over": "trial_end", "plan_over": "plan_end", "trial_wait": "waiting", "no_plan": "trial_end"}.get(ok["why"])
-    if say:
+    from app.services import food_gst
+
+    out["food_gst"] = {"on": b["gst.food_by_app"], "owed_paise": food_gst.owed(conn, business_id)}
+    if ok["why"] == "food_gst":
+        out.update(_words("food_gst", out["food_gst"]))
+    elif say:
         out.update(_words(say, {"owed_paise": owed}))
     elif ok["why"] == "over" and term:
         out.update(_words("full", {**term, "gst_paise": out["over_gst_paise"]}))

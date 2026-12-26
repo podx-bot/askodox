@@ -331,6 +331,8 @@ class PosRestaurant:
                                           for p, q in merged.items()],
                                 "customer_id": data.get("customer_id"), "payments": data.get("payments") or [],
                                 "notes": f"order {order_id}"}
+                if data.get("gst_by_app"):
+                    invoice_data["gst_by_app"] = True
                 if data.get("pay_full_method") and not invoice_data["payments"]:  # paid in full (print orders)
                     invoice_data["pay_full_method"] = data["pay_full_method"]
                     invoice_data["pay_reference"] = data.get("pay_reference")

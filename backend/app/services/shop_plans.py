@@ -271,7 +271,9 @@ class ShopPlans:
         now = self.settings()
         new = {"state": data.get("state", now["state"]), "play_ready": bool(data.get("play_ready", now["play_ready"])),
                "soon": now["soon"]}
-        boxes = online_plans.checked(data.get("online") or {}, play_ready=new["play_ready"])
+        from app.services import plan_invoice
+
+        boxes = online_plans.checked(data.get("online") or {}, play_ready=new["play_ready"], lacks=bool(plan_invoice.lacks(self.db_path)))
         if not new["play_ready"] and {**now["online"], **boxes}["state"] == "on":
             raise PlanError(409, "play_not_ready", "Switch the online plans off or to test first.", "ముందు ఆన్‌లైన్ ప్లాన్‌లు off లేదా test చేయండి.")
         if new["state"] not in STATES:

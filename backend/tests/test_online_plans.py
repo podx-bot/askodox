@@ -287,7 +287,7 @@ def test_settings_keep_what_they_do_not_know_and_refuse_what_is_not_ready(env):
     assert err.value.code == "play_not_ready"
     with pytest.raises(sp.PlanError) as err:
         env.plans.update_settings({"online": {"gst.food_by_app": True}}, actor="s")
-    assert err.value.code == "food_gst_not_built"
+    assert err.value.code == "gst_details_missing"
     for bad in ({"over.paise": -1}, {"what": 1}, {"trial.days": "x"}):
         with pytest.raises(sp.PlanError):
             env.plans.update_settings({"online": bad}, actor="s")
