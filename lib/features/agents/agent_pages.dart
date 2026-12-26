@@ -94,7 +94,7 @@ final _sellerSections = <String, List<AskodoxAgentSection>>{
   ],
   'people': [
     AskodoxAgentSection((te) => askodoxWords(te, 'నా పని', 'My own work'), ['s.checkin', 's.tasks', 's.mymonth']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'సిబ్బంది', 'Staff'), ['s.attendance', 's.salary', 's.split', 's.people', 's.staffall', 's.team', 's.kiosk', 's.branches']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'సిబ్బంది', 'Staff'), ['s.attendance', 's.salary', 's.split', 's.people', 's.team', 's.kiosk', 's.branches']),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camera']),

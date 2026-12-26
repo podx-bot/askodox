@@ -22,6 +22,7 @@ import '../../seats/seats_screens.dart';
 import '../../seats/ticket_steps_screens.dart';
 import '../../people_market/rx_screens.dart' show AskodoxShopRxScreen;
 import '../../../config/router/old_shop_pages.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 /// The business pages. The old hub (`/biz/:id`) and its group pages (`/biz/:id/:group`) are gone (owner 2026-12-18):
 /// an old link to them lands on the shop side page, where the step groups do their jobs.
@@ -57,7 +58,11 @@ final askodoxBizRoutes = <GoRoute>[
   GoRoute(
       path: '/biz/:id/reports/settings',
       builder: (c, s) => AskodoxReportSettingsStepsScreen(businessId: s.pathParameters['id']!)),
-  GoRoute(path: '/biz/:id/staff', builder: (c, s) => AskodoxBizStaffScreen(businessId: s.pathParameters['id']!)),
+  GoRoute(
+      path: '/biz/:id/staff',
+      // Page audit 2026-12-26: the same counts and people are on Today's attendance; every other tile has its own button.
+      redirect: (c, s) => askodoxOneSetupOn && s.uri.path == '/biz/${s.pathParameters['id']}/staff' ? '/biz/${s.pathParameters['id']}/staff/today' : null,
+      builder: (c, s) => AskodoxBizStaffScreen(businessId: s.pathParameters['id']!)),
   // Staff pages are 3-step pages; their old pages were removed 2026-12-11 (tester advice 25): markers, salary settings,
   // salary lines and "given" for any person live in them.
   GoRoute(

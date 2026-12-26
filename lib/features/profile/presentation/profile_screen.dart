@@ -35,6 +35,7 @@ import '../../guide/screen_help_button.dart' show askodoxGuideButtonOn;
 import '../../home/presentation/question_mic.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 
 /// Which part of Profile is open: 'me' (default), 'settings' (opened from the
 /// header Menu in Phase 1 -- owner 2026-11-09: settings live in the Menu so
@@ -637,7 +638,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ),
                       ))),
             row('profile-feedback', 'settings', Icons.bug_report_outlined, 'Report a problem / Send feedback',
-                'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్ పంపండి', '', '', () => context.push('/beta-feedback'), route: '/beta-feedback',
+                'సమస్య చెప్పండి / ఫీడ్‌బ్యాక్ పంపండి', '', '', () => context.push(askodoxOneSetupOn ? '/me/ideas' : '/beta-feedback'), route: askodoxOneSetupOn ? '/me/ideas' : '/beta-feedback',
                 guide: 'screen_feedback',
                 words: ['problem', 'bug', 'feedback', 'సమస్య'],
                 subtitle: early.active

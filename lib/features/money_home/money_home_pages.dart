@@ -446,9 +446,6 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   // Owner 2026-12-25 ("why so many options?"): ONE camera page; trial, setup, eyes, racks, photo work, AI and jobs open from it.
   _SellerSpec('s.camera', 'pos.camera', 'Camera', 'కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
-  // The staff list: every person's month opens from it (it had no tile of its own).
-  _SellerSpec('s.staffall', 'biz.staff', 'Staff & attendance', 'సిబ్బంది & హాజరు', Icons.people_alt_rounded,
-      AskodoxLook.tilePine, tool: 'staff', perm: 'members'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
   _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
@@ -561,7 +558,7 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
         's.reportset', 's.advance',
       ]),
       AskodoxLaunchEntry.folder('step.a.people', '', [
-        's.checkin', 's.attendance', 's.tasks', 's.mymonth', 's.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary',
+        's.checkin', 's.attendance', 's.tasks', 's.mymonth', 's.people', 's.attsetup', 's.kiosk', 's.salary',
         's.team', 's.split', 's.branches',
       ]),
       AskodoxLaunchEntry.folder('step.a.orders', '', ['s.orders', 's.send', 's.alerts', 's.returns', 's.bargains']),

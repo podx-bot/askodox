@@ -323,7 +323,7 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "shops the user follows, their posts and offers"),
     ("buyer_agent", "/me/agent", "My shopping assistant", "నా Shopping assistant",
      "ask about the user's own orders, bills and spending in one place"),
-    ("report_problem", "/beta-feedback", "Report a problem / feedback", "Problem report / Feedback",
+    ("report_problem", "/me/ideas", "Report a problem / feedback", "Problem report / Feedback",
      "report a bug, send feedback or an idea to the ASKODOX team"),
     ("talk_rooms", "/talk", "Talk", "Talk",
      "anonymous topic rooms to chat with other people (18+)"),

@@ -141,6 +141,13 @@ def test_history_of_one_customer_and_an_old_bill_past_the_limit(env):
     mine = bills.history(biz, OWNER, customer_id=person)["bills"]
     assert [(b["id"], b["customer_id"]) for b in mine] == [(old["id"], person)]
     assert bills.history(biz, OWNER, customer_id="someone-else")["bills"] == []
+    # one list of bills (page audit 2026-12-26): also by the customer's name, and what came back stands on the bill
+    name = store.invoice(biz, OWNER, old["id"])["customer_snapshot"]["name"]
+    assert name and [b["id"] for b in bills.history(biz, OWNER, query=name.upper())["bills"]] == [old["id"]]
+    assert mine[0]["returned_paise"] == 0
+    store.create_credit_note(biz, OWNER, old["id"], {"client_txn_id": "back-000001", "reason": "cold", "lines": [{"line_no": 1, "qty_milli": 1000}], "refund": {"method": "cash", "full": True}})
+    back = bills.history(biz, OWNER, customer_id=person)["bills"]
+    assert len(back) == 1 and back[0]["returned_paise"] == back[0]["total_paise"]
 
 
 def test_bill_routes_and_public_page(monkeypatch):

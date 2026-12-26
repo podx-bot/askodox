@@ -206,7 +206,6 @@ void main() {
         ('s.expiry', '/pos/k1/stock-report'),
         ('s.purchaseorders', '/pos/k1/purchase-orders'),
         ('s.camera', '/pos/k1/camera'),
-        ('s.staffall', '/biz/k1/staff'),
         ('s.split', '/biz/k1/staff/split'),
         ('s.brief', '/pos/k1/brief'),
         ('s.noticed', '/pos/k1/automations'),
@@ -219,7 +218,7 @@ void main() {
       final cashier = {
         for (final p in askodoxSellerPages('k1', {'my_role': 'cashier', 'template': 'kirana', 'permissions': ['sell']})) p.id
       };
-      expect(cashier.intersection({'s.prices', 's.brief', 's.noticed', 's.plans', 's.advance', 's.staffall'}),
+      expect(cashier.intersection({'s.prices', 's.brief', 's.noticed', 's.plans', 's.advance'}),
           isEmpty);
       final ticked = {
         for (final p in askodoxSellerPages('k1', {
