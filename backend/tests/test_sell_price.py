@@ -1,8 +1,11 @@
 """Owner 2026-12-26: when an item is priced, the seller hears at once what reaches his hand: one price with everything inside."""
 import pytest
 
-from app.services import platform_settings, sell_price as sp, shop_talk as st
+from app.services import platform_settings, pos_tax, sell_price as sp, shop_talk as st
 from test_shop_talk import OWNER, CASHIER, Brain, Shop, say, use
+
+
+GSTIN = "37AAACA1234B1Z" + pos_tax.gstin_check_char("37AAACA1234B1Z")
 
 
 @pytest.fixture(autouse=True)
@@ -115,7 +118,49 @@ def test_who_may_not_change_prices_does_not_see_margins(shop):
         _desk(shop, CASHIER).in_hand({"rupees": 200})
 
 
-@pytest.mark.parametrize("given", [{"rupees": -5}, {"rupees": 100, "discount_rupees": 100}, {"rupees": 100, "gst": 7}, {"rupees": 10**12}, {}, {"id": "nope", "rupees": 5}])
+@pytest.mark.parametrize("given", [{"rupees": -5}, {"rupees": 100, "discount_rupees": 100}, {"rupees": 100, "gst": 7}, {"rupees": 10**12}, {}, {"rupees": "abc"}, {"rupees": [1]}, {"rupees": float("nan")}, {"rupees": 100, "gst": "abc"}, {"rupees": 100, "app_percent": 250}, {"rupees": 100, "app_percent": -20}, {"id": "nope", "rupees": 5}])
 def test_wrong_figures_are_told_to_the_model_not_summed(shop, given):
     with pytest.raises(st.ToolError):
         _desk(shop).in_hand(given)
+
+
+def _regular(shop, template="general", **item):
+    made = shop.store.create_business(OWNER, {"name": "Vastra", "registration_type": "regular", "state_code": "37", "gstin": GSTIN, "template": template})["id"]
+    shop.store.add_product(made, OWNER, {"name": "Shirt", "unit": "pcs", "price_paise": 100_00, "hsn_sac": "6205", **item})
+    desk = _desk(shop)
+    return desk, next(k for k, v in desk.items.items() if v["name"] == "Shirt")
+
+
+def test_a_gst_shop_hears_when_the_rate_is_missing(shop):
+    desk, ref = _regular(shop)
+    told = desk.in_hand({"id": ref, "rupees": 1000, "cost_rupees": 850})
+    assert "NOT TOLD, so not counted: its GST rate" in told
+    assert "GST rate" not in desk.in_hand({"id": ref, "rupees": 1000, "gst": "18%"}) and "₹152.54" in desk.in_hand({"id": ref, "rupees": "1,000", "gst": 18})
+
+
+def test_cess_and_a_price_without_tax_are_counted(shop):
+    desk, ref = _regular(shop, rate_bp=2800, cess_bp=1200, price_includes_tax=False)
+    told = desk.in_hand({"id": ref})
+    assert "price ₹140," in told and "inside it: ₹40 " in told
+    with pytest.raises(st.ToolError):
+        desk.in_hand({"id": ref, "qty": -2})
+
+
+def test_packed_goods_in_a_restaurant_are_not_restaurant_food(shop):
+    desk, ref = _regular(shop, template="restaurant", rate_bp=1800)
+    told = desk.in_hand({"id": ref})
+    assert "GST 18% inside it: ₹15.26 (the shop keeper pays" in told and "Another food app" not in told
+
+
+def test_the_other_app_gets_the_same_discount_and_said_figures_are_accepted(shop):
+    desk, _ = _regular(shop, template="restaurant")
+    ref = next(k for k, s in desk.shop_ids.items() if s["name"] == "Vastra")
+    told = desk.in_hand({"id": ref, "rupees": 200, "discount_rupees": 100})
+    assert "it takes ₹25.96" in told
+    assert st.wrong_words("మీ చేతికి సుమారు ₹93 వస్తుంది, మొత్తం ₹7.42 కట్ అవుతుంది.", told, "") == ""
+
+
+def test_the_online_price_is_the_one_counted(shop):
+    desk, ref = _regular(shop, rate_bp=500)
+    desk.items[ref]["shop"]["_rows"][0]["online_price_paise"] = 150_00
+    assert "price ₹150," in desk.in_hand({"id": ref})

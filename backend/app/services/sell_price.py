@@ -28,20 +28,22 @@ def _round(value: Decimal) -> int:
     return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
-def goods_gst_by(template: str, registration: str) -> str:
-    """Who pays the GST on what is sold online: "askodox", "seller" or "nobody"."""
-    if template == "restaurant":
+def goods_gst_by(template: str, registration: str, *, packed: bool = False) -> str:
+    """Who pays the GST on what is sold online: "askodox", "seller" or "nobody". ``packed`` = goods a restaurant only passes on (a
+    bottle of water at its own rate, an item without GST): not restaurant food."""
+    if template == "restaurant" and not packed:
         return "askodox"
     return "seller" if registration == "regular" else "nobody"
 
 
-def _gst_inside(paise: int, rate_bp: int) -> int:
-    if paise <= 0 or rate_bp <= 0:
+def _gst_inside(paise: int, rate_bp: int, cess_bp: int = 0) -> int:
+    if paise <= 0 or rate_bp + cess_bp <= 0:
         return 0
-    return pos_tax.line_tax(qty_milli=1000, unit_price_paise=paise, rate_bp=rate_bp, price_includes_tax=True)["tax_paise"]
+    return pos_tax.line_tax(qty_milli=1000, unit_price_paise=paise, rate_bp=rate_bp, cess_bp=cess_bp, price_includes_tax=True)["tax_paise"]
 
 
-def in_hand(*, price: int, template: str, registration: str, rate_bp: int = 0, discount: int = 0, delivery: Optional[int] = None,
+def in_hand(*, price: int, template: str, registration: str, rate_bp: int = 0, cess_bp: int = 0, packed: bool = False,
+            discount: int = 0, delivery: Optional[int] = None,
             packing: Optional[int] = None, cost: Optional[int] = None) -> Dict[str, Any]:
     """One online sale at ``price`` (everything inside) -> each part, what reaches the hand, and the profit when the cost is known."""
     if not 0 < price <= MAX_PAISE:
@@ -49,13 +51,13 @@ def in_hand(*, price: int, template: str, registration: str, rate_bp: int = 0, d
     if any(v is not None and not 0 <= v <= MAX_PAISE for v in (discount, delivery, packing, cost)) or discount >= price:
         raise ValueError("amount")
     paid = price - discount
-    by = goods_gst_by(template, registration)
+    by = goods_gst_by(template, registration, packed=packed)
     rate = _round(_setting("price.food_gst_percent") * 100) if by == "askodox" else rate_bp if by == "seller" else 0
-    gst = _gst_inside(paid, rate)
+    gst = _gst_inside(paid, rate, cess_bp if by == "seller" else 0)
     fee = _round(Decimal(paid) * _setting("price.gateway_percent") / 100 * (1 + FEE_GST))
     hand = paid - gst - fee - (delivery or 0) - (packing or 0)
     return {"price": price, "discount": discount, "paid": paid, "gst": gst, "gst_by": by, "rate_bp": rate, "fee": fee, "delivery": delivery,
-            "packing": packing, "commission": 0, "hand": hand, "cost": cost, "profit": None if cost is None else hand - cost,
+            "packing": packing, "commission": 0, "hand": hand, "cut": paid - hand, "cost": cost, "profit": None if cost is None else hand - cost,
             "missing": [k for k, v in (("delivery", delivery), ("packing", packing), ("cost", cost)) if v is None]}
 
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import time
@@ -687,23 +688,34 @@ class Desk:
         if not self._may(shop, "products"):
             raise ToolError("This person's role may not see the shop's margins: the owner can allow it.")
 
-        def money(key: str) -> Optional[int]:
+        def number(key: str, low: float, high: float) -> Optional[float]:
             if given.get(key) is None:
                 return None
-            paise = _milli(given[key]) // 10
-            if paise < 0 or (paise == 0 and float(given[key] or 0) != 0) or paise > sell_price.MAX_PAISE:
-                raise ToolError(f"{key} cannot be that: ask them.")
-            return paise
+            try:
+                value = float(re.sub(r"[₹%,\s]", "", str(given[key])))
+            except ValueError:
+                value = math.nan
+            if not low <= value <= high:  # also false for nan
+                raise ToolError(f"{key} cannot be {str(given[key])[:20]}: ask them.")
+            return value
+
+        def money(key: str) -> Optional[int]:
+            value = number(key, 0, sell_price.MAX_PAISE / 100)
+            return None if value is None else _milli(value) // 10
 
         row = next((p for p in self._products(shop) if i and p["id"] == i["product"]), {})
-        rate = _milli(given["gst"]) // 10 if given.get("gst") is not None else int(row.get("rate_bp") or 0) if row.get("category", "taxable") == "taxable" else 0
+        taxable, said_gst, qty = row.get("category", "taxable") == "taxable", number("gst", 0, 40), number("qty", 0.001, 100_000)
+        rate = round(said_gst * 100) if said_gst is not None else int(row.get("rate_bp") or 0) if taxable else 0
+        cess = int(row.get("cess_bp") or 0) if taxable else 0
         if rate not in pos_tax.ALLOWED_RATES_BP:
             raise ToolError(f"{rate / 100:g}% is not a GST rate: ask them.")
+        app_percent = number("app_percent", 0, 50)
+        regular = shop.get("registration_type") == "regular"
         price = money("rupees")
         if price is None and i and i["price"] and given.get("keep_rupees") is None:
-            price = pos_tax.line_tax(qty_milli=_milli(given.get("qty")) or 1000, unit_price_paise=i["price"], rate_bp=rate, price_includes_tax=bool(row.get("price_includes_tax", 1)),
-                                     collect_tax=shop.get("registration_type") == "regular")["total_paise"]
-        parts = {"template": str(shop.get("template") or ""), "registration": str(shop.get("registration_type") or ""), "rate_bp": rate, "discount": money("discount_rupees") or 0,
+            price = pos_tax.line_tax(qty_milli=_milli(1 if qty is None else qty), unit_price_paise=int(row.get("online_price_paise") or i["price"]), rate_bp=rate, cess_bp=cess,
+                                     price_includes_tax=bool(row.get("price_includes_tax", 1)), collect_tax=regular)["total_paise"]
+        parts = {"template": str(shop.get("template") or ""), "registration": str(shop.get("registration_type") or ""), "rate_bp": rate, "cess_bp": cess, "packed": bool(row) and (not taxable or rate > 500), "discount": money("discount_rupees") or 0,
                  "delivery": money("delivery_rupees"), "packing": money("packing_rupees"), "cost": money("cost_rupees")}
         keep, out = money("keep_rupees"), []
         try:
@@ -725,23 +737,27 @@ class Desk:
         out += [f"ESTIMATE of one online order{' of ' + i['name'] if i else ''}: price {rupees(got['price'])}, everything is inside it."
                 + (f" Taken off for the customer {rupees(got['discount'])}, the customer pays {rupees(got['paid'])}." if got["discount"] else " The customer pays that and nothing more."),
                 f"  GST {got['rate_bp'] / 100:g}% inside it: {rupees(got['gst'])} ({by})" if got["gst"] else
-                "  GST: the item has no GST rate in the books, nothing is counted (say it only if they ask about GST)" if got["gst_by"] == "seller" else
+                "  GST: none on this item" if got["gst_by"] == "seller" and (not taxable or said_gst == 0) else
+                "  GST: NOT COUNTED, its GST rate is not in the books" if got["gst_by"] == "seller" else
                 "  GST: nothing is cut, this shop is not one that adds GST to its sales",
                 f"  payment company's fee, about {rupees(got['fee'])}", "  ASKODOX commission: none"]
         out += [f"  {name}: {rupees(got[key])}" for key, name in (("delivery", "delivery"), ("packing", "packing")) if got[key] is not None]
-        left = {"delivery": "delivery", "packing": "packing", "cost": "what it costs them"}
-        out.append(f"REACHES THE HAND: {self._signed(got['hand'])}" + (f"; after its cost {rupees(got['cost'])}: " + (
+        left = {"gst": "its GST rate (the hand gets less by it)", "delivery": "delivery", "packing": "packing", "cost": "what it costs them"}
+        missing = (["gst"] if got["gst_by"] == "seller" and not got["rate_bp"] and taxable and said_gst is None else []) + got["missing"]
+        out.append(f"TOTAL CUT {rupees(got['cut'])}. REACHES THE HAND: {self._signed(got['hand'])}" + (f"; after its cost {rupees(got['cost'])}: " + (
             f"PROFIT {rupees(got['profit'])}" if got["profit"] >= 0 else f"LOSS {rupees(got['profit'])}") if got["cost"] is not None else ""))
         if got["profit"] is not None and got["profit"] < 0 and (even := sell_price.price_for(0, **parts)):
             out.append(f"No loss from a price of {rupees(even['price'])}.")
-        if got["missing"]:
-            out.append("NOT TOLD, so not counted: " + ", ".join(left[k] for k in got["missing"]))
-        if parts["template"] == "restaurant":
-            other = sell_price.big_app(price=got["price"], packing=got["packing"], cost=got["cost"], percent=given.get("app_percent"))
+        if missing:
+            out.append("NOT TOLD, so not counted: " + ", ".join(left[k] for k in missing))
+        if got["gst_by"] == "askodox":
+            other = sell_price.big_app(price=got["paid"], packing=got["packing"], cost=got["cost"], percent=app_percent)
             out.append(f"Another food app, ONLY AN ESTIMATE, if it takes {other['percent']:g}% and 18% GST on that: it takes {rupees(other['taken'])}, reaches the hand {self._signed(other['hand'])}"
                        + (f", after its cost {self._signed(other['profit'])}" if other["profit"] is not None else "") + "; there the customer pays delivery, fees and GST on top")
         out.append("Paying online through ASKODOX is not open to every shop yet: these are the sums for when it is.")
-        return "\n".join(out)
+        told = "\n".join(out)
+        whole = sorted({round(n) for n in _figures(told) if n != int(n)})  # said to a person: "about 147"
+        return told + ("\nIn whole rupees, better to say: " + ", ".join(f"₹{n}" for n in whole) if whole else "")
 
     @staticmethod
     def _signed(paise: int) -> str:
