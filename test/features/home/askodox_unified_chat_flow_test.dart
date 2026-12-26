@@ -1191,6 +1191,16 @@ void main() {
     expect(h.matches.deals, isEmpty);
   });
 
+  testWidgets('words sent to be changed wait in the box and are never sent by themselves', (tester) async {
+    final h = _Harness(matches: _FakeMatchRepository(const []));
+    await h.pump(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)));
+    container.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.edit('Pay them today?');
+    await _Harness.settle(tester);
+    expect(tester.widget(find.text('Pay them today?')), isA<EditableText>(), reason: 'only in the box, not as a message');
+    expect(container.read(askodoxConversationArchiveProvider), isEmpty, reason: 'nothing was said yet');
+  });
+
   testWidgets('"How do I ...?" offers the on-screen guide and Customer Care, no search', (tester) async {
     // Uploading own videos is a Phase 2 screen, so a Phase 1 build is asked about changing location instead.
     final (question, flow) = askodoxPhase2

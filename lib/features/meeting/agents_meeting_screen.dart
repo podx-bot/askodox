@@ -92,6 +92,12 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
     context.go('/');
   }
 
+  /// సరిచెయ్యి: the agent's words go into the Home chat's box, ready to be changed; nothing is sent until the person sends.
+  void _edit(AskodoxMeetingAgent a) {
+    ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.edit(a.ask);
+    context.go('/');
+  }
+
   void _switch(String? shop) {
     if (shop == _shop) return;
     setState(() {
@@ -226,20 +232,32 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
-                flex: 2,
                 child: FilledButton(
                   key: Key('askodoxMeetingYes-${a.id}'),
-                  style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accentText, foregroundColor: AskodoxLook.sheet),
+                  style: FilledButton.styleFrom(
+                      backgroundColor: AskodoxLook.accentText,
+                      foregroundColor: AskodoxLook.sheet,
+                      padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: () => context.push(a.yesRoute),
-                  child: Text(askodoxWords(te, 'అవును', 'Yes'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                  child: _word(askodoxWords(te, 'అవును', 'Yes'), bold: true),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  key: Key('askodoxMeetingEdit-${a.id}'),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
+                  onPressed: () => _edit(a),
+                  child: _word(askodoxWords(te, 'సరిచెయ్యి', 'Change')),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: OutlinedButton(
                   key: Key('askodoxMeetingNo-${a.id}'),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6)),
                   onPressed: () => unawaited(_sayNo(a)),
-                  child: Text(askodoxWords(te, 'వద్దు', 'No')),
+                  child: _word(askodoxWords(te, 'కాదు', 'No')),
                 ),
               ),
             ]),
@@ -254,6 +272,11 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
             ),
         ]),
       );
+
+  /// One line on a small phone, whatever the language.
+  Widget _word(String text, {bool bold = false}) => FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false, style: bold ? const TextStyle(fontWeight: FontWeight.w800) : null));
 
   IconData _icon(String id) => switch (id) {
         'accounts' || 'cfo' => Icons.account_balance_wallet_rounded,
