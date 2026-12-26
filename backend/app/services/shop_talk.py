@@ -1072,7 +1072,7 @@ class Desk:
         if counted < 0:
             raise ToolError("The cash counted cannot be less than nothing.")
         return {"kind": "day_close", "business": shop["id"], "name": shop["name"], "date": day, "bills": d["invoices"], "sales": d["sales_paise"],
-                "opening": opening, "should": should, "paise": counted}
+                "opening": opening, "should": should, "paise": counted, "told": change.get("rupees") is not None}
 
     def _check_order(self, kind: str, ref: str, change: dict[str, Any]) -> dict[str, Any]:
         o = self.orders.get(ref)
@@ -1231,7 +1231,7 @@ class Desk:
             elif (d["invoices"], d["sales_paise"], c["opening"] + d["payments"].get("cash", {}).get("net_paise", 0)) != (c["bills"], c["sales"], c["should"]):
                 raise PosError(409, "day_changed", "A new bill or payment came meanwhile. Say it once more to close the day.")
             self.store.close_day(c["business"], self.user, {"local_date": c["date"], "opening_float_paise": c["opening"], "counted_cash_paise": c["paise"],
-                                                            "note": "said in the chat"})
+                                                            "note": "said in the chat" if c.get("told", True) else "cash not counted: the figure of the books"})
         elif c["kind"] == "order_yes":
             if self.front.order(c["business"], self.user, c["order"])["stage"] in ("placed", "accepting"):
                 self.front.confirm(c["business"], self.user, c["order"], {i: False for i in c["off_ids"]})
@@ -1358,6 +1358,10 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
         when, sold, much, gap = _date_words(c["date"], today, language), rupees(c["sales"]), rupees(c["paise"]), c["paise"] - c["should"]
         odd = (f" ({rupees(gap)} {'ఎక్కువ' if gap > 0 else 'తక్కువ'})", f" ({rupees(gap)} {'ज़्यादा' if gap > 0 else 'कम'})",
                f" ({rupees(gap)} {'more' if gap > 0 else 'less'})")[at] if gap else ""
+        if not c.get("told", True):  # never "in the drawer" for money nobody counted
+            return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}. క్యాష్ లెక్కపెట్టలేదు, లెక్క ప్రకారం {much} ఉండాలి",
+                    f"{name}: {when} {c['bills']} बिल, बिक्री {sold}। कैश गिना नहीं, हिसाब से {much} होना चाहिए",
+                    f"{name}: {when} {c['bills']} bills, sold {sold}. Cash not counted, by the books it should be {much}")[at]
         return (f"{name}: {when} {c['bills']} బిల్లులు, అమ్మకం {sold}, డ్రాయర్‌లో క్యాష్ {much}{odd}",
                 f"{name}: {when} {c['bills']} बिल, बिक्री {sold}, दराज में कैश {much}{odd}",
                 f"{name}: {when} {c['bills']} bills, sold {sold}, cash in the drawer {much}{odd}")[at]

@@ -338,7 +338,7 @@ def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
     assert late["wrote"] == 0 and "ఇంకోసారి" in late["reply"]
     # no cash said: what the books say should be there is asked
     asked = st.turn({}, "రోజు ముగించు", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "day_close", "id": ref}])]))
-    assert "క్యాష్ ₹240. రోజు" in asked["reply"]
+    assert "లెక్క ప్రకారం ₹240 ఉండాలి. రోజు" in asked["reply"]
     done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
     assert done["wrote"] == 1 and done["reply"].startswith("రోజు ముగించాను. Sai Kirana")
     assert shop.store.day_summary(shop.id, OWNER, day)["closed"]["counted_cash_paise"] == 24000
