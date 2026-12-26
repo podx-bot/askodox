@@ -90,3 +90,36 @@ paper page, staff check them, until then no work is given. Insurance = the exist
 - `pos_desk_orders.is_test INTEGER DEFAULT 0` (part A) is read by B, C, D: never counted, never a case.
 - `ai_usage_meter.talk_report(db, days, kind)` is the measured cost of talks.
 - `order_care.waiting(db) -> list` and `company_agents.latest(db) -> dict` are read by part C; part C shows "not yet" when they are missing.
+
+# BINDING after the first fresh review of D, E, F (wins over the text above)
+
+## D
+- The truth stays in the rows that exist (`pos_desk_orders`, `pos_fair`, `pos_returns`, payment requests). `care_cases` keeps only: order, kind, opened by, next
+  action time, staff step, closed. State is worked out on every read and tick, so a shop's answer on an old screen closes or moves the case by itself.
+- Money said but not confirmed (`pay_said_at` or a matched request) is never lost: `reject` / cancel first asks the shop "did it come?"; without an
+  answer the order is closed with `refund_state = 'claimed'` and the care case stays open.
+- One clock: `order_care` owns the reminders of orders it holds; `fair_tick` and the others leave those alone. A shop gets at most: at once, one
+  reminder, "now a person of ASKODOX looks".
+- Silence closes a case only when nothing is owed: never while `agreed`, `take_back`, refund `owed` / `claimed` or a return is open.
+- A table stage x bill x kind -> open ways in code; "none: a person" is a way. "Take it back" said in the talk makes the return itself.
+- A customer from the shop link (no sign-in) has the same care on their order page: a plain form and the state, by the page's token.
+- To a person: the staff task holds the case id only (kind support, role customer_support); the case opens on an audited page, numbers masked; fixed outcomes
+  (shop gives back / customer was wrong / closed with an explanation / shop hidden from new customers), each told to the customer. Account deletion and
+  retention (180 days after closing) cover the table.
+
+## E
+- Text of customers or shops goes to the model only through `pii_mask`, shortened, without names. An answered or refused proposal has a key and is not made again
+  for 14 days. "Change" + words = one redraft inside the night's cap. Shop photos: a yes per photo with withdrawal (table `company_photo_ok`); without one
+  the plan says "own drawing" or words only. No new consent page tonight: until a shop has given it, no shop photo is used.
+
+## F
+- The offer to a worker is drawn at once by code (what, how far, price; yes / other price / no), no model call; a direct answer. 20 seconds for rides stay; a
+  visit at home gets 3 minutes (`offer_seconds` per kind).
+- Repair at home = `home_service` of the dispatcher for the coming + ONE new kept estimate on that job (lines, visit fee, total; the customer's yes; then work;
+  more work = a new yes). The visit fee comes from the worker's saved rate, else staff's table; no booking without an amount the customer accepted.
+- In real mode the tools `open_shop`, `visit_fee`, made-up people and the model's `km` do not exist: shops are found by the desk's own search and ordered from by
+  `counter_talk`; both places need a pin or a geocoded address before the slip; km and fare come from the engine.
+- Audience: real mode for staff + testers only, jobs carry `is_test`, a test job goes only to workers who are testers, and is in no figure. The flag for everybody
+  stays off.
+- Nobody found: the job keeps `retry_until` (10 minutes, only when the customer wants), a fresh list each round, nobody asked twice; the customer sees "still
+  looking" and can stop it.
