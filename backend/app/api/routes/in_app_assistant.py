@@ -360,6 +360,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
     talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
+    talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     if talked:
         return talked
     # Answers library (owner 2026-11-30): the same general question in the same language -> the answer kept from
@@ -423,6 +424,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             **extra,
         )
 
+        if decision and decision.get("chat_card") == "partner_join":  # no form where the talk is on (owner 2026-12-27)
+            talked = _work_talk(request, service, user_words, locale, history)
+            if talked:
+                _release_credits(request, metered) if metered else None
+                return talked
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
             talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
@@ -737,6 +743,60 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                              source="universal_ai",  # the app shows only the sources it knows as the AI's answer
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"],
                              reply_language=str(locale or ""))
+
+
+def _work_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False) -> AssistantDecision | None:
+    """One turn of joining to work (driver, delivery, work at homes), or None: the join card comes as before. Staff and testers first."""
+    from fastapi import HTTPException
+
+    from app.services import shop_talk, shopkeeper_talk, work_talk
+    from app.services.pos_store import PosError
+
+    user = _signed_user(request)
+    if not user:
+        return None
+    try:
+        kept = shop_talk_store(request)
+        key = f"{user}{shop_talk.WORK}"
+        state = kept.get(key)
+        if started and (not state or not shop_talk.goes_on(state, words, history)):
+            return None
+        mode = (os.getenv("ASKODOX_WORK_TALK") or "testers").strip().lower()
+        from app.api.routes.test_runs import who_tests
+
+        if mode == "off" or not getattr(service, "anthropic_api_key", "") or not (mode == "all" or any(who_tests(request, user))):
+            return None
+        from app.api.routes import delivery
+
+        def said(call: Any, *args: Any) -> Any:
+            try:
+                return call(*args)
+            except HTTPException as error:
+                detail = error.detail if isinstance(error.detail, dict) else {"message": str(error.detail)}
+                raise PosError(error.status_code, str(detail.get("code") or "work"), str(detail.get("message") or "")) from None
+
+        class Work:
+            def record(self) -> Any:
+                return delivery.my_partner(request)["partner"]
+
+            def send(self, data: dict) -> Any:
+                return said(delivery.update_partner if self.record() else delivery.apply_partner, delivery.PartnerBody(**data), request)
+
+            def switch(self, on: bool) -> Any:
+                return said(delivery.set_availability, delivery.AvailabilityBody(available=on), request)
+
+        if not shop_talk.goes_on(state, words, history):
+            state = {}
+        done = work_talk.turn(state, words, Work(), ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(), before=history)
+        print(f"ASKODOX WORK TALK: calls={done['calls'] if done else 0} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
+        kept.save(key, done["state"] if done else None)
+        if not done:
+            return None
+    except Exception:
+        logger.exception("work_talk: turn failed")
+        return None
+    return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="work_talk", confidence=1.0, source="universal_ai",
+                             chat_card="shop_talk", search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
 def _user_words(service: Any, message: str) -> str:

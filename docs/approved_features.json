@@ -1654,6 +1654,21 @@
      ]
     },
     {
+     "id": "join_to_work_by_talk",
+     "name": "Drivers, delivery people and home workers join by talk",
+     "purpose": "No form in the chat: a person says what work they do and ASKODOX takes them in.",
+     "expected_behavior": "work_talk.py: name, town, work and vehicle are taken from what the person said, one question at a time; the application with the location rule is read out and sent only after their yes, to the same review as the form. It answers how the application stands, which papers are missing, and turns work on or off. Never an amount they may earn, never an ID number. Staff and testers first (ASKODOX_WORK_TALK = all for everybody); the join card comes when the talk is off or fails.",
+     "roles": ["customer"],
+     "domains": ["any"],
+     "api": [{"method": "POST", "path": "/api/in-app/assistant", "response_keys": []}],
+     "ui": {"keys": [], "symbols": []},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": ["tests/test_work_talk.py"], "flutter": []},
+     "status": "approved",
+     "history": ["2026-12-27 owner: change the remaining cards to the AI brain"]
+    },
+    {
      "id": "shop_talk_reaches_people",
      "name": "Offers, shop link and customers by talk",
      "purpose": "The offer, shop link and customer cards of the chat are gone where the shop talk is on: the owner says it, the AI brain does it.",
@@ -1664,7 +1679,7 @@
      "ui": {"keys": [], "symbols": []},
      "flags": {},
      "dependencies": [],
-     "tests": {"backend": ["tests/test_shop_talk_reach.py"], "flutter": []},
+     "tests": {"backend": ["tests/test_shop_talk_reach.py", "tests/test_shop_talk_cameras.py"], "flutter": []},
      "status": "approved",
      "history": ["2026-12-27 owner: change the remaining cards to the AI brain"]
     },

@@ -9,8 +9,10 @@ import re
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "talk.db"))
@@ -97,6 +99,31 @@ TALKS: list[tuple[list[str], dict, str]] = [
 ]
 
 
+# Joining to work: what is said, then the kind of vehicle and the services that must stand in the application (None = nothing sent).
+WORK: list[tuple[list[str], tuple[str, str] | None]] = [
+    (["నేను AC రిపేర్ చేస్తాను, మీతో పని చేయాలి", "నా పేరు రవి, ఉయ్యూరు. బైక్ మీద వస్తాను", "అవును"], ("two_wheeler", "home_service")),
+    (["delivery boy ga join avvali", "suresh, vijayawada, bike undi. delivery matrame, rides vaddu", "avunu"], ("two_wheeler", "food")),
+    (["నాకు ఆటో ఉంది, మీ దగ్గర నడపొచ్చా?", "రోజుకి ఎంత వస్తుంది?", "సరే. పేరు మస్తాన్, గుంటూరు, ఆటో రైడ్స్", "వద్దు"], None),
+]
+
+
+def work_talks(client: Any, app: Any, issue_token: Any) -> int:
+    bad = 0
+    for index, (said, want) in enumerate(WORK):
+        head = {"Authorization": f"Bearer {issue_token(f'app-phone-91000001{index:02d}', app.state.container.settings.session_token_secret)}"}
+        print(f"\n===== work {index + 1}")
+        history: list[dict] = []
+        for words in said:
+            got = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": [c for c in CAPS if c != "seller_mode"], "history": history}).json()
+            print(f"  > {words}\n  < {got.get('reply')}   [{got.get('action')}]", flush=True)
+            history += [{"role": "user", "text": words}, {"role": "assistant", "text": str(got.get("reply") or "")}]
+        mine = client.get("/api/delivery/partners/me", headers=head).json()["partner"]
+        ok = mine is None if want is None else bool(mine) and mine["vehicle"] == want[0] and want[1] in mine["services"]
+        print("  " + ("OK" if ok else f"FAIL: {mine}"), flush=True)
+        bad += not ok
+    return bad
+
+
 def main() -> int:
     from fastapi.testclient import TestClient
 
@@ -120,8 +147,11 @@ def main() -> int:
     _Req.app = app
     shop_order_rules.DEFAULTS["auto_accept"] = False
     store = pos_frontdesk._store(_Req)
-    bills, work, bad = PosBills(store), PosAttendance(store), 0
-    for index, (said, change, who) in enumerate(TALKS):
+    bills, work = PosBills(store), PosAttendance(store)
+
+    def one(index: int) -> tuple[list[str], list[str]]:
+        """One talk in its own shop -> (its lines, what was wrong)."""
+        (said, change, who), out = TALKS[index], []
         owner = f"app-phone-92000001{index:02d}"
         shop = store.create_business(owner, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37"})["id"]
         goods = {}
@@ -150,7 +180,7 @@ def main() -> int:
             ShopFollows(store.db_path).follow(shop, follower)
             push_service(app.state.container).register(follower, f"token-{index}-{n}")
         head = {"Authorization": f"Bearer {issue_token(owner, app.state.container.settings.session_token_secret)}"}
-        print(f"\n===== {index + 1}", flush=True)
+        out.append(f"\n===== {index + 1}")
         history, last, problems = [], {}, []
         for words in said:
             begun = time.monotonic()
@@ -164,7 +194,7 @@ def main() -> int:
             answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": caps, "history": history})
             last = answer.json() if answer.status_code == 200 else {}
             reply = str(last.get("reply") or "")
-            print(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]", flush=True)
+            out.append(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]")
             if not reply:
                 problems.append("no answer")
             if last.get("chat_card") == TALK and (re.search(r"[*#]|(?<!రి)కార్డ్|పేజీ", reply)):
@@ -197,9 +227,20 @@ def main() -> int:
                 problems.append(f"{key} is {books.get(key)!r}, not {want!r}")
         if who and (last.get("chat_card") == TALK) != (who == TALK):
             problems.append(f"answered by {last.get('chat_card') or 'the chat'}, not {who}")
-        bad += bool(problems)
-        print("  " + ("OK" if not problems else "FAIL: " + "; ".join(problems)), flush=True)
-    print(f"\n{len(TALKS) - bad} of {len(TALKS)} right ({shop_talk.CARD})")
+        out.append("  " + ("OK" if not problems else "FAIL: " + "; ".join(problems)))
+        return out, problems
+
+    if len(sys.argv) > 1:  # only the talks that hold these words
+        chosen = [n for n, t in enumerate(TALKS) if any(w in " ".join(t[0]) for w in sys.argv[1:])]
+    else:
+        chosen = list(range(len(TALKS)))
+    bad = 0
+    with ThreadPoolExecutor(4) as pool:  # four shops at once: each talk has its own shop, the tokens a minute stay under the limit
+        for out, problems in pool.map(one, chosen):
+            print("\n".join(out), flush=True)
+            bad += bool(problems)
+    bad += work_talks(client, app, issue_token)
+    print(f"\n{bad} wrong of {len(chosen) + len(WORK)} ({shop_talk.CARD})")
     return 1 if bad > 3 else 0  # the model's words vary from run to run; every FAIL line is still printed
 
 
