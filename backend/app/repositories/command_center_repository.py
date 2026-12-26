@@ -220,6 +220,7 @@ FEATURE_FLAGS: Dict[str, str] = {
     "results.sources": "Command Center Sources (approved JSON search endpoints / site search) in results",
     "demand.alerts": "Demand opportunity alerts to registered sellers (rules still need to be ACTIVE)",
     "autoresponse.enabled": "Business auto-responses in deal chats (owner-approved FAQ only)",
+    "maps.google": "Google's map picture in the app (off = OpenStreetMap; only builds with the Android key have it)",
     "print.enabled": "QR print: customers send files to a shop's print rates, pay the owner's own UPI (off = 404 everywhere)",
     "pos.payment_alerts": "POS payment voice alerts (phone reads the shop's own UPI app notifications; emergency off switch)",
     "results.videos": "Related videos / reviews",

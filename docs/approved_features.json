@@ -1654,6 +1654,21 @@
      ]
     },
     {
+     "id": "one_map_google_or_open",
+     "name": "One map picture for the whole app",
+     "purpose": "Every map in the app comes from one widget: Google's map where the build carries the owner's Android key, OpenStreetMap elsewhere.",
+     "expected_behavior": "lib/shared/maps/askodox_map.dart draws the pin picker, the ride card, the trip card, the offer map and the delivery map. The key comes from the GitHub secret ANDROID_MAPS_API_KEY into the Play build only; the phone itself is asked whether it is there (googleMapReady), an older release answers no. Flag maps.google off = OpenStreetMap at once, without a new build. A tap anywhere on the pin picker drops the pin, also on a shop's name.",
+     "roles": ["buyer", "owner", "staff"],
+     "domains": ["any"],
+     "api": [],
+     "ui": {"keys": ["askodoxTripMap"], "symbols": ["AskodoxMap"]},
+     "flags": {},
+     "dependencies": [],
+     "tests": {"backend": [], "flutter": ["test/shared/maps/askodox_map_test.dart"]},
+     "status": "approved",
+     "history": ["2026-12-27 owner: I give the Google key too, finish the rest meanwhile"]
+    },
+    {
      "id": "staff_call_back",
      "name": "Our person calls back",
      "purpose": "The AI answers at any hour; what it cannot settle reaches the staff's phones and a person calls the customer back.",

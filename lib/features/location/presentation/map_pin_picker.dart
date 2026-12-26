@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 
 import '../../../services/place_name_service.dart';
 import '../../growth/data/growth_repository.dart';
@@ -62,7 +62,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   // No point known yet: show the whole country (no city is assumed) until
   // the user searches or taps a place; nothing is confirmed until pinned.
   static const _fallback = LatLng(22.5, 79.0);
-  final _map = MapController();
+  final _map = AskodoxMapController();
   final _search = TextEditingController();
   late LatLng _pin = widget.initial == null
       ? (widget.center == null ? _fallback : LatLng(widget.center!.$1, widget.center!.$2))
@@ -233,32 +233,13 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
           ),
         Expanded(
           child: widget.showTiles
-              ? FlutterMap(
-                  mapController: _map,
-                  options: MapOptions(
-                    initialCenter: _pin,
-                    initialZoom: widget.initial != null ? 16 : (widget.center != null ? 14 : 4.5),
-                    onTap: (_, point) => _dropPin(point),
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.askodox.askodox',
-                    ),
-                    MarkerLayer(markers: [
-                      if (_pinned)
-                        Marker(
-                          point: _pin,
-                          width: 44,
-                          height: 44,
-                          alignment: Alignment.topCenter,
-                          child: const Icon(Icons.location_on_rounded, size: 44, color: Color(0xFFCF2E17)),
-                        ),
-                    ]),
-                    // The newer flutter_map marks this deprecated; deps float (no pubspec.lock), so keep it until we pin.
-                    // ignore: deprecated_member_use
-                    const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
-                  ],
+              ? AskodoxMap(
+                  controller: _map,
+                  center: _pin,
+                  zoom: widget.initial != null ? 16 : (widget.center != null ? 14 : 4.5),
+                  moves: true,
+                  onTap: _dropPin,
+                  marks: [if (_pinned) AskodoxMapMark(_pin, const Color(0xFFCF2E17), icon: Icons.location_on_rounded, size: 44, tip: true)],
                 )
               : GestureDetector(
                   key: const Key('askodoxMapSurface'),

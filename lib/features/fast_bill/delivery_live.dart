@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -438,39 +438,20 @@ class AskodoxDeliveryMap extends StatelessWidget {
     final shop = _at(row['shop']), drop = _at(row['drop']), rider = _at(row['rider_at']);
     final points = [if (shop != null) shop, if (drop != null) drop, if (rider != null) rider];
     if (points.isEmpty) return const SizedBox.shrink();
-    Marker mark(LatLng p, IconData icon, Color colour) => Marker(point: p, width: 34, height: 34, child: Icon(icon, color: colour, size: 30));
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
       child: SizedBox(
         height: 112,
-        child: FlutterMap(
+        child: AskodoxMap(
           key: ValueKey('askodoxDeliveryMap-${row['order_id']}-${shop != null}-$drop-${rider != null}'),
-          options: MapOptions(
-            initialCameraFit: CameraFit.bounds(
-                bounds: LatLngBounds.fromPoints(points.length == 1 ? [points.first, points.first] : points),
-                padding: const EdgeInsets.all(22),
-                maxZoom: 16),
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
-          ),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
-            if (shop != null && drop != null)
-              PolylineLayer(polylines: [
-                Polyline(points: [shop, drop], strokeWidth: 4, color: AskodoxLook.accent),
-              ]),
-            MarkerLayer(markers: [
-              if (shop != null) mark(shop, Icons.trip_origin, AskodoxLook.accentText),
-              if (drop != null) mark(drop, Icons.location_on, AskodoxLook.accent),
-            ]),
-            if (rider != null)
-              TweenAnimationBuilder<Offset>(
-                tween: Tween(end: Offset(rider.latitude, rider.longitude)),
-                duration: const Duration(seconds: 2),
-                builder: (_, at, __) => MarkerLayer(markers: [mark(LatLng(at.dx, at.dy), Icons.two_wheeler, AskodoxLook.text)]),
-              ),
-            // The newer flutter_map marks this deprecated; deps float (no pubspec.lock), so keep it until we pin.
-            // ignore: deprecated_member_use
-            const RichAttributionWidget(attributions: [TextSourceAttribution('OpenStreetMap contributors')]),
+          moves: true,
+          padding: 22,
+          line: [if (shop != null && drop != null) ...[shop, drop]],
+          lineColour: AskodoxLook.accent,
+          marks: [
+            if (shop != null) AskodoxMapMark(shop, AskodoxLook.accentText, icon: Icons.trip_origin),
+            if (drop != null) AskodoxMapMark(drop, AskodoxLook.accent, icon: Icons.location_on),
+            if (rider != null) AskodoxMapMark(rider, AskodoxLook.text, icon: Icons.two_wheeler, glides: true),
           ],
         ),
       ),

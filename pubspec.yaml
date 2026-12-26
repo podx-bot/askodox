@@ -71,6 +71,8 @@ dependencies:
   flutter_blue_plus: ^1.35.0
   # POS barcode reading from a camera photo, pure Dart (no native plugin: mobile_scanner broke OTP SMS consent).
   zxing_lib: ^1.1.4
+  # Google's own map picture (lib/shared/maps/askodox_map.dart); OpenStreetMap where the build has no key.
+  google_maps_flutter: ^2.20.1
 
 # shared_preferences_android 2.5.0 moved to Pigeon JNI; in the APK it fails at
 # start-up (NoSuchMethodError SharedPreferencesApiRegistrar.getAll -> endless

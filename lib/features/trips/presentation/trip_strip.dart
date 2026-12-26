@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../config/theme/askodox_look.dart';
@@ -574,16 +574,11 @@ Widget askodoxOfferHeatMap(String id, Map<String, Object?> pickup, String heat) 
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
         height: 110,
-        child: FlutterMap(
-          options: MapOptions(initialCenter: at, initialZoom: 13.5,
-              interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
-            CircleLayer(circles: [
-              CircleMarker(point: at, radius: 1500, useRadiusInMeter: true, color: ring),
-              CircleMarker(point: at, radius: 7, color: AskodoxLook.accentText),
-            ]),
-          ],
+        child: AskodoxMap(
+          center: at,
+          zoom: 13.5,
+          area: (at, 1500, ring),
+          marks: [AskodoxMapMark(at, AskodoxLook.accentText, size: 14)],
         ),
       ),
     ),

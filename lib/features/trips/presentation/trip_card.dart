@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/net/outbound_clicks.dart';
@@ -219,30 +219,19 @@ class _TripCardState extends ConsumerState<AskodoxTripCard> {
     final driver = _ll(card['driver'], lat: 'lat', lng: 'lng');
     final points = [if (pickup != null) pickup, if (drop != null) drop, if (driver != null) driver];
     if (points.isEmpty) return const SizedBox.shrink();
-    final bounds = LatLngBounds.fromPoints(points.length == 1 ? [points.first, points.first] : points);
-    Marker mark(LatLng p, IconData icon, Color colour) => Marker(
-        point: p, width: 34, height: 34, child: Icon(icon, color: colour, size: 30));
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: SizedBox(
         height: 170,
-        child: FlutterMap(
+        child: AskodoxMap(
           key: const Key('askodoxTripMap'),
-          options: MapOptions(
-            initialCameraFit: CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(28), maxZoom: 16),
-            interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag),
-          ),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.askodox.askodox'),
-            if (pickup != null && drop != null)
-              PolylineLayer(polylines: [
-                Polyline(points: [if (driver != null) driver, pickup, drop], strokeWidth: 4, color: AskodoxLook.accentText),
-              ]),
-            MarkerLayer(markers: [
-              if (pickup != null) mark(pickup, Icons.trip_origin, AskodoxLook.accentText),
-              if (drop != null) mark(drop, Icons.location_on, AskodoxLook.accent),
-              if (driver != null) mark(driver, Icons.two_wheeler, AskodoxLook.text),
-            ]),
+          moves: true,
+          line: [if (pickup != null && drop != null) ...[if (driver != null) driver, pickup, drop]],
+          lineColour: AskodoxLook.accentText,
+          marks: [
+            if (pickup != null) AskodoxMapMark(pickup, AskodoxLook.accentText, icon: Icons.trip_origin),
+            if (drop != null) AskodoxMapMark(drop, AskodoxLook.accent, icon: Icons.location_on),
+            if (driver != null) AskodoxMapMark(driver, AskodoxLook.text, icon: Icons.two_wheeler),
           ],
         ),
       ),
