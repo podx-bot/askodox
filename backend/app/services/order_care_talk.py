@@ -117,6 +117,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         return out()
     messages = st._recent_messages(messages) + [{"role": "user", "content": words}]
     spoken, note, checked, unsafe, must = [], "", 0, False, False
+    named: list[int] = []
     for _round in range(MAX_ROUNDS):
         facts = order_words(view)
         data = ask(system=RULES % {"language": st._LANG.get(language, "the language they write in, in its own script."), "order": facts} + note,
@@ -149,6 +150,11 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         for call in calls:
             given, failed = call.get("input") if isinstance(call.get("input"), dict) else {}, False
             try:
+                if call.get("name") == NOTHING["name"] and not named:
+                    offered = [(n, c) for n, c in enumerate(view.get("care") or [], 1) if c["state"] == "offer"]
+                    named = [x for x in (int(d) for d in re.findall(r"\d{2,6}", words.translate(st._DIGITS))) if offered and x * 100 != offered[0][1]["paise"]]
+                    if named:  # "that is not enough, take 150 off" went by as a question (real model 2026-12-26). Once: the number may be something else.
+                        raise st.ToolError(f"They said {named[0]} and trouble {offered[0][0]} waits for their word. If that is the amount they want: `answer` change with rupees {named[0]}. If the number is something else: `nothing_to_write` again.")
                 told, sick = _do(care, view, user, order_id, str(call.get("name") or ""), given)
                 unsafe = unsafe or sick
                 view = desk.view_mine(user, order_id)

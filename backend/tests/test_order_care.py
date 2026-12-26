@@ -514,6 +514,10 @@ def test_a_yes_that_was_only_spoken_of_is_written_and_a_question_stays_a_questio
     food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=ask["paise"], amount_paise=3000)
     out, _ = _talk(food, oid, "ఎందుకు అంతే?", [say("షాపు అంతే అంది.")], [use("nothing_to_write", {})], [say("షాపు ₹30 అంది. సరేనా?")], state=out["state"])
     assert out["cases"][0]["state"] == "offer" and out["reply"] == "షాపు ₹30 అంది. సరేనా?"
+    out, _ = _talk(food, oid, "అది చాలదు, 45 తగ్గించండి", [say("షాపు ₹30 అంది, సరేనా?")], [use("nothing_to_write", {})], [use("answer", {"trouble": 1, "answer": "change", "rupees": 45})], [say("₹45 అడిగాను.")], state=out["state"])
+    assert out["cases"][0]["state"] == "wait"
+    ask = food.care.shop_view(food.biz, OWNER)["cases"][0]
+    food.care.shop_answer(food.biz, OWNER, ask["id"], "change", seen_paise=ask["paise"], amount_paise=3500)
     out, brain = _talk(food, oid, "సరే, అంత తగ్గిస్తే చాలు", [say("సరే అండి, నమోదు చేస్తున్నాను.")], [use("answer", {"trouble": 1, "answer": "yes"})], [say("సరే అండి, షాపుకి చెప్పాను.")], state=out["state"])
     assert "FORCE any" in brain.systems[1] and (not out["cases"] or out["cases"][0]["state"] == "ok")
 
