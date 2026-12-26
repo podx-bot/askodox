@@ -296,6 +296,7 @@ def prompt_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         "things to keep, or whether it still pays at a buying price: 'steel bottle pettana?', '320 ki vastundi, laabhama?', 'na "
         "shop lo kotha ga em pettali?', 'నా షాప్‌లో కొత్తగా ఏం పెట్టొచ్చు?', 'will phone covers sell in my shop?' -- this wins over advise and over asking "
         "back: never ask which shop or place first, the check finds that itself; then reply = ONE short neutral line, no verdict and no number, chat_card \"\"; "
+        "NOT when they ask what reaches their own hand or what is cut when they SELL at a price online, or what price to put to keep a profit; "
         "NOT when they already decided and say add it / put it in my shop at a price, and NOT a buyer asking for their "
         "own use), else \"\". A question ABOUT "
         "the thing is \"\": 'presentation ela ivvali?', 'passport ki e documents kavali?', 'SSC board exams eppudu?', "
@@ -405,7 +406,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo")
+            "WHERE an item is kept, counting from a photo. "
+            "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
+            "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
         for old, new in _WITHOUT_TALK_KEYS:
             meaning["skill"] = meaning["skill"].replace(old, new)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)

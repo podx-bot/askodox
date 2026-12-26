@@ -488,6 +488,17 @@ def _settled(job: dict[str, Any]) -> dict[str, Any]:
     return new
 
 
+_TAKES = re.compile(r"(?:(?:సరే|సరేనండి|సరేనండీ|ఓకే|ఒకే|ok|okay|अच्छा|ठीक है|అవును|yes|हाँ|हां)[ ,]*)?(?:నేను |मैं |i )?(?:ఇప్పుడే |ఈ పని |పని |ये काम |काम )?"
+                    r"(?:ఒప్పుకుంటున్నాను?|ఒప్పుకుంటాను?|ఒప్పుకున్నాను?|వస్తున్నాను?|వస్తాను?|వెళ్తున్నాను?|వెళ్తాను?|వెళతాను?|చేస్తాను?|తీసుకుంటున్నాను?|తీసుకుంటాను?|తీసుకున్నాను?|బయలుదేరుతున్నాను?|"
+                    r"accepted?|i accept|coming|i will come|i will do it|आ रहा हूँ|आता हूँ|कर दूँगा|ले लेता हूँ)(?: అండి| అండీ|ండి| जी| sir)?", re.IGNORECASE)
+
+
+def takes_it(text: str) -> bool:
+    """The whole sentence says only "I take it" to the offer on his screen (no amount, no question, no "not"): never left to the model
+    (owner's test 2026-12-26: the worker answered twice and the job still said it was looking)."""
+    return bool(_TAKES.fullmatch(re.sub(r"[\u200b-\u200d]", "", re.sub(r"[.!,।\s]+", " ", text)).strip()))
+
+
 def take_yes(job: dict[str, Any], side: str) -> tuple[dict[str, Any], str, str]:
     """Fixed by code: their yes to the paper before them, whatever the model does -> (job, what the model is told, the paper)."""
     paper = waits(job, side)
@@ -1066,7 +1077,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         return done("", quiet=True)  # nothing changed since they were here: no word, no cost
     known = " ".join([*(r["text"] for r in log if r["who"] == side), text])
     said, about, show, waited = re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, "", waits(job, side)
-    if waited and (yes or said in st._YES) and not enter:
+    if waited and (yes or said in st._YES or (waited == "offer" and takes_it(text))) and not enter:
         job, told, show = take_yes(job, side)
         about = f"{text}\n({told})"
     if enter:

@@ -44,6 +44,8 @@ def _label_amount(conn: Any, business_id: str, kind: str, ref_id: str, month: st
             raise PosError(409, "stage", "This order is closed.")
         items = json.loads(row["items_json"])
         total = sum(int(i["price_paise"]) * int(i["qty_milli"]) // 1000 for i in items if i.get("status") != "unavailable")
+        # What the bill will really be (offers, GST): the QR asks for the same amount the customer was told (2026-12-26).
+        total = int((row["bill_paise"] if "bill_paise" in row.keys() else 0) or total)
         token = re.match(r"Token (\d+)", row["notes"] or "")
         return total, (f"Token {token.group(1)}" if token else "ASKODOX Desk")[:60]
     raise PosError(400, "kind", "kind must be job, booking, member or desk.")

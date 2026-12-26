@@ -256,7 +256,7 @@ class _MeetingState extends ConsumerState<AskodoxAgentsMeetingScreen> {
       );
 
   IconData _icon(String id) => switch (id) {
-        'accounts' => Icons.account_balance_wallet_rounded,
+        'accounts' || 'cfo' => Icons.account_balance_wallet_rounded,
         'stock' => Icons.inventory_2_rounded,
         'marketing' => Icons.campaign_rounded,
         'orders' || 'my_orders' || 'habit' => Icons.receipt_long_rounded,
