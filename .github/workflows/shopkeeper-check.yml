@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       talks:
-        description: "Only talks whose name begins with one of these (comma), empty = all; counter = the real shop's seller, open = a shop joins for real, ordercare = help with a troubled order"
+        description: "Only talks whose name begins with one of these (comma), empty = all; counter = the real shop's seller, open = a shop joins for real, ordercare = help with a troubled order, real- = a ride / a work for real"
         default: ""
 
 permissions:
@@ -35,5 +35,6 @@ jobs:
             counter*) python tools/chat_quality/counter_check.py ;;
             open*) python tools/chat_quality/open_check.py ;;
             ordercare*) python tools/chat_quality/order_care_check.py ;;
+            real-*) python tools/chat_quality/demand_real_check.py ;;
             *) python tools/chat_quality/shopkeeper_check.py ;;
           esac

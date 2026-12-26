@@ -638,7 +638,7 @@ _register(Resource(
           options=("food", "grocery", "parcel", "product", "pickup_drop", "documents", "other", "ride_taxi",
                    "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service", "medical", "local_delivery")),
         F("vehicle", "Vehicle", "enum", options=("walk", "bicycle", "two_wheeler", "three_wheeler", "car",
                                                   "van", "truck", "any")),
         F("fleet_size", "Fleet: vehicles", "int", min=0, max=10000,
@@ -685,7 +685,7 @@ _register(Resource(
           options=("parcel", "food", "grocery", "product", "pickup_drop", "documents", "local_delivery", "other",
                    "ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service")),
         F("town", "Town / city (blank = everywhere)", filter=True, list_column=True),
         F("pricing_model", "Pricing model", "enum",
           options=("base_plus_distance", "fixed", "per_km", "per_kg", "per_hour", "per_stop", "quotation"),
@@ -1500,6 +1500,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "notices.per_day_sender": (1, 20, 3),
     "notices.per_day_receiver": (1, 10, 3),
     "video_ai.daily_max": (0, 500, 40),  # AI product videos per day (all staff); 0 = off
+    "demand.visit_fee": (49, 999, 199),  # coming and looking at home, when neither the worker nor the services table says it
     "studio.voice_line_cost": (0.0, 100.0, 3.0),  # ₹ per NEW Studio voice line (cached lines cost 0)
     "video_upload.max_mb": (1, 200, 60),
     "advisor.max_questions_per_turn": (0, 3, 1),

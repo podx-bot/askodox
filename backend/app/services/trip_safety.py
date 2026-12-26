@@ -111,10 +111,10 @@ class TripSafety:
         with self._connect() as conn:
             if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='delivery_jobs'").fetchone():
                 return 0
-            rows = conn.execute("SELECT requester, kind, pickup_json, status, created_at, updated_at FROM delivery_jobs"
+            rows = conn.execute("SELECT * FROM delivery_jobs"
                                 " WHERE created_at >= ?", (since,)).fetchall()
         for r in rows:
-            if r["requester"] == requester or family(r["kind"]) != fam:
+            if r["requester"] == requester or family(r["kind"]) != fam or ("is_test" in r.keys() and r["is_test"]):
                 continue
             if r["status"] == dj.CANCELLED:
                 try:

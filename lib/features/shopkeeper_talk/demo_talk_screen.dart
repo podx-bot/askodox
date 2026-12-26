@@ -11,10 +11,13 @@ import 'shopkeeper_talk_screen.dart';
 /// receives it; after its yes the owner can walk into his own place as a customer. Hospital: one patient from the first word until well, in the
 /// hospital that joined or a practice one. Needed now: a ride, a parcel, an order, a work at home, until paid. The joining talk stays while he is inside.
 class AskodoxDemoTalkScreen extends StatefulWidget {
-  const AskodoxDemoTalkScreen({super.key, this.join = false, this.care = false, this.demand = false, this.open = false});
+  const AskodoxDemoTalkScreen({super.key, this.join = false, this.care = false, this.demand = false, this.open = false, this.real = false});
 
   /// A real joining: only that, without the row of demos.
   final bool open;
+
+  /// Something needed now for real, not the demo (staff + testers).
+  final bool real;
   final bool join;
   final bool demand;
   final bool care;
@@ -82,7 +85,7 @@ class _AskodoxDemoTalkScreenState extends State<AskodoxDemoTalkScreen> {
           ),
         ),
       if (_care) AskodoxCareTalkScreen(key: ValueKey('askodoxDemoCareTalk-$_inside'), fromJoin: _inside, top: top),
-      if (_demand) AskodoxCareTalkScreen(key: const ValueKey('askodoxDemoDemandTalk'), demand: true, top: top),
+      if (_demand) AskodoxCareTalkScreen(key: const ValueKey('askodoxDemoDemandTalk'), demand: true, real: widget.real, top: top),
       if (!_join && !_care && !_demand) AskodoxShopkeeperTalkScreen(key: ValueKey('askodoxDemoShop-$_inside'), fromJoin: _inside, top: top),
     ]);
   }

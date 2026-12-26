@@ -180,6 +180,15 @@ def suggest(kind: str, km: Optional[float], minutes: Optional[float] = None, *, 
             "cancel_fee": cancel_fee(key, overrides)}
 
 
+# ---- A VISIT AT HOME (owner 2026-12-26): coming and looking has one amount (the worker's own, else staff's table), and a worker may ask
+# another between half and twice of it. No road price: the work itself is told after he has looked.
+VISIT_LOWEST, VISIT_HIGHEST, VISIT_CANCEL = 49, 999, 50
+
+
+def visit_prices(fee: int) -> Dict[str, Any]:
+    return {"vehicle": "", **heat_prices({"fair": int(fee), "minimum": _round5(fee / 2)}), "estimate": True, "cancel_fee": VISIT_CANCEL}
+
+
 # ---- HEAT (owner 2026-12-22): the 3 prices move with the rush near the pickup. Counted only from real rows (open
 # requests vs free partners near the pickup); thin data = calm and NO hint. Never above the legal 2x of the base.
 HEAT_X = {"calm": 1.0, "busy": 1.2, "heavy": 1.5}
