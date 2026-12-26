@@ -32,6 +32,7 @@ FAR_KM = 150  # a place found further away than this is another place of the sam
 WAYS = ("ride", "parcel", "visit")
 _NO = {"కాదు", "వద్దు", "లేదు", "no", "not now", "నాకు వద్దు", "కుదరదు", "రాలేను", "नहीं", "नही"}
 _FINE = {"సరే", "సరేనండి", "ఓకే", "ok", "okay", "ठीक है", "जी"}  # to "will you take it?"
+_REFUSES = re.compile(r"రాను|రాలేను|రాలేం|వద్దు|కుదరదు|కాదు|నిమిష|గంట|\bno\b|\bnot\b|can't|minute|hour|नहीं|मिनट|घंट", re.IGNORECASE)  # then the model reads it
 _ONLY_RUPEES = re.compile(r"\s*(?:₹|రూ\.?|rs\.?)?\s*(\d{2,5})\s*(?:/-|రూపాయ[\u0c00-\u0c7f]*|రూ\.?|rupees|rs\.?|रुपये|रु\.?)?\s*(?:కావాలి|ఇవ్వండి|ఇస్తే వస్తాను?|ఇస్తే చేస్తాను?|అయితే వస్తాను?|అయితే చేస్తాను?|ఇప్పించండి|चाहिए|please)?[\s.!।]*", re.IGNORECASE)
 
 
@@ -890,7 +891,9 @@ class Real:
             raise JobError("It is paid already.")
         if job["stage"] != "at_end" and not (way != "visit" and dt.after(job, "there")):
             raise JobError("Money comes at the end: not before the place is reached or the work is finished.")
-        amount, cash = dt.due(job), dt._amount(given.get("given"), known, 20000) if by == "cash" else 0
+        amount, cash = dt.due(job), st._int(given.get("given")) if by == "cash" else 0
+        if not dt.said(cash, own):  # a note nobody named (the model takes it from the slip) never holds up "he gave cash"
+            cash = 0
         if cash and cash < amount:
             raise JobError(f"₹{amount} is due, ₹{cash} is less. Tell him and ask how the rest comes.")
         e = self.engine()
@@ -1128,6 +1131,12 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
     said = re.sub(r"[.!,।\s]+", " ", text).strip().casefold()
     if side == "worker" and paper == "offer" and not dt.danger_in(text, side):  # his direct answer: at once, no model
         amount = _ONLY_RUPEES.fullmatch(text.translate(st._DIGITS)) if not (yes or no) else None
+        if amount is None and not (yes or no) and not _REFUSES.search(text):
+            # "Much traffic, for 130 I come": one figure he may take, and no refusal. The model read it as a no three times out of five (2026-12-26);
+            # nothing is agreed by it: the customer is asked about his figure.
+            p = real.job["prices"] or {}
+            figures = [m for m in re.finditer(r"(?<!\d)(\d{2,5})(?!\d)", text.translate(st._DIGITS)) if p and p["minimum"] <= int(m.group(1)) <= p["max"]]
+            amount = figures[0] if len(figures) == 1 and int(figures[0].group(1)) != p["p1"] and "?" not in text else None
         try:
             if no or said in _NO:
                 real.take_no(real.job, side)

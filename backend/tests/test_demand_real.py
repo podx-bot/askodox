@@ -415,7 +415,7 @@ def test_the_money_that_came_is_written_not_asked_about(w):
     w.go(man, "దించేశాను", [use("moved", {"now": "finished"})], OK)
     asks = w.go(man, "చిల్లర లేదు ఏం చేయాలి?", [say("ఎంత ఇచ్చారు?")], [use("nothing_to_write", {})], [say("పక్క షాపులో అడగండి.")])
     assert asks["stage"] == "at_end" and asks["reply"] == "పక్క షాపులో అడగండి."
-    assert w.go(man, "క్యాష్ ఇచ్చారు", [say("ఎంత ఇచ్చారు?")], [use("paid", {"by": "cash"})], OK)["stage"] == "over"
+    assert w.go(man, "క్యాష్ ఇచ్చారు", [say("ఎంత ఇచ్చారు?")], [use("paid", {"by": "cash", "given": 500})], OK)["stage"] == "over", "the 500 stood on the slip, he did not say it"
 
 
 def test_a_typed_yes_never_agrees_to_an_amount_that_was_not_shown(w):
@@ -447,7 +447,8 @@ def test_an_amount_beside_other_words_is_never_lost(w):
     asked = w.go(customer, "అవును", OK, yes=True)
     more = rd._prices(w.job(asked))["p1"] + 20
     w.go(one, enter=True, job=asked["job_id"])
-    got = w.go(one, f"ట్రాఫిక్ ఎక్కువ, {more} ఇస్తే చూస్తా", [use("answer", {"says": "no", "words": "traffic"})], [use("answer", {"says": "yes", "rupees": more})], [say("అడుగుతున్నాను, ఆగండి.")])
+    assert w.go(one, f"{more} నిమిషాల్లో రాగలనా?", [use("answer", {"says": "asks"})], [use("answer", {"says": "asks"})], [say("వెళ్తారా?")])["stage"] == "finding"
+    got = w.go(one, f"ట్రాఫిక్ ఎక్కువ, {more} ఇస్తే వస్తాను")  # no model
     assert got["stage"] == "quoted" and f"₹{more}" in w.go(customer, tick=True)["reply"]
 
 
