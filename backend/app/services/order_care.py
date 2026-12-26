@@ -678,7 +678,7 @@ class OrderCare:
         if answer == "change" and not 0 < amount < due:
             raise PosError(400, "fair_amount", "The amount cannot be more than these goods.")
         if answer != "no":
-            self.desk.money_came(business_id, order["id"], amount if answer == "change" else due, f"careyes-{order['id']}"[:64], user)
+            self.desk.money_came(business_id, order["id"], amount if answer == "change" else due, f"careyes-{order['id']}-{due}"[:64], user)
         if answer != "yes":
             with self.store._tx() as conn:
                 conn.execute("UPDATE pos_desk_orders SET pay_said_at = NULL WHERE id = ?", (order["id"],))

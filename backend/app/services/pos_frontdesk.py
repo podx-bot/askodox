@@ -442,7 +442,7 @@ class PosFrontDesk:
         except Exception:
             photos = set()
         if not everything:
-            hidden = hidden | {r[0] for r in conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND sku = ?", (business_id, FEE_SKU))}
+            hidden = hidden | {r[0] for r in conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND sku LIKE ?", (business_id, FEE_SKU + "%"))}
         try:
             clips = {r[0] for r in conn.execute("SELECT product_id FROM pos_product_clips WHERE business_id = ?",
                                                 (business_id,))}
@@ -1586,13 +1586,15 @@ class PosFrontDesk:
         fee = self._rules(conn, business_id)["delivery_fee_paise"] if kind == "delivery" else 0
         if not fee or any(i.get("fee") for i in items):
             return items
-        row = conn.execute("SELECT id, price_paise FROM pos_products WHERE business_id = ? AND sku = ?", (business_id, FEE_SKU)).fetchone()
         now = self._now().isoformat()
         # what is brought and the bringing are one supply: the charge carries the highest rate of the goods in the bill
         rate = max([r["rate_bp"] for i in items for r in conn.execute("SELECT rate_bp FROM pos_products WHERE id = ?", (i["product_id"],))] or [0])
+        # one item for each charge: an order that waits is billed what its customer agreed to, also when the owner changes the charge meanwhile
+        sku = f"{FEE_SKU}-{fee}-{rate}"
+        row = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND sku = ?", (business_id, sku)).fetchone()
         if row is None:
             business = conn.execute("SELECT * FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()
-            fields = self.store._product_fields({"name": "Delivery charge", "name_te": "డెలివరీ ఛార్జ్", "sku": FEE_SKU, "unit": "service",
+            fields = self.store._product_fields({"name": "Delivery charge", "name_te": "డెలివరీ ఛార్జ్", "sku": sku, "unit": "service",
                                                  "price_paise": fee, "is_service": True, "rate_bp": rate}, business, partial=False)
             pid = _id("prd")
             cols = ["id", "business_id", *fields.keys(), "created_at", "updated_at"]

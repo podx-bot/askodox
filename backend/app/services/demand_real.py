@@ -207,7 +207,7 @@ class Real:
     def __init__(self, container: Any, user: str, *, side: str, draft: dict[str, Any], language: str = "te", here: Optional[dict[str, Any]] = None,
                  shops: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> None:
         self.box, self.user, self.side, self.language = container, user, side, language
-        self.here, self.shops, self.wrote, self.fee_now = here, shops or (lambda words: []), False, False
+        self.here, self.shops, self.wrote, self.fee_now, self.unseen = here, shops or (lambda words: []), False, False, False
         self.rd = _dispatch()
         self.jobs = self.rd._delivery().jobs(container)
         self.draft = dict(draft or {})
@@ -249,6 +249,8 @@ class Real:
             job["rupees"] = int(e.get("agreed_fare") or 0)
         if mine or assigned == self.user:
             job["name"] = t.get("name") or ""
+        else:  # he was only asked, or gave it up: what was said and paid is between the customer and the one who comes
+            job.update(said=[], troubles=[], paid=None)
         ended = {dj.PARTNER_ACCEPTED: "coming", dj.EN_ROUTE_PICKUP: "coming", dj.ARRIVED_PICKUP: "there", dj.ARRIVED_DROP: "at_end", dj.DELIVERED: "over", dj.CONFIRMED: "over",
                  dj.PICKED_UP: "working" if way == "visit" else "moving", dj.IN_TRANSIT: "working" if way == "visit" else "moving"}.get(status, "")
         if status == dj.CANCELLED:
@@ -305,7 +307,9 @@ class Real:
     def _estimates(self, job: dict[str, Any], e: dict[str, Any]) -> None:
         if job["way"] != "visit":
             return
-        rows = visits(self.box).of(e["id"])
+        # an estimate that still waits counts only from the one who comes now, not from one who gave the work up
+        near = self.side == "customer" or (e.get("partner_user") or "") == self.user
+        rows = [r for r in visits(self.box).of(e["id"]) if near and (r["state"] != "open" or r["worker"] == (e.get("partner_user") or ""))]
         job["agreed"] = [x for r in rows if r["state"] == "yes" for x in r["lines"]]
         if rows:
             job["work"] = {"found": rows[-1]["found"], "lines": rows[-1]["lines"], "state": rows[-1]["state"], "id": rows[-1]["id"]}
@@ -753,7 +757,7 @@ class Real:
         if given.get("says") == "no":
             new, told = self.take_no(job, self.side)
             return new, told, ""
-        if paper != waited:
+        if paper != waited or self.unseen:
             raise JobError("They have not seen this paper yet when they spoke: show it, then wait for their word.")
         return self._yes(job, self.side, paper)
 
@@ -1116,7 +1120,10 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
         return by_code("", quiet=True) if now == told else by_code(line(real, only_words=now[:-1] == told[:-1]), paper)
     if enter and real.job.get("id"):
         return by_code(line(real), paper)
-    if (yes or no) and card and paper and card != card_of(real.job, paper) or (yes or no) and card and not paper:
+    # What lay on their screen last: a yes, tapped or said, is only for that (review 2026-12-26: a typed yes agreed to a new amount nobody had seen).
+    shown, bare = card or state.get("card") or "", re.sub(r"[.!,।\s]+", " ", text).strip().casefold()
+    real.unseen = bool(paper) and bool(shown) and shown != card_of(real.job, paper)
+    if (yes or no) and card and not paper or real.unseen and (yes or no or bare in st._YES or bare in _NO or bare in _FINE):
         return by_code(f"{_line('changed', language)} {line(real)}".strip() if real.job.get("id") else _line("changed", language), paper)
     said = re.sub(r"[.!,।\s]+", " ", text).strip().casefold()
     if side == "worker" and paper == "offer" and not dt.danger_in(text, side):  # his direct answer: at once, no model

@@ -375,6 +375,7 @@ class _Lease:
                 return
         except sqlite3.Error:
             pass
+        self._pool.out.pop(id(conn), None)
         conn.close()
 
     def __del__(self) -> None:
@@ -395,6 +396,9 @@ class _ConnectionPool:
     def __init__(self, path: str) -> None:
         self.path = path
         self.idle: List[Tuple[Any, sqlite3.Connection]] = []
+        # Every connection somebody holds. Without this a refused request (its traceback keeps the lease in a circle) let the garbage collector
+        # finish the lease AND the connection together: from Python 3.12 on a closed connection went back into the pool (review 2026-12-26).
+        self.out: Dict[int, sqlite3.Connection] = {}
         self.lock = threading.RLock()  # a lease let go by the garbage collector may come back while this thread is in here
 
     def _ident(self) -> Any:
@@ -423,6 +427,7 @@ class _ConnectionPool:
                 c.close()
             except sqlite3.Error:
                 pass
+        self.out[id(conn)] = conn
         return _Lease(conn, self)
 
     def put(self, conn: sqlite3.Connection) -> bool:
@@ -433,6 +438,7 @@ class _ConnectionPool:
             if len(self.idle) >= self.SIZE:
                 return False
             self.idle.append((ident, conn))
+            self.out.pop(id(conn), None)
             return True
 
 

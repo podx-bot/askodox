@@ -418,6 +418,29 @@ def test_the_money_that_came_is_written_not_asked_about(w):
     assert w.go(man, "క్యాష్ ఇచ్చారు", [say("ఎంత ఇచ్చారు?")], [use("paid", {"by": "cash"})], OK)["stage"] == "over"
 
 
+def test_a_typed_yes_never_agrees_to_an_amount_that_was_not_shown(w):
+    customer, one, two = w.person(), w.worker("home_service", name="Suresh"), w.worker("home_service", name="Kiran")
+    visit_slip(w, customer)
+    asked = w.go(customer, "అవును", OK, yes=True)
+    first = one if any(p[0] == one for p in w.pushed) else two
+    other = two if first == one else one
+    w.go(first, "అవును", yes=True, card=w.go(first, enter=True, job=asked["job_id"])["paper"]["card"])
+    w.go(first, "వచ్చాను", [use("moved", {"now": "arrived"})], OK)
+    w.go(first, "గ్యాస్ 400", [use("found", {"found": "గ్యాస్", "lines": [{"name": "గ్యాస్", "rupees": 400}]})], OK)
+    assert "₹400" in w.go(customer, tick=True)["reply"]
+    w.go(first, "గ్యాస్ 4000", [use("found", {"found": "గ్యాస్", "lines": [{"name": "గ్యాస్", "rupees": 4000}]})], OK)
+    late = w.go(customer, "అవును")
+    assert "₹4000" in late["reply"] and late["stage"] == "there", "shown first, nothing is begun"
+    # he gives it up: his figure and what the customer says after it are not his, and not the next one's figure
+    w.go(first, "నేను చేయలేను", [use("gives_up", {"why": "పని ఉంది"})], OK)
+    w.go(other, "అవును", yes=True, card=w.go(other, enter=True, job=asked["job_id"])["paper"]["card"])
+    w.go(customer, "9 గంటలకి రమ్మనండి", [use("pass_word", {"words": "9 గంటలకి రండి"})], OK)
+    assert "9 గంటలకి" not in str(w.go(first, tick=True)) and "9 గంటలకి" in w.go(other, tick=True)["reply"]
+    w.go(other, "వచ్చాను", [use("moved", {"now": "arrived"})], OK)
+    now = w.go(customer, tick=True)
+    assert "4000" not in str(now["paper"]) and "4000" not in now["reply"]
+
+
 def test_an_amount_beside_other_words_is_never_lost(w):
     customer, one = w.person(), w.worker("ride_auto", name="Ravi")
     slip(w, customer)

@@ -96,6 +96,31 @@ def test_connections_are_reused_safely(tmp_path):
     fresh.close()
 
 
+def test_a_refused_request_never_puts_a_closed_connection_back(tmp_path):
+    """A traceback keeps the lease in a circle; from Python 3.12 on the collector then closes the connection too (production runs 3.12)."""
+    import gc
+
+    from app.services.pos_store import PosError
+
+    store = PosStore(str(tmp_path / "circle.db"))
+
+    def refused():
+        last = None
+        try:
+            with store._connect() as conn:
+                conn.execute("SELECT 1")
+                gc.collect()
+                raise PosError(400, "x", "y")
+        except PosError as error:
+            last = error  # noqa: F841 - the circle
+    for _ in range(40):
+        refused()
+        gc.collect()
+        with store._connect() as conn:
+            assert conn.execute("SELECT 1").fetchone()[0] == 1
+    assert len(_pool_for(store.db_path).out) <= 1
+
+
 def test_store_still_works_through_many_open_close_rounds(tmp_path):
     store = PosStore(str(tmp_path / "rounds.db"))
     biz = store.create_business(OWNER, {"name": "Rounds", "state_code": "36"})["id"]

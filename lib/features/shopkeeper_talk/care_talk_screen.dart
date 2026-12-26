@@ -85,6 +85,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   bool _busy = false;
   bool _spoke = false;
   bool _byVoice = false;
+  bool _listening = false;
   int _visit = 0;
   late bool _real = widget.demand && widget.real;
   Map<String, Object?> _now = const {}; // what stands beside a real talk: seconds left, a place to mark, shops, apps, the amount to pay
@@ -150,7 +151,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       final reply = '${data['reply'] ?? ''}';
       setState(() => _take(data, reply, before: _busy ? heard : null)); // their own words, just sent, stay last
       _toEnd();
-      if (_byVoice && !_busy && reply.isNotEmpty) {
+      if (_byVoice && !_busy && !_listening && reply.isNotEmpty) {
         _spoke = true;
         unawaited(ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), Localizations.localeOf(context).languageCode).catchError((_) {}));
       }
@@ -560,6 +561,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                 lang: Localizations.localeOf(context).languageCode,
                 always: true,
                 followCentre: false,
+                onPhase: (phase) => _listening = phase != 'idle', // news never talks into an open mic
                 onText: (words) => unawaited(_send(words, spoken: true)),
               ),
               IconButton(

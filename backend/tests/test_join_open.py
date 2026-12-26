@@ -145,7 +145,7 @@ def test_the_delivery_charge_is_on_the_real_bill_but_not_on_the_menu_or_the_kitc
     assert view["invoice"]["total_paise"] == 27000
     assert all(m["name"] != "Delivery charge" for m in desk.resolve(shop, BUYER)["menu"])
     with env["store"]._connect() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM pos_order_items i JOIN pos_products p ON p.id = i.product_id WHERE p.sku = ? AND i.kot_id IS NOT NULL", (FEE_SKU,)).fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM pos_order_items i JOIN pos_products p ON p.id = i.product_id WHERE p.sku LIKE ? AND i.kot_id IS NOT NULL", (FEE_SKU + "%",)).fetchone()[0] == 0
     pickup = desk.place(BUYER, shop, {"client_txn_id": "buyer-000002", "kind": "takeaway", "items": [{"product_id": chicken["id"], "qty": 1}]})
     assert pickup["bill_paise"] == 24000
 
