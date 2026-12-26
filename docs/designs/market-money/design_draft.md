@@ -1,3 +1,19 @@
+# LATEST DECISION (owner 2026-12-26, 21:50) -- wins over everything below
+NO commission. The customer pays the shop's own UPI directly; the whole sale is the shop's. ASKODOX earns from a fixed month plan + 18% GST:
+Rs 2,999 = 100 online orders + 3,000 credits; 7,999 = 300 + 7,000; 24,999 = 1,000 + 20,000. Over the limit Rs 30 an order from the shop's
+prepaid recharge. AI talk with customers, voice and care are inside. First: one month or 50 orders free, whichever ends first.
+Build on `shop_plans.py`; its Rs 299-1,999 plans stay for shop work without online orders. Shoppers: talk free with a day limit, credits for
+big jobs. Riders / delivery: a small fee for a day worked. No split gateway needed.
+GST on orders: owner "build all of it now; where the seller has no GST, cut the GST in addition". Rates and who owes = data with a switch each:
+- food: 5% inside the price, taken from the shop's prepaid recharge and kept apart as money owed to the government, never as income;
+- goods: a registered seller pays his own; an unregistered seller's goods carry no GST, so nothing is cut;
+- home service: rate not known, `open`.
+Building waits for nobody. The CA's answer only sets the switches. `market_money.py`: use its GST sums; its commission rates become 0.
+Rs 20 cost an order is an ESTIMATE: measure it and show him before the plans go on sale.
+
+---
+Older, for the reasons only:
+
 # Commission way + one gateway (owner 2026-12-26)
 
 Owner: "go fully to the commission way, the same way the famous apps do for each service; all issues are about money; customer care by AI."

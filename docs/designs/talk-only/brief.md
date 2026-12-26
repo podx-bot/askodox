@@ -31,7 +31,7 @@ missed; the AI brain asks and tells them as the whole conversation goes." A brie
 1. Must-know lists: read every card's code, write one table (what it asks, checks, writes, limits). A test fails when a card has no row.
 2. Buying by talk in a real shop, start to money to "it came". 3. Rides, parcel, repair: demo -> real records (`dispatch`, `delivery_jobs`).
 4. Seller's remaining cards (marketing, camera, listing, rules). 5. Recharge, joining, insurance lead (staff sellers only; loans explained,
-never a lead). 6. The money sum of `market_money.py` told to the seller in the talk; AI money care inside `give_back`. 7. Take each card's code
+never a lead). 6. Month plans without commission (top of `docs/designs/market-money/design_draft.md`), what they brought told to the seller in the talk; AI money care (the shop gives money back, ASKODOX never holds it). 7. Take each card's code
 out only after its talk passed on his phone; old app versions keep their card until then.
 Maps: OpenStreetMap's own server is used in 5 places and may refuse an app; Google Maps for Android needs his key first (native = new Play file).
 
