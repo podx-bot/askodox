@@ -618,6 +618,14 @@ def _without_blanks(given: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in given.items() if not (isinstance(v, str) and _NOT_SAID.fullmatch(v))}
 
 
+_PAY_WORDS = re.compile(r"క్యాష్|కాష్|కేష్|నగదు|నోట|రూపా|చేతి|ఆన్[\u200c\s]*లైన్|ఫోన్\s*పే|గూగుల్|పేటిఎం|యూపీఐ|యుపిఐ|స్కాన్|క్యూఆర్|కార్డ్|\b(?:cash|note|rupees|rs|online|upi|gpay|google|phone\s*pe|paytm|scan|qr|card)\b|₹|नकद|कैश|नोट|रुप|ऑनलाइन|यूपीआई|फोन\s*पे|फ़ोन\s*पे|स्कैन|कार्ड", re.IGNORECASE)
+
+
+def _pay_told(known: str) -> bool:
+    """They spoke of how they pay (real model 2026-12-26: "online" was written though nobody had said it). Another script cannot be read here."""
+    return bool(_PAY_WORDS.search(known) or re.search(r"[\u0600-\u06ff\u0980-\u0bff\u0c80-\u0d7f]", known))
+
+
 def _no_place(job: dict[str, Any]) -> bool:
     """What they need is known, but a place of it stands nowhere yet."""
     return bool(job["way"]) and job["stage"] in ("", "nobody") and (not job["to"] or job["way"] in ("ride", "parcel") and not job["from"])
@@ -669,7 +677,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             new["km"] = round(min(1500.0, max(0.5, float(given["km"]))), 1)
         if given.get("vehicle") in VEHICLES[new["way"]]:
             new["vehicle"] = given["vehicle"]
-        if given.get("pay") in ("cash", "online"):
+        if given.get("pay") in ("cash", "online") and _pay_told(known):
             new["pay"] = given["pay"]
         if given.get("cash_note"):
             new["cash_note"] = _amount(given["cash_note"], known, 20000)
@@ -707,6 +715,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
                 lines.append({"name": hit["name"], "qty": qty, "rupees": hit["rupees"]})
         if off:
             raise JobError(f"Not in this shop: {', '.join(off)}. Take the names exactly as in the shop, or say it is not there.")
+        if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"] and job["slip_note"] and "?" not in own:
+            return take_yes(job, side)  # the shop had not all of it; "send it without that" is their yes to what is left
         if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"]:
             raise JobError("The slip says exactly that already. If they want it so: `answer` with yes. If they only asked, answer them.")
         if job["stage"] == "shop" and lines and all(any(x["name"] == o["name"] and x["qty"] <= o["qty"] for o in job["lines"]) for x in lines):

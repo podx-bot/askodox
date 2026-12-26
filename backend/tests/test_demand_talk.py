@@ -501,3 +501,26 @@ def test_nobody_at_the_door_and_then_handed_over_waits_for_nobody():
     assert w.last["guide"]["side"] == "office"
     w.go("worker", f"వచ్చారు. నంబర్ {w.job['code']} చెప్పారు, డబ్బు వచ్చింది", [use("moved", {"now": "finished", "code": w.job["code"]}), use("paid", {"by": "online"}, 2)], OK)
     assert w.job["stage"] == "over" and w.job["trouble"]["state"] == "closed" and w.last["guide"]["side"] != "office"
+
+
+def test_how_they_pay_is_only_written_when_they_spoke_of_it():
+    given = {"way": "visit", "what": "ఏసీ", "to": "గాంధీ నగర్", "pay": "online"}
+    w = Way()
+    w.go("customer", "ఏసీ ఆన్ అవుతోంది, చల్లగా రావట్లేదు. గాంధీ నగర్", [use("tell", given)], OK)
+    assert w.job["stage"] == "slip" and not w.job["pay"] and "How they pay is not written" in str(w.brain.seen[1][2])
+    for words in ("ఏసీ, గాంధీ నగర్, ఆన్‌లైన్‌లో ఇస్తా", "ఏసీ, గాంధీ నగర్, ఫోన్ పే", "ఏసీ, గాంధీ నగర్ ఆన్ లైన్"):
+        w = Way()
+        w.go("customer", words, [use("tell", given)], OK)
+        assert w.job["pay"] == "online", words
+
+
+@pytest.mark.parametrize("words, stage", [("పర్లేదు, కోక్ లేకుండానే పంపండి", "finding"), ("అంటే ఇడ్లీ ఒక్కటే వస్తుందా?", "slip")])
+def test_send_it_without_that_is_their_yes_to_what_is_left(words, stage):
+    w = Way()
+    shop = {"name": "టిఫిన్స్", "items": [{"name": "ఇడ్లీ", "rupees": 40}, {"name": "కోక్", "rupees": 40}]}
+    w.go("customer", "ఇడ్లీ, కోక్ గాంధీ నగర్‌కి", [use("open_shop", shop)], [use("tell", {"way": "order", "to": "గాంధీ నగర్"}, 2)], [use("take", {"lines": [{"name": "ఇడ్లీ", "qty": 2}, {"name": "కోక్", "qty": 1}]}, 3)], OK)
+    w.go("customer", "అవును")
+    w.go("shop", "కోక్ లేదు", [use("shop_says", {"missing": ["కోక్"]})], OK)
+    w.go("customer", "", enter=True)
+    w.go("customer", words, [use("take", {"lines": [{"name": "ఇడ్లీ", "qty": 2}]})], OK, [use("answer", {"says": "asks"}, 2)], OK)
+    assert w.job["stage"] == stage and w.job["shop_ok"]
