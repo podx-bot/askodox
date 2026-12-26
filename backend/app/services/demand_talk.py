@@ -111,6 +111,8 @@ ANSWER = {"name": "answer", "description": "What they said to the paper that lay
           "input_schema": {"type": "object", "required": ["says"], "properties": {
               "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed"},
               "rupees": {"type": "integer", "description": "only a driver or worker who names his own amount for coming"}, "words": {"type": "string", "description": "with a no: why or what instead, only if said"}}}}
+# Only offered when an answer without a tool is sent back and one must be used.
+NOTHING = {"name": "nothing_to_write", "description": "They only asked, or what waits has not happened yet: there is nothing to write.", "input_schema": {"type": "object", "properties": {}}}
 PASS_WORD = {"name": "pass_word", "description": "Tell another person of this job something, in their words.",
              "input_schema": {"type": "object", "required": ["to", "words"], "properties": {"to": {"type": "string", "enum": list(SIDES)}, "words": _S}}}
 TROUBLE = {"name": "trouble", "description": "Something went wrong and must be put right: the agency hears it (for an order the shop too).",
@@ -1113,7 +1115,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     for _round in range(MAX_ROUNDS):
         try:
             data = ask(system=rules.SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "who": f"{SIDE_NAMES[side]['en']}. {rules.SIDE_WORDS[side]}", "moving": rules.job_words(job, side, language)} + asked + note,
-                       tools=rules.TOOLS[side], messages=messages, keep=False, **({"force": must} if must else {}))
+                       tools=[*rules.TOOLS[side], NOTHING] if must == "any" else rules.TOOLS[side], messages=messages, keep=False, **({"force": must} if must else {}))
             must = ""
         except Exception:
             if show or danger or (real and real.wrote):
@@ -1128,6 +1130,11 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls and waited and rules.waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
             remind, acted, read, must = False, True, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
+            continue
+        if not calls and side == "worker" and job["stage"] == "at_end" and not job["paid"] and due(job) and not acted and not enter and about == text and not danger:
+            # Only the money waits now. "He gave cash" was answered with "how much?" and never written (real model 2026-12-26, twice).
+            remind, acted, must = False, True, "any"
+            note = "\n\nBEFORE YOU ANSWER THIS TIME: only the money waits now. He says that it came -> `paid`, the note is never needed for it. Something else for THE JOB -> its tool. He only asked or it has not come -> `nothing_to_write`."
             continue
         if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and _no_place(job):
             remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
@@ -1157,6 +1164,9 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             try:
                 if enter:
                     raise JobError("They have said nothing yet: there is nothing to write. Speak to them.")
+                if call.get("name") == NOTHING["name"]:
+                    answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": "Then answer what they said." + to_whom})
+                    continue
                 job, told, paper = rules.act(str(call.get("name")), given, job, side, known, language, text, waited)
                 show = paper or show
             except (JobError, st.ToolError, ValueError) as error:

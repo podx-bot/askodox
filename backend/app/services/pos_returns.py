@@ -30,7 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import fair_deal
+from app.services import fair_deal, online_plans
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean
 
@@ -603,6 +603,7 @@ class PosReturns:
             conn.execute("UPDATE pos_returns SET status = 'refunded', credit_note_id = ?, refund_paise = ?,"
                          " refund_method = ?, updated_at = ? WHERE id = ?",
                          (note.get("id", ""), total, method, self.clock().isoformat(), rid))
+            online_plans.bill_returned(conn, row["invoice_id"], self.clock())
         self._push(row["customer_user"], f"↩️ ₹{total / 100:,.0f} తిరిగి ఇచ్చారు · Refunded",
                    f"{method.upper()} · {row['invoice_number']}", "/me/returns", f"ret:{rid}:refund")
         return self.shop_one(business_id, user, rid)

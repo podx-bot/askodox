@@ -395,6 +395,23 @@ def test_a_phone_that_tells_no_place_gets_the_map_button(w):
     assert got["pin"] == {"which": "from", "words": "మీరు ఉన్న చోటు"} and "మీరు ఉన్న చోటు" not in " ".join(w.maps.asked)
     put = w.go(customer, "", [say("సరే, చూడండి.")], mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
     assert put["paper"]["which"] == "slip"
+    again = w.go(customer, "మా ఇంటి నుంచే, క్యాష్ ఇస్తాను", [use("tell", {"way": "ride", "from": "మా ఇల్లు", "to": "రైల్వే స్టేషన్", "vehicle": "auto", "pay": "cash"}), use("answer", {"says": "asks"})], OK)
+    assert again["pin"] is None and again["stage"] == "slip" and [p["which"] for p in again["papers"]] == ["slip"], "what they marked themselves stays"
+
+
+def test_the_money_that_came_is_written_not_asked_about(w):
+    customer, man = w.person(), w.worker("ride_auto", name="Ravi")
+    slip(w, customer)
+    asked = w.go(customer, "అవును", OK, yes=True)
+    offer = w.go(man, enter=True, job=asked["job_id"])
+    w.go(man, "అవును", yes=True, card=offer["paper"]["card"])
+    w.go(man, "వచ్చాను", [use("moved", {"now": "arrived"})], OK)
+    code = rd.trips(w.box).proofs(f"network:{asked['job_id']}")["pickup"]["otp"]
+    w.go(man, f"నంబర్ {code}", [use("moved", {"now": "started", "code": code})], OK)
+    w.go(man, "దించేశాను", [use("moved", {"now": "finished"})], OK)
+    asks = w.go(man, "చిల్లర లేదు ఏం చేయాలి?", [say("ఎంత ఇచ్చారు?")], [use("nothing_to_write", {})], [say("పక్క షాపులో అడగండి.")])
+    assert asks["stage"] == "at_end" and asks["reply"] == "పక్క షాపులో అడగండి."
+    assert w.go(man, "క్యాష్ ఇచ్చారు", [say("ఎంత ఇచ్చారు?")], [use("paid", {"by": "cash"})], OK)["stage"] == "over"
 
 
 def test_an_amount_beside_other_words_is_never_lost(w):
@@ -403,7 +420,7 @@ def test_an_amount_beside_other_words_is_never_lost(w):
     asked = w.go(customer, "అవును", OK, yes=True)
     more = rd._prices(w.job(asked))["p1"] + 20
     w.go(one, enter=True, job=asked["job_id"])
-    got = w.go(one, f"ట్రాఫిక్ ఎక్కువ, {more} ఇస్తే చూస్తా", [use("answer", {"says": "asks", "words": "traffic"})], [use("answer", {"says": "yes", "rupees": more})], [say("అడుగుతున్నాను, ఆగండి.")])
+    got = w.go(one, f"ట్రాఫిక్ ఎక్కువ, {more} ఇస్తే చూస్తా", [use("answer", {"says": "no", "words": "traffic"})], [use("answer", {"says": "yes", "rupees": more})], [say("అడుగుతున్నాను, ఆగండి.")])
     assert got["stage"] == "quoted" and f"₹{more}" in w.go(customer, tick=True)["reply"]
 
 

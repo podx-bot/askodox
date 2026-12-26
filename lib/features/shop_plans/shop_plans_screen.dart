@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/askodox_release_phase.dart' show askodoxPlayStoreBuild;
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../../shared/widgets/more_note.dart';
 import '../plans/data/plans_repository.dart';
 import '../plans/presentation/ai_credits_screen.dart' show askodoxCredits;
 import '../plans/presentation/plans_screen.dart' show AskodoxPaymentStatusDialog;
@@ -418,10 +419,10 @@ class _Online extends StatelessWidget {
           Text(said, key: const Key('askodoxOnlineSaid'), style: TextStyle(fontSize: 16, color: ok ? AskodoxLook.text : AskodoxLook.warnStrong)),
         ],
         const SizedBox(height: 8),
-        Text(
-            askodoxWords(te, 'లెక్కలోకి వచ్చేది కస్టమర్ తన ఫోన్ నుంచి పెట్టిన పార్సెల్, డెలివరీ ఆర్డర్లే. టేబుల్, కౌంటర్, బుకింగ్‌లు, టోకెన్లు, జాబ్ కార్డులు లెక్కపెట్టం.',
-                'Only parcel and delivery orders a customer sends from their own phone are counted. Tables, the counter, bookings, tokens and job cards are not.'),
-            style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
+        AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఏ ఆర్డర్లు లెక్కలోకి వస్తాయి?', 'Which orders are counted?'), lines: [
+          askodoxWords(te, 'కస్టమర్ తన ఫోన్ నుంచి పెట్టిన పార్సెల్, డెలివరీ ఆర్డర్లే.', 'Only parcel and delivery orders a customer sends from their own phone.'),
+          askodoxWords(te, 'టేబుల్, కౌంటర్, బుకింగ్‌లు, టోకెన్లు, జాబ్ కార్డులు లెక్కపెట్టం.', 'Tables, the counter, bookings, tokens and job cards are not counted.'),
+        ]),
       ]),
     );
   }

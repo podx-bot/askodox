@@ -215,6 +215,20 @@ def test_a_count_goes_back_only_when_the_goods_never_left_or_the_money_went_back
     assert env.view()["term"]["used"] == 1
 
 
+def test_a_bill_that_came_back_whole_is_not_counted(env):
+    env.on()
+    made = env.order(items=[{"product_id": env.item, "qty": 2}])
+    env.desk.advance(env.biz, OWNER, made["id"], "handed")
+    bill = env.desk.bill(env.biz, OWNER, made["id"], [{"method": "cash", "amount_paise": 8000}])
+    assert bill
+    invoice = env.rows("SELECT invoice_id FROM pos_desk_orders WHERE invoice_id IS NOT NULL")[0][0]
+    for n, counted in ((1, 1), (2, 0)):  # one plate back, then the other
+        env.store.create_credit_note(env.biz, OWNER, invoice, {"client_txn_id": f"credit-{n:05d}", "reason": "cold", "lines": [{"line_no": 1, "qty_milli": 1000}], "refund": {"method": "cash", "full": True}})
+        with env.store._tx() as conn:
+            op.bill_returned(conn, invoice, env.now)
+        assert env.view()["term"]["used"] == counted
+
+
 def test_counting_never_fails_an_order(env, monkeypatch):
     env.on()
     monkeypatch.setattr(op, "count_order", lambda *a, **k: 1 / 0)

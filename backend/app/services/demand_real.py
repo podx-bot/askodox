@@ -403,6 +403,8 @@ class Real:
                 point = hit
                 break
         lost = {k: v for k, v in (job.get("no_pin") or {}).items() if k != key}
+        if point is None and at.get("hand"):  # they put it on the map themselves: another word for the same home does not lose it
+            return {**job, f"{key}_at": {**at, "words": words}, "no_pin": lost}
         if point is None:
             return {**job, f"{key}_at": None, "no_pin": {**lost, key: words}}
         return {**job, f"{key}_at": {"words": words, "label": str(point.get("label") or "")[:120], "lat": float(point["latitude"]), "lng": float(point["longitude"])}, "no_pin": lost}
@@ -413,7 +415,7 @@ class Real:
         if job.get("id") or key not in ("from", "to"):
             return ""
         words = name or job[key] or "మ్యాప్‌లో పెట్టిన చోటు"
-        self.job = {**job, key: words, f"{key}_at": {"words": words, "label": str(place.get("label") or "")[:120], "lat": place["lat"], "lng": place["lng"]},
+        self.job = {**job, key: words, f"{key}_at": {"words": words, "label": str(place.get("label") or "")[:120], "lat": place["lat"], "lng": place["lng"], "hand": True},
                     "no_pin": {k: v for k, v in (job.get("no_pin") or {}).items() if k != key}}
         if job["way"] and not self.lacks(self.job):
             try:
@@ -737,7 +739,7 @@ class Real:
         if not paper:
             raise JobError("No paper waits for their answer now.")
         rupees, p = st._int(given.get("rupees")), job.get("prices") or {}
-        if paper == "offer" and paper == waited and p and given.get("says") != "no":
+        if paper == "offer" and paper == waited and p:
             if not (rupees > 0 and dt.said(rupees, known)):  # "130 and I come" is an amount, not a question (real model 2026-12-26)
                 named = {n for n in (int(x) for x in re.findall(r"\d{2,5}", own.translate(st._DIGITS))) if p["minimum"] <= n <= p["max"] and n != p["p1"]}
                 if len(named) == 1 and not getattr(self, "asked_amount", False):

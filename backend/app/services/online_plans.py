@@ -438,6 +438,18 @@ def money_returned(conn: sqlite3.Connection, order_id: str, now: datetime) -> No
     _quietly(conn, lambda: give_back_order(conn, order_id, now))
 
 
+def bill_returned(conn: sqlite3.Connection, invoice_id: str, now: datetime) -> None:
+    """Everything of an online order's bill came back (credit notes make up the whole of it): the order is not counted."""
+    def back() -> None:
+        order = conn.execute("SELECT id FROM pos_desk_orders WHERE invoice_id = ?", (invoice_id,)).fetchone()
+        whole = lambda rows: sum(int(json.loads(r[0]).get("grand_total_paise") or 0) for r in rows)  # noqa: E731
+        bill = whole(conn.execute("SELECT totals FROM pos_invoices WHERE id = ?", (invoice_id,)))
+        gone = whole(conn.execute("SELECT totals FROM pos_invoices WHERE original_invoice_id = ? AND status = 'issued'", (invoice_id,)))
+        if order is not None and bill > 0 and gone > bill - 100:  # a rupee: each paper is rounded by itself
+            give_back_order(conn, order[0], now)
+    _quietly(conn, back)
+
+
 NO_ORDERS = "ఈ షాపు ఇప్పుడు ఆన్‌లైన్ ఆర్డర్లు తీసుకోవడం లేదు. షాపుకి కాల్ చేయండి, లేదా నేరుగా వెళ్ళండి (This shop takes no online orders now. Please call the shop or go there)."
 
 
