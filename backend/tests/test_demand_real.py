@@ -52,7 +52,7 @@ class World:
         self.a, self.b = (round(lat, 4), round(lng, 4)), (round(lat + 0.03, 4), round(lng + 0.03, 4))
         self.maps = Maps({"బస్టాండ్": self.a, "రైల్వే స్టేషన్": self.b, "గాంధీ నగర్": self.a, "Bus stand": self.a})
         monkeypatch.setattr(container, "google_maps_service", self.maps, raising=False)
-        monkeypatch.setattr(container.universal_ai_assistant_service, "anthropic_api_key", "x")
+        monkeypatch.setattr(container.universal_ai_assistant_service, "anthropic_api_key", "x", raising=False)
         self.pushed = []
         monkeypatch.setattr(rd, "_push", lambda box, user, title, body, key, route="/": self.pushed.append((user, title, body, route)))
         monkeypatch.setattr(st, "asker", lambda service: self.brain)

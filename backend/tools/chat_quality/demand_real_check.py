@@ -79,7 +79,7 @@ AC = [
 HOME = [
     ("customer", "मेरे घर से रेलवे स्टेशन तक ऑटो चाहिए", lambda t, e, d: d["pin"]),
     ("customer", "@pin", None),
-    ("customer", "कैश दूँगा", lambda t, e, d: d["paper"] and d["paper"]["which"] == "slip"),
+    ("customer", "कैश दूँगा", lambda t, e, d: d["stage"] == "slip"),
     ("customer", "@yes", lambda t, e, d: e["status"] == "PARTNER_SEARCH"),
     ("worker", "", None),
     ("worker", "@no", None),

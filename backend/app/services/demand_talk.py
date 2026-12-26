@@ -109,7 +109,7 @@ Something is not there: `shop_says` with it in missing, and what they offer inst
 _S = {"type": "string"}
 ANSWER = {"name": "answer", "description": "What they said to the paper that lay before them already (a slip, an offer, a cost, a settlement), by its meaning.",
           "input_schema": {"type": "object", "required": ["says"], "properties": {
-              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed"},
+              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed ('tell him to take a little less' is asks, not no: the amount named is his own, they take it or say no themselves)"},
               "rupees": {"type": "integer", "description": "only a driver or worker who names his own amount for coming"}, "words": {"type": "string", "description": "with a no: why or what instead, only if said"}}}}
 # Only offered when an answer without a tool is sent back and one must be used.
 NOTHING = {"name": "nothing_to_write", "description": "They only asked, or what waits has not happened yet: there is nothing to write.", "input_schema": {"type": "object", "properties": {}}}
