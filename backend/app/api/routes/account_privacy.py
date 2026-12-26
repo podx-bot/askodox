@@ -200,6 +200,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.advisor_desk import erase_in as erase_advisor_desk
 
         erase_advisor_desk(conn, user_id)  # insurance / card leads this person gave, and an advisor's own desk + papers
+        from app.services.demand_real import erase_in as erase_demand
+
+        erase_demand(conn, user_id)  # estimates of works at home, his visit amount, words told in a job
         from app.services.fair_deal import erase_in as erase_fair
 
         erase_fair(conn, user_id)  # what they said about an order, their photos, any mark

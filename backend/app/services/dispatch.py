@@ -11,6 +11,8 @@ The loop, the same for every category:
 5. a QUOTE (bid model, network engine) is not a win: it opens a ``QUOTE_SECONDS`` window in which the others still
    asked may answer; when it ends the customer's pick, else the LOWEST quote (a better rating breaks a tie) wins.
    The customer may pick a higher-rated quote at any time;
+   A run with a ``limit`` (``meta``: the amount the customer said yes to, owner 2026-12-26) never books above it by itself: up to it
+   the first one wins at once, more than it waits for the customer's own yes (``choose``) or no (``refuse``);
 6. nobody left and nobody waiting -> ``nobody``: the engine says so honestly (outside apps, join invite).
 
 Nothing here pushes or books: ``tick`` / ``answer`` return what changed and the engine's adapter does the rest. Time
@@ -176,6 +178,15 @@ class Dispatcher:
                           json.dumps(meta or {}), now, now))
         return self.tick(engine, job_id)
 
+    @staticmethod
+    def offer_seconds(meta: Dict[str, Any]) -> int:
+        """A ride waits 20 s for one person; a visit at home gets longer (``meta`` offer_seconds)."""
+        return int((meta or {}).get("offer_seconds") or OFFER_SECONDS)
+
+    @staticmethod
+    def _limit(run: Dict[str, Any]) -> float:
+        return float((run.get("meta") or {}).get("limit") or 0)
+
     def _waiting(self, run: Dict[str, Any]) -> List[Dict[str, Any]]:
         return [a for a in run["asked"] if a["state"] == "waiting"]
 
@@ -193,6 +204,11 @@ class Dispatcher:
                 a["state"] = "missed"
                 run["misses"] += 1
                 changes["expired"].append(a["id"])
+        if run["state"] == QUOTING and self._limit(run) and datetime.fromisoformat(run["quote_until"]) <= now:
+            for a in self._quotes(run):  # more than the customer agreed to, and no answer from them: never booked by itself
+                a["state"] = "refused"
+                changes["expired"].append(a["id"])
+            run["state"], run["quote_until"] = RUNNING, None
         if run["state"] == QUOTING and datetime.fromisoformat(run["quote_until"]) <= now:
             # The window is over: the customer's pick, else the lowest quote.
             best = pick_quote(self._quotes(run), run.get("chosen") or "")
@@ -211,7 +227,7 @@ class Dispatcher:
             changes["nobody"] = True
             return changes
         size = 1 if run["misses"] < SINGLE_MISSES else WAVE_SIZE
-        until = (now + timedelta(seconds=OFFER_SECONDS)).isoformat()
+        until = (now + timedelta(seconds=self.offer_seconds(run["meta"]))).isoformat()
         wave = 1 + max([a.get("wave", 0) for a in run["asked"]] or [0])
         for c in left[:size]:
             entry = {"id": c["id"], "label": c.get("label", ""), "km": c.get("km"), "rating": c.get("rating"),
@@ -274,6 +290,9 @@ class Dispatcher:
             if mine is None or mine["state"] != "waiting":
                 self._write(conn, run)
                 raise DispatchError("not_asked", "This offer is not open for you (time over or not asked).")
+            limit = self._limit(run)
+            if limit and kind != "decline" and amount is not None:  # what he asks against what the customer agreed to
+                kind = "accept" if float(amount) <= limit else "quote"
             changes: Dict[str, Any] = {"new": [], "expired": [], "won": None, "nobody": False}
             mine["answered_at"] = self._now().isoformat()
             if kind == "accept":
@@ -285,7 +304,7 @@ class Dispatcher:
                 mine["amount"] = round(float(amount or 0), 2)
                 if run["state"] != QUOTING:
                     run["state"] = QUOTING
-                    run["quote_until"] = (self._now() + timedelta(seconds=QUOTE_SECONDS)).isoformat()
+                    run["quote_until"] = (self._now() + timedelta(seconds=int(run["meta"].get("quote_seconds") or QUOTE_SECONDS))).isoformat()
             else:
                 mine["state"] = "declined"
                 mine["reason"] = reason
@@ -313,6 +332,41 @@ class Dispatcher:
         return {"new": [], "expired": [], "won": {"id": person, "amount": quote["amount"], "by": "customer"},
                 "nobody": False, "run": self._public(run)}
 
+    def refuse(self, engine: str, job_id: str, person: str) -> Dict[str, Any]:
+        """The customer does not want this amount: the others go on being asked."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM dispatch_runs WHERE key = ?", (self.key(engine, job_id),)).fetchone()
+            run = self._out(row) if row else None
+            quote = next((a for a in self._quotes(run) if a["id"] == person), None) if run and run["state"] == QUOTING else None
+            if quote is None:
+                raise DispatchError("no_quote", "That amount is no longer waiting.", 400)
+            quote["state"] = "refused"
+            run["misses"] += 1
+            if not self._quotes(run):
+                run["state"], run["quote_until"] = RUNNING, None
+            changes = self._advance(run)
+            self._write(conn, run)
+        return {**changes, "run": self._public(run)}
+
+    def more(self, engine: str, job_id: str, candidates: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
+        """Nobody took it and the customer wants to wait: ask the people who are free now and were not asked yet."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT * FROM dispatch_runs WHERE key = ?", (self.key(engine, job_id),)).fetchone()
+            if row is None:
+                raise DispatchError("not_found", "No dispatch for this job.", 404)
+            run = self._out(row)
+            asked = {a["id"] for a in run["asked"]} | set(run["meta"].get("not") or [])
+            fresh = [c for c in rank(candidates) if c["id"] not in asked]
+            changes: Dict[str, Any] = {"new": [], "expired": [], "won": None, "nobody": False}
+            if run["state"] not in OPEN_STATES and fresh:  # nobody took it, or the one who had it gave it back
+                run["queue"] = [*run["queue"], *fresh]
+                run["state"], run["winner"], run["amount"], run["quote_until"] = RUNNING, "", None, None
+                changes = self._advance(run)
+                self._write(conn, run)
+        return {**changes, "run": self._public(run)}
+
     def stop(self, engine: str, job_id: str) -> None:
         with self._connect() as conn:
             conn.execute("UPDATE dispatch_runs SET state = ?, updated_at = ? WHERE key = ? AND state IN (?, ?)",
@@ -322,7 +376,9 @@ class Dispatcher:
         """The winner backed out before pickup: ask the people not asked yet (and those who missed) again."""
         run = self.get(engine, job_id) or {}
         before = {a["id"] for a in run.get("asked") or [] if a["state"] in ("declined", "accepted")}
-        return self.start(engine, job_id, [c for c in candidates if c.get("id") not in before], run.get("meta"))
+        meta = run.get("meta") or {}
+        before |= set(meta.get("not") or [])
+        return self.start(engine, job_id, [c for c in candidates if c.get("id") not in before], {**meta, "not": sorted(before)} if before else meta)
 
     def offers_for(self, engine: str, people: Iterable[str]) -> List[Dict[str, Any]]:
         """Open offers waiting for one of these people's answer, with the seconds left."""

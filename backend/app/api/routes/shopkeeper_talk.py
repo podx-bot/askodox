@@ -17,7 +17,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_real, demand_talk, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 from app.services.aloud import spoken
 
@@ -312,6 +312,63 @@ class DemandBody(BaseModel):
     enter: bool = False
     step: bool = False  # a little time passes in the practice
     yes: bool = False
+    # for real (owner 2026-12-26, demand_real.py)
+    real: bool = False
+    no: bool = False  # the paper's No button
+    card: str = Field(default="", max_length=600)  # which paper was on the screen at the tap
+    tick: bool = False  # nobody spoke: is there news?
+    job: str = Field(default="", max_length=40)  # opened from a push
+    here: Optional[Place] = None  # where the phone is, when it tells
+    mark: str = Field(default="", pattern="^(|from|to)$")  # a place put on the map ...
+    marked: Optional[Place] = None  # ... and where
+
+
+def _point(place: Optional[Place]) -> Optional[dict]:
+    return {"lat": place.lat, "lng": place.lng, "label": place.address} if place and place.lat is not None and place.lng is not None else None
+
+
+def _shops_for(request: Request, words: str, town: str) -> list[dict]:
+    """Real shops by their name, or that have the thing today."""
+    from app.api.routes.pos_frontdesk import _desk
+
+    desk, out = _desk(request), []
+    near = desk.find_items(words, 4, town.split(",")[0]) if town else []
+    for row in [*near, *desk.search_shops(words, 3), *desk.find_shops(words, 3), *desk.find_items(words, 4)]:
+        code, items = str(row.get("code") or ""), row.get("matched") or row.get("items")
+        if code and row.get("open", True) and code not in {o["code"] for o in out}:
+            has = [i.get("name") if isinstance(i, dict) else i for i in items[:3]] if isinstance(items, list) else []
+            out.append({"code": code, "name": str(row.get("name") or ""), "has": ", ".join(str(h) for h in has), "where": str(row.get("address") or "")[:80]})
+    return out[:4]
+
+
+def _demand_for_real(body: DemandBody, request: Request, user: str) -> dict:
+    """The person speaks as the customer; the one who takes it speaks on his own phone, in the same page, when he opens it from the push."""
+    rate_limit.check(request, "demand_look" if body.tick else "shopkeeper_talk", limit=40 if body.tick else 20)
+    if not (body.text.strip() or body.enter or body.yes or body.no or (body.mark and body.marked) or (body.tick and body.talk_id)):
+        raise HTTPException(status_code=422, detail="Say something")
+    container, db = request.app.state.container, store(request)
+    kept = db.read(user, body.talk_id) if body.talk_id else {}
+    if body.talk_id and kept and not kept.get("real"):
+        raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
+    if body.tick and not demand_real.is_news(container, user, kept):  # a look costs nothing and is no turn
+        return {"talk_id": body.talk_id, "aloud": "", "reply": "", "quiet": True, "real": True, "live": True}
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="demand")
+    here = _point(body.here)
+    try:
+        done = demand_real.turn(container, user, state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, no=body.no, tick=body.tick, card=body.card, job_id=body.job, here=here,
+                                mark=body.mark, marked=_point(body.marked), shops=lambda words: _shops_for(request, words, (here or {}).get("label", "")))
+    except KeyError:
+        db.save(talk_id, None)
+        raise HTTPException(status_code=404, detail="That work is not yours to see")
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("demand_real: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more")
+    db.save(talk_id, None if done["quiet"] else done["state"])
+    use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
+    print(f"ASKODOX DEMAND REAL: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'} job={done['job_id'] or '-'}", flush=True)
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place", "real", "live", "seconds", "pin", "doors", "apps", "pay", "job_id")}}
 
 
 @router.post("/api/me/demand-talk")
@@ -323,6 +380,8 @@ def demand(body: DemandBody, request: Request) -> dict:
     user = _authenticated_app_user(request)
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
+    if body.real:
+        return _demand_for_real(body, request, user)
     rate_limit.check(request, "shopkeeper_talk", limit=20)
     if body.side not in demand_talk.SIDES or not (body.text.strip() or body.enter or (body.talk_id and body.step)):
         raise HTTPException(status_code=422, detail="Say something")

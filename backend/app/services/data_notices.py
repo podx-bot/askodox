@@ -174,6 +174,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
     {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days.",
      "te": "ఆఫర్ నోటిఫికేషన్లు: ఆఫర్, ఎవరికి చేరింది, తెరిచారా లేదా (పంపినవాళ్ళకి సంఖ్యలు మాత్రమే, పేర్లు కనిపించవు): 180 రోజులు."},
+    {"id": "visit_estimates", "days": 180, "en": "Work at home (testers only for now): what the worker found, what it costs and your yes or no, so both see the same: 180 days; removed with your account.",
+     "te": "ఇంటి దగ్గర పని (ప్రస్తుతం టెస్టర్లకు మాత్రమే): వచ్చినవాళ్ళు ఏం చూశారు, ఎంత అవుతుంది, మీ అవును / కాదు, ఇద్దరికీ ఒకే లెక్క కనిపించడానికి: 180 రోజులు; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "change_money", "days": 180, "en": "Cash at the door: the bill, the amount you gave and the change that came back, so both sides see the same: 180 days.",
      "te": "తలుపు దగ్గర క్యాష్: బిల్లు, మీరు ఇచ్చింది, తిరిగి వచ్చిన చిల్లర, ఇద్దరికీ ఒకే లెక్క కనిపించడానికి: 180 రోజులు."},
     {"id": "fair_photos", "days": 90, "en": "Order trouble (late, broken ...): the photo you took 90 days; what you said and where 400 days. The amount taken off stays with the bill.",

@@ -25,7 +25,15 @@ router = APIRouter(tags=["test-runs"])
 
 
 def store(request: Request) -> tr.TestRunsStore:
-    container: Any = request.app.state.container
+    return _store(request.app.state.container)
+
+
+def is_test_person(container: Any, app_user: str) -> bool:
+    """A staff or tester number, where there is no request (a job looks for people to ask)."""
+    return bool(app_user) and bool(command_center(container).staff_by_app_user(app_user) or _store(container).is_tester(app_user))
+
+
+def _store(container: Any) -> tr.TestRunsStore:
     existing = getattr(container, "test_runs_store", None)
     if existing is None or existing.db_path != container.settings.database_path:
         existing = tr.TestRunsStore(container.settings.database_path)
