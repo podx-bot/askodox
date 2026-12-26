@@ -596,6 +596,21 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ఫోన్ ఏం చెప్పాలో వరుస నొక్కి ఆన్ / ఆఫ్ చేయండి: డబ్బు వచ్చింది, పంపారు, బిల్లు / EMI కట్టారు, రీఫండ్, క్యాష్‌బ్యాక్, పెండింగ్, ఫెయిల్, బిల్లు కట్టాలి, ఆటోపే, డబ్బు అడిగారు.',
     '▶ నొక్కితే అవే మాటలు వినిపిస్తాయి. "ఫేక్‌లా ఉంది" హెచ్చరిక ఎప్పుడూ ఆన్ — ఫేక్ మెసేజ్ డబ్బుగా లెక్కలోకి రాదు.',
   ]),
+  // The iPhone web app (owner 2026-12-14).
+  '/payment-voice/iphone': _H('iPhone payment voice', 'iPhone పేమెంట్ వాయిస్', [
+    'Tap "Yes, voice on" once: an iPhone plays sound only after a tap. The screen then stays on and each new shop payment is spoken.',
+    'Keep this page open and the phone charging on a stand. With the page closed, only a written notification comes.',
+  ], [
+    '"అవును, వాయిస్ ఆన్" ఒకసారి నొక్కండి: iPhone ఒక టచ్ తర్వాతే సౌండ్ ఇస్తుంది. తర్వాత స్క్రీన్ ఆన్‌లో ఉంటుంది, షాప్‌కి వచ్చే ప్రతి పేమెంట్ చెబుతుంది.',
+    'ఈ పేజీ తెరిచి, ఫోన్ ఛార్జింగ్‌లో స్టాండ్ మీద ఉంచండి. పేజీ మూస్తే రాసిన నోటిఫికేషన్ మాత్రమే వస్తుంది.',
+  ]),
+  '/payment-voice/iphone-setup': _H('ASKODOX on iPhone', 'iPhone లో ASKODOX', [
+    'One step at a time: Safari, Share ⬆️, "Add to Home Screen", "Add". Tap Done after each step.',
+    'Then open ASKODOX from the new icon and turn on payment voice.',
+  ], [
+    'ఒక్కో స్టెప్: Safari, Share ⬆️, "Add to Home Screen", "Add". ప్రతి స్టెప్ తర్వాత "అయింది" నొక్కండి.',
+    'తర్వాత కొత్త ASKODOX బొమ్మ నుండి తెరిచి పేమెంట్ వాయిస్ ఆన్ చేయండి.',
+  ]),
   '/group-buy': _H('Buy together', 'కలిసి కొనుగోలు', [
     'Neighbours or relatives join with the 6-letter code and say how much each wants.',
     'When the group reaches the shop\'s bulk quantity, each person gets the bulk price on their own order and pays the shop only for their own share.',
