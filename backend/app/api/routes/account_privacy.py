@@ -203,6 +203,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.fair_deal import erase_in as erase_fair
 
         erase_fair(conn, user_id)  # what they said about an order, their photos, any mark
+        from app.services.order_care import erase_in as erase_order_care
+
+        erase_order_care(conn, user_id)  # their words about a troubled order; an open case ends
         from app.services.shop_talk import erase_in as erase_shop_talks
 
         erase_shop_talks(conn, user_id)  # the last words of a shop talk

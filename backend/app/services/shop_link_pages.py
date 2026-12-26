@@ -307,14 +307,45 @@ def _pack_block(slug: str, token: str, pack: Optional[Dict[str, Any]]) -> str:
             + ask + '</div>')
 
 
-def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
+_CARE_YES = {"offer": ("సరే", "తక్కువ ఇది", "కాదు, తిరిగి ఇస్తా"), "gave": ("వచ్చింది", "", "రాలేదు"), "no": ("అవును, మనిషి చూడాలి", "", "కాదు, వదిలేయండి"),
+             "says": ("సరే", "", "కాదు"), "ok": ("సరిపోయింది", "", "కాదు")}
+_CARE_KIND = {"late": "ఆలస్యం", "leaned": "వంగింది / చెదిరింది", "broken": "పగిలింది", "bad": "బాగాలేదు", "missing": "ఒకటి రాలేదు", "wrong": "వేరేది వచ్చింది", "not_came": "ఆర్డర్ అందలేదు",
+              "paid": "డబ్బు కట్టాను, షాపు చూడలేదు", "cancel": "ఆర్డర్ వద్దు", "unsafe": "ఆరోగ్యం / భద్రత సమస్య", "other": "వేరే సమస్య"}
+
+
+def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool) -> str:
+    """Something went wrong (services/order_care.py): where it stands with the answers it waits for, and a form to tell a new one."""
+    tok, out = esc(token, quote=True), []
+    start = f'<form method="post" action="/s/{slug}/o/{tok}/care" style="display:flex;gap:8px;flex-wrap:wrap">'
+    for case in view.get("care") or []:
+        words, asks = _CARE_YES.get(case["state"], ("", "", "")), ""
+        if case.get("can"):
+            asks = (start + f'<input type="hidden" name="id" value="{esc(case["id"], quote=True)}"><button class="btn app" name="act" value="yes" style="flex:1">{words[0]}</button>'
+                    f'<button class="btn ghost" name="act" value="no" style="flex:1">{words[2]}</button></form>')
+            if words[1]:
+                asks += (start + f'<input type="hidden" name="id" value="{esc(case["id"], quote=True)}"><input name="rupees" inputmode="numeric" maxlength="6" placeholder="ఉదా: 60" '
+                         'style="flex:1"><button class="btn ghost" name="act" value="change" style="flex:1">ఇంత తగ్గించండి</button></form>')
+        out.append(f'<div class="card"><b>{esc(case["kind_te"])}</b><p>{esc(case["te"])}</p>{asks}</div>')
+    kinds = view.get("care_kinds") or []
+    if kinds and form:
+        options = "".join(f'<option value="{k}">{_CARE_KIND[k]}</option>' for k in kinds if k in _CARE_KIND)
+        out.append(f'<div class="card"><b>ఏమైంది?</b><form method="post" action="/s/{slug}/o/{tok}/care"><input type="hidden" name="act" value="report"><select name="kind" '
+                   f'style="width:100%;padding:12px;margin:8px 0">{options}</select><input name="words" maxlength="300" placeholder="ఉదా: కూర చల్లగా వచ్చింది" style="width:100%">'
+                   '<button class="btn app" style="width:100%;margin-top:8px">చెప్పండి</button></form><p class="note">షాపుని అడుగుతాం. జవాబు రాకపోతే ASKODOX మనిషి చూస్తారు. '
+                   'ఆరోగ్యం బాగోకపోతే వెంటనే <a href="tel:108">108</a>, ప్రమాదం ఉంటే <a href="tel:112">112</a>.</p></div>')
+    elif kinds:
+        out.append(f'<div style="padding:0 12px"><a class="btn ghost" href="/s/{slug}/o/{tok}?care=1">సమస్య ఉందా? చెప్పండి</a></div>')
+    return "".join(out)
+
+
+def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str, care: bool = False) -> str:
     """The customer's order page (opened by the random token): where it is now, the items, the bill + the shop's
     own UPI once billed, cancel while the shop has not accepted, call / WhatsApp the shop, and the app ask."""
     slug = esc(page["slug"])
     stage = str(view.get("stage") or "placed")
     closed = stage in ("done", "rejected", "cancelled", "delivered", "handed", "served")
     head = _head(page["name"] + " · ఆర్డర్", page["color"])
-    if not closed:  # no script: the page reloads itself while the order moves
+    if not closed and not care:  # no script: the page reloads itself while the order moves
         head = head.replace("<title>", '<meta http-equiv="refresh" content="20"><title>', 1)
     flow = [st for st in view.get("flow") or [] if st != "done"]
     steps = []
@@ -364,6 +395,7 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str) -> str:
         f'{"".join(steps)}</div>',
         pack_html,
         f'<div class="card">{rows}{money}</div>',
+        _care_block(slug, token, view, care),
         cancel,
         f'<div style="display:flex;gap:8px;padding:10px 12px">{"".join(contact)}</div>' if contact else "",
         '<p class="note">ఈ పేజీ లింక్ దాచుకోండి — ఆర్డర్ ఎక్కడుందో ఇక్కడే కనిపిస్తుంది.</p>',

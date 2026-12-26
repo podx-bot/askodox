@@ -32,7 +32,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional
 
 from app.services import courier_track, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money
-from app.services import fair_deal
+from app.services import fair_deal, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
 from app.services.pos_desk_requests import PosDeskRequests
@@ -217,6 +217,7 @@ class PosFrontDesk:
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
             pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
             fair_deal.ensure_schema(conn)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
+            order_care.ensure_schema(conn)  # owner 2026-12-26: a trouble about an order stays open until it is settled
             change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
         # QR print engine (pos_print.PosPrint): set by the route layer; None = print orders are refused.
         self.printer: Any = None
@@ -807,7 +808,7 @@ class PosFrontDesk:
         generic = {sound(g) for g in self._GENERIC}
         found: List[Dict[str, Any]] = []
         with self.store._connect() as conn:
-            for r in conn.execute("SELECT id, name, status FROM pos_businesses"):
+            for r in conn.execute("SELECT id, name, status FROM pos_businesses WHERE " + order_care.SHOWN):
                 if ((r["status"] if "status" in r.keys() else "open") or "open") != "open":
                     continue
                 words = list(dict.fromkeys(sounds(r["name"])))
@@ -831,14 +832,14 @@ class PosFrontDesk:
             return []
         found: List[Dict[str, Any]] = []
         with self.store._connect() as conn:
-            rows = conn.execute("SELECT id, name, address, status FROM pos_businesses WHERE lower(name) LIKE ? LIMIT 60",
+            rows = conn.execute("SELECT id, name, address, status FROM pos_businesses WHERE lower(name) LIKE ? AND " + order_care.SHOWN + " LIMIT 60",
                                 (f"%{q}%",)).fetchall()
             if not rows:  # typed in Telugu / Hindi / ... or spelled differently: compare how the words sound
                 from app.services.name_sound import same, sounds
 
                 typed = sounds(q)
                 if typed:
-                    rows = [r for r in conn.execute("SELECT id, name, address, status FROM pos_businesses")
+                    rows = [r for r in conn.execute("SELECT id, name, address, status FROM pos_businesses WHERE " + order_care.SHOWN)
                             if all(any(same(n, t) or same(t, n) or n.startswith(t) for n in sounds(r["name"])) for t in typed)][:60]
             for r in rows:
                 status = ((r["status"] if "status" in r.keys() else "open") or "open")
@@ -866,7 +867,7 @@ class PosFrontDesk:
             rows = conn.execute(
                 "SELECT p.business_id AS bid, p.name AS item, b.name AS name, b.address AS address, b.status AS status"
                 " FROM pos_products p JOIN pos_businesses b ON b.id = p.business_id WHERE p.active = 1 AND"
-                " p.id NOT IN (SELECT product_id FROM pos_print_rates) AND (replace(lower(p.name), ' ', '') LIKE ? OR replace(lower(p.name_te), ' ', '') LIKE ?) LIMIT 200",
+                " p.business_id NOT IN (SELECT business_id FROM care_hidden) AND p.id NOT IN (SELECT product_id FROM pos_print_rates) AND (replace(lower(p.name), ' ', '') LIKE ? OR replace(lower(p.name_te), ' ', '') LIKE ?) LIMIT 200",
                 (f"%{squash}%", f"%{squash}%")).fetchall()
             for r in rows:
                 status = (r["status"] or "open")
@@ -1083,7 +1084,7 @@ class PosFrontDesk:
         if len(q) < 2:
             out: List[Dict[str, Any]] = []
             with self.store._connect() as conn:
-                for r in conn.execute("SELECT id, name, address, status FROM pos_businesses ORDER BY created_at DESC LIMIT 200"):
+                for r in conn.execute("SELECT id, name, address, status FROM pos_businesses WHERE " + order_care.SHOWN + " ORDER BY created_at DESC LIMIT 200"):
                     status = ((r["status"] if "status" in r.keys() else "open") or "open")
                     if status != "open":
                         continue
@@ -1165,7 +1166,7 @@ class PosFrontDesk:
             return []
         found: List[Dict[str, Any]] = []
         with self.store._connect() as conn:
-            for b in conn.execute("SELECT id, name, status, address FROM pos_businesses"):
+            for b in conn.execute("SELECT id, name, status, address FROM pos_businesses WHERE " + order_care.SHOWN):
                 if ((b["status"] if "status" in b.keys() else "open") or "open") != "open":
                     continue
                 if place and not self.in_place(b["address"] or "", place):
@@ -1924,6 +1925,7 @@ class PosFrontDesk:
         self._view_extras(conn, row, out)
         out.update(pay_when.view(conn, row))
         out["change"] = change_money.view(conn, row)
+        out["care"] = [] if staff else order_care.peek(self.store, conn, row)
         out["fair"] = fair_deal.peek(self.store, conn, row) if not staff and row.get("invoice_id") else None
         if row["invoice_id"]:
             inv = conn.execute("SELECT number, totals, paid_paise, balance_paise FROM pos_invoices WHERE id = ?",
@@ -2614,13 +2616,16 @@ class PosFrontDesk:
         if answer not in ("yes", "no", "later", "returned"):
             raise PosError(400, "answer", "answer must be yes, no, later or returned.")
         now = self._now()
+        claimed = False
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "collect")
             row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "order", "Order not found.")
             row = dict(row)
-            if answer == "returned":
+            if row["refund_state"] == "claimed" and answer in ("yes", "no"):
+                claimed = True
+            elif answer == "returned":
                 if row["refund_state"] != "owed":
                     raise PosError(409, "refund", "Nothing has to go back on this order.")
                 conn.execute("UPDATE pos_desk_orders SET refund_state = 'returned', updated_at = ? WHERE id = ?",
@@ -2646,7 +2651,9 @@ class PosFrontDesk:
                     pay_when.close_request(conn, order_id, now.isoformat())
                     self._event(conn, order_id, business_id, row["stage"], user, "డబ్బు తర్వాత, పంపమన్నారు (send it, money later)")
         track = f"/order-desk/track/{order_id}"
-        if answer == "returned":
+        if claimed:
+            self.claim_answer(business_id, order_id, answer == "yes", actor=user)
+        elif answer == "returned":
             pay_when.void_bill(self, row, "order turned down, money returned")
             self._push([row["customer_user"]], f"షాప్ {pay_when.rupees(int(row['refund_paise'] or 0))} తిరిగి ఇచ్చింది · Returned",
                        "మీ బ్యాంక్‌లో చూసుకోండి.", track, f"desk:{order_id}:returned")
@@ -2663,6 +2670,37 @@ class PosFrontDesk:
             self.money_came(business_id, order_id, due, f"orderyes-{order_id}"[:64], user)
         shop_changed(business_id)
         return self.order(business_id, user, order_id)
+
+    def claim_answer(self, business_id: str, order_id: str, came: bool, amount_paise: int = 0, actor: str = "") -> int:
+        """A turned-down order whose customer said "I paid": it came -> the shop owes it (-> how much); it did not -> the bill is
+        voided. Also asked by an ASKODOX person who looked at both sides (order_care.py)."""
+        with self.store._tx() as conn:
+            row = conn.execute("SELECT * FROM pos_desk_orders WHERE id = ? AND business_id = ?", (order_id, business_id)).fetchone()
+            if row is None or row["stage"] not in ("rejected", "cancelled") or row["refund_state"] not in ("claimed", "denied"):
+                raise PosError(409, "changed", "This changed. Look once more.")
+            row = dict(row)
+            top = int(row["refund_paise"] or 0)
+            amount = min(int(amount_paise or 0) or top, top)
+            conn.execute("UPDATE pos_desk_orders SET refund_state = ?, refund_paise = ?, updated_at = ? WHERE id = ?",
+                         ("owed" if came else "denied", amount if came else top, self._now().isoformat(), order_id))
+            self._event(conn, order_id, business_id, row["stage"], actor or "system",
+                        "డబ్బు వచ్చింది, తిరిగి ఇవ్వాలి (money came, to return)" if came else "డబ్బు రాలేదు (money not seen)")
+            due = int(pay_when.due_paise(conn, row["invoice_id"]) or 0)
+            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (business_id,)).fetchone()["owner_user_id"]
+        track = f"/order-desk/track/{order_id}"
+        if came:
+            if due:  # into the books, so that giving it back is in the books too
+                try:
+                    self.bills.settle(business_id, owner, row["invoice_id"], "upi", min(amount, due), f"claim-{order_id}"[:64])
+                except PosError:
+                    logger.exception("desk: claimed money of %s not booked", order_id)
+            self._push([row["customer_user"]], f"షాప్ మీకు {pay_when.rupees(amount)} తిరిగి ఇవ్వాలి · To be returned",
+                       "మీ డబ్బు వచ్చిందని షాప్ చెప్పింది.", track, f"desk:{order_id}:claimyes")
+            return amount
+        pay_when.void_bill(self, row, "order turned down")
+        self._push([row["customer_user"]], "షాప్‌కి మీ డబ్బు కనిపించలేదట · Not received", "మీ UPI యాప్‌లో చూడండి. కట్టి ఉంటే చెప్పండి, ASKODOX మనిషి చూస్తారు.",
+                   track, f"desk:{order_id}:claimno")
+        return 0
 
     def _tell_kitchen(self, business_id: str, user: str, order_id: str, kept: List[Dict[str, Any]]) -> None:
         with self.store._connect() as conn:  # the kitchen people the owner chose (or the kitchen role) hear it now
@@ -2706,12 +2744,20 @@ class PosFrontDesk:
             self._set_stage(conn, row, "rejected", user, reason, reason=_clean(reason, 160))
             # Owner 2026-12-22: money already taken must go back, and both sides are told who owes it to whom.
             back = pay_when.received_paise(conn, row.get("invoice_id"))
+            # Owner 2026-12-26: money the customer says he paid, but the shop never looked, is not forgotten: the shop is asked.
+            said = 0 if back else pay_when.said_paise(conn, row)
             pay_when.close_request(conn, order_id, self._now().isoformat())
-            if back:
-                conn.execute("UPDATE pos_desk_orders SET refund_state = 'owed', refund_paise = ? WHERE id = ?", (back, order_id))
-        if not back:
+            if back or said:
+                conn.execute("UPDATE pos_desk_orders SET refund_state = ?, refund_paise = ? WHERE id = ?",
+                             ("owed" if back else "claimed", back or said, order_id))
+            people = self._targets(conn, business_id, "new") if said else []
+        if not back and not said:
             pay_when.void_bill(self, row, "order turned down")
-        self._tell_customer(row, "rejected", ((f"షాప్ మీకు {pay_when.rupees(back)} తిరిగి ఇవ్వాలి. " if back else "") + _clean(reason, 120)))
+        self._tell_customer(row, "rejected", ((f"షాప్ మీకు {pay_when.rupees(back)} తిరిగి ఇవ్వాలి. " if back else
+                                               f"మీరు కట్టిన {pay_when.rupees(said)} వచ్చిందా అని షాపుని అడిగాం. " if said else "") + _clean(reason, 120)))
+        if said:
+            self._push(people, f"{pay_when.rupees(said)} వచ్చిందా? · Did it come?", f"#{order_id[-5:]} రద్దు చేశారు. కస్టమర్ కట్టానన్నారు. బ్యాంక్‌లో చూసి చెప్పండి",
+                       f"/desk/{business_id}", f"desk:{order_id}:claimed")
         if self.printer is not None:
             self.printer.on_closed(order_id, "rejected")
         return self.order(business_id, user, order_id)

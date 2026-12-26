@@ -89,14 +89,17 @@ TOOLS: list[dict[str, Any]] = [
 # With an order at the shop: what the customer says about it goes to the shop at once (their own words are the yes).
 AFTER = {"name": "about_order", "description": "The customer told something about THE ORDER. One call for one thing; only what they themselves said, never a guess.",
          "input_schema": {"type": "object", "required": ["what"], "properties": {
-             "what": {"type": "string", "enum": ["pay_cash", "pay_online", "paid", "came", "stars", "trouble", "take_offer", "ask_more", "give_back"],
+             "what": {"type": "string", "enum": ["pay_cash", "pay_online", "paid", "came", "stars", "trouble", "take_offer", "ask_more", "give_back", "all_right", "not_right", "ask_person"],
                       "description": "pay_cash / pay_online: how they will pay. paid: they say they HAVE paid. came: they have the goods in hand. stars: how good it was. "
                                      "trouble: something is wrong with goods that came, or it is late. their answer to the shop's offer of money off: take_offer = yes, "
-                                     "ask_more = another amount they named, give_back = they want the goods taken back"},
+                                     "ask_more = another amount they named, give_back = they want the goods taken back. all_right / not_right: their answer when a trouble of THE ORDER "
+                                     "asks whether it is settled. ask_person: they want a person of ASKODOX to look"},
              "rupees": {"type": "integer", "description": "ask_more: the amount they named"},
              "note_rupees": {"type": "integer", "description": "pay_cash: the note they will hand over (500), when they said it"},
              "stars": {"type": "integer", "minimum": 1, "maximum": 5, "description": "stars: the number they said; good words without a number: ask for the number first"},
-             "kind": {"type": "string", "enum": ["late", "leaned", "broken", "bad", "missing", "wrong"], "description": "trouble: leaned = squashed or spilt a little"},
+             "kind": {"type": "string", "enum": ["late", "leaned", "broken", "bad", "missing", "wrong", "not_came", "cancel", "unsafe", "other"],
+                      "description": "trouble: leaned = squashed or spilt a little, not_came = they never got it, cancel = they do not want it and `cancel_order` was refused, "
+                                     "unsafe = somebody got ill or hurt, or was threatened"},
              "ids": {"type": "array", "items": {"type": "string"}, "maxItems": 10, "description": "trouble: which things of the order (ids of THE SHELF), when they said"},
              "words": {"type": "string", "description": "trouble: what is wrong, as they told it"}}}}
 BARGAIN = {"name": "offer_price", "description": "Put the price for ONE unit that the customer themselves named to the shop's own bargain rule.",
@@ -356,8 +359,11 @@ def order_facts(view: dict[str, Any]) -> list[str]:
     """What else is true of the order now: money, change, an offer for something that went wrong."""
     out, bill, first = [], view.get("invoice"), view.get("pay_first") or {}
     due = (bill or {}).get("balance_paise") or first.get("amount_paise") or 0
+    # What went wrong and is not settled yet (order_care.py) also stands after an order was turned down: money may still be owed.
+    care = [f"{c['kind_en']}: {c['en']}" + {"offer": " (take_offer / ask_more / give_back)", "no": " (ask_person / all_right)", "ok": " (all_right / not_right)",
+                                            "says": " (all_right / not_right)", "gave": " (all_right / not_right)"}.get(c["state"], "") for c in view.get("care") or []]
     if view["stage"] in _CLOSED and view["stage"] != "done":
-        return out
+        return care + ([view["refund"]["en"]] if (view.get("refund") or {}).get("en") and not care else [])
     if pay_part(view):
         out.append(f"Due now ₹{rupees(due)}: a button to pay the shop's own UPI is on their screen. Only the shop can say that money has come")
     elif bill and not due:
@@ -372,7 +378,8 @@ def order_facts(view: dict[str, Any]) -> list[str]:
         out.append(f"They will hand over ₹{rupees(change['note_paise'])}: ₹{rupees(change['carry_paise'])} change is brought")
     if first.get("state") == "said":
         out.append("They said they have paid; the shop is looking whether it came")
-    for case in ((view.get("fair") or {}).get("cases") or []):
+    out += care
+    for case in [] if care else ((view.get("fair") or {}).get("cases") or []):
         if case.get("status") == "offered":
             out.append(f"Something was wrong: the shop offers ₹{rupees(case.get('offer_paise'))} off and they keep the goods. Ask whether that is all right (take_offer / ask_more / give_back)")
         elif case.get("status") == "asked":
@@ -380,6 +387,13 @@ def order_facts(view: dict[str, Any]) -> list[str]:
     if view.get("can_rate"):
         out.append("It has come: when they have not said how it was, ask once whether everything is all right")
     return out
+
+
+def _care_news(state: dict[str, Any], view: dict[str, Any], language: str) -> str:
+    """What moved in the order's troubles since it was last told, in the customer's language; remembers that it was told."""
+    now = {c["id"]: f"{c['state']}:{c['paise']}" for c in view.get("care") or []}
+    before, state["care_told"] = state.get("care_told") or {}, now
+    return " ".join(c.get(language) or c["en"] for c in view.get("care") or [] if before.get(c["id"]) != now[c["id"]])
 
 
 def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
@@ -391,7 +405,7 @@ def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
     steps = [{"text": stage_words({"stage": s, "stage_text": {"en": STAGE_TEXT[s][0], "te": STAGE_TEXT[s][1]}}, language), "done": i <= at} for i, s in enumerate(flow)]
     closed = stage in _CLOSED
     return {"id": view["id"], "state": "cancelled" if stage in ("cancelled", "rejected") else "done" if stage == "done" else "going", "rating": None, "way": "shop",
-            "news_in": 0 if closed else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"]}
+            "news_in": 0 if closed and not view.get("care") else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"]}
 
 
 def tell_shop(after: Any, shop: dict[str, Any], order: dict[str, Any], given: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -426,6 +440,10 @@ def tell_shop(after: Any, shop: dict[str, Any], order: dict[str, Any], given: di
         kind = str(given.get("kind") or "")
         names = {g["id"]: g["product_id"] for g in shop["goods"]}
         case = after.trouble(oid, kind, [names[i] for i in given.get("ids") or [] if i in names], st._text(given.get("words"), 200))
+        if case.get("care") or case.get("cancelled"):
+            now = "the order is cancelled." if case.get("cancelled") else case["care"]["en"]
+            safe = " FIRST tell them to call 108 when somebody is ill, 112 in danger. Never advise a medicine." if kind == "unsafe" else ""
+            return f"Written.{safe} Say you are sorry, in one short sentence, and what comes now: {now} A photo on the order page helps. Promise no money.", after.view(oid)
         told = "The shop was told. Say you are sorry, in one short sentence, and what comes now: " + (
             f"it offers ₹{rupees(case.get('offer_paise'))} off and they keep the goods; ask if that is all right." if case.get("status") == "offered"
             else "the shop answers soon and you tell them; a photo on the order page helps it to decide. Promise no money.")
@@ -436,6 +454,12 @@ def tell_shop(after: Any, shop: dict[str, Any], order: dict[str, Any], given: di
         after.answer(oid, {"take_offer": "yes", "ask_more": "change", "give_back": "no"}[what], more * 100)
         told = {"take_offer": "Written: that much less, and they keep the goods. Thank them.", "ask_more": "The shop was told the amount they want; it answers soon.",
                 "give_back": "Written: the shop arranges to take the goods back. Promise no day and no money."}[what]
+    elif what in ("all_right", "not_right"):
+        after.settled(oid, what == "all_right")
+        told = "Written." + (" Thank them." if what == "all_right" else " A person of ASKODOX looks at it now. Promise no money.")
+    elif what == "ask_person":
+        after.person(oid, st._text(given.get("words"), 200))
+        told = "Written. Say what THE ORDER says about it now. Promise no money."
     else:
         raise st.ToolError("Unknown `what`.")
     return told, after.view(oid)
@@ -518,6 +542,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 reply = state["order"]["text"]
                 if view.get("can_rate") and after and not state.get("asked_well"):  # it is in their hands: the shop wants to know
                     state["asked_well"], reply = True, f"{reply} {_line(language, 'well')}"
+            news = _care_news(state, view, language)  # a trouble moved on: said once, beside the order's own news
+            if news:
+                quiet, reply = False, f"{reply} {news}".strip()
+            if reply:
                 messages += [{"role": "user", "content": f"(News of their order: {reply})"}, {"role": "assistant", "content": reply}]
         return out()
     if enter:
@@ -583,10 +611,12 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     messages = st._recent_messages(messages) + [{"role": "user", "content": words}]
     bargain = bargain if shop["door"] == "phone" else None
     tools = TOOLS + ([BARGAIN] if bargain else [])
-    after = after if order and shop["door"] == "phone" and order["stage"] not in ("rejected", "cancelled") else None
+    after = after if order and shop["door"] == "phone" and (order["stage"] not in ("rejected", "cancelled") or getattr(after, "care", None)) else None
     if after:
         tools = [*tools, AFTER]
-        state["order_facts"] = order_facts(after.view(order["id"]))
+        seen = after.view(order["id"])
+        state["order_facts"] = order_facts(seen)
+        _care_news(state, seen, language)  # the talk knows it from here
     for pid, asked in list((state.get("asked") or {}).items()):  # has the owner answered an earlier price?
         got = bargain.mine(asked["id"]) if bargain else {}
         if got.get("status") in ("accepted", "countered"):
@@ -676,10 +706,17 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     told, view = tell_shop(after, shop, order, given)
                     order = state["order"] = {**order, "stage": view["stage"], "text": stage_words(view, language)}
                     orders, state["order_facts"] = [public_order(view, language)], order_facts(view)
+                    _care_news(state, view, language)
                 elif call.get("name") == "cancel_order":
                     if not order or shop["door"] == "desk":
                         raise st.ToolError("There is no order to cancel here.")
-                    view = desk.cancel_mine(user, order["id"])
+                    try:
+                        view = desk.cancel_mine(user, order["id"])
+                    except PosError as error:
+                        if error.code != "stage" or not getattr(after, "care", None):
+                            raise
+                        after.trouble(order["id"], "cancel", [], words)  # the shop has it already: only the shop can say yes now
+                        raise st.ToolError("The shop has the order already, so it was asked to cancel; it answers soon. Tell them that, and promise nothing.") from None
                     order = state["order"] = {**order, "stage": view["stage"], "text": stage_words(view, language)}
                     orders = [public_order(view, language)]
                     told = "Cancelled. Say so kindly."
