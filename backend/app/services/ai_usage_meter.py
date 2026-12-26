@@ -138,7 +138,7 @@ DEFAULT_PRICES: Dict[str, Any] = {
     },
     "stt_inr_per_minute": 0.49,
     "tts_inr_per_1000_chars": 3.0,
-    "elevenlabs_usd_per_1000_chars": 0.15,  # ESTIMATE -- set from the ElevenLabs plan actually bought
+    "elevenlabs_usd_per_1000_chars": 0.04,  # v4 Turbo list price (read 2026-12-26); v4 / v3 = 0.08
     "search_usd_per_1000": 5.0,
     "serper_usd_per_1000": 1.0,      # ESTIMATE -- Serper prepaid credits (set from the pack actually bought)
     "gst_on_imports_pct": 18.0,      # foreign AI services (reverse charge) -- input credit if GST-registered
