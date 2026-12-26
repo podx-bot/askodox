@@ -399,6 +399,10 @@ def test_a_phone_that_tells_no_place_gets_the_map_button(w):
     assert again["pin"] is None and again["stage"] == "slip" and [p["which"] for p in again["papers"]] == ["slip"], "what they marked themselves stays"
     still = w.go(customer, "ఇక్కడి నుంచే", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"}), use("answer", {"says": "asks"})], OK)
     assert still["pin"] is None and still["stage"] == "slip"
+    late = w.person()  # the address told only after the map button was asked for (real model 2026-12-26: noted in words, never looked up)
+    w.go(late, "ఏసీ చల్లగా రావట్లేదు", [use("tell", {"way": "visit", "what": "ఏసీ", "to_here": True})], OK)
+    found = w.go(late, "స్ప్లిట్ ఏసీ, గాంధీ నగర్", [say("రాసుకున్నాను.")], [use("tell", {"way": "visit", "what": "స్ప్లిట్ ఏసీ", "to": "గాంధీ నగర్"})], OK)
+    assert found["pin"] is None and found["paper"]["which"] == "slip"
     named = w.go(w.person(), "ఇక్కడ ఏసీ పని, గాంధీ నగర్", [use("tell", {"way": "visit", "what": "ఏసీ పని", "to_here": True, "to": "గాంధీ నగర్"})], OK)
     assert named["pin"] is None and named["paper"]["which"] == "slip", "the name they said is looked up"
 

@@ -170,7 +170,7 @@ def _tell_tool() -> dict[str, Any]:
     fields = {k: kept[k] for k in ("what", "worker_called", "name", "from", "to", "pay", "cash_note", "note")}
     return {**_tool("tell"), "input_schema": {"type": "object", "required": ["way"], "properties": {
         "way": {"type": "string", "enum": list(WAYS), "description": "; ".join(f"{k} = {dt.WAYS[k]['en']}" for k in WAYS)}, **fields,
-        "to": {"type": "string", "description": "where it ends; for a work: their place"},
+        "to": {"type": "string", "description": "where it ends; for a work: their place, as soon as they name one (a street, an area), also after the map button was asked for"},
         "from_here": {"type": "boolean", "description": "it starts where they are now"}, "to_here": {"type": "boolean", "description": "the work is where they are now"},
         "trade": {"type": "string", "enum": list(dj.TRADES), "description": "a work at home: who can do it. ac_fridge = AC, fridge, cooling; appliances = washing machine, mixer, TV; care = nurse, looking after somebody"},
         "vehicle": {"type": "string", "enum": [v for w in WAYS for v in dt.VEHICLES[w]]}}}}

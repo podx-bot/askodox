@@ -1136,7 +1136,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             remind, acted, must = False, True, "any"
             note = "\n\nBEFORE YOU ANSWER THIS TIME: only the money waits now. He says that it came -> `paid`, the note is never needed for it. Something else for THE JOB -> its tool. He only asked or it has not come -> `nothing_to_write`."
             continue
-        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and _no_place(job):
+        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and (_no_place(job) or job.get("no_pin") and not job.get("id")):
             remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
             continue
         if not calls and remind and not acted and spoken and not check(spoken):
