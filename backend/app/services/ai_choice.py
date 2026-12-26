@@ -396,8 +396,6 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "a seller's question about the MONEY OF SELLING THEIR OWN GOODS ONLINE ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత వస్తుంది?', 'online lo 200 ki ammithe chethiki entha?', 'నాకు 130 పడింది, 40 లాభం మిగలాలంటే "
-            "ఎంత ధర పెట్టాలి?', 'what is cut from my price', 'if they come and take it themselves?'): the talk does the exact sum, so chat_card shop_talk, NEVER action advise, never make stock_check, never a sum of your own; also "
             "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
             "'steel bottle \u20b9510 na shop lo pettu', 'కొత్త వర్కర్ వెంకట్'; who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
@@ -408,7 +406,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo")
+            "WHERE an item is kept, counting from a photo. "
+            "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
+            "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
         for old, new in _WITHOUT_TALK_KEYS:
             meaning["skill"] = meaning["skill"].replace(old, new)
     rows = "; ".join(f"{card} = {meaning[card]}" for card in cards if card in meaning)
