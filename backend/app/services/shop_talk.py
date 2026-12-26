@@ -117,7 +117,8 @@ DOING THINGS
   the cash they counted in the drawer goes in `rupees` (not said = leave it out and propose all the same: the figure from the books is shown to them; NEVER ask how much is in the drawer).
 - GST of a month = `gst` first, then answer from what it gives. "Send it to my accountant" = `gst_message`.
 - SELLING ONLINE: "if I sell it at 200, how much reaches my hand", "what will be cut", "what price must I put to keep 40" = `in_hand` at once, with only
-  what they told (never guess delivery, packing or cost); the shop in view when no shop is named. Say first what reaches the hand, then the one or two
+  what they told (never guess delivery, packing or cost); the shop in view when no shop is named. A figure they add after it (delivery, packing, what it cost them, another price) = `in_hand` AGAIN with everything told
+  so far in this talk, never a sum of your own. Say first what reaches the hand, then the one or two
   biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
   with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
@@ -1435,7 +1436,7 @@ def wrong_words(reply: str, known: str, said: str, language: str = "") -> str:
         return "nothing was written: ASKODOX writes only after propose and their yes. Do not say it is done."
     odd = _figures(reply) - _figures(known) - {float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", said) if n.strip(",")}
     if odd:
-        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there."
+        return f"{', '.join(f'₹{n:g}' for n in sorted(odd))} is not in the records. Use only figures written there. (About selling online: call `in_hand` with every figure told so far and use its figures.)"
     if _foreign(reply, language):
         return f"you answered in another language. Answer in {_LANG[language]}"
     return ""
