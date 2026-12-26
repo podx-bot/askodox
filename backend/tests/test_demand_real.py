@@ -462,7 +462,7 @@ def test_the_tools_of_the_practice_do_not_exist_here(w):
     tell = next(t for t in dr.TOOLS["customer"] if t["name"] == "tell")["input_schema"]["properties"]
     assert not {"km", "visit_fee", "when"} & set(tell) and tell["way"]["enum"] == ["ride", "parcel", "visit"]
     customer = w.person()
-    out = w.go(customer, "బిర్యానీ కావాలి", [use("find_shop", {"words": "zzqx biryani nowhere"})], [say("ఆ షాప్ ఇంకా లేదండి.")])
+    out = w.go(customer, "బిర్యానీ కావాలి", [use("find_shop", {"words": "zzqxv qqzzx"})], [say("ఆ షాప్ ఇంకా లేదండి.")])
     assert out["doors"] == []
     join = w.go(customer, "నేను ఆటో నడుపుతాను, చేరాలి", [use("other_door", {"to": "join"})], OK)
     assert join["doors"][0]["route"] == "/me/join-partner"
