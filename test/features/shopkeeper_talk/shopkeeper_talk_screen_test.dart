@@ -68,6 +68,9 @@ const _bill = <String, Object?>{
 };
 
 void main() {
+  final paid = <String>[];
+  setUp(paid.clear);
+
   Future<_Seller> pump(WidgetTester tester, {AskodoxAnswerSpeaker? voice, Future<bool> Function(Uint8List, String)? paper, _Printer? printer, List<String>? sent, Widget page = const AskodoxShopkeeperTalkScreen()}) async {
     SharedPreferences.setMockInitialValues({});
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -79,7 +82,11 @@ void main() {
       overrides: [
         askodoxSignedApiProvider.overrideWithValue(SignedApiClient(seller, 'tok')),
         askodoxMediaPickerProvider.overrideWithValue(_Photos()),
-        askodoxTalkMapProvider.overrideWithValue((_, __) async => 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India'),
+        askodoxTalkMapProvider.overrideWithValue((_, __) async => (label: 'Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India', lat: 16.36, lng: 80.84)),
+        askodoxTalkPayProvider.overrideWithValue((link) async {
+          paid.add(link);
+          return true;
+        }),
         askodoxPrintWindowProvider.overrideWithValue((_, __) async => null),
         if (printer != null) askodoxPrinterTransportProvider.overrideWithValue(printer),
         if (sent != null)
@@ -174,7 +181,7 @@ void main() {
       {
         ..._answer('Your order went to the shop.', bill: {...bill, 'state': 'done', 'order': 'dsk_1'}),
         'orders': [
-          {'id': 'dsk_1', 'state': 'going', 'news_in': 0, 'where': '', 'place': '', 'rating': null, 'way': 'shop', 'steps': [
+          {'id': 'dsk_1', 'state': 'going', 'news_in': 0, 'where': '', 'place': '', 'rating': null, 'way': 'shop', 'pay_link': 'upi://pay?pa=shop@upi&am=37.50', 'due': 37.5, 'steps': [
             {'text': 'Order sent.', 'done': true},
             {'text': 'Accepted.', 'done': false}
           ]}
@@ -190,6 +197,10 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxTalkYes')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxTalkTrack')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkPay')));
+    await tester.tap(find.byKey(const Key('askodoxTalkPay')));
+    await tester.pumpAndSettle();
+    expect(paid, ['upi://pay?pa=shop@upi&am=37.50']);
     expect(find.textContaining('demo'), findsNothing);
     expect(find.byKey(const Key('askodoxTalkStar-5')), findsNothing);
   });
@@ -296,7 +307,7 @@ void main() {
     expect(find.text('521165'), findsOneWidget);
     await tap('askodoxTalkYes');
     expect(seller.sent.last['place'],
-        {'address': '12, Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India', 'pin': '521165'});
+        {'address': '12, Gandhi Nagar, Vuyyuru, Andhra Pradesh 521165, India', 'pin': '521165', 'lat': 16.36, 'lng': 80.84});
     await tap('askodoxTalkStar-4');
     expect(seller.sent.last['stars'], 4);
     expect(find.text('★'), findsNWidgets(4));
