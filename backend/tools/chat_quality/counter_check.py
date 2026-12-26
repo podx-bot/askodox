@@ -108,7 +108,12 @@ def main() -> int:
         user = OWNER if door == "desk" else f"app-phone-94000010{TALKS.index((name, goods, door, language, says, want)) + 10}"
         print(f"\n===== {name} ({door}, {language})", flush=True)
         after = After(desk, ChangeMoney(store), FairDeal(store), user)
-        for words in ["", *says]:
+        steps = ["", *says]
+        while steps:
+            words = steps.pop(0)
+            if words == "*accept" and (state.get("order") or {}).get("id") is None and "again" not in state:  # it asked for one yes more: said, and written below
+                steps, state["again"], words = [words, *steps], True, "అవును"
+                bad.append(f"{name}: a second yes was needed")
             if words.startswith("*"):
                 shop_does(desk, store, biz, name, words[1:])
                 print(f"  * the shop: {words[1:]}", flush=True)

@@ -414,3 +414,9 @@ def test_the_note_they_will_hand_over_at_the_door(env):
     talk("500 నోటు ఇస్తాను", [use("about_order", {"what": "pay_cash", "note_rupees": 500})], [say("₹260 చిల్లర తెస్తారు.")], after=after)
     now = env["desk"].view_mine(BUYER, order["id"])
     assert now["change"]["note_paise"] == 50000
+
+
+def test_how_long_it_takes_comes_from_the_shops_own_clock():
+    view = {"stage": "accepted", "pay_choice": "cash", "invoice": None, "promise": {"en": "Ready for pickup by 6:30 PM today"}}
+    assert any("6:30 PM" in line and "estimate" in line for line in ct.order_facts(view))
+    assert any("no time" in line for line in ct.order_facts({**view, "promise": None}))

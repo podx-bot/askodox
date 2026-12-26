@@ -46,6 +46,7 @@ TOOLS
 - Words written beside a tool call are NOT heard. Call the tool, then speak.
 - `show_goods` lays 1 to 3 things with picture and price before them, when they would want to see.
 - They want to buy, or say things with numbers ("two coffee one tea"): call `checkout` in the same turn, with no question before it. Half a kilo = qty 0.5.
+  A thing named with how much ("a kilo of chicken") = `checkout`, never `show_goods`: they have chosen already.
   "Chicken for 100 rupees" = `rupees` 100 instead of qty. No number said = 1. Something changes = call it again with ALL the lines.
   "Give that one", "ok, one plate", "yes" to a thing you named = they want to buy: `checkout` now, with what is already clear.
 - Never ask how they get it, how many, or "is that right?" BEFORE `checkout`: take the usual (`way` below, 1) and say in your one sentence after it that it can be changed.
@@ -343,6 +344,14 @@ def pay_part(view: dict[str, Any]) -> dict[str, Any]:
     return {"pay_link": link, "due": rupees(due)} if link and due and view.get("pay_choice") != "cash" else {}
 
 
+def _when(view: dict[str, Any]) -> str:
+    """"How long will it take?" is answered from the shop's own clock (Haiku 2026-12-26 sent it to the owner)."""
+    soon = (view.get("promise") or {}).get("en") or ""
+    if soon and view["stage"] not in _CLOSED:
+        return f"When: {soon} (the shop's estimate)"
+    return "The shop has told no time yet; it can only be asked" if view["stage"] in ("placed", "accepted") else ""
+
+
 def order_facts(view: dict[str, Any]) -> list[str]:
     """What else is true of the order now: money, change, an offer for something that went wrong."""
     out, bill, first = [], view.get("invoice"), view.get("pay_first") or {}
@@ -355,6 +364,9 @@ def order_facts(view: dict[str, Any]) -> list[str]:
         out.append("Paid in full, the shop has written it")
     elif due:
         out.append(f"Due ₹{rupees(due)}" + (", they said they pay in cash" if view.get("pay_choice") == "cash" else ""))
+    when = _when(view)
+    if when:
+        out.append(when)
     change = view.get("change") or {}
     if change.get("note_paise") and change.get("carry_paise"):
         out.append(f"They will hand over ₹{rupees(change['note_paise'])}: ₹{rupees(change['carry_paise'])} change is brought")
