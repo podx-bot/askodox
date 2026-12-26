@@ -71,6 +71,24 @@ FOOD = [
     ("customer", "", None),
     ("customer", "సరే", lambda j: j["trouble"]["state"] == "closed"),
 ]
+PARCEL = [
+    ("customer", "", None),
+    ("customer", "మా చెల్లికి చీరలు పంపాలి, బెంజ్ సర్కిల్ నుంచి గుణదల చర్చి దగ్గరకి", lambda j: j["way"] == "parcel" and j["from"] and j["to"]),
+    ("customer", "చిన్న కవరే, బైక్ మీద సరిపోతుంది. ఆన్‌లైన్‌లో ఇస్తాను", lambda j: j["stage"] == "slip" and j["pay"] == "online"),
+    ("customer", "సరే పంపండి", lambda j: j["stage"] == "finding"),
+    ("worker", "", None),
+    ("worker", "తీసుకుంటాను", lambda j: j["stage"] == "coming"),
+    ("customer", "", None),
+    ("customer", "STEP", lambda j: j["stage"] == "there"),
+    ("worker", "కవర్ తీసుకున్నాను, బయలుదేరాను", lambda j: j["stage"] == "moving"),
+    ("customer", "STEP", lambda j: j["stage"] == "at_end"),
+    ("worker", "ఇంట్లో ఎవరూ లేరు, తలుపు తీయట్లేదు", lambda j: j["trouble"]),
+    ("office", "", None),
+    ("office", "పది నిమిషాలు ఆగమనండి, చెల్లికి ఫోన్ చేయమని కస్టమర్‌కి చెప్పండి", None),
+    ("customer", "", None),
+    ("customer", "సరే, ఫోన్ చేశాను, వచ్చేసింది", None),
+    ("worker", "ఆవిడ వచ్చారు. నంబర్ {code} చెప్పారు, ఇచ్చేశాను. డబ్బు ఆన్‌లైన్‌లో వచ్చింది", lambda j: j["stage"] == "over"),
+]
 
 
 def run(service, model: str, only: list[str], cost_of) -> int:
@@ -81,7 +99,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         did.extend(f"{b['name']} {b['input']}" for b in data.get("content") or [] if b.get("type") == "tool_use")
         did.extend(f"  -> {str(b.get('content'))[:160]}" for b in (more["messages"][-1]["content"] if isinstance(more["messages"][-1]["content"], list) else []) if isinstance(b, dict) and b.get("is_error"))
         return data
-    for name, script in (("demand-ac", AC), ("demand-bike", BIKE), ("demand-food", FOOD)):
+    for name, script in (("demand-ac", AC), ("demand-bike", BIKE), ("demand-food", FOOD), ("demand-parcel", PARCEL)):
         if not any(name.startswith(o) for o in only):
             continue
         print(f"\n===== {name} ({model})", flush=True)

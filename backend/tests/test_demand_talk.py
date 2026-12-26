@@ -462,3 +462,20 @@ def test_the_agency_is_quoted_in_its_own_words():
     w.go("customer", "బిర్యానీ చల్లగా ఉంది", [use("trouble", {"words": "బిర్యానీ చల్లగా ఉంది"})], OK)
     w.go("office", "సారీ, 100 తిరిగి ఇస్తాం", [use("settle", {"words": "Our apologies గౌరవనీయులైన వినియోగదారుడు", "rupees_back": 100, "then": "goes_on"})], OK)
     assert w.job["trouble"]["state"] == "offer" and w.job["trouble"]["offer"] == "సారీ, 100 తిరిగి ఇస్తాం"
+
+
+def test_a_place_told_beside_a_question_is_written_and_never_asked_for_again():
+    w = Way()
+    shop = {"name": "బిర్యానీ హౌస్", "items": [{"name": "చికెన్ బిర్యానీ", "rupees": 220}, {"name": "కూల్ డ్రింక్ 300 మి.లీ", "rupees": 30}]}
+    w.go("customer", "చికెన్ బిర్యానీ కావాలి రెండు", [use("open_shop", shop)], [say("ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "what": "బిర్యానీ"})], [say("ఎక్కడికి తేవాలి?")])
+    w.go("customer", "మా ఇల్లు రామవరప్పాడు రింగ్ దగ్గర. ముందు ఏమున్నాయి చెప్పండి", [say("బిర్యానీ ₹220. ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "to": "రామవరప్పాడు రింగ్ దగ్గర"})], [say("బిర్యానీ ₹220, కూల్ డ్రింక్ ₹30.")])
+    assert w.job["to"] == "రామవరప్పాడు రింగ్ దగ్గర" and w.job["shop"] and "ఎక్కడికి" not in w.last["reply"]
+    w.go("customer", "అవే రెండు బిర్యానీ", [use("take", {"lines": [{"name": "చికెన్ బిర్యానీ", "qty": 2}]})], OK)
+    assert w.job["stage"] == "slip"
+
+
+def test_a_place_nobody_told_is_still_not_written():
+    w = Way()
+    shop = {"name": "బిర్యానీ హౌస్", "items": [{"name": "చికెన్ బిర్యానీ", "rupees": 220}]}
+    w.go("customer", "చికెన్ బిర్యానీ కావాలి రెండు", [use("open_shop", shop)], [say("ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "to": "గాంధీ నగర్"})], [say("ఎక్కడికి తేవాలి?")])
+    assert not w.job["to"] and not w.brain.rounds

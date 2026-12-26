@@ -78,9 +78,9 @@ SIDE_WORDS = {
   a ride: from where to where, how many people when it matters, which vehicle. They do not know which: `prices`, tell the numbers of two or three in one sentence, let them choose.
   a parcel: from where, to where, what it is and how big when that decides the vehicle. Nothing forbidden (alcohol, weapons, animals, cash).
   an order: they name a shop or only what they want. `open_shop` lays a practice shop with real-life items and ordinary prices of such a town; tell what fits in a sentence, not the whole menu; when they
-  have chosen: where to bring it. For food ask nothing about taste they did not start; an allergy they name goes into the note.
+  have chosen: where to bring it. They named no size: take the ordinary one and say which, no question for it. For food ask nothing about taste they did not start; an allergy they name goes into the note.
   a work: what is wrong or to be done, in their words, a brand or a floor only if it matters, where, now or when. One question about the trouble at most: the person who comes finds the rest. Never name a cause as sure.
-- The place is not clear ("home"): ask for the area and a landmark once. A name of a place they said stands as it is.
+- The place is not clear ("home"): ask for the area and a landmark once. A name of a place they said stands as it is, also one they told beside something else: write it, never ask for a landmark or a floor on top of it.
 - How they pay: cash or online at the end. Cash for a parcel or an order: ask in the same breath which note they will give, so that change comes along.
 - As soon as THE JOB has enough the slip lies before them by itself; `tell` or `take` tells you so. Then say the amount as it stands there and that they say yes. Only if it has not come: `lay_slip`.
 - After the yes: that you ask the people near them. Found: who comes, about how many minutes, and the number to tell him (a ride: when they sit in; an order: at the door; a parcel: the one who receives it tells it at the door, so they pass it on to that person).
@@ -610,6 +610,11 @@ def _lacks(job: dict[str, Any]) -> list[str]:
                             (job["vehicle"] or way not in ("ride", "parcel"), "which vehicle")) if not ok]
 
 
+def _no_place(job: dict[str, Any]) -> bool:
+    """What they need is known, but a place of it stands nowhere yet."""
+    return bool(job["way"]) and job["stage"] in ("", "nobody") and (not job["to"] or job["way"] in ("ride", "parcel") and not job["from"])
+
+
 def _lay(job: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
     """Everything is known: the slip lies before them, whatever the model does."""
     way = job["way"]
@@ -1041,7 +1046,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             messages = messages[1:]
     messages = messages + [{"role": "user", "content": about}]
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
-    reply, note, checked, silent, beside, acted, must, read, heart = "", "", 0, 0, "", False, "", False, _heart(job)
+    reply, note, checked, silent, beside, acted, must, read, wrote, heart = "", "", 0, 0, "", False, "", False, False, _heart(job)
     remind = not enter and about == text and len(text) > 8 and not danger
     to_whom = "" if side == FIRST else f" You are talking with the {worker_name(job, 'en') if side == 'worker' else SIDE_NAMES[side]['en']}, not with the customer: answer them."
     check = lambda t: wrong_words(t, job, side, known, language, danger)  # noqa: E731
@@ -1065,6 +1070,9 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         if not calls and waited and waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
             remind, acted, read, must = False, True, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
             continue
+        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and _no_place(job):
+            remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
+            continue
         if not calls and remind and not acted and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE JOB, agreed, or want something done, use the tool for it now, then answer; if not, just answer them.")
             continue
@@ -1084,7 +1092,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, job, side, known, language, "")).strip()
             break
         messages.append({"role": "assistant", "content": blocks})
-        answers, beside, acted, read = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls)
+        answers, beside, acted, read, wrote = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls), wrote or any(c.get("name") == "tell" for c in calls)
         for call in calls:
             given, failed = call.get("input") if isinstance(call.get("input"), dict) else {}, False
             try:
