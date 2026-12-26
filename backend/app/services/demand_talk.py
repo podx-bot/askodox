@@ -78,12 +78,12 @@ SIDE_WORDS = {
   a ride: from where to where, how many people when it matters, which vehicle. They do not know which: `prices`, tell the numbers of two or three in one sentence, let them choose.
   a parcel: from where, to where, what it is and how big when that decides the vehicle. Nothing forbidden (alcohol, weapons, animals, cash).
   an order: they name a shop or only what they want. `open_shop` lays a practice shop with real-life items and ordinary prices of such a town; tell what fits in a sentence, not the whole menu; when they
-  have chosen: where to bring it. For food ask nothing about taste they did not start; an allergy they name goes into the note.
+  have chosen: where to bring it. They named no size: take the ordinary one and say which, no question for it. For food ask nothing about taste they did not start; an allergy they name goes into the note.
   a work: what is wrong or to be done, in their words, a brand or a floor only if it matters, where, now or when. One question about the trouble at most: the person who comes finds the rest. Never name a cause as sure.
-- The place is not clear ("home"): ask for the area and a landmark once. A name of a place they said stands as it is.
+- The place is not clear ("home"): ask for the area and a landmark once. A name of a place they said stands as it is, also one they told beside something else: write it, never ask for a landmark or a floor on top of it.
 - How they pay: cash or online at the end. Cash for a parcel or an order: ask in the same breath which note they will give, so that change comes along.
 - As soon as THE JOB has enough the slip lies before them by itself; `tell` or `take` tells you so. Then say the amount as it stands there and that they say yes. Only if it has not come: `lay_slip`.
-- After the yes: that you ask the people near them. Found: who comes, about how many minutes, and the number to tell him (a ride: when they sit in; an order: at the door; a parcel: the one who receives it tells it at the door, so they pass it on to that person).
+- After the yes: that you ask the people near them. Found: who comes, about how many minutes, and the number to tell him (a ride: when they sit in; an order: at the door; a parcel: the one who receives it tells it at the door, so they pass it on to that person: the sender is not at that door).
 - The worker wants another amount: tell it plainly, they decide.
 - The worker wrote what the repair needs: tell what he found and the amount; nothing is done before their yes.
 - "Where is he?": from THE JOB at once. Change or cancel, also how they pay or when: `change`. If somebody has started already say the small amount before they decide.
@@ -96,7 +96,7 @@ Something is not there: `shop_says` with it in missing, and what they offer inst
 - On the way: he tells where he stands: `moved`. A ride starts with the number the customer tells him, a parcel or an order ends with it: `moved` with the number he says. He has no number: he asks the customer; never tell it.
 - A work: what he found, each part and his labour in rupees: `found`. The customer says yes first; until then he does nothing. Then he works; more came out: `found` again, only the new parts. Finished: `moved`.
   It was nothing or he only looked: `moved` finished, only the coming is paid.
-- Paid: `paid`, cash or online. For cash THE JOB says how much to give back. The amount is what THE JOB says; more is never asked.
+- Paid: `paid`, cash or online. "వెయ్యి ఇచ్చారు" is paid in cash with 1000 given, also when he asks in the same breath how much to give back: `paid` first, then the change. For cash THE JOB says how much to give back. The amount is what THE JOB says; more is never asked.
 - His vehicle broke down, he cannot go on: `gives_up`, no reproach, the next one is asked. Nobody at the door, the customer will not pay, something else is wrong: `trouble`.""",
     "office": """The agency, the business under which these people work. Tell in short sentences how the job stands and the money: what came in, cash or online, what is open.
 - A trouble waits: tell both sides' words without judging, and the ways to settle it in THE JOB. A part of the money back with the thing kept is often best for all; all money back is theirs to choose. What
@@ -173,6 +173,11 @@ def goods(job: dict[str, Any]) -> int:
     return sum(x["qty"] * x["rupees"] for x in job["lines"])
 
 
+def things(job: dict[str, Any]) -> str:
+    """What it is now: of an order the things themselves, so that one taken off is not told to the next person."""
+    return ", ".join(f"{x['name']} x {x['qty']}" for x in job["lines"]) if job["way"] == "order" and job["lines"] else job["what"]
+
+
 def due(job: dict[str, Any]) -> int:
     """What the customer pays at the end, now."""
     if job["cancelled"]:
@@ -244,8 +249,8 @@ def job_words(job: dict[str, Any], side: str, language: str) -> str:
         return "\n".join([*out, "THE JOB: nothing has come to them yet, and you know of nothing. Nothing can be taken, written or told as done."])
     out.append(f"THE JOB: {(WAYS[job['way']]['en'] + '; way ' + job['way']) if job['way'] else 'no way chosen yet'}. How it stands: {fact(job)}")
     for key, label in (("what", "what"), ("name", "customer's name"), ("from", "from"), ("to", "to"), ("when", "when"), ("note", "note")):
-        if job[key]:
-            out.append(f"- {label}: {job[key]}")
+        if told := things(job) if key == "what" else job[key]:
+            out.append(f"- {label}: {told}")
     if job["km"]:
         out.append(f"- road distance: about {job['km']:g} km" + (f"; vehicle: {job['vehicle']}" if job["vehicle"] else ""))
     if job["shop"] and side in ("customer", "shop"):
@@ -379,7 +384,7 @@ def papers(job: dict[str, Any], side: str, language: str) -> list[dict[str, Any]
         pay += word(f" · ₹{job['cash_note']} ఇస్తారు", f" · gives ₹{job['cash_note']}") + (word(", చిల్లర తెస్తారు", ", change comes along") if enough else word(", ఇంకా కావాలి", ", more is needed"))
     fee_called = {"visit": word("వచ్చి చూడటానికి", "Coming and looking"), "order": word("తెచ్చినందుకు", "Bringing it")}.get(way, word("ఛార్జీ", "Fare"))
     if side == "worker" and job["stage"] == "finding" and p:
-        mine("offer", word("కొత్త పని", "New job"), "open", [(word("ఏమిటి", "What"), job["what"]), *trip, (word("మీ నుంచి", "From you"), (f"{person['km']:g} కి.మీ" if te else f"{person['km']:g} km") if person else ""),
+        mine("offer", word("కొత్త పని", "New job"), "open", [(word("ఏమిటి", "What"), things(job)), *trip, (word("మీ నుంచి", "From you"), (f"{person['km']:g} కి.మీ" if te else f"{person['km']:g} km") if person else ""),
              (word("మీకు వచ్చేది", "You get"), f"₹{p['p1']} · ₹{p['p2']} · ₹{p['p3']}"), (word("డబ్బు", "Paid by"), pay), (word("గమనిక", "Note"), job["note"])],
              word(f"అవును అంటే ₹{p['p1']}. వేరే రేటు కావాలంటే చెప్పండి.", f"Yes = ₹{p['p1']}. Say it if you want another rate."))
     if side == "shop" and lines and job["stage"] != "slip":
@@ -388,7 +393,7 @@ def papers(job: dict[str, Any], side: str, language: str) -> list[dict[str, Any]
         amount = f"₹{job['wants']}" if job["stage"] == "quoted" else f"₹{job['rupees']}" if job["rupees"] else word(f"₹{p['p1']} నుంచి ₹{p['p3']}", f"₹{p['p1']} to ₹{p['p3']}")
         low, high = goods(job) + (job["wants"] if job["stage"] == "quoted" else job["rupees"] or p["p1"]), goods(job) + (job["wants"] if job["stage"] == "quoted" else job["rupees"] or p["p3"])
         mine("slip", WAYS[way]["paper"].get(language, WAYS[way]["paper"]["en"]), "open" if side == "customer" and job["stage"] in ("slip", "quoted") else "done", [
-            (word("ఏమిటి", "What"), job["what"]), (word("పేరు", "Name"), job["name"]), *trip, *lines, (word("సరుకులు", "Goods"), f"₹{goods(job)}" if lines else ""), (fee_called, amount),
+            (word("ఏమిటి", "What"), things(job)), (word("పేరు", "Name"), job["name"]), *trip, *lines, (word("సరుకులు", "Goods"), f"₹{goods(job)}" if lines else ""), (fee_called, amount),
             (word("మొత్తం", "Total"), (f"₹{low}" if low == high else word(f"₹{low} నుంచి ₹{high}", f"₹{low} to ₹{high}")) if lines else ""), (word("ఎలా ఇస్తారు", "How you pay"), pay), (word("గమనిక", "Note"), job["note"]),
             (word("వచ్చేది", "Who comes"), f"{person.get(language) or person['en']} · {worker_name(job, language)}" if person and job["rupees"] else ""),
             (word("తీసుకునేవాళ్ళు చెప్పాల్సిన నంబర్", "The one who receives it tells this number") if way == "parcel" else word("చెప్పాల్సిన నంబర్", "The number to tell"), job["code"] if side == "customer" and way != "visit" and job["rupees"] and job["stage"] not in ("over", "cancelled") else "")],
@@ -610,6 +615,27 @@ def _lacks(job: dict[str, Any]) -> list[str]:
                             (job["vehicle"] or way not in ("ride", "parcel"), "which vehicle")) if not ok]
 
 
+_NOT_SAID = re.compile(r"\s*(?:[<\[({][^>\])}]*[>\])}]|unknown|undefined|none|null|n/?a|tbd|(?:not|to be) (?:yet )?(?:said|told|given|known|specified|provided|confirmed)|తెలియదు|చెప్పలేదు|(?:ఇంకా )?తెలియలేదు|पता नहीं)[\s.?-]*", re.IGNORECASE)
+
+
+def _without_blanks(given: dict[str, Any]) -> dict[str, Any]:
+    """The model writes "<UNKNOWN>" where nothing was said (real model 2026-12-26): that is nothing."""
+    return {k: v for k, v in given.items() if not (isinstance(v, str) and _NOT_SAID.fullmatch(v))}
+
+
+_PAY_WORDS = re.compile(r"క్యాష్|కాష్|కేష్|నగదు|నోట|రూపా|చేతి|ఆన్[\u200c\s]*లైన్|ఫోన్\s*పే|గూగుల్|పేటిఎం|యూపీఐ|యుపిఐ|స్కాన్|క్యూఆర్|కార్డ్|\b(?:cash|note|rupees|rs|online|upi|gpay|google|phone\s*pe|paytm|scan|qr|card)\b|₹|नकद|कैश|नोट|रुप|ऑनलाइन|यूपीआई|फोन\s*पे|फ़ोन\s*पे|स्कैन|कार्ड", re.IGNORECASE)
+
+
+def _pay_told(known: str) -> bool:
+    """They spoke of how they pay (real model 2026-12-26: "online" was written though nobody had said it). Another script cannot be read here."""
+    return bool(_PAY_WORDS.search(known) or re.search(r"[\u0600-\u06ff\u0980-\u0bff\u0c80-\u0d7f]", known))
+
+
+def _no_place(job: dict[str, Any]) -> bool:
+    """What they need is known, but a place of it stands nowhere yet."""
+    return bool(job["way"]) and job["stage"] in ("", "nobody") and (not job["to"] or job["way"] in ("ride", "parcel") and not job["from"])
+
+
 def _lay(job: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
     """Everything is known: the slip lies before them, whatever the model does."""
     way = job["way"]
@@ -623,7 +649,7 @@ def _lay(job: dict[str, Any]) -> tuple[dict[str, Any], str, str]:
 
 def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known: str, language: str, own: str, waited: str = "") -> tuple[dict[str, Any], str, str]:
     """One tool -> (job, what the model is told, the paper to show)."""
-    way, te = job["way"], language == "te"
+    way, te, given = job["way"], language == "te", _without_blanks(given)
     if name == "tell":
         if job["stage"] not in ("", "slip", "nobody", "over", "cancelled"):
             raise JobError("It is asked for already. A change of the place, the time, how they pay or a note goes with `change`; a word for the other one with `pass_word`.")
@@ -656,7 +682,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             new["km"] = round(min(1500.0, max(0.5, float(given["km"]))), 1)
         if given.get("vehicle") in VEHICLES[new["way"]]:
             new["vehicle"] = given["vehicle"]
-        if given.get("pay") in ("cash", "online"):
+        if given.get("pay") in ("cash", "online") and _pay_told(known):
             new["pay"] = given["pay"]
         if given.get("cash_note"):
             new["cash_note"] = _amount(given["cash_note"], known, 20000)
@@ -694,6 +720,8 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
                 lines.append({"name": hit["name"], "qty": qty, "rupees": hit["rupees"]})
         if off:
             raise JobError(f"Not in this shop: {', '.join(off)}. Take the names exactly as in the shop, or say it is not there.")
+        if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"] and job["slip_note"] and "?" not in own:
+            return take_yes(job, side)  # the shop had not all of it; "send it without that" is their yes to what is left
         if waited == "slip" and job["stage"] == "slip" and lines and lines == job["lines"]:
             raise JobError("The slip says exactly that already. If they want it so: `answer` with yes. If they only asked, answer them.")
         if job["stage"] == "shop" and lines and all(any(x["name"] == o["name"] and x["qty"] <= o["qty"] for o in job["lines"]) for x in lines):
@@ -803,6 +831,7 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
         new = {**job, "pay": by, "paid": {"by": by, "rupees": amount, "given": cash}}
         back = change_back(new)
         done = job["stage"] == "at_end" and (way in ("ride", "visit") or job["dropped"])
+        new = _solved(new) if done else new
         return {**new, "stage": "over" if done else job["stage"]}, f"Paid: ₹{amount}." + (f" He gives ₹{back} back." if back else "") + (" It is over: thank him." if done else " At the door he is told the number, then he hands it over." if way == "parcel" else " Now it is handed over: he asks the customer for the number and tells it." if way == "order" else ""), "bill"
     if name == "settle":
         t = job["trouble"]
@@ -821,6 +850,14 @@ def act(name: str, given: dict[str, Any], job: dict[str, Any], side: str, known:
             raise JobError(f"More than is due (₹{due(job)}).")
         return {**job, "trouble": {**t, "state": "offer", "offer": words, "rupees": back, "then": then, "pays": pays}}, "It goes to the customer now for a yes. Say so in a few words.", "settle"
     raise JobError("There is no such thing to do.")
+
+
+def _solved(job: dict[str, Any]) -> dict[str, Any]:
+    """Nobody was at the door, and then it was handed over after all: what the worker had told waits for nobody any more."""
+    t = job["trouble"]
+    if t and t["from"] == "worker" and t["state"] == "open" and not t["others"]:
+        return {**job, "trouble": {**t, "state": "closed", "offer": t["offer"] or "handed over after all"}}
+    return job
 
 
 def _moved(job: dict[str, Any], given: dict[str, Any], known: str, own: str) -> tuple[dict[str, Any], str, str]:
@@ -856,8 +893,9 @@ def _moved(job: dict[str, Any], given: dict[str, Any], known: str, own: str) -> 
         if way == "ride":
             return {**job, "stage": "over" if job["paid"] else "at_end"}, "Arrived." + ("" if job["paid"] else f" ₹{due(job)} is to be paid now."), ""
         if not job["paid"] and due(job):
-            return {**job, "stage": "at_end", "dropped": int(bool(told) and told == job["code"]) or job["dropped"]}, f"First the money, then it is handed over: ₹{due(job)}. Ask him if it came, cash or online.", ""
+            return {**job, "stage": "at_end", "dropped": int(bool(told) and told == job["code"]) or job["dropped"]}, f"First the money, then it is handed over: ₹{due(job)}. If he said just now or before that it came ('gave me a thousand'), write it with `paid` now and do not ask; else ask him if it came, cash or online.", ""
         right()
+        job = _solved(job)
         return {**job, "stage": "over", "dropped": 1}, "The number is right, it is handed over. Thank him.", "bill"
     raise JobError("That does not fit where the job stands: " + fact(job))
 
@@ -978,7 +1016,7 @@ def news(job: dict[str, Any], side: str, first: bool) -> str:
             "booked": "It is taken for the later time. Tell who comes and that you remind them.", "coming": "Tell who comes, about how many minutes, and the number to tell him if there is one.",
             "there": {"ride": "The driver is there and waits. Tell them, and the number to tell him on sitting in.", "visit": "The worker has arrived.", "order": "The delivery person is in the shop and picks it up.", "parcel": "The person has come to pick it up."}.get(job["way"], ""),
             "moving": "It is on the way: tell about how many minutes." + (" A word that you are there if anything feels wrong." if job["way"] == "ride" else ""), "working": "The work goes on.",
-            "at_end": "Tell that it has arrived or is finished and what is to be paid" + (", the change, to look at the things first and then tell the number." if job["way"] in ("order", "parcel") else "."),
+            "at_end": "It is at the last place. They SENT it, they are not at that door: tell that the one who receives it looks at it and tells the number there, and what is to be paid." if job["way"] == "parcel" else "Tell that it has arrived or is finished and what is to be paid" + (", the change, to look at the things first and then tell the number." if job["way"] == "order" else "."),
             "over": "It is done and paid. " + ("Ask once how it went." if not job["stars"] else "Greet them."), "cancelled": "It is cancelled."}.get(stage, "Go on where the talk stopped.")
         return (said + " " + now).strip()
     if side == "shop":
@@ -1041,7 +1079,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             messages = messages[1:]
     messages = messages + [{"role": "user", "content": about}]
     asked = "\n\nTHIS TIME: they asked you something. Answer exactly that first, then go on." if "?" in text and not enter else ""
-    reply, note, checked, silent, beside, acted, must, read, heart = "", "", 0, 0, "", False, "", False, _heart(job)
+    reply, note, checked, silent, beside, acted, must, read, wrote, heart = "", "", 0, 0, "", False, "", False, False, _heart(job)
     remind = not enter and about == text and len(text) > 8 and not danger
     to_whom = "" if side == FIRST else f" You are talking with the {worker_name(job, 'en') if side == 'worker' else SIDE_NAMES[side]['en']}, not with the customer: answer them."
     check = lambda t: wrong_words(t, job, side, known, language, danger)  # noqa: E731
@@ -1065,6 +1103,9 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         if not calls and waited and waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
             remind, acted, read, must = False, True, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
             continue
+        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and _no_place(job):
+            remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
+            continue
         if not calls and remind and not acted and spoken and not check(spoken):
             remind, beside, note = False, spoken, ("\n\nBEFORE YOU ANSWER THIS TIME: you wrote nothing down. If they told something that belongs into THE JOB, agreed, or want something done, use the tool for it now, then answer; if not, just answer them.")
             continue
@@ -1084,7 +1125,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, job, side, known, language, "")).strip()
             break
         messages.append({"role": "assistant", "content": blocks})
-        answers, beside, acted, read = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls)
+        answers, beside, acted, read, wrote = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls), wrote or any(c.get("name") == "tell" for c in calls)
         for call in calls:
             given, failed = call.get("input") if isinstance(call.get("input"), dict) else {}, False
             try:

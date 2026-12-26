@@ -462,3 +462,71 @@ def test_the_agency_is_quoted_in_its_own_words():
     w.go("customer", "బిర్యానీ చల్లగా ఉంది", [use("trouble", {"words": "బిర్యానీ చల్లగా ఉంది"})], OK)
     w.go("office", "సారీ, 100 తిరిగి ఇస్తాం", [use("settle", {"words": "Our apologies గౌరవనీయులైన వినియోగదారుడు", "rupees_back": 100, "then": "goes_on"})], OK)
     assert w.job["trouble"]["state"] == "offer" and w.job["trouble"]["offer"] == "సారీ, 100 తిరిగి ఇస్తాం"
+
+
+def test_a_place_told_beside_a_question_is_written_and_never_asked_for_again():
+    w = Way()
+    shop = {"name": "బిర్యానీ హౌస్", "items": [{"name": "చికెన్ బిర్యానీ", "rupees": 220}, {"name": "కూల్ డ్రింక్ 300 మి.లీ", "rupees": 30}]}
+    w.go("customer", "చికెన్ బిర్యానీ కావాలి రెండు", [use("open_shop", shop)], [say("ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "what": "బిర్యానీ"})], [say("ఎక్కడికి తేవాలి?")])
+    w.go("customer", "మా ఇల్లు రామవరప్పాడు రింగ్ దగ్గర. ముందు ఏమున్నాయి చెప్పండి", [say("బిర్యానీ ₹220. ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "to": "రామవరప్పాడు రింగ్ దగ్గర"})], [say("బిర్యానీ ₹220, కూల్ డ్రింక్ ₹30.")])
+    assert w.job["to"] == "రామవరప్పాడు రింగ్ దగ్గర" and w.job["shop"] and "ఎక్కడికి" not in w.last["reply"]
+    w.go("customer", "అవే రెండు బిర్యానీ", [use("take", {"lines": [{"name": "చికెన్ బిర్యానీ", "qty": 2}]})], OK)
+    assert w.job["stage"] == "slip"
+
+
+def test_a_place_nobody_told_is_still_not_written():
+    w = Way()
+    shop = {"name": "బిర్యానీ హౌస్", "items": [{"name": "చికెన్ బిర్యానీ", "rupees": 220}]}
+    w.go("customer", "చికెన్ బిర్యానీ కావాలి రెండు", [use("open_shop", shop)], [say("ఎక్కడికి తేవాలి?")], [use("tell", {"way": "order", "to": "గాంధీ నగర్"})], [say("ఎక్కడికి తేవాలి?")])
+    assert not w.job["to"] and not w.brain.rounds
+
+
+@pytest.mark.parametrize("blank", ["<UNKNOWN>", "unknown", "Not specified", "[place]", "చెప్పలేదు", "n/a"])
+def test_a_blank_of_the_model_is_no_place(blank):
+    w = Way()
+    shop = {"name": "బిర్యానీ హౌస్", "items": [{"name": "చికెన్ బిర్యానీ", "rupees": 220}]}
+    w.go("customer", "చికెన్ బిర్యానీ కావాలి రెండు", [use("open_shop", shop)], [use("take", {"lines": [{"name": "చికెన్ బిర్యానీ", "qty": 2}]}, 2)], [use("tell", {"way": "order", "what": "బిర్యానీ", "to": blank}, 3)], [say("ఎక్కడికి తేవాలి?")])
+    assert not w.job["to"] and w.job["stage"] == "" and w.job["what"] == "బిర్యానీ"
+
+
+def test_nobody_at_the_door_and_then_handed_over_waits_for_nobody():
+    w = Way()
+    w.go("customer", "బెంజ్ సర్కిల్ నుంచి గుణదల చర్చికి చీరలు, బైక్, ఆన్‌లైన్", [use("tell", {"way": "parcel", "what": "చీరలు", "from": "బెంజ్ సర్కిల్", "to": "గుణదల చర్చి", "km": 6, "vehicle": "parcel_bike", "pay": "online"})], OK)
+    coming(w)
+    w.go("customer", "", step=True)
+    w.go("worker", "తీసుకున్నాను", [use("moved", {"now": "started"})], OK)
+    w.go("customer", "", step=True)
+    assert "SENT it" in str(w.brain.seen[0][2])
+    w.go("worker", "ఎవరూ లేరు", [use("trouble", {"words": "ఎవరూ లేరు"})], OK)
+    assert w.last["guide"]["side"] == "office"
+    w.go("worker", f"వచ్చారు. నంబర్ {w.job['code']} చెప్పారు, డబ్బు వచ్చింది", [use("moved", {"now": "finished", "code": w.job["code"]}), use("paid", {"by": "online"}, 2)], OK)
+    assert w.job["stage"] == "over" and w.job["trouble"]["state"] == "closed" and w.last["guide"]["side"] != "office"
+
+
+def test_how_they_pay_is_only_written_when_they_spoke_of_it():
+    given = {"way": "visit", "what": "ఏసీ", "to": "గాంధీ నగర్", "pay": "online"}
+    w = Way()
+    w.go("customer", "ఏసీ ఆన్ అవుతోంది, చల్లగా రావట్లేదు. గాంధీ నగర్", [use("tell", given)], OK)
+    assert w.job["stage"] == "slip" and not w.job["pay"] and "How they pay is not written" in str(w.brain.seen[1][2])
+    for words in ("ఏసీ, గాంధీ నగర్, ఆన్‌లైన్‌లో ఇస్తా", "ఏసీ, గాంధీ నగర్, ఫోన్ పే", "ఏసీ, గాంధీ నగర్ ఆన్ లైన్"):
+        w = Way()
+        w.go("customer", words, [use("tell", given)], OK)
+        assert w.job["pay"] == "online", words
+
+
+@pytest.mark.parametrize("words, stage", [("పర్లేదు, కోక్ లేకుండానే పంపండి", "finding"), ("అంటే ఇడ్లీ ఒక్కటే వస్తుందా?", "slip")])
+def test_send_it_without_that_is_their_yes_to_what_is_left(words, stage):
+    w = Way()
+    shop = {"name": "టిఫిన్స్", "items": [{"name": "ఇడ్లీ", "rupees": 40}, {"name": "కోక్", "rupees": 40}]}
+    w.go("customer", "ఇడ్లీ, కోక్ గాంధీ నగర్‌కి", [use("open_shop", shop)], [use("tell", {"way": "order", "to": "గాంధీ నగర్"}, 2)], [use("take", {"lines": [{"name": "ఇడ్లీ", "qty": 2}, {"name": "కోక్", "qty": 1}]}, 3)], OK)
+    w.go("customer", "అవును")
+    w.go("shop", "కోక్ లేదు", [use("shop_says", {"missing": ["కోక్"]})], OK)
+    w.go("customer", "", enter=True)
+    w.go("customer", words, [use("take", {"lines": [{"name": "ఇడ్లీ", "qty": 2}]})], OK, [use("answer", {"says": "asks"}, 2)], OK)
+    assert w.job["stage"] == stage and w.job["shop_ok"]
+
+
+def test_a_thing_taken_off_is_not_told_to_the_one_who_brings_it():
+    job = {**dt.new_job(), "way": "order", "what": "ఇడ్లీ 2, కోక్ 1", "to": "గాంధీ నగర్", "lines": [{"name": "ఇడ్లీ", "qty": 2, "rupees": 40}], "km": 3.0, "stage": "finding", "vehicle": "parcel_bike"}
+    job["prices"], job["person"] = dt.price_of(job, "parcel_bike"), dict(dt.PEOPLE[0])
+    assert "కోక్" not in dt.job_words(job, "worker", "te") and "కోక్" not in str(dt.papers(job, "worker", "te")) and "ఇడ్లీ" in str(dt.papers(job, "worker", "te"))
