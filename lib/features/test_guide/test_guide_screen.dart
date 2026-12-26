@@ -181,6 +181,12 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
+                  key: const Key('askodoxOpenShopByTalk'),
+                  onPressed: () => context.push('/shopkeeper-talk?mode=open'),
+                  child: Text(askodoxWords(te, 'నిజంగా షాపు తెరవండి: మాటలతో', 'Really open a shop: by talking')),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
                   key: const Key('askodoxOpenJoinTalk'),
                   onPressed: () => context.push('/shopkeeper-talk?mode=join'),
                   child: Text(askodoxWords(te, 'రిజిస్ట్రేషన్ డెమో: మీ బిజినెస్ చేర్చండి', 'Registration demo: join with your business')),

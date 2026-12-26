@@ -365,6 +365,26 @@ def _desk_escalate(container: Any) -> Any:
     return {"owners_told": desk.escalate_due()}
 
 
+def _setup_shops(container: Any) -> Any:
+    """A shop that joined by a talk and was never tried by its owner: told the next day and once after three days (owner 2026-12-26)."""
+    from datetime import datetime, timedelta, timezone
+
+    from app.services import join_open
+    from app.services.pos_store import PosStore
+    from app.services.push_service import push_service
+
+    now = datetime.now(timezone.utc)
+    if not 9 <= (now + timedelta(hours=5, minutes=30)).hour < 20:
+        return {"skipped": "night"}
+    store = getattr(container, "pos_store", None) or PosStore(container.settings.database_path)
+    told = join_open.waiting(store, now)
+    for shop in told:
+        push_service(container).notify_async(shop["user"], title=f"{shop['name']}: ఇంకా తెరవలేదు · Not open yet",
+                                             body="ఒక పరీక్ష ఆర్డర్ చేసి చూడండి. అంతా బాగుంటే తెరుద్దాం. (One test order, then it opens)",
+                                             route="/shopkeeper-talk?mode=open", event_key=f"setup:{shop['id']}:{shop['nth']}")
+    return {"told": len(told)}
+
+
 def _unpaid_watch(container: Any) -> Any:
     """Owner 2026-12-24: goods given and the money did not come -> one silent message to the owner and the cashier."""
     from app.services import unpaid_watch
@@ -615,6 +635,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("dispatch_tick", 15.0, _dispatch_tick), ("followup_nudges", 300.0, _followup_nudges),
             ("service_requests", 30.0, _service_requests), ("desk_escalate", 20.0, _desk_escalate),
             ("unpaid_watch", 30.0, _unpaid_watch),
+            ("setup_shops", 3600.0, _setup_shops),
             ("site_sync", 3600.0, _site_sync), ("skill_runs", 60.0, _skill_runs),
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),

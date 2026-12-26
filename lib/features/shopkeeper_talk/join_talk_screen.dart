@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart';
@@ -13,14 +16,18 @@ import '../../services/media_picker.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAnswerTextWait, askodoxHushGuide;
 import '../home/presentation/question_mic.dart';
+import '../pos/data/pos_hardware.dart' show askodoxDecodeBarcodePixels, askodoxDecodeForScan;
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import 'hear_all.dart';
 import 'shopkeeper_talk_screen.dart' show askodoxTalkRupees;
 
 /// A business joins ASKODOX by talking (owner 2026-12-25): no form, no question list, no cards. Only the last paper is fixed. A demo: nothing real
-/// is opened. Design: docs/designs/join-talk/.
+/// is opened. Design: docs/designs/join-talk/. `real` (owner 2026-12-26): the yes makes the shop, its owner tries it, then it opens.
 class AskodoxJoinTalkScreen extends ConsumerStatefulWidget {
-  const AskodoxJoinTalkScreen({super.key, this.top, this.onGoIn});
+  const AskodoxJoinTalkScreen({super.key, this.top, this.onGoIn, this.real = false});
+
+  /// Not the practice: the shop is really made.
+  final bool real;
 
   /// The choice between the two demos, under the bar.
   final Widget? top;
@@ -31,6 +38,16 @@ class AskodoxJoinTalkScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<AskodoxJoinTalkScreen> createState() => _AskodoxJoinTalkScreenState();
 }
+
+/// The UPI QR on a photo, read on the phone ('' = there is none).
+final askodoxUpiQrProvider = Provider<Future<String> Function(List<int>)>((ref) => (bytes) async {
+      try {
+        final code = await compute(askodoxDecodeBarcodePixels, await askodoxDecodeForScan(Uint8List.fromList(bytes)));
+        return code != null && code.toLowerCase().startsWith('upi://') ? code : '';
+      } catch (_) {
+        return '';
+      }
+    });
 
 class _Line {
   const _Line(this.mine, this.text, {this.paper, this.photo = false});
@@ -46,6 +63,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
   final _lines = <_Line>[];
   Map<String, Object?> _file = const {};
   String _talk = '';
+  String _code = ''; // the made shop, for its owner's own test order
   String _note = '';
   bool _busy = false;
   bool _spoke = false;
@@ -81,7 +99,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
         }
       });
 
-  Future<void> _send(String words, {bool enter = false, bool spoken = false, bool yes = false, String photo = ''}) async {
+  Future<void> _send(String words, {bool enter = false, bool spoken = false, bool yes = false, String photo = '', String qr = ''}) async {
     final text = words.trim();
     if (!mounted || _busy || (text.isEmpty && !enter && photo.isEmpty) || (enter && _lines.isNotEmpty)) return;
     _hush();
@@ -109,6 +127,8 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
             if (enter) 'enter': true,
             if (yes) 'yes': true,
             if (photo.isNotEmpty) 'photo': photo,
+            if (widget.real) 'real': true,
+            if (widget.real && qr.isNotEmpty) 'qr': qr,
           },
           options: const ApiRequestOptions(timeout: Duration(seconds: 90)));
     } catch (_) {
@@ -131,6 +151,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
       setState(() {
         _busy = false;
         _talk = '${data['talk_id'] ?? _talk}';
+        _code = '${data['code'] ?? ''}';
         if (file is Map) _file = file.cast<String, Object?>();
         _lines.add(_Line(false, reply, paper: paper is Map ? paper.cast<String, Object?>() : null));
       });
@@ -155,6 +176,11 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
   }
 
   void _in() {
+    if (mounted && widget.real && _code.isNotEmpty) {
+      _hush();
+      unawaited(context.push('/shopkeeper-talk?code=${Uri.encodeQueryComponent(_code)}'));
+      return;
+    }
     if (mounted && _talk.isNotEmpty) widget.onGoIn?.call(_talk, care: _file['care'] == true);
   }
 
@@ -166,6 +192,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
       _lines.clear();
       _file = const {};
       _talk = '';
+      _code = '';
       _note = '';
       _busy = false;
       _byVoice = false;
@@ -189,7 +216,9 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
     if (source == null || !mounted) return;
     final picked = (await ref.read(askodoxMediaPickerProvider).pick(source)).where((a) => a.isImage).toList();
     if (picked.isEmpty || !mounted) return;
-    await _send(_box.text, photo: base64Encode(picked.first.bytes));
+    final qr = widget.real ? await ref.read(askodoxUpiQrProvider)(picked.first.bytes) : '';
+    if (!mounted) return;
+    await _send(_box.text, photo: base64Encode(picked.first.bytes), qr: qr);
   }
 
   void _showFile() => unawaited(showModalBottomSheet<void>(
@@ -226,7 +255,10 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
             width: double.infinity,
             color: AskodoxLook.warnBg,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Text(askodoxWords(te, 'డెమో: మాట్లాడేది ASKODOX AI. నిజమైన రిజిస్ట్రేషన్ కాదు.', 'Demo: ASKODOX\'s AI is talking. Not a real registration.'),
+            child: Text(widget.real
+                ? askodoxWords(te, 'మాట్లాడేది ASKODOX AI. మీ "అవును" తో షాపు తయారవుతుంది; మీరు చూసుకున్నాకే కస్టమర్లకు తెరుచుకుంటుంది.',
+                    'ASKODOX\'s AI is talking. Your yes makes the shop; it opens to customers only after you have tried it.')
+                : askodoxWords(te, 'డెమో: మాట్లాడేది ASKODOX AI. నిజమైన రిజిస్ట్రేషన్ కాదు.', 'Demo: ASKODOX\'s AI is talking. Not a real registration.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
           if (askodoxJoinCount(_file) > 0)
@@ -330,7 +362,16 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
               onNo: () => unawaited(_send(askodoxWords(te, 'కాదు, ఇప్పుడు వద్దు', 'No, not now'))),
             ),
           ],
-          if (last && paper['state'] == 'done' && widget.onGoIn != null) ...[
+          if (last && paper['state'] == 'done' && paper['opened'] != true && widget.real && _code.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              key: const Key('askodoxJoinOrders'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => unawaited(context.push('/desk/${paper['shop']}')),
+              child: Text(askodoxWords(te, 'వచ్చిన పరీక్ష ఆర్డర్ ఒప్పుకోండి', 'Accept the test order that came')),
+            ),
+          ],
+          if (last && paper['state'] == 'done' && paper['opened'] != true && widget.onGoIn != null) ...[
             const SizedBox(height: 10),
             FilledButton(
               key: const Key('askodoxJoinGoIn'),

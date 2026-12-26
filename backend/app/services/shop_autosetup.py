@@ -180,7 +180,8 @@ def create(store: Any, follows: Any, user: str, data: Dict[str, Any]) -> Dict[st
     from app.services.pos_store import TEMPLATES
 
     template = sub["kind"] if sub and sub.get("kind") in TEMPLATES else "general"
-    shop = store.create_business(user, {"name": name, "state_code": state, "registration_type": "unregistered",
+    shop = store.create_business(user, {"name": name, "state_code": state, "gstin": str(data.get("gstin") or ""),
+                                        "registration_type": str(data.get("registration_type") or "unregistered"),
                                         "template": template})
     profile = {
         "category": (sub or {}).get("parent", "") or str(data.get("category") or ""),

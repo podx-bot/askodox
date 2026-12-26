@@ -17,7 +17,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_talk, join_open, join_talk, kept_papers, rate_limit
 from app.services import shopkeeper_talk as st
 from app.services.aloud import spoken
 
@@ -147,7 +147,7 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
     if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "") != kind:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
-    if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand") else 1):  # several people speak in one case
+    if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand", "join") else 1):  # several people speak in one case
         db.save(talk_id, None)
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
     ai_usage_meter.in_talk(talk_id, kind or "demo_shop")
@@ -204,6 +204,8 @@ class JoinBody(BaseModel):
     language: str = Field(default="te", max_length=8)
     yes: bool = False  # the paper's Yes button
     photo: str = Field(default="", max_length=12_000_000)  # base64: the doctors' board, a rate list
+    real: bool = False  # the shop is really made (staff and testers for now), not the practice
+    qr: str = Field(default="", max_length=600)  # the UPI QR the phone read on the photo
 
 
 def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
@@ -219,9 +221,23 @@ def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
             logger.exception("join_talk: a wish was not kept")
 
 
+def _opener(request: Request, user: str) -> Any:
+    """What a real joining needs: the same services the app's own pages use."""
+    from app.api.routes.hospital import kit as hospital_kit
+    from app.api.routes.payment_methods import payment_methods
+    from app.api.routes.pos import _payment_alerts, _store
+    from app.api.routes.pos_frontdesk import _desk as frontdesk
+    from app.api.routes.shop_plans import shop_plans
+    from app.services.shop_follows import ShopFollows
+
+    pos, container = _store(request), request.app.state.container
+    return join_open.Opener(user, store=pos, desk=frontdesk(request), follows=ShopFollows(pos.db_path), methods=payment_methods(container), alerts=_payment_alerts(request),
+                            hospital=hospital_kit(request), trial=getattr(shop_plans(container), "start_trial", None), locate=lambda words: _locate(container, words))
+
+
 @router.post("/api/me/join-talk")
 def join(body: JoinBody, request: Request) -> dict:
-    """A business joins by a talk: a practice, nothing real is made."""
+    """A business joins by a talk. ``real`` = its yes makes the shop (join_open.py); else a practice, nothing is made."""
     import base64
 
     from app.api.routes.cloth_view import _bytes, _jpeg
@@ -232,7 +248,7 @@ def join(body: JoinBody, request: Request) -> dict:
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
     rate_limit.check(request, "shopkeeper_talk", limit=20)
-    if not body.text.strip() and not body.enter and not body.photo:
+    if not body.text.strip() and not body.enter and not body.photo and not body.qr:
         raise HTTPException(status_code=422, detail="Say something")
     photo = None
     if body.photo:
@@ -240,8 +256,9 @@ def join(body: JoinBody, request: Request) -> dict:
         photo = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
     service, talk_id, state = _claim(request, user, body.talk_id, kind="join")
     db = store(request)
+    real = bool(state.get("real")) if state["turns"] else body.real  # a talk never changes its kind on the way
     try:
-        done = join_talk.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter and not state["turns"], yes=body.yes, photo=photo)
+        done = join_talk.turn(state, body.text, opener=_opener(request, user) if real else None, qr=body.qr if real else "", ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter and not state["turns"], yes=body.yes, photo=photo)
     except Exception:
         db.save(talk_id, None)
         logger.exception("join_talk: turn failed")
@@ -253,7 +270,8 @@ def join(body: JoinBody, request: Request) -> dict:
     ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
           f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
-    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "paper", "file", "go")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "paper", "file", "go")},
+            "code": f"ASKODOX-ORDER:{done['state']['shop']}" if real and done["state"].get("shop") and join_open.by_order(done["state"]["file"]) else ""}
 
 
 class CareBody(JoinBody):

@@ -334,7 +334,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // a real shop's seller, from the customer's phone or the shop's desk phone (owner 2026-12-26)
           ? AskodoxShopkeeperTalkScreen(
               key: ValueKey('askodoxCounterTalk-${state.uri}'), code: state.uri.queryParameters['code'] ?? '', desk: state.uri.queryParameters['desk'] ?? '', lang: state.uri.queryParameters['lang'] ?? '')
-          : AskodoxDemoTalkScreen(join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand')),
+          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand')),
       GoRoute(path: '/me/advisor-desk', builder: (context, state) => const AskodoxAdvisorDeskScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),

@@ -11,7 +11,10 @@ import 'shopkeeper_talk_screen.dart';
 /// receives it; after its yes the owner can walk into his own place as a customer. Hospital: one patient from the first word until well, in the
 /// hospital that joined or a practice one. Needed now: a ride, a parcel, an order, a work at home, until paid. The joining talk stays while he is inside.
 class AskodoxDemoTalkScreen extends StatefulWidget {
-  const AskodoxDemoTalkScreen({super.key, this.join = false, this.care = false, this.demand = false});
+  const AskodoxDemoTalkScreen({super.key, this.join = false, this.care = false, this.demand = false, this.open = false});
+
+  /// A real joining: only that, without the row of demos.
+  final bool open;
   final bool join;
   final bool demand;
   final bool care;
@@ -21,8 +24,8 @@ class AskodoxDemoTalkScreen extends StatefulWidget {
 }
 
 class _AskodoxDemoTalkScreenState extends State<AskodoxDemoTalkScreen> {
-  late bool _join = widget.join && !widget.care && !widget.demand;
-  late bool _joinSeen = widget.join && !widget.care && !widget.demand;
+  late bool _join = (widget.join || widget.open) && !widget.care && !widget.demand;
+  late bool _joinSeen = (widget.join || widget.open) && !widget.care && !widget.demand;
   late bool _care = widget.care;
   late bool _demand = widget.demand;
   String _inside = ''; // the joining talk whose place he stands in
@@ -69,7 +72,8 @@ class _AskodoxDemoTalkScreenState extends State<AskodoxDemoTalkScreen> {
         Offstage(
           offstage: !_join,
           child: AskodoxJoinTalkScreen(
-            top: top,
+            top: widget.open ? null : top,
+            real: widget.open,
             onGoIn: (talk, {required bool care}) => setState(() {
               _join = false;
               _care = care;
