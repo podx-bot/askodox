@@ -77,7 +77,8 @@ _KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys
 _GATES = tuple(set(_KEY_GATE.values()))
 # With the talk these jobs have no card (owner 2026-12-24: no fixed cards, it goes by whatever is asked).
 TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders", "shop_day", "shop_gst", "shop_new_bill", "shop_items",
-                             "send_offer", "shop_link", "shop_customers")  # the marketing cards (owner 2026-12-27); only the picture post stays
+                             "send_offer", "shop_link", "shop_customers",  # the marketing cards (owner 2026-12-27); only the picture post stays
+                             "shop_find", "camera_today", "camera_people")  # and the camera cards; counting from a photo stays
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -332,7 +333,9 @@ _WITHOUT_TALK_KEYS = (
     ("shop_stock_in to enter stock that came in or see what is running low / ", ""),
     ("shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / ", ""),
     ("shop_attendance to mark which of their workers came, did not come, half day or leave today / ", ""),
-    (" or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil')", " ('where is the 5 litre oil'; how much is left = shop_talk)"),
+    ("shop_find when they ask where one of THEIR OWN shop's items is kept or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil') / ", ""),
+    (" / camera_today for what the shop's cameras saw today or the work they found ('what did the cameras see today': you do not know it, the card does)"
+     " / camera_people to give the camera jobs to their workers ('camera panulu evariki', 'who gets the camera work')", ""),
     ("shop_prices to change the rates of items they already have / ", ""),
     ("shop_day to see today's count and close the day / ", ""),
     (" / shop_gst to see the GST on a month's sales or send it to their accountant", ""),
@@ -408,9 +411,10 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo, a picture post for their followers. "
+            "counting from a photo, setting up a camera, a picture post for their followers. "
             "ALSO this card: telling people an offer or a price ('ఆఫర్ అందరికీ పంపు', 'chicken 200 ani andariki cheppu', 'how did my offer do'), their shop's own web LINK "
-            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...'). "
+            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...'); what their "
+            "shop's CAMERAS saw today, the work they found, who does it ('ఈ రోజు కెమెరాలు ఏం చూశాయి?', 'camera panulu evariki'), and where an item is kept ('5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?'). "
             "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
             "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
         for old, new in _WITHOUT_TALK_KEYS:

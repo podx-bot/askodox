@@ -706,14 +706,19 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         if not shop_talk_on(request, user):
             return None
         from app.api.routes import pos_frontdesk as desk_routes
+        from types import SimpleNamespace
+
         from app.api.routes.notices import Reach
+        from app.api.routes.shop_cameras import _service as camera_service
+        from app.services import camera_jobs
         from app.api.routes.pos import _bill_photo, _online_sync
 
         shop = in_view or (state.get("hint") or {}).get("shop") or state.get("shop") or ""
         desk = shop_talk.Desk(user, store=desk_routes._store(request), bills=desk_routes._bills(request),
                               attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
                               in_view=shop, after=lambda business, items: _online_sync(request, business, items),
-                              qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept, reach=Reach(request, user))
+                              qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept, reach=Reach(request, user),
+                              eyes=SimpleNamespace(jobs=camera_jobs.service(request.app.state.container), cameras=camera_service(request)))
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
             state = {}

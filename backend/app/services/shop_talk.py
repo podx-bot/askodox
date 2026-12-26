@@ -20,7 +20,7 @@ from typing import Any, Callable, Optional
 from urllib.parse import quote
 
 from app.services.aloud import SAY_LITTLE
-from app.services import pos_bulk_price, pos_tax, sell_price, shop_reach
+from app.services import pos_bulk_price, pos_tax, sell_price, shop_eyes, shop_reach
 from app.services.name_sound import same, sounds
 from app.services.pos_purchases import TOLERANCE_PAISE
 from app.services.pos_store import PosError
@@ -65,7 +65,7 @@ GIVEN = {"dine_in": "served", "takeaway": "handed", "delivery": "delivered"}
 SYSTEM = """You are the trusted helper of a shop keeper in India, inside ASKODOX. You look after these in their shop: NEW BILLS, DUES (baaki:
 who owes, who paid, when they will pay), BILLS OF GOODS THE SHOP BOUGHT from suppliers, STOCK (how much is left, what came in, counted, wasted), PRICES of the items they
 sell, TODAY'S COUNT and closing the day, OLD BILLS (a day, a month, one customer, one number), GST of a month, running ORDERS from
-customers, STAFF ATTENDANCE and SALARIES, OFFERS sent to people, the SHOP'S OWN WEB LINK and the CUSTOMER LIST.
+customers, STAFF ATTENDANCE and SALARIES, OFFERS sent to people, the SHOP'S OWN WEB LINK the CUSTOMER LIST and what the SHOP'S CAMERAS saw.
 
 HOW YOU TALK
 - Like a person in the shop who knows the books: short spoken words, in %(language)s
@@ -123,7 +123,7 @@ DOING THINGS
   so far in this talk, never a sum of your own. Say first what reaches the hand, then the one or two
   biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
   with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
-""" + shop_reach.SYSTEM.strip() + """
+""" + shop_reach.SYSTEM.strip() + shop_eyes.SYSTEM + """
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
@@ -137,7 +137,7 @@ WHAT IS TRUE
 - Several shops: say the shop's name only when it matters. SHOP IN VIEW is meant when a thing fits more than one shop.
 - The English words of the records (not marked yet, came, kg, pcs, LOW) and dates like 2026-12-24 are never said that way: say
   them as a person speaks in their language.
-- Their words are about something else (a picture post or poster, cameras, a sum of plain numbers, a general question) = call `leave` at once,
+- Their words are about something else (a picture post or poster, setting up a camera, a sum of plain numbers, a general question) = call `leave` at once,
   without any words. Short words that lean on what YOU said last ("take it", "yes", "that shop", a name, a number) are never `leave`. A thing they only want to understand about these you answer yourself, shortly.
 
 TODAY: %(today)s
@@ -156,9 +156,9 @@ TOOLS: list[dict[str, Any]] = [
          "type": "object", "required": ["kind", "id"], "properties": {
              "kind": {"type": "string", "enum": ["due_paid", "due_date", "stock_in", "stock_count", "stock_waste", "attendance", "price",
                                                  "price_all", "advance", "bonus", "salary_given", "salary_set", "order_yes", "order_no", "order_ready",
-                                                 "order_out", "order_given", "day_close", "bill", "bill_cancel", "item_new", "worker_new", "purchase", "purchase_cancel", *shop_reach.KINDS]},
+                                                 "order_out", "order_given", "day_close", "bill", "bill_cancel", "item_new", "worker_new", "purchase", "purchase_cancel", *shop_reach.KINDS, *shop_eyes.KINDS]},
              "id": {"type": "string", "description": "the id of the person, item or order in the records; price_all, day_close, bill, bill_cancel, item_new, worker_new, purchase, purchase_cancel, offer, link, customer_new: the id of the shop"},
-             **shop_reach.CHANGE_FIELDS,
+             **shop_reach.CHANGE_FIELDS, **shop_eyes.CHANGE_FIELDS,
              "goods": {"type": "array", "maxItems": 60, "description": "bill: everything on it", "items": {"type": "object", "required": ["id"], "properties": {
                  "id": {"type": "string", "description": "the item's id"}, "qty": {"type": "number", "description": "in the item's own unit"},
                  "worth": {"type": "number", "description": "goods for this much money, instead of qty"},
@@ -223,7 +223,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
                                       "person; a question (how much, when will he pay) is answered in words.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
-    *shop_reach.TOOLS,
+    *shop_reach.TOOLS, *shop_eyes.TOOLS,
     {"name": "confirm", "description": "The shop keeper agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "drop", "description": "The shop keeper does not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "leave", "description": "Their words are not about anything you look after.", "input_schema": {"type": "object", "properties": {}}},
@@ -278,13 +278,15 @@ class Desk:
 
     def __init__(self, user: str, *, store: Any, bills: Any, attendance: Any, dues: Any, front: Any = None, in_view: str = "",
                  today: Optional[Callable[[], datetime]] = None, after: Optional[Callable[[str, list[str] | None], None]] = None,
-                 qr: Optional[Callable[[str, int], str]] = None, buys: Any = None, reads: Any = None, reach: Any = None) -> None:
+                 qr: Optional[Callable[[str, int], str]] = None, buys: Any = None, reads: Any = None, reach: Any = None, eyes: Any = None) -> None:
         self.user, self.store, self.bills, self.att, self.followup, self.front = user, store, bills, attendance, dues, front
         self.after = after or (lambda _shop, _items: None)  # the online listing follows a changed price or stock
         self.qr = qr  # (shop, paise) -> a page with the shop's own UPI QR for that amount
         self.buys = buys  # PosBillPhoto: the same purchase entry as the Purchases page
         self.reads = reads  # TalkStore: supplier bills read from a photo and not entered yet
         self.reach = reach  # offers, the shop link and the customer list (shop_reach.py)
+        self.eyes = eyes  # the shop's cameras (shop_eyes.py)
+        self.found: dict[str, dict[str, Any]] = {}  # camera work named in this turn
         self.photos: dict[str, dict[str, Any]] = {}
         self.now = today or (lambda: datetime.now(IST))
         self.shops = [b for b in store.my_businesses(user) if b.get("status") != "closed"][:8]
@@ -846,6 +848,8 @@ class Desk:
             return self._check_order(kind, ref, change)
         if kind in shop_reach.KINDS:
             return shop_reach.check(self, kind, change, language)
+        if kind in shop_eyes.KINDS:
+            return shop_eyes.check(self, kind, change)
         raise ToolError("Unknown kind.")
 
     @staticmethod
@@ -1152,6 +1156,8 @@ class Desk:
         """One change the person said yes to. ``txn`` makes a repeat harmless."""
         if c["kind"] in shop_reach.KINDS:
             shop_reach.write(self, c, txn)
+        elif c["kind"] in shop_eyes.KINDS:
+            shop_eyes.write(self, c)
         elif c["kind"] == "due_paid":
             with self.store._connect() as conn:  # the same yes twice: already in the books, never on the next bill
                 if conn.execute("SELECT 1 FROM pos_payments WHERE business_id = ? AND client_txn_id LIKE ?", (c["business"], f"{txn}-%")).fetchone():
@@ -1300,6 +1306,8 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
     at, name = _at(language), c["name"]
     if c["kind"] in shop_reach.KINDS:
         return shop_reach.say(c, at)
+    if c["kind"] in shop_eyes.KINDS:
+        return shop_eyes.say(c, at)
     if c["kind"] == "bill":
         goods = ", ".join(f"{amount(g['milli'], g['unit'], language)} {g['name']}" + (f" ({rupees(g['own'])})" if g["own"] else "") for g in c["goods"])
         head = ", ".join(x for x in (c["shop"], c["who"]) if x)
@@ -1633,6 +1641,10 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     return done(shop_reach.share_link(desk, given.get("id"), language), waits=waiting)
                 if name == "customers" and desk.reach is not None:
                     told = shop_reach.customers(desk, given)
+                elif name == "cameras" and desk.eyes is not None:
+                    told = shop_eyes.cameras(desk, given.get("id"))
+                elif name == "where_is" and desk.eyes is not None:
+                    told = shop_eyes.where_is(desk, given, language)
                 elif name == "find_items":
                     told = desk.find_items(given.get("names"))
                 elif name == "bills":
