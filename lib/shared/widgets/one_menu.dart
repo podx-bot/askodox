@@ -137,7 +137,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
           key: const ValueKey('askodoxMenu-mybusiness'),
           icon: Icons.add_rounded,
           text: askodoxWords(te, 'కొత్త షాప్', 'Add a shop'),
-          onTap: () => widget.pick('/me/business?new=1'),
+          onTap: () => widget.pick('/me/auto-setup'),
         ),
       ],
     ]);

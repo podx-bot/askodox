@@ -1447,6 +1447,12 @@ class _AskodoxPrimaryHomeScreenState
       return;
     }
     final prompt = request.prompt;
+    if (request.edit) {
+      _controller.text = (prompt ?? '').trim();
+      _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+      _focusNode.requestFocus();
+      return;
+    }
     if (prompt != null && prompt.trim().isNotEmpty) {
       _pendingForcedSearch = request.search;
       await _send(prompt);

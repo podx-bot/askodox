@@ -67,7 +67,8 @@ List<AskodoxAgent> askodoxAgentsFor({required bool seller}) => seller ? _seller 
 AskodoxAgent askodoxAgentById(String id, {required bool seller}) =>
     askodoxAgentsFor(seller: seller).firstWhere((a) => a.id == id, orElse: () => _auto);
 
-/// A named part of an agent's pages, in the order the work is done.
+/// A named part of an agent's pages. Order (owner 2026-12-26): what is needed first and most often comes first -- daily,
+/// then weekly, then once. Groups only some kinds of shop have (tables, bookings, hospital) stand right after the bills.
 class AskodoxAgentSection {
   const AskodoxAgentSection(this.title, this.pages);
   final String Function(bool te) title;
@@ -77,33 +78,33 @@ class AskodoxAgentSection {
 final _sellerSections = <String, List<AskodoxAgentSection>>{
   'shop': [
     AskodoxAgentSection((te) => askodoxWords(te, 'బిల్లు', 'Bills'), ['s.bill', 's.counter', 's.history']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'ఐటమ్స్ & స్టాక్', 'Items & stock'), ['s.menu', 's.additem', 's.stock', 's.prices', 's.expiry', 's.sort']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'కొనుగోళ్లు', 'Buying stock'), ['s.purchases', 's.purchaseorders', 's.yield']),
     AskodoxAgentSection((te) => askodoxWords(te, 'టేబుల్స్ & వంటగది', 'Tables & kitchen'), ['s.tables', 's.kitchen']),
     AskodoxAgentSection((te) => askodoxWords(te, 'బుకింగ్స్ & సభ్యులు', 'Bookings & members'), ['s.bookings', 's.seats', 's.jobs', 's.monthly', 's.members', 's.school', 's.followups']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'హాస్పిటల్ & మెడికల్', 'Hospital & medical'), ['s.opkiosk', 's.op', 's.pharmacy', 's.rx']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'హాస్పిటల్ & మెడికల్', 'Hospital & medical'), ['s.op', 's.pharmacy', 's.rx', 's.opkiosk']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'ఐటమ్స్ & స్టాక్', 'Items & stock'), ['s.menu', 's.additem', 's.prices', 's.stock', 's.expiry', 's.sort']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'కొనుగోళ్లు', 'Buying stock'), ['s.purchases', 's.yield', 's.purchaseorders']),
     AskodoxAgentSection((te) => askodoxWords(te, 'షాప్‌లో పెట్టేవి', 'Things kept in the shop'), ['s.qrcodes', 's.deskphone', 's.print']),
   ],
   'money': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'వసూలు', 'Collect'), ['s.dues', 's.collect', 's.bills', 's.qr', 's.advance']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'లెక్కలు', 'Accounts'), ['s.payments', 's.sales', 's.day', 's.cashbook', 's.reports', 's.gst']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'వసూలు', 'Collect'), ['s.dues', 's.collect', 's.qr', 's.advance']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'లెక్కలు', 'Accounts'), ['s.payments', 's.day', 's.sales', 's.cashbook', 's.reports', 's.gst']),
   ],
   'orders': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'ఆర్డర్లు', 'Orders'), ['s.orders', 's.send', 's.returns', 's.bargains', 's.recharge']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'ఆర్డర్లు', 'Orders'), ['s.orders', 's.send', 's.bargains', 's.returns', 's.recharge']),
   ],
   'people': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'సిబ్బంది', 'Staff'), ['s.people', 's.attendance', 's.staffall', 's.salary', 's.team', 's.split', 's.kiosk', 's.branches']),
     AskodoxAgentSection((te) => askodoxWords(te, 'నా పని', 'My own work'), ['s.checkin', 's.tasks', 's.mymonth']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'సిబ్బంది', 'Staff'), ['s.attendance', 's.salary', 's.split', 's.people', 's.staffall', 's.team', 's.kiosk', 's.branches']),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాలు', 'Cameras'), ['s.camera']),
   ],
   'marketing': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'కస్టమర్లు', 'Customers'), ['s.notice', 's.customers', 's.crm']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'షాప్ పేరు పెంచడం', 'Grow the shop'), ['s.link', 's.page', 's.post', 's.reels']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'కస్టమర్లు', 'Customers'), ['s.notice', 's.crm', 's.customers']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'షాప్ పేరు పెంచడం', 'Grow the shop'), ['s.post', 's.link', 's.reels', 's.page']),
   ],
   'manager': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'ఈ రోజు', 'Today'), ['s.today', 's.brief', 's.meeting', 's.noticed', 's.mentor', 's.agentstudy']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'ఈ రోజు', 'Today'), ['s.brief', 's.noticed', 's.today', 's.meeting', 's.mentor', 's.agentstudy']),
   ],
 };
 
@@ -114,14 +115,14 @@ final _buyerSections = <String, List<AskodoxAgentSection>>{
   ],
   'money': [
     AskodoxAgentSection((te) => askodoxWords(te, 'నా డబ్బు', 'My money'), ['b.payments', 'b.dues', 'b.bills', 'b.qr']),
-    AskodoxAgentSection((te) => askodoxWords(te, 'గుర్తులు & దాచినవి', 'Reminders & kept'), ['b.duephoto', 'b.vault', 'b.returns', 'b.advances']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'గుర్తులు & దాచినవి', 'Reminders & kept'), ['b.duephoto', 'b.vault', 'b.advances']),
   ],
   'orders': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'కొనడం', 'Buying'), ['b.directory', 'b.ordercode', 'b.cart', 'b.updates', 'b.following', 'b.shopfeed', 'b.groupbuy', 'b.posts', 'b.prescription']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'కొనడం', 'Buying'), ['b.updates', 'b.directory', 'b.ordercode', 'b.cart', 'b.returns', 'b.prescription', 'b.following', 'b.shopfeed', 'b.groupbuy', 'b.posts']),
     AskodoxAgentSection((te) => askodoxWords(te, 'బుకింగ్స్', 'Bookings'), ['b.bookings', 'b.tickets', 'b.jobs', 'b.monthly', 'b.memberships', 'b.followups']),
   ],
   'people': [
-    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.work', 'b.hire', 'b.deliveries', 'b.partner']),
+    AskodoxAgentSection((te) => askodoxWords(te, 'పని', 'Work'), ['b.deliveries', 'b.work', 'b.hire', 'b.partner']),
   ],
   'camera': [
     AskodoxAgentSection((te) => askodoxWords(te, 'కెమెరాతో', 'With the camera'), ['b.cameraai', 'b.creatorcam']),
@@ -141,7 +142,7 @@ List<AskodoxAgentSection> askodoxAgentSections(String agent, {required bool sell
     (seller ? _sellerSections : _buyerSections)[agent] ?? const [];
 
 /// Pages set once and left alone: their one home is Settings (`/me/setup`), in this order.
-const askodoxSellerSetupIds = ['s.details', 's.printer', 's.attsetup', 's.reportset', 's.selfshop', 's.alerts', 's.plans', 's.voice'];
+const askodoxSellerSetupIds = ['s.details', 's.alerts', 's.printer', 's.attsetup', 's.reportset', 's.plans', 's.selfshop', 's.voice'];
 const askodoxBuyerSetupIds = ['b.voice', 'b.apps', 'b.language'];
 
 /// Pages that were only a card or a row on the old grids / old ☰ menu; here they are pages like any other.

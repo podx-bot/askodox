@@ -872,8 +872,6 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
   List<AskodoxStepMore> _more() => [
         AskodoxStepMore('askodoxOrdersStepsMenu', askodoxWords(_te, 'మెనూ', 'Menu'), Icons.restaurant_menu_rounded,
             () => context.push('/desk/${widget.businessId}/menu')),
-        AskodoxStepMore('askodoxOrdersStepsSales', askodoxWords(_te, 'అమ్మకాలు', 'Sales'), Icons.insights_outlined,
-            () => context.push('/desk/${widget.businessId}/sales')),
         AskodoxStepMore('askodoxOrdersStepsSettings', askodoxWords(_te, 'ఆర్డర్ అలర్ట్స్ & సిబ్బంది', 'Order alerts & staff'), Icons.tune_rounded,
             () => context.push('/desk/${widget.businessId}/settings')),
         AskodoxStepMore('askodoxOrdersStepsQr', 'QR', Icons.qr_code_2_rounded, () => context.push('/desk/${widget.businessId}/qr')),

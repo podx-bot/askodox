@@ -75,6 +75,7 @@ class AskodoxInterview {
     this.features = const [],
     this.askingItem = '',
     this.askingRef = '',
+    this.newShopId = '',
   });
 
   /// none | open | review | done | skipped
@@ -87,6 +88,9 @@ class AskodoxInterview {
   final List<AskodoxInterviewFeature> suggestions;
   final List<String> madeShops;
   final List<String> skippedShops;
+
+  /// The first shop this talk MADE ('' = none; a shop that was there before is not new).
+  final String newShopId;
   final List<AskodoxInterviewFeature> features;
 
   /// What the server is asking about now (e.g. `location`), and for which business (`b1`).
@@ -142,6 +146,10 @@ class AskodoxInterview {
       features: _features(result['features']),
       askingItem: '${asking['item'] ?? ''}',
       askingRef: '${asking['ref'] ?? ''}',
+      newShopId: [
+        for (final s in askodoxPosList(result['shops']))
+          if (s['existing'] != true && '${s['id'] ?? ''}'.isNotEmpty) '${s['id']}',
+      ].firstOrNull ?? '',
     );
   }
 }

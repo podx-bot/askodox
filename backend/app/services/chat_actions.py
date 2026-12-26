@@ -358,14 +358,15 @@ _BY_KEY = {row[0]: row for row in CATALOG}
 
 # Which of the 7 groups (+ the manager) looks after each chat key (owner 2026-12-22, design
 # docs/designs/agents-chat-first/ section 11). GROUPS, not agents: permissions still come only from
-# pos_agents.AGENTS and the POS roles. A new CATALOG key needs a group here (test_chat_actions fails otherwise).
+# pos_agents.AGENTS and the POS roles. A page with a button in the app has the SAME group as its button there
+# (lib/features/agents/agent_pages.dart; test_chat_actions compares the two, owner 2026-12-26).
+# A new CATALOG key needs a group here (test_chat_actions fails otherwise).
 AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 'marketing', 'me', 'manager')
 AGENT_OF: dict[str, str] = {
-    "shop_prices": "shop",
-    "shop_stock_in": "shop",
-    "shop_send": "orders",
-    "shop_purchase_bill": "shop",
     # shop
+    'shop_prices': 'shop',
+    'shop_stock_in': 'shop',
+    'shop_purchase_bill': 'shop',
     'shop_new_bill': 'shop',
     'shop_items': 'shop',
     'shop_catalog_video': 'shop',
@@ -374,8 +375,6 @@ AGENT_OF: dict[str, str] = {
     'shop_suppliers': 'shop',
     'shop_expiry': 'shop',
     'shop_bills': 'shop',
-    'shop_day': 'shop',
-    'shop_gst': 'shop',
     'shop_printer': 'shop',
     'shop_print': 'shop',
     'shop_selfshop': 'shop',
@@ -383,10 +382,15 @@ AGENT_OF: dict[str, str] = {
     'pos_bill': 'shop',
     'business_hub': 'shop',
     'auto_shop_setup': 'shop',
-    'shop_today_board': 'shop',
-    'shop_returns': 'shop',
     'my_listings': 'shop',
+    'shop_jobs': 'shop',
+    'shop_tables': 'shop',
+    'shop_kitchen': 'shop',
+    'shop_bookings': 'shop',
+    'shop_monthly': 'shop',
     # money
+    'shop_day': 'money',
+    'shop_gst': 'money',
     'shop_dues': 'money',
     'shop_collect': 'money',
     'shop_advance': 'money',
@@ -398,25 +402,20 @@ AGENT_OF: dict[str, str] = {
     'my_money': 'money',
     'my_bills': 'money',
     'my_payments': 'money',
-    'money_study': 'money',
     'bills_vault': 'money',
     # people
     'shop_agents': 'people',
     'shop_staff': 'people',
     'shop_attendance': 'people',
     'shop_salary': 'people',
-    'shop_jobs': 'people',
     'opportunities': 'people',
     'roles': 'people',
     'verification': 'people',
-    'agent_study': 'people',
+    'shop_order_split': 'people',
     # orders
-    'shop_order_split': 'orders',
+    'shop_send': 'orders',
+    'shop_returns': 'orders',
     'shop_orders': 'orders',
-    'shop_tables': 'orders',
-    'shop_kitchen': 'orders',
-    'shop_bookings': 'orders',
-    'shop_monthly': 'orders',
     'orders_mine': 'orders',
     'orders_incoming': 'orders',
     'rides_parcels': 'orders',
@@ -425,6 +424,9 @@ AGENT_OF: dict[str, str] = {
     'shop_bargains': 'orders',
     'print_files': 'orders',
     'order_with_code': 'orders',
+    'following_shops': 'orders',
+    'follow_ups': 'orders',
+    'updates': 'orders',
     # camera
     'shop_camera_eyes': 'camera',
     'shop_camera_work': 'camera',
@@ -447,26 +449,20 @@ AGENT_OF: dict[str, str] = {
     'business_creations': 'marketing',
     'business_promotions': 'marketing',
     'reel_machine': 'marketing',
-    'following_shops': 'marketing',
     'send_offer': 'marketing',
     'talk_rooms': 'marketing',
     # me
-    'skill_make': 'me',
-    'my_skills': 'me',
+    'money_study': 'me',
     'phone_os_setup': 'me',
     'profile_memory': 'me',
     'notification_settings': 'me',
     'rights_help': 'me',
-    'follow_ups': 'me',
     'face_talk': 'me',
     'ask_links': 'me',
     'privacy': 'me',
     'watchlist': 'me',
-    'updates': 'me',
     'buddy': 'me',
     'about_me_interview': 'me',
-    'mentor': 'me',
-    'agents_meeting': 'me',
     'family_list': 'me',
     'kitchen_stock': 'me',
     'my_home': 'me',
@@ -477,6 +473,13 @@ AGENT_OF: dict[str, str] = {
     'theme_light': 'me',
     'theme_phone': 'me',
     'theme': 'me',
+    # manager
+    'shop_today_board': 'manager',
+    'agent_study': 'manager',
+    'skill_make': 'manager',
+    'my_skills': 'manager',
+    'mentor': 'manager',
+    'agents_meeting': 'manager',
 }
 
 _KEY = re.compile(r"^[a-z_]{2,40}$")
