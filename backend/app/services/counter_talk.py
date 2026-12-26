@@ -260,7 +260,9 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
     by_product = {g["product_id"]: g for g in shop["goods"]}
     with desk.store._tx() as conn:
         lines = desk._items_from(conn, shop["id"], items, "" if door == "desk" else user, check_left=door == "phone", staff=False)
-        real = desk._bill_total(conn, shop["id"], lines)
+        billed = desk.with_fee(conn, shop["id"], lines, way) if door == "phone" else lines
+        real = desk._bill_total(conn, shop["id"], billed)
+    fee = sum(x["price_paise"] for x in billed if x.get("fee"))
     shown = []
     for x in lines:
         g, qty = by_product.get(x["product_id"], {}), x["qty_milli"] / 1000
@@ -269,16 +271,16 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
                       "qty": int(qty) if qty == int(qty) else qty, "price": rupees(x["price_paise"]), "marked": marked, "usual": 0,
                       "amount": rupees(x["price_paise"] * x["qty_milli"] // 1000)})
     goods_paise = sum(x["price_paise"] * x["qty_milli"] // 1000 for x in lines)
-    total = goods_paise if real is None else real
-    off, extra = max(0, goods_paise - total), max(0, total - goods_paise)
+    total = goods_paise + fee if real is None else real
+    off, extra = max(0, goods_paise + fee - total), max(0, total - goods_paise - fee)
     te = language == "te"
     return {"shop": shop["name"], "shop_address": shop.get("address") or "", "lines": shown, "items": items, "goods_total": rupees(goods_paise),
             "off": rupees(off), "offer": ("షాప్ ఆఫర్" if te else "Shop's offer") if off else "", "extra": rupees(extra),
             "saved": rupees(sum(max(0, round(x["marked"] * 100) - round(x["price"] * 100)) * x["qty"] for x in shown)), "saved_all": 0,
-            "total": rupees(total), "total_paise": total, "way": way, "delivery": False, "delivery_fee": 0, "needs_place": way == "delivery", "needs_person": False,
+            "total": rupees(total), "total_paise": total, "way": way, "delivery": bool(fee), "delivery_fee": rupees(fee), "needs_place": way == "delivery", "needs_person": False,
             "buyer": None, "details": [], "turn": None, "keep_paper": False, "person_called": "", "paper_called": "", "state": "open", "real": True,
             "note": {"here": "ఇక్కడే తింటారు" if te else "Eaten here", "pickup": ("పార్సిల్" if te else "Packed") if door == "desk" else ("మీరే వచ్చి తీసుకుంటారు" if te else "You come for it"),
-                     "delivery": ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "To your home. If there is a charge, the shop tells it.")}[way]}
+                     "delivery": ("ఇంటికి డెలివరీ." if te else "To your home.") if fee else ("ఇంటికి డెలివరీ. ఛార్జ్ ఉంటే షాపు చెప్తుంది." if te else "To your home. If there is a charge, the shop tells it.")}[way]}
 
 
 def way_for(shop: dict[str, Any], way: str) -> str:
@@ -340,6 +342,8 @@ def order_of(view: dict[str, Any], bill: dict[str, Any], language: str) -> dict[
 def pay_part(view: dict[str, Any]) -> dict[str, Any]:
     """The shop's own UPI with what is due now, for the button under the order: the money goes straight to the shop."""
     link = next((p["upi_link"] for p in view.get("pay") or [] if isinstance(p, dict) and p.get("upi_link")), "")
+    if view.get("is_test"):
+        return {"pay_link": link, "due": 1} if link else {}
     due = (view.get("invoice") or {}).get("balance_paise") or (view.get("pay_first") or {}).get("amount_paise") or 0
     return {"pay_link": link, "due": rupees(due)} if link and due and view.get("pay_choice") != "cash" else {}
 
@@ -717,7 +721,8 @@ def shop_now(desk: Any, user: str, *, door: str, code: str = "", business_id: st
         rules = desk._rules(conn, biz["id"])
     no_delivery = bool(rules.get("no_delivery"))
     if door == "phone":
-        known.append("Home delivery: no" if no_delivery else "Home delivery: yes; a charge is not known here, the shop tells it if there is one"
+        known.append("Home delivery: no" if no_delivery else ("Home delivery: yes" + (f", ₹{rupees(rules['delivery_fee_paise'])} for it, it is on the bill" if rules.get("delivery_fee_paise") else
+                                                                                       "; a charge is not known here, the shop tells it if there is one"))
                      + (f"; not farther than {rules['max_km']:g} km" if rules.get("max_km") else ""))
         if rules.get("min_order_paise"):
             known.append(f"Smallest order: ₹{rupees(rules['min_order_paise'])}")

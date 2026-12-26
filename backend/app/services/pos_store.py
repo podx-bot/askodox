@@ -143,6 +143,10 @@ def _round_div(numerator: int, denominator: int) -> int:
     return (2 * numerator + denominator) // (2 * denominator)
 
 
+def in_setup(row: Any) -> bool:
+    return (row["status"] or "open") == "closed" and (row["status_note"] or "") == SETUP
+
+
 def _clean(value: Any, limit: int = 120) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
 
@@ -277,6 +281,7 @@ MIGRATIONS = [
     ("pos_members", "tools", "TEXT"),
 ]
 
+SETUP = "setup"  # status_note of a shop that joined by a talk and is not open to customers yet: closed for everybody but its owner's test order
 BUSINESS_STATUSES = ("open", "paused", "closed")
 
 # Selling units beyond the item's base unit (box of 12 pcs, 25 kg bag ...).
@@ -642,12 +647,29 @@ class PosStore:
             role = self._require(conn, business_id, user, "view")
             if role != "owner":
                 raise PosError(403, "permission", "Only the owner can open, pause or close the business.", role=role)
+            if in_setup(self._business_row(conn, business_id)):
+                raise PosError(409, "setup", "This shop is not open yet: do the test order first, then say it is all right.")
             now = self.clock().isoformat()
             conn.execute("UPDATE pos_businesses SET status = ?, status_changed_at = ?, status_note = ?, updated_at = ?"
                          " WHERE id = ?", (status, now, _clean(note, 160), now, business_id))
             self._audit(conn, business_id, user, "business.status", business_id, {"status": status}, now)
         return self.business(business_id, user)  # the route re-syncs the online listings
 
+
+    def setup(self, business_id: str, user: str, open_now: bool = False) -> None:
+        """Joining by a talk (join_open.py): closed until its owner has tried it, then open. Only for a shop without any bill."""
+        with self._tx() as conn:
+            if self._require(conn, business_id, user, "view") != "owner":
+                raise PosError(403, "permission", "Only the owner can open, pause or close the business.")
+            row, now = self._business_row(conn, business_id), self.clock().isoformat()
+            if open_now and not in_setup(row):
+                return
+            if not open_now and conn.execute("SELECT 1 FROM pos_invoices WHERE business_id = ? LIMIT 1", (business_id,)).fetchone():
+                return
+            status, note = ("open", "") if open_now else ("closed", SETUP)
+            conn.execute("UPDATE pos_businesses SET status = ?, status_note = ?, status_changed_at = ?, updated_at = ? WHERE id = ?",
+                         (status, note, now, now, business_id))
+            self._audit(conn, business_id, user, "business.setup", business_id, {"status": status}, now)
 
     def is_open(self, business_id: str) -> bool:
         with self._connect() as conn:

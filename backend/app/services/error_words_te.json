@@ -857,5 +857,8 @@
 "The amount cannot be more than these goods.": "ఆ మొత్తం ఈ సరుకు ధర కన్నా ఎక్కువ ఉండకూడదు.",
 "Say cash or UPI.": "క్యాషా, యూపీఐనా చెప్పండి.",
 "Say why, in a few words.": "ఎందుకో రెండు మాటల్లో చెప్పండి.",
-"Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు."
+"Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు.",
+"This shop is not open yet: do the test order first, then say it is all right.": "ఈ షాపు ఇంకా తెరవలేదు. ముందు ఒక పరీక్ష ఆర్డర్ చేసి చూడండి, అంతా బాగుంటే చెప్పండి.",
+"This is a test order: nothing was sold, so no bill is made.": "ఇది పరీక్ష ఆర్డర్. ఏమీ అమ్మలేదు, అందుకే బిల్లు వేయలేదు.",
+"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు."
 }
