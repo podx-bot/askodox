@@ -123,3 +123,36 @@ paper page, staff check them, until then no work is given. Insurance = the exist
   stays off.
 - Nobody found: the job keeps `retry_until` (10 minutes, only when the customer wants), a fresh list each round, nobody asked twice; the customer sees "still
   looking" and can stop it.
+
+# BINDING after the first fresh review of A, B, C (wins over the text above)
+
+## A
+- No new status word: a shop in setup = `status = 'closed'` + `status_note = 'setup'` (every finder hides closed shops already). One helper
+  `pos_store.in_setup(row)`. `set_status` to open is refused for it (`setup_test_first`); only the join talk opens it. Its owner alone may order there.
+- `is_test` goes through `place`, `_announce` (the owner IS told, although he ordered), `confirm` (waits for his tap; no kitchen ticket, no stock) and `bill` (refused).
+  The bill is a quote; the UPI link asks Rs 1. When he says it went right, or after a day, the order closes as cancelled, "test".
+- The test fits the way of working: goods and dishes = the test order; hospital, booking, job card, monthly, classes, seats = they walk in as their own customer
+  (the practice that exists) and say it is right; then it opens too.
+- GST is on the paper: `gst` none / composition / regular + GSTIN (checked by `validate_gstin`). A regular shop's things need a rate they told
+  (dishes of a restaurant: 5); without rates the shop stays in setup and the talk asks for them.
+- "No, change this": after the first yes a changed file is shown again; the next yes runs `join_open.fill(shop, file)`, which finds each thing by name and
+  changes or adds, never doubles. Same owner + same name + same town = the same shop.
+- UPI: saved or found again, then set as THIS shop's collect method; pay links of an order use the shop's method first.
+- The file's new field is `reach` {comes, home, km, fee}. The fee goes into the order rules (`delivery_fee_paise`) and onto every delivery bill of a customer
+  as its own line, so the total they agree to is the total they pay.
+
+## B
+- Terms keep a snapshot of limits, credits, orders and price at the start. `online_trial` honours `ends_at`, its 500 credits are spendable like a plan's.
+- The Rs 30 and the food GST come ONLY from the live recharge balance (new `AiCredits.take_live`), never plan or TEST credits, also when AI charging is off.
+  Owed amounts are taken first at the next top-up; the shop then takes online orders again by itself. Rs 30 is without GST; 18% is shown and taken on top.
+- Food GST switch stays OFF and cannot be put on until the shop's own invoice of an online food order carries no shop GST and says who pays it: built together
+  or not at all. Tonight: the sums, `gst_owed` and the invoice change behind the switch, with tests; else the switch answers "not built".
+- An order count goes back only when the order ends before `handed` / `out_for_delivery`, or when the customer's money is confirmed given back.
+- Bookings, tokens, job cards and enquiries are not counted as online orders (owner to decide later); said on the plan page.
+- `_unused` counts orders too. Unknown keys in the settings are kept. GST is added after every deduction, shown on page and checkout alike.
+- Trial cost = measured `ai_talk_costs` of that shop + the estimated rest per order; the total cap uses that. Voice has its own day limit for a shopper
+  (`talk.voice_free_a_day`, 60 spoken answers), then the words are written.
+- `start_trial(business_id, *, phone, upi, gstin)`; a shop that never had a trial or plan gets the trial at its first online order. One name: `online_ok`.
+
+## C
+- `talk_report` gets `day=` (India day). Every figure of the page is of one India day or the month so far.
