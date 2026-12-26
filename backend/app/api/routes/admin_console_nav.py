@@ -35,6 +35,9 @@ NAV: List[Dict[str, Any]] = [
      "what": "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.",
      "cats": [
          _cat("ఇక్కడ మొదలుపెట్టండి", [
+             _v("today", "finance:view", "ఆస్కోడాక్స్ ఈ రోజు",
+                "ఒకే పేజీలో కంపెనీ: వచ్చిన డబ్బు, ఖర్చు, ఒక ఆర్డర్ ఖర్చు, ట్రయల్స్, ఎక్కడ ఆగుతున్నారు, కేర్, ఏజెంట్ల రిపోర్ట్లు.",
+                "రోజూ ఉదయం ముందు ఇది చూడండి. ధరలు, హద్దులు కింద బాక్స్‌ల్లో మార్చి Save నొక్కండి."),
              _v("dashboard", "overview:view", "Dashboard",
                 "మొత్తం platform live లెక్కలు: కొనేవాళ్ళు, అమ్మేవాళ్ళు, requests, ఆదాయం, alerts.",
                 "ముందు Alerts card చూడండి; ప్రతి warning కి ఇచ్చిన పేజీ open చేయండి."),
@@ -479,7 +482,7 @@ NAV: List[Dict[str, Any]] = [
 _UNPLACED = "ఇంకా చోటు పెట్టనివి"
 _HEADINGS = [
     ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
-        ("ముందు ఇవి", ["alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+        ("ముందు ఇవి", ["today", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
         ("ఎంత వాడుతున్నారు", ["usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),

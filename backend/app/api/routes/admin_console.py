@@ -188,7 +188,7 @@ function explainError(e){const st=e&&e.status||0,m=String(e&&e.message||""),t=er
    '<div><b>ఎందుకు?</b> '+t[0]+'</div><div style="margin-top:6px"><b>ఏం చేయాలి?</b> '+t[1]+'</div></div>'}
 async function render(){const p=document.querySelector("#page");renderCrumbs();p.innerHTML='<div class="muted">Load అవుతోంది…</div>';
   try{if(VIEW==="home")return await home();if(VIEW.startsWith("sec:"))return sectionPage(VIEW.slice(4));
-    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset,usage,supportdesk,shopplans,alerts,ownbills,fairdesk}[VIEW];await (f||home)()}
+    if(VIEW.startsWith("r:"))return await resourcePage(VIEW.slice(2));const f={commissions,wizard,kycqueue,dashboard,analytics,insights,sponsored,benefits,referrals,radioadmin,plansadmin,billingadmin,payments,ledger,rewards,transactions,support,accounts,integrations,flags,staff,audit,events,readiness,outbox,discovered,approvals,selfheal,revcmd,screenguide,setup,affproducts,affsources,affhub,smartentry,demand,workqueue,assistant,cfgbundle,outcomes,socialdm,workspace,sourcehealth,eadash,resultdiag,mobility,videoreports,apibilling,incidents,aicredits,shopretention,rechargeshops,guidefeedback,automations,phonereports,featurerequests,pagefeedback,outbound,skills,testreset,usage,today,supportdesk,shopplans,alerts,ownbills,fairdesk}[VIEW];await (f||home)()}
   catch(e){p.innerHTML=explainError(e)}}
 function tile(i){return '<div class="tile" data-id="'+esc(i.id)+'" onclick="go(\''+i.id+'\')"><div class="tt"><b>'+esc(i.label)+'</b>'+(pend(i.id)?'<span class="badge b-warn">'+pend(i.id)+' review కావాలి</span>':'')+'</div><div class="muted tw">'+esc(i.what)+'</div></div>'}
 function sectionPage(id){const s=NAV.find(x=>x.id===({business:"money",insights:"usage",growth:"money",ai:"catalogue",content:"catalogue",messages:"people"}[id]||id));if(!s)return home();
@@ -495,6 +495,50 @@ function apOpen(i){const a=STATE.apItems[i];drawer("Approval #"+a.id,'<div>'+bad
 async function apDecide(id,ok,risk){if(ok&&risk==="RED"&&!confirm("Approve a RED change? It is applied immediately."))return;try{await call("approvals/"+id+"/"+(ok?"approve":"reject"),"POST",{note:document.querySelector("#ap_n").value,confirm:true});closeDrawer();approvals()}catch(e){document.querySelector("#ferr").textContent=e.message}}
 
 /* ---------------------------------------------------------- self-heal -- */
+/* ---------------------------------------------------- ASKODOX today (routes/company_today.py) -- */
+const TD_BASIS={measured:["లెక్కపెట్టింది","b-ok"],estimate:["అంచనా","b-warn"],typed:["మీరు రాసింది","b-info"]};
+function tdVal(v,unit){return v===null||v===undefined?'<span class="muted">డేటా లేదు</span>':unit==="count"?String(v):"₹"+(v/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function tdRows(rows){return '<div class="tbl"><table><thead><tr><th></th><th>ఆ రోజు</th><th>నెలలో ఇప్పటిదాకా</th><th></th></tr></thead><tbody>'+rows.map(r=>{const b=TD_BASIS[r.basis];
+  return '<tr><td><b>'+esc(r.label)+'</b>'+(r.note?'<div class="muted">'+esc(r.note)+'</div>':'')+'</td><td>'+tdVal(r.day,r.unit)+'</td><td>'+tdVal(r.month,r.unit)+'</td><td><span class="badge '+b[1]+'">'+b[0]+'</span></td></tr>'}).join("")+'</tbody></table></div>'}
+function tdWay(rows){if(!rows.length)return '<div class="card muted">డేటా లేదు: ఈ నెల కొత్తగా ఎవరూ రాలేదు.</div>';
+  return '<div class="tbl"><table><thead><tr><th>అడుగు</th><th>ఆ రోజు</th><th>నెలలో</th><th>ఇక్కడ ఆగినవాళ్ళు (నెలలో)</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.label)+'</td><td>'+s.day+'</td><td><b>'+s.month+'</b></td><td>'+(s.stopped_month===null?"":s.stopped_month)+'</td></tr>').join("")+'</tbody></table></div>'}
+function tdAgents(a,may){if(!a)return '<div class="card muted">ఇంకా లేదు: కంపెనీ ఏజెంట్లు ఈ server లో ఇంకా రాలేదు.</div>';
+  const P=STATE.tdProposals=(a.proposals||[]);
+  return (a.on===false?'<div class="card muted">ఏజెంట్లు OFF లో ఉన్నాయి. కింద సెట్టింగ్స్‌లో on చేయొచ్చు.</div>':'')+(a.reports||[]).map(r=>'<div class="card"><b>'+esc(r.name||r.role)+'</b> <span class="muted">'+esc(r.night||"")+'</span>'+
+    ((r.lines||[]).length?r.lines.map(l=>'<div>'+esc(l)+'</div>').join(""):'<div class="muted">'+esc(r.note||"రిపోర్ట్ ఇంకా లేదు")+'</div>')+'</div>').join("")+
+   (P.length?'<h3>మీ మాట కోసం</h3>':'')+P.map((p,i)=>'<div class="card"><b>'+esc(p.what)+'</b><div class="muted">'+esc(p.why||"")+'</div>'+(p.text?'<div class="mono">'+esc(p.text)+'</div>':'')+
+    (p.state==="waiting"&&may?'<div class="bar"><button class="p" onclick="tdAnswer('+i+',\'yes\')">అవును</button><button onclick="document.querySelector(\'#td_c'+i+'\').hidden=false">సరిచెయ్యి</button><button onclick="tdAnswer('+i+',\'no\')">కాదు</button></div>'+
+     '<div id="td_c'+i+'" hidden><input id="td_w'+i+'" placeholder="ఎలా మార్చాలో రాయండి"> <button class="p" onclick="tdAnswer('+i+',\'change\')">పంపు</button></div>':'<div>'+badge(p.state)+'</div>')+'</div>').join("")}
+async function tdAnswer(i,answer){const p=STATE.tdProposals[i],w=document.querySelector("#td_w"+i),words=w?w.value.trim():"";if(answer==="change"&&!words){w.focus();return}
+  try{const r=await call("company-agents/proposals/"+encodeURIComponent(p.id),"POST",{answer,words:answer==="change"?words:""});if(answer==="yes"&&r&&r.view){go(r.view);return}today()}catch(e){alert(errText(e))}}
+function tdBox(id,v,x){return '<input class="td_b" data-part="'+x.part+'" data-key="'+esc(id)+'" data-was="'+esc(v??"")+'" type="number" step="any" '+(x.least!==undefined?'min="'+x.least+'" max="'+x.most+'"':'min="0"')+' value="'+esc(v??"")+'" '+(x.may?'':'disabled')+'>'}
+async function today(){const d=await call("today"+(STATE.tdDay?"?day="+STATE.tdDay:"")),B=d.boxes,C=d.can,T=d.trials,K=d.care;STATE.td=d;
+  const line=(label,box,unit)=>'<tr><td>'+esc(label)+'</td><td>'+box+'</td><td class="muted">'+esc(unit||"")+'</td></tr>',mins=m=>m===null||m===undefined?"":m<60?m+" నిమిషాలు":m<2880?Math.floor(m/60)+" గంటలు":Math.floor(m/1440)+" రోజులు";
+  document.querySelector("#page").innerHTML=head("ఆస్కోడాక్స్ ఈ రోజు","ప్రతి అంకె భారత సమయం ప్రకారం ఒక రోజుది, లేదా ఆ నెలలో ఇప్పటిదాకా. డేటా లేకపోతే సున్నా అని కాదు, డేటా లేదు అని ఉంటుంది.",
+    '<input type="date" value="'+esc(d.day)+'" onchange="STATE.tdDay=this.value;today()"><button onclick="STATE.tdDay=\'\';today()">ఈ రోజు</button><button onclick="go(\'usage\')">ఎవరు వాడారు</button><button onclick="go(\'alerts\')">హెచ్చరికలు</button><button onclick="go(\'ownbills\')">మన బిల్లులు</button>')+
+  '<h3 class="cath">వచ్చిన డబ్బు</h3>'+tdRows(d.money_in)+
+  '<h3 class="cath">ఖర్చు, సర్వీస్ వారీగా</h3>'+tdRows(d.costs)+'<div class="muted">ఈ నెల మెయిల్‌కి వచ్చిన మన బిల్లులు: '+(d.own_bills.count?d.own_bills.count+", "+tdVal(d.own_bills.inr_paise):"డేటా లేదు")+' (పైన కలపలేదు)</div>'+
+  '<h3 class="cath">ఒక ఆర్డర్ ఖర్చు</h3>'+tdRows(d.order)+
+  '<h3 class="cath">ఫ్రీ ట్రయల్స్</h3><div class="card"><b>ఇప్పటిదాకా ఖర్చు:</b> '+(T.began?tdVal(T.paise)+' / '+tdVal(T.limit_paise)+' <span class="muted">(లెక్కపెట్టింది '+tdVal(T.measured_paise)+' + అంచనా '+tdVal(T.estimate_paise)+')</span>':'<span class="muted">డేటా లేదు: ఇంకా ఏ ట్రయల్ మొదలవలేదు. హద్దు '+tdVal(T.limit_paise)+'</span>')+
+   '<div>హద్దు వల్ల ఎదురుచూస్తున్న షాపులు: '+T.waiting+(T.later?' · switch on అయ్యాక మొదలయ్యేవి: '+T.later:'')+'</div></div>'+(T.running.length?grid(T.running,[["shop","షాపు"],["days_left","మిగిలిన రోజులు"],["used","అయిన ఆర్డర్లు"],["orders","మొత్తం ఆర్డర్లు"],["mode","Mode",badge]]):"")+
+  '<h3 class="cath">కొత్త షాపు దారి</h3>'+tdWay(d.ways.shops)+'<h3 class="cath">కొనేవాళ్ళ దారి</h3>'+tdWay(d.ways.buyers)+'<div class="muted">యాప్‌లో చేరినవాళ్ళే. లింక్ నుంచి ఆర్డర్ పెట్టినవాళ్ళు ఇందులో లేరు. మన staff లేరు.</div>'+
+  '<h3 class="cath">కేర్ కోసం ఆగినవాళ్ళు</h3><div class="card">'+(K.built?(K.count?'<b>'+K.count+'</b> ఆర్డర్ ఫిర్యాదులు, ఎక్కువసేపు ఆగింది '+mins(K.longest_minutes):'ఆర్డర్ ఫిర్యాదులు ఏవీ ఆగలేదు.'):'<span class="muted">ఆర్డర్ కేర్: ఇంకా లేదు.</span>')+
+   '<div>సపోర్ట్ డెస్క్: '+K.desk_total+(K.desk_overdue?', సమయం దాటినవి '+K.desk_overdue:'')+' <button onclick="go(\'supportdesk\')">చూడండి</button></div></div>'+
+   (K.cases.length?grid(K.cases,[["kind_te","ఏమిటి"],["shop","షాపు"],["who","ఎవరు చెప్పాలి"],["minutes","ఎంతసేపు",mins]]):"")+
+  '<h3 class="cath">కంపెనీ ఏజెంట్లు</h3>'+tdAgents(d.agents,C.agents)+
+  '<h3 class="cath">ధరలు, హద్దులు, switches</h3><div class="card"><div><b>ఆన్‌లైన్ ప్లాన్‌ల switch:</b> <select id="td_state" '+(C.prices?'':'disabled')+'>'+["off","test","on"].map(s=>'<option '+(s===B.state?'selected':'')+'>'+s+'</option>').join("")+'</select> <span class="muted">off = లెక్కపెడుతుంది, ఎవరినీ ఆపదు. test = billing testers షాపులకి. on = Play Billing పూర్తయ్యాకే.</span></div>'+
+   '<div class="muted">ఫుడ్ మీద 5% GST మనం కట్టడం: ఇంకా కట్టలేదు (ముందు షాపు బిల్లులో ఆ GST రాకుండా చేయాలి).</div>'+
+   '<table><tr><th>ప్లాన్ ధర (GST కాకుండా)</th><th>₹</th><th></th></tr>'+B.prices.map(p=>line(p.name,tdBox(p.code,p.price,{part:"prices",may:C.prices}),p.active?"అమ్మకంలో ఉంది":"ఇంకా అమ్మకంలో లేదు")).join("")+
+   '<tr><th>హద్దులు</th><th></th><th></th></tr>'+B.online.map(x=>line(x.label,tdBox(x.key,x.value,{part:"online",least:x.least,most:x.most,may:C.prices}),x.unit)).join("")+
+   (B.settings.length?'<tr><th>కేర్, ఏజెంట్లు</th><th></th><th></th></tr>'+B.settings.map(x=>line(x.label,tdBox(x.key,x.value,{part:"settings",least:x.least,most:x.most,may:x.key.startsWith("company.")?C.agents&&C.settings:C.settings}))).join(""):"")+
+   '<tr><th>'+esc(d.month)+' నెల బిల్లులు</th><th>₹</th><th></th></tr>'+B.services.map(x=>line(x.label,tdBox(x.key,d.month_bills[x.key]===undefined?"":d.month_bills[x.key]/100,{part:"bills",may:C.bills}))).join("")+'</table>'+
+   '<button class="p" onclick="tdSave()">Save చేయండి</button><div class="muted">ఇప్పుడు నడుస్తున్న నెల ప్లాన్‌లు కొన్నప్పటి ధర, హద్దులతోనే ఉంటాయి.</div><div id="tderr" class="err"></div></div>'}
+async function tdSave(){const out={prices:{},online:{},settings:{}},bills={},d=STATE.td;let n=0;
+  document.querySelectorAll(".td_b").forEach(e=>{if(e.disabled||e.value===e.dataset.was)return;const v=e.value===""?null:Number(e.value);if(e.dataset.part==="bills"){bills[e.dataset.key]=v;n++}else if(v!==null){out[e.dataset.part][e.dataset.key]=v;n++}});
+  const st=document.querySelector("#td_state").value;if(st!==d.boxes.state){out.online.state=st;n++}
+  if(Object.keys(bills).length)out.bills={month:d.month,rupees:bills};if(!n)return;
+  if(st==="on"&&d.boxes.state!=="on"&&!confirm("ఆన్‌లైన్ ప్లాన్‌లు ON చేయాలా? షాపులకి ట్రయల్, హద్దులు మొదలవుతాయి."))return;
+  try{await call("today","PUT",out);today()}catch(e){document.querySelector("#tderr").textContent=errText(e)}}
 async function shopplans(){const d=await call("shop-plans"),m=can("growth:manage"),dis=m?'':'disabled',rs=p=>'₹'+(Number(p||0)/100).toFixed(0);
   document.querySelector("#page").innerHTML=head("షాప్ Plans","షాపులకి నెలవారీ plans, trials. OFF ఉన్నంతవరకు ఏ షాపునీ ఆపదు. Payment voice, type చేసే బిల్లు, బాకీ, reports ఎప్పటికీ free.",'')+
   '<div class="card"><b>Switch:</b> <select id="sp_state" '+dis+'>'+["off","test","on"].map(s=>'<option value="'+s+'" '+(d.state===s?'selected':'')+'>'+s.toUpperCase()+'</option>').join("")+'</select> <span class="muted">TEST = billing testers షాపులకి మాత్రమే. AI Credits charging: '+(d.charging?"ON":"OFF")+'</span>'+

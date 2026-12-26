@@ -558,6 +558,9 @@ def create_app() -> FastAPI:
 
     app.include_router(shop_retention_admin_router)
     app.include_router(usage_report_router)
+    from app.api.routes.company_today import router as company_today_router
+
+    app.include_router(company_today_router)
     from app.api.routes.own_bills import router as own_bills_router
 
     app.include_router(own_bills_router)

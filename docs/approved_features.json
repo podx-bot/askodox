@@ -20184,6 +20184,42 @@
       }
     },
     {
+      "id": "command_center_company_today",
+      "name": "ASKODOX today: one page of the company, first in the Command Center",
+      "purpose": "Owner 2026-12-26: money in, cost per service, cost of one order, trials, where new shops and buyers stop, care, company agents, and every price and limit in boxes on one page.",
+      "roles": [
+        "owner",
+        "staff (Command Center)"
+      ],
+      "status": "approved",
+      "domains": [
+        "command center"
+      ],
+      "expected_behavior": "company_today.py: every figure is one India day or the month so far; every row says measured, estimate or typed; nothing recorded is shown as no data, never 0. Reads the ledger, plan terms, ai_usage_meter (days are India days), online_plans, support_desk and own_bills; order_care.waiting and company_agents.latest are shown when those parts exist, else not yet. Saving needs the permission of each part; agents' switch and answers are the owner's; audited.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (2026-12-26); opened only in a local test browser",
+          "date": "2026-12-26"
+        }
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/today"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/today"
+        }
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_company_today.py"
+        ]
+      }
+    },
+    {
       "id": "shop_plans_silver_gold_platinum_diamond",
       "name": "Shop plans: Silver / Gold / Platinum / Diamond, one trial each, free taste, off until the owner switches them on",
       "purpose": "Owner 2026-12-16: by hand is free, what ASKODOX does for the shop (voice, photo, video, camera) is a monthly plan; trials let a shop use every feature of a plan a few times.",
