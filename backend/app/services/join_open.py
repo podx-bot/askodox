@@ -75,6 +75,18 @@ _OPEN = re.compile(r"(?:షాపు?|హాస్పిటల్|తెరు�
                    r"\b(?:is|are) (?:now )?open (?:to|for) customers|दुकान\s*(?:अब\s*)?खुल गई", re.IGNORECASE)
 
 
+_SAME = re.compile(r"[^\w\u0900-\u0d7f]+")
+
+
+def asked_again(reply: str, log: list[dict[str, Any]]) -> str:
+    """The very question of the last answer once more (real model 2026-12-26: the hours, four times running, over their trouble with the staff)."""
+    last = next((r.get("text") or "" for r in reversed(log) if r.get("who") == "seller"), "")
+    asks = [_SAME.sub("", q) for q in re.findall(r"[^.?!।\n]+\?", last)]
+    if any(q and len(q) > 12 and q in _SAME.sub("", reply) for q in asks):
+        return "you asked exactly that just now and they passed over it: leave it open. React to what they DID say, and go on with something else."
+    return ""
+
+
 def too_early(reply: str, opened: bool) -> str:
     return "" if opened or not _OPEN.search(reply) else "the shop is still closed to customers. It opens only with `open_shop`, after they have tried it. Do not say it is open."
 
@@ -156,7 +168,7 @@ def missing(file: dict[str, Any]) -> list[str]:
     """Without these no shop is made. In the words the model is told."""
     reach = file.get("reach") or {}
     out = [what for ok, what in (
-        (file.get("kind"), "what kind of business it is"), (file.get("name"), "its name"), (file.get("town"), "the town"), (file.get("region"), "the State"),
+        (file.get("kind"), "what kind of business it is"), (file.get("name"), "its name"), (file.get("town"), "the town"), (file.get("region"), "the State: you know it from the town, so `write` it yourself now and call `show_paper` again; never ask it, they see it on the paper"),
         (file.get("things") or file.get("people"), "what they sell or do, with prices (a photo of the price list is easiest)"),
         (reach.get("comes") or reach.get("home") or not {"1", "2"} & set(_flows(file)), "whether people come for it or it is sent home"),
         (file.get("gst"), "whether they have a GST number"),
@@ -276,6 +288,11 @@ class Opener:
             self.methods.add(self.user, {"kind": "upi", "upi_id": file["upi"], "payee_name": file.get("upi_name") or ""})
         if self.alerts:
             self.alerts.set_collect_method(shop, self.user, saved()["id"])
+
+    def tried(self, shop: str) -> bool:
+        with self.store._connect() as conn:
+            return conn.execute("SELECT 1 FROM pos_desk_events e JOIN pos_desk_orders o ON o.id = e.order_id WHERE o.business_id = ? AND o.is_test = 1 AND e.stage = 'accepted'"
+                                " LIMIT 1", (shop,)).fetchone() is not None
 
     def open(self, shop: str, file: dict[str, Any]) -> str:
         """They say it is right -> "" = open now, else what is still to be done."""

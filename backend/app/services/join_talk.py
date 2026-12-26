@@ -414,6 +414,8 @@ def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, don
     foreign = [w for w in re.findall(r"[A-Za-z]{4,}", reply) if w.casefold() not in known.casefold() and w not in ("ASKODOX", "WhatsApp")] if language in ("te", "hi") else []
     if foreign:
         return f"write {foreign[0]} in their letters, as they do; no word in English letters."
+    if re.search(r"(?:ఇంగ్లీష్|ఇంగ్లిష్|English|अंग्रेज)\S*\s*(?:లో|में)?[^.?!]{0,30}(?:వచ్చాయి|వచ్చింది|రాశాను|మాట్లాడాను|आ गय)", reply):
+        return "they never saw an earlier try of yours: no word about it, no excuse. Just answer them."
     if not done and _REGISTERED.search(reply):
         return "nothing is registered before their yes on the paper. If you have enough, call `show_paper` now; else go on with the talk."
     if any(_IDENTITY.search(p) and not _TOLD_NOT_TO.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
@@ -459,6 +461,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
 
     show, go, note, reply, checked, silent = False, False, "", "", 0, 0
     about = words + ("\n(Their UPI QR was read from the photo: " + str(file.get("upi")) + ")" if qr and file.get("upi") else "")
+    if opener and shop and not opened and opener.tried(shop):
+        about += "\n(They have been in their own shop as a customer: the test order came and was accepted. If they say it is right or ask to open, call `open_shop` now.)"
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
     if at == "open" and not photo and (yes or said in st._YES) and opener:
         told = make()
@@ -501,7 +505,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
             why = "speak to them now, in their language: your last answer held no words for them." if not spoken else (
-                wrong_words(spoken, file, known, language, at == "done") or (join_open.too_early(spoken, opened) if opener else "") or (st.cold_welcome(spoken) if enter else ""))
+                wrong_words(spoken, file, known, language, at == "done") or (join_open.too_early(spoken, opened) or join_open.asked_again(spoken, log) if opener else "") or (st.cold_welcome(spoken) if enter else ""))
             if why and checked < 2:
                 checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
@@ -546,7 +550,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 missing = must(file)
                 if missing:
                     failed, told = True, f"Not yet: {missing[0]} is not known. Ask only for that now." + (f" Later also: {'; '.join(missing[1:])}." if opener and missing[1:] else "")
-                elif not at and not nudged and not file["troubles"] and given.get("they_want_to_finish") is not True:
+                elif not opener and not at and not nudged and not file["troubles"] and given.get("they_want_to_finish") is not True:
                     failed, nudged, told = True, True, ("Wait: you never learned what troubles them most in their day, and did not ask whether they want to know anything. Ask that now, warmly, in "
                                                         "one question.")
                 else:

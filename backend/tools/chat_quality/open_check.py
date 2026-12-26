@@ -64,7 +64,7 @@ def main() -> int:
                 except Exception as error:  # noqa: BLE001
                     bad.append(f"{name}: the test order: {error}")
                 continue
-            yes = words == "అవును"
+            yes = words == "అవును" and state.get("paper") == "open"
             out = join_talk.turn(state, words, ask=st.asker(service), enter=not words, yes=yes, opener=opener)
             state = json.loads(json.dumps(out["state"], ensure_ascii=False))
             letters = [letters[0] + 1, letters[1] + len(out["reply"]), letters[2] + len(aloud.spoken(out["reply"]))]

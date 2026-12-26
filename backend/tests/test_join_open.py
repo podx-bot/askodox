@@ -155,3 +155,19 @@ def test_an_untried_shop_is_told_twice_and_then_left_alone(env):
     now = datetime.now(timezone.utc)
     assert [len(jo.waiting(env["store"], now + timedelta(days=d))) for d in (0, 1, 3, 8)] == [0, 1, 1, 0]
     assert [jo.waiting(env["store"], now + timedelta(days=d, minutes=1))[0]["nth"] for d in (1, 3)] == [1, 2]
+
+
+def test_the_same_question_is_not_asked_twice_running():
+    log = [{"who": "seller", "text": "బాగుంది. షాప్ ఏ గంటల నుంచి ఏ గంటల వరకు తెరిచి ఉంటుంది?"}, {"who": "buyer", "text": "పని వాళ్ళు రారు"}]
+    assert jo.asked_again("షాప్ ఏ గంటల నుంచి ఏ గంటల వరకు తెరిచి ఉంటుంది?", log)
+    assert not jo.asked_again("అయ్యో, ఎంత మంది ఉంటారు?", log)
+
+
+def test_after_the_test_order_the_talk_knows_it(env):
+    out, shop = _made(env)
+    chicken = env["store"].products(shop, OWNER)[0]
+    placed = env["desk"].place(OWNER, shop, {"client_txn_id": "test-0000001", "kind": "takeaway", "items": [{"product_id": chicken["id"], "qty": 1}]})
+    env["desk"].confirm(shop, OWNER, placed["id"])
+    brain = Brain([use("open_shop")], [say("సంతోషం!")])
+    jt.turn(out["state"], "బాగుంది", opener=env["opener"], ask=brain)
+    assert "test order came and was accepted" in str(brain.seen[0][1][-1])
