@@ -27116,6 +27116,46 @@
       ]
     },
     {
+      "id": "demand_demo",
+      "name": "Something needed now: ride, parcel, order, a work at home (demo)",
+      "purpose": "Everything on demand by talk: bike, auto, cab, parcel, food, groceries, AC repair and any other work, from the need until it is paid and everybody is content.",
+      "expected_behavior": "Staff + testers, /shopkeeper-talk fourth side 'Ride, delivery, work': the tester speaks as customer, shop (orders only), the one who comes and the agency in turn; ASKODOX's AI talks with each about ONE job. Four ways as data (ride, parcel, order, visit), no list of trades. Prices are three plain numbers worked out in code, more than the third needs the customer's yes; repair parts and amounts given back only as that person said them; no work before the customer's yes; coming is not charged on top of a done work; money never before; change is asked in time; the 4-digit number is shown to the customer only; cancel free until somebody has started. A no goes to the next person, three in all, then an honest nobody. A trouble goes to the agency and its answer to the customer for a yes / no. Danger words: 112 / 108 / 101 / 1906 first, also when the model fails. Nobody is sent, no money goes.",
+      "roles": [
+        "staff"
+      ],
+      "domains": [
+        "testing"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/demand-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxDemoDemand",
+          "askodoxOpenDemandTalk",
+          "askodoxClaudeTestDemand"
+        ],
+        "symbols": [
+          "AskodoxCareTalkScreen"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_demand_talk.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/demand_talk_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-25 owner: on demand services (AC repair, delivery, Rapido, cabs, food and grocery delivery): prepare demo tests for these too"
+      ]
+    },
+    {
       "id": "care_journey_demo",
       "name": "One patient from the first word until well (demo)",
       "purpose": "The whole way of a patient in a hospital or any place that treats: trouble at home, OP number, desk, doctor, lab, medicines, days at home, coming back, well.",

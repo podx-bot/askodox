@@ -1355,6 +1355,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes a paper you need later is kept in My bills: show the phone, or send it on WhatsApp. Need it printed? Just say so.',
     '"Join with my business" on top: tell ASKODOX what you run; it writes everything down. Photo = show the doctors\' board or a rate list. At the end see the paper and say Yes; then you can go in as a customer yourself.',
     '"See the hospital" on top: one patient from home until well. You speak as each person in turn: patient, OP desk, doctor, lab, medical shop, management. The button above the box says who speaks next, or lets a day pass.',
+    '"Ride, delivery, work" on top: a bike, auto, cab, parcel, food, groceries, an AC repair or any such work. You speak as each person in turn: customer, shop, the one who comes, the agency. Nobody really comes and no money goes.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
@@ -1363,6 +1364,7 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'బిల్లులో షాప్ పేరు, అడ్రస్, మీ పేరు, ఫోన్, ఆ పనికి కావాల్సిన వివరాలు ఉంటాయి: పేషెంట్, డాక్టర్, లేదా రంగు, సైజ్. అవును తర్వాత, మళ్ళీ కావాల్సిన కాగితం నా బిల్లులులో ఉంటుంది: ఫోన్ చూపించండి, లేదా WhatsApp లో పంపండి. ప్రింట్ కావాలంటే చెప్పండి.',
     'పైన "బిజినెస్ చేర్చాలి" నొక్కితే: మీరు ఏం నడుపుతున్నారో చెప్పండి, ASKODOX తనే రాసుకుంటుంది. డాక్టర్ల బోర్డ్, రేట్ల లిస్ట్ ఉంటే "ఫోటో" నొక్కి చూపించండి. చివర కాగితం చూసి అవును అనండి; తర్వాత మీరే కస్టమర్‌గా లోపలికి వెళ్ళి చూడొచ్చు.',
     'పైన "హాస్పిటల్ చూడాలి" నొక్కితే: ఒక పేషెంట్ ఇంటి నుంచి తగ్గేదాకా. పేషెంట్, ఓపీ డెస్క్, డాక్టర్, ల్యాబ్, మందుల షాపు, మేనేజ్‌మెంట్: ఒక్కొక్కరుగా మీరే మాట్లాడండి. తర్వాత ఎవరు మాట్లాడాలో బాక్స్ పైన ఉన్న బటన్ చెప్తుంది; ఒక రోజు ముందుకు కూడా అదే తీసుకెళ్తుంది.',
+    'పైన "రైడ్, డెలివరీ, పని" నొక్కితే: బైక్, ఆటో, క్యాబ్, పార్సిల్, ఫుడ్, సరుకులు, ఏసీ రిపేర్ లాంటి ఏ పనైనా. కస్టమర్, షాప్, వచ్చే మనిషి, ఏజెన్సీ: ఒక్కొక్కరుగా మీరే మాట్లాడండి. నిజంగా ఎవరూ రారు, డబ్బు పోదు.',
     'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అయితే కార్డ్ మీద అవును నొక్కితేనే మీ వివరాలు సలహాదారుకి వెళ్తాయి. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
   ]),
   '/me/advisor-desk': _H('My seller desk', 'నా సెల్లర్ డెస్క్', [

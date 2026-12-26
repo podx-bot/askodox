@@ -107,6 +107,10 @@ def main() -> int:
             import care_check
 
             bad += 3 * care_check.run(service, model, [o for o in only if o.startswith("care")], cost_of)
+        if any(o.startswith("demand") for o in only):  # something needed now
+            import demand_check
+
+            bad += 3 * demand_check.run(service, model, [o for o in only if o.startswith("demand")], cost_of)
         if any(o.startswith("join") for o in only):  # a business joins by a talk
             import join_check
 
