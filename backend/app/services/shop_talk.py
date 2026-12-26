@@ -1567,6 +1567,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             if not why or (checked >= 2 and why.startswith("you answered in another language") and language in _SCRIPT and _SCRIPT[language].search(reply)
                            and len(re.findall(r"[A-Za-z]", reply)) < 60):
                 return done(_spoken_dates(reply, language, today), waits=waiting)
+            print(f"ASKODOX SHOP TALK sent back: {re.sub(r'[0-9]', '#', why)[:90]}", flush=True)  # the reason only, no figures and nobody's words
             if checked >= 2:
                 break
             checked += 1
