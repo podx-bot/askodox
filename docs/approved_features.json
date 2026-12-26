@@ -26092,10 +26092,37 @@
       ]
     },
     {
+      "id": "market_money_split",
+      "name": "Commission way: who gets what from one online payment",
+      "purpose": "Owner 2026-12-26: go to the commission way, service by service as the known apps do.",
+      "expected_behavior": "Pure sums, no money moves: food, goods, home service, ride and parcel each have their own way (a share, or a fee for a day). GST that the app must pay, GST on the commission, TCS, TDS, the payment company's fee and what reaches the seller and the delivery person always add up to what the customer paid. What a CA has not confirmed is listed and never called ready.",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "payments"
+      ],
+      "dependencies": [],
+      "flags": {},
+      "api": [],
+      "tests": {
+        "backend": [
+          "tests/test_market_money.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "status": "approved",
+      "history": []
+    },
+    {
       "id": "payment_voice_first_after_signin",
       "name": "Payment voice set up first, right after sign-in",
       "purpose": "Closed testing needs every tester's phone to keep speaking payments for 14 days, so the payment voice is set up before anything else, the moment a person signs in.",
-      "expected_behavior": "A new person, after sign-in, lands on /me/payments/voice-start before the 'me / my business' introduction (/me/interview). One step at a time, ASKODOX says and shows: switch My phone voice on (every installed bank, UPI and SMS app found by itself), notification access, battery, autostart on makers that have that page, then a test voice ('100 rupees received'). Each step lists numbered taps with the exact button words for Samsung, Xiaomi/Redmi/Poco, Vivo/iQOO, Oppo/Realme/OnePlus and stock Android. The person only answers Yes / No (later) / Stop. Coming back from Android settings re-checks the phone and moves on by itself; a greyed permission switch gets the 'Allow restricted settings' taps. Stop (or Back) goes on to the next page and remembers it: not again for 12 hours, after 3 stops only once a week. Home re-opens it at most once a day while unfinished, and again when a finished setup breaks (permission or voice switched off). Web, iPhone and test builds skip it. Works without a business; staff phones already speaking the shop's payments count as on.",
+      "expected_behavior": "A new person, after sign-in, lands on /me/payments/voice-start before the 'me / my business' introduction (/me/interview). One step at a time, ASKODOX says and shows: switch My phone voice on (every installed bank, UPI and SMS app found by itself), notification access, battery, autostart on makers that have that page, then a test voice ('100 rupees received'). Each step lists numbered taps with the exact button words for Samsung, Xiaomi/Redmi/Poco, Vivo/iQOO, Oppo/Realme/OnePlus and stock Android. The person only answers Yes / No (later) / Stop. Coming back from Android settings re-checks the phone and moves on by itself; a greyed permission switch gets the 'Allow restricted settings' taps. Stop (or Back) goes on to the next page and remembers it: not again for 12 hours, after 3 stops only once a week. Home re-opens it at most once a day while unfinished, and again when a finished setup breaks (permission or voice switched off). Web, iPhone and test builds skip it. On Android 11+ the permission step opens ASKODOX's own page with ONE switch (never the list of every app) and ASKODOX comes back by itself once it is on. Works without a business; staff phones already speaking the shop's payments count as on.",
       "roles": [
         "buyer",
         "seller"

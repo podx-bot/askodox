@@ -109,6 +109,31 @@ List<AskodoxPicStep> askodoxNotificationAccessSteps(String family) {
     AskodoxMockRow('Allow notification access', sub: 'ASKODOX', trail: AskodoxMockTrail.switchOn),
   ];
   switch (family) {
+    case 'direct': // Android 11+: ASKODOX's own page, one switch
+      return const [
+        AskodoxPicStep('కింద "నేనే తెరుస్తా" నొక్కండి. ASKODOX స్విచ్ ఉన్న పేజీ నేరుగా తెరుచుకుంటుంది.',
+            'Tap "I will open it" below. The page with ASKODOX\'s own switch opens straight away.',
+            AskodoxMockShot(title: 'Notification access', rows: [
+              AskodoxMockRow('Allow notification access', sub: 'ASKODOX', trail: AskodoxMockTrail.switchOff),
+            ]),
+            action: AskodoxPicAction.openSettings),
+        AskodoxPicStep('"Allow notification access" స్విచ్ నొక్కండి.', 'Tap the "Allow notification access" switch.',
+            AskodoxMockShot(title: 'Notification access', rows: [
+              AskodoxMockRow('Allow notification access', sub: 'ASKODOX', trail: AskodoxMockTrail.switchOff),
+            ], hl: 0, hlValue: true)),
+        AskodoxPicStep('ఒక బాక్స్ వస్తుంది. "Allow" లేదా "OK" నొక్కండి.', 'A box comes up. Tap "Allow" or "OK".',
+            AskodoxMockShot(
+                title: 'Notification access',
+                rows: [AskodoxMockRow('Allow notification access', sub: 'ASKODOX', trail: AskodoxMockTrail.switchOff)],
+                dialogTitle: 'Allow notification access for ASKODOX?',
+                dialogBody: 'ASKODOX will be able to read all notifications, including names and the text of messages.',
+                dialogButtons: ['Don\'t allow', 'Allow'],
+                dialogHl: 1)),
+        AskodoxPicStep('ASKODOX దానంతట అదే తిరిగి వస్తుంది. రాకపోతే ఫోన్ "Back" (←) నొక్కండి.',
+            'ASKODOX comes back by itself. If not, press the phone\'s "Back" (←).',
+            AskodoxMockShot(title: 'Notification access', rows: allowedRows),
+            action: AskodoxPicAction.checkAccess),
+      ];
     case 'samsung':
       return const [
         AskodoxPicStep('ఫోన్ "Settings" తెరిచి కిందకి స్క్రోల్ చేసి "Apps" నొక్కండి.',

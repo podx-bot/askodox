@@ -162,7 +162,8 @@ String askodoxPayVoiceWhy(String step, {required bool te}) => switch (step) {
 
 /// The taps, ONE per line, with the exact words the phone shows (owner 2026-12-12: "each tap its own numbered step with
 /// the exact button name"). The first tap is always ASKODOX's own అవును, which opens the right page.
-List<String> askodoxPayVoiceTaps(String step, {required String maker, required bool te}) {
+/// [direct] = this phone opens ASKODOX's own page with ONE switch (Android 11+), not the list of every app.
+List<String> askodoxPayVoiceTaps(String step, {required String maker, required bool te, bool direct = false}) {
   final family = askodoxPayVoiceMaker(maker);
   final yes = askodoxWords(te, 'కింద "అవును" నొక్కండి', 'Tap "Yes" below');
   final back = askodoxWords(te, 'ఫోన్ "Back" (←) నొక్కి ASKODOX కి రండి', 'Press the phone\'s "Back" (←) to come back to ASKODOX');
@@ -170,6 +171,14 @@ List<String> askodoxPayVoiceTaps(String step, {required String maker, required b
     case 'on':
       return [askodoxWords(te, 'కింద "అవును" నొక్కండి. మిగతాది ASKODOX చేస్తుంది.', 'Tap "Yes" below. ASKODOX does the rest.')];
     case 'access':
+      if (direct) {
+        return [
+          te ? '$yes (ASKODOX స్విచ్ ఉన్న పేజీ నేరుగా తెరుచుకుంటుంది)' : '$yes (the page with ASKODOX\'s own switch opens)',
+          askodoxWords(te, '"Allow notification access" స్విచ్ ఆన్ చేయండి', 'Switch "Allow notification access" on'),
+          askodoxWords(te, 'ఒక బాక్స్ వస్తుంది. "Allow" లేదా "OK" నొక్కండి', 'A box comes up. Tap "Allow" or "OK"'),
+          askodoxWords(te, 'ASKODOX దానంతట అదే తిరిగి వస్తుంది. రాకపోతే ఫోన్ "Back" (←) నొక్కండి', 'ASKODOX comes back by itself. If not, press the phone\'s "Back" (←)'),
+        ];
+      }
       // Xiaomi / Vivo / Oppo families show a switch beside each app; Samsung and Android's own page open the app first.
       final listWithSwitch = family == 'xiaomi' || family == 'vivo' || family == 'oppo';
       return [
@@ -245,8 +254,8 @@ String askodoxPayVoiceEditLabel(String step, {required bool te, bool grey = fals
     };
 
 /// The one line ASKODOX says for a step: the question, why, then the taps.
-String askodoxPayVoiceSpoken(String step, {required String maker, required bool te, String reason = 'first'}) {
-  final taps = askodoxPayVoiceTaps(step, maker: maker, te: te);
+String askodoxPayVoiceSpoken(String step, {required String maker, required bool te, String reason = 'first', bool direct = false}) {
+  final taps = askodoxPayVoiceTaps(step, maker: maker, te: te, direct: direct);
   final numbered = [for (var i = 0; i < taps.length; i++) '${i + 1}. ${taps[i]}.'];
   return [askodoxPayVoiceTitle(step, te: te, reason: reason), askodoxPayVoiceWhy(step, te: te), ...numbered].join(' ');
 }

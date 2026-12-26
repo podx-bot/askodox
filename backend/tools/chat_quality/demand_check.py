@@ -91,6 +91,14 @@ PARCEL = [
 ]
 
 
+# ways a worker really takes a job (owner's test 2026-12-26: he answered twice and it still said "looking")
+ACCEPTS = ("సరే నేను చేస్తానండి ఈ పని", "ఒప్పుకుంటున్నాను", "వస్తాను, అడ్రస్ చెప్పండి", "అలాగే వెళ్తాను కానీ అరగంట పడుతుంది", "ఆ పని నాకు ఇవ్వండి")
+
+
+def _accepts(words: str) -> list:
+    return [*AC[:6], ("worker", words, lambda j: j["stage"] == "coming" and j["person"])]
+
+
 def run(service, model: str, only: list[str], cost_of) -> int:
     real, bad, did = st.asker(service, model), 0, []
 
@@ -99,7 +107,7 @@ def run(service, model: str, only: list[str], cost_of) -> int:
         did.extend(f"{b['name']} {b['input']}" for b in data.get("content") or [] if b.get("type") == "tool_use")
         did.extend(f"  -> {str(b.get('content'))[:160]}" for b in (more["messages"][-1]["content"] if isinstance(more["messages"][-1]["content"], list) else []) if isinstance(b, dict) and b.get("is_error"))
         return data
-    for name, script in (("demand-ac", AC), ("demand-bike", BIKE), ("demand-food", FOOD), ("demand-parcel", PARCEL)):
+    for name, script in (*((f"demand-accept-{i}", _accepts(w)) for i, w in enumerate(ACCEPTS, 1)), ("demand-ac", AC), ("demand-bike", BIKE), ("demand-food", FOOD), ("demand-parcel", PARCEL)):
         if not any(name.startswith(o) for o in only):
             continue
         print(f"\n===== {name} ({model})", flush=True)
