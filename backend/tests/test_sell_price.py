@@ -164,3 +164,15 @@ def test_the_online_price_is_the_one_counted(shop):
     desk, ref = _regular(shop, rate_bp=500)
     desk.items[ref]["shop"]["_rows"][0]["online_price_paise"] = 150_00
     assert "price ₹150," in desk.in_hand({"id": ref})
+
+
+def test_a_customer_who_comes_and_pays_cash_saves_for_both(shop):
+    parts = {"template": "clothing", "registration": "unregistered", "delivery": 30_00, "packing": 8_00}
+    got = sp.pickup(price=200_00, **parts)
+    assert got["more"] == 30_00 + 5_31 and got["off"] == 35_00
+    online = sp.in_hand(price=200_00, **parts)["hand"]
+    assert sp.in_hand(price=165_00, pickup_cash=True, **parts)["hand"] >= online > sp.in_hand(price=164_00, pickup_cash=True, **parts)["hand"]
+    food = sp.pickup(price=200_00, **{**parts, "template": "restaurant"})
+    assert food["off"] >= 35_00, "less price, less GST inside it"
+    told = _desk(shop).in_hand({"id": shop.ref("i", "బియ్యం"), "rupees": 200, "delivery_rupees": 30, "packing_rupees": 8})
+    assert "COMES TO THE SHOP AND PAYS CASH" in told and "up to ₹35 off" in told

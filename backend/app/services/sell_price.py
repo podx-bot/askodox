@@ -43,18 +43,20 @@ def _gst_inside(paise: int, rate_bp: int, cess_bp: int = 0) -> int:
 
 
 def in_hand(*, price: int, template: str, registration: str, rate_bp: int = 0, cess_bp: int = 0, packed: bool = False,
-            discount: int = 0, delivery: Optional[int] = None,
+            pickup_cash: bool = False, discount: int = 0, delivery: Optional[int] = None,
             packing: Optional[int] = None, cost: Optional[int] = None) -> Dict[str, Any]:
     """One online sale at ``price`` (everything inside) -> each part, what reaches the hand, and the profit when the cost is known."""
     if not 0 < price <= MAX_PAISE:
         raise ValueError("price")
     if any(v is not None and not 0 <= v <= MAX_PAISE for v in (discount, delivery, packing, cost)) or discount >= price:
         raise ValueError("amount")
+    if pickup_cash:  # they come to the shop and pay there: nobody brings it, no payment company
+        delivery = 0
     paid = price - discount
     by = goods_gst_by(template, registration, packed=packed)
     rate = _round(_setting("price.food_gst_percent") * 100) if by == "askodox" else rate_bp if by == "seller" else 0
     gst = _gst_inside(paid, rate, cess_bp if by == "seller" else 0)
-    fee = _round(Decimal(paid) * _setting("price.gateway_percent") / 100 * (1 + FEE_GST))
+    fee = 0 if pickup_cash else _round(Decimal(paid) * _setting("price.gateway_percent") / 100 * (1 + FEE_GST))
     hand = paid - gst - fee - (delivery or 0) - (packing or 0)
     return {"price": price, "discount": discount, "paid": paid, "gst": gst, "gst_by": by, "rate_bp": rate, "fee": fee, "delivery": delivery,
             "packing": packing, "commission": 0, "hand": hand, "cut": paid - hand, "cost": cost, "profit": None if cost is None else hand - cost,
@@ -82,6 +84,17 @@ def price_for(profit: int, **parts: Any) -> Optional[Dict[str, Any]]:
     while low > 1 and low * 100 - 100 > int(parts.get("discount") or 0) and left(low - 1)["profit"] >= profit:  # rounding of a paisa
         low -= 1
     return left(low)
+
+
+def pickup(*, price: int, **parts: Any) -> Dict[str, Any]:
+    """The same goods when the customer comes and pays at the shop (owner 2026-12-26): what the shop gains at the same price, and the most
+    it can take off the price (whole rupees) and still have what an online order leaves."""
+    online, here = in_hand(price=price, **parts), in_hand(price=price, pickup_cash=True, **parts)
+    off = 0
+    while price - (off + 1) * 100 > int(parts.get("discount") or 0) and off < 5000 and \
+            in_hand(price=price - (off + 1) * 100, pickup_cash=True, **parts)["hand"] >= online["hand"]:
+        off += 1
+    return {"hand": here["hand"], "more": here["hand"] - online["hand"], "off": off * 100}
 
 
 def big_app(*, price: int, packing: Optional[int], cost: Optional[int], percent: Optional[float] = None) -> Dict[str, Any]:

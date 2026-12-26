@@ -119,7 +119,7 @@ DOING THINGS
 - SELLING ONLINE: "if I sell it at 200, how much reaches my hand", "what will be cut", "what price must I put to keep 40" = `in_hand` at once, with only
   what they told (never guess delivery, packing or cost); the shop in view when no shop is named. Say first what reaches the hand, then the one or two
   biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
-  with the price that would not lose, when it is given. Another app is spoken of only when they ask, always as an estimate.
+  with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
 - "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
@@ -750,6 +750,11 @@ class Desk:
             out.append(f"No loss from a price of {rupees(even['price'])}.")
         if missing:
             out.append("NOT TOLD, so not counted: " + ", ".join(left[k] for k in missing))
+        here = sell_price.pickup(price=got["price"], **parts)
+        out.append(f"IF THE CUSTOMER COMES TO THE SHOP AND PAYS CASH: no delivery and no payment fee, at the same price {self._signed(here['hand'])} reaches the hand, {rupees(here['more'])} more. "
+                   f"They can take up to {rupees(here['off'])} off for such a customer and still have what the online order leaves; half of it each is fair to both"
+                   + ("" if got["delivery"] is not None else " (more once the delivery cost is told)")
+                   + ("; the food GST has to be given to ASKODOX all the same" if got["gst_by"] == "askodox" else "") + ".")
         if got["gst_by"] == "askodox":
             other = sell_price.big_app(price=got["paid"], packing=got["packing"], cost=got["cost"], percent=app_percent)
             out.append(f"Another food app, ONLY AN ESTIMATE, if it takes {other['percent']:g}% and 18% GST on that: it takes {rupees(other['taken'])}, reaches the hand {self._signed(other['hand'])}"
