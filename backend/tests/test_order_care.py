@@ -645,3 +645,13 @@ def test_the_care_routes_are_for_staff_and_testers():
     assert client.get("/api/me/order-care", headers=h).json() == {"cases": []}
     assert client.post("/api/me/order-care/talk", headers=h, json={"order_id": "x", "text": "hello"}).status_code == 403
     assert client.post("/api/me/order-care/orders/nope", headers=h, json={"kind": "bad"}).status_code == 403
+
+
+def test_a_question_before_anything_is_written_goes_back_once(food):
+    from app.services import order_care_talk as talk
+
+    oid = food.came()
+    answers = [[{"type": "text", "text": "ఏ ప్లేట్ రాలేదు?"}], [{"type": "tool_use", "id": "t1", "name": "tell_trouble", "input": {"kind": "missing", "words": "ఒక ప్లేట్ రాలేదు"}}],
+               [{"type": "text", "text": "షాపుని అడిగాను అండి."}]]
+    out = talk.turn({}, "ఒక ప్లేట్ రాలేదు", ask=lambda **k: {"content": answers.pop(0), "usage": {}}, care=food.care, desk=food.desk, user=BUYER, order_id=oid)
+    assert out["reply"] == "షాపుని అడిగాను అండి." and [c["kind"] for c in out["cases"]] == ["missing"]

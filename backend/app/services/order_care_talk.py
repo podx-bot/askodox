@@ -28,7 +28,8 @@ FACTS
 
 TOOLS
 - Words written beside a tool call are NOT heard. Call the tool, then speak.
-- They told something that went wrong and it is not under OPEN TROUBLES yet: `tell_trouble` in the same turn, with their own words. Do not ask what you can understand.
+- They told something that went wrong and it is not under OPEN TROUBLES yet: `tell_trouble` FIRST, in the same turn, with their own words. Writing never waits for a question:
+  which of the things it was or how bad is asked afterwards, if at all, and the shop sees their words anyway. Anger or "cheats" with a trouble in it: the trouble is written. Somebody ill after eating: unsafe, at once.
   Late, broken, leaned (squashed, spilt), bad, missing, wrong (another thing came), not_came (never got it), paid (they paid, the shop does not see it),
   cancel (they do not want it any more), unsafe (somebody got ill or hurt, was threatened or abused, or a medicine is wrong), other.
 - A trouble under OPEN TROUBLES asks them something: their yes, another amount or no goes into `answer`. Never answer for them.
@@ -125,6 +126,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
             why = "speak to the customer now, in their language." if not texts else wrong(" ".join(texts), facts, language)
+            if not why and _round == 0 and not view.get("care") and any(t.rstrip().endswith("?") for t in texts):  # real model 2026-12-26: five of ten asked first and wrote nothing
+                why = "nothing is written yet. If they told you anything that went wrong or that they want, call the tool now and speak after it; if they only asked something, answer it."
             if why and checked < 1:
                 checked, note = 1, f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
                 continue
