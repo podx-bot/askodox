@@ -99,7 +99,7 @@ String askodoxPinIn(String address) => RegExp(r'(?<!\d)[1-9]\d{5}(?!\d)').firstM
 /// Opens the map and gives the marked place: its words and where it is (a provider, so tests need no map).
 typedef AskodoxTalkSpot = ({String label, double lat, double lng});
 final askodoxTalkMapProvider = Provider<Future<AskodoxTalkSpot?> Function(BuildContext context, String title)>((ref) => (context, title) async {
-      final place = await AskodoxMapPinPicker.open(context, title: title);
+      final place = await AskodoxMapPinPicker.open(context, title: title, here: true);
       return place == null ? null : (label: place.label, lat: place.latitude, lng: place.longitude);
     });
 

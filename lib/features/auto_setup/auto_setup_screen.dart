@@ -48,6 +48,9 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
 
   /// The place on the map was answered (yes, or chosen by the person): no more question under it.
   bool _placeSure = false;
+
+  /// They said the shop is not where the phone is: the map does not offer that place again.
+  bool _elsewhere = false;
   String _shopId = '';
   final Set<String> _undone = {};
 
@@ -214,6 +217,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   String _hereAsk(bool te) => askodoxWords(te, 'మీ షాప్ ఇక్కడేనా?', 'Is your shop here?');
 
   void _notHere() {
+    _elsewhere = true;
     setState(() => _draft = _draft?.notHere());
     unawaited(_checkState());
   }
@@ -402,7 +406,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
         initial: d.lat == null || d.lng == null ? null : AskodoxPlace(latitude: d.lat!, longitude: d.lng!, label: d.place),
-        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: !_elsewhere);
     if (place == null || !mounted) return;
     setState(() {
       _draft = _draft?.withPin(place.latitude, place.longitude, label: askodoxShopAddress(place.label));

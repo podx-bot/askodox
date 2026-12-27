@@ -54,9 +54,16 @@ class AskodoxMapMark {
 
 class AskodoxMapController {
   void Function(LatLng, double)? _go;
+  void Function(double, bool)? _closer;
+
+  /// How close the map stands now; null before the first move.
+  double? zoom;
 
   /// Nothing happens while no map is shown.
   void move(LatLng to, double zoom) => _go?.call(to, zoom);
+
+  /// + / - buttons: the middle stays. [tells] = [AskodoxMap.onRest] hears of it like of a finger's move.
+  void closer(double by, {bool tells = false}) => _closer?.call(by, tells);
 }
 
 /// Where the camera stands so that all [points] are seen in a map of this size (web mercator, 256-point tiles).
@@ -87,6 +94,8 @@ class AskodoxMap extends ConsumerStatefulWidget {
     this.padding = 28,
     this.moves = false,
     this.onTap,
+    this.onMoving,
+    this.onRest,
     this.controller,
     this.tiles = true,
   });
@@ -106,6 +115,10 @@ class AskodoxMap extends ConsumerStatefulWidget {
   /// The person may drag and zoom.
   final bool moves;
   final ValueChanged<LatLng>? onTap;
+
+  /// A finger began to move the map, and where its middle is once it stands still again (never after our own [AskodoxMapController.move]).
+  final VoidCallback? onMoving;
+  final void Function(LatLng middle, double zoom)? onRest;
   final AskodoxMapController? controller;
 
   /// Tests draw no picture from the net.
@@ -125,37 +138,94 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
   Offset? _down;
   Duration _downAt = Duration.zero;
   bool _many = false;
-  Timer? _tap;
+  Timer? _tap, _still;
+  int _fingers = 0;
+  bool _byHand = false, _moving = false;
+
+  /// The map moved under this press, or the press stopped a gliding map: it is no tap.
+  bool _slid = false;
+  LatLng? _middle;
+  double _zoom = 0;
+
+  /// Where the camera should stand: a map that is only being made (or Google's taking the open map's place) goes there first.
+  (LatLng, double)? _wanted;
 
   @override
   void initState() {
     super.initState();
+    _bind();
+  }
+
+  void _bind() {
     widget.controller?._go = _go;
+    widget.controller?._closer = _closer;
   }
 
   @override
   void didUpdateWidget(AskodoxMap old) {
     super.didUpdateWidget(old);
-    if (old.controller != widget.controller) old.controller?._go = null;
-    widget.controller?._go = _go;
+    if (old.controller != widget.controller) old.controller?.._go = null.._closer = null;
+    _bind();
     if (_google != null || _ready.isNotEmpty) unawaited(_draw());
   }
 
   @override
   void dispose() {
-    widget.controller?._go = null;
+    widget.controller?.._go = null.._closer = null;
     _tap?.cancel();
+    _still?.cancel();
     _osm.dispose();
     super.dispose();
   }
 
+  /// Every step of a move. A finger's move ends when nothing moved for a moment and no finger is left on the map.
+  void _camera(LatLng middle, double zoom) {
+    _middle = middle;
+    _zoom = zoom;
+    _slid = true;
+    if (_byHand) _wanted = (middle, zoom);
+    widget.controller?.zoom = zoom;
+    if (!_byHand || widget.onRest == null) return;
+    if (!_moving) {
+      _moving = true;
+      widget.onMoving?.call();
+    }
+    _still?.cancel();
+    _still = Timer(const Duration(milliseconds: 300), _stands);
+  }
+
+  void _stands() {
+    if (!mounted) return;
+    if (_fingers > 0) {
+      _still = Timer(const Duration(milliseconds: 300), _stands);
+      return;
+    }
+    _moving = _byHand = false;
+    if (_middle case final at?) widget.onRest?.call(at, _zoom);
+  }
+
+  void _closer(double by, bool tells) {
+    if (tells) _byHand = true;
+    if (_google case final map?) {
+      unawaited(map.animateCamera(g.CameraUpdate.zoomBy(by)).catchError((Object _) {}));
+    } else {
+      try {
+        _osm.move(_osm.camera.center, _osm.camera.zoom + by);
+      } catch (_) {}
+    }
+  }
+
   void _go(LatLng to, double zoom) {
+    _byHand = _fingers > 0; // a finger on the map: what it does next is still theirs
+    _moving = false;
+    _still?.cancel();
+    _wanted = (to, zoom);
     if (_google case final map?) {
       unawaited(map.animateCamera(g.CameraUpdate.newLatLngZoom(g.LatLng(to.latitude, to.longitude), zoom)).catchError((Object _) {}));
     } else {
       try {
         _osm.move(to, zoom);
-      } catch (_) {} // the map is not drawn yet: it opens there by itself
+      } catch (_) {} // the map is not drawn yet: [_wanted] brings it there
     }
   }
 
@@ -185,14 +255,17 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
     return g.BitmapDescriptor.bytes(data!.buffer.asUint8List(), imagePixelRatio: dpr);
   }
 
-  /// Google gives no tap on a shop's own name: the finger is read here, so a tap on any place drops the pin.
+  /// Google gives no tap on a shop's own name: the finger is read here, so a tap on any place is heard. A slow press counts
+  /// as well (Google's own app marks a place with one), and so does a finger that slips a little.
   Future<void> _tapped(Offset at) async {
     final map = _google;
-    if (map == null) return;
+    if (map == null) return debugPrint('ASKODOX MAP tap: no map yet');
     try {
       final p = await map.getLatLng(g.ScreenCoordinate(x: (at.dx * _dpr).round(), y: (at.dy * _dpr).round()));
       if (mounted) widget.onTap?.call(LatLng(p.latitude, p.longitude));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ASKODOX MAP tap: $e');
+    }
   }
 
   Widget _googleMap(LatLng at, double zoom) {
@@ -201,8 +274,10 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
       initialCameraPosition: g.CameraPosition(target: ll(at), zoom: zoom),
       onMapCreated: (c) {
         _google = c;
+        if (_wanted case (final to, final near)?) unawaited(c.moveCamera(g.CameraUpdate.newLatLngZoom(ll(to), near)).catchError((Object _) {}));
         unawaited(_draw());
       },
+      onCameraMove: widget.onRest == null && widget.controller == null ? null : (c) => _camera(LatLng(c.target.latitude, c.target.longitude), c.zoom),
       liteModeEnabled: !widget.moves, // a still picture: light on small phones
       zoomControlsEnabled: false,
       mapToolbarEnabled: false,
@@ -233,6 +308,7 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
         _many = _tap?.isActive ?? false; // the second tap of a zoom
         _tap?.cancel();
         if (_down != null) _many = true; // two fingers
+        _slid = _moving;
         _down = e.localPosition;
         _downAt = e.timeStamp;
       },
@@ -240,8 +316,10 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
       onPointerUp: (e) {
         final began = _down;
         _down = null;
-        if (began == null || _many || (e.localPosition - began).distance > 12 || e.timeStamp - _downAt > const Duration(milliseconds: 400)) return;
-        _tap = Timer(const Duration(milliseconds: 280), () => unawaited(_tapped(e.localPosition)));
+        if (began == null || _many || _slid || (e.localPosition - began).distance > kTouchSlop || e.timeStamp - _downAt > const Duration(seconds: 2)) return;
+        _tap = Timer(const Duration(milliseconds: 280), () {
+          if (!_slid) unawaited(_tapped(e.localPosition)); // the phone tells a move a little later than the finger
+        });
       },
       child: map,
     );
@@ -262,6 +340,10 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
           initialCenter: at,
           initialZoom: zoom,
           onTap: widget.onTap == null ? null : (_, point) => widget.onTap!(point),
+          onPositionChanged: (camera, _) => _camera(camera.center, camera.zoom),
+          onMapReady: () {
+            if (_wanted case (final to, final near)?) _osm.move(to, near);
+          },
           interactionOptions: InteractionOptions(
               flags: !widget.moves ? InteractiveFlag.none : widget.onTap == null ? InteractiveFlag.pinchZoom | InteractiveFlag.drag : InteractiveFlag.all),
         ),
@@ -292,7 +374,17 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
       final (at, zoom) = widget.center != null || widget.marks.isEmpty
           ? (widget.center ?? const LatLng(22.5, 79), widget.zoom)
           : askodoxMapFit([for (final m in widget.marks) m.at], box.biggest, padding: widget.padding);
-      return google ? _googleMap(at, zoom) : _osmMap(at, zoom);
+      final map = google ? _googleMap(at, zoom) : _osmMap(at, zoom);
+      if (widget.onRest == null) return map;
+      return Listener(
+        onPointerDown: (_) {
+          _fingers++;
+          _byHand = true;
+        },
+        onPointerUp: (_) => _fingers--,
+        onPointerCancel: (_) => _fingers--,
+        child: map,
+      );
     });
   }
 }

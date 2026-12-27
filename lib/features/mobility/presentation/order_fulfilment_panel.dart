@@ -10,9 +10,12 @@ import '../data/mobility_repository.dart';
 /// order's own status, never mixed with it (a seller accepting the order is
 /// not a delivery confirmation).
 class AskodoxFulfilmentPanel extends ConsumerStatefulWidget {
-  const AskodoxFulfilmentPanel({super.key, required this.orderId, required this.te});
+  const AskodoxFulfilmentPanel({super.key, required this.orderId, required this.te, this.seller = false});
   final String orderId;
   final bool te;
+
+  /// The seller chooses (the pickup is then where they stand); for the buyer the pickup is somebody else's place.
+  final bool seller;
 
   @override
   ConsumerState<AskodoxFulfilmentPanel> createState() => _AskodoxFulfilmentPanelState();
@@ -40,7 +43,7 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
     Map<String, Object?>? pickup;
     Map<String, Object?>? drop;
     if (mode == 'ASKODOX_NETWORK_DRIVER') {
-      final a = await AskodoxMapPinPicker.open(context, title: t('Pickup point', 'పికప్ ఎక్కడ?'));
+      final a = await AskodoxMapPinPicker.open(context, title: t('Pickup point', 'పికప్ ఎక్కడ?'), here: widget.seller);
       if (a == null || !mounted) return;
       final b = await AskodoxMapPinPicker.open(context, title: t('Drop point', 'డ్రాప్ ఎక్కడ?'));
       if (b == null || !mounted) return;

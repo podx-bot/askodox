@@ -557,6 +557,7 @@ class _AskodoxCounterDeliveryState extends ConsumerState<AskodoxCounterDelivery>
                 title: askodoxWords(te, 'ఎక్కడికి డెలివరీ?', 'Deliver where?'),
                 label: _pin == null ? askodoxWords(te, 'అడ్రస్ (కావాలంటే)', 'Address (if you like)') : askodoxWords(te, 'అడ్రస్, ఇంటి నంబర్, గుర్తు', 'Address, house number, landmark'),
                 centre: _shop,
+                own: false,
                 maxLines: 3,
               ),
               const SizedBox(height: 10),

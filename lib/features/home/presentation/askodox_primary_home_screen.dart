@@ -5196,6 +5196,7 @@ class _AskodoxPrimaryHomeScreenState
     final place = await AskodoxMapPinPicker.open(
       context,
       title: pickup ? (_te ? 'పికప్ ఎక్కడ?' : 'Pickup point') : (_te ? 'డ్రాప్ ఎక్కడ?' : 'Drop point'),
+      here: pickup,
     );
     if (place == null || !mounted) return;
     final notifier = ref.read(universalDealControllerProvider.notifier);

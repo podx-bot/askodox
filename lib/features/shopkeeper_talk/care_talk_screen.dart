@@ -235,6 +235,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
             ? (parcel ? askodoxWords(te, 'ఎక్కడ తీసుకోవాలి?', 'Where to pick it up?') : askodoxWords(te, 'ఎక్కడి నుంచి?', 'From where?'))
             : (parcel ? askodoxWords(te, 'ఎక్కడ ఇవ్వాలి?', 'Where to hand it over?') : askodoxWords(te, 'ఎక్కడికి?', 'To where?')),
         initial: now == null ? null : AskodoxPlace(latitude: now.latitude, longitude: now.longitude, label: end is Map ? '${end['label'] ?? ''}' : ''),
+        here: which == 'from' && (end is! Map || '${end['words'] ?? ''}'.trim().isEmpty), // a named start the map does not know is not where they stand
         center: near);
     if (got == null || !mounted) return;
     await _set({'mark': which, 'marked': {'lat': got.latitude, 'lng': got.longitude, 'address': got.label}});

@@ -65,7 +65,7 @@ class _AskodoxShopPlaceCardState extends ConsumerState<AskodoxShopPlaceCard> {
     final repo = ref.read(askodoxPosRepositoryProvider), router = GoRouter.maybeOf(context);
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
-        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: true);
     if (place == null) return;
     if (mounted) setState(() => _busy = true);
     try {

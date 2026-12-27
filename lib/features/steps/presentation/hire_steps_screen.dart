@@ -335,7 +335,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
 
   /// Owner phone 2026-12-09 / 12-10 ("pin ఏది, drop ఏది, destination ఏది"): a place is shown on the map (search and
   /// "where I am now" are on it), never only typed.
-  Widget _placeBox(TextEditingController c, String keyName, String label, String example, LatLng? point, ValueChanged<LatLng?> onPoint, {LatLng? centre}) =>
+  Widget _placeBox(TextEditingController c, String keyName, String label, String example, LatLng? point, ValueChanged<LatLng?> onPoint, {LatLng? centre, bool own = true}) =>
       AskodoxPlaceRow(
         controller: c,
         boxKey: Key('askodoxHireSteps$keyName'),
@@ -346,6 +346,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         onPoint: (p) => setState(() => onPoint(p)),
         onWords: (_) => setState(() {}),
         centre: centre,
+        own: own,
         showMap: !_moves, // two places share ONE map, under the boxes
         te: _te,
       );
@@ -372,7 +373,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           const SizedBox(height: 12),
           _placeBox(_drop, 'Drop', askodoxWords(te, 'ఎక్కడికి (drop)', 'To (drop)'),
               askodoxWords(te, 'ఉదా: మెయిన్ రోడ్, మార్కెట్ ఎదురుగా', 'e.g. Main Road, opposite the market'), _to, (p) => _to = p,
-              centre: _from),
+              centre: _from, own: false),
           if (_from != null || _to != null) ...[
             const SizedBox(height: 8),
             AskodoxStillMap(
