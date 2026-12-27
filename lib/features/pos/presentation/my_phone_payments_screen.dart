@@ -240,7 +240,9 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
   }
 
   Future<void> _toggle(bool on) async {
-    await _change((m) => m.enabled = on);
+    await _change((m) => m
+      ..enabled = on
+      ..offByHand = !on);
     if (on && _status['listenerAllowed'] != true) await _bridge.openListenerSettings();
   }
 
@@ -397,13 +399,44 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       part('history', Icons.history, askodoxWords(te, 'చెప్పిన పేమెంట్లు', 'Payments it said'), '', () => [_historyCard(m, te)]),
       if (m.enabled && !_setupLeft(m))
         part('check', Icons.help_outline_rounded, askodoxWords(te, 'పేమెంట్ చెప్పలేదా?', 'A payment was not said?'), '',
-            () => [_setupCard(m, te)]),
+            () => [_whyCard(te), _setupCard(m, te)]),
       const SizedBox(height: 6),
       AskodoxMoreNote(key: const Key('askodoxPayAlertDisclaimer'), te: te, lines: [
         askodoxWords(te, 'ఇవన్నీ ఈ ఫోన్‌లోనే ఉంటాయి. మీరు ఎంచుకున్న యాప్‌ల నోటిఫికేషన్ / బ్యాంక్ SMS నోటిఫికేషన్ మాత్రమే చదువుతుంది — SMS ఇన్‌బాక్స్ కాదు.', 'All of this stays on this phone. It reads only the notification of the apps / bank SMS you choose — never your SMS inbox.'),
         for (final l in askodoxPayAlertDisclaimerLines(te)) '• $l',
       ]),
     ]);
+  }
+
+  /// "A payment was not said?" (owner 2026-12-27: the staff phone spoke, the other one did not). Only what is ALWAYS true:
+  /// the rows cannot tell "said" from "the sound was off", and some messages leave no row at all.
+  Widget _whyCard(bool te) {
+    final connected = (_status['connectedAt'] as num?)?.toInt() ?? 0;
+    final dropped = (_status['disconnectedAt'] as num?)?.toInt() ?? 0;
+    Widget fact(String text) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('• $text', style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.text)),
+        );
+    return Padding(
+      key: const Key('askodoxMineWhy'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (dropped > connected) ...[
+          fact(askodoxWords(te, 'ఫోన్ ASKODOX ని మధ్యలో ఆపేసింది. బ్యాటరీ పరిమితి తీసేయండి.', 'The phone stopped ASKODOX. Remove the battery limit.')),
+          TextButton(
+              key: const Key('askodoxMineWhyBattery'),
+              onPressed: () => unawaited(_bridge.openBatterySettings()),
+              child: Text(askodoxWords(te, 'బ్యాటరీ పేజీ తెరువు', 'Open the battery page'))),
+        ],
+        fact(askodoxWords(te, 'డబ్బు ఏ ఖాతాకి వచ్చిందో, ఆ SMS లేదా UPI యాప్ ఉన్న ఫోనే చెబుతుంది.', 'The phone that gets the bank SMS or the UPI app message says it.')),
+        fact(askodoxWords(te, 'ఈ ఫోన్ నుంచి మీరు పంపిన డబ్బు మామూలుగా చెప్పదు.', 'Money you SEND from this phone is normally not said.')),
+        TextButton(
+            key: const Key('askodoxMineWhySent'),
+            onPressed: () => setState(() => _section = 'say'),
+            child: Text(askodoxWords(te, 'పంపినవి కూడా చెప్పాలా? ఇక్కడ మార్చండి', 'Say money sent too? Change it here'))),
+        fact(askodoxWords(te, 'షాప్ డబ్బు వేరే ఫోన్‌లో వినాలంటే, యజమాని ఆ నంబర్‌ని షాప్ సిబ్బందిలో చేర్చాలి.', 'To hear a shop\'s money on another phone, the owner adds that number to the shop\'s staff.')),
+      ]),
+    );
   }
 
   /// A step the person still has to do (the same ones [_setupCard] lists as left).

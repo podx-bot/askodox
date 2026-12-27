@@ -4,6 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../flags/early_access.dart';
 
+import '../../features/money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstKey;
+import '../../features/money_home/pay_voice_memory.dart' show askodoxPayAlertSnoozeKey;
 import '../../features/pos/data/payment_history_keep.dart';
 import '../../features/pos/data/pos_payment_alerts.dart';
 import '../../services/push_registration.dart';
@@ -104,6 +106,11 @@ const askodoxAccountScopedKeys = <String>[
   askodoxMyPhoneAlertsKey,
   askodoxPayRowsKey,
   askodoxPayShopConfigKey,
+  // Owner 2026-12-27 round: another number on this phone was treated as already asked about the payment voice.
+  askodoxPayVoiceFirstKey,
+  askodoxPayAlertSnoozeKey,
+  askodoxPayAlertHearOnlyKey,
+  askodoxPayAlertJoinedKey,
 ];
 
 /// Keys that only make sense for the session itself (never stashed).

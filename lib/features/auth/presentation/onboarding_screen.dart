@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/localization/askodox_language_catalog.dart';
+import '../../../config/router/app_router.dart' show appRouterProvider;
 import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
 import '../../../core/auth/auth_log.dart';
@@ -29,6 +30,8 @@ import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
 import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsSignedIn;
+import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
 import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
@@ -969,6 +972,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
+    final goOn = _goOn();
     final prefs = await SharedPreferences.getInstance();
     final account = askodoxAccountDigits(_verifiedAccount) ?? (_e164 ?? _mobile.text.trim());
     // This account's own phone-side data (chats, saved options, roles) comes
@@ -980,7 +984,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (token != null && token.isNotEmpty) {
       await prefs.setString(_tokenKey, token);
     }
-    await prefs.setBool(_completeKey, true);
     // Owner 2026-12-16: this number's payment history, apps and voice come back as they were before the sign-out.
     try {
       await askodoxPayAlertsSignedIn(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}',
@@ -989,6 +992,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted) return;
     AskodoxStartupHint.onboardingComplete = true;
     AskodoxStartupHint.justOnboarded = true;
+    AskodoxStartupHint.signedInNow = true;
     // Owner 2026-12-07: a returning number whose interview never finished gets it too (Home checks once).
     AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn && !widget.signIn;
     // Owner 2026-12-13: the payment voice is set up on THIS phone first (new and returning numbers alike); Home checks.
@@ -999,6 +1003,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           displayName: _name.text.trim(),
           token: (token == null || token.isEmpty) ? null : token,
         );
+    // Only now, and never waited for: written earlier, the app's own start-up timer could finish the sign-up first -- this
+    // page was gone and the typed name, language and roles were never saved. No wait from here to the end.
+    unawaited(prefs.setBool(_completeKey, true));
     // A NEW person's name, language and roles go to the ONE stored profile;
     // a returning person's saved profile is never overwritten here.
     if (!_returning && token != null && token.isNotEmpty) {
@@ -1023,13 +1030,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Owner 2026-12-13: payment voice FIRST (closed testing: the phone speaks every payment for 14 days), then the
         // introduction. The setup goes straight on where the phone has nothing to set up (web / iPhone).
         AskodoxStartupHint.checkPayVoice = false;
-        context.go(askodoxPayVoiceFirstLocation('/me/interview'));
+        _joinStaffVoices(token);
+        goOn(askodoxPayVoiceFirstLocation('/me/interview'));
       } else {
-        context.go('/me/interview');
+        goOn('/me/interview');
       }
     } else {
-      context.go('/');
+      goOn('/');
     }
+  }
+
+  /// Where this page goes when it is done. Signing in REPLACES the app's router in the same turn (app_router.dart follows the
+  /// session); what is said to the old one is lost with it: a new number never saw the payment voice setup nor the
+  /// introduction (owner 2026-12-27, "the sound comes only on my staff phone"). Read before the first wait; a page that
+  /// stands in another router (a test) keeps its own.
+  void Function(String location) _goOn() {
+    final own = GoRouter.maybeOf(context);
+    final inApp = own != null && ref.exists(appRouterProvider) && identical(own, ref.read(appRouterProvider));
+    return (location) => (inApp ? ref.read(appRouterProvider) : own)?.go(location);
+  }
+
+  /// A staff number hears its shop's payments from the first minute (Home, which also does this, comes later here).
+  void _joinStaffVoices(String token) {
+    try {
+      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token));
+    } catch (_) {}
   }
 
   void _useDeviceLanguage() {

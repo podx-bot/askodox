@@ -105,6 +105,7 @@ import '../../mobility/data/mobility_repository.dart';
 import '../../growth/data/partner_tracking.dart';
 import '../../growth/presentation/benefits_widgets.dart';
 import '../../../core/share/askodox_image_share.dart';
+import '../../../core/startup/startup_hint.dart';
 import '../../../services/chat_attachment_service.dart';
 import '../../../services/image_studio_service.dart';
 import '../../../services/media_picker.dart';
@@ -365,6 +366,16 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, AskodoxSupportCase> _supportCaseByTurn = {};
   int _issueTurns = 0;
   bool _active = false;
+
+  /// Somebody asked or spoke here since the app was opened: no page of ours opens over this chat by itself any more.
+  bool _usedThisRun = false;
+  bool _inUse() =>
+      _usedThisRun ||
+      _sending ||
+      _talkMode ||
+      _analyzingAttachments ||
+      _controller.text.trim().isNotEmpty ||
+      (_voicePhase != _VoicePhase.idle && _voicePhase != _VoicePhase.speaking);
   bool _sendingNow = false;
   // Owner 2026-12-10 (design docs/designs/chat-status-line): every start / end of a turn clears the status line in
   // ONE place, whichever of the many paths set it.
@@ -668,6 +679,7 @@ class _AskodoxPrimaryHomeScreenState
       await _stopSpeaking();
     }
     if (_voicePhase != _VoicePhase.idle || _sending) return;
+    _usedThisRun = true;
     final te = _te;
     setState(() {
       _voicePhase = _VoicePhase.recording;
@@ -1343,6 +1355,7 @@ class _AskodoxPrimaryHomeScreenState
     ref.listenManual<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) unawaited(_glassesPress());
     });
+    AskodoxStartupHint.homeBusy = _inUse;
     _restoring = _restore();
     // Lite step 3: questions kept while there was no net are asked by themselves when it is back.
     AskodoxNetQuality.instance.state.addListener(_onNetChanged);
@@ -2633,6 +2646,7 @@ class _AskodoxPrimaryHomeScreenState
     if (_sending || _analyzingAttachments || (typed.isEmpty && attachments.isEmpty)) {
       return;
     }
+    _usedThisRun = true;
     // Owner 2026-12-04: a shop video sent here is kept in memory so the menu page the reply opens ("ఇవన్నీ అమ్మాలి")
     // reads the SAME video (`/my-shop/catalog-video`) without picking it again.
     for (final a in attachments.where((a) => a.isVideo).take(1)) {
@@ -8581,6 +8595,7 @@ class _AskodoxPrimaryHomeScreenState
   @override
   void dispose() {
     if (AskodoxBackGoesHome.homeChat.value == _closeChatOnBack) AskodoxBackGoesHome.homeChat.value = null;
+    if (AskodoxStartupHint.homeBusy == _inUse) AskodoxStartupHint.homeBusy = null;
     _statusSlowTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router?.routerDelegate.removeListener(_routeMoved);

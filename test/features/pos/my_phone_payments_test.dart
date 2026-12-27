@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/pos/data/pos_payment_alerts.dart';
 import 'package:podx/features/pos/presentation/my_phone_payments_screen.dart';
 
@@ -178,6 +179,33 @@ void main() {
     expect(find.byKey(const ValueKey('askodoxMineStep-app_notifications:com.phonepe.app')), findsNothing,
         reason: 'per-app rows are folded, not part of what is left');
     expect(find.byKey(const Key('askodoxMineSetupAppHelp')), findsOneWidget);
+  });
+
+  testWidgets('"A payment was not said?" (owner 2026-12-27): only what is always true, and the way to change it', (tester) async {
+    askodoxOneSetupOn = true; // the page as the real app shows it
+    addTearDown(() => askodoxOneSetupOn = false);
+    status = {
+      'listenerAllowed': true, 'batteryUnrestricted': true, 'personalEnabled': true, 'autostartPage': false,
+      'connectedAt': 100, 'disconnectedAt': 200, // Android closed the listener after it had started
+    };
+    SharedPreferences.setMockInitialValues({
+      askodoxMyPhoneAlertsKey: jsonEncode({'enabled': true, 'setup_done': true, 'apps': {'com.phonepe.app': 'PhonePe'}}),
+    });
+    await tester.binding.setSurfaceSize(const Size(420, 3200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxMinePart-check')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMineWhy')), findsOneWidget);
+    expect(find.textContaining('The phone that gets the bank SMS'), findsOneWidget);
+    expect(find.textContaining('the owner adds that number'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxMineWhyBattery')));
+    expect(calls.map((c) => c.method), contains('openBatterySettings'));
+    await tester.tap(find.byKey(const Key('askodoxMineWhySent')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxMineWhy')), findsNothing); // "What to say" is open now
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a row shows the message it was read from; "wrong" fixes it; set-aside rows never count', (tester) async {

@@ -30,7 +30,7 @@ const askodoxPayVoiceFirstRoute = '/me/payments/voice-start';
 String askodoxPayVoiceFirstLocation(String next) => '$askodoxPayVoiceFirstRoute?next=${Uri.encodeComponent(next)}';
 
 class AskodoxPayVoiceMemory {
-  AskodoxPayVoiceMemory({this.doneAt = 0, this.stoppedAt = 0, this.stops = 0, this.askedDay = ''});
+  AskodoxPayVoiceMemory({this.doneAt = 0, this.stoppedAt = 0, this.stops = 0, this.askedDay = '', this.awayAt = 0});
 
   /// When every main step was done (ms). 0 = never finished.
   int doneAt;
@@ -43,14 +43,20 @@ class AskodoxPayVoiceMemory {
   /// The day ('2026-12-13') Home last opened the setup by itself: at most once a day.
   String askedDay;
 
+  /// When the setup opened one of Android's own pages (ms; 0 = back again). A small phone may close ASKODOX behind it: the
+  /// next start then goes on with the setup although it was asked today.
+  int awayAt;
+
   factory AskodoxPayVoiceMemory.fromJson(Object? raw) {
     if (raw is! Map) return AskodoxPayVoiceMemory();
     int n(Object? x) => x is num ? x.toInt() : int.tryParse('$x') ?? 0;
     return AskodoxPayVoiceMemory(
-        doneAt: n(raw['done_at']), stoppedAt: n(raw['stopped_at']), stops: n(raw['stops']), askedDay: '${raw['asked_day'] ?? ''}');
+        doneAt: n(raw['done_at']), stoppedAt: n(raw['stopped_at']), stops: n(raw['stops']), askedDay: '${raw['asked_day'] ?? ''}',
+        awayAt: n(raw['away_at']));
   }
 
-  Map<String, Object?> toJson() => {'done_at': doneAt, 'stopped_at': stoppedAt, 'stops': stops, 'asked_day': askedDay};
+  Map<String, Object?> toJson() =>
+      {'done_at': doneAt, 'stopped_at': stoppedAt, 'stops': stops, 'asked_day': askedDay, if (awayAt > 0) 'away_at': awayAt};
 }
 
 String askodoxPayVoiceDay(DateTime t) =>
@@ -104,22 +110,30 @@ bool askodoxPayVoiceMainDone(List<AskodoxPayVoiceStep> steps) =>
 ///
 /// - at most once a day ([AskodoxPayVoiceMemory.askedDay]);
 /// - కాదు = not again that day; కాదు 3 times in a row = once a week (never nagging);
-/// - finished and healthy = never (a missing sound test or Autostart alone does not re-open it).
+/// - finished and healthy = never (a missing sound test or Autostart alone does not re-open it);
+/// - switched OFF by the person ([offByHand], or the one sound switch) = never: OFF means OFF (owner 2026-12-14);
+/// - [ordinaryStart] (the app was opened; nobody signed in just now): only when a MAIN step is missing, and a phone that
+///   only HEARS a shop ([hearsShopOnly]) needs no switch and no permission (owner 2026-11-18, 2026-11-20).
 String? askodoxPayVoiceShouldOpen(Map<String, Object?> status, AskodoxPayVoiceMemory memory, DateTime now,
-    {Set<String> confirmed = const {}}) {
+    {Set<String> confirmed = const {}, bool ordinaryStart = false, bool hearsShopOnly = false, bool offByHand = false}) {
   final steps = askodoxPayVoiceSteps(status, confirmed: confirmed);
   if (steps.isEmpty) return null;
   if (status['error'] != null) return null; // the phone did not answer: never guess
-  final mainDone = askodoxPayVoiceMainDone(steps);
+  if (offByHand || status['soundOn'] == false) return null;
+  final hears = ordinaryStart && hearsShopOnly && status['personalEnabled'] != true;
+  final mainDone = askodoxPayVoiceMainDone(
+      hears ? [for (final s in steps) if (s.id != 'on' && s.id != 'access') s] : steps);
   final String reason;
   if (memory.doneAt > 0) {
     if (mainDone) return null;
     reason = 'broken';
   } else {
-    if (steps.every((s) => s.done)) return null;
+    if (ordinaryStart ? mainDone : steps.every((s) => s.done)) return null;
     reason = 'first';
   }
-  if (memory.askedDay == askodoxPayVoiceDay(now)) return null;
+  final away = now.difference(DateTime.fromMillisecondsSinceEpoch(memory.awayAt));
+  final goesOn = memory.awayAt > 0 && !away.isNegative && away < const Duration(minutes: 30);
+  if (memory.askedDay == askodoxPayVoiceDay(now) && !goesOn) return null;
   if (memory.stoppedAt > 0) {
     final since = now.difference(DateTime.fromMillisecondsSinceEpoch(memory.stoppedAt));
     if (memory.stops >= 3 && since < const Duration(days: 7)) return null;

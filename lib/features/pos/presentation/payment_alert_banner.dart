@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/backend_providers.dart';
+import '../../money_home/pay_voice_memory.dart';
 import '../data/pos_payment_alerts.dart';
 import '../data/pos_repository.dart';
 import '../../../core/i18n/app_words.dart';
@@ -25,14 +26,15 @@ AskodoxAlertHealth askodoxAlertHealthOf(Map<String, Object?> status, {required b
 }
 
 /// Owner 2026-11-18: a phone that only HEARS the shop's payments (waiter, kitchen ...) needs no notification access
-/// or payment-app choice; only its voice / switch matter. Saved by the shop alert page from the server's
-/// `reports_payments`.
-const askodoxPayAlertHearOnlyKey = 'askodox.payalert.hear_only.v1';
-
-AskodoxAlertHealth askodoxHearOnlyHealth(AskodoxAlertHealth h, {required bool hearOnly, required bool mineEnabled}) {
-  if (!hearOnly || mineEnabled) return h;
+/// or payment-app choice; only its voice / switch matter (`askodoxPayAlertHearOnlyKey`, saved by the shop alert page).
+/// [joined] = the phone joined its shop's voice by itself (`askodoxPayAlertJoinedKey`): it speaks the shop's payments
+/// although nothing is switched on here, so it is never told that its sound is off.
+AskodoxAlertHealth askodoxHearOnlyHealth(AskodoxAlertHealth h,
+    {required bool hearOnly, required bool mineEnabled, bool joined = false}) {
+  if (mineEnabled || !(hearOnly || joined)) return h;
   return switch (h) {
     AskodoxAlertHealth.needsAccess || AskodoxAlertHealth.noApps || AskodoxAlertHealth.noListener => AskodoxAlertHealth.ok,
+    AskodoxAlertHealth.off when joined => AskodoxAlertHealth.ok,
     _ => h,
   };
 }
@@ -61,8 +63,6 @@ String askodoxAlertHealthText(AskodoxAlertHealth h, bool te) => switch (h) {
       _ => '',
     };
 
-const _snoozeKey = 'askodox.payalert.banner.snooze.v1';
-
 /// What the phone says about its own payment alerts. Also hands the native listener the CURRENT settings (token,
 /// server address) at every app start, so a phone that set "My phone" up once keeps working without opening the page.
 final askodoxPaymentAlertHealthProvider = FutureProvider.autoDispose<AskodoxAlertHealth>((ref) async {
@@ -84,15 +84,22 @@ final askodoxPaymentAlertHealthProvider = FutureProvider.autoDispose<AskodoxAler
   final status = await bridge.status();
   final raw = askodoxAlertHealthOf(status, mineEnabled: mine.enabled, mineApps: mine.readApps.length);
   var hearOnly = false;
+  var joined = false;
   try {
-    hearOnly = (await SharedPreferences.getInstance()).getBool(askodoxPayAlertHearOnlyKey) ?? false;
+    final prefs = await SharedPreferences.getInstance();
+    hearOnly = prefs.getBool(askodoxPayAlertHearOnlyKey) ?? false;
+    joined = prefs.getBool(askodoxPayAlertJoinedKey) ?? false;
   } catch (_) {}
-  final health = askodoxHearOnlyHealth(raw, hearOnly: hearOnly, mineEnabled: mine.enabled);
+  var health = askodoxHearOnlyHealth(raw, hearOnly: hearOnly, joined: joined, mineEnabled: mine.enabled);
+  if (health == AskodoxAlertHealth.off && mine.offByHand) health = AskodoxAlertHealth.ok; // OFF means OFF: never nagged
   // Tell the shop how this phone is (owner's phone status); best effort, never blocks Home.
   if (health != AskodoxAlertHealth.unknown) {
     try {
       final key = await askodoxPaymentAlertInstallKey();
-      await ref.read(askodoxPosRepositoryProvider).paymentAlertHeartbeat(key, askodoxAlertHealthWire(raw));
+      final sound = status['soundOn'];
+      await ref
+          .read(askodoxPosRepositoryProvider)
+          .paymentAlertHeartbeat(key, askodoxAlertHealthWire(raw), sound: sound is bool ? sound : null);
     } catch (_) {}
   }
   return health;
@@ -119,7 +126,7 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final until = prefs.getInt(_snoozeKey) ?? 0;
+      final until = prefs.getInt(askodoxPayAlertSnoozeKey) ?? 0;
       if (mounted) setState(() => _hidden = DateTime.now().millisecondsSinceEpoch < until);
     } catch (_) {}
     if (mounted) setState(() => _checked = true);
@@ -129,16 +136,22 @@ class _AskodoxPaymentAlertBannerState extends ConsumerState<AskodoxPaymentAlertB
     setState(() => _hidden = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_snoozeKey, DateTime.now().add(askodoxAlertSnooze(h)).millisecondsSinceEpoch);
+      final now = DateTime.now();
+      if (h == AskodoxAlertHealth.off || h == AskodoxAlertHealth.needsAccess) {
+        await askodoxPayVoiceSaidNo(prefs, now, strip: askodoxAlertSnooze(h)); // the setup asks the same thing: one no
+      } else {
+        await prefs.setInt(askodoxPayAlertSnoozeKey, now.add(askodoxAlertSnooze(h)).millisecondsSinceEpoch);
+      }
     } catch (_) {}
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_checked || _hidden) return const SizedBox.shrink();
     final signedIn = ref.watch(authSessionProvider).user != null;
     if (!signedIn) return const SizedBox.shrink();
+    // Read also while the strip is put away: it hands the listener the fresh sign-in and tells the server how this phone is.
     final health = ref.watch(askodoxPaymentAlertHealthProvider).valueOrNull ?? AskodoxAlertHealth.unknown;
+    if (!_checked || _hidden) return const SizedBox.shrink();
     if (health == AskodoxAlertHealth.ok || health == AskodoxAlertHealth.unknown) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
     final broken = health != AskodoxAlertHealth.off;

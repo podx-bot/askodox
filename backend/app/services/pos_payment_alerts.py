@@ -931,6 +931,11 @@ class PosPaymentAlerts:
         with self.store._tx() as conn:
             cur = conn.execute("UPDATE pos_alert_devices SET health = ?, health_at = ?, last_seen_at = ?"
                                " WHERE user_id = ? AND device_key = ? AND revoked = 0", (health, now, now, user, device_key))
+        # Owner 2026-12-27 ("the sound comes only on my staff phone"): nothing on the server said how the other phone was.
+        # One line per app start; no amount, no payer, no app -- the same last 4 as the ACK line.
+        sound = data.get("sound")
+        print(f"ASKODOX PAYALERT HEALTH: user=..{user[-4:]} state={health}"
+              f" sound={'?' if sound is None else 'on' if sound else 'off'} shops={cur.rowcount}", flush=True)
         return {"updated": cur.rowcount, "health": health}
 
     @staticmethod

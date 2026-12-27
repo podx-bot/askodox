@@ -21,6 +21,14 @@ void main() {
     expect(askodoxAlertHealthOf(st(tts: false), mineEnabled: true, mineApps: 3), AskodoxAlertHealth.noVoice);
     expect(askodoxAlertHealthOf(st(), mineEnabled: true, mineApps: 3), AskodoxAlertHealth.ok);
   });
+  test('owner 2026-12-27: a phone that joined its shop by itself is never told its sound is off', () {
+    expect(askodoxHearOnlyHealth(AskodoxAlertHealth.off, hearOnly: false, joined: true, mineEnabled: false), AskodoxAlertHealth.ok);
+    expect(askodoxHearOnlyHealth(AskodoxAlertHealth.needsAccess, hearOnly: false, joined: true, mineEnabled: false), AskodoxAlertHealth.ok);
+    // its own payments too, or a phone without a voice: that is worth saying
+    expect(askodoxHearOnlyHealth(AskodoxAlertHealth.needsAccess, hearOnly: false, joined: true, mineEnabled: true), AskodoxAlertHealth.needsAccess);
+    expect(askodoxHearOnlyHealth(AskodoxAlertHealth.noVoice, hearOnly: false, joined: true, mineEnabled: false), AskodoxAlertHealth.noVoice);
+    expect(askodoxHearOnlyHealth(AskodoxAlertHealth.off, hearOnly: true, mineEnabled: false), AskodoxAlertHealth.off);
+  });
   test('a broken setup comes back sooner than the first nudge', () {
     expect(askodoxAlertSnooze(AskodoxAlertHealth.off) > askodoxAlertSnooze(AskodoxAlertHealth.needsAccess), isTrue);
     expect(askodoxAlertHealthText(AskodoxAlertHealth.needsAccess, true).isNotEmpty, isTrue);

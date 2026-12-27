@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstKey;
+import '../../money_home/pay_voice_memory.dart' show askodoxPayAlertSnoozeKey;
 import 'pos_payment_alerts.dart';
 
 /// Payment history over a sign-out (owner 2026-12-16: "I signed out and the whole old history is gone -- it must not go").
@@ -103,6 +105,11 @@ Future<void> askodoxPayAlertsForget(SharedPreferences prefs, {AskodoxPaymentAler
     askodoxMyPhoneAlertsKey,
     askodoxPayAlertOwnerKey,
     askodoxPayAlertAwayKey,
+    // the next person on this phone is asked anew (owner 2026-12-27 round)
+    askodoxPayVoiceFirstKey,
+    askodoxPayAlertSnoozeKey,
+    askodoxPayAlertHearOnlyKey,
+    askodoxPayAlertJoinedKey,
   ]) {
     await prefs.remove(key);
   }

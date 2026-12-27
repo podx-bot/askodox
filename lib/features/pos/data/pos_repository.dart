@@ -1673,9 +1673,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> registerAlertDevice(String id, AskodoxJson body) => _send('POST', '${_pa(id)}/devices', body: body);
   /// Owner 2026-11-18: each phone's payment sound (working / permission off / not answering).
   Future<AskodoxJson> paymentAlertPhones(String id) => _send('GET', '${_pa(id)}/phones');
-  /// This phone says how its payment sound is (every shop row of this install).
-  Future<AskodoxJson> paymentAlertHeartbeat(String deviceKey, String health) =>
-      _send('POST', '/api/pos/me/payment-alerts/heartbeat', body: {'device_key': deviceKey, 'health': health});
+  /// This phone says how its payment sound is (every shop row of this install). [sound] = its one sound switch.
+  Future<AskodoxJson> paymentAlertHeartbeat(String deviceKey, String health, {bool? sound}) =>
+      _send('POST', '/api/pos/me/payment-alerts/heartbeat',
+          body: {'device_key': deviceKey, 'health': health, if (sound != null) 'sound': sound});
   /// Owner 2026-12-14: one list -- who hears the shop's payments (owner's ON / OFF), does that phone work, where the
   /// shop money reaching each phone goes.
   Future<AskodoxJson> paymentSound(String id) => _send('GET', '${_b(id)}/payment-sound');

@@ -80,7 +80,7 @@ void main() {
   // app with fresh state (no data of the previous account survives in memory).
   // owner 2026-12-10: show when a Shorebird patch is downloading / ready / in (reads only, never blocks start).
   unawaited(AskodoxPatchWatcher.instance.start());
-  runApp(const AskodoxAppRestart(child: _AnalyticsBootstrap()));
+  runApp(const AskodoxAppRestart(child: AskodoxAppRoot()));
   // Owner 2026-12-19: light / dark / same as phone, read once (never blocks the first screen).
   unawaited(askodoxLoadThemeChoice());
   // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
@@ -96,14 +96,16 @@ Future<void> _startFontLoader() async {
   await AskodoxFontLoader.instance.start(languageCode: language);
 }
 
-class _AnalyticsBootstrap extends ConsumerStatefulWidget {
-  const _AnalyticsBootstrap();
+/// The app with everything that happens once when it starts (session, first checks). Public so a test can start the WHOLE
+/// app the way a phone does.
+class AskodoxAppRoot extends ConsumerStatefulWidget {
+  const AskodoxAppRoot({super.key});
 
   @override
-  ConsumerState<_AnalyticsBootstrap> createState() => _AnalyticsBootstrapState();
+  ConsumerState<AskodoxAppRoot> createState() => _AskodoxAppRootState();
 }
 
-class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
+class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   Timer? _sessionTimer;
   // Once per app process (a sign-out restart does not ask again).
   static bool _updateChecked = false;
@@ -184,13 +186,18 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     } catch (_) {}
   }
 
+  /// Home looks once per start whether this phone's payment voice works and whether the introduction was never begun.
+  void _askOnHome() {
+    AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
+    AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
+  }
+
   Future<void> _restoreOnboardingIdentity() async {
     if (_hasUsableSession()) {
       // Owner phone 2026-12-09 ("where is the introduction, where is the interview?"): people who signed in before the
       // introduction + interview existed never saw it. Home asks the server once per app start and opens it when this
       // account has not finished (or said 'skip' to) it.
-      AskodoxStartupHint.checkInterview = askodoxSignupInterviewOn;
-      AskodoxStartupHint.checkPayVoice = askodoxPayVoiceFirstOn;
+      _askOnHome();
       unawaited(_openLinkedShop());
       await _verifySession(ref.read(authSessionProvider).tokenPlaceholder);
       return;
@@ -217,6 +224,9 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
       _sessionTimer?.cancel();
       return;
     }
+    // Owner 2026-12-27 ("no payment sound on the outside phone"): EVERY ordinary start comes through here (the stored
+    // session has no token), and it never asked Home to look -- a phone whose setup was missed was never asked again.
+    _askOnHome();
     await ref.read(authSessionProvider.notifier).completeOnboarding(
           mobile: mobile,
           displayName: name,

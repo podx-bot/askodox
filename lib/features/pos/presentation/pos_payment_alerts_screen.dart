@@ -26,7 +26,6 @@ import 'pos_common.dart';
 import 'pos_payment_alerts_setup.dart';
 import 'pay_alert_disclaimer.dart';
 import 'pay_alert_phones_card.dart';
-import 'payment_alert_banner.dart' show askodoxPayAlertHearOnlyKey;
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
