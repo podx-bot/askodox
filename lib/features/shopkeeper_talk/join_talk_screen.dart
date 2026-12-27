@@ -227,7 +227,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
         builder: (context) => SafeArea(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-            child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: AskodoxJoinPaper(paper: _file)),
+            child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: AskodoxJoinPaper(paper: _file, real: widget.real)),
           ),
         ),
       ));
@@ -351,7 +351,7 @@ class _AskodoxJoinTalkScreenState extends ConsumerState<AskodoxJoinTalkScreen> {
         AskodoxHearAll(text: line.text),
         if (paper != null) ...[
           const SizedBox(height: 10),
-          AskodoxJoinPaper(paper: paper),
+          AskodoxJoinPaper(paper: paper, real: widget.real),
           if (last && paper['state'] == 'open') ...[
             const SizedBox(height: 10),
             AskodoxYesNoStop(
@@ -393,8 +393,11 @@ int askodoxJoinCount(Map<String, Object?> file) =>
 
 /// Everything that was written, always in the same order: the one fixed thing of this talk.
 class AskodoxJoinPaper extends StatelessWidget {
-  const AskodoxJoinPaper({super.key, required this.paper});
+  const AskodoxJoinPaper({super.key, required this.paper, this.real = false});
   final Map<String, Object?> paper;
+
+  /// The shop is really made: the word demo has no place on it.
+  final bool real;
 
   @override
   Widget build(BuildContext context) {
@@ -425,9 +428,9 @@ class AskodoxJoinPaper extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(
             done
-                ? askodoxWords(te, 'రిజిస్టర్ అయింది (డెమో)', 'Registered (demo)')
+                ? (real ? askodoxWords(te, 'రిజిస్టర్ అయింది', 'Registered') : askodoxWords(te, 'రిజిస్టర్ అయింది (డెమో)', 'Registered (demo)'))
                 : paper['state'] == 'open'
-                    ? askodoxWords(te, 'ఇలా రిజిస్టర్ చేయనా? (డెమో)', 'Shall I register it like this? (demo)')
+                    ? (real ? askodoxWords(te, 'ఇలా రిజిస్టర్ చేయనా?', 'Shall I register it like this?') : askodoxWords(te, 'ఇలా రిజిస్టర్ చేయనా? (డెమో)', 'Shall I register it like this? (demo)'))
                     : askodoxWords(te, 'ఇప్పటివరకు రాసుకున్నది', 'Written so far'),
             style: TextStyle(color: done ? AskodoxLook.good : AskodoxLook.muted, fontSize: 14, fontWeight: FontWeight.w700)),
         if (of(paper, 'name').isNotEmpty) Text(of(paper, 'name'), style: TextStyle(color: AskodoxLook.text, fontSize: 20, fontWeight: FontWeight.w800)),
