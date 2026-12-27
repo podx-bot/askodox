@@ -5,16 +5,19 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../business/presentation/biz_staff.dart' show askodoxAttTodayProvider;
 import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
 import '../../location/domain/geo_models.dart' show GeoPoint, LocationPermissionStatus;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../shops/domain/shop_pin.dart';
 import '../domain/step_logic.dart' show askodoxDistanceM, askodoxDistanceText;
 import 'live_face_screen.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart';
 
 const _purple = Color(0xFF0F5E63);
 
@@ -264,10 +267,11 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
       };
 
   Widget _placeBody(bool te) {
-    Widget note(IconData icon, Color color, String text, List<Widget> buttons) =>
-        ListView(padding: const EdgeInsets.fromLTRB(20, 30, 20, 20), children: [
-          Icon(icon, size: 84, color: color),
-          const SizedBox(height: 18),
+    Widget note(IconData icon, Color color, String text, List<Widget> buttons, {List<Widget> map = const []}) =>
+        ListView(padding: EdgeInsets.fromLTRB(20, map.isEmpty ? 30 : 12, 20, 20), children: [
+          Icon(icon, size: map.isEmpty ? 84 : 40, color: color),
+          SizedBox(height: map.isEmpty ? 18 : 10),
+          ...map,
           Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: askodoxStepInk)),
           const SizedBox(height: 22),
           ...buttons,
@@ -282,6 +286,9 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
           ),
         );
     final radius = askodoxPosInt(_settings['radius_m']);
+    final pin = askodoxPosMap(_settings['pin']), shop = askodoxPinOf(pin['lat'], pin['lng']);
+    // Where I stand is drawn on my own phone only; nobody else sees this picture.
+    final me = _pos == null ? null : LatLng(_pos!.latitude, _pos!.longitude);
     return switch (_phase) {
       'no_location' => note(
           Icons.location_off_rounded,
@@ -299,6 +306,14 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
           [
             button('askodoxCheckInPinHere', askodoxWords(te, 'అవును, ఇదే షాప్', 'Yes, this is the shop'), _setPinHere),
             button('askodoxCheckInPinNo', askodoxWords(te, 'కాదు', 'No'), () => setState(() => _step = 1), main: false),
+          ],
+          map: [
+            AskodoxStillMap(
+                key: const Key('askodoxCheckInMapHere'),
+                at: me,
+                height: 160,
+                semantics: askodoxWords(te, 'మీరు ఇప్పుడు ఉన్న చోటు', 'Where you are now')),
+            const SizedBox(height: 14),
           ]),
       'no_pin' => note(
           Icons.wrong_location_rounded,
@@ -317,6 +332,21 @@ class _AskodoxCheckInStepsScreenState extends ConsumerState<AskodoxCheckInStepsS
               unawaited(_face());
             }),
             button('askodoxCheckInBack', askodoxWords(te, 'వెనక్కి', 'Back'), () => setState(() => _step = 1), main: false),
+          ],
+          map: [
+            if (shop != null && me != null) ...[
+              AskodoxStillMap(
+                  key: const Key('askodoxCheckInMapFar'),
+                  at: shop,
+                  other: me,
+                  metres: radius > 0 ? radius.toDouble() : null,
+                  height: 190,
+                  semantics: askodoxWords(te, 'షాప్, హాజరు పడే చుట్టుపక్కల చోటు, మీరు ఉన్న చోటు', 'The shop, the area that counts, and where you are')),
+              const SizedBox(height: 6),
+              Text(askodoxWords(te, '📍 షాప్   ◎ మీరు', '📍 the shop   ◎ you'),
+                  textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
+              const SizedBox(height: 14),
+            ],
           ]),
       'error' => note(Icons.error_outline_rounded, const Color(0xFFCF2C17), _problem, [
           button('askodoxCheckInRetry', askodoxWords(te, 'మళ్ళీ', 'Try again'), () => _go(_action)),

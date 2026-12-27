@@ -26,7 +26,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from app.services.pos_store import PosError
 from app.services.service_orders import _clean, _id, _rupees, photo_bytes
-from app.services.shop_directory import _km, pin
+from app.services.shop_directory import pin
+from app.services.workforce import NO_PIN, _about_km
 
 KINDS: Dict[str, Dict[str, Any]] = {
     "item": {"en": "Used item", "te": "వాడిన వస్తువు", "price": ("Price", "ధర"), "done": "sold",
@@ -82,6 +83,8 @@ SCHEMA = [
     " created_at TEXT NOT NULL, PRIMARY KEY (post_id, user_id))",
 ]
 
+# A place with no name comes from the map as bare numbers; in the public area line they would show the exact house.
+_POINT = re.compile(r"-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}")
 _CONTACT = re.compile(r"(\+?\d[\d\s\-().]{7,}\d)|([\w.+-]+@[\w-]+\.[\w.]+)|(https?://\S+|www\.\S+)", re.I)
 
 
@@ -94,6 +97,16 @@ def hide_contacts(text: str) -> str:
     except Exception:
         pass
     return _CONTACT.sub("•••", text)
+
+
+def _area(value: Any) -> str:
+    return _clean(hide_contacts(_POINT.sub("", str(value or ""))), 80).strip(" ,-")
+
+
+def _same_area(before: str, now: str) -> bool:
+    """A street put before or after keeps the marked place; other words are another place (the app's box does the same)."""
+    plain = [re.sub(r"[\s,.\-]+", " ", words.lower()).strip() for words in (before, now)]
+    return bool(plain[0]) and plain[0] in plain[1]
 
 
 def _number(value: Any, limit: int) -> str:
@@ -176,8 +189,9 @@ class Classifieds:
                "price": _rupees(row["price_paise"]) if row["price_paise"] else "", "area": row["area"],
                "status": row["status"], "photos": self._photo_ids(conn, row["id"]), "mine": mine,
                "live_at": row["live_at"], "expires_at": row["expires_at"]}
-        if near and row["lat"] is not None:
-            out["distance_km"] = round(_km(near, (row["lat"], row["lng"])), 1)
+        away = _about_km(near or NO_PIN, (row["lat"], row["lng"]))
+        if away is not None:
+            out["distance_km"] = away
         if mine:
             out["threads"] = conn.execute("SELECT COUNT(*) AS n FROM cl_threads WHERE post_id = ?",
                                           (row["id"],)).fetchone()["n"]
@@ -232,7 +246,7 @@ class Classifieds:
             conn.execute("INSERT INTO cl_posts (id, user_id, kind, title, about, details, price_paise, lat, lng, area,"
                          " status, client_txn_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft',"
                          " ?, ?, ?)", (pid, user, kind, title, about, json.dumps(details), price, near[0], near[1],
-                                       hide_contacts(_clean(data.get("area"), 80)), txn, now, now))
+                                       _area(data.get("area")), txn, now, now))
             for blob, mime in photos:
                 conn.execute("INSERT INTO cl_photos (id, post_id, mime, data, created_at) VALUES (?, ?, ?, ?, ?)",
                              (_id("clp"), pid, mime, blob, now))
@@ -253,9 +267,17 @@ class Classifieds:
             title = hide_contacts(_clean(data.get("title"), 60)) if "title" in data else row["title"]
             about = hide_contacts(_clean(data.get("about"), 600)) if "about" in data else row["about"]
             price = max(0, int(data.get("price_paise") or 0)) if "price_paise" in data else row["price_paise"]
-            area = hide_contacts(_clean(data.get("area"), 80)) if "area" in data else row["area"]
-            conn.execute("UPDATE cl_posts SET title = ?, about = ?, details = ?, price_paise = ?, area = ?, updated_at = ?"
-                         " WHERE id = ?", (title, about, json.dumps(details), price, area, self._now(), pid))
+            area = _area(data.get("area")) if "area" in data else row["area"]
+            at = pin(data.get("lat"), data.get("lng"))
+            if at is None:
+                # Other words over the old point would show one town and measure from another; ``same_place`` = the
+                # poster was asked and said the spot is the same.
+                if area and not data.get("same_place") and not _same_area(row["area"], area):
+                    raise PosError(400, "pin", "ఏరియా మారింది. చోటు మ్యాప్‌లో చూపించండి (The area changed: show the place on the map).")
+                at = (row["lat"], row["lng"])
+            conn.execute("UPDATE cl_posts SET title = ?, about = ?, details = ?, price_paise = ?, area = ?, lat = ?,"
+                         " lng = ?, updated_at = ? WHERE id = ?",
+                         (title, about, json.dumps(details), price, area, at[0], at[1], self._now(), pid))
             return self._view(conn, self._own(conn, user, pid), user)
 
     def answer(self, user: str, pid: str, answer: str) -> Dict[str, Any]:
@@ -328,8 +350,8 @@ class Classifieds:
                min_paise: int = 0, max_paise: int = 0, q: str = "", offset: int = 0) -> Dict[str, Any]:
         if kind and kind not in KINDS:
             raise PosError(400, "kind", "Pick: used item, rent, sale or vehicle.")
-        near = pin(lat, lng)
-        km = max(0.5, min(MAX_KM, float(km or 10)))
+        near = pin(lat, lng) or NO_PIN
+        km = round(max(1.0, min(MAX_KM, float(km or 10))))  # whole km only: small steps would measure out the house
         sql = "SELECT * FROM cl_posts WHERE status = 'live'"
         args: List[Any] = []
         if kind:
@@ -346,15 +368,9 @@ class Classifieds:
             args += [f"%{word[:30]}%"] * 3
         with self.store._connect() as conn:
             rows = conn.execute(sql + " ORDER BY live_at DESC LIMIT 2000", args).fetchall()
-            found = []
-            for r in rows:
-                if near:
-                    d = _km(near, (r["lat"], r["lng"]))
-                    if d > km:
-                        continue
-                found.append(r)
-            if near:
-                found.sort(key=lambda r: _km(near, (r["lat"], r["lng"])))
+            away = {r["id"]: _about_km(near, (r["lat"], r["lng"])) for r in rows}
+            found = [r for r in rows if away[r["id"]] is None or away[r["id"]] <= km]
+            found.sort(key=lambda r: away[r["id"]] or 0)  # the newest first at the same distance
             start = max(0, int(offset or 0))
             page = [self._view(conn, r, user, near) for r in found[start:start + 30]]
         for p in page:

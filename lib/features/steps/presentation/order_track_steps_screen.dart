@@ -15,12 +15,14 @@ import '../../pos/presentation/pos_frontdesk_screens.dart' show AskodoxTableRequ
 import '../../pos/presentation/shop_rating_screens.dart';
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
+import '../../fast_bill/delivery_live.dart' show AskodoxComingMap, askodoxShopToGo;
 import '../../order_care/order_care.dart';
 import '../../pack_check/pack_check.dart';
 import '../../print/print_track_card.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import 'package:podx/shared/maps/place_row.dart' show AskodoxStillMap, askodoxOpenWay;
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 31): a customer's own order `/order-desk/track/:oid`.
@@ -288,6 +290,9 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     final canPay = !isPrint && !safePay && first.isEmpty && !closed && !(invoice != null && balance == 0) && toPay > 0;
     final promise = askodoxPosMap(o['promise']);
     final trackUrl = '${askodoxPosMap(o['track'])['url'] ?? ''}';
+    final live = askodoxPosMap(o['live']);
+    final coming = !closed && o['stage'] != 'done' && AskodoxComingMap.shows(live);
+    final shop = askodoxShopToGo(o);
     final basketId = '${o['basket_id'] ?? ''}';
     final stageText = o['stage_text'] is Map ? '${(o['stage_text'] as Map)[te ? 'te' : 'en'] ?? ''}' : '${o['stage'] ?? ''}';
     final reason = '${o['reason'] ?? ''}';
@@ -376,15 +381,28 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                 child: Text(askodoxWords(te, 'అందింది', 'I got it')),
               ),
             ),
+          if (coming) AskodoxComingMap(key: const Key('askodoxOrderTrackStepsMap'), orderId: widget.orderId, live: live, te: te),
           if (trackUrl.startsWith('https://'))
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
                 key: const Key('askodoxOrderTrackStepsTrackLink'),
                 onPressed: () => _open(trackUrl),
-                child: const Text('ఎక్కడుందో చూడు (Track)'),
+                child: Text(coming ? askodoxWords(te, 'లింక్ పేజీ తెరువు', 'Open the link page') : askodoxWords(te, 'ఎక్కడుందో చూడు', 'See where it is')),
               ),
             ),
+          if (shop != null) ...[
+            AskodoxStillMap(key: const Key('askodoxOrderTrackStepsShopMap'), at: shop.pin, semantics: askodoxWords(te, 'షాప్ మ్యాప్‌లో', 'The shop on the map')),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('askodoxOrderTrackStepsWay'),
+                onPressed: () => unawaited(askodoxOpenWay(context, lat: shop.pin?.latitude, lng: shop.pin?.longitude, words: shop.words)),
+                icon: const Icon(Icons.directions_rounded),
+                label: Text(askodoxWords(te, 'షాప్‌కి దారి', 'Way to the shop')),
+              ),
+            ),
+          ],
           if (safePay)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),

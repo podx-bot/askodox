@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../fast_bill/fast_bill_logic.dart' show askodoxFastIsQuestion;
+import '../../growth/data/growth_repository.dart' show AskodoxPlace;
+import '../../location/application/location_controller.dart';
 import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart' show askodoxPayFirstAsk;
@@ -19,6 +21,7 @@ import '../application/chat_shop_cart.dart';
 import 'chat_confirm_row.dart';
 import 'chat_order_live_card.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart' show askodoxWithoutNumbers;
 
 /// A shop's menu INSIDE the chat (owner 2026-11-16): tap + / − (or arrive with the order already prepared from the
 /// person's own words), choose parcel / delivery / eat here, and send. Nothing is ordered until the person taps Send.
@@ -204,8 +207,10 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
         setState(() {
           _address.text = address;
           _landmark = '${o['landmark'] ?? ''}'.trim();
-          _lat = (o['lat'] as num?)?.toDouble();
-          _lng = (o['lng'] as num?)?.toDouble();
+          final lat = o['lat'], lng = o['lng'];
+          final pinned = lat is num && lng is num && (lat != 0 || lng != 0);
+          _lat = pinned ? lat.toDouble() : null;
+          _lng = pinned ? lng.toDouble() : null;
         });
         return;
       }
@@ -224,13 +229,18 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
   }
 
   Future<void> _pin() async {
-    final place = await AskodoxMapPinPicker.open(context, title: askodoxWords(widget.te, 'డెలివరీ చోటు', 'Delivery spot'));
+    final here = ref.read(locationControllerProvider);
+    final lat = _lat, lng = _lng;
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(widget.te, 'డెలివరీ చోటు', 'Delivery spot'),
+        initial: lat == null || lng == null ? null : AskodoxPlace(latitude: lat, longitude: lng, label: _address.text),
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
     if (place == null || !mounted) return;
     setState(() {
       _lat = place.latitude;
       _lng = place.longitude;
       _landmark = '';
-      _address.text = place.label;
+      _address.text = askodoxWithoutNumbers(place.label, widget.te);
       _askWhere = false;
       _txn = askodoxNewTxnId();
     });

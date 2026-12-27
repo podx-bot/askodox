@@ -3,17 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../location/domain/geo_models.dart';
+import '../location/presentation/map_pin_picker.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
 import '../returns/returns_screens.dart' show askodoxReturnPhotoPicker;
-import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
+import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop, askodoxAskYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 import 'package:podx/shared/widgets/askodox_page_chat_bar.dart';
+import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/maps/place_row.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): person-to-person posts -- a used item, a house / shop to rent, property for
 /// sale, a vehicle. ASKODOX fills the title and details from the photos; the poster says yes / no / stop. Buyers look
@@ -217,7 +221,7 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
                       Text('${p['price'] ?? ''}${p['kind'] == 'rent' ? (askodoxWords(te, ' / నెల', ' / month')) : ''}',
                           style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepGreen)),
                       Text(
-                          [askodoxPostKindName('${p['kind']}', te), askodoxKm(p['distance_km']), '${p['area'] ?? ''}']
+                          [askodoxPostKindName('${p['kind']}', te), askodoxKmAbout(p['distance_km'], te), '${p['area'] ?? ''}']
                               .where((x) => x.isNotEmpty)
                               .join(' · '),
                           style: TextStyle(color: askodoxStepMuted)),
@@ -236,6 +240,58 @@ class _BrowseState extends ConsumerState<AskodoxPostsBrowseScreen> {
         onPressed: () => context.push('/posts/new'),
       ),
     );
+  }
+}
+
+
+/// Where the thing is: the area words buyers read, and the place on the map they never see (they get the distance).
+class _PostPlace extends StatelessWidget {
+  const _PostPlace({required this.area, required this.at, required this.onPoint, required this.te, this.phone = false, this.now = '', this.error, this.boxKey, this.mapKey});
+  final TextEditingController area;
+  final LatLng? at;
+  final ValueChanged<LatLng?> onPoint;
+  final bool te;
+
+  /// The place came from the phone, not from the map.
+  final bool phone;
+
+  /// The area as it is saved, when the box starts empty: a new place on the map then brings its own words.
+  final String now;
+  final String? error;
+  final Key? boxKey;
+  final Key? mapKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      AskodoxPlaceRow(
+        boxKey: boxKey,
+        mapKey: mapKey,
+        controller: area,
+        point: at,
+        onPoint: (p) {
+          onPoint(p);
+          // A place the map has no name for tells buyers nothing: the poster writes the area.
+          if (p != null && area.text.trim() == askodoxWithoutNumbers('0.000, 0.000', te)) area.clear();
+        },
+        te: te,
+        maxLines: 1,
+        label: '${askodoxWords(te, 'ఏరియా / కాలనీ పేరు', 'Area / colony name')}${now.isEmpty ? '' : ' · $now'}',
+        title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'),
+        error: error,
+      ),
+      if (at != null && phone)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(askodoxWords(te, 'ఇది ఇప్పుడు మీ ఫోన్ ఉన్న చోటు. అమ్మేది వేరే చోట ఉంటే మ్యాప్‌లో మార్చండి.', 'This is where your phone is now. If the thing is somewhere else, change it on the map.'),
+              key: const Key('askodoxPostNewFromPhone'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(askodoxWords(te, 'కొనేవారికి ఈ మాటలు, ఎంత దూరమో మాత్రమే కనిపిస్తాయి. మ్యాప్‌లో చోటు ఎవరికీ కనిపించదు.', 'Buyers see only these words and how far it is. Nobody sees the spot on the map.'),
+            style: TextStyle(fontSize: 14, color: AskodoxLook.muted)),
+      ),
+    ]);
   }
 }
 
@@ -258,6 +314,10 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
   final _price = TextEditingController();
   final _titleFocus = FocusNode();
   final _details = <String, TextEditingController>{};
+  LatLng? _at;
+  bool _fromPhone = false;
+  bool _placeTouched = false;
+  Future<void>? _finding;
   bool _busy = false;
   AskodoxJson? _draft;
   String _done = '';
@@ -272,6 +332,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
     if (askodoxPostKinds.containsKey(widget.kind)) {
       _kind = widget.kind;
       _step = 2;
+      _finding = _here();
     }
   }
 
@@ -292,14 +353,35 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
     if (p != null && mounted) setState(() => _photos.add(p));
   }
 
+  /// The phone's own place, shown on the map before anything is sent; what the person marked is never written over.
+  Future<void> _here({bool tapped = false}) async {
+    final at = await askodoxPeopleLocate(ref);
+    if (!mounted || (_placeTouched && !tapped)) return;
+    if (at != null && at.isValid) {
+      setState(() {
+        _at = LatLng(at.latitude, at.longitude);
+        _fromPhone = true;
+      });
+    } else if (tapped) {
+      askodoxPosSnack(context, askodoxWords(_te, 'ఫోన్ లొకేషన్ దొరకలేదు. చోటు మ్యాప్‌లో చూపించండి.', 'The phone gave no location. Show the place on the map.'));
+    }
+  }
+
+  void _pointed(LatLng? at) => setState(() {
+        _at = at;
+        _fromPhone = false;
+        _placeTouched = true;
+      });
+
   Future<void> _makeDraft() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final at = await askodoxPeopleLocate(ref);
+    if (_at == null && !_placeTouched) await _finding;
     if (!mounted) return;
+    final at = _at;
     if (at == null) {
       setState(() => _busy = false);
-      askodoxPosSnack(context, askodoxWords(_te, 'ఇది ఎక్కడ ఉందో చెప్పడానికి లొకేషన్ ఆన్ చేయండి.', 'Turn on location to show where it is.'));
+      _askPlace();
       return;
     }
     try {
@@ -331,6 +413,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
     }
   }
 
+  void _askPlace() => askodoxPosSnack(context, askodoxWords(_te, 'ఇది ఎక్కడ ఉందో మ్యాప్‌లో చూపించండి.', 'Show on the map where it is.'));
+
   /// అవును / సరిచెయ్యి / కాదు (owner 2026-12-20: no ఆపు). సరిచెయ్యి puts the cursor in the boxes above;
   /// కాదు keeps it as a draft (what the old stop did -- nothing lost; remove stays on My posts).
   Future<void> _answer(String answer) async {
@@ -346,6 +430,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
       context.pop();
       return;
     }
+    if (_at == null) return _askPlace(); // other area words took the place away: never one town's words over another's pin
     setState(() => _busy = true);
     try {
       if (answer == 'yes') {
@@ -353,6 +438,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
           'title': _title.text.trim(),
           'about': _about.text.trim(),
           'area': _area.text.trim(),
+          'lat': _at!.latitude,
+          'lng': _at!.longitude,
           'price_paise': askodoxParsePaise(_price.text) ?? 0,
           'details': {for (final e in _details.entries) if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim()},
         });
@@ -370,6 +457,28 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Widget _place(bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _PostPlace(
+            boxKey: const Key('askodoxPostNewArea'),
+            mapKey: const Key('askodoxPostNewMap'),
+            area: _area,
+            at: _at,
+            onPoint: _pointed,
+            te: te,
+            phone: _fromPhone),
+        if (_at == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              key: const Key('askodoxPostNewHere'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => unawaited(_here(tapped: true)),
+              icon: const Icon(Icons.my_location_rounded, size: 20),
+              label: Text(askodoxWords(te, 'నేను ఉన్న చోటే', 'It is where I am now')),
+            ),
+          ),
+      ]);
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +505,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
                   onTap: () => setState(() {
                     _kind = k.key;
                     _step = 2;
+                    _finding ??= _here();
                   }),
                 ),
               ),
@@ -425,14 +535,7 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
               ),
             ]),
             const SizedBox(height: 12),
-            TextField(
-              key: const Key('askodoxPostNewArea'),
-              controller: _area,
-              decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.location_on_rounded),
-                  labelText: askodoxWords(te, 'ఏరియా / కాలనీ పేరు', 'Area / colony name')),
-            ),
+            _place(te),
             const SizedBox(height: 8),
             Text(askodoxWords(te, 'మీ ఫోన్ నంబర్ ఎవరికీ కనిపించదు. కొనేవారు ఇక్కడే మెసేజ్ చేస్తారు.', 'Your phone number stays hidden. Buyers message you here.'),
                 style: TextStyle(color: askodoxStepMuted)),
@@ -489,6 +592,8 @@ class _NewState extends ConsumerState<AskodoxPostNewScreen> {
               maxLines: 3,
               decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'వివరం', 'About')),
             ),
+            const SizedBox(height: 8),
+            _place(te),
             const SizedBox(height: 8),
             Text(askodoxWords(te, '30 రోజులు కనిపిస్తుంది. డబ్బు ASKODOX ద్వారా కాదు, నేరుగా.', 'Shown for 30 days. Money is between you two, not through ASKODOX.'),
                 style: TextStyle(color: askodoxStepMuted)),
@@ -700,13 +805,17 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
     final price = TextEditingController(
         text: askodoxPosInt(p['price_paise']) > 0 ? askodoxPaise(askodoxPosInt(p['price_paise']), symbol: false) : '');
     final about = TextEditingController(text: '${p['about'] ?? ''}');
+    final area = TextEditingController(), before = '${p['area'] ?? ''}'.trim();
+    LatLng? at; // nothing shown or written = the place stays as it was (the server never tells the old point)
+    var same = false;
+    String? areaError;
     final save = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheet) => Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + MediaQuery.of(sheet).viewInsets.bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: StatefulBuilder(builder: (sheet, redraw) => SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextField(
             key: const Key('askodoxPostDraftEditTitle'),
             controller: title,
@@ -727,19 +836,52 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
             maxLines: 3,
             decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'వివరం', 'About')),
           ),
+          const SizedBox(height: 8),
+          _PostPlace(
+              boxKey: const Key('askodoxPostDraftEditArea'),
+              mapKey: const Key('askodoxPostDraftEditMap'),
+              area: area,
+              now: before,
+              error: areaError,
+              at: at,
+              onPoint: (v) => redraw(() => at = v),
+              te: te),
           const SizedBox(height: 10),
           FilledButton(
             key: const Key('askodoxPostDraftEditSave'),
-            onPressed: () => Navigator.of(sheet).pop(true),
+            onPressed: () async {
+              final words = area.text.trim();
+              if (at != null && words.isEmpty && before.isNotEmpty) {
+                return redraw(() => areaError = askodoxWords(te, 'కొత్త చోటు ఏరియా పేరు రాయండి.', 'Write the area name of the new place.'));
+              }
+              if (at == null && words.isNotEmpty && (before.isEmpty || !askodoxWordsKeepPin(before, words))) {
+                final answer = await askodoxAskYesNoStop(sheet,
+                    keyPrefix: 'askodoxPostPlaceMoved',
+                    title: askodoxWords(te, 'మ్యాప్‌లో చోటు కూడా మారిందా?', 'Has the place on the map changed too?'),
+                    text: [if (before.isNotEmpty) before, words].join(' → '));
+                if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // సరిచెయ్యి: the boxes are still open
+                if (answer == 'yes') {
+                  final place = await AskodoxMapPinPicker.open(sheet, title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'));
+                  if (place == null || !sheet.mounted) return;
+                  at = LatLng(place.latitude, place.longitude);
+                } else {
+                  same = true;
+                }
+              }
+              Navigator.of(sheet).pop(true);
+            },
             child: Text(askodoxWords(te, 'ఇలా మార్చు', 'Save the change')),
           ),
-        ]),
+        ]))),
       ),
     );
     final data = {
       'title': title.text.trim(),
       'about': about.text.trim(),
       'price_paise': askodoxParsePaise(price.text) ?? 0,
+      if (area.text.trim().isNotEmpty) 'area': area.text.trim(),
+      if (at != null) ...{'lat': at!.latitude, 'lng': at!.longitude},
+      if (same) 'same_place': true,
     };
     if (save != true || !mounted) return;
     await _run(() => _repo.editPost(widget.postId, data), done: askodoxWords(te, 'మార్చాను. ఇప్పుడు పోస్ట్ చేయనా?', 'Changed. Post it now?'));
@@ -958,7 +1100,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                     AskodoxStepPill(_statusName('${p['status']}', '${p['kind']}', te),
                         kind: '${p['status']}' == 'live' ? 'good' : 'grey'),
                   ]),
-                  Text([askodoxKm(p['distance_km']), '${p['area'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
+                  Text([askodoxKmAbout(p['distance_km'], te), '${p['area'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
                       style: TextStyle(color: askodoxStepMuted)),
                   const SizedBox(height: 8),
                   for (final f in askodoxPostFields['${p['kind']}'] ?? const <(String, String, String)>[])

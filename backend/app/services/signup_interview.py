@@ -148,6 +148,8 @@ WELCOME_BACK = {
 }
 PIN_SAID = {"te": "📍 షాప్ లొకేషన్ ఇదే (ఫోన్ లొకేషన్)", "en": "📍 This is the shop's location (phone location)",
             "hi": "📍 दुकान की लोकेशन यही है (फ़ोन लोकेशन)"}
+PIN_SHOWN = {"te": "📍 షాప్ లొకేషన్ ఇదే (మ్యాప్‌లో చూపించాను)", "en": "📍 This is the shop's location (shown on the map)",
+             "hi": "📍 दुकान की लोकेशन यही है (मैप पर दिखाई)"}
 DONE_LINE = {
     "te": "బాగుంది, అర్థమైంది! మీరు చెప్పిన దాన్ని బట్టి మీ కోసం రెడీ చేశాను. ఒకసారి చూడండి.",
     "en": "Thank you, I have understood! I have set things up from what you told me. Please have a look.",
@@ -957,8 +959,8 @@ class SignupInterview:
                 return data
         return _fallback(lang, said, answers, place)
 
-    def pin(self, user: str, lat: Any, lng: Any, label: str = "", ref: str = "") -> Dict[str, Any]:
-        """📍 'I am at the shop now': the phone's own location becomes the shop's map pin (never the model's guess),
+    def pin(self, user: str, lat: Any, lng: Any, label: str = "", ref: str = "", by: str = "") -> Dict[str, Any]:
+        """📍 'I am at the shop now', or shown on the map (``by`` = map): it becomes the shop's map pin (never the model's guess),
         then the next missing thing is asked. No model call."""
         try:
             la, ln = float(lat), float(lng)
@@ -981,7 +983,7 @@ class SignupInterview:
             if not target.get("address") and label.strip():
                 target["address"] = mask_sensitive(" ".join(label.split())[:160])
             turns = json.loads(row["turns_json"] or "[]")
-            turns.append({"who": "person", "text": PIN_SAID[lang]})
+            turns.append({"who": "person", "text": (PIN_SHOWN if by == "map" else PIN_SAID)[lang]})
             todo = still_to_ask(draft)
             if todo and row["status"] == "open":
                 turns.append({"who": "askodox", "text": item_question(todo[0]["item"], todo[0]["shop"], lang),

@@ -11,10 +11,14 @@ import 'package:podx/features/fast_bill/delivery_apps.dart';
 import 'package:podx/features/fast_bill/delivery_live_logic.dart';
 import 'package:podx/features/fast_bill/fast_bill_desk.dart';
 import 'package:podx/features/fast_bill/fast_bill_logic.dart';
+import 'package:podx/features/growth/data/growth_repository.dart' show AskodoxPlace;
+import 'package:podx/features/home/presentation/question_mic.dart' show AskodoxQuestionMic;
+import 'package:podx/features/location/presentation/map_pin_picker.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/domain/pos_commands.dart';
 import 'package:podx/features/pos/presentation/pos_counter_orders.dart';
 import 'package:podx/features/pos/presentation/pos_sale_screen.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class CounterApi implements ApiClient {
@@ -64,7 +68,7 @@ class CounterApi implements ApiClient {
         ],
       };
     }
-    if (path.endsWith('/desk/deliveries')) return {'deliveries': deliveries};
+    if (path.endsWith('/desk/deliveries')) return {'deliveries': deliveries, 'shop_pin': {'lat': 16.36, 'lng': 80.84}};
     if (path.endsWith('/desk/fast-order')) {
       final b = body! as Map;
       if (b['kind'] == 'delivery') {
@@ -288,6 +292,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('another number said on the delivery row is another person: the first home never goes along (owner 2026-12-27)', (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    void say(String words) => tester.widget<AskodoxQuestionMic>(find.byKey(const Key('askodoxPosDeliverySay'))).onText(words);
+    say('Temple street 9400000801');
+    await tester.pump();
+    say('9400000899');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('askodoxPosDeliveryCash')));
+    await sent(tester);
+    final order = api.body('/desk/fast-order');
+    expect((order['phone'], order['address'] ?? '', order['lat']), ('9400000899', '', null));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('nobody is free: Rapido / ask again are on the card; the outside app is finished by hand', (tester) async {
     await pump(tester);
     await tap(tester, 'askodoxPosProduct-tea');
@@ -346,6 +366,134 @@ void main() {
     final order = api.body('/desk/fast-order');
     expect((order['phone'], order['lat'], order['pay']), ('9400000811', 16.37, ''));
     expect(tester.takeException(), isNull);
+  });
+
+  group('an old pin never goes with another place (owner 2026-12-27)', () {
+    Future<Map<String, Object?>> sendAfter(WidgetTester tester, Future<void> Function() change) async {
+      await pump(tester);
+      await tap(tester, 'askodoxPosProduct-tea');
+      await tap(tester, 'askodoxCounterKind-delivery');
+      await tap(tester, 'askodoxPosDeliveryMore');
+      await tap(tester, 'askodoxCounterKnown-9400000811');
+      await change();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.byKey(const Key('askodoxCounterSend')));
+      await tester.pump(const Duration(milliseconds: 500));
+      await sent(tester);
+      expect(tester.takeException(), isNull);
+      return api.body('/desk/fast-order');
+    }
+
+    Future<void> say(WidgetTester tester, String words) async {
+      tester.widget<AskodoxQuestionMic>(find.byKey(const Key('askodoxCounterSayPlace'))).onText(words);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('another place is said', (tester) async {
+      final order = await sendAfter(tester, () => say(tester, 'Gandhi nagar 3rd line'));
+      expect((order['phone'], order['address'], order.containsKey('lat')), ('9400000811', 'Gandhi nagar 3rd line', false));
+    });
+
+    testWidgets('the same place with a door number keeps it', (tester) async {
+      final order = await sendAfter(tester, () => say(tester, '4-12 Main road, Temple'));
+      expect((order['address'], order['lat']), ('4-12 Main road, Temple', 16.37));
+    });
+
+    testWidgets('another number is said: the first customer is forgotten', (tester) async {
+      final order = await sendAfter(tester, () => say(tester, '94000 00899'));
+      expect((order['phone'], '${order['address'] ?? ''}', order.containsKey('lat')), ('9400000899', '', false));
+    });
+
+    // The place came back with the sheet: Change within the hold, or an order that did not go.
+    Future<Map<String, Object?>> sendAfterChange(WidgetTester tester, String words) => sendAfter(tester, () async {
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.tap(find.byKey(const Key('askodoxCounterSend')));
+          await tester.pump(const Duration(milliseconds: 500));
+          await tester.tap(find.byKey(const Key('askodoxFastBillChange')));
+          await tester.pumpAndSettle();
+          expect(api.calls.where((c) => c.endsWith('/desk/fast-order')), isEmpty);
+          await tap(tester, 'askodoxPosDeliveryMore');
+          expect(find.descendant(of: find.byType(AskodoxCounterDelivery), matching: find.textContaining('Main road, Temple')), findsOneWidget);
+          await say(tester, words);
+        });
+
+    testWidgets('Change, then another number: not to the first customer', (tester) async {
+      final order = await sendAfterChange(tester, '94000 00899');
+      expect((order['phone'], '${order['name'] ?? ''}', '${order['address'] ?? ''}', order.containsKey('lat')), ('9400000899', '', '', false));
+    });
+
+    testWidgets('Change, then the same number again: their home stays', (tester) async {
+      final order = await sendAfterChange(tester, '94000 00811');
+      expect((order['phone'], order['name'], order['address'], order['lat']), ('9400000811', 'Latha', 'Main road, Temple', 16.37));
+    });
+
+    testWidgets('another place is typed: the still map goes with the pin', (tester) async {
+      final order = await sendAfter(tester, () async {
+        await tap(tester, 'askodoxCounterPlace');
+        expect(find.byType(AskodoxMap), findsOneWidget);
+        await tester.enterText(find.byKey(const Key('askodoxCounterAddress')), 'Market street');
+        await tester.pumpAndSettle();
+        expect(find.byType(AskodoxMap), findsNothing);
+      });
+      expect((order['address'], order.containsKey('lat')), ('Market street', false));
+    });
+
+    testWidgets('shown on the map: it opens at the shop, the pin goes with the order', (tester) async {
+      final order = await sendAfter(tester, () async {
+        await tap(tester, 'askodoxCounterPhoneChange');
+        await tap(tester, 'askodoxCounterPlace');
+        await tester.ensureVisible(find.byKey(const Key('askodoxCounterMap')));
+        await tester.tap(find.byKey(const Key('askodoxCounterMap')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final picker = find.byType(AskodoxMapPinPicker);
+        expect(tester.widget<AskodoxMapPinPicker>(picker).center, (16.36, 80.84));
+        Navigator.of(tester.element(picker)).pop(const AskodoxPlace(latitude: 16.39, longitude: 80.88, label: 'Bus stand'));
+        await tester.pumpAndSettle();
+      });
+      expect((order['address'], order['lat'], order['lng']), ('Bus stand', 16.39, 80.88));
+    });
+  });
+
+  testWidgets('the live card: "about here" for a guess, and the place is shown on the map with one small button', (tester) async {
+    await pump(tester);
+    await tap(tester, 'askodoxPosProduct-tea');
+    await tap(tester, 'askodoxCounterKind-delivery');
+    await tester.tap(find.byKey(const Key('askodoxPosDeliveryCash')));
+    await sent(tester);
+    expect(find.byKey(const Key('askodoxDeliveryAbout-dsk1')), findsNothing);
+    final button = find.byKey(const Key('askodoxDeliveryPin-dsk1'));
+    Future<AskodoxMapPinPicker> open() async {
+      await tester.ensureVisible(button);
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      return tester.widget<AskodoxMapPinPicker>(find.byType(AskodoxMapPinPicker));
+    }
+
+    Future<Map<String, Object?>> choose(AskodoxPlace place) async {
+      Navigator.of(tester.element(find.byType(AskodoxMapPinPicker))).pop(place);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      return api.body('/desk/orders/dsk1/place');
+    }
+
+    expect((await open()).center, (16.36, 80.84), reason: "nobody has it yet: the shop's own pin");
+    expect(await choose(const AskodoxPlace(latitude: 16.39, longitude: 80.88, label: '16.39000, 80.88000')),
+        {'text': 'The place shown on the map', 'lat': 16.39, 'lng': 80.88});
+
+    api.deliveries.first.addAll({
+      'state': 'picked', 'rider': 'Ravi', 'rider_phone': '9400000802', 'place': 'Bus stand', 'drop_guess': true,
+      'shop': {'lat': 16.36, 'lng': 80.84}, 'drop': {'lat': 16.40, 'lng': 80.84},
+    });
+    await look(tester);
+    expect(find.byKey(const Key('askodoxDeliveryAbout-dsk1')), findsOneWidget);
+    expect((await open()).initial?.latitude, 16.40, reason: 'corrected from the guess');
+    expect(await choose(const AskodoxPlace(latitude: 16.41, longitude: 80.85, label: 'Bus stand road')), {'text': '', 'lat': 16.41, 'lng': 80.85},
+        reason: 'the words that were said stay');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('number / map: a person can be chosen; Stop sends nothing', (tester) async {

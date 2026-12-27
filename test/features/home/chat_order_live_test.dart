@@ -8,6 +8,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/home/presentation/chat_order_live_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _Api implements ApiClient {
@@ -170,5 +171,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.calls.where((c) => c.endsWith('/cancel')), hasLength(1));
     expect(changed, 1);
+  });
+
+  testWidgets('owner 2026-12-27: the map opens inside the card on a tap only, closes on a tap and when it is delivered', (tester) async {
+    const live = {
+      'state': 'picked', 'minutes': 4,
+      'shop': {'lat': 16.36, 'lng': 80.84}, 'drop': {'lat': 16.37, 'lng': 80.85}, 'rider_at': {'lat': 16.365, 'lng': 80.845},
+    };
+    final api = _Api({
+      ..._base,
+      'kind': 'delivery',
+      'stage': 'out_for_delivery',
+      'can_cancel': false,
+      'track': {'url': 'https://askodox.test/t/abc', 'status': 'picked'},
+      'shop_place': {'address': 'Main bazaar', 'lat': 16.36, 'lng': 80.84},
+      'live': live,
+    });
+    await _pump(tester, api);
+    final button = find.byKey(const Key('askodoxChatOrderMap'));
+    expect(find.byType(AskodoxMap), findsNothing, reason: 'only on a tap');
+    expect(find.byKey(const Key('askodoxChatOrderLinkPage')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatShopMenuTrack')), findsOneWidget);
+
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(AskodoxMap), findsOneWidget);
+    expect(find.text('On the way to you · about 4 min'), findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(AskodoxMap), findsNothing);
+
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    api.order = {...api.order, 'stage': 'delivered', 'live': null};
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(AskodoxMap), findsNothing);
+    api.order = {...api.order, 'stage': 'out_for_delivery', 'live': live};
+    await tester.pump(const Duration(seconds: 9));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(AskodoxMap), findsNothing, reason: 'a closed map never opens by itself');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a parcel: the way to the shop is one small button, no map in the chat', (tester) async {
+    final api = _Api({..._base, 'stage': 'preparing', 'shop_place': {'address': 'Main bazaar', 'lat': 16.36, 'lng': 80.84}});
+    await _pump(tester, api);
+    expect(find.byKey(const Key('askodoxChatOrderWay')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxChatOrderMap')), findsNothing);
+    expect(find.byType(AskodoxMap), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 }

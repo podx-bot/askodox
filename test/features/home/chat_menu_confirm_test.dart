@@ -9,6 +9,8 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/home/application/chat_shop_cart.dart';
 import 'package:podx/features/home/presentation/chat_confirm_row.dart';
 import 'package:podx/features/home/presentation/chat_shop_menu_card.dart';
+import 'package:podx/features/growth/data/growth_repository.dart' show AskodoxPlace;
+import 'package:podx/features/location/presentation/map_pin_picker.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -224,5 +226,25 @@ void main() {
     expect((api.placed! as Map)['address'], '9-9 New Street, Vuyyuru');
     expect((api.placed! as Map)['lat'], isNull);
     expect((api.placed! as Map)['landmark'], '');
+  });
+
+  testWidgets('the map opens on the marked place; 0,0 of an older order is no place', (tester) async {
+    await pumpDelivery(tester, _Api(mine: const [
+      {'id': 'o7', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'lat': 16.3, 'lng': 80.8},
+    ]));
+    await tester.tap(find.byKey(const Key('askodoxChatShopMenuPin')));
+    await tester.pumpAndSettle();
+    final picker = tester.widget<AskodoxMapPinPicker>(find.byType(AskodoxMapPinPicker));
+    expect((picker.initial?.latitude, picker.initial?.longitude), (16.3, 80.8));
+    Navigator.of(tester.element(find.byType(AskodoxMapPinPicker)))
+        .pop(const AskodoxPlace(latitude: 16.36123, longitude: 80.84123, label: '16.36123, 80.84123'));
+    await tester.pumpAndSettle();
+    expect(find.text('The place shown on the map'), findsOneWidget, reason: 'the exact numbers are not an address');
+
+    await pumpDelivery(tester, _Api(mine: const [
+      {'id': 'o7', 'kind': 'delivery', 'address': '1-2 Old Street, Vuyyuru', 'lat': 0, 'lng': 0},
+    ]));
+    expect(find.text('1-2 Old Street, Vuyyuru'), findsOneWidget);
+    expect(find.text('Show on the map'), findsOneWidget);
   });
 }

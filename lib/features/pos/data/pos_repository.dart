@@ -317,7 +317,11 @@ class AskodoxPosRepository {
   Future<AskodoxJson> siteAttendance(String postingId, double? lat, double? lon) => _send(
       'POST', '/api/me/work/postings/$postingId/attendance', body: {'method': 'face_live', 'lat': lat, 'lon': lon});
   Future<AskodoxJson> hireTypes() => _send('GET', '/api/hire/work-types');
-  Future<AskodoxJson> hireOptions(String workType) => _send('GET', '/api/hire/options', query: {'work_type': workType});
+  /// Where the work is, to about 100 m: enough for "nearest first", and a web address is kept in logs.
+  Future<AskodoxJson> hireOptions(String workType, {double? lat, double? lng}) => _send('GET', '/api/hire/options', query: {
+        'work_type': workType,
+        if (lat != null && lng != null) ...{'lat': lat.toStringAsFixed(3), 'lon': lng.toStringAsFixed(3)},
+      });
   Future<AskodoxJson> hirePlace(AskodoxJson body) => _send('POST', '/api/hire/orders', body: body);
   Future<AskodoxJson> hireOrders() => _send('GET', '/api/hire/orders');
   Future<AskodoxJson> hireComplain(String id, String text) =>
@@ -420,8 +424,8 @@ class AskodoxPosRepository {
       _send('POST', '/api/me/interview/start', body: {'name': name, 'language': language, 'restart': restart});
   Future<AskodoxJson> interviewAnswer(String text, {String place = '', int seen = -1}) =>
       _send('POST', '/api/me/interview/answer', body: {'text': text, 'place': place, 'seen': seen});
-  Future<AskodoxJson> interviewPin(double lat, double lng, {String label = '', String ref = ''}) =>
-      _send('POST', '/api/me/interview/pin', body: {'lat': lat, 'lng': lng, 'label': label, 'ref': ref});
+  Future<AskodoxJson> interviewPin(double lat, double lng, {String label = '', String ref = '', bool fromMap = false}) =>
+      _send('POST', '/api/me/interview/pin', body: {'lat': lat, 'lng': lng, 'label': label, 'ref': ref, if (fromMap) 'by': 'map'});
   Future<AskodoxJson> interviewShow() => _send('POST', '/api/me/interview/show');
   Future<AskodoxJson> interviewChange(String text, {String place = ''}) =>
       _send('POST', '/api/me/interview/change', body: {'text': text, 'place': place});
@@ -499,9 +503,11 @@ class AskodoxPosRepository {
       _send('POST', '${_b(biz)}/desk/orders/$id/ride', body: {if (rider != null) 'rider': rider});
   /// The deliveries going on now, for the counter page -> {deliveries: [...]}.
   Future<AskodoxJson> deskDeliveries(String biz) => _send('GET', '${_b(biz)}/desk/deliveries');
-  /// Where the delivery goes, said after it was sent; [phone] when a number was said too.
-  Future<AskodoxJson> deskSayPlace(String biz, String id, String text, {String phone = ''}) =>
-      _send('POST', '${_b(biz)}/desk/orders/$id/place', body: {'text': text, if (phone.isNotEmpty) 'phone': phone});
+  /// Where the delivery goes, said after it was sent; [phone] when a number was said too, [lat] + [lng] when it was shown
+  /// on the map (the words may then be empty: the place written before stays).
+  Future<AskodoxJson> deskSayPlace(String biz, String id, String text, {String phone = '', double? lat, double? lng}) =>
+      _send('POST', '${_b(biz)}/desk/orders/$id/place',
+          body: {'text': text, if (phone.isNotEmpty) 'phone': phone, if (lat != null && lng != null) ...{'lat': lat, 'lng': lng}});
   /// Earlier delivery customers (name, address, map pin) -> {receivers: [...], shop_pin}; [phone] = the digits typed so far.
   Future<AskodoxJson> deskReceivers(String biz, {String phone = ''}) =>
       _send('GET', '${_b(biz)}/desk/receivers', query: {if (phone.isNotEmpty) 'phone': phone});
@@ -951,6 +957,9 @@ class AskodoxPosRepository {
   Future<List<AskodoxJson>> shopCategories() async =>
       askodoxPosList((await _send('GET', '/api/shops/categories'))['categories']);
   Future<AskodoxJson> saveShopProfile(String id, AskodoxJson body) => _send('PUT', '/api/shops/$id/profile', body: body);
+  /// Only where the shop stands on the map; every other detail stays (owner 2026-12-27).
+  Future<AskodoxJson> saveShopPin(String id, double lat, double lng, {String address = ''}) =>
+      _send('PUT', '/api/shops/$id/pin', body: {'lat': lat, 'lng': lng, 'address': address});
   // ---- way 8 (owner 2026-11-30): seats / tickets -- cinema screens, buses, event halls.
   Future<List<AskodoxJson>> seatUnits(String biz) async => askodoxPosList((await _send('GET', '${_b(biz)}/seat-units'))['units']);
   Future<AskodoxJson> saveSeatUnit(String biz, AskodoxJson body) => _send('POST', '${_b(biz)}/seat-units', body: body);

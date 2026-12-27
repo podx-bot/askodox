@@ -2,18 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
 import 'step_kit.dart';
 import '../../guide/box_kinds.dart' show askodoxTimeChoices;
-import '../../growth/data/growth_repository.dart' show AskodoxPlace;
-import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
-import '../../location/domain/geo_models.dart' show LocationPermissionStatus;
-import '../../location/presentation/map_pin_picker.dart';
+import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../core/i18n/app_words.dart';
+
+/// How far, never exact: it is about where somebody lives.
+String askodoxAboutKm(Object? km, bool te) {
+  final n = num.tryParse('$km');
+  if (n == null) return '';
+  return n < 1 ? askodoxWords(te, '1 km లోపే', 'Within 1 km') : '${askodoxWords(te, 'సుమారు', 'About')} ${n.round()} km';
+}
 
 /// Owner 2026-11-25 (3-step design, batch 26): a customer hires a worker `/hire`.
 /// Home = ONE list of my bookings + ONE big button "I need a worker". The job in 3 steps: 1 what work (tiles) ->
@@ -39,6 +44,9 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
   final _drop = TextEditingController();
   final _when = TextEditingController();
   final _complaint = TextEditingController();
+
+  /// The two places on the map; the worker who takes the work sees them, everybody else only the words.
+  LatLng? _from, _to;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -95,7 +103,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       _options = null;
     });
     try {
-      final options = askodoxPosList((await _repo.hireOptions(type))['options']);
+      final options = askodoxPosList((await _repo.hireOptions(type, lat: _from?.latitude, lng: _from?.longitude))['options']);
       if (mounted) setState(() => _options = options);
     } on AskodoxPosException catch (e) {
       if (!mounted) return;
@@ -125,12 +133,17 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     );
     if (sure != true || !mounted) return;
     setState(() => _booking = true);
+    final from = _from, to = _moves ? _to : null;
+    // The server takes 120 letters of an address and refuses a longer one.
+    String words(TextEditingController c) => c.text.trim().length > 120 ? c.text.trim().substring(0, 120) : c.text.trim();
     try {
       await _repo.hirePlace({
         'work_type': _type,
         if (o['kind'] == 'independent') 'worker': o['worker'] else 'business_id': o['business_id'],
-        'place': _place.text.trim(),
-        if (_moves) 'drop': _drop.text.trim(),
+        'place': words(_place),
+        if (_moves) 'drop': words(_drop),
+        if (from != null) ...{'lat': from.latitude, 'lng': from.longitude},
+        if (to != null) ...{'drop_lat': to.latitude, 'drop_lng': to.longitude},
         'at': _when.text.trim(),
       });
       if (!mounted) return;
@@ -139,6 +152,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
         _step = 0;
         _type = null;
         _options = null;
+        _from = _to = null;
       });
       _place.clear();
       _drop.clear();
@@ -311,57 +325,22 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     return _moves && to.isNotEmpty ? '$from → $to' : from;
   }
 
-  /// Owner phone 2026-12-09 / 12-10 ("pin ఏది, drop ఏది, destination ఏది"): a place is picked on the map (search
-  /// inside it) or "where I am now", never only typed.
-  Widget _placeBox(TextEditingController c, String keyName, String label, String example) {
-    final te = _te;
-    Future<void> pin({bool here = false}) async {
-      AskodoxPlace? start;
-      if (here) {
-        // The phone's position read ONCE; the app's own location is never changed.
-        try {
-          final gate = ref.read(deviceLocationGatewayProvider);
-          if (await gate.ensurePermission() == LocationPermissionStatus.granted) {
-            final p = await gate.getCurrentPosition();
-            if (p != null) start = AskodoxPlace(latitude: p.latitude, longitude: p.longitude, label: '');
-          }
-        } catch (_) {}
-        if (!mounted) return;
-      }
-      final place = await AskodoxMapPinPicker.open(context, title: label, initial: start);
-      final text = place?.label.trim() ?? '';
-      if (text.isNotEmpty && mounted) setState(() => c.text = text);
-    }
-
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      TextField(
-        key: Key('askodoxHireSteps$keyName'),
+  /// Owner phone 2026-12-09 / 12-10 ("pin ఏది, drop ఏది, destination ఏది"): a place is shown on the map (search and
+  /// "where I am now" are on it), never only typed.
+  Widget _placeBox(TextEditingController c, String keyName, String label, String example, LatLng? point, ValueChanged<LatLng?> onPoint, {LatLng? centre}) =>
+      AskodoxPlaceRow(
         controller: c,
-        style: const TextStyle(fontSize: 20),
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: example,
-          border: const OutlineInputBorder(),
-          suffixIcon: IconButton(
-            key: Key('askodoxHireSteps${keyName}Map'),
-            tooltip: askodoxWords(te, 'మ్యాప్‌లో వెతికి పిన్ పెట్టు', 'Search the map and drop a pin'),
-            icon: const Icon(Icons.map_outlined),
-            onPressed: () => pin(),
-          ),
-        ),
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          key: Key('askodoxHireSteps${keyName}Here'),
-          onPressed: () => pin(here: true),
-          icon: const Icon(Icons.my_location_rounded, size: 18),
-          label: Text(askodoxWords(te, 'నేను ఇప్పుడు ఉన్న చోటు', 'Where I am now')),
-        ),
-      ),
-    ]);
-  }
+        boxKey: Key('askodoxHireSteps$keyName'),
+        mapKey: Key('askodoxHireSteps${keyName}Map'),
+        label: label,
+        hint: example,
+        point: point,
+        onPoint: (p) => setState(() => onPoint(p)),
+        onWords: (_) => setState(() {}),
+        centre: centre,
+        showMap: !_moves, // two places share ONE map, under the boxes
+        te: _te,
+      );
 
   Widget _whereWhen(String title, List<AskodoxStepMore> more) {
     final te = _te;
@@ -375,19 +354,28 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
       question: moves
           ? (askodoxWords(te, 'ఎక్కడ నుంచి, ఎక్కడికి, ఎప్పుడు?', 'From where, to where, when?'))
           : (askodoxWords(te, 'ఎక్కడ, ఎప్పుడు?', 'Where and when?')),
-      hint: askodoxWords(te, 'మ్యాప్ బటన్ నొక్కి వెతకండి, లేదా "ఇప్పుడు ఉన్న చోటు"', 'Tap the map button to search, or "Where I am now"'),
+      hint: askodoxWords(te, 'మ్యాప్‌లో చూపిస్తే పని వాళ్ళు సరిగ్గా అక్కడికే వస్తారు', 'Show it on the map and the worker comes to the right door'),
       onBack: () => setState(() => _step = 1),
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         if (moves) ...[
           _placeBox(_place, 'Place', askodoxWords(te, 'ఎక్కడ నుంచి (pickup)', 'From (pickup)'),
-              askodoxWords(te, 'ఉదా: మా షాప్, బస్ స్టాండ్ దగ్గర', 'e.g. my shop, near the bus stand')),
-          const SizedBox(height: 4),
+              askodoxWords(te, 'ఉదా: 4-12, గుడి వీధి, బస్ స్టాండ్ దగ్గర', 'e.g. 4-12, Temple Street, near the bus stand'), _from, (p) => _from = p),
+          const SizedBox(height: 12),
           _placeBox(_drop, 'Drop', askodoxWords(te, 'ఎక్కడికి (drop)', 'To (drop)'),
-              askodoxWords(te, 'ఉదా: కస్టమర్ ఇల్లు, మార్కెట్', "e.g. the customer's house, the market")),
+              askodoxWords(te, 'ఉదా: మెయిన్ రోడ్, మార్కెట్ ఎదురుగా', 'e.g. Main Road, opposite the market'), _to, (p) => _to = p,
+              centre: _from),
+          if (_from != null || _to != null) ...[
+            const SizedBox(height: 8),
+            AskodoxStillMap(
+                key: const Key('askodoxHireStepsMap'),
+                at: _to ?? _from,
+                other: _to == null ? null : _from,
+                semantics: askodoxWords(te, 'మ్యాప్‌లో రెండు చోట్లు', 'Both places on the map')),
+          ],
         ] else
           _placeBox(_place, 'Place', askodoxWords(te, 'పని ఎక్కడ', 'Where is the work'),
-              askodoxWords(te, 'ఉదా: మా ఇల్లు, మా షాప్', 'e.g. my house, my shop')),
+              askodoxWords(te, 'ఉదా: 4-12, గుడి వీధి, బస్ స్టాండ్ దగ్గర', 'e.g. 4-12, Temple Street, near the bus stand'), _from, (p) => _from = p),
         const SizedBox(height: 12),
         Text(askodoxWords(te, 'ఎప్పుడు', 'When'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
@@ -440,11 +428,11 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
                 AskodoxStepPersonRow(
                   key: ValueKey('askodoxHireStepsOption-${_optionId(o)}'),
                   name: '${o['name'] ?? ''}',
-                  sub: o['kind'] == 'independent'
-                      ? '${o['label'] ?? ''}'
-                      : ['${o['address'] ?? ''}', if (o['team'] != null) '${o['team']} ${te ? 'మంది' : 'people'}']
-                          .where((x) => x.isNotEmpty)
-                          .join(' · '),
+                  sub: [
+                    if (o['kind'] == 'independent') '${o['label'] ?? ''}' else '${o['address'] ?? ''}',
+                    if (o['kind'] != 'independent' && o['team'] != null) '${o['team']} ${te ? 'మంది' : 'people'}',
+                    if (o['km_away'] != null) askodoxAboutKm(o['km_away'], te),
+                  ].where((x) => x.isNotEmpty).join(' · '),
                   amount: o['price_paise'] != null ? askodoxRupee(o['price_paise']) : (askodoxWords(te, 'బుక్', 'Book')),
                   amountColor: askodoxStepGreen,
                   onTap: () => _book(o),

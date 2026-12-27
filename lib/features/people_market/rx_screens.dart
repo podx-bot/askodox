@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../location/application/location_controller.dart' show locationControllerProvider;
 import '../location/domain/geo_models.dart';
+import '../location/presentation/map_pin_picker.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart';
 import '../pos/presentation/pos_common.dart';
@@ -13,6 +16,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'people_common.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/maps/place_row.dart';
 
 /// Marketplace wave 2B (owner 2026-12-11): a prescription photo goes to up to 3 nearby pharmacies. The shop's
 /// pharmacist checks it and answers with the items and the price, or "not available"; the buyer says yes / change / no
@@ -41,6 +45,9 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
   final _note = TextEditingController();
   final _area = TextEditingController();
   GeoPoint? _at;
+
+  /// The name of a place shown on the map; only this page shows it, the shops get the distance.
+  String _place = '';
   bool _locating = false;
   List<AskodoxJson>? _shops;
   final _picked = <String>{};
@@ -64,14 +71,18 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
     if (p != null && mounted) setState(() => _photos.add(p));
   }
 
-  Future<void> _near() async {
+  /// Shops near a place shown on the map, else near the phone.
+  Future<void> _near({GeoPoint? shown, String name = ''}) async {
     setState(() {
       _step = 2;
       _locating = true;
+      _shops = null;
+      _picked.clear();
     });
-    final at = await askodoxPeopleLocate(ref);
+    final at = shown ?? await askodoxPeopleLocate(ref);
     if (!mounted) return;
     _at = at;
+    _place = name;
     if (at == null) {
       setState(() => _locating = false);
       return;
@@ -89,6 +100,21 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
       if (mounted) askodoxPosSnack(context, askodoxPeopleErr(e, _te));
     }
     if (mounted) setState(() => _locating = false);
+  }
+
+  /// On from the photos: a place shown on the map and the shops ticked there stay; only without one is the phone asked.
+  void _toShops() {
+    if (_place.isNotEmpty && _shops != null) return setState(() => _step = 2);
+    unawaited(_near(shown: _place.isEmpty ? null : _at, name: _place));
+  }
+
+  /// The medicines are for a home elsewhere, or the phone's location is off.
+  Future<void> _otherPlace() async {
+    final here = ref.read(locationControllerProvider), at = _at;
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(_te, 'ఎక్కడ దగ్గర షాపులు కావాలి?', 'Shops near which place?'),
+        center: at != null ? (at.latitude, at.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
+    if (place != null && mounted) await _near(shown: GeoPoint(place.latitude, place.longitude), name: askodoxWithoutNumbers(place.label, _te));
   }
 
   void _toggle(String id) => setState(() {
@@ -178,7 +204,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
           buttonKey: const Key('askodoxRxNext'),
           label: askodoxWords(te, 'దగ్గర షాపులు', 'Nearby shops'),
           icon: Icons.arrow_forward,
-          onPressed: _photos.isEmpty ? null : () => unawaited(_near()),
+          onPressed: _photos.isEmpty ? null : _toShops,
         ),
       );
     }
@@ -195,7 +221,7 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                 if (_at == null) ...[
-                  Text(askodoxWords(te, 'లొకేషన్ దొరకలేదు. ఫోన్ లొకేషన్ ఆన్ చేయండి.', 'No location. Turn on the phone\'s location.'),
+                  Text(askodoxWords(te, 'ఫోన్ లొకేషన్ దొరకలేదు. లొకేషన్ ఆన్ చేయండి, లేదా చోటు మ్యాప్‌లో చూపించండి.', 'The phone gave no location. Turn it on, or show the place on the map.'),
                       style: TextStyle(color: askodoxStepWarn, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
@@ -204,8 +230,22 @@ class _AskState extends ConsumerState<AskodoxRxAskScreen> {
                     icon: const Icon(Icons.my_location_rounded),
                     label: Text(askodoxWords(te, 'మళ్ళీ చూడు', 'Try again')),
                   ),
-                ] else if (shops != null && shops.isEmpty)
-                  Text(askodoxWords(te, 'దగ్గర్లో ASKODOX లో మెడికల్ షాపులు ఇంకా లేవు.', 'No pharmacies on ASKODOX near you yet.')),
+                ] else ...[
+                  if (_place.isNotEmpty)
+                    Text(_place, key: const Key('askodoxRxPlaceName'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  if (shops != null && shops.isEmpty)
+                    Text(askodoxWords(te, 'ఈ దగ్గర్లో ASKODOX లో మెడికల్ షాపులు ఇంకా లేవు.', 'No pharmacies on ASKODOX near this place yet.')),
+                ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: OutlinedButton.icon(
+                    key: const Key('askodoxRxPlace'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: () => unawaited(_otherPlace()),
+                    icon: const Icon(Icons.map_outlined, size: 20),
+                    label: Text(_at == null ? askodoxWords(te, 'మ్యాప్‌లో చూపించు', 'Show it on the map') : askodoxWords(te, 'వేరే చోటు', 'Another place')),
+                  ),
+                ),
                 for (final s in shops ?? const <AskodoxJson>[])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -269,6 +309,10 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
   String _busy = '';
   final _delivery = <String, bool>{};
   final _addr = <String, TextEditingController>{};
+  final _pins = <String, LatLng?>{};
+
+  /// The reply whose place was marked last: only that one draws its map (one map on a page).
+  String _mapOf = '';
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -314,7 +358,8 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
         'business_id': biz,
         'answer': answer,
         'kind': delivery ? 'delivery' : 'takeaway',
-        if (delivery) 'address': _addr[key]!.text.trim(),
+        if (delivery) 'address': _short(_addr[key]!.text),
+        if (delivery && _pins[key] != null) ...{'lat': _pins[key]!.latitude, 'lng': _pins[key]!.longitude},
       });
       if (mounted) askodoxPosSnack(context, '${out['reply'] ?? ''}');
     } catch (e) {
@@ -323,6 +368,9 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
     if (mounted) setState(() => _busy = '');
     await _load();
   }
+
+  /// The server takes 240 letters of an address.
+  static String _short(String words) => words.trim().length > 240 ? words.trim().substring(0, 240) : words.trim();
 
   /// సరిచెయ్యి: change how it comes (pick up <-> home delivery with the address box); a Schedule H/X
   /// prescription has only pick-up, so there it asks other pharmacies again with a new photo.
@@ -370,7 +418,7 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
           AskodoxStepPill(_status(status, te),
               kind: switch (status) { 'replied' || 'picked' => 'good', 'asked' => 'info', 'not_available' => 'warn', _ => 'grey' }),
         ]),
-        if (r['distance_km'] != null) Text(askodoxKm(r['distance_km']), style: TextStyle(color: askodoxStepMuted)),
+        if (r['distance_km'] != null) Text(askodoxKmAbout(r['distance_km'], te), style: TextStyle(color: askodoxStepMuted)),
         for (final li in askodoxPosList(r['items']))
           Text('${li['name']} × ${li['qty']} · ${askodoxPaise(askodoxPosInt(li['line_paise']))}'),
         if (askodoxPosList(r['items']).isNotEmpty)
@@ -402,11 +450,19 @@ class _MineState extends ConsumerState<AskodoxMyRxScreen> {
             if (_delivery[key] ?? false)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: TextField(
-                  key: Key('askodoxMyRxAddr-$biz'),
+                child: AskodoxPlaceRow(
+                  boxKey: Key('askodoxMyRxAddr-$biz'),
+                  mapKey: Key('askodoxMyRxMap-$biz'),
                   controller: _addr.putIfAbsent(key, TextEditingController.new),
-                  maxLines: 2,
-                  decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'అడ్రస్', 'Address')),
+                  point: _pins[key],
+                  showMap: _mapOf == key,
+                  onPoint: (at) => setState(() {
+                    _pins[key] = at;
+                    if (at != null) _mapOf = key;
+                  }),
+                  te: te,
+                  label: askodoxWords(te, 'అడ్రస్', 'Address'),
+                  title: askodoxWords(te, 'డెలివరీ చోటు', 'Delivery spot'),
                 ),
               ),
           ],
@@ -725,7 +781,7 @@ class _ShopState extends ConsumerState<AskodoxShopRxScreen> {
                             Row(children: [
                               Expanded(
                                 child: Text(
-                                    [askodoxKm(r['distance_km']), '${r['area'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
+                                    [askodoxKmAbout(r['distance_km'], te), '${r['area'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
                                     style: const TextStyle(fontWeight: FontWeight.w700)),
                               ),
                               AskodoxStepPill(

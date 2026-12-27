@@ -82,6 +82,10 @@ class OrderIn(BaseModel):
     details: str = Field(default="", max_length=300)
     place: str = Field(default="", max_length=120)
     drop: str = Field(default="", max_length=120)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
+    drop_lat: Optional[float] = None
+    drop_lng: Optional[float] = None
     at: str = Field(default="", max_length=60)
     price_paise: int = Field(default=0, ge=0)
 
@@ -133,7 +137,8 @@ def me(request: Request) -> dict:
 
 @router.put("/api/me/work")
 def save_me(payload: WorkerIn, request: Request) -> dict:
-    return _call(_wf(request).save_worker, _user(request), payload.model_dump())
+    # Only what the phone sent: an older app sends no place, and that must not wipe the one on the card.
+    return _call(_wf(request).save_worker, _user(request), payload.model_dump(exclude_unset=True))
 
 
 @router.post("/api/me/work/links/{business_id}")

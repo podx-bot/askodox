@@ -11,7 +11,9 @@ import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee, as
 import '../../pos/presentation/pos_common.dart';
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
+import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
+import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import '../../../core/i18n/app_words.dart';
 
 /// Owner 2026-11-24 (3-step design, batch 22): a delivery person's own work `/me/deliveries`. Top = my colour (free / on a
@@ -129,6 +131,12 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     final id = '${job['id']}';
     final collect = askodoxPosInt(job['collect_paise']);
     final given = '${job['status']}' == 'given';
+    // The server gives the place to go NOW: where it is picked up, then where it goes. The map and the way are that one.
+    final point = askodoxPosMap(job['point']);
+    final pin = askodoxPinOf(point['lat'], point['lng']);
+    final now = '${(given ? job['from'] : job['to']) ?? ''}';
+    // '' = an older server: its link is always the customer's, so nothing is said about it.
+    final wayTo = '${job['way_to'] ?? ''}';
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -142,12 +150,43 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
             if (collect > 0) Text('${askodoxWords(te, 'కట్టించుకోవాలి', 'Collect')} ${askodoxRupee(collect)}', style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             if (job['change'] is Map) AskodoxRiderChange(jobId: id, change: askodoxPosMap(job['change']), te: te),
-            OutlinedButton.icon(
-                key: ValueKey('askodoxMyDeliveriesStepsMaps-$id'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                onPressed: () => Navigator.pop(ctx, 'maps'),
-                icon: const Icon(Icons.directions_rounded),
-                label: Text(askodoxWords(te, 'దారి చూపించు', 'Directions'))),
+            if (pin != null || wayTo.isNotEmpty) ...[
+              Text(
+                  '${given ? askodoxWords(te, 'ఇప్పుడు ఇక్కడ తీసుకోవాలి', 'Pick it up here now') : askodoxWords(te, 'ఇప్పుడు ఇక్కడికి తీసుకెళ్ళాలి', 'Take it here now')}: $now'
+                  '${point['exact'] == false ? ' (${askodoxWords(te, 'సుమారుగా', 'about here')})' : ''}',
+                  key: ValueKey('askodoxMyDeliveriesStepsNow-$id'),
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+            ],
+            if (pin != null) ...[
+              AskodoxStillMap(
+                  key: ValueKey('askodoxMyDeliveriesStepsPlace-$id'),
+                  at: pin,
+                  onTap: () => Navigator.pop(ctx, 'maps'),
+                  semantics: askodoxWords(te, 'మ్యాప్‌లో చోటు', 'The place on the map')),
+              const SizedBox(height: 8),
+            ],
+            if ('${job['maps_url'] ?? ''}'.isNotEmpty)
+              OutlinedButton.icon(
+                  key: ValueKey('askodoxMyDeliveriesStepsMaps-$id'),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+                  onPressed: () => Navigator.pop(ctx, 'maps'),
+                  icon: const Icon(Icons.directions_rounded),
+                  label: Text(switch (wayTo) {
+                    'shop' => askodoxWords(te, 'షాప్‌కి దారి', 'Way to the shop'),
+                    'customer' => askodoxWords(te, 'కస్టమర్ దగ్గరికి దారి', 'Way to the customer'),
+                    _ => askodoxWords(te, 'దారి చూపించు', 'Directions'),
+                  })),
+            if (given && wayTo.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                    '${job['desk_order_id'] ?? ''}'.isNotEmpty
+                        ? askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు కస్టమర్ దగ్గరికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to the customer comes')
+                        : askodoxWords(te, 'సరుకు చేతికి వచ్చాక "తీసుకున్నా" నొక్కండి. అప్పుడు ఇవ్వాల్సిన చోటికి దారి వస్తుంది', 'Tap "Picked up" when the parcel is with you. Then the way to where it goes comes'),
+                    key: ValueKey('askodoxMyDeliveriesStepsNext-$id'),
+                    style: TextStyle(fontSize: 14, color: askodoxStepMuted)),
+              ),
             if ('${job['customer_phone'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 8),
               OutlinedButton.icon(

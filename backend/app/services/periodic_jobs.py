@@ -477,6 +477,14 @@ def _page_feedback_purge(container: Any) -> Any:
     return feedback(container).purge()
 
 
+def _forget_places(container: Any) -> Any:
+    """Deleted accounts (2026-12-27): the home address leaves an order that was still on its way."""
+    from app.services.forget_places import purge
+    from app.services.pos_store import PosStore
+
+    return purge(PosStore(container.settings.database_path))
+
+
 def _outbound_purge(container: Any) -> Any:
     """Outbound taps (owner 2026-12-11): raw taps 90 days, daily totals without visitors or searches 400 days."""
     from app.api.routes.outbound_clicks import service
@@ -676,7 +684,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("mentor_weekly", 1800.0, _mentor_weekly), ("reel_machine", 60.0, _reel_machine),
             ("paymail_purge", 3600.0, _paymail_purge),
             ("page_feedback_purge", 21600.0, _page_feedback_purge), ("change_purge", 21600.0, _change_purge), ("fair_tick", 600.0, _fair_tick), ("care_tick", 60.0, _care_tick), ("call_back_remind", 600.0, _call_back_remind), ("advisor_leads_purge", 21600.0, _advisor_leads_purge),
-            ("outbound_purge", 21600.0, _outbound_purge),
+            ("outbound_purge", 21600.0, _outbound_purge), ("forget_places", 21600.0, _forget_places),
             ("camera_eyes_watch", 300.0, _camera_eyes_watch),
             ("camera_trial_tick", 300.0, _camera_trial_tick),
             ("camera_jobs_tick", 60.0, _camera_jobs_tick),

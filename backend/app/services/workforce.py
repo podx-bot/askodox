@@ -42,7 +42,9 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import IST, PosError
+from app.services.shop_directory import pin as _pin
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS wf_workers (user_id TEXT PRIMARY KEY, name TEXT NOT NULL, work_types TEXT NOT NULL,"
@@ -85,6 +87,8 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS wf_post_attendance (posting_id TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL,"
     " method TEXT NOT NULL, lat REAL, lon REAL, PRIMARY KEY (posting_id, day))",
 ]
+# The place of the work on the map (owner 2026-12-27); drop_* = where moving work ends. NULL = only words were given.
+MIGRATIONS = [("wf_orders", column, "REAL") for column in ("lat", "lng", "drop_lat", "drop_lng")]
 
 # Step 5 defaults (seeded ONCE into the Command Center resource ``work_types``; staff add rows, no code).
 # categories = Business Kit category keys whose shops need this work; "agency" = manpower consultancy / HR (any).
@@ -245,6 +249,23 @@ def _setting(key: str) -> float:
         return float(SETTINGS[key])
 
 
+NO_PIN = (None, None)
+_POINT_WORDS = re.compile(r"-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}")
+
+
+def _hide_point(words: str) -> str:
+    """A place the map could not name is written as its coordinates: whoever may not see the point may not read it."""
+    return _POINT_WORDS.sub("మ్యాప్‌లో చోటు · place on the map", words)
+
+
+def _about_km(a: tuple, b: tuple) -> Optional[int]:
+    """Whole km between two places, each first moved to a ~1 km grid. With the exact distance, three questions from
+    three places would tell where somebody's home is."""
+    if None in a or None in b:
+        return None
+    return max(1, round(_km(tuple(round(x, 2) for x in a), tuple(round(x, 2) for x in b)) or 0))
+
+
 def _km(a: tuple, b: tuple) -> Optional[float]:
     if None in a or None in b:
         return None
@@ -264,6 +285,29 @@ def _phone_of(user: str) -> str:
     return digits if len(digits) == 10 and str(user).startswith("app-phone-") else ""
 
 
+def _tables(conn: sqlite3.Connection) -> None:
+    for statement in SCHEMA:
+        conn.execute(statement)
+    for table, column, ddl in MIGRATIONS:
+        if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}:
+            add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
+def erase_in(conn: sqlite3.Connection, user: str) -> None:
+    """Account deletion (inside the caller's transaction): a worker's card, papers and place go; a business keeps the
+    orders it did, without the customer's address."""
+    _tables(conn)
+    for table in ("wf_workers", "wf_docs", "wf_doc_codes"):
+        conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user,))
+    conn.execute("UPDATE wf_links SET status = 'left' WHERE user_id = ? AND status IN ('invited','joined')", (user,))
+    conn.execute("DELETE FROM wf_orders WHERE customer_user = ? AND status = 'open'", (user,))
+    conn.execute("UPDATE wf_orders SET place = '', details = '', lat = NULL, lng = NULL, drop_lat = NULL, drop_lng = NULL"
+                 " WHERE customer_user = ?", (user,))
+    # The agency keeps the days he came, not where he stood.
+    conn.execute("UPDATE wf_post_attendance SET lat = NULL, lon = NULL WHERE posting_id IN (SELECT id FROM wf_postings"
+                 " WHERE user_id = ?)", (user,))
+
+
 class Workforce:
     def __init__(self, store: Any, *, notify: Optional[Callable[..., Any]] = None,
                  clock: Optional[Callable[[], datetime]] = None) -> None:
@@ -271,8 +315,7 @@ class Workforce:
         self.notify = notify or (lambda *a, **k: None)
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         with store._connect() as conn:
-            for statement in SCHEMA:
-                conn.execute(statement)
+            _tables(conn)
 
     def _now(self) -> datetime:
         return self.clock()
@@ -300,19 +343,21 @@ class Workforce:
         if udyam and not udyam_ok(udyam):
             raise PosError(400, "udyam", "Udyam number looks wrong (UDYAM-AP-00-0000000).")
         now = self._now().isoformat()
-        lat, lon = data.get("lat"), data.get("lon")
+        town = _clean(data.get("town"), 60)
+        lat, lon = _pin(data.get("lat"), data.get("lon")) or NO_PIN
         with self.store._tx() as conn:
+            if "lat" not in data and "lon" not in data:  # an older app knows no map: the place stays with the same town
+                old = conn.execute("SELECT town, lat, lon FROM wf_workers WHERE user_id = ?", (user,)).fetchone()
+                if old is not None and old["town"] == town:
+                    lat, lon = old["lat"], old["lon"]
             conn.execute(
                 "INSERT INTO wf_workers (user_id, name, work_types, town, lat, lon, km, free_when, adult, udyam, upi,"
                 " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET"
                 " name = excluded.name, work_types = excluded.work_types, town = excluded.town, lat = excluded.lat,"
                 " lon = excluded.lon, km = excluded.km, free_when = excluded.free_when, udyam = excluded.udyam,"
                 " upi = excluded.upi, active = 1, updated_at = excluded.updated_at",
-                (user, name, json.dumps(types), _clean(data.get("town"), 60),
-                 float(lat) if isinstance(lat, (int, float)) else None,
-                 float(lon) if isinstance(lon, (int, float)) else None,
-                 max(1, min(int(data.get("km") or 10), 100)), json.dumps(free), udyam,
-                 _clean(data.get("upi"), 60), now, now))
+                (user, name, json.dumps(types), town, lat, lon,
+                 max(1, min(int(data.get("km") or 10), 100)), json.dumps(free), udyam, _clean(data.get("upi"), 60), now, now))
         return self.me(user)
 
     def _stats(self, conn: sqlite3.Connection, user: str) -> Dict[str, Any]:
@@ -378,6 +423,7 @@ class Workforce:
             raise PosError(400, "address", "The address on the certificate (where a customer can come and ask).")
         money = data.get("assigned_money") if data.get("assigned_money") in ("cash", "upi", "both") else "cash"
         now = self._now().isoformat()
+        lat, lon = _pin(data.get("lat"), data.get("lon")) or NO_PIN
         with self.store._tx() as conn:
             role = self.store._require(conn, business_id, user, "view")
             if role != "owner":
@@ -388,9 +434,8 @@ class Workforce:
                 " UPDATE SET kind = excluded.kind, gstin = excluded.gstin, udyam = excluded.udyam, address ="
                 " excluded.address, agency = excluded.agency, assigned_money = excluded.assigned_money, lat ="
                 " excluded.lat, lon = excluded.lon, updated_at = excluded.updated_at",
-                (business_id, kind, gstin, udyam, address, 1 if data.get("agency") else 0, money,
-                 data.get("lat") if isinstance(data.get("lat"), (int, float)) else None,
-                 data.get("lon") if isinstance(data.get("lon"), (int, float)) else None, user, now, now))
+                (business_id, kind, gstin, udyam, address, 1 if data.get("agency") else 0, money, lat, lon,
+                 user, now, now))
             for wt, price in (data.get("prices") or {}).items():
                 if wt in _types() and isinstance(price, int) and price >= 0:
                     conn.execute("INSERT OR REPLACE INTO wf_prices (business_id, work_type, price_paise) VALUES (?,?,?)",
@@ -399,6 +444,17 @@ class Workforce:
 
     def _authority_row(self, conn: sqlite3.Connection, business_id: str) -> Optional[sqlite3.Row]:
         return conn.execute("SELECT * FROM wf_authorities WHERE business_id = ?", (business_id,)).fetchone()
+
+    @staticmethod
+    def _business_pin(conn: sqlite3.Connection, auth: sqlite3.Row) -> tuple:
+        """The registration's own place, else the pin the owner put in the shop's details."""
+        own = _pin(auth["lat"], auth["lon"])
+        if own:
+            return own
+        from app.services.shop_follows import ShopFollows
+
+        shop = ShopFollows._fields(conn, auth["business_id"])
+        return _pin(shop.get("lat"), shop.get("lng")) or NO_PIN
 
     def _category(self, conn: sqlite3.Connection, business_id: str) -> str:
         try:
@@ -468,14 +524,15 @@ class Workforce:
             taken = {r["user_id"] for r in conn.execute(
                 "SELECT user_id FROM wf_links WHERE business_id = ? AND status IN ('invited','joined')", (business_id,))}
             out = []
+            here = self._business_pin(conn, auth)
             for row in conn.execute("SELECT * FROM wf_workers WHERE active = 1 AND adult = 1"):
                 if row["user_id"] in taken or row["user_id"] == user or not wanted & set(json.loads(row["work_types"])):
                     continue
-                dist = _km((auth["lat"], auth["lon"]), (row["lat"], row["lon"]))
+                dist = _about_km(here, (row["lat"], row["lon"]))
                 if dist is not None and dist > row["km"]:
                     continue
                 card = self._card(conn, row)
-                card["km_away"] = round(dist, 1) if dist is not None else None
+                card["km_away"] = dist
                 out.append(card)
         out.sort(key=lambda c: (c["km_away"] is None, c["km_away"] or 0, -(c["rating"] or 0)))
         return {"cards": out[:100]}
@@ -599,6 +656,7 @@ class Workforce:
         if work_type not in _types():
             raise PosError(400, "work_type", "Unknown work.")
         out = []
+        asker = _pin(lat, lon) or NO_PIN
         with self.store._connect() as conn:
             for a in conn.execute("SELECT a.*, b.name FROM wf_authorities a JOIN pos_businesses b ON b.id = a.business_id"
                                   " WHERE a.kind IN ('gst','udyam') AND COALESCE(b.status, 'open') = 'open'"):
@@ -610,7 +668,7 @@ class Workforce:
                     continue
                 price = conn.execute("SELECT price_paise FROM wf_prices WHERE business_id = ? AND work_type = ?",
                                      (a["business_id"], work_type)).fetchone()
-                dist = _km((lat, lon), (a["lat"], a["lon"]))
+                dist = _km(asker, self._business_pin(conn, a)) if asker != NO_PIN else None
                 out.append({"kind": "authority", "business_id": a["business_id"], "name": a["name"],
                             "address": a["address"], "price_paise": price["price_paise"] if price else None,
                             "team": team, "km_away": round(dist, 1) if dist is not None else None})
@@ -619,7 +677,7 @@ class Workforce:
                     stats = self._stats(conn, w["user_id"])
                     out.append({"kind": "independent", "worker": w["user_id"], "name": w["name"],
                                 "label": f"స్వతంత్రుడు · {stats['rating'] or '-'} ⭐ · {stats['jobs']} పనులు · ఏ షాప్ కిందా కాదు",
-                                "price_paise": None, "km_away": _km((lat, lon), (w["lat"], w["lon"]))})
+                                "price_paise": None, "km_away": _about_km(asker, (w["lat"], w["lon"]))})
         out.sort(key=lambda x: (x["km_away"] is None, x["km_away"] or 0))
         return {"options": out}
 
@@ -630,6 +688,8 @@ class Workforce:
         business_id = str(data.get("business_id") or "")
         independent = str(data.get("worker") or "")
         now = self._now().isoformat()
+        work_at = _pin(data.get("lat"), data.get("lng")) or NO_PIN
+        drop_at = _pin(data.get("drop_lat"), data.get("drop_lng")) or NO_PIN
         with self.store._tx() as conn:
             if independent:
                 if not self._badge(conn, independent)["has"]:
@@ -650,11 +710,12 @@ class Workforce:
                 "SELECT price_paise FROM wf_prices WHERE business_id = ? AND work_type = ?", (business_id, work_type)).fetchone()
             oid = f"wfo_{uuid.uuid4().hex[:16]}"
             conn.execute("INSERT INTO wf_orders (id, business_id, order_no, customer_user, work_type, details, place, at_text,"
-                         " price_paise, status, independent, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         " price_paise, status, independent, created_at, updated_at, lat, lng, drop_lat, drop_lng)"
+                         " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (oid, business_id, no, customer, work_type, _clean(data.get("details"), 300),
                           _place_text(data), _clean(data.get("at"), 60),
                           int(data.get("price_paise") or 0) if independent else (price_row["price_paise"] if price_row else 0),
-                          "open", 1 if independent else 0, now, now))
+                          "open", 1 if independent else 0, now, now, *work_at, *drop_at))
             asked: List[str] = []
             if independent:
                 asked = [independent]
@@ -674,7 +735,7 @@ class Workforce:
                 conn.execute("INSERT OR IGNORE INTO wf_offers (order_id, user_id, status_when_asked) VALUES (?,?,?)",
                              (oid, u, "free"))
             owner = None if independent else self.store._business_row(conn, business_id)["owner_user_id"]
-        title = f"#{no} {_types()[work_type]['te'] or work_type} · {_clean(data.get('place'), 40)}"
+        title = f"#{no} {_types()[work_type]['te'] or work_type} · {_clean(_hide_point(_clean(data.get('place'), 120)), 40)}"
         if owner:
             self._push(owner, title, "కొత్త ఆర్డర్ · New order", f"/pos/{business_id}/team", f"wf:{oid}:new")
         for u in asked:
@@ -686,10 +747,22 @@ class Workforce:
                             (worker,)).fetchone()["n"]
         return int(_setting("workforce.first_jobs_cap_rupees") * 100) if done < _setting("workforce.first_jobs_capped") else 0
 
+    def _sees_place(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str) -> bool:
+        """The exact place: the customer, the ONE worker who goes there (while he does) and whoever sends workers for
+        the business. A worker only asked, and the rest of the shop's staff, read the words and about how far."""
+        if viewer == row["customer_user"] or (viewer == row["worker_user"] and row["status"] in ("taken", "assigned")):
+            return True
+        role = None if row["independent"] else self.store.role_of(conn, row["business_id"], viewer)
+        return role is not None and "sell" in self.store.permissions_of(conn, row["business_id"], viewer, role)
+
     def _order_view(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str) -> Dict[str, Any]:
         types = _types()
         out = {k: row[k] for k in ("id", "business_id", "order_no", "work_type", "details", "place", "at_text",
                                    "price_paise", "status", "taken_by", "money_mode", "share_paise", "created_at", "done_at")}
+        if self._sees_place(conn, row, viewer):
+            out.update({k: row[k] for k in ("lat", "lng", "drop_lat", "drop_lng") if row[k] is not None})
+        else:
+            out["place"], out["details"] = _hide_point(row["place"]), _hide_point(row["details"])
         out["label"] = f"#{row['order_no']}"
         out["work_en"], out["work_te"] = types.get(row["work_type"], {}).get("en", ""), types.get(row["work_type"], {}).get("te", "")
         out["share_ack"] = bool(row["share_ack"])
@@ -739,7 +812,10 @@ class Workforce:
                                   " AND o.status = 'open' AND f.answer = 'waiting' ORDER BY o.created_at DESC", (user,)).fetchall()
             mine = conn.execute("SELECT * FROM wf_orders WHERE worker_user = ? AND status IN ('taken','assigned','done')"
                                 " ORDER BY created_at DESC LIMIT 30", (user,)).fetchall()
-            return {"offers": [self._order_view(conn, dict(r), user) for r in offers],
+            me = conn.execute("SELECT lat, lon FROM wf_workers WHERE user_id = ?", (user,)).fetchone()
+            home = (me["lat"], me["lon"]) if me else NO_PIN
+            return {"offers": [{**self._order_view(conn, dict(r), user), "km_away": _about_km(home, (r["lat"], r["lng"]))}
+                               for r in offers],
                     "mine": [self._order_view(conn, dict(r), user) for r in mine]}
 
     def authority_orders(self, business_id: str, user: str) -> Dict[str, Any]:
@@ -813,7 +889,9 @@ class Workforce:
             if row is None or row["status"] not in ("taken", "assigned"):
                 raise PosError(404, "order", "Order not found.")
             now = self._now().isoformat()
-            conn.execute("UPDATE wf_orders SET status = 'done', paid = ?, done_at = ?, updated_at = ? WHERE id = ?",
+            # Nobody has to find the house any more: only the words stay as the record.
+            conn.execute("UPDATE wf_orders SET status = 'done', paid = ?, done_at = ?, updated_at = ?, lat = NULL, lng = NULL,"
+                         " drop_lat = NULL, drop_lng = NULL WHERE id = ?",
                          (1 if paid else 0, now, now, order_id))
             if self._has(conn, "pos_work_status"):
                 conn.execute("INSERT OR REPLACE INTO pos_work_status (user_id, colour, reason, set_at) VALUES (?,?,?,?)",

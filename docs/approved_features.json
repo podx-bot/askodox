@@ -27496,6 +27496,70 @@
       ]
     },
     {
+      "id": "place_row_maps",
+      "name": "The map wherever a place is asked or shown",
+      "purpose": "Owner 2026-12-27: look everywhere in the app where the map is needed, for addresses or anything else, and put it there.",
+      "expected_behavior": "ONE piece, lib/shared/maps/place_row.dart: AskodoxPlaceRow (the page's address box + 'Show it on the map' + a still map once a place is marked) and AskodoxStillMap. A house number added keeps the pin, other words drop it and say so; a far new place never keeps the old place's words; exact numbers never go into an address. Used at every checkout, counter delivery, returns, service pickups, posts, hiring, a shop's own place. Shown (one map per open screen, never in a list): my order on the way, the delivery person's one running job, a shop page, attendance refused as too far. A delivery person or worker who is only ASKED never gets the exact point. A shop without a place is asked once a week, owner only. Deleting the account removes home points from orders, returns, jobs and hired work.",
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "location",
+        "orders",
+        "delivery",
+        "workforce"
+      ],
+      "api": [
+        {
+          "method": "PUT",
+          "path": "/api/shops/{business_id}/pin"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/order-desk/mine/{order_id}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxOrderTrackStepsMap",
+          "askodoxOrderTrackStepsShopMap",
+          "askodoxCartMap",
+          "askodoxShopPlaceCard",
+          "askodoxInterviewPinMap",
+          "askodoxTicketWay",
+          "askodoxCheckInMapFar",
+          "askodoxAttSetupStepsMap"
+        ],
+        "symbols": [
+          "AskodoxPlaceRow",
+          "AskodoxStillMap",
+          "AskodoxPickedPlaces",
+          "askodoxWordsKeepPin",
+          "AskodoxShopPlaceCard"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "ride_map_card",
+        "one_map_google_or_open"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_place_on_map.py",
+          "tests/test_account_privacy.py"
+        ],
+        "flutter": [
+          "test/shared/maps/place_row_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-27 owner: this map, wherever it is needed, put it there"
+      ]
+    },
+    {
       "id": "demand_talk_real",
       "name": "Something needed now for real: ride, parcel, a work at home (staff + testers)",
       "purpose": "Owner 2026-12-26 (docs/designs/full-setup part F): the on demand talk makes a real job; the one who comes says yes on his own phone.",

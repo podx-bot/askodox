@@ -12,7 +12,7 @@ import json
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.services import business_kit
 from app.services.pos_store import PosError
@@ -65,6 +65,21 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def shop_pin(lat: Any, lng: Any) -> Optional[Tuple[float, float]]:
+    """The place on the map, or None: a half pin, 0,0 and numbers outside the world are no place."""
+    try:
+        la, ln = float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+    return (la, ln) if -90 <= la <= 90 and -180 <= ln <= 180 and (la, ln) != (0.0, 0.0) else None
+
+
+def profile_place(conn: sqlite3.Connection, business_id: str) -> Tuple[str, Optional[Tuple[float, float]]]:
+    """The shop's own address words and its place on the map (both public)."""
+    fields = ShopFollows._fields(conn, business_id)
+    return fields.get("address", ""), shop_pin(fields.get("lat"), fields.get("lng"))
+
+
 class ShopFollows:
     def __init__(self, db_path: str) -> None:
         self.db_path = db_path
@@ -101,6 +116,8 @@ class ShopFollows:
             "followers": int(followers),
             "following": following,
             "is_owner": is_owner,
+            # Said, not guessed: the app asks the owner "Where is your shop?" only on a plain "no" here.
+            "has_pin": shop_pin(profile["fields"].get("lat"), profile["fields"].get("lng")) is not None,
             "profile": profile,
             "kit": self.kit(conn, shop["id"], shop["template"]),
         }
@@ -153,11 +170,36 @@ class ShopFollows:
             more = business_kit.parse_more(fields.pop("more", ""), fields.get("subcategory", ""))
             if more:
                 fields["more"] = ",".join(more)
+            if shop_pin(fields.get("lat"), fields.get("lng")) is None:
+                fields.pop("lat", None)
+                fields.pop("lng", None)
             self._follow_main_pick(conn, shop, before.get("subcategory", ""), fields.get("subcategory", ""))
             conn.execute(
                 "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
                 " ON CONFLICT(business_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at,"
                 " verified_at = NULL", (business_id, json.dumps(fields, ensure_ascii=False), _now()))
+            return self._state(conn, shop, user)
+
+    def save_pin(self, business_id: str, user: str, lat: Any, lng: Any, address: str = "") -> Dict[str, Any]:
+        """Only the place on the map: every other detail and ASKODOX's check stay (``save_profile`` replaces them all).
+        The words are taken only where the shop has no address yet, never over the owner's own."""
+        pin = shop_pin(lat, lng)
+        if pin is None:
+            raise PosError(400, "pin", "The shop location is not valid.")
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shop = self._shop(conn, business_id)
+            if shop["owner_user_id"] != user:
+                raise PosError(403, "not_owner", "Only the shop owner can change these details.")
+            fields = self._fields(conn, business_id)
+            fields["lat"], fields["lng"] = f"{pin[0]:.6f}", f"{pin[1]:.6f}"
+            words = " ".join(str(address or "").split())[:PROFILE_FIELDS["address"]]
+            if words and not fields.get("address") and not shop["address"]:
+                fields["address"] = words
+            conn.execute(
+                "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
+                " ON CONFLICT(business_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+                (business_id, json.dumps(fields, ensure_ascii=False), _now()))
             return self._state(conn, shop, user)
 
     @staticmethod

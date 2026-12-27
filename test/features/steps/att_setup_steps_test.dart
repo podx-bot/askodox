@@ -5,6 +5,8 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/steps/presentation/att_setup_steps_screens.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
+import 'package:podx/shared/maps/place_row.dart';
 
 /// Owner 2026-11-24: attendance setup in 3 pieces (made-up data only).
 class _Api implements ApiClient {
@@ -80,5 +82,26 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxAttSetupStepsPick-radius_m-150')));
     await tester.pumpAndSettle();
     expect(api.calls.values.any((v) => v is Map && v['radius_m'] == 150), isTrue);
+  });
+
+  testWidgets('the owner sees the shop and the metres around it; it is a picture, never a way to move the place', (tester) async {
+    var radius = 100;
+    final api = _Api((m, path, b) {
+      if (b is Map && b['radius_m'] is int) radius = b['radius_m'] as int;
+      return {'own_phone': true, 'radius_m': radius, 'start_time': '09:00', 'end_time': '18:00', 'grace_min': 10, 'shop_pin': true,
+        'pin': {'lat': 16.36, 'lng': 80.84}};
+    });
+    await _pump(tester, api, const AskodoxAttSetupStepsScreen(businessId: 'b1'));
+    AskodoxStillMap still() => tester.widget(find.byKey(const Key('askodoxAttSetupStepsMap')));
+    double zoom() => tester.widget<AskodoxMap>(find.byType(AskodoxMap)).zoom;
+    expect(still().metres, 100);
+    expect(still().onTap, isNull);
+    final near = zoom();
+    await tester.tap(find.byKey(const Key('askodoxAttSetupStepsRadius')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttSetupStepsPick-radius_m-300')));
+    await tester.pumpAndSettle();
+    expect(still().metres, 300);
+    expect(zoom(), lessThan(near), reason: 'the wider area is still seen whole');
   });
 }

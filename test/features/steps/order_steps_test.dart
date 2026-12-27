@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:podx/features/steps/presentation/order_steps_screens.dart';
 
 /// Owner 2026-11-24: live orders, kitchen, tables and purchases in 3 pieces (made-up data only).
@@ -90,7 +91,7 @@ void main() {
         'orders': [
           {
             'id': 'o1', 'stage': 'placed', 'kind': 'delivery', 'customer_name': 'Ravi', 'escalated': true, 'estimate_paise': 30000,
-            'address': '2-41 Main Road', 'landmark': 'near the temple', 'maps_url': 'https://maps.google.com/?q=1,2', 'customer_phone': '9000000001',
+            'address': '2-41 Main Road', 'landmark': 'near the temple', 'lat': 16.37, 'lng': 80.85, 'maps_url': 'https://maps.google.com/?q=1,2', 'customer_phone': '9000000001',
             'items': [
               {'name': 'Dosa', 'qty': 2, 'product_id': 'p1'},
               {'name': 'Vada', 'qty': 1, 'product_id': 'p2'},
@@ -106,6 +107,7 @@ void main() {
     await _pump(tester, api, const AskodoxOrdersStepsScreen(businessId: 'b1'));
     await tester.pumpAndSettle();
     expect(find.textContaining('over a minute'), findsOneWidget);
+    expect(find.byType(AskodoxMap), findsNothing);
 
     // Table requests banner -> brought it.
     await tester.tap(find.byKey(const Key('askodoxDeskRequestsBanner')));
@@ -120,6 +122,8 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxOrdersStepsRow-o1')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxDeskMap-o1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxDeskPlace-o1')), findsOneWidget, reason: "the customer's pin, in the opened order only");
+    expect(find.byType(AskodoxMap), findsOneWidget);
     expect(find.textContaining('near the temple'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxOrdersStepsAcceptSome-o1')));
     await tester.pumpAndSettle();

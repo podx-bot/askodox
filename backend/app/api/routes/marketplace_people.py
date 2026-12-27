@@ -83,8 +83,8 @@ class RxAnswerIn(BaseModel):
     kind: str = Field(default="takeaway", pattern="^(takeaway|delivery)$")
     address: str = Field(default="", max_length=240)
     phone: str = Field(default="", max_length=20)
-    lat: float = 0.0
-    lng: float = 0.0
+    lat: float | None = None  # never 0.0: that was a pin in the sea on every order from this page
+    lng: float | None = None
 
 
 @router.get("/pos/rx/pharmacies")
@@ -172,6 +172,9 @@ class PostEditIn(BaseModel):
     area: str | None = Field(default=None, max_length=80)
     details: Dict[str, str] | None = None
     price_paise: int | None = Field(default=None, ge=0, le=100_000_000_000)
+    lat: float | None = None
+    lng: float | None = None
+    same_place: bool | None = None  # other area words, the same spot on the map
 
 
 class PostAnswerIn(BaseModel):

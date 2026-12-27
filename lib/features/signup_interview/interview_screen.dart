@@ -12,8 +12,10 @@ import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, ask
 import '../../shared/widgets/askodox_page_chat_bar.dart';
 import '../location/application/location_controller.dart';
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
+import '../location/presentation/map_pin_picker.dart';
 import '../pos/data/pos_repository.dart';
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
+import '../shops/domain/shop_pin.dart';
 import 'interview_logic.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
@@ -151,6 +153,18 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
         setState(() => _error = askodoxWords(te, 'లొకేషన్ దొరకలేదు. మళ్లీ నొక్కండి లేదా వీధి పేరు చెప్పండి.', 'Could not get the location. Try again or say the street.'));
       }
     }
+  }
+
+  /// The shop's place for somebody who sits at home now: chosen on the map, never the phone's own place.
+  Future<void> _pinOnMap() async {
+    final here = ref.read(locationControllerProvider);
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(_te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+    if (place == null || !mounted) return;
+    var words = askodoxShopAddress(place.label);
+    if (words.length > 160) words = words.substring(0, 160); // the server takes 160
+    await _run(() => _repo.interviewPin(place.latitude, place.longitude, label: words, ref: _it.askingRef, fromMap: true));
   }
 
   /// The one yes; then the pages the interview opened for this person are read before any of them is opened, so
@@ -307,6 +321,8 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
 
   Widget _composer(bool te) {
     final chips = _it.chips;
+    // Somebody who types says the place in words: with the keyboard up a small phone has no room for the two buttons.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Container(
       color: AskodoxLook.sheet,
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -323,7 +339,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 ),
             ]),
           ),
-        if (_it.wantsPin)
+        if (_it.wantsPin && !typing) ...[
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: SizedBox(
@@ -341,6 +357,18 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: OutlinedButton.icon(
+              key: const Key('askodoxInterviewPinMap'),
+              style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+              onPressed: _busy ? null : () => unawaited(_pinOnMap()),
+              icon: const Icon(Icons.map_outlined),
+              label: Text(askodoxWords(te, 'మ్యాప్‌లో చూపిస్తాను', 'I will show it on the map')),
+            ),
+          ),
+        ],
         if (_it.talking && _it.turns.length > 3)
           Align(
             alignment: Alignment.centerRight,

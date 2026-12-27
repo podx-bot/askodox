@@ -2,7 +2,7 @@
 people, refund recorded as the shop's credit note. See ``app/services/pos_returns.py``."""
 from __future__ import annotations
 
-from typing import Any, List
+from typing import Any, List, Optional
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -53,6 +53,8 @@ class ReturnIn(BaseModel):
     note: str = Field(default="", max_length=200)
     when: str = Field(default="now", max_length=20)
     address: str = Field(default="", max_length=200)
+    lat: Optional[float] = None
+    lng: Optional[float] = None
     bring_self: bool = False
     photos: List[str] = Field(default_factory=list, max_length=PHOTO_MAX)
 

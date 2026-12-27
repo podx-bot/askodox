@@ -133,6 +133,19 @@ def save_shop_profile(business_id: str, body: ShopProfileIn, request: Request) -
     return _call(_service(request).save_profile, business_id, user, body.model_dump())
 
 
+class ShopPinIn(BaseModel):
+    lat: float
+    lng: float
+    address: str = Field(default="", max_length=600)
+
+
+@router.put("/api/shops/{business_id}/pin")
+def save_shop_pin(business_id: str, body: ShopPinIn, request: Request) -> Dict[str, Any]:
+    """Owner: where the shop stands on the map, and nothing else of its details."""
+    user = _user(request, bucket="shop_profile", limit=60)
+    return _call(_service(request).save_pin, business_id, user, body.lat, body.lng, body.address)
+
+
 class ShopAnswersIn(BaseModel):
     answers: Dict[str, str] = Field(default_factory=dict)
 

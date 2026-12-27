@@ -23,6 +23,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import quote_plus
 
 from app.database.columns import add_column
 from app.services import change_money, fair_deal, pay_when
@@ -57,6 +58,11 @@ MIGRATIONS = [
     ("pos_dlv_jobs", "proof", "TEXT NOT NULL DEFAULT ''"),
     # Owner 2026-12-11: a delivery job made from a buyer's order -> the buyer's order page shows the live tracking.
     ("pos_dlv_jobs", "desk_order_id", "TEXT NOT NULL DEFAULT ''"),
+    # Owner 2026-12-27: the map points of the two ends, when somebody marked them (a return is fetched from a home).
+    ("pos_dlv_jobs", "from_lat", "REAL"),
+    ("pos_dlv_jobs", "from_lng", "REAL"),
+    ("pos_dlv_jobs", "to_lat", "REAL"),
+    ("pos_dlv_jobs", "to_lng", "REAL"),
 ]
 CODE_TRIES = 5
 
@@ -78,6 +84,43 @@ _PERSON_WORD = re.compile(r"అతని|ఆమె|వాడి|కస్టమ�
 
 def _clean(value: Any, limit: int) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+
+def spot(lat: Any, lng: Any) -> Optional[tuple]:
+    """A real map point, or None: half a point, one out of range and 0,0 (an empty box, not a place) are no pin."""
+    try:
+        a, b = float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+    return (a, b) if -90 <= a <= 90 and -180 <= b <= 180 and (a, b) != (0.0, 0.0) else None
+
+
+# A place the map could not name is written as its numbers ("16.36012, 80.84034, near the temple").
+_NUMBERS = re.compile(r"-?\d{1,3}\.\d{3,}\s*,\s*-?\d{1,3}\.\d{3,}|\b\d{1,3}\.\d{4,}")
+
+
+def hide_point(words: str) -> str:
+    """The words of a place without the exact numbers: who may not see a home's point may not read it either."""
+    return _NUMBERS.sub("మ్యాప్‌లో చోటు · place on the map", words or "")
+
+
+def erase_in(conn: sqlite3.Connection, user: str) -> None:
+    """Delete account: the home a return was to be fetched from leaves the delivery job too; one nobody has fetched yet ends."""
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if not {"pos_returns", "pos_dlv_jobs"} <= tables:
+        return
+    pins = ", from_lat = NULL, from_lng = NULL" if "from_lat" in {r[1] for r in conn.execute("PRAGMA table_info(pos_dlv_jobs)")} else ""
+    now = datetime.now(timezone.utc).isoformat()
+    for job, status, person in conn.execute("SELECT id, status, assignee_user FROM pos_dlv_jobs WHERE id IN (SELECT job_id FROM"
+                                            " pos_returns WHERE customer_user = ? AND job_id != '')", (user,)).fetchall():
+        waiting = status in ("asking", "given")
+        conn.execute(f"UPDATE pos_dlv_jobs SET from_text = '', status = ?, updated_at = ?{pins} WHERE id = ?",
+                     ("cancelled" if waiting else status, now, job))
+        if status == "given":
+            conn.execute("UPDATE pos_work_status SET colour = 'free', reason = 'job_cancelled', set_at = ? WHERE user_id = ?"
+                         " AND colour = 'busy'", (now, person))
+        if "trip_targets" in tables:
+            conn.execute("UPDATE trip_targets SET pickup_lat = NULL, pickup_lng = NULL WHERE trip_key = ?", (f"shop:{job}",))
 
 
 def _paise(value: Any, field: str) -> int:
@@ -339,7 +382,26 @@ class PosDeliveryJobs:
             row = conn.execute("SELECT lat, lng FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone()
         except sqlite3.OperationalError:
             return None
-        return (row["lat"], row["lng"]) if row and row["lat"] is not None and row["lng"] is not None else None
+        return spot(row["lat"], row["lng"]) if row else None
+
+    @staticmethod
+    def _shop_pin(conn: sqlite3.Connection, business_id: str) -> Optional[tuple]:
+        try:
+            row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
+            shop = json.loads(row["data"] or "{}") if row else {}
+        except (sqlite3.OperationalError, ValueError):
+            return None
+        return spot(shop.get("lat"), shop.get("lng")) if isinstance(shop, dict) else None
+
+    def _ends(self, conn: sqlite3.Connection, row: Dict[str, Any]) -> tuple:
+        """The REAL points of pickup and drop, never a guess from words: the job's own, the order's, or the shop's where
+        that end is the shop itself."""
+        name = _clean(self.store._business_row(conn, row["business_id"])["name"], 80).lower()
+        shop, order = self._shop_pin(conn, row["business_id"]), row.get("desk_order_id") or ""
+        start = spot(row.get("from_lat"), row.get("from_lng")) or (shop if order or row["from_text"].lower() == name else None)
+        end = spot(row.get("to_lat"), row.get("to_lng")) or self._order_pin(conn, order) or (
+            shop if row["to_text"].lower() == name else None)
+        return start, end
 
     def _order_phone(self, conn: sqlite3.Connection, row: Dict[str, Any]) -> str:
         """The customer's number, only for the person who is bringing it, only until it is delivered."""
@@ -348,15 +410,12 @@ class PosDeliveryJobs:
         order = conn.execute("SELECT customer_phone FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
         return (order["customer_phone"] if order else "") or ""
 
-    def _pin_route(self, conn: sqlite3.Connection, business_id: str, pin: Optional[tuple]) -> Dict[str, Any]:
-        """Road km / minutes from the shop's own pin to the order's pin; nothing when either is missing."""
-        if pin is None or self.maps is None or not getattr(self.maps, "enabled", False):
+    def _pin_route(self, ends: tuple) -> Dict[str, Any]:
+        """Road km / minutes between two real points; nothing when either is missing."""
+        if not all(ends) or self.maps is None or not getattr(self.maps, "enabled", False):
             return {}
         try:
-            row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
-            shop = json.loads(row["data"] or "{}") if row else {}
-            got = self.maps.compute_route([{"latitude": float(shop["lat"]), "longitude": float(shop["lng"])},
-                                           {"latitude": pin[0], "longitude": pin[1]}]) or {}
+            got = self.maps.compute_route([{"latitude": lat, "longitude": lng} for lat, lng in ends]) or {}
         except Exception:
             return {}
         return {"km": got.get("distance_km"), "minutes": got.get("duration_minutes")}
@@ -381,8 +440,9 @@ class PosDeliveryJobs:
             a["label"] = names.get(a["user"], {}).get("label", "")
             a["phone"] = names.get(a["user"], {}).get("phone", "")
         shop = self.store._business_row(conn, row["business_id"])
-        pin = self._order_pin(conn, row.get("desk_order_id") or "")
-        if row.get("desk_order_id") and pin is None and self._has_desk(conn):
+        role = names.get(viewer, {}).get("role", "")
+        said = (lambda words: words) if self._sees_home(row, viewer, role) else hide_point
+        if row.get("desk_order_id") and self._order_pin(conn, row["desk_order_id"]) is None and self._has_desk(conn):
             place = conn.execute("SELECT address FROM pos_desk_orders WHERE id = ?", (row["desk_order_id"],)).fetchone()
             row = {**row, "ask_place": place is not None and len(place["address"] or "") < 6}
         request = None
@@ -392,19 +452,63 @@ class PosDeliveryJobs:
                 request = self.collect._request_out(got)
         return {
             "id": row["id"], "business_id": row["business_id"], "shop": shop["name"], "order_no": row["order_no"],
-            "label": f"#{row['order_no']}", "from": row["from_text"], "to": row["to_text"], "item": row["item"],
+            "label": f"#{row['order_no']}", "from": said(row["from_text"]), "to": said(row["to_text"]), "item": row["item"],
             "fee_paise": row["fee_paise"], "collect_paise": self._to_collect(conn, row), "km": row["km"],
             "minutes": row["minutes"], "status": row["status"], "assignee_user": row["assignee_user"],
             "assignee_label": names.get(row["assignee_user"], {}).get("label", ""), "auto_first": bool(row["auto_first"]),
             "money_mode": row["money_mode"], "request": request, "asks": asks, "mine": row["assignee_user"] == viewer,
             "created_at": row["created_at"], "done_at": row["done_at"],
-            "maps_url": "https://www.google.com/maps/dir/?api=1&destination=" + (
-                f"{pin[0]:.6f},{pin[1]:.6f}" if pin else re.sub(r"\s+", "+", row["to_text"])),
+            **self._way(conn, row, viewer, role, dict(shop)),
             "desk_order_id": row.get("desk_order_id") or "",
             "customer_phone": self._order_phone(conn, row) if row["assignee_user"] == viewer else "",
             **self._customer_part(row, viewer, shop["name"], {a["user"] for a in asks}),
             "change": self._change(conn, row, viewer, {a["user"] for a in asks}),
         }
+
+    @staticmethod
+    def _sees_home(row: Dict[str, Any], viewer: str, role: str) -> bool:
+        return role not in ("", "delivery") or (row["assignee_user"] == viewer and row["status"] in ("given", "picked"))
+
+    def _way(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str, role: str, shop: Dict[str, Any]) -> Dict[str, Any]:
+        """Owner 2026-12-27: a home's exact point is only for the one who must come there. The person who has the job gets
+        the place to go NOW (the shop until picked, then the home); the shop gets the home; somebody who is only asked, or
+        whose work is over, gets no point and no link. ``way_to`` says whose place the way leads to."""
+        def at_shop(words: str) -> bool:
+            return words.lower() == _clean(shop["name"], 80).lower()
+
+        def link(pin: Optional[tuple], words: str) -> str:
+            if at_shop(words) and shop.get("address"):  # a name alone may be another shop's
+                words = f"{words}, {shop['address']}"
+            to = f"{pin[0]:.6f},{pin[1]:.6f}" if pin else quote_plus(words)
+            return f"https://www.google.com/maps/dir/?api=1&destination={to}"
+
+        start, end = self._ends(conn, row)
+        if row["assignee_user"] != viewer:
+            return {"maps_url": link(end, row["to_text"]) if role not in ("", "delivery") else ""}
+        if row["status"] not in ("given", "picked"):
+            return {"maps_url": ""}
+        first = row["status"] == "given"
+        pin, words = (start, row["from_text"]) if first else (end, row["to_text"])
+        out: Dict[str, Any] = {"maps_url": link(pin, words), "way_to": "shop" if at_shop(words) else
+                               "customer" if row.get("desk_order_id") and not first else "place"}
+        point = pin
+        if point is None and self.trips is not None:  # where the map found the words: said as "about here"
+            try:
+                point = self.trips.targets(self.trip_key(row["id"]))["pickup" if first else "drop"]
+            except Exception:
+                point = None
+        if point:
+            out["point"] = {"lat": point[0], "lng": point[1], "exact": pin is not None}
+        return out
+
+    def _offer(self, conn: sqlite3.Connection, row: Dict[str, Any], user: str) -> Dict[str, Any]:
+        """The job as somebody who is asked sees it: never the others' answers, never the way to a home before a yes."""
+        view = self._view(conn, row, user)
+        view["my_answer"] = next((a["answer"] for a in view["asks"] if a["user"] == user), "waiting")
+        view.pop("asks", None)
+        if row["assignee_user"] != user:
+            view["maps_url"] = ""
+        return view
 
     def _change(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str, carriers: set) -> Optional[Dict[str, Any]]:
         """The note / change of the order: the person who goes and the shop, never the others who were only asked."""
@@ -447,11 +551,15 @@ class PosDeliveryJobs:
                 from_text = _clean(self.store._business_row(conn, business_id)["name"], 80)
         fee, collect = _paise(data.get("fee_paise"), "fee_paise"), _paise(data.get("collect_paise"), "collect_paise")
         desk_order = _clean(data.get("desk_order_id"), 64)
-        if desk_order and data.get("km") is None:  # the road distance is worked out before the write lock is taken
+        start, end = spot(data.get("from_lat"), data.get("from_lng")), spot(data.get("to_lat"), data.get("to_lng"))
+        if data.get("km") is None and (desk_order or start or end):  # worked out before the write lock is taken
             with self.store._connect() as conn:
                 mine = conn.execute("SELECT 1 FROM pos_desk_orders WHERE id = ? AND business_id = ?",
-                                    (desk_order, business_id)).fetchone() if self._has_desk(conn) else None
-                data = {**data, **(self._pin_route(conn, business_id, self._order_pin(conn, desk_order)) if mine else {})}
+                                    (desk_order, business_id)).fetchone() if desk_order and self._has_desk(conn) else None
+                ends = self._ends(conn, {"business_id": business_id, "from_text": from_text, "to_text": to_text,
+                                         "desk_order_id": desk_order if mine else "", "from_lat": start and start[0],
+                                         "from_lng": start and start[1], "to_lat": end and end[0], "to_lng": end and end[1]})
+            data = {**data, **self._pin_route(ends)}
         ask = data.get("ask") or "free"
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
@@ -479,12 +587,13 @@ class PosDeliveryJobs:
             km, minutes = data.get("km"), data.get("minutes")
             conn.execute("INSERT INTO pos_dlv_jobs (id, business_id, order_no, from_text, to_text, item, fee_paise,"
                          " collect_paise, km, minutes, auto_first, note, created_by, created_at, updated_at, track_token,"
-                         " drop_code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         " drop_code, from_lat, from_lng, to_lat, to_lng) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                          (jid, business_id, no, from_text, to_text, _clean(data.get("item"), 80), fee, collect,
                           float(km) if isinstance(km, (int, float)) else None,
                           int(minutes) if isinstance(minutes, (int, float)) else None,
                           1 if data.get("auto_first") else 0, _clean(data.get("note"), 200), user, now, now,
-                          secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}"))
+                          secrets.token_urlsafe(12), f"{secrets.randbelow(10000):04d}", *(start or (None, None)),
+                          *(end or (None, None))))
             if data.get("desk_order_id"):
                 try:
                     conn.execute("UPDATE pos_dlv_jobs SET desk_order_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM"
@@ -507,7 +616,7 @@ class PosDeliveryJobs:
             return self.job(business_id, user, jid)
         rupees = f" · ₹{fee // 100}" if fee else ""
         for pid in targets:
-            self._push(pid, f"#{no} {from_text} → {to_text}{rupees}", f"{shop}: వస్తారా? · Can you go?",
+            self._push(pid, f"#{no} {hide_point(from_text)} → {hide_point(to_text)}{rupees}", f"{shop}: వస్తారా? · Can you go?",
                        "/me/deliveries", f"dlv:{jid}:ask")
         return self.job(business_id, user, jid)
 
@@ -518,7 +627,7 @@ class PosDeliveryJobs:
             return
         with self.store._tx() as conn:
             row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
-            if row is None:
+            if row is None or row["status"] == "cancelled":
                 return
             now = self._now().isoformat()
             for entry in got.get("new") or []:
@@ -531,7 +640,7 @@ class PosDeliveryJobs:
             row = dict(row)
         rupees = f" · ₹{row['fee_paise'] // 100}" if row["fee_paise"] else ""
         for entry in got.get("new") or []:
-            self._push(entry["id"], f"#{row['order_no']} {row['from_text']} → {row['to_text']}{rupees}",
+            self._push(entry["id"], f"#{row['order_no']} {hide_point(row['from_text'])} → {hide_point(row['to_text'])}{rupees}",
                        f"{shop['name']}: 20 సెకన్లలో చెప్పండి · Answer in 20 s", "/", f"dlv:{job_id}:ask")
         won = got.get("won")
         if won and row["status"] == "asking":
@@ -630,7 +739,7 @@ class PosDeliveryJobs:
         self._set_trip_targets(business_id, job_id, to_text)
         with self.store._connect() as conn:
             carry = change_money.carry_line(self._change(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), person, set()))
-        self._push(person, f"#{no} మీకే · It's yours", f"→ {to_text}" + (f"\n{carry}" if carry else ""), "/me/deliveries", f"dlv:{job_id}:given")
+        self._push(person, f"#{no} మీకే · It's yours", f"→ {hide_point(to_text)}" + (f"\n{carry}" if carry else ""), "/me/deliveries", f"dlv:{job_id}:given")
         for other in others:
             self._push(other, f"#{no} వేరే వాళ్ళకి ఇచ్చారు · Given to someone else", "", "/me/deliveries", f"dlv:{job_id}:closed")
         return self.job(business_id, user if not by_rule else person, job_id)
@@ -669,11 +778,7 @@ class PosDeliveryJobs:
                    "status": self.status_of(conn, user),
                    "cash_today": list(cash.values()),
                    "change_open": change_money.ChangeMoney.open_for(self, conn, user) if self._has_desk(conn) else []}
-            for r in offers:
-                view = self._view(conn, dict(r), user)
-                view["my_answer"] = next((a["answer"] for a in view["asks"] if a["user"] == user), "waiting")
-                view.pop("asks", None)  # a person never sees the others' answers
-                out["offers"].append(view)
+            out["offers"] = [self._offer(conn, dict(r), user) for r in offers]
             return out
 
     def answer(self, user: str, job_id: str, answer: str, reason: str = "") -> Dict[str, Any]:
@@ -705,9 +810,7 @@ class PosDeliveryJobs:
             except PosError:
                 pass  # someone else was first
         with self.store._connect() as conn:
-            view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
-        view.pop("asks", None)
-        return view
+            return self._offer(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
 
     def _answer_dispatch(self, user: str, job_id: str, answer: str, reason: str, run: Dict[str, Any]) -> Dict[str, Any]:
         """now = accept (first wins); 10 / 20 / 30 = "I can in N min" (the soonest wins when the 20 s window ends);
@@ -733,31 +836,17 @@ class PosDeliveryJobs:
             raise PosError(409, error.code, str(error))
         self._apply_dispatch(row["business_id"], job_id, got)
         with self.store._connect() as conn:
-            view = self._view(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
-        view.pop("asks", None)
-        return view
+            return self._offer(conn, dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()), user)
 
     def _set_trip_targets(self, business_id: str, job_id: str, to_text: str) -> None:
-        """Pickup = the shop's own map pin; drop = the typed place on the map (best effort, never guessed)."""
+        """The marked points; a drop nobody marked = the typed place on the map (best effort)."""
         if self.trips is None:
             return
         pickup = drop = None
-        try:
-            with self.store._connect() as conn:
-                row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
-            if row:
-                import json as _json
-
-                d = _json.loads(row["data"] or "{}")
-                pickup = (float(d["lat"]), float(d["lng"]))
-        except Exception:
-            pickup = None
-        try:
-            with self.store._connect() as conn:
-                job = conn.execute("SELECT desk_order_id FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
-                drop = self._order_pin(conn, job["desk_order_id"] if job else "")
-        except sqlite3.OperationalError:
-            drop = None
+        with self.store._connect() as conn:
+            job = conn.execute("SELECT * FROM pos_dlv_jobs WHERE id = ?", (job_id,)).fetchone()
+            if job is not None:
+                pickup, drop = self._ends(conn, dict(job))
         if drop is None and self.maps is not None and getattr(self.maps, "enabled", False):
             try:
                 with self.store._connect() as conn:
@@ -900,7 +989,7 @@ class PosDeliveryJobs:
             if self.dispatcher is not None:
                 self.dispatcher.stop("shop", job_id)  # a chosen person: the one-by-one round is over
             for pid in targets:
-                self._push(pid, f"#{row['order_no']} {row['from_text']} → {row['to_text']}", f"{shop}: వస్తారా? · Can you go?",
+                self._push(pid, f"#{row['order_no']} {hide_point(row['from_text'])} → {hide_point(row['to_text'])}", f"{shop}: వస్తారా? · Can you go?",
                            "/me/deliveries", f"dlv:{job_id}:ask:{now[:16]}")
         return self.job(business_id, user, job_id)
 
@@ -918,7 +1007,7 @@ class PosDeliveryJobs:
         self.tick_open(business_id=business_id)
         now = self._now()
         with self.store._connect() as conn:
-            self.store._require(conn, business_id, user, "view")
+            role = self.store._require(conn, business_id, user, "view")
             if not self._has_desk(conn):
                 return {"deliveries": []}
             rows = [dict(r) for r in conn.execute(
@@ -929,6 +1018,7 @@ class PosDeliveryJobs:
                 " ORDER BY j.created_at DESC LIMIT 12",
                 (business_id, (now - timedelta(hours=12)).isoformat(), (now - timedelta(minutes=2)).isoformat()))]
             people = {p["id"]: p for p in self._people(conn, business_id)}
+            shop_pin = self._shop_pin(conn, business_id)
             asks: Dict[str, List[str]] = {r["id"]: [a["user_id"] for a in conn.execute(
                 "SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no' ORDER BY asked_at", (r["id"],))] for r in rows}
         out = []
@@ -944,7 +1034,7 @@ class PosDeliveryJobs:
             run = self.dispatcher.get("shop", r["id"]) if self.dispatcher is not None and state == "asking" else None
             until = [a["until"] for a in (run or {}).get("asked", []) if a["state"] == "waiting"] if (run or {}).get("state") == "running" else []
             left = round((datetime.fromisoformat(min(until)) - now).total_seconds()) if until else 0
-            view = self._customer_part({**r, "ask_place": r["o_lat"] is None and len(r["o_address"] or "") < 6}, user,
+            view = self._customer_part({**r, "ask_place": spot(r["o_lat"], r["o_lng"]) is None and len(r["o_address"] or "") < 6}, user,
                                        self._shop_name(business_id), set(asks[r["id"]]))
             out.append({
                 "order_id": r["desk_order_id"], "job_id": r["id"], "token": int(token.group(1)) if token else 0,
@@ -954,15 +1044,21 @@ class PosDeliveryJobs:
                 "asking": [people[p]["label"] for p in asks[r["id"]] if p in people] if state == "asking" else [],
                 "seconds_left": max(0, left), "place": r["o_address"] or "", "customer_phone": r["o_phone"] or "",
                 "created_at": r["created_at"], "done_at": r["done_at"] or "",
-                "share_text": view.get("share_text", ""), **self._where(r, state, (r["o_lat"], r["o_lng"]))})
-        return {"deliveries": out}
+                "share_text": view.get("share_text", ""),
+                **self._where(r, state, spot(r["to_lat"], r["to_lng"]) or spot(r["o_lat"], r["o_lng"]))})
+            if not self._sees_home(r, user, role):
+                out[-1]["place"] = hide_point(out[-1]["place"])
+                for key in ("drop", "drop_guess", "customer_phone"):  # another person's customer
+                    out[-1].pop(key, None)
+        return {"deliveries": out, "shop_pin": {"lat": shop_pin[0], "lng": shop_pin[1]} if shop_pin else None}
 
     def _shop_name(self, business_id: str) -> str:
         with self.store._connect() as conn:
             return str(self.store._business_row(conn, business_id)["name"] or "")
 
-    def _where(self, row: Dict[str, Any], state: str, pin: tuple) -> Dict[str, Any]:
-        """Shop, place and the person's newest point + about how many minutes; {} when nothing is known."""
+    def _where(self, row: Dict[str, Any], state: str, pin: Optional[tuple], *, for_customer: bool = False) -> Dict[str, Any]:
+        """Shop, place and the person's newest point + about how many minutes; {} when nothing is known. ``drop_guess`` =
+        the drop is only where the map found the words; the customer is never shown such a guess of their own home."""
         if self.trips is None or state not in ("given", "picked") or not row["assignee_user"]:
             return {}
         from app.services.trip_live import FALLBACK_KMPH, metres
@@ -974,15 +1070,32 @@ class PosDeliveryJobs:
             return {}
         if here and self._now() - datetime.fromisoformat(here["at"]) > timedelta(minutes=5):
             here = None  # their app is closed: an old point is not where they are
-        shop, drop = target.get("pickup"), pin if pin[0] is not None else target.get("drop")
+        shop, drop = target.get("pickup"), pin or (None if for_customer else target.get("drop"))
         goal = shop if state == "given" else drop
         out: Dict[str, Any] = {k: {"lat": p[0], "lng": p[1]} for k, p in (("shop", shop), ("drop", drop)) if p}
+        if drop and not pin:
+            out["drop_guess"] = True
         if here:
             out["rider_at"] = {"lat": here["lat"], "lng": here["lng"]}
             if goal:
                 km = metres((here["lat"], here["lng"]), goal) / 1000 * 1.3  # roads are ~1.3x the line
                 out["minutes"] = max(1, round(km / FALLBACK_KMPH * 60))
         return out
+
+    def for_customer(self, order: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """The map of the order's OWN customer (the caller has checked whose order it is) while somebody has it or is on
+        the way: shop, their marked place, the person's point of the last 5 minutes. No paid map call. None = no map."""
+        if order.get("kind") != "delivery" or order.get("stage") in ("delivered", "done", "cancelled", "rejected"):
+            return None
+        with self.store._connect() as conn:
+            row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE desk_order_id = ? AND business_id = ? AND status IN ('given',"
+                               " 'picked') ORDER BY created_at DESC LIMIT 1", (order["id"], order["business_id"])).fetchone()
+        if row is None:
+            return None
+        where = self._where(dict(row), row["status"], spot(order.get("lat"), order.get("lng")), for_customer=True)
+        if row["status"] == "given":
+            where.pop("minutes", None)  # to the shop, not to the customer
+        return {"state": row["status"], **where} if where else None
 
     def token_of(self, job_id: str) -> str:
         """The tracking token, for the server's own steps (a person who carries the parcel is never shown it)."""
@@ -1004,22 +1117,23 @@ class PosDeliveryJobs:
         """The customer marked the place (or the cashier said it, ``by_shop``): km, the trip's target and the people who are asked / going follow it."""
         with self.store._connect() as conn:
             row = dict(conn.execute("SELECT * FROM pos_dlv_jobs WHERE track_token = ?", (token,)).fetchone())
-            way = self._pin_route(conn, row["business_id"], self._order_pin(conn, order["id"]))
+            ends = self._ends(conn, {**row, "to_lat": None, "to_lng": None})  # the order holds the place from now on
             asked = [a["user_id"] for a in conn.execute("SELECT user_id FROM pos_dlv_asks WHERE job_id = ? AND answer != 'no'",
                                                         (row["id"],))]
+        way = self._pin_route(ends)
         to_text = _clean(order.get("address"), 80) or row["to_text"]
-        with self.store._tx() as conn:
-            conn.execute("UPDATE pos_dlv_jobs SET to_text = ?, km = COALESCE(?, km), minutes = COALESCE(?, minutes),"
+        with self.store._tx() as conn:  # the km of the old place are wrong for the new one
+            conn.execute("UPDATE pos_dlv_jobs SET to_text = ?, km = ?, minutes = ?, to_lat = NULL, to_lng = NULL,"
                          " updated_at = ? WHERE id = ?", (to_text, way.get("km"), way.get("minutes"), self._now().isoformat(), row["id"]))
         if row["assignee_user"]:
             self._set_trip_targets(row["business_id"], row["id"], to_text)
         km = f"{way['km']} km" if way.get("km") else ""
         for person in dict.fromkeys([row["assignee_user"]] if row["assignee_user"] else asked):
-            self._push(person, f"#{row['order_no']} చోటు వచ్చింది · The place is marked", km or to_text, "/me/deliveries",
+            self._push(person, f"#{row['order_no']} చోటు వచ్చింది · The place is marked", km or hide_point(to_text), "/me/deliveries",
                        f"dlv:{row['id']}:place")
         if by_shop:
             return
-        self._push(row["created_by"], f"#{row['order_no']} కస్టమర్ చోటు పెట్టారు · The customer marked the place", km or to_text,
+        self._push(row["created_by"], f"#{row['order_no']} కస్టమర్ చోటు పెట్టారు · The customer marked the place", km or hide_point(to_text),
                    f"/desk/{row['business_id']}", f"dlv:{row['id']}:place")
 
     def mark_shared(self, business_id: str, user: str, job_id: str) -> Dict[str, Any]:
@@ -1063,7 +1177,7 @@ class PosDeliveryJobs:
             rank = ("asking", "given", "picked", "done", "cancelled")
             if status and rank.index(status) > rank.index(row["status"]):
                 row["status"] = status
-            extra = {"ask_place": order["lat"] is None and len(order["address"] or "") < 6
+            extra = {"ask_place": spot(order["lat"], order["lng"]) is None and len(order["address"] or "") < 6
                      and row["status"] not in ("done", "cancelled"),
                      "change": change, "fair": fair,
                      "ready_by": (order.get("ready_by") or "") if order["stage"] in ("accepted", "preparing") else ""}

@@ -211,3 +211,38 @@ def test_routes_ask_quote_answer_photos_and_measurements():
     seen = client.get(f"/api/pos/businesses/{biz}/jobs/{job['id']}", headers=head[owner]).json()
     assert seen["status"] == "pickup"
     assert client.delete(f"/api/pos/me/measurements/{ms['id']}", headers=head[buyer]).json()["deleted"]
+
+
+def test_the_pickup_place_is_seen_only_on_the_opened_job_and_only_while_somebody_must_come(env):
+    store, orders, jobs, shop, pushes, now, eyes = env
+    ask = {"kind": "laundry", "item": "6 shirts", "pickup": True, "pickup_addr": "Flat 2, Temple Street"}
+    job = orders.ask(CUSTOMER, shop, {**ask, "pickup_lat": 16.36012, "pickup_lng": 80.84034})
+    assert "pickup_lat" not in job
+    seen = orders.shop_job(shop, OWNER, job["id"])
+    assert (seen["pickup_lat"], seen["pickup_lng"]) == (16.36012, 80.84034)
+    with pytest.raises(PosError):
+        orders.shop_job(shop, STRANGER, job["id"])
+    with store._connect() as conn:  # a list every staff member can open never holds the exact homes
+        row = conn.execute("SELECT * FROM pos_jobs WHERE id = ?", (job["id"],)).fetchone()
+    assert "pickup_lat" not in jobs._view(row) and jobs._view(row)["pickup_addr"].startswith("Flat 2")
+    orders.cancel_mine(CUSTOMER, job["id"])
+    assert "pickup_lat" not in orders.shop_job(shop, OWNER, job["id"])
+    orders.delete_user(CUSTOMER)
+    with store._connect() as conn:
+        row = conn.execute("SELECT pickup_addr, pickup_lat, pickup_lng FROM pos_jobs").fetchone()
+    assert tuple(row) == ("", None, None)
+
+
+@pytest.mark.parametrize("bad", [{}, {"pickup_lat": 0, "pickup_lng": 0}, {"pickup_lat": 16.3},
+                                 {"pickup_lat": 16.3, "pickup_lng": 200}])
+def test_a_pickup_without_a_real_pin_has_none(env, bad):
+    store, orders, jobs, shop, pushes, now, eyes = env
+    job = orders.ask(CUSTOMER, shop, {"kind": "laundry", "item": "6 shirts", "pickup": True, "pickup_addr": "Flat 2", **bad})
+    assert "pickup_lat" not in orders.shop_job(shop, OWNER, job["id"])
+
+
+def test_bringing_it_keeps_no_home(env):
+    store, orders, jobs, shop, pushes, now, eyes = env
+    orders.ask(CUSTOMER, shop, {"kind": "laundry", "item": "6 shirts", "pickup_lat": 16.3, "pickup_lng": 80.8})
+    with store._connect() as conn:
+        assert tuple(conn.execute("SELECT pickup_lat, pickup_lng FROM pos_jobs").fetchone()) == (None, None)

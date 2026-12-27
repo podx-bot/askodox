@@ -7,9 +7,11 @@ import 'package:go_router/go_router.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../core/net/outbound_clicks.dart';
+import '../../../shared/maps/place_row.dart' show askodoxOpenWay;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
+import '../../fast_bill/delivery_live.dart' show AskodoxComingMap, askodoxShopToGo;
 import '../../pack_check/pack_check.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/order_steps.dart';
@@ -82,6 +84,10 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
   bool _offline = false;
   bool _ratingAsked = false;
 
+  /// Only on a tap, and only one in the whole chat: every open map costs money and memory.
+  bool _mapOpen = false;
+  static _ChatOrderLiveState? _mapOwner;
+
   bool get _te => widget.te;
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
   String get _stage => '${_order['stage'] ?? ''}';
@@ -109,6 +115,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
   void dispose() {
     _timer?.cancel();
     AskodoxOpenOrder.close(this);
+    if (identical(_mapOwner, this)) _mapOwner = null;
     super.dispose();
   }
 
@@ -135,11 +142,21 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
     setState(() {
       _order = o;
       _offline = false;
+      _mapOpen = _mapOpen && _coming;
     });
     if (_isOver) {
       AskodoxOpenOrder.close(this);
       if (!wasOver) unawaited(ref.read(askodoxLiveOrdersProvider.notifier).refresh());
     }
+  }
+
+  bool get _coming => !_isOver && AskodoxComingMap.shows(askodoxPosMap(_order['live']));
+
+  void _map() {
+    final other = _mapOwner;
+    if (!_mapOpen && other != null && !identical(other, this) && other.mounted) other.setState(() => other._mapOpen = false);
+    setState(() => _mapOpen = !_mapOpen);
+    _mapOwner = _mapOpen ? this : null;
   }
 
   void _say(String words) {
@@ -267,6 +284,7 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
       for (final i in askodoxPosList(o['items']))
         if (i['status'] != 'unavailable') '${((i['qty'] as num?) ?? 0).round()} × ${i['name']}',
     ].join(', ');
+    final coming = _coming, shop = askodoxShopToGo(o);
     final missing = [for (final i in askodoxPosList(o['items'])) if (i['status'] == 'unavailable') '${i['name']}'].join(', ');
     return Column(key: const Key('askodoxChatOrderLive'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 8),
@@ -363,12 +381,26 @@ class _ChatOrderLiveState extends ConsumerState<AskodoxChatOrderLive> {
         AskodoxCourierCard(courier: '${o['courier']}', awb: '${o['awb']}', trackUrl: '${o['track_url'] ?? ''}', te: te),
       if (o['kind'] == 'dine_in' && _stage.isNotEmpty && !waiting && !_isOver)
         AskodoxTableRequestsPanel(key: Key('askodoxChatOrderRequests-${widget.orderId}'), orderId: widget.orderId),
+      if (coming && _mapOpen) ...[
+        const SizedBox(height: 8),
+        AskodoxComingMap(key: Key('askodoxChatOrderComing-${widget.orderId}'), orderId: widget.orderId, live: askodoxPosMap(o['live']), te: te),
+      ],
       Wrap(spacing: 4, children: [
-        if (trackUrl.startsWith('https://') && !_isOver)
+        if (coming)
           TextButton(
               key: const Key('askodoxChatOrderMap'),
+              onPressed: _map,
+              child: Text(_mapOpen ? askodoxWords(te, 'మ్యాప్ మూసేయి', 'Close the map') : askodoxWords(te, 'ఎక్కడుందో మ్యాప్‌లో చూడు', 'See it on the map'))),
+        if (trackUrl.startsWith('https://') && !_isOver) // the link page: to send to somebody, and for older servers
+          TextButton(
+              key: Key(coming ? 'askodoxChatOrderLinkPage' : 'askodoxChatOrderMap'),
               onPressed: () => unawaited(askodoxOpenOutside(context, Uri.parse(trackUrl), source: 'order')),
-              child: Text(askodoxWords(te, 'ఎక్కడుందో మ్యాప్‌లో చూడు', 'See it on the map'))),
+              child: Text(coming ? askodoxWords(te, 'లింక్ పేజీ తెరువు', 'Open the link page') : askodoxWords(te, 'ఎక్కడుందో చూడు', 'See where it is'))),
+        if (shop != null)
+          TextButton(
+              key: const Key('askodoxChatOrderWay'),
+              onPressed: () => unawaited(askodoxOpenWay(context, lat: shop.pin?.latitude, lng: shop.pin?.longitude, words: shop.words)),
+              child: Text(askodoxWords(te, 'షాప్‌కి దారి', 'Way to the shop'))),
         if (o['can_rate'] == true)
           TextButton(key: const Key('askodoxChatOrderRate'), onPressed: _rate, child: Text(askodoxWords(te, 'రేటింగ్ ఇవ్వండి', 'Rate it'))),
         if (o['can_cancel'] == true)

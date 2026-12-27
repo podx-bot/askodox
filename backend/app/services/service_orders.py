@@ -29,6 +29,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.services.account_identity import phone_key
 from app.services.pos_store import IST, PosError
+from app.services.shop_directory import pin
 
 KINDS: Dict[str, Tuple[str, str]] = {
     "laundry": ("Laundry / wash", "లాండ్రీ / ఉతుకు"),
@@ -315,6 +316,7 @@ class ServiceOrders:
         addr = _clean(data.get("pickup_addr"), 200)
         if pickup and not addr:
             raise PosError(400, "pickup_addr", "Where should the shop collect it from?")
+        at = pin(data.get("pickup_lat"), data.get("pickup_lng")) if pickup else None
         photos = [photo_bytes(p) for p in list(data.get("photos") or [])[:4]]
         file_part = file_bytes(data.get("file")) if data.get("file") else None
         if kind == "printing" and file_part is None and not photos:
@@ -348,11 +350,11 @@ class ServiceOrders:
             job_id = _id("job")
             conn.execute("INSERT INTO pos_jobs (id, business_id, token, customer_name, customer_phone, customer_user, item,"
                          " details, status, history, created_by, created_at, updated_at, client_txn_id, kind, pickup,"
-                         " pickup_addr, pickup_when, measurements) VALUES (?, ?, ?, '', ?, ?, ?, ?, 'asked', ?, ?, ?, ?,"
-                         " ?, ?, ?, ?, ?, ?)",
+                         " pickup_addr, pickup_when, measurements, pickup_lat, pickup_lng) VALUES (?, ?, ?, '', ?, ?,"
+                         " ?, ?, 'asked', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (job_id, business_id, token, phone, user, item, _clean(data.get("details"), 600),
                           json.dumps([{"status": "asked", "at": now}]), user, now, now, txn, kind, int(pickup), addr,
-                          when, measure_copy))
+                          when, measure_copy, at[0] if at else None, at[1] if at else None))
             for data_bytes, mime in photos:
                 self._save_photo(conn, "job", job_id, business_id, "ask", data_bytes, mime, user)
             if file_part:
@@ -509,12 +511,19 @@ class ServiceOrders:
         return {"id": job_id, "item_count": int(count), "reply": f"సరే, {int(count)} అని రాశాను."}
 
     def shop_job(self, business_id: str, user: str, job_id: str) -> Dict[str, Any]:
+        from app.services.pos_work import JOB_OPEN
+
         with self.store._connect() as conn:
             self.store._require(conn, business_id, user, "customers")
             row = conn.execute("SELECT * FROM pos_jobs WHERE id = ? AND business_id = ?", (job_id, business_id)).fetchone()
             if row is None:
                 raise PosError(404, "job", "Job not found.")
-            return self._with_photos(conn, self.jobs._view(row))
+            view = self._with_photos(conn, self.jobs._view(row))
+            # The exact place: only on the opened job, only while the shop still has to come there or bring it back.
+            at = pin(row["pickup_lat"], row["pickup_lng"]) if row["pickup"] and row["status"] in JOB_OPEN else None
+            if at:
+                view["pickup_lat"], view["pickup_lng"] = at
+            return view
 
     def photo(self, photo_id: str, *, user: str, business_id: str = "") -> Tuple[bytes, str]:
         """A job photo / file for the shop (role) or for the customer who owns the job."""
@@ -558,4 +567,5 @@ class ServiceOrders:
                          " owner_id IN (SELECT id FROM pos_jobs WHERE customer_user = ?)", (user,))
             conn.execute("DELETE FROM pos_service_photos WHERE owner_kind = 'exchange' AND owner_id IN (SELECT id FROM"
                          " pos_exchange_requests WHERE user_id = ?)", (user,))
-            conn.execute("UPDATE pos_jobs SET measurements = '', pickup_addr = '' WHERE customer_user = ?", (user,))
+            conn.execute("UPDATE pos_jobs SET measurements = '', pickup_addr = '', pickup_lat = NULL, pickup_lng = NULL"
+                         " WHERE customer_user = ?", (user,))

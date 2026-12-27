@@ -33,6 +33,7 @@ class AskodoxAutoSetupDraft {
     required this.stateCode,
     this.lat,
     this.lng,
+    this.placeSaid = false,
   });
 
   factory AskodoxAutoSetupDraft.fromGuess(Map<String, Object?> g, {double? lat, double? lng}) {
@@ -60,6 +61,9 @@ class AskodoxAutoSetupDraft {
   final String name, subcategory, category, descriptionEn, descriptionTe, hours, place, stateCode;
   final List<AskodoxAutoSetupChoice> choices;
   final double? lat, lng;
+
+  /// The person told the place in their own words: the map adds only its point.
+  final bool placeSaid;
 
   String description({required bool te}) => te ? descriptionTe : descriptionEn;
 
@@ -91,7 +95,31 @@ class AskodoxAutoSetupDraft {
         stateCode: stateCode ?? this.stateCode,
         lat: lat,
         lng: lng,
+        placeSaid: placeSaid,
       );
+
+  /// The shop's point on the map (null = none). [label] = the map's words for it, taken where the person said none; an
+  /// empty one means the map knows no name, and the words of the place before are not this place.
+  AskodoxAutoSetupDraft withPin(double? lat, double? lng, {String? label, bool? said}) {
+    final words = label?.trim();
+    return AskodoxAutoSetupDraft(
+      name: name,
+      subcategory: subcategory,
+      category: category,
+      choices: choices,
+      descriptionEn: descriptionEn,
+      descriptionTe: descriptionTe,
+      hours: hours,
+      place: words == null || placeSaid ? place : (words.length > 200 ? words.substring(0, 200) : words), // the server takes 200
+      stateCode: stateCode,
+      lat: lat,
+      lng: lng,
+      placeSaid: said ?? placeSaid,
+    );
+  }
+
+  /// "My shop is not here": the phone's words for that place go with its point; words the person said stay.
+  AskodoxAutoSetupDraft notHere() => withPin(null, null, label: '');
 
   /// A chip tapped: the main kind (and its category) change; the pages follow it on the server.
   AskodoxAutoSetupDraft withKind(String key) {
@@ -103,14 +131,18 @@ class AskodoxAutoSetupDraft {
 
   AskodoxAutoSetupDraft withState(String code) => _copy(stateCode: code);
 
-  /// The person said a new value for one line (their own words replace ours; empty words change nothing).
-  AskodoxAutoSetupDraft withSaid(String field, String said, {required bool te}) {
+  /// The person said a new value for one line (their own words replace ours; empty words change nothing). [marked] = the
+  /// point is the person's own answer: words said where the map had none only name it.
+  AskodoxAutoSetupDraft withSaid(String field, String said, {required bool te, bool marked = false}) {
     final text = said.trim();
     if (text.isEmpty) return this;
     return switch (field) {
       'description' => _copy(descriptionEn: text, descriptionTe: text),
       'hours' => _copy(hours: text),
-      'place' => _copy(place: text),
+      // Another place in words: the phone's own point is not that place any more.
+      'place' => marked && place.isEmpty
+          ? _copy(place: text).withPin(lat, lng, said: true)
+          : _copy(place: text).withPin(null, null, said: true),
       _ => this,
     };
   }

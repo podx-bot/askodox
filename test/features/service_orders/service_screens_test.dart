@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
+import 'package:podx/features/growth/data/growth_repository.dart' show AskodoxPlace;
+import 'package:podx/features/location/presentation/map_pin_picker.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/service_orders/service_steps_screens.dart';
 import 'package:podx/features/service_orders/shop_extras_screens.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): the service-order and shop-extras screens end on yes / no / stop and send
 /// the right ask to the server.
@@ -58,6 +62,27 @@ Future<_Api> _pump(WidgetTester tester, Widget screen, Object? Function(String, 
   ));
   await tester.pumpAndSettle();
   return api;
+}
+
+/// The person marks a place on the big map.
+Future<void> _mark(WidgetTester tester, String mapKey, double lat, double lng, String label) async {
+  await tester.ensureVisible(find.byKey(Key(mapKey)));
+  await tester.tap(find.byKey(Key(mapKey)));
+  await tester.pumpAndSettle();
+  Navigator.of(tester.element(find.byType(AskodoxMapPinPicker))).pop(AskodoxPlace(latitude: lat, longitude: lng, label: label));
+  await tester.pumpAndSettle();
+}
+
+/// Where the phone's map app was opened to.
+List<String> _ways(WidgetTester tester) {
+  final opened = <String>[];
+  const channel = MethodChannel('plugins.flutter.io/url_launcher');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (c) async {
+    if (c.method == 'launch') opened.add('${(c.arguments as Map)['url']}');
+    return true;
+  });
+  addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+  return opened;
 }
 
 void main() {
@@ -235,5 +260,70 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxShopExchangeSend-x1')));
     await tester.pumpAndSettle();
     expect(api.calls['POST /api/pos/businesses/b1/exchange/x1/offer'], {'offer_paise': 500000, 'note': ''});
+  });
+
+  group('the pickup place (owner 2026-12-27)', () {
+    Future<_Api> ask(WidgetTester tester) async {
+      final api = await _pump(tester, const AskodoxServiceAskStepsScreen(businessId: 'b1', kind: 'laundry'),
+          (m, p, b) => {'id': 'j1', 'token': 4, 'item': '6 shirts', 'reply': 'ok'});
+      await tester.enterText(find.byKey(const Key('askodoxServiceItem')), '6 shirts');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('askodoxServiceNext2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxServicePickup')));
+      await tester.pumpAndSettle();
+      return api;
+    }
+
+    testWidgets('customer: the place on the map goes with the ask; a house number keeps it', (tester) async {
+      final api = await ask(tester);
+      await _mark(tester, 'askodoxServiceMap', 16.36, 80.84, 'Temple Street');
+      await tester.enterText(find.byKey(const Key('askodoxServiceAddr')), '4-12, Temple Street');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxServiceSend')));
+      await tester.pumpAndSettle();
+      final body = api.calls['POST /api/pos/shops/b1/service-requests'] as Map;
+      expect((body['pickup_addr'], body['pickup_lat'], body['pickup_lng']), ('4-12, Temple Street', 16.36, 80.84));
+    });
+
+    testWidgets('customer: bringing it after all sends no home', (tester) async {
+      final api = await ask(tester);
+      await _mark(tester, 'askodoxServiceMap', 16.36, 80.84, 'Temple Street');
+      await tester.drag(find.byType(ListView), const Offset(0, 900));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxServiceBring')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('askodoxServiceSend')));
+      await tester.pumpAndSettle();
+      final body = api.calls['POST /api/pos/shops/b1/service-requests'] as Map;
+      expect((body['pickup'], body['pickup_addr']), (false, ''));
+      expect(body.containsKey('pickup_lat'), isFalse);
+    });
+
+    testWidgets('shop: the opened job shows the place and the way; an older server or words only = no map, the way by words', (tester) async {
+      final ways = _ways(tester);
+      Map<String, Object?> job(Map<String, Object?> more) => {
+            'id': 'j1', 'token': 3, 'item': 'shirts', 'kind': 'laundry', 'status': 'pickup', 'pickup': true, 'pickup_addr': 'Flat 2',
+            'pickup_when': 'evening', 'photos': <Object?>[], ...more,
+          };
+      Future<void> open(Map<String, Object?> more) async {
+        await tester.pumpWidget(const SizedBox());
+        await _pump(tester, const AskodoxShopServiceJobScreen(businessId: 'b1', jobId: 'j1'), (m, p, b) => job(more));
+      }
+
+      await open({'pickup_lat': 16.36, 'pickup_lng': 80.84});
+      expect(find.byType(AskodoxMap), findsOneWidget);
+      await tester.tap(find.byKey(const Key('askodoxJobWay')));
+      await tester.pumpAndSettle();
+      await open({});
+      expect(find.byType(AskodoxMap), findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxJobWay')));
+      await tester.pumpAndSettle();
+      expect(ways, [contains('destination=16.36%2C80.84'), contains('destination=Flat+2')]);
+      await open({'status': 'delivered'});
+      expect(find.byKey(const Key('askodoxJobWay')), findsNothing);
+      await open({'pickup': false, 'pickup_addr': ''});
+      expect(find.byKey(const Key('askodoxJobWay')), findsNothing);
+    });
   });
 }

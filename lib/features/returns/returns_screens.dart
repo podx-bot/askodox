@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../pos/data/pos_repository.dart';
@@ -10,6 +12,8 @@ import '../pos/presentation/pos_common.dart';
 import '../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/maps/filled_address_ask.dart';
+import '../../shared/maps/place_row.dart';
 
 /// Returns at ANY hour (owner 2026-12-05): "working people cannot return outside business hours". The customer asks
 /// from a bill a shop sent them -- tick items, why, when to pick up (or "I'll bring it") -- and that is all. The shop's
@@ -73,11 +77,19 @@ String askodoxReturnStatus(String status, bool te) => switch (status) {
       _ => status,
     };
 
+LatLng? _pinOf(Object? place) {
+  final lat = place is Map ? place['lat'] : null, lng = place is Map ? place['lng'] : null;
+  return lat is num && lng is num && (lat != 0 || lng != 0) ? LatLng(lat.toDouble(), lng.toDouble()) : null;
+}
+
 class _ReturnTile extends StatelessWidget {
-  const _ReturnTile({required this.r, required this.te, this.actions = const [], this.photo});
+  const _ReturnTile({required this.r, required this.te, this.actions = const [], this.photo, this.place});
   final AskodoxJson r;
   final bool te;
   final List<Widget> actions;
+
+  /// Shop side only: the way to the customer's door.
+  final Widget? place;
   /// Shop side only: loads one of the customer's photos (base64).
   final Future<String?> Function(String pid)? photo;
 
@@ -110,6 +122,7 @@ class _ReturnTile extends StatelessWidget {
           else if (pickup.length >= 16)
             Text('${askodoxWords(te, 'పికప్', 'Pickup')} ${pickup.substring(0, 10)} ${pickup.substring(11, 16)} · ${r['address'] ?? ''}',
                 style: TextStyle(color: AskodoxLook.muted)),
+          if (place != null) place!,
           if (why.isNotEmpty) Text(why, style: TextStyle(color: AskodoxLook.warnText)),
           if (askodoxReturnPhotoWord('${r['photo_verdict'] ?? ''}', te).isNotEmpty)
             Text(askodoxReturnPhotoWord('${r['photo_verdict']}', te),
@@ -328,9 +341,37 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
   String _when = 'now';
   bool _bring = false;
   final _address = TextEditingController();
+  LatLng? _at;
+
+  /// The place this bill was delivered to, as the form filled it.
+  String _filled = '';
   bool _busy = false;
   String _note = '';
   final _photos = <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final place = widget.opts['place'];
+    if (place is! Map) return;
+    _filled = _address.text = '${place['address'] ?? ''}'.trim();
+    _at = _pinOf(place);
+  }
+
+  Future<void> _pointed(LatLng? at) async {
+    if (at != null && askodoxMaybeOtherPlace(filled: _filled, words: _address.text, before: _at, at: at)) {
+      final got = await askodoxAskFilledAddress(context, words: _address.text, at: at, te: widget.te, title: _mapTitle);
+      if (got == null || !mounted) return;
+      setState(() {
+        _address.text = got.$1;
+        _at = got.$2;
+      });
+      return;
+    }
+    setState(() => _at = at);
+  }
+
+  String get _mapTitle => askodoxWords(widget.te, 'ఎక్కడికి వచ్చి తీసుకోవాలి?', 'Where to pick it up?');
 
   Future<void> _addPhoto(bool camera) async {
     if (_photos.length >= askodoxReturnPhotoMax) return;
@@ -357,7 +398,8 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
         'lines': [for (final n in _picked) {'line_no': n}],
         'reason': _reason,
         'when': _when,
-        'address': _address.text.trim(),
+        'address': _address.text.trim().length > 200 ? _address.text.trim().substring(0, 200) : _address.text.trim(),
+        if (!_bring && _at != null) ...{'lat': _at!.latitude, 'lng': _at!.longitude},
         'bring_self': _bring,
         if (_photos.isNotEmpty) 'photos': _photos,
       });
@@ -460,12 +502,17 @@ class _ReturnFormState extends ConsumerState<_ReturnForm> {
                       onSelected: (_) => setState(() => _when = e.key)),
               ]),
               const SizedBox(height: 8),
-              TextField(
-                key: const Key('askodoxReturnAddress'),
+              AskodoxPlaceRow(
+                boxKey: const Key('askodoxReturnAddress'),
+                mapKey: const Key('askodoxReturnMap'),
                 controller: _address,
-                maxLength: 200,
-                decoration: InputDecoration(labelText: askodoxWords(te, 'పికప్ అడ్రస్', 'Pickup address')),
+                point: _at,
+                onPoint: (at) => unawaited(_pointed(at)),
+                te: te,
+                label: askodoxWords(te, 'పికప్ అడ్రస్', 'Pickup address'),
+                title: _mapTitle,
               ),
+              const SizedBox(height: 8),
             ],
             if (likely == 'accepted' || likely == 'asked')
               Text(
@@ -504,6 +551,9 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
   String _note = '';
   final _say = TextEditingController();
 
+  /// The one return whose map is open (one map on a page).
+  String _mapOf = '';
+
   @override
   void initState() {
     super.initState();
@@ -514,6 +564,34 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
   void dispose() {
     _say.dispose();
     super.dispose();
+  }
+
+  /// The customer's door, only while somebody of the shop still has to go there.
+  Widget? _door(AskodoxJson r, bool te) {
+    if (r['bring_self'] == true || !const {'asked', 'accepted', 'pickup'}.contains('${r['status']}')) return null;
+    final id = '${r['id']}', words = '${r['address'] ?? ''}'.trim(), at = _pinOf(r), open = _mapOf == id;
+    if (at == null && words.isEmpty) return null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (at != null && open) ...[
+        const SizedBox(height: 6),
+        AskodoxStillMap(key: Key('askodoxShopReturnMap-$id'), at: at, semantics: askodoxWords(te, 'కస్టమర్ ఇల్లు మ్యాప్‌లో', 'The customer\'s place on the map')),
+      ],
+      Wrap(spacing: 8, children: [
+        if (at != null)
+          TextButton.icon(
+            key: Key('askodoxShopReturnPlace-$id'),
+            onPressed: () => setState(() => _mapOf = open ? '' : id),
+            icon: const Icon(Icons.map_outlined, size: 20),
+            label: Text(open ? askodoxWords(te, 'మ్యాప్ మూసేయి', 'Close the map') : askodoxWords(te, 'మ్యాప్‌లో చూడు', 'See it on the map')),
+          ),
+        TextButton.icon(
+          key: Key('askodoxShopReturnWay-$id'),
+          onPressed: () => unawaited(askodoxOpenWay(context, lat: at?.latitude, lng: at?.longitude, words: words)),
+          icon: const Icon(Icons.directions_rounded, size: 20),
+          label: Text(askodoxWords(te, 'దారి చూపించు', 'Way there')),
+        ),
+      ]),
+    ]);
   }
 
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -620,6 +698,7 @@ class _ShopReturnsState extends ConsumerState<AskodoxShopReturnsScreen> {
             _ReturnTile(
                 r: r,
                 te: te,
+                place: _door(r, te),
                 photo: (pid) async {
                   try {
                     final out = await _repo.shopReturnPhoto(widget.businessId, '${r['id']}', pid);

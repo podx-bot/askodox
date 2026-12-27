@@ -86,6 +86,12 @@ def test_ask_goes_to_the_three_nearest_open_pharmacies_only(env):
     assert "ఫార్మసిస్ట్" in out["reply"]
 
 
+def test_a_shop_is_told_about_how_far_never_the_exact_distance(env):
+    """The exact distance, asked for from a few places, would give the person's home away."""
+    away = [r["distance_km"] for r in _ask(env[1])["replies"]]
+    assert away and all(d == int(d) and d >= 1 for d in away)
+
+
 def test_a_shop_the_owner_marked_as_medical_shop_counts_and_closed_shops_do_not(env):
     store, rx, desk, shops, far, pushes, now, eyes = env
     _profile(store, shops[3], HOME[0] + 0.001, HOME[1], subcategory="medical_shop")
@@ -196,3 +202,22 @@ def test_no_pharmacy_nearby_and_limits(env):
     assert [r["business_id"] for r in chosen["replies"]] == [far]
     near = rx.pharmacies(*HOME)
     assert [p["id"] for p in near] == shops[:3]
+
+
+def test_the_home_pin_goes_with_the_yes_and_no_pin_stays_no_pin(env):
+    from app.api.routes.marketplace_people import RxAnswerIn
+
+    store, rx, desk, shops, far, pushes, now, eyes = env
+
+    def order(txn, **place):
+        rid = _ask(rx, client_txn_id=txn)["id"]
+        rx.reply(shops[0], OWNERS[0], rid, {"checked": True, "items": [{"name": "Dolo", "qty": 1, "price_paise": 3200}]})
+        body = RxAnswerIn(business_id=shops[0], answer="yes", kind="delivery", address="4-12, Temple Street", phone="9400000811",
+                          **place).model_dump()
+        oid = rx.answer(BUYER, rid, shops[0], "yes", body)["order"]["id"]
+        with store._connect() as conn:
+            return tuple(conn.execute("SELECT lat, lng FROM pos_desk_orders WHERE id = ?", (oid,)).fetchone())
+
+    assert order("pin1", lat=HOME[0], lng=HOME[1]) == HOME
+    assert order("pin2") == (None, None)  # this used to be 0,0: a pin in the sea
+    assert order("pin3", lat=0, lng=0) == (None, None)

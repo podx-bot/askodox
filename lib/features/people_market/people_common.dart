@@ -34,6 +34,9 @@ String askodoxKm(Object? km) {
   return v < 1 ? '${(v * 1000).round()} m' : '${v.toStringAsFixed(1)} km';
 }
 
+/// A distance to somebody's home: the server tells whole km only, so it is said as "about".
+String askodoxKmAbout(Object? km, bool te) => km is num ? '${askodoxWords(te, 'సుమారు', 'about')} ${km < 1 ? 1 : km.round()} km' : '';
+
 /// A private photo the server sends as base64 (prescriptions, post photos): loaded once, shown small.
 class AskodoxPeoplePhoto extends StatefulWidget {
   const AskodoxPeoplePhoto({super.key, required this.load, this.size = 96});
