@@ -1,0 +1,51 @@
+00:00 +0: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
+00:00 +0: (setUpAll)
+00:00 +0: new-phone
+STAGE new-phone signed in
+STAGE new-phone home
+SHOT new-phone-1-home
+SHOT new-phone-2-menu
+SHOT new-phone-3-chat
+SHOT new-phone-4-settings
+SHOT new-phone-5-bills
+SHOT new-phone-6-dues
+SHOT new-phone-7-theme
+00:23 +1: new-small
+STAGE new-small signed in
+STAGE new-small home
+SHOT new-small-1-home
+SHOT new-small-2-menu
+SHOT new-small-3-chat
+00:45 +2: new-tablet
+STAGE new-tablet signed in
+STAGE new-tablet home
+SHOT new-tablet-1-home
+SHOT new-tablet-3-chat
+01:07 +3: new-phone-dark
+STAGE new-phone-dark signed in
+STAGE new-phone-dark home
+SHOT new-phone-dark-1-home
+SHOT new-phone-dark-2-menu
+SHOT new-phone-dark-3-chat
+SHOT new-phone-dark-4-settings
+SHOT new-phone-dark-5-bills
+SHOT new-phone-dark-6-dues
+SHOT new-phone-dark-7-theme
+01:29 +4: new-tablet-dark
+STAGE new-tablet-dark signed in
+STAGE new-tablet-dark home
+SHOT new-tablet-dark-1-home
+SHOT new-tablet-dark-3-chat
+01:51 +5: old-phone
+STAGE old-phone signed in
+STAGE old-phone home
+SHOT old-phone-1-home
+SHOT old-phone-2-menu
+SHOT old-phone-3-chat
+SHOT old-phone-4-settings
+SHOT old-phone-5-bills
+SHOT old-phone-6-dues
+SHOT old-phone-7-theme
+02:13 +6: (tearDownAll)
+02:13 +6: All tests passed!
+exit=0
