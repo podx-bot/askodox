@@ -14,6 +14,7 @@ import '../../pos/application/catalog_video_handoff.dart';
 import '../../ondc/ondc_order_sheet.dart' show askodoxOpenOndcSheet;
 import 'chat_nothing_found_card.dart';
 import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, askodoxCameraWorkPhotoProvider;
+import '../../agents/agent_pages.dart' show askodoxAgentById, askodoxAutoAgent;
 import '../../agents/agent_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrdersProvider;
@@ -161,6 +162,7 @@ import '../../../core/async/within.dart';
 import '../../camera_eyes/eyes_session.dart' show AskodoxEyesHomeLine;
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeSwitchLine;
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
+import 'fresh_home.dart';
 import 'skill_cards.dart';
 import '../../steps/presentation/said_answers.dart';
 
@@ -193,6 +195,19 @@ String askodoxAppActionRoute(String route, String said) {
 
 Color get _muted => AskodoxLook.adapt(const Color(0xFF57432F));
 Color get _blue => AskodoxLook.adapt(const Color(0xFF0F5E63));
+
+// New look (owner 2026-12-27): the person's words in a soft tint, ASKODOX's words plain on the page, both in bigger letters.
+Color get _userFill => AskodoxLook.fresh ? AskodoxLook.saidTint : _blue;
+Color get _userInk => AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.sheet;
+BorderRadius get _userShape => AskodoxLook.fresh
+    ? const BorderRadius.only(
+        topLeft: Radius.circular(22), topRight: Radius.circular(22), bottomLeft: Radius.circular(22), bottomRight: Radius.circular(6))
+    : BorderRadius.circular(18);
+TextStyle _replyStyle() => TextStyle(
+    color: _ink,
+    fontSize: AskodoxLook.fresh ? 18 : null,
+    height: AskodoxLook.fresh ? 1.5 : 1.35,
+    fontWeight: AskodoxLook.fresh ? FontWeight.w400 : FontWeight.w500);
 
 String askodoxAttachmentMimeType(String filename) {
   final extension = filename.toLowerCase().split('.').last;
@@ -6146,7 +6161,7 @@ class _AskodoxPrimaryHomeScreenState
         overlayChildBuilder: (_) => ValueListenableBuilder<int>(
             valueListenable: _voiceTick, builder: (_, __, ___) => _talkOverlay(te)),
         child: ColoredBox(
-        color: AskodoxLook.adapt(const Color(0xFFFFF6E8)),
+        color: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.adapt(const Color(0xFFFFF6E8)),
         child: Stack(children: [
           // ONE conversational page: the active results stay above, the
           // conversation about them scrolls below, then the input -- the
@@ -6713,6 +6728,7 @@ class _AskodoxPrimaryHomeScreenState
   Widget _home(bool te) => ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
         children: [
+          if (AskodoxLook.fresh) ..._freshHome(te) else
           // Staff only: one tap to the Staff Workspace (never shown to customers).
           if (ref.watch(askodoxIsStaffProvider).valueOrNull == true)
             Padding(
@@ -6721,16 +6737,7 @@ class _AskodoxPrimaryHomeScreenState
                 key: const ValueKey('askodoxHomeStaffShortcut'),
                 icon: const Icon(Icons.badge_outlined),
                 label: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
-                onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
-                  final opened = await openStaffWorkspace(context, ref);
-                  if (!opened && mounted) {
-                    messenger.showSnackBar(SnackBar(
-                        content: Text(te
-                            ? 'స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.'
-                            : 'Could not open the Staff Workspace. Check the connection.')));
-                  }
-                },
+                onPressed: () => unawaited(_openStaffWork(te)),
               ),
             ),
           if (_leads.isNotEmpty)
@@ -6759,6 +6766,7 @@ class _AskodoxPrimaryHomeScreenState
                 ]),
               ),
             ),
+          if (!AskodoxLook.fresh) ...[
           const SizedBox(height: 24),
           // AI-first Home: the companion greets the user -- no shortcut grid,
           // no suggestion cards without a request. Tap it for Voice, Chat,
@@ -6821,6 +6829,7 @@ class _AskodoxPrimaryHomeScreenState
           const SizedBox(height: 16),
           if (askodoxHomeTilesOn) ...[_homeTiles(te), const SizedBox(height: 18)],
           if (askodoxOneSetupOn) AskodoxAgentHome(te: te, auto: _homeAsk(te)) else _homeAsk(te),
+          ],
           // Demo profiles are fake local businesses: only ever shown in the
           // mock/sandbox build, never against the live REST backend.
           if (ref.watch(appConfigProvider).backendProvider ==
@@ -7336,13 +7345,16 @@ class _AskodoxPrimaryHomeScreenState
                key: ValueKey('askodoxBubble-$index'),
                onLongPress: turn.text.trim().isEmpty ? null : () => _messageActions(turn, te, index: index),
                child: Container(
-                constraints: const BoxConstraints(maxWidth: 330),
-                margin: const EdgeInsets.only(bottom: 10),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
-                    color: turn.isUser ? _blue : AskodoxLook.sheet,
-                    borderRadius: BorderRadius.circular(18),
+                constraints: BoxConstraints(maxWidth: AskodoxLook.fresh && !turn.isUser ? 620 : 330),
+                margin: EdgeInsets.only(bottom: AskodoxLook.fresh && turn.isUser ? 16 : 10),
+                padding: AskodoxLook.fresh && !turn.isUser
+                    ? const EdgeInsets.symmetric(horizontal: 6)
+                    : EdgeInsets.symmetric(horizontal: AskodoxLook.fresh ? 18 : 14, vertical: 11),
+                decoration: AskodoxLook.fresh && !turn.isUser
+                    ? null
+                    : BoxDecoration(
+                    color: turn.isUser ? _userFill : AskodoxLook.sheet,
+                    borderRadius: turn.isUser ? _userShape : BorderRadius.circular(18),
                     border: turn.isUser
                         ? null
                         : Border.all(color: AskodoxLook.line)),
@@ -7379,7 +7391,7 @@ class _AskodoxPrimaryHomeScreenState
                                 cacheWidth: 360,
                                 semanticLabel: attachment['name'],
                                 errorBuilder: (_, __, ___) => Text(attachment['name'] ?? '',
-                                    style: TextStyle(color: AskodoxLook.sheet, fontSize: 12))),
+                                    style: TextStyle(color: _userInk, fontSize: 12))),
                           ),
                         )
                       else
@@ -7393,14 +7405,14 @@ class _AskodoxPrimaryHomeScreenState
                               _ => Icons.description_rounded,
                             },
                             size: 16,
-                            color: turn.isUser ? AskodoxLook.sheet : _blue,
+                            color: turn.isUser ? _userInk : _blue,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(attachment['name'] ?? '',
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                    color: turn.isUser ? AskodoxLook.sheet : _ink,
+                                    color: turn.isUser ? _userInk : _ink,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700)),
                           ),
@@ -7423,7 +7435,7 @@ class _AskodoxPrimaryHomeScreenState
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Text(note,
                               style: TextStyle(
-                                  fontSize: 12, color: turn.isUser ? AskodoxLook.sheet70 : _muted)),
+                                  fontSize: 12, color: turn.isUser && !AskodoxLook.fresh ? AskodoxLook.sheet70 : _muted)),
                         ),
                     if (!turn.isUser && turn.text.isNotEmpty)
                       if (_replyLinksFor(index, turn) case final links when links.isNotEmpty)
@@ -7433,17 +7445,21 @@ class _AskodoxPrimaryHomeScreenState
                       // points, bold, tables, links) -- never raw "**".
                       turn.isUser
                           ? Text(turn.text,
-                              style: TextStyle(color: AskodoxLook.sheet, height: 1.35, fontWeight: FontWeight.w500))
+                              style: TextStyle(
+                                  color: _userInk,
+                                  fontSize: AskodoxLook.fresh ? 18 : null,
+                                  height: AskodoxLook.fresh ? 1.5 : 1.35,
+                                  fontWeight: FontWeight.w500))
                           : _revealTurn == index
                               ? ValueListenableBuilder<int?>(
                                   valueListenable: _revealNote,
                                   // Being read aloud: the text appears as it is spoken.
                                   builder: (_, end, __) => AskodoxRichReply(
                                       end != null ? askodoxRevealPrefix(turn.text, end) : turn.text,
-                                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                      style: _replyStyle()),
                                 )
                               : AskodoxRichReply(turn.text,
-                                  style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                                  style: _replyStyle()),
                     if (!turn.isUser && _voiceComingTurn == index)
                       Padding(
                         key: const Key('askodoxVoiceComing'),
@@ -7889,17 +7905,19 @@ class _AskodoxPrimaryHomeScreenState
               alignment: Alignment.centerLeft,
               child: Container(
                 key: const Key('askodoxStreamingReply'),
-                constraints: const BoxConstraints(maxWidth: 330),
+                constraints: BoxConstraints(maxWidth: AskodoxLook.fresh ? 620 : 330),
                 margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                decoration: BoxDecoration(
+                padding: AskodoxLook.fresh
+                    ? const EdgeInsets.symmetric(horizontal: 6)
+                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: AskodoxLook.fresh ? null : BoxDecoration(
                     color: AskodoxLook.sheet,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AskodoxLook.line)),
                 child: ValueListenableBuilder<String?>(
                   valueListenable: _streamNote,
                   builder: (_, text, __) => AskodoxRichReply(text ?? '',
-                      style: TextStyle(color: _ink, height: 1.35, fontWeight: FontWeight.w500)),
+                      style: _replyStyle()),
                 ),
               ),
             ),
@@ -8007,6 +8025,53 @@ class _AskodoxPrimaryHomeScreenState
   }
 
 
+  /// Home of the new look (fresh_home.dart). A chosen agent's pages, a missing shop and bills waiting for the net show
+  /// exactly as before (AskodoxAgentHome); the staff button is the last thing, not the first.
+  List<Widget> _freshHome(bool te) => [
+        if (_newChatCue case final cue?) Align(alignment: Alignment.centerLeft, child: _newChatCueLine(cue)),
+        AskodoxFreshHome(
+          lang: _lang,
+          guidance: _companionGuidance(),
+          busy: _sending,
+          onSay: (words) => unawaited(_send(words)),
+          onEdit: (words) {
+            _controller.text = words;
+            _controller.selection = TextSelection.collapsed(offset: words.length);
+            _focusNode.requestFocus();
+          },
+          chosen: askodoxOneSetupOn &&
+              askodoxAgentById(ref.watch(askodoxAgentProvider), seller: ref.watch(askodoxSellerModeProvider)).id !=
+                  askodoxAutoAgent,
+          asks: (offered) {
+            final auto = offered ? const SizedBox.shrink() : _homeAsk(te);
+            return askodoxOneSetupOn ? AskodoxAgentHome(te: te, auto: auto) : auto;
+          },
+        ),
+        if (ref.watch(askodoxIsStaffProvider).valueOrNull == true)
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('askodoxHomeStaffShortcut'),
+                onPressed: () => unawaited(_openStaffWork(te)),
+                child: Text(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : 'Staff Workspace'),
+              ),
+            ),
+          ),
+      ];
+
+  Future<void> _openStaffWork(bool te) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final opened = await openStaffWorkspace(context, ref);
+    if (!opened && mounted) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(te
+              ? 'స్టాఫ్ వర్క్‌స్పేస్ తెరవలేకపోయాం. కనెక్షన్ చూడండి.'
+              : 'Could not open the Staff Workspace. Check the connection.')));
+    }
+  }
+
   /// "You can ask": the title and its chips.
   Widget _homeAsk(bool te) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(te ? 'ఇవి అడగొచ్చు' : 'You can ask',
@@ -8077,8 +8142,11 @@ class _AskodoxPrimaryHomeScreenState
 
   Widget _composer(bool te) => Container(
         padding: EdgeInsets.fromLTRB(
-            10, 8, 10, 8 + MediaQuery.paddingOf(context).bottom),
-        decoration: BoxDecoration(
+            10, AskodoxLook.fresh ? 10 : 8, 10, (AskodoxLook.fresh ? 10 : 8) + MediaQuery.paddingOf(context).bottom),
+        // New look: the teal counter the person talks at, down to the edge of the screen.
+        decoration: AskodoxLook.fresh
+            ? BoxDecoration(color: AskodoxLook.dock, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)))
+            : BoxDecoration(
             color: AskodoxLook.sheet,
             border: Border(top: BorderSide(color: AskodoxLook.line))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -8108,7 +8176,9 @@ class _AskodoxPrimaryHomeScreenState
           // up-arrow sends.
           multiline: true,
           maxLines: 5,
-          hint: te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
+          hint: AskodoxLook.fresh
+              ? (te ? 'చెప్పండి, నేను చేస్తాను' : 'Tell me, I will do it')
+              : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',
           keyPrefix: 'askodoxComposer',
           fieldKey: const Key('askodoxComposerField'),
           micKey: const Key('askodoxComposerMic'),
@@ -8159,7 +8229,9 @@ class _AskodoxPrimaryHomeScreenState
                 _ => 'ASKODOX can make mistakes. Check important details.',
               },
               textAlign: TextAlign.center,
-              style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF795D41)), fontSize: 10.5),
+              style: TextStyle(
+                  color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.adapt(const Color(0xFF795D41)),
+                  fontSize: 10.5),
             ),
           ),
       ]),

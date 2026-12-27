@@ -98,3 +98,11 @@ def test_brownie_videos_are_small_mp4_and_match_the_app():
     from app.services import buddy_acts
 
     assert set(PET_VIDEOS) <= set(buddy_acts.BROWNIE)  # every clip can be asked for
+
+
+def test_the_new_look_letters_are_served():
+    """Owner 2026-12-27: Anek Telugu reaches phones without a Play upload (docs/designs/new-look)."""
+    for weight in ("Regular", "Bold"):
+        r = _client().get(f"/api/app-files/AnekTelugu-{weight}.ttf")
+        assert r.status_code == 200 and r.content[:4] == b"\x00\x01\x00\x00"
+        assert len(r.content) < 400_000

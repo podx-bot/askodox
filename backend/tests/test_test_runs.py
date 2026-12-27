@@ -66,7 +66,7 @@ def test_scripts_are_public_and_hold_the_ten_tests_of_batch_1(api):
 def test_customer_cannot_test_staff_adds_a_tester_who_then_can(api):
     client, container = api
     customer = bearer(container, "9800000001")
-    assert client.get("/api/me/tester", headers=customer).json() == {"allowed": False, "staff": False, "tester": False}
+    assert client.get("/api/me/tester", headers=customer).json() == {"allowed": False, "staff": False, "tester": False, "new_look": False}
     assert client.post("/api/test-runs", headers=customer, json=run_body()).status_code == 403
     assert client.post("/api/me/testers", headers=customer, json={"phone": "9800000002"}).status_code == 403
 
@@ -79,7 +79,7 @@ def test_customer_cannot_test_staff_adds_a_tester_who_then_can(api):
     assert "9800000002" not in str(added)
 
     tester = bearer(container, "9800000002")
-    assert client.get("/api/me/tester", headers=tester).json() == {"allowed": True, "staff": False, "tester": True}
+    assert client.get("/api/me/tester", headers=tester).json() == {"allowed": True, "staff": False, "tester": True, "new_look": False}
     # The tester may turn Test Mode on now (before: staff numbers only).
     assert client.get("/api/me/test-mode", headers=tester).json()["allowed"] is True
     assert client.put("/api/me/test-mode", headers=tester, json={"enabled": True}).json()["enabled"] is True
@@ -133,3 +133,19 @@ def test_clean_result_bounds():
     assert tr.clean_result({"no": 3, "result": "pass"}, numbers) is None
     long = tr.clean_result({"no": 1, "result": "fail", "notes": [{"text": "x" * 2000, "step": 99}]}, numbers)
     assert len(long["notes"][0]["text"]) == tr.MAX_NOTE_CHARS and long["notes"][0]["step"] == 50
+
+
+def test_the_new_look_goes_to_the_owner_first_then_by_a_list(api, monkeypatch):
+    """Owner 2026-12-27 (docs/designs/new-look): only his phone until he says yes; widened by a variable, no app patch."""
+    client, container = api
+    owner, friend = bearer(container, "9800000001"), bearer(container, "9800000002")
+    look = lambda who: client.get("/api/me/tester", headers=who).json()["new_look"]  # noqa: E731
+    monkeypatch.delenv("ASKODOX_NEW_LOOK_PHONES", raising=False)
+    monkeypatch.delenv("ASKODOX_OWNER_PHONE", raising=False)
+    assert look(owner) is False and look(friend) is False
+    monkeypatch.setenv("ASKODOX_OWNER_PHONE", "+91 98000 00001")
+    assert look(owner) is True and look(friend) is False
+    monkeypatch.setenv("ASKODOX_NEW_LOOK_PHONES", "9800000002, ")
+    assert look(owner) is True and look(friend) is True
+    monkeypatch.setenv("ASKODOX_NEW_LOOK_PHONES", "all")
+    assert look(bearer(container, "9800000003")) is True

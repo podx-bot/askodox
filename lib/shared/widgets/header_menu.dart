@@ -34,6 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/meeting/meeting_logic.dart' show askodoxMeetingAgents, askodoxMeetingNoKey, AskodoxMeetingAgent;
 import '../../core/i18n/app_words.dart';
 import '../../core/ui/ui_switches.dart' show askodoxEyeShown, askodoxOneSetupOn;
+import 'look_marks.dart';
 import 'one_menu.dart';
 
 /// Header Menu: ONE list of the places that already exist (no new screens,
@@ -161,28 +162,35 @@ class AskodoxHeaderMenuButton extends ConsumerWidget {
   final bool te;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AskodoxHeaderSquareButton(
-        key: const Key('askodoxHeaderMenu'),
-        tooltip: askodoxWords(te, 'మెనూ', 'Menu'),
-        icon: Icons.menu_rounded,
-        onPressed: () async {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = askodoxWords(te, 'మెనూ', 'Menu');
+    void open() => unawaited(_open(context, ref));
+    return AskodoxLook.fresh
+        ? AskodoxMarkButton(
+            key: const Key('askodoxHeaderMenu'), mark: AskodoxMark.menu, label: name, onPressed: open)
+        : AskodoxHeaderSquareButton(
+            key: const Key('askodoxHeaderMenu'), tooltip: name, icon: Icons.menu_rounded, onPressed: open);
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+          // New look: a drawer from the left, not a box from the top.
+          final from = AskodoxLook.fresh ? const Offset(-1, 0) : const Offset(0, -1);
           final route = await showGeneralDialog<String>(
             context: context,
             barrierDismissible: true,
             barrierLabel: askodoxWords(te, 'మెనూ మూసేయండి', 'Close menu'),
-            barrierColor: const Color(0x66000000),
+            barrierColor: AskodoxLook.fresh ? AskodoxLook.drawerScrim : const Color(0x66000000),
             transitionDuration: const Duration(milliseconds: 220),
             pageBuilder: (dialog, _, __) => AskodoxMenuBox(te: te),
             transitionBuilder: (dialog, animation, _, child) => SlideTransition(
-              position: Tween(begin: const Offset(0, -1), end: Offset.zero)
+              position: Tween(begin: from, end: Offset.zero)
                   .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
               child: child,
             ),
           );
           if (route == null || !context.mounted) return;
           await askodoxRunMenuChoice(context, ref, route, te: te);
-        },
-      );
+  }
 }
 
 /// What a menu choice does (shared by the box and its tests).

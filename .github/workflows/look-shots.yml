@@ -1,0 +1,53 @@
+name: Look shots (real app pictures)
+
+# Owner 2026-12-27 (docs/designs/new-look): pictures of the REAL app widgets (home, menu, chat, settings ...) in the old and
+# the new look, on a small phone, a phone and a tablet, light and dark. No device, no server: test/look/look_shots_test.dart.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/new-look**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: look-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compile errors
+        run: flutter analyze --no-fatal-warnings --no-fatal-infos
+      - name: The new look's own tests
+        run: flutter test test/look/fresh_look_test.dart
+      - name: Take the pictures
+        if: always()
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          flutter test test/look/look_shots_test.dart --run-skipped --reporter expanded > shots.log 2>&1
+          echo "exit=$?" >> shots.log
+          tail -60 shots.log
+          cat build/look_shots/errors.json || true
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-shots
+          path: |
+            build/look_shots
+            shots.log

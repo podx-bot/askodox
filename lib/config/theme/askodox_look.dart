@@ -26,10 +26,40 @@ abstract final class AskodoxLook {
 
   static Color _pick(Color light, Color dark) => _dark ? dark : light;
 
+  /// THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): teal logo drawn in Dart, a header on the page's own colour,
+  /// the teal "counter" at the bottom, Home that speaks first, the drawer menu, Anek Telugu letters. The ONE flag widgets
+  /// read; set only by `askodox_new_look.dart`. False = every widget draws exactly as before.
+  static bool get fresh => _fresh;
+  static bool _fresh = false;
+
+  /// The ONLY switch. Returns true when it changed.
+  static bool setFresh(bool on) {
+    if (_fresh == on) return false;
+    _fresh = on;
+    return true;
+  }
+
   // Page: a soft light at the top fading into the page colour. Dark: a deep teal-grey, never pure black (owner
   // 2026-11-27: a fully black page felt uncomfortable).
-  static Color get bgTop => _pick(const Color(0xFFFFFBF3), const Color(0xFF1D2A2B));
-  static Color get bg => _pick(const Color(0xFFFFF6E8), const Color(0xFF162122));
+  static Color get bgTop => _pick(const Color(0xFFFFFBF3), _fresh ? const Color(0xFF162122) : const Color(0xFF1D2A2B));
+  static Color get bg => _pick(_fresh ? const Color(0xFFFFFBF3) : const Color(0xFFFFF6E8), const Color(0xFF162122));
+
+  // The new look's counter (the teal chat box at the bottom of every page) and what stands on it.
+  static Color get dock => _pick(const Color(0xFF0B3F43), const Color(0xFF0A3538));
+  static Color get dockRaised => _pick(const Color(0xFF17555A), const Color(0xFF174E52));
+  static const dockInk = Color(0xFFFFF6E8);
+  static const dockSoft = Color(0xFFBFD6D6);
+
+  /// The new look: the person's own words in the chat.
+  static Color get saidTint => _pick(const Color(0xFFE2EFED), const Color(0xFF1B4547));
+
+  /// Behind the open drawer.
+  static const drawerScrim = Color(0xA60B1F21);
+
+  // The drawn logo (owner 2026-12-10 option A): teal tile, cream brain, gold arrow. The same in light and dark.
+  static const logoTile = Color(0xFF0B3F43);
+  static const logoBrain = Color(0xFFFFF6E8);
+  static const logoArrow = Color(0xFFF0BC3F);
 
   // Cards.
   static Color get cardA => _pick(const Color(0xFFFFFFFF), const Color(0xFF213031));
@@ -137,6 +167,10 @@ abstract final class AskodoxLook {
   /// Main letters: Telugu first, the other scripts come from [askodoxFontFallback].
   static const font = 'NotoSansTelugu';
 
+  /// The new look's letters: fetched once (askodox_font_loader.dart), Noto draws until they are here.
+  static const freshFont = 'AnekTelugu';
+  static String get letters => _fresh ? freshFont : font;
+
   /// Money and counts line up in columns.
   static const figures = <FontFeature>[FontFeature.tabularFigures()];
 
@@ -243,8 +277,8 @@ ThemeData askodoxLookTheme() {
     borderRadius: radius14,
     borderSide: BorderSide(color: AskodoxLook.line, width: 1.5),
   );
-  const label = TextStyle(
-    fontFamily: AskodoxLook.font,
+  final label = TextStyle(
+    fontFamily: AskodoxLook.letters,
     fontFamilyFallback: askodoxFontFallback,
     fontWeight: FontWeight.w700,
   );
@@ -255,7 +289,7 @@ ThemeData askodoxLookTheme() {
     scaffoldBackgroundColor: AskodoxLook.bg,
     canvasColor: AskodoxLook.bg,
     textTheme: ThemeData(brightness: brightness).textTheme.apply(
-          fontFamily: AskodoxLook.font,
+          fontFamily: AskodoxLook.letters,
           fontFamilyFallback: askodoxFontFallback,
           bodyColor: text,
           displayColor: text,
@@ -269,7 +303,7 @@ ThemeData askodoxLookTheme() {
       surfaceTintColor: Colors.transparent,
       systemOverlayStyle: AskodoxLook.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       titleTextStyle: TextStyle(
-        fontFamily: AskodoxLook.font,
+        fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
         fontSize: 20,
         fontWeight: FontWeight.w800,
@@ -302,14 +336,14 @@ ThemeData askodoxLookTheme() {
       iconColor: AskodoxLook.accentText,
       textColor: text,
       titleTextStyle: TextStyle(
-        fontFamily: AskodoxLook.font,
+        fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
         fontSize: 15,
         fontWeight: FontWeight.w700,
         color: text,
       ),
       subtitleTextStyle: TextStyle(
-        fontFamily: AskodoxLook.font,
+        fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
         fontSize: 12.5,
         color: AskodoxLook.muted,
@@ -339,7 +373,7 @@ ThemeData askodoxLookTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: AskodoxLook.bg,
       labelStyle: TextStyle(
-        fontFamily: AskodoxLook.font,
+        fontFamily: AskodoxLook.letters,
         fontFamilyFallback: askodoxFontFallback,
         color: AskodoxLook.accentText,
         fontWeight: FontWeight.w700,
@@ -370,7 +404,7 @@ ThemeData askodoxLookTheme() {
       backgroundColor: AskodoxLook.cardB,
       indicatorColor: AskodoxLook.raised,
       labelTextStyle: WidgetStatePropertyAll(
-        TextStyle(fontFamily: AskodoxLook.font, fontFamilyFallback: askodoxFontFallback, color: text),
+        TextStyle(fontFamily: AskodoxLook.letters, fontFamilyFallback: askodoxFontFallback, color: text),
       ),
       iconTheme: WidgetStatePropertyAll(IconThemeData(color: text)),
     ),

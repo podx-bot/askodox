@@ -1,0 +1,51 @@
+# New look for the whole app (owner 2026-12-27)
+
+**His words:** redesign the whole app (chat rooms, settings, history, modes) as a "super model" app; after seeing the
+pictures: "put the logo and the icon next to it like this everywhere, and start"; later the same evening: the inner and
+outer pages, the way the chat talks, the order flow and the pronunciation should all become one neat manner.
+Agreed order: home, chat and menu FIRST, on HIS phone only; the rest after he has seen it.
+
+## 1. What changes (part 1)
+| Place | Today | New |
+|---|---|---|
+| Header | teal bar 74, white square ☰ / + | page colour, 64 high: two-line ☰, teal logo tile + ASKODOX, new-chat pen |
+| Logo | png, black tile + violet | the same shape DRAWN in Dart (`AskodoxLogoPainter`): teal tile, cream brain, gold arrow |
+| Chat box | grey box on a white strip | teal "counter" (radius 30 on top), gold round Talk button; the same bar on every page |
+| Home | bubble + 4 chips | the friend (104), greeting for the time of day + first name, today's sales big, yesterday beside it, ONE ask with అవును / సరిచెయ్యి / కాదు; no ask due = the chips |
+| Chat | teal / white bubbles | his words in a soft tint on the right; ASKODOX's words plain on the page, 18 px |
+| ☰ | box from the top | drawer from the left: side, shop, 5 chats, "చరిత్ర అంతా" (search, stars, saved open under it), name + settings |
+| Letters | Noto Sans Telugu | Anek Telugu, fetched once (about 620 KB) and kept; Noto until then |
+
+Not changed: what any button does, routes, the brain, voice, ONE SETUP rules (no feature page in ☰), three answers.
+
+## 2. Patch or Play file
+- Everything above is Dart + backend: a Shorebird patch on 1.0.0+2018 is enough.
+  - The logo is drawn, no asset. ☰ and the pen are drawn, no new icon glyph (release_icon_guard).
+  - The letters come from `/api/app-files/AnekTelugu-*.ttf` through `AskodoxFontLoader` (the road the 8 script fonts use).
+- Only the icon on the phone's own home screen + the splash need a Play file (PR #844 holds them): they ride with the next native release.
+
+## 3. Who sees it
+- Server decides: `GET /api/me/tester` answers `new_look: true` for the owner's number (`ASKODOX_OWNER_PHONE`) and the
+  numbers in `ASKODOX_NEW_LOOK_PHONES` (10 digits, comma) ; the word `all` there = everyone. No patch needed to widen it.
+- Phone: `askodox_new_look.dart` keeps the answer (account scoped, so the next start opens in the new look at once) and
+  the person's own choice in Theme ("కొత్త రూపం / పాత రూపం", shown only to someone who may have it). Offline = the kept answer.
+- `AskodoxLook.fresh` is the one flag widgets read. False = every widget draws exactly as before (old tests unchanged).
+- Sign out = off.
+
+## 4. Home's numbers and the one ask
+- Shop side: `hub` (sales, dues, orders, low stock: any member already sees them in ☰). Yesterday from `hub/month`, only
+  owner / manager / accountant, and not on the 1st (no yesterday in that answer): then the line is left out.
+  More than yesterday = "నిన్నటి కంటే ₹X ఎక్కువ" (green); else only the fact "నిన్న మొత్తం ₹X" (never "తక్కువ": the day is not over).
+- One ask, first that is due: new orders -> opens the orders page; dues (owner / manager / accountant) -> "బాకీ గుర్తులు పంపు" in the
+  chat, which shows what will be sent before sending as today; low stock -> the chat's list. కాదు hides that ask for today. సరిచెయ్యి puts the
+  sentence in the box.
+- Me side: money that came in today as this phone saw it (nothing seen = no line), then the chips.
+- A number that did not load is not drawn; never ₹0 for an error.
+
+## 5. Sizes
+320 to 1280 wide, letter size 1.3: Home scrolls, the amount shrinks to fit, the pill shrinks, buttons stay 48. Under 350 wide or 640 high: friend 72, amount 52.
+Big tablets keep the docked menu (same drawer content).
+
+## 6. Next parts (after his OK on the phone)
+2 history (one page), settings, modes, talk screen · 3 order placing end to end · 4 all inner pages by group (`pages.md`) · 5 staff / testers, then everyone.
+How every page and the chat talk: `talk_guide.md`.

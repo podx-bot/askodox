@@ -102,7 +102,7 @@ class AskodoxAgentPill extends ConsumerWidget {
       label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: ${agent.name(te)}',
       excludeSemantics: true,
       child: Material(
-        color: AskodoxLook.raised,
+        color: AskodoxLook.fresh ? AskodoxLook.dockRaised : AskodoxLook.raised,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -116,16 +116,19 @@ class AskodoxAgentPill extends ConsumerWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 // A small phone: the name matters more than its picture.
                 if (room.maxWidth >= 120) ...[
-                  Icon(agent.icon, size: 20, color: askodoxSideColor(seller)),
+                  Icon(agent.icon, size: 20, color: AskodoxLook.fresh ? AskodoxLook.accent : askodoxSideColor(seller)),
                   const SizedBox(width: 6),
                 ],
                 Flexible(
                   child: Text(agent.name(te),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
+                      style: TextStyle(
+                          fontSize: AskodoxLook.fresh ? 16 : 14,
+                          fontWeight: FontWeight.w700,
+                          color: AskodoxLook.fresh ? AskodoxLook.dockInk : AskodoxLook.text)),
                 ),
-                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.muted),
+                Icon(Icons.expand_more_rounded, size: 20, color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.muted),
               ]),
             )),
           ),

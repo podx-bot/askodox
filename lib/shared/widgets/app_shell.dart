@@ -2,6 +2,8 @@ import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
 import '../../core/flags/early_access.dart';
+import '../../config/theme/askodox_new_look.dart';
+import 'look_marks.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../config/theme/askodox_look.dart';
@@ -127,9 +129,23 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
 
   Future<void> _onForeground() async {
     unawaited(_earlyAccessWho());
+    unawaited(_newLookWho());
     await _handleSharedText();
     await _checkUpdates();
     await _syncPush();
+  }
+
+  /// The new look (owner 2026-12-27): the server says whether this account may have it; kept for the next start.
+  Future<void> _newLookWho() async {
+    if (!askodoxNewLookAsked) return;
+    try {
+      final api = ref.read(askodoxSignedApiProvider);
+      if (!api.signedIn) return;
+      final r = await api.get<Map<String, Object?>>('/api/me/tester').timeout(const Duration(seconds: 10));
+      if (r is ApiSuccess<Map<String, Object?>> && r.data['new_look'] is bool) {
+        await askodoxSetNewLookMay(r.data['new_look'] == true);
+      }
+    } catch (_) {} // no answer: what the phone kept stays
   }
 
   /// Early Access (owner 2026-12-09): ASKODOX staff numbers (the owner) see every page; everyone else sees 🚧 pages.
@@ -227,26 +243,26 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       appBar: AskodoxAppBar(
         // The wordmark below IS the logo here: no second logo tile in front of the ☰ (owner phone 2026-12-09).
         brandTile: false,
-        backgroundColor: AskodoxLook.headerBar,
-        foregroundColor: AskodoxLook.headerInk,
+        backgroundColor: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.headerBar,
+        foregroundColor: AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.headerInk,
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
-        toolbarHeight: 74,
-        titleSpacing: 14,
+        toolbarHeight: AskodoxLook.fresh ? 64 : 74,
+        titleSpacing: AskodoxLook.fresh ? 8 : 14,
         title: Row(children: [
           if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe),
           // Owner 2026-12-19 (phone screenshot): the name sat in the middle, right against the friend's round photo,
           // so the photo read as part of the logo. The name now starts next to the ☰ and a clear gap
           // ([askodoxHeaderBrandGap]) always stays before the photo / + on every width (FittedBox shrinks the name).
-          const SizedBox(width: 12),
+          SizedBox(width: AskodoxLook.fresh ? 4 : 12),
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: FittedBox(
                 key: const Key('askodoxHeaderWordmark'),
                 fit: BoxFit.scaleDown,
-                child: const AskodoxBrand(size: 30, onDark: true),
+                child: AskodoxBrand(size: AskodoxLook.fresh ? 32 : 30, onDark: !AskodoxLook.fresh),
               ),
             ),
           ),
@@ -262,12 +278,20 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               ),
             ),
           // Owner 2026-12-12: the talking friend's small face, on the chat tab only.
-          if (buddyCorner)
+          // New look: the friend stands on Home itself (fresh_home.dart), not in the header.
+          if (buddyCorner && !AskodoxLook.fresh)
             Padding(
               padding: const EdgeInsets.only(right: 4),
               child: AskodoxBuddyCorner(lang: Localizations.localeOf(context).languageCode),
             ),
-          AskodoxHeaderSquareButton(
+          if (AskodoxLook.fresh)
+            AskodoxMarkButton(
+              key: const Key('askodoxHeaderNewChat'),
+              mark: AskodoxMark.newChat,
+              label: askodoxWords(isTe, 'కొత్త చాట్', 'New chat'),
+              onPressed: () => askodoxStartNewChat(ref, context),
+            )
+          else AskodoxHeaderSquareButton(
             key: const Key('askodoxHeaderNewChat'),
             tooltip: askodoxWords(isTe, 'కొత్త చాట్', 'New chat'),
             icon: Icons.add_rounded,
