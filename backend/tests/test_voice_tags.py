@@ -127,6 +127,19 @@ def test_speak_route_gives_the_sentence_its_feeling_back():
     assert "model_override" not in extra
 
 
+def test_the_new_look_phone_hears_telugu_amounts_as_words(monkeypatch):
+    monkeypatch.delenv("ASKODOX_NUMBERS_ALOUD", raising=False)
+    asked = []
+    client = _speak_client(asked)
+    line = {"text": "మొత్తం ₹1,280 అయ్యింది", "locale": "te"}
+    client.post("/api/in-app/voice/speak", json=line)
+    assert "₹1,280" in asked[-1][0]  # every other phone: as before
+    client.post("/api/in-app/voice/speak", json={**line, "words": True})
+    assert "వెయ్యి రెండు వందల ఎనభై రూపాయలు" in asked[-1][0]
+    client.post("/api/in-app/voice/speak", json={**line, "words": True, "purpose": "guide"})
+    assert "₹1,280" in asked[-1][0]  # recorded once, never changed
+
+
 def test_guide_lines_stay_plain_and_use_the_full_quality_model():
     voice_tags.take("[cheerfully] ఇక్కడ నొక్కండి, మీ బిల్లు వస్తుంది.")
     asked = []

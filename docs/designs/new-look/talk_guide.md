@@ -22,11 +22,11 @@ writes a second version. "Gap" = still to do.
 |---|---|---|
 | ASKODOX | the brand's fixed sound | `askodox_self.fix_spoken_name` |
 | షాప్ / టేబుల్ | షాప్ లేదా టేబుల్ | `speech_words.for_voice` |
-| ₹1,280 | వెయ్యి రెండు వందల ఎనభై రూపాయలు | Gap: left to the voice today; must be words, checked by ear |
-| ₹160/kg | కిలో నూట అరవై రూపాయలు | Gap |
-| 2.5 kg | రెండున్నర కిలోలు | Gap |
-| 18-12, 6:30 PM | డిసెంబర్ పద్దెనిమిది, సాయంత్రం ఆరున్నర | half (`shop_talk._spoken_dates`) |
-| phone, OTP, bill no. | digit by digit | Gap |
+| ₹1,280 | వెయ్యి రెండు వందల ఎనభై రూపాయలు | `telugu_aloud.py` (his phone first; `ASKODOX_NUMBERS_ALOUD=all` = everyone); still to be heard by ear |
+| ₹160/kg | కిలో నూట అరవై రూపాయలు | `telugu_aloud.py` |
+| 2.5 kg | రెండున్నర కిలోలు | `telugu_aloud.py` |
+| 18-12, 6:30 PM | డిసెంబర్ పద్దెనిమిది, సాయంత్రం ఆరున్నర | `telugu_aloud.py`, `shop_talk._spoken_dates` |
+| phone, OTP, help numbers | digit by digit | `telugu_aloud.py`; Gap: bill numbers |
 | people's names | as the person writes it + గారు for customers; never spelled | `pos_payment_alerts.spoken_name` for payments; Gap elsewhere |
 
 Order of work: (1) the order flow on a real shop, heard and read end to end; (2) `for_voice` learns money, weight, date,
