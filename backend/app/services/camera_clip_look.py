@@ -79,4 +79,6 @@ def clean(payload: Any, times: Sequence[int], opts: Sequence[Dict[str, Any]]) ->
     rows: List[Dict[str, Any]] = [moments[n] for n in sorted(moments)][:MOMENTS]
     return {"read": bool(story["te"] or story["en"] or rows), "place": place, "story": story, "moments": rows,
             "unclear": _pair(data.get("unclear"), 160), "kind": kind if kind in KINDS else "",
-            "jobs": [{k: by_key[j][k] for k in ("key", "te", "en", "runs")} for j in keys]}
+            # owner 2026-12-27 ("which alert do you want?"): the works that ring the owner's phone come first
+            "jobs": sorted(({k: by_key[j][k] for k in ("key", "te", "en", "runs")} | {"rings": bool(by_key[j].get("rings"))}
+                            for j in keys), key=lambda j: not j["rings"])}
