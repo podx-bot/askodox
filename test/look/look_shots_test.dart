@@ -21,6 +21,8 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/providers/offline_providers.dart';
+import 'package:podx/core/offline/offline_models.dart';
 import 'package:podx/core/startup/startup_hint.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/buddy/buddy_store.dart';
@@ -191,7 +193,7 @@ void main() {
             'askodox.onboarding.complete': true,
             'askodox.auth.token': 'shots-token',
             'askodox.profile.mobile': '919999999999',
-            'askodox.profile.name': 'మనోహర్',
+            'askodox.profile.name': 'రవి',
             'askodox.locale': 'te',
             'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
           });
@@ -201,13 +203,14 @@ void main() {
             child: ProviderScope(overrides: [
               apiClientProvider.overrideWithValue(_ShopApi()),
               localStoreProvider.overrideWithValue(MemoryLocalStore()),
+              connectivityStatusProvider.overrideWith((ref) => Stream.value(ConnectivityStatus.online)),
             ], child: const PodxApp()),
           ));
           await _frames(tester, 6);
           final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
           debugPrint('STAGE $tag signed in');
           unawaited(box.read(authSessionProvider.notifier).completeOnboarding(
-              mobile: '9999999999', displayName: 'మనోహర్', token: 'shots-token'));
+              mobile: '9999999999', displayName: 'రవి', token: 'shots-token'));
           await _frames(tester, 4);
           await askodoxSetSellerModeForShots(box);
           final router = box.read(appRouterProvider);

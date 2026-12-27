@@ -8,7 +8,7 @@ on:
     branches: ["claude/new-look**"]
 
 permissions:
-  contents: read
+  contents: write # the pictures (demo names only) go to the branch look-shots-pictures
 
 concurrency:
   group: look-pictures-${{ github.ref }}
@@ -60,3 +60,14 @@ jobs:
           path: |
             build/look_shots
             shots.log
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/look_shots || exit 0
+          cp -r build/look_shots /tmp/pics; cp shots.log /tmp/pics/ || true
+          cd /tmp && git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" -b look-shots-pictures out \
+            || { mkdir -p out && cd out && git init -q -b look-shots-pictures && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" && cd ..; }
+          cd out && git rm -rqf . >/dev/null 2>&1 || true
+          cp -r /tmp/pics/. .
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pictures of ${GITHUB_SHA::7}" && git push -q origin look-shots-pictures

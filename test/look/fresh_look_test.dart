@@ -112,10 +112,10 @@ void main() {
   group('Home', () {
     test('a wish for the time of day and the first name', () {
       DateTime at(int h) => DateTime(2026, 12, 27, h);
-      expect(askodoxDayGreeting(at(7), 'te', 'మనోహర్ కోవెలకారు'), 'శుభోదయం, మనోహర్');
+      expect(askodoxDayGreeting(at(7), 'te', 'రవి కుమార్'), 'శుభోదయం, రవి');
       expect(askodoxDayGreeting(at(13), 'te'), 'శుభ మధ్యాహ్నం');
-      expect(askodoxDayGreeting(at(18), 'te', 'మనోహర్'), 'శుభ సాయంత్రం, మనోహర్');
-      expect(askodoxDayGreeting(at(23), 'te', 'మనోహర్'), 'నమస్తే, మనోహర్');
+      expect(askodoxDayGreeting(at(18), 'te', 'రవి'), 'శుభ సాయంత్రం, రవి');
+      expect(askodoxDayGreeting(at(23), 'te', 'రవి'), 'నమస్తే, రవి');
       expect(askodoxDayGreeting(at(2), 'en', ' '), 'Hello');
     });
 
