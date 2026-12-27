@@ -196,6 +196,8 @@ def create(store: Any, follows: Any, user: str, data: Dict[str, Any]) -> Dict[st
     }
     try:
         follows.save_profile(shop["id"], user, profile)
+        if data.get("not_here"):
+            follows.ask_first(shop["id"], user)
     except Exception as error:  # the shop exists; its details can be filled again from its page
         print(f"ASKODOX AUTO SETUP: profile save failed error={type(error).__name__}", flush=True)
     return {"id": shop["id"], "name": shop.get("name", name), "template": template, "profile": profile}

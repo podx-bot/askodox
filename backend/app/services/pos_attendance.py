@@ -239,7 +239,10 @@ class PosAttendance:
         try:
             row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (business_id,)).fetchone()
             data = json.loads(row["data"]) if row else {}
-            return None if data.get("place_by") == "work" else (float(data["lat"]), float(data["lng"]))
+            if data.get("lat") and data.get("place_by") != "work":
+                return float(data["lat"]), float(data["lng"])
+            lat, lng = str(data["staff_pin"]).split(",")  # off the public map: the team still checks in there
+            return float(lat), float(lng)
         except Exception:
             return None
 

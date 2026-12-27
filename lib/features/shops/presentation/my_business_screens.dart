@@ -541,6 +541,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         _nameRule = AskodoxNameChange.fromJson((await repo.business(widget.businessId))['name_change']);
       } catch (_) {}
       final shop = await repo.shopState(widget.businessId);
+      if (mounted) ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId)); // the card speaks about the same place
       _savedName = '${shop['name'] ?? ''}';
       _name.text = _savedName;
       final fields = askodoxPosMap(askodoxPosMap(shop['profile'])['fields']);
@@ -788,10 +789,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         _pinWords = words;
         return true;
       case 'no':
-        // A place the phone found by itself stays through a plain save (a page may not have shown it): it goes here.
-        if (ref.read(askodoxShopPlaceStateProvider(widget.businessId)).valueOrNull?['place_by'] == 'work' && !await _offTheMap(te)) return false;
-        if (mounted) setState(() => _point = null);
-        return mounted;
+        // Off the map for good, whoever put it there: a plain save of no place is no answer about one.
+        return _offTheMap(te);
       case 'edit':
         final place = await AskodoxMapPinPicker.open(context,
             title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
@@ -812,11 +811,15 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   /// Off the map now, not at Save: as easy as putting it there. The words of the address are his own and stay.
   Future<bool> _offTheMap(bool te) async {
+    setState(() => _busy = true); // Save waits: it would send the place as it was before
     try {
+      final was = _point;
       await ref.read(askodoxPosRepositoryProvider).removeShopPin(widget.businessId);
       if (!mounted) return false;
       setState(() {
-        _pointWas = _point = null;
+        _pointWas = null;
+        if (_point != was) return; // another place marked meanwhile is his own answer
+        _point = null;
         _pinWords = '';
       });
       ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId));
@@ -825,6 +828,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
       // Said where he is looking: the page's own line stands far below.
       if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message(te))));
       return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -832,8 +837,8 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     final answer = await askodoxAskYesNoStop(context,
         keyPrefix: 'askodoxBusinessPlaceOff',
         title: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయనా?', 'Take your shop off the map?'),
-        text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
-            'Customers no longer see your place on the map. The address written above stays; to hide it too, clear it and save.'));
+        text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. స్టాఫ్ ఉంటే వాళ్ల హాజరు అక్కడే నడుస్తుంది. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
+            'Customers no longer see your place on the map. If you have staff, their attendance goes on there. The address written above stays; to hide it too, clear it and save.'));
     if (!mounted || answer == null || answer == 'no') return;
     if (answer == 'edit') return _elsewhere(te);
     if (await _offTheMap(te) && mounted) {
@@ -997,11 +1002,17 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
                   AskodoxShopPlaceFoundCard(
                     shopId: widget.businessId,
                     margin: const EdgeInsets.only(bottom: 14),
+                    onBusy: (busy) {
+                      if (mounted) setState(() => _busy = busy);
+                    },
                     onAnswer: (point, words) {
                       if (!mounted) return;
                       setState(() {
-                        // Save sends what this page holds: it holds the answer from now on.
-                        _pointWas = _point = point;
+                        // Save sends what this page holds: it holds the answer from now on, or another place marked meanwhile.
+                        final same = _point == _pointWas;
+                        _pointWas = point;
+                        if (!same) return;
+                        _point = point;
                         final box = _boxes['address']!;
                         if (point != null && box.text.trim().isEmpty) box.text = words;
                         _pinWords = askodoxShopAddress(box.text);

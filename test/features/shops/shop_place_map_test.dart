@@ -226,6 +226,7 @@ void main() {
       await tap(tester, 'askodoxBusinessProfileSave');
       await tap(tester, 'askodoxBusinessPlaceNo');
       expect(api.bodies[saved], allOf(containsPair('address', 'Canal road'), containsPair('lat', ''), containsPair('lng', '')));
+      expect(api.calls, contains('DELETE /api/shops/b1/pin'), reason: 'no = off the map for good, whoever put it there');
       expect(find.byType(AskodoxStillMap), findsNothing);
     });
 
@@ -300,6 +301,7 @@ void main() {
       expect(find.byKey(const Key('askodoxAutoSetupState')), findsOneWidget);
       await tap(tester, 'askodoxAutoSetupYes');
       expect(api.bodies[create], allOf(containsPair('lat', ''), containsPair('lng', ''), containsPair('place', ''), containsPair('state_code', '37')));
+      expect(api.bodies[create], containsPair('not_here', true), reason: 'this place is never shown by itself later');
       expect(find.byKey(const Key('askodoxAutoSetupDone')), findsOneWidget);
       expect(find.byKey(const Key('askodoxAutoSetupUndo-address')), findsNothing, reason: 'nothing was filled there');
     });
@@ -633,6 +635,8 @@ void main() {
       final save = find.byKey(const Key('askodoxBusinessProfileSave'));
       await tester.scrollUntilVisible(save, 500, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(card), findsNothing);
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(a.bodies, isEmpty, reason: 'Save waits for the answer: it would put the place back');
       wait.complete();
       await tester.pump(const Duration(milliseconds: 300));
       await tap(tester, 'askodoxBusinessProfileSave');

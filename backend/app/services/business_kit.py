@@ -2547,11 +2547,11 @@ WALK_IN_SUBS = (
     "chicken", "mutton", "fish", "prawns", "frozen_ready_to_cook", "kirana", "supermarket", "rice_grains", "oil_ghee",
     "dry_fruits", "pooja_items", "organic_store", "grocery_wholesale", "vegetables", "fruits", "coconut_shop",
     "vegetable_fruit_wholesale", "sweets", "bakery", "fast_food", "juice", "dhaba_highway_hotel", "tea_stall",
-    "ice_cream_parlour", "clothes", "readymade", "kids_wear", "footwear", "innerwear_hosiery", "textiles_wholesale",
+    "ice_cream_parlour", "kids_wear", "footwear", "innerwear_hosiery", "textiles_wholesale",
     "mobile_shop", "mobile_accessories", "mobile_repair", "electronics", "computer", "printing_xerox", "furniture",
     "mattresses", "kitchenware_steel_utensils", "plastic_household_items", "small_appliances", "hardware", "paints",
     "electrical", "plumbing_items", "motors_pumps", "geysers_water_heaters", "water_tanks_ro_purifiers", "tiles_granite",
-    "cement_steel", "wood_plywood", "salon", "cosmetics", "medical_shop", "optical", "gym", "sports_shop",
+    "cement_steel", "wood_plywood", "cosmetics", "medical_shop", "optical", "gym", "sports_shop",
     "bike_car_showroom", "spare_parts", "tyres", "petrol_bunk_ev_charging", "vehicle_accessories", "fertilizers",
     "pesticides", "farm_tools", "cattle_feed", "pet_shop_pet_food", "stationery", "gold_jewellery", "silver",
     "fancy_store_bangles", "gift_shop_toys", "watches", "mee_seva_online_services", "recharge_bill_payment_shop")

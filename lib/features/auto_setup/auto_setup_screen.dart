@@ -176,7 +176,8 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     if (!await _placeAnswered(d) || !mounted) return;
     setState(() => _busy = true);
     try {
-      final out = await _repo.autoSetupCreate(_draft!.toCreate(te: _te));
+      // "Is your shop here?" was answered no: a place the phone finds later is asked about first.
+      final out = await _repo.autoSetupCreate({..._draft!.toCreate(te: _te), if (_elsewhere && _draft!.lat == null) 'not_here': true});
       if (!mounted) return;
       final id = '${out['id'] ?? ''}';
       // The shop just made is the one in view, also for someone who already has shops.
@@ -239,14 +240,17 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
   Future<void> _undo(String field) async {
     final d = _draft;
     if (d == null || _shopId.isEmpty) return;
-    final next = {..._undone, field};
+    // Marked at the tap: another line undone while this one travels leaves this one out too.
+    setState(() => _undone.add(field));
+    final next = {..._undone};
     try {
       await _repo.saveShopProfile(_shopId, d.toProfile(te: _te, without: next));
       // The place he takes back is not put there again by itself (owner 2026-12-27).
       if (field == 'address') await _repo.removeShopPin(_shopId);
-      if (mounted) setState(() => _undone.add(field));
     } on AskodoxPosException catch (e) {
-      if (mounted) askodoxPosSnack(context, e.message(_te));
+      if (!mounted) return;
+      setState(() => _undone.remove(field));
+      askodoxPosSnack(context, e.message(_te));
     }
   }
 

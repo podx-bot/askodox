@@ -7,7 +7,7 @@ import sqlite3
 import pytest
 
 from app.api.routes.account_privacy import erase_account
-from app.services import business_kit
+from app.services import business_kit, shop_autosetup
 from app.services.pos_attendance import PosAttendance
 from app.services.pos_store import PosError, PosStore
 from app.services.shop_follows import ShopFollows
@@ -42,7 +42,7 @@ def test_every_kind_named_is_real_and_none_is_in_both_lists():
     assert not set(business_kit.WALK_IN_SUBS) & set(business_kit.VISIT_SUBS)
     # Often run from a home, or no shop at all: one yes first.
     for key in ("tailor", "ladies_tailor_maggam_work", "sarees", "pickles_podis", "mess_home_food", "cloud_kitchen", "beauty_parlour",
-                "tuition", "cakes", "milk", "flowers", "tiffin", "meals"):
+                "tuition", "cakes", "milk", "flowers", "tiffin", "meals", "clothes", "readymade", "salon"):
         assert business_kit.sub(key) and key not in business_kit.WALK_IN_SUBS, key
 
 
@@ -90,7 +90,7 @@ def test_the_spot_of_his_other_shop_is_not_this_shops(env):
     assert follows.save_pin(second, OWNER, *FAR, "", "work")["taken"] is True
 
 
-@pytest.mark.parametrize("sub, more, says", [("chicken", "mutton", "save"), ("electrical", "electrician", "ask"), ("clothes", "tailor", "ask")])
+@pytest.mark.parametrize("sub, more, says", [("chicken", "mutton", "save"), ("electrical", "electrician", "ask"), ("footwear", "tailor", "ask")])
 def test_every_pick_of_a_mixed_shop_counts(env, sub, more, says):
     _, follows, make = env
     assert follows.get(make(sub, more=more), OWNER)["take_place"] == says
@@ -133,7 +133,7 @@ def test_a_save_from_a_page_that_never_showed_the_place_is_no_answer(env):
     assert follows.get(shop, OWNER)["place_by"] == "" and "place_words" not in _raw(store, shop)
     follows.save_profile(shop, OWNER, {"subcategory": "chicken"})  # his own pin taken out of the page, as before
     state = follows.get(shop, OWNER)
-    assert state["has_pin"] is False and state["take_place"] == "save"
+    assert state["has_pin"] is False and state["take_place"] == "ask"  # his own place went: never back by itself
 
 
 def test_attendance_never_measures_from_a_place_he_has_not_looked_at(env):
@@ -146,15 +146,51 @@ def test_attendance_never_measures_from_a_place_he_has_not_looked_at(env):
     assert att.set_settings(shop, OWNER, {"grace_min": 25})["pin"] == {"lat": 16.36, "lng": 80.84}
     follows.save_pin(shop, OWNER, *FAR)  # the shop moved: no old copy stays in the attendance settings
     assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
-    follows.remove_pin(shop, OWNER)  # off the public map: the staff still check in at the shop tomorrow
-    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
-    other = make("mutton")
-    att.set_settings(other, OWNER, {"grace_min": 20})
-    follows.save_pin(other, OWNER, 17.0, 81.0, "", "work")
-    follows.remove_pin(other, OWNER)  # found by the phone, maybe his home: never kept there
-    assert att.get_settings(other, OWNER)["pin"] is None
+    follows.remove_pin(shop, OWNER)  # nobody works there but him: nothing is kept
+    assert att.get_settings(shop, OWNER)["pin"] is None and "80.85" not in json.dumps(_raw(store, shop))
     att.set_settings(shop, OWNER, {"pin_lat": 16.36, "pin_lng": 80.84})
     assert att.set_settings(shop, OWNER, {"grace_min": 5})["pin"] == {"lat": 16.36, "lng": 80.84}
+
+
+def test_off_the_public_map_the_staff_still_check_in_there(env):
+    store, follows, make = env
+    att, shop = PosAttendance(store), make("chicken")  # attendance settings never opened
+    store.set_member(shop, OWNER, "9400000703", "cashier")
+    follows.save_pin(shop, OWNER, *AT)
+    follows.remove_pin(shop, OWNER)
+    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.36, "lng": 80.84}
+    assert "16.36" not in json.dumps(follows.get(shop, OTHER)) and "16.36" not in json.dumps(follows.get(shop, OWNER))
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken", "hours": "9 to 9"})
+    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.36, "lng": 80.84}
+    follows.save_pin(shop, OWNER, *FAR)  # the place he marks next wins at once: they stand there now
+    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
+    follows.remove_pin(shop, OWNER)
+    follows.save_pin(shop, OWNER, *AT, "", "work")
+    assert follows.get(shop, OWNER)["has_pin"] is False
+    erase_account(store.db_path, OWNER)
+    assert "16.37" not in json.dumps(_raw(store, shop))
+    # Found by the phone, maybe his home: never kept for anybody.
+    other = make("mutton")
+    store.set_member(other, OWNER, "9400000703", "cashier")
+    follows.save_pin(other, OWNER, *FAR, "", "work")
+    follows.remove_pin(other, OWNER)
+    assert att.get_settings(other, OWNER)["pin"] is None
+
+
+def test_a_place_he_said_no_to_is_asked_about_never_shown_by_itself(env):
+    store, follows, make = env
+    # "Is my shop here?" no, while making it by name.
+    made = shop_autosetup.create(store, follows, OWNER, {"name": "Test chicken", "state_code": "37", "subcategory": "chicken", "not_here": True})["id"]
+    assert follows.get(made, OWNER)["take_place"] == "ask"
+    assert follows.save_pin(made, OWNER, *AT, "", "work")["taken"] is False
+    plain = shop_autosetup.create(store, follows, OWNER, {"name": "Test fish", "state_code": "37", "subcategory": "fish"})["id"]
+    assert follows.get(plain, OWNER)["take_place"] == "save"
+    # His own pin taken away by a save of nothing (an older app has no other way).
+    shop = make("chicken", lat="16.36", lng="80.84")
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken"})
+    assert follows.get(shop, OWNER)["take_place"] == "ask"
+    follows.save_pin(shop, OWNER, *AT)
+    assert "place_ask" not in _raw(store, shop)
 
 
 def test_a_deleted_account_leaves_no_place_on_the_map(env):

@@ -56,8 +56,9 @@ def category_labels(category: str, subcategory: str) -> Dict[str, Dict[str, str]
 
 # Kept beside the fields and never shown (owner 2026-12-27, docs/designs/shop-place-auto/): ``place_by`` "work" = the pin was
 # taken by itself where the bills are made and he has not answered yet; ``place_words`` = what the map calls that spot;
-# ``place_off`` "1" = he took his shop off the map: never by itself again.
-PLACE_KEYS = ("place_by", "place_words", "place_off")
+# ``place_off`` "1" = he took his shop off the map: never looked for again; ``place_ask`` "1" = found again it is asked about,
+# never shown by itself; ``staff_pin`` = where his staff go on checking in after his own pin left the public map.
+PLACE_KEYS = ("place_by", "place_words", "place_off", "place_ask", "staff_pin")
 SAME_PLACE_M = 80
 PROFILE_PRIVATE = ("reg_number",)  # GST / Udyam number: for ASKODOX's check only, never shown to others
 MAX_IMAGE_BYTES = 2_000_000  # an AI-designed post picture (owner 2026-11-24) fits
@@ -170,9 +171,10 @@ class ShopFollows:
         if kit["main"] in business_kit.VISIT_SUBS:
             return ""
         written = str(fields.get("address") or shop["address"] or "").strip()
-        # Only what the owner PICKED himself, and every pick: "Clothes" of the short setup, or a tailor beside it, may be a home.
+        # Only what the owner PICKED himself, and every pick: a broad kind of the short setup, or a tailor beside it, may be a
+        # home. A place he once said no to (``place_ask``) is asked about, never shown by itself.
         walk_in = kit["main"] and not kit["inferred"] and set(kit["subs"]) <= set(business_kit.WALK_IN_SUBS)
-        return "save" if walk_in and not written else "ask"
+        return "save" if walk_in and not written and not fields.get("place_ask") else "ask"
 
     def _profile(self, conn: sqlite3.Connection, business_id: str, private: bool) -> Dict[str, Any]:
         row = conn.execute("SELECT data, verified_at FROM shop_profiles WHERE business_id = ?",
@@ -233,8 +235,8 @@ class ShopFollows:
                 fields["lat"], fields["lng"] = before["lat"], before["lng"]
             if now is None or (taken and _apart_m(now, old) < 1):
                 fields.update({k: before[k] for k in PLACE_KEYS if before.get(k)})
-            if now is None:
-                self._attendance_keeps(conn, business_id, before)
+            if now is None and old is not None and not taken:  # his own place goes: never back by itself
+                fields.update({"place_ask": "1", **self._staff_pin(conn, shop, before)})
             self._follow_main_pick(conn, shop, before.get("subcategory", ""), fields.get("subcategory", ""))
             conn.execute(
                 "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
@@ -277,23 +279,29 @@ class ShopFollows:
             if shop["owner_user_id"] != user:
                 raise PosError(403, "not_owner", "Only the shop owner can change these details.")
             before = self._fields(conn, business_id)
-            self._attendance_keeps(conn, business_id, before)
             fields = {k: v for k, v in before.items() if k not in ("lat", "lng", *PLACE_KEYS)}
-            self._keep(conn, business_id, {**fields, "place_off": "1"})
+            self._keep(conn, business_id, {**fields, **self._staff_pin(conn, shop, before), "place_off": "1"})
             return self._state(conn, shop, user)
 
+    def ask_first(self, business_id: str, user: str) -> None:
+        """He said "my shop is not here" while making it: a place found later is asked about, never shown by itself."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shop = self._shop(conn, business_id)
+            fields = self._fields(conn, business_id)
+            if shop["owner_user_id"] == user and shop_pin(fields.get("lat"), fields.get("lng")) is None:
+                self._keep(conn, business_id, {**fields, "place_ask": "1"})
+
     @staticmethod
-    def _attendance_keeps(conn: sqlite3.Connection, business_id: str, before: Dict[str, str]) -> None:
-        """His own pin leaves the public map: where the staff check in stays as it was (seen by nobody else). A place the
-        phone took by itself was never used there."""
+    def _staff_pin(conn: sqlite3.Connection, shop: sqlite3.Row, before: Dict[str, str]) -> Dict[str, str]:
+        """His own pin leaves the public map: his staff go on checking in there tomorrow. Kept only where there is staff, seen
+        by the team alone, gone with the next place he marks. Never a place the phone took by itself."""
         pin = shop_pin(before.get("lat"), before.get("lng"))
         if pin is None or before.get("place_by") == "work":
-            return
-        try:
-            conn.execute("UPDATE pos_att_settings SET pin_lat = ?, pin_lng = ? WHERE business_id = ? AND pin_lat IS NULL",
-                         (*pin, business_id))
-        except sqlite3.OperationalError:  # attendance never used here
-            pass
+            return {"staff_pin": before["staff_pin"]} if before.get("staff_pin") else {}
+        team = conn.execute("SELECT 1 FROM pos_members WHERE business_id = ? AND active = 1 AND role != 'owner' LIMIT 1",
+                            (shop["id"],)).fetchone()
+        return {"staff_pin": f"{pin[0]:.6f},{pin[1]:.6f}"} if team else {}
 
     @staticmethod
     def _keep(conn: sqlite3.Connection, business_id: str, fields: Dict[str, str]) -> None:

@@ -138,6 +138,7 @@ class AskodoxShopPlaceTaker {
       // Put there after an earlier bill, but the answer was lost on the way: he has not been told yet.
       if (before != null && state['is_owner'] == true && state['place_by'] == 'work') {
         await _tell(shop, name, '${state['place_words'] ?? ''}', shown: true);
+        changed(shop);
       }
       await AskodoxShopSpots.keep(shop, null);
       _settled.add(shop);

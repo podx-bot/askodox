@@ -164,12 +164,15 @@ final askodoxShopPlaceFoundProvider = FutureProvider.autoDispose.family<AskodoxF
 /// "I found your shop's place": on My shop setup, the shop's details and its link page until he answers, never in the Home
 /// chat.
 class AskodoxShopPlaceFoundCard extends ConsumerStatefulWidget {
-  const AskodoxShopPlaceFoundCard({super.key, required this.shopId, this.margin = const EdgeInsets.only(bottom: 8), this.onAnswer});
+  const AskodoxShopPlaceFoundCard({super.key, required this.shopId, this.margin = const EdgeInsets.only(bottom: 8), this.onAnswer, this.onBusy});
   final String shopId;
   final EdgeInsets margin;
 
   /// The page's own boxes follow the answer: the place and its words, or null = off the map.
   final void Function(LatLng? point, String words)? onAnswer;
+
+  /// An answer is on its way: the page's Save waits, or it would send the place as it was before.
+  final void Function(bool busy)? onBusy;
 
   @override
   ConsumerState<AskodoxShopPlaceFoundCard> createState() => _AskodoxShopPlaceFoundCardState();
@@ -191,10 +194,11 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
   /// this card, and the place he marks there is saved even then.
   Future<void> Function(Future<AskodoxJson> Function(AskodoxPosRepository repo) save, String said, LatLng? point, String words) _answer(bool te) {
     final shop = widget.shopId, scope = ProviderScope.containerOf(context, listen: false), says = ScaffoldMessenger.maybeOf(context);
-    final repo = ref.read(askodoxPosRepositoryProvider), tell = widget.onAnswer;
+    final repo = ref.read(askodoxPosRepositoryProvider), tell = widget.onAnswer, busy = widget.onBusy;
     askodoxHushGuide();
     return (save, said, point, words) async {
       if (mounted) setState(() => _busy = true);
+      busy?.call(true);
       try {
         await save(repo);
         await AskodoxShopSpots.keep(shop, null);
@@ -206,6 +210,7 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
         says?.showSnackBar(SnackBar(content: Text(e.message(te))));
       } finally {
         if (mounted) setState(() => _busy = false);
+        busy?.call(false);
       }
     };
   }

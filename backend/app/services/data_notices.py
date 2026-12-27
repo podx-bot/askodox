@@ -49,8 +49,8 @@ ITEMS: List[Dict[str, Any]] = [
             "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి. మీకు షాప్ ఉంటే, మీరు బిల్లులు వేసే చోటును బట్టి షాప్ ఎక్కడ ఉందో తెలుసుకోవడానికి.",
         },
         "kept": {
-            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center. Your shop’s place is kept with the shop until you take it off the map in Business details.",
-            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు. మీ షాప్ చోటు షాప్‌తో పాటు ఉంటుంది; బిజినెస్ వివరాల్లో మ్యాప్ నుంచి ఎప్పుడైనా తీసేయొచ్చు.",
+            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center. Your shop’s place is kept with the shop until you take it off the map in Business details; if you have staff, their attendance goes on using it, seen only by your team.",
+            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు. మీ షాప్ చోటు షాప్‌తో పాటు ఉంటుంది; బిజినెస్ వివరాల్లో మ్యాప్ నుంచి ఎప్పుడైనా తీసేయొచ్చు. స్టాఫ్ ఉంటే వాళ్ల హాజరుకు మాత్రం ఆ చోటు ఉంటుంది, మీ టీమ్‌కు మాత్రమే కనిపిస్తుంది.",
         },
         "shared": {
             "en": "Sellers see your area, never your exact location. Customers see where your shop stands: we tell you when it is put on the map, and a shop that may be a home is shown only after your yes.",
