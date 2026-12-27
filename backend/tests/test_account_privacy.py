@@ -27,6 +27,12 @@ def test_export_and_delete_my_account():
     assert any(row.get("subject") == "privacy test mixer grinder" for row in export["data"].get("seller_products", []))
     assert "token" not in str(export).lower().split("seller_products")[0]
 
+    def on_sale():  # only this person's: another test file sells a mixer grinder too
+        return [r for r in container.product_catalog_repository.search_active("privacy test mixer grinder")
+                if r["seller_user_id"] == user]
+
+    assert len(on_sale()) == 1
+
     # Deletion needs an explicit confirmation.
     assert client.delete("/api/me?confirm=yes", headers=headers).status_code == 422
     done = client.delete("/api/me?confirm=DELETE", headers=headers).json()
@@ -34,7 +40,7 @@ def test_export_and_delete_my_account():
 
     # The old session no longer works; the listing is no longer searchable.
     assert client.get("/api/me/export", headers=headers).status_code == 401
-    assert not container.product_catalog_repository.search_active("privacy test mixer grinder")
+    assert not on_sale()
 
 
 def test_seller_removes_only_their_own_listing():
