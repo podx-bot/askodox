@@ -715,13 +715,15 @@ def _needed_now(request: Request, decision: dict, words: str, locale: str | None
             return None
     except Exception:
         return None
-    from urllib.parse import urlencode
+    from urllib.parse import quote
 
+    # The app opens only a plain link (askodoxIsInternalRoute): no "+", no "~", no "..".
+    said = quote(words[:400], safe="").replace(".", "%2E").replace("~", "%7E")
     lang = str(locale or "te")[:2].lower()
     reply = {"te": "సరే, తెరుస్తున్నాను. వివరాలు చూసి అవును అన్నాకే ఎవరినైనా అడుగుతాను.",
              "hi": "ठीक है, खोल रहा हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगा।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
     return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="open_page", confidence=1.0, source="universal_ai", search_ready=False,
-                             app_action={"key": "needed_now", "route": "/shopkeeper-talk?" + urlencode({"mode": "demand", "real": "1", "say": words[:400]}),
+                             app_action={"key": "needed_now", "route": f"/shopkeeper-talk?mode=demand&real=1&say={said}",
                                          "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
 
 
