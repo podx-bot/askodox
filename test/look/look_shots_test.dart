@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/app.dart';
 import 'package:podx/config/router/app_router.dart';
 import 'package:podx/config/theme/askodox_look.dart';
+import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/persistence/local_store.dart';
@@ -188,6 +189,7 @@ void main() {
           tester.view.devicePixelRatio = 2;
           tester.platformDispatcher.textScaleFactorTestValue = scale;
           AskodoxLook.setFresh(fresh);
+          askodoxNewLookMay.value = fresh;
           AskodoxLook.setDark(dark);
           SharedPreferences.setMockInitialValues({
             'askodox.onboarding.complete': true,
@@ -195,6 +197,7 @@ void main() {
             'askodox.profile.mobile': '919999999999',
             'askodox.profile.name': 'రవి',
             'askodox.locale': 'te',
+            askodoxNewLookMayKey: fresh,
             'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
           });
           AskodoxStartupHint.onboardingComplete = true;
@@ -257,7 +260,7 @@ void main() {
           await _save(tester, '$tag-3-chat');
           if (size == 'phone') {
             for (final (name, page) in const [
-              ('4-settings', '/me/setup'), ('5-bills', '/pos/S1/history'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
+              ('4-settings', '/me/setup'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
             ]) {
               router.go(page);
               await _frames(tester, 20);

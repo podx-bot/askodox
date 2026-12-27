@@ -372,6 +372,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: words),
       Row(children: [
         lead,
+        if (_fresh) const SizedBox(width: 8),
         // The name shrinks (…) on a small phone; the buttons keep their full 48.
         Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: agent)),
         ...buttons,

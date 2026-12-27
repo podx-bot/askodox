@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
@@ -287,21 +288,24 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
         ? null
         : askodoxHomeOffers(hub, shop, lang, money: money).where((o) => !quiet.contains(o.id)).firstOrNull;
 
+    final friend = askodoxBuddyCornerShown(buddy) ? AskodoxBuddyCorner(lang: lang, big: small ? 56 : 104) : null;
+    final greeting = Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
+        key: const Key('askodoxHomeGreeting'),
+        style: TextStyle(
+            fontSize: widget.guidance != null ? 21 : (small ? 22 : 27),
+            height: 1.45,
+            fontWeight: FontWeight.w700,
+            color: AskodoxLook.text));
     return Column(key: const Key('askodoxFreshHome'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (askodoxBuddyCornerShown(buddy))
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Transform.translate(
-              offset: const Offset(-6, 0), child: AskodoxBuddyCorner(lang: lang, big: small ? 72 : 104)),
-        ),
-      SizedBox(height: small ? 4 : 8),
-      Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
-          key: const Key('askodoxHomeGreeting'),
-          style: TextStyle(
-              fontSize: widget.guidance != null ? 21 : (small ? 23 : 27),
-              height: 1.45,
-              fontWeight: FontWeight.w700,
-              color: AskodoxLook.text)),
+      if (friend != null && !small) ...[
+        Align(alignment: AlignmentDirectional.centerStart, child: friend),
+        const SizedBox(height: 12),
+      ],
+      // A small phone: the friend stands beside the greeting, so the offer's answers stay above the counter.
+      if (friend != null && small)
+        Row(children: [friend, const SizedBox(width: 12), Expanded(child: greeting)])
+      else
+        greeting,
       if (sales != null)
         _number(
           key: const Key('askodoxHomeToday'),
@@ -369,7 +373,12 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
   Widget _offer(AskodoxHomeOffer offer, bool small) {
     final words = askodoxConfirmWords(widget.lang);
     const shape = StadiumBorder();
-    const letters = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+    // A button's own style replaces the theme's: name the letters again.
+    final letters = TextStyle(
+        fontFamily: AskodoxLook.letters,
+        fontFamilyFallback: askodoxFontFallback,
+        fontSize: 17,
+        fontWeight: FontWeight.w700);
     return Column(key: ValueKey('askodoxHomeOffer-${offer.id}'), crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(offer.words,
           style: TextStyle(fontSize: small ? 19 : 21, height: 1.5, fontWeight: FontWeight.w500, color: AskodoxLook.text)),

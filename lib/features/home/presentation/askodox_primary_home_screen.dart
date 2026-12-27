@@ -6832,7 +6832,7 @@ class _AskodoxPrimaryHomeScreenState
           ],
           // Demo profiles are fake local businesses: only ever shown in the
           // mock/sandbox build, never against the live REST backend.
-          if (ref.watch(appConfigProvider).backendProvider ==
+          if (!AskodoxLook.fresh && ref.watch(appConfigProvider).backendProvider ==
               BackendProvider.mock) ...[
           const SizedBox(height: 24),
           Row(children: [
