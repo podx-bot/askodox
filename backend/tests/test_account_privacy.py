@@ -13,6 +13,7 @@ def _auth(container, user):
 def test_export_and_delete_my_account():
     from server import app, container
 
+    app.state.watch_sessions()  # another test file's app may have been made since: this app's own check again
     client = TestClient(app)
     user = "app-phone-91" + str(uuid.uuid4().int)[:10]
     headers = _auth(container, user)
