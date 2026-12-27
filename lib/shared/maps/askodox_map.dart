@@ -188,11 +188,13 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
   /// Google gives no tap on a shop's own name: the finger is read here, so a tap on any place drops the pin.
   Future<void> _tapped(Offset at) async {
     final map = _google;
-    if (map == null) return;
+    if (map == null) return debugPrint('ASKODOX MAP tap: no map yet');
     try {
       final p = await map.getLatLng(g.ScreenCoordinate(x: (at.dx * _dpr).round(), y: (at.dy * _dpr).round()));
       if (mounted) widget.onTap?.call(LatLng(p.latitude, p.longitude));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ASKODOX MAP tap: $e');
+    }
   }
 
   Widget _googleMap(LatLng at, double zoom) {
