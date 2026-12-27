@@ -1,4 +1,5 @@
-"""Real model check for the live look (owner 2026-12-27): does ONE picture tell where the scale is, never call a clock, a
+"""Real model check for the live look (owner 2026-12-27): does ONE picture tell where the scale is (boxes in shares of
+the picture: pixels were no better, run of 2026-12-27), never call a clock, a
 thermostat or a kitchen "the scale, for sure", and box the digits? The pictures are the Open Images set (CC BY), fetched
 for the run only and never committed. Prints counts; it never fails the build on a wrong read: the numbers decide."""
 from __future__ import annotations
@@ -69,24 +70,6 @@ def small(im: Image.Image, share: float) -> tuple[Image.Image, list[float]]:
     return page, [x / 720, y / 1280, (x + w) / 720, (y + im.height) / 1280]
 
 
-def pixels(prompt: str) -> str:
-    """The same question with boxes in pixels of a picture whose size is told."""
-    return prompt.replace("(0..1 of width / height)", "in pixels of this %(w)s x %(h)s picture").replace(
-        "ONE still picture", "ONE still picture of %(w)s x %(h)s pixels", 1)
-
-
-def shares(raw, w: int, h: int):
-    def box(b):
-        return [b[0] / w, b[1] / h, b[2] / w, b[3] / h] if isinstance(b, list) and len(b) == 4 else None
-
-    for row in [*(raw.get("places") or []), *(raw.get("others") or [])]:
-        if isinstance(row, dict):
-            row["box"] = box(row.get("box"))
-            if "digits" in row:
-                row["digits"] = box(row["digits"])
-    return raw
-
-
 def main() -> None:
     rows = live.things_of(camera_eyes.plan_for("meat_fish", ["1"], ["chicken"]))
     prompt = live.prompt_for(rows)
@@ -105,27 +88,21 @@ def main() -> None:
         jobs.append((key, "other", im, None, None))
     jobs.append(("dark", "dark", picture("test/dba694b701c70b02").point(lambda v: v // 14), [0.05, 0.03, 0.97, 0.97], None))
 
-    # which way of telling a place does the model get right: shares of the picture, or its pixels?
-    jobs = [("shares", *j) for j in jobs] + [("pixels", *j) for j in jobs if j[1] in ("near", "far")]
-
     def look(job):
-        way, key, how, im, box, digits = job
-        data = jpeg(im)
-        w, h = Image.open(io.BytesIO(data)).size
-        text = prompt if way == "shares" else pixels(prompt).replace("%(w)s", str(w)).replace("%(h)s", str(h))
+        key, how, im, box, digits = job
         start = time.time()
         with ai_usage_meter.collect() as used:
-            raw, _ = model.analyze_with_prompt([(data, "image/jpeg")], text, fast=True, think=False)
-        if way == "pixels":
-            raw = shares(raw, w, h)
+            raw, _ = model.analyze_with_prompt([(jpeg(im), "image/jpeg")], prompt, fast=True, think=False)
         out = live.clean(raw, rows)
         return job, out, time.time() - start, used, raw
 
     tally: dict = {}
     took, tokens = [], [0, 0]
     with ThreadPoolExecutor(4) as pool:
-        for (way, key, how, im, box, digits), out, secs, used, raw in pool.map(look, jobs):
-            how = how if way == "shares" else f"{how} in pixels"
+        for (key, how, im, box, digits), out, secs, used, raw in pool.map(look, jobs):
+            if not out["read"]:
+                print(json.dumps({"key": key, "how": how, "no answer": str(raw)[:80]}), flush=True)
+                continue
             scale = next(p for p in out["places"] if p["key"] == "scale")
             took.append(secs)
             for r in used:

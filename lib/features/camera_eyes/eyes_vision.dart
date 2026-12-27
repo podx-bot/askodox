@@ -63,6 +63,14 @@ void askodoxEyesPixelate(img.Image image, List<(int, int, int, int)> rects, {int
   }
 }
 
+/// Hides faces: at most about six squares lie across a face, however near it is (a finer mosaic can still be recognised by
+/// somebody who knows the person). [rects] are wider than the face itself ([askodoxEyesFaceRects]).
+void askodoxEyesHideFaces(img.Image image, List<(int, int, int, int)> rects) {
+  for (final r in rects) {
+    askodoxEyesPixelate(image, [r], block: r.$3 > 120 ? r.$3 ~/ 10 : 12);
+  }
+}
+
 /// A smaller JPEG cut from [jpeg] at [box] (0..1), at most [maxW] wide. Null if the picture can't be read.
 Uint8List? askodoxEyesCrop(List<int> jpeg, AskodoxEyesBox box, {int maxW = 480, int quality = 85}) {
   final pic = img.decodeImage(Uint8List.fromList(jpeg));
@@ -192,7 +200,7 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) asy
   final file = await _temp(img.encodeJpg(small, quality: 90));
   final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
   try {
-    askodoxEyesPixelate(small, askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(file.path))), block: 12);
+    askodoxEyesHideFaces(small, askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(file.path))));
     return img.encodeJpg(small, quality: 80);
   } catch (_) {
     return null;

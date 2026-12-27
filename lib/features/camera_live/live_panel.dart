@@ -49,17 +49,7 @@ class AskodoxLiveOverlay extends StatelessWidget {
               ),
             ),
           ),
-        Positioned(
-          right: 8,
-          top: 8,
-          child: IconButton.filled(
-            key: const Key('askodoxLiveVoice'),
-            style: IconButton.styleFrom(backgroundColor: AskodoxLook.camScrim, foregroundColor: AskodoxLook.camText, minimumSize: const Size(48, 48)),
-            tooltip: voice ? askodoxWords(te, 'ఈ పేజీ మాటలు వద్దు', 'No voice on this page') : askodoxWords(te, 'మాటతో చెప్పు', 'Say it aloud'),
-            onPressed: onVoice,
-            icon: Icon(voice ? Icons.volume_up_rounded : Icons.volume_off_rounded),
-          ),
-        ),
+        AskodoxLiveVoice(te: te, on: voice, onTap: onVoice),
       ]),
     );
   }
@@ -71,10 +61,30 @@ class AskodoxLiveOverlay extends StatelessWidget {
       );
 }
 
+/// The page's own voice, on / off: on the picture in every state of the page that may speak.
+class AskodoxLiveVoice extends StatelessWidget {
+  const AskodoxLiveVoice({super.key, required this.te, required this.on, required this.onTap});
+  final bool te, on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+        right: 8,
+        top: 8,
+        child: IconButton.filled(
+          key: const Key('askodoxLiveVoice'),
+          style: IconButton.styleFrom(backgroundColor: AskodoxLook.camScrim, foregroundColor: AskodoxLook.camText, minimumSize: const Size(48, 48)),
+          tooltip: on ? askodoxWords(te, 'ఈ పేజీ మాటలు వద్దు', 'No voice on this page') : askodoxWords(te, 'మాటతో చెప్పు', 'Say it aloud'),
+          onPressed: onTap,
+          icon: Icon(on ? Icons.volume_up_rounded : Icons.volume_off_rounded),
+        ),
+      );
+}
+
 /// Under the picture: ONE question or ONE thing to do, then what happens, in writing.
 class AskodoxLivePanel extends StatefulWidget {
   const AskodoxLivePanel(
-      {super.key, required this.live, required this.te, required this.onAllow, required this.onOther, this.noMic = false, this.noAi = false});
+      {super.key, required this.live, required this.te, required this.onAllow, required this.onOther, this.noMic = false, this.noAi = false, this.onMic});
   final AskodoxLiveLook live;
   final bool te, noMic, noAi;
 
@@ -83,6 +93,9 @@ class AskodoxLivePanel extends StatefulWidget {
 
   /// A question is open (the page then keeps its other words away).
   static bool asks(AskodoxLiveLook live) => live.question != null || live.talk.offer != null || live.consent.isEmpty;
+
+  /// He wants to give the microphone after all.
+  final VoidCallback? onMic;
 
   /// Another phone / the CCTV there: 'oldPhone' | 'dvr'.
   final ValueChanged<String> onOther;
@@ -99,8 +112,8 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
   /// The words of the one-time question (said aloud by the page too).
   static String consentLine(bool te) => askodoxWords(
       te,
-      'కాటా, గల్లా పెట్టె గుర్తుపట్టడానికి ఒక్కో ఫోటో, ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, AI కి చూపిస్తాను. ఫోటో దాచను. సరేనా?',
-      'To know the scale and the cash box I show the AI one picture at a time, faces blurred on this phone. I keep no picture. Is that fine?');
+      'ఇక్కడి వస్తువులు గుర్తుపట్టడానికి ఒక్కో ఫోటో, ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, AI కి చూపిస్తాను. ఫోటో దాచను. సరేనా?',
+      'To know the things here I show the AI one picture at a time, faces blurred on this phone. I keep no picture. Is that fine?');
 
   void openChange() => setState(() => _change = true);
 
@@ -209,6 +222,8 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
         AskodoxLiveQuiet.dayCap => askodoxWords(te, 'ఈ రోజుకి AI చూపులు అయిపోయాయి. మనుషుల బాక్సులు మాత్రం వస్తాయి.', 'Today\'s AI looks are used up. The boxes round people still come.'),
         AskodoxLiveQuiet.notHere => askodoxWords(te, 'మీ వ్యాపారంలో లేదా మీ పాత్రకి కెమెరా ఫోటోలు AI కి పంపము. బాక్సులు ఈ ఫోన్‌లోనే వస్తాయి.', 'In this business, or for your role, no camera picture goes to an AI. The boxes are made on this phone.'),
         AskodoxLiveQuiet.noNet => askodoxWords(te, 'నెట్ అందలేదు, వస్తువుల పేర్లు రాలేదు. మళ్ళీ నేనే ప్రయత్నిస్తాను.', 'No net, so no names yet. I try again by myself.'),
+        AskodoxLiveQuiet.noAnswer => askodoxWords(te, 'ఇప్పుడు చూడలేకపోయాను. మళ్ళీ నేనే ప్రయత్నిస్తాను.', 'I could not look just now. I try again by myself.'),
+        AskodoxLiveQuiet.nothing => askodoxWords(te, 'ఇందులో నాకు తెలిసిన వస్తువు కనిపించలేదు. వేరే వైపు చూపించండి.', 'I found nothing I know in this. Show me another side.'),
         AskodoxLiveQuiet.noBlur => askodoxWords(te, 'ముఖాలు మసక చేయలేకపోయాను, అందుకే ఫోటో పంపలేదు. మళ్ళీ ప్రయత్నిస్తాను.', 'The faces could not be blurred, so no picture was sent. I try again.'),
       };
 
@@ -220,7 +235,12 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
     final busy = live.question != null || talk.offer != null;
     final mine = [for (final p in talk.places) if (talk.confirmed(p.key)) '${p.name(te)} ✓'].join(', ');
     final out = [for (final p in talk.out) p.name(te)].join(', ');
-    final quiet = allowed ? _quiet(live.quiet, te) : '';
+    final failing = live.gaveUp && (live.quiet == AskodoxLiveQuiet.noNet || live.quiet == AskodoxLiveQuiet.noAnswer || live.quiet == AskodoxLiveQuiet.noBlur);
+    final quiet = !allowed
+        ? ''
+        : failing
+            ? askodoxWords(te, 'చాలా సార్లు ప్రయత్నించాను, పేర్లు రాలేదు. కాసేపు ఆగి "మళ్ళీ చూడు" నొక్కండి.', 'I tried many times, no names came. Wait a little, then tap "Look again".')
+            : _quiet(live.quiet, te);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (live.motion.sideways)
         Text(askodoxWords(te, 'ఫోన్ నిలువుగా పట్టుకోండి.', 'Hold the phone upright.'),
@@ -228,14 +248,14 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
       if (_card(te) case final w?) w,
       if (!busy && advice != null)
         Text(te ? advice.say.$1 : advice.say.$2, key: const Key('askodoxLiveAdvice'), style: _big.copyWith(color: AskodoxLook.warnText)),
-      if (!busy && allowed && talk.places.isEmpty && live.quiet == AskodoxLiveQuiet.none && !live.motion.sideways)
+      if (!busy && allowed && !live.motion.sideways && (live.tapped || (talk.places.isEmpty && advice == null && live.quiet == AskodoxLiveQuiet.none)))
         Text(
             live.looking
                 ? askodoxWords(te, 'చూస్తున్నాను…', 'Looking…')
                 : askodoxWords(te, 'ఫోన్ కదలకుండా పట్టుకోండి, చూసి చెప్తాను.', 'Hold the phone still, I look and tell you.'),
             key: const Key('askodoxLiveWait'),
             style: _big),
-      if (quiet.isNotEmpty) Text(quiet, key: const Key('askodoxLiveQuiet'), style: TextStyle(color: AskodoxLook.warnText, fontSize: 16)),
+      if (quiet.isNotEmpty && !live.tapped) Text(quiet, key: const Key('askodoxLiveQuiet'), style: TextStyle(color: AskodoxLook.warnText, fontSize: 16)),
       for (final (i, e) in live.events.rows.indexed)
         Text(e.line(te), key: ValueKey('askodoxLiveNow-$i'), style: i == 0 ? _big : muted),
       if (live.scale.unread)
@@ -245,20 +265,29 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
       if (!busy && out.isNotEmpty && talk.places.any((p) => p.box != null))
         Text(te ? 'ఇక్కడి నుంచి కనిపించనివి: $out' : 'Not seen from here: $out', key: const Key('askodoxLiveOut'), style: muted),
       if (widget.noMic)
-        Text(askodoxWords(te, 'మైక్ అనుమతి లేదు: వీడియోలో శబ్దం రాదు.', 'The mic is not allowed: a video will have no sound.'), style: muted),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+              key: const Key('askodoxLiveMic'),
+              onPressed: widget.onMic,
+              child: Text(askodoxWords(te, 'మైక్ అనుమతి లేదు, వీడియోలో శబ్దం రాదు. ఇవ్వడానికి నొక్కండి.', 'The mic is not allowed: a video has no sound. Tap to allow it.'))),
+        ),
       if (widget.noAi)
         Text(askodoxWords(te, 'ఈ ఫోన్‌లో మనుషుల చుట్టూ బాక్సులు రావు; కదలిక చూపిస్తాను.', 'This phone cannot box people; I show movement.'),
             key: const Key('askodoxLiveNoAi'), style: muted),
       if (!busy && live.consent.isNotEmpty && live.quiet != AskodoxLiveQuiet.notHere)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
+        Wrap(spacing: 8, children: [
+          TextButton(
               key: const Key('askodoxLiveAgain'),
               onPressed: allowed ? live.again : () => widget.onAllow(''),
-              child: Text(allowed
-                  ? askodoxWords(te, 'మళ్ళీ చూడు', 'Look again')
-                  : askodoxWords(te, 'కాటా, గల్లా పెట్టె కూడా గుర్తుపట్టు', 'Name the scale and the cash box too'))),
-        ),
+              child: Text(allowed ? askodoxWords(te, 'మళ్ళీ చూడు', 'Look again') : askodoxWords(te, 'వస్తువుల పేర్లు కూడా చెప్పు', 'Name the things too'))),
+          if (allowed)
+            TextButton(
+                key: const Key('askodoxLiveNoMore'),
+                style: TextButton.styleFrom(foregroundColor: AskodoxLook.muted),
+                onPressed: () => widget.onAllow('no'),
+                child: Text(askodoxWords(te, 'ఫోటోలు AI కి వద్దు', 'No pictures to the AI'))),
+        ]),
     ]);
   }
 }

@@ -14,8 +14,9 @@ import '../camera_ai/ai_frames.dart' show AskodoxAiYuv, askodoxAiYuvSquare;
 import '../camera_ai/ai_vision.dart' show AskodoxAiLook, AskodoxAiVision;
 import '../camera_eyes/eyes_logic.dart' show AskodoxEyesBox;
 import '../camera_eyes/eyes_source.dart' show askodoxEyesYuvToRgb;
-import '../camera_eyes/eyes_vision.dart' show askodoxEyesFaceRects, askodoxEyesPixelate, askodoxEyesTilt;
-import 'live_talk.dart' show AskodoxLiveText, askodoxLiveNumber;
+import '../camera_eyes/eyes_vision.dart' show askodoxEyesFaceRects, askodoxEyesHideFaces, askodoxEyesTilt;
+import 'live_boxes.dart' show AskodoxLiveGeometry;
+import 'live_talk.dart' show AskodoxLiveText, askodoxLivePick;
 
 // THE LIVE LOOK, its pictures (owner 2026-12-27): everything heavy runs beside the screen (`compute`), so the live picture
 // and the buttons never stand still. Nothing here is saved; the working files are deleted at once.
@@ -50,7 +51,7 @@ Uint8List _cutJpeg((AskodoxAiYuv, AskodoxEyesBox, int) a) => img.encodeJpg(askod
 Uint8List? _hideFaces((Uint8List, List<(int, int, int, int)>) a) {
   final pic = img.decodeImage(a.$1);
   if (pic == null) return null;
-  askodoxEyesPixelate(pic, a.$2, block: 12);
+  askodoxEyesHideFaces(pic, a.$2);
   return img.encodeJpg(pic, quality: 80);
 }
 
@@ -102,8 +103,8 @@ Future<Uint8List?> askodoxLiveSafePicture(AskodoxAiYuv f, AskodoxEyesBox visible
 
 /// Every line of letters on the scale [scale] and round its digits [display], read on this phone. The server's box of the
 /// digits is a good hint, not exact (public pictures, real model, 2026-12-27: 3 of 11 held them whole), so the phone looks
-/// at the whole scale; when it finds no number there, the digit window alone is made level and read again.
-Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display) async {
+/// at the whole scale; when the weight is not among what it read there, the digit window alone is made level and read again.
+Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display, int? decimals) async {
   final dw = display.r - display.l, dh = display.b - display.t;
   double c(double v) => v.clamp(0.0, 1.0);
   final window = AskodoxEyesBox(c(display.l - dw * 0.5), c(display.t - dh), c(display.r + dw * 0.5), c(display.b + dh));
@@ -125,8 +126,9 @@ Future<List<AskodoxLiveText>> askodoxLiveDigits(AskodoxAiYuv f, AskodoxEyesBox s
         }) ??
         const [];
     final lines = await read(all, await compute(_scaleJpeg, (f, all)));
-    if (lines.any((l) => askodoxLiveNumber(l.text) != null)) return lines;
-    return [...lines, ...await read(window, await compute(_digitJpeg, (f, window)))];
+    if (askodoxLivePick(lines, near: display, decimals: decimals) != null) return lines;
+    final level = await read(window, await compute(_digitJpeg, (f, window)));
+    return [...level, for (final l in lines) if (!level.any((o) => o.box.cover(l.box) > 0)) l]; // one window, one line
   } catch (_) {
     return const [];
   } finally {
@@ -145,7 +147,7 @@ class AskodoxLiveSenses {
   const AskodoxLiveSenses({this.see = askodoxLiveSee, this.picture = askodoxLiveSafePicture, this.digits = askodoxLiveDigits, this.turns = _turns, this.gravity = _gravity});
   final Future<AskodoxAiLook?> Function(AskodoxAiYuv f) see;
   final Future<Uint8List?> Function(AskodoxAiYuv f, AskodoxEyesBox visible) picture;
-  final Future<List<AskodoxLiveText>> Function(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display) digits;
+  final Future<List<AskodoxLiveText>> Function(AskodoxAiYuv f, AskodoxEyesBox scale, AskodoxEyesBox display, int? decimals) digits;
   final Stream<(double, double, double)> Function() turns, gravity;
 
   static Stream<(double, double, double)> _turns() =>

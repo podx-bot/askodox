@@ -177,10 +177,28 @@ double askodoxLiveChanged(List<int> a, List<int> b) {
   return n / a.length;
 }
 
-/// The biggest moving spots (at most two) of a picture that stands still as a whole.
+double askodoxLiveBright(List<int> g) => g.isEmpty ? 0 : g.fold(0, (s, v) => s + v) / g.length;
+
+/// The biggest moving spots (at most two) of a picture that stands still as a whole. The hand's own sway slides every edge
+/// by a cell or two and a lamp lifts the whole picture: a cell moved only when nothing like it stood within two cells.
 List<AskodoxEyesBox> askodoxLiveMoves(List<int> before, List<int> now, int w, int h, {int least = 14}) {
   if (before.length != w * h || now.length != w * h || askodoxLiveChanged(before, now) > 0.3) return const [];
-  final on = [for (var i = 0; i < now.length; i++) (now[i] - before[i]).abs() >= 24];
+  final shift = askodoxLiveBright(now) - askodoxLiveBright(before);
+  bool other(int i) {
+    final v = now[i] - shift, x = i % w, y = i ~/ w;
+    if ((v - before[i]).abs() < 24) return false;
+    var low = 1 << 30, high = -1;
+    for (var ny = math.max(0, y - 2); ny <= math.min(h - 1, y + 2); ny++) {
+      for (var nx = math.max(0, x - 2); nx <= math.min(w - 1, x + 2); nx++) {
+        final o = before[ny * w + nx];
+        if (o < low) low = o;
+        if (o > high) high = o;
+      }
+    }
+    return v < low - 24 || v > high + 24;
+  }
+
+  final on = [for (var i = 0; i < now.length; i++) other(i)];
   final spots = <(int, AskodoxEyesBox)>[];
   for (var start = 0; start < on.length; start++) {
     if (!on[start]) continue;
@@ -220,6 +238,13 @@ class AskodoxLiveMotion {
 
   DateTime? _turnAt, _firstTurn, _shook;
   double _x = 0, _y = 0, _z = 0;
+
+  /// The last time the phone was turned to look at something else: renewed as long as he goes on turning, whether or not
+  /// the server looks. People who come into view then did not come into the shop.
+  DateTime? turnedAt;
+  static const aside = 5 * math.pi / 180;
+  double _ax = 0, _ay = 0, _az = 0;
+  List<int>? _view; // the same for a phone without the sensor
   bool _moved = false;
   List<int>? _looked, _before;
   double _step = 1; // how much changed between the last two grids
@@ -237,6 +262,13 @@ class AskodoxLiveMotion {
     _y += y * s;
     _z += z * s;
     if (math.sqrt(_x * _x + _y * _y + _z * _z) > away) _moved = true;
+    _ax += x * s;
+    _ay += y * s;
+    _az += z * s;
+    if (math.sqrt(_ax * _ax + _ay * _ay + _az * _az) > aside) {
+      turnedAt = at;
+      _ax = _ay = _az = 0;
+    }
   }
 
   void gravity(double x, double y) {
@@ -247,12 +279,18 @@ class AskodoxLiveMotion {
   /// The phone lies on its side: the picture would be read lying down.
   bool get sideways => _gx.abs() > 7 && _gy.abs() < 5;
 
-  void grid(List<int> g) {
+  void grid(List<int> g, DateTime at) {
     final before = _before, looked = _looked;
     _before = g;
     _step = before == null ? 1 : askodoxLiveChanged(before, g);
     // the turning sensor already follows the hand; there only another view altogether counts
     if (looked != null && askodoxLiveChanged(looked, g) >= (_turnAt == null ? 0.3 : 0.5)) _moved = true;
+    if (_turnAt != null) return;
+    final view = _view ??= g;
+    if (askodoxLiveChanged(view, g) >= 0.3) {
+      turnedAt = at;
+      _view = g;
+    }
   }
 
   /// The server gets this picture: from here on "moved" counts anew.

@@ -1167,6 +1167,10 @@ class CameraEyes:
         self._use(business_id, user, "lives")
         out = camera_live_look.clean(
             self._ask(business_id, "live", images, [(picture, mime)], camera_live_look.prompt_for(rows, want), think=False), rows)
+        if not out["read"]:  # the AI was busy: that was no look, tomorrow's count must not suffer for it
+            with self._connect() as conn:
+                conn.execute("UPDATE camera_eye_usage SET lives = MAX(0, lives - 1) WHERE business_id = ? AND day = ?",
+                             (business_id, _now().date().isoformat()))
         print("ASKODOX LIVE LOOK: read=%s dark=%s %s others=%d" % (
             out["read"], out["dark"], " ".join(f"{p['key']}={p['state']}{'' if p['sure'] else '?'}" for p in out["places"]
                                                if p["box"]) or "-", len(out["things"])), flush=True)

@@ -253,4 +253,15 @@ Registry entry `live_look` + `clip_what_happened` updated; `tool/app_words.py`; 
 - REAL MODEL CHECK (`live-look-check.yml`, 14 scales near / far / blurred, 16 other pictures, one dark; run of 2026-12-27 on Haiku): near 13 of 14 found (all 13 boxed right), far 13 of 14 and always
   told "far", blurred 13 of 14 and always told "blurred"; other things: 1 of 16 wrongly certain (a calculator's lit digits filling the picture), 1 asked as unsure (a kitchen mixer). About 1 second a
   look. European kitchen and laboratory scales, not an Indian shop: his shop is the real test. The cash box was NOT checked with real pictures.
+- AFTER FOUR FRESH REVIEWERS (30 findings, all taken in, each with a test):
+  - no answer from the AI is not "I cannot see the scale": `read` false = nothing is claimed, the look is given back, five tries, then it waits for him;
+  - the old boxes stay away (`_old`) from a turn of the phone until the next answer; from the same spot they go along with the hand;
+  - "no" is about ONE object in ONE view; what he put by hand wins over the server as long as the view is the same;
+  - the bar takes only words it understands whole (`askodoxLiveSaid`): "కాటా లేదు" = no, "ఈ రోజు క్యాష్ ఎంత" = the bar's own answer;
+  - "came" / "gone" go by the last turn of the phone, not by the server's looks; a movement ring only where nothing like it stood within two cells;
+  - the weight: digits without a point beat the rate window (then nothing is shown); below zero = an empty scale; the count of digits after the point is learnt anew after a turn;
+  - too dark = said also in a shop without a scale; the light put on = looked at again;
+  - camera eyes' "pause it?" is asked once an opening; a camera that another app holds, or a recorder that broke, is told / opened again; a rest lets the screen sleep;
+  - one voice gate for the whole page, also after a video; a refused microphone is not asked again at every return;
+  - at most about six squares across a face; his yes can be taken back; the yes for videos is kept per account.
 - While a question is open the page's other words step aside, a new question scrolls into view, the question is in big letters; recording is a dark button, only the answer is gold.

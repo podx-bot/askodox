@@ -11,6 +11,7 @@ import 'package:podx/core/api/api_client.dart';
 import 'package:podx/features/camera_ai/ai_detect.dart';
 import 'package:podx/features/camera_ai/ai_vision.dart';
 import 'package:podx/features/camera_eyes/eyes_logic.dart' show AskodoxEyesBox;
+import 'package:podx/features/camera_eyes/eyes_session.dart';
 import 'package:podx/features/camera_live/live_look.dart';
 import 'package:podx/features/camera_live/live_painter.dart';
 import 'package:podx/features/camera_live/live_pictures.dart';
@@ -24,8 +25,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Owner 2026-12-27: the page the owner opens, with a camera, a finder and a server that are made here.
 class _Camera extends CameraPlatform {
   final log = <String>[];
-  bool refuseMic = false, dead = false;
-  int open = 0, _next = 0;
+  bool refuseMic = false, dead = false, taken = false, noVideo = false;
+  int open = 0, _next = 0, light = 120, walker = 0;
   void Function(CameraImageData)? recordTo;
   StreamController<CameraImageData>? frames;
 
@@ -43,10 +44,16 @@ class _Camera extends CameraPlatform {
   @override
   Future<void> initializeCamera(int id, {ImageFormatGroup imageFormatGroup = ImageFormatGroup.unknown}) async {}
   @override
-  Stream<CameraInitializedEvent> onCameraInitialized(int id) =>
-      Stream.value(CameraInitializedEvent(id, 1280, 720, ExposureMode.auto, true, FocusMode.auto, true));
+  Stream<CameraInitializedEvent> onCameraInitialized(int id) => taken
+      ? StreamController<CameraInitializedEvent>().stream // Android never answers when another app holds the camera
+      : Stream.value(CameraInitializedEvent(id, 1280, 720, ExposureMode.auto, true, FocusMode.auto, true));
   @override
-  Stream<CameraErrorEvent> onCameraError(int id) => StreamController<CameraErrorEvent>().stream;
+  Stream<CameraErrorEvent> onCameraError(int id) {
+    final c = StreamController<CameraErrorEvent>();
+    if (taken) c.add(CameraErrorEvent(id, 'camera in use'));
+    return c.stream;
+  }
+
   @override
   Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() => const Stream.empty();
   @override
@@ -73,6 +80,7 @@ class _Camera extends CameraPlatform {
   Future<XFile> stopVideoRecording(int id) async {
     log.add('record off');
     recordTo = null;
+    if (noVideo) throw PlatformException(code: 'RuntimeException', message: 'stop failed: -1007');
     return XFile('/nowhere/clip.mp4');
   }
 
@@ -86,7 +94,14 @@ class _Camera extends CameraPlatform {
 
   void shoot() {
     if (dead) return;
-    CameraImagePlane plane(int w, int h) => CameraImagePlane(bytes: Uint8List(w * h)..fillRange(0, w * h, 120), bytesPerRow: w, bytesPerPixel: 1);
+    CameraImagePlane plane(int w, int h) {
+      final bytes = Uint8List(w * h)..fillRange(0, w * h, light);
+      for (var y = h ~/ 3; y < h ~/ 3 * 2 && walker > 0; y++) {
+        bytes.fillRange(y * w + w ~/ 3, y * w + w ~/ 3 * 2, 230);
+      }
+      return CameraImagePlane(bytes: bytes, bytesPerRow: w, bytesPerPixel: 1);
+    }
+
     final f = CameraImageData(
         format: const CameraImageFormat(ImageFormatGroup.yuv420, raw: 35), width: 72, height: 128, planes: [plane(72, 128), plane(36, 64), plane(36, 64)]);
     frames?.add(f);
@@ -118,12 +133,16 @@ class _Repo extends AskodoxPosRepository {
   _Repo() : super(const _NoApi(), authToken: 't');
   List<Object?> places = const [_scale, _noCash];
   AskodoxPosException? refuse;
+  AskodoxJson? answer;
+  Completer<void>? wait;
   final wants = <String>[], clips = <int>[], alerts = <int>[];
 
   @override
   Future<AskodoxJson> eyesLiveLook(String id, String base64Jpeg, {String want = ''}) async {
     wants.add(want);
+    if (wait case final w?) await w.future;
     if (refuse case final e?) throw e;
+    if (answer case final a?) return a;
     return {'read': true, 'dark': false, 'places': places, 'things': const <Object?>[]};
   }
 
@@ -152,7 +171,7 @@ class _World {
   List<AskodoxAiThing> things = const [AskodoxAiThing('person', 0.9, 0.1, 0.2, 0.3, 0.7)];
   String digits = '';
   int pictures = 0;
-  bool blurs = true;
+  bool blurs = true, finder = true;
   Map<String, Object?> health = {'deviceTotalMb': 6000, 'thermalStatus': 0, 'batteryPercent': 80};
   final upright = <int>[];
   late GoRouter router;
@@ -162,6 +181,7 @@ class _World {
     CameraPlatform.instance = camera;
     final calls = tester.binding.defaultBinaryMessenger;
     calls.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async => call.method == 'deviceHealth' ? health : true);
+    calls.setMockMethodCallHandler(const MethodChannel('com.askodox.app/phone_os'), (call) async => {'mic_camera': !camera.refuseMic});
     calls.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'SystemChrome.setPreferredOrientations') upright.add((call.arguments as List).length);
       return null;
@@ -183,12 +203,12 @@ class _World {
         askodoxGuideSpeakerProvider.overrideWithValue((text, lang) async => spoken.add(text)),
         askodoxLiveClockProvider.overrideWithValue(() => now),
         askodoxLiveSensesProvider.overrideWithValue(AskodoxLiveSenses(
-          see: (f) async => AskodoxAiLook(things, 5),
+          see: (f) async => finder ? AskodoxAiLook(things, 5) : null,
           picture: (f, visible) async {
             pictures++;
             return blurs ? Uint8List.fromList(kTransparentImage) : null;
           },
-          digits: (f, scale, display) async => [AskodoxLiveText(digits, display), const AskodoxLiveText('Max 30kg e=0.005kg', AskodoxEyesBox(0.1, 0.1, 0.2, 0.105))],
+          digits: (f, scale, display, _) async => [AskodoxLiveText(digits, display), const AskodoxLiveText('Max 30kg e=0.005kg', AskodoxEyesBox(0.1, 0.1, 0.2, 0.105))],
           turns: () => turns.stream,
           gravity: () => leans.stream,
         )),
@@ -500,6 +520,222 @@ void main() {
     await w.run(26);
     expect(w.there('askodoxLiveStill'), isFalse);
     expect(w.names(AskodoxLiveKind.person), ['Person']);
+  });
+
+  testWidgets('the AI gave no answer: nothing is claimed, tried again a few times, then it waits for him', (tester) async {
+    final w = _World(tester);
+    w.repo.answer = const {'read': false, 'dark': false, 'say_te': '', 'say_en': '', 'places': <Object?>[], 'things': <Object?>[]};
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.words('askodoxLiveQuiet'), contains('could not look just now'));
+    await w.run(150);
+    expect(w.spoken, isEmpty, reason: 'never "I cannot see the scale", never "another phone there?"');
+    expect(w.there('askodoxLiveOffer-yes'), isFalse);
+    expect(w.repo.wants.length, 5);
+    expect(w.words('askodoxLiveQuiet'), contains('tap "Look again"'));
+    w.repo.answer = null;
+    await w.tap('askodoxLiveAgain');
+    await w.run(2);
+    expect(w.there('askodoxLiveAsk-yes'), isTrue);
+  });
+
+  testWidgets('turned to another side: the old name does not come back on it while the server looks, nor when that look fails', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveAsk-yes');
+    expect(w.names(AskodoxLiveKind.confirmed), ['scale']);
+    final wait = w.repo.wait = Completer<void>();
+    w.repo.refuse = const AskodoxPosException('network');
+    await w.run(0.5, turning: 0.8);
+    await w.run(8);
+    expect(w.repo.wants.length, 2);
+    expect(w.names(AskodoxLiveKind.confirmed), isEmpty);
+    wait.complete();
+    w.repo.wait = null;
+    await w.run(3);
+    expect(w.words('askodoxLiveQuiet'), contains('No net'));
+    expect(w.names(AskodoxLiveKind.confirmed), isEmpty);
+    w.repo.refuse = null;
+    await w.run(20);
+    expect(w.names(AskodoxLiveKind.confirmed), ['scale']);
+  });
+
+  testWidgets('dark: said at once, also where no thing was found; the light put on = it looks again', (tester) async {
+    final w = _World(tester);
+    w.repo.answer = {'read': true, 'dark': true, 'say_te': 'x', 'say_en': 'It is dark here. Please put on a light.', 'places': const [_noCash], 'things': const <Object?>[]};
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.spoken, ['It is dark here. Please put on a light.']);
+    expect(w.words('askodoxLiveAdvice'), contains('dark'));
+    await w.run(40);
+    expect(w.repo.wants.length, 3, reason: 'not for ever');
+    expect(w.spoken.length, 1);
+    w.repo.answer = null;
+    w.camera.light = 170;
+    await w.run(8);
+    expect(w.there('askodoxLiveAsk-yes'), isTrue);
+  });
+
+  testWidgets('nothing it knows in the picture: one quiet line, and "look again" shows that it is looking', (tester) async {
+    final w = _World(tester);
+    w.repo.places = const [_noCash];
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.words('askodoxLiveQuiet'), contains('nothing I know'));
+    expect(w.there('askodoxLiveWait'), isFalse);
+    w.repo.wait = Completer<void>();
+    await w.tap('askodoxLiveAgain');
+    await w.run(2);
+    expect(w.words('askodoxLiveWait'), contains('Looking'));
+    expect(w.there('askodoxLiveQuiet'), isFalse);
+    w.repo.wait!.complete();
+    await w.run(1);
+    expect(w.there('askodoxLiveWait'), isFalse);
+  });
+
+  testWidgets('his yes can be taken back: a picture being made does not go, the names go away', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    await w.run(3);
+    await w.tap('askodoxLiveAsk-yes');
+    await w.tap('askodoxLiveNoMore');
+    expect((await SharedPreferences.getInstance()).getString(askodoxLiveAiPrefs), 'no');
+    expect(w.names(AskodoxLiveKind.confirmed), isEmpty);
+    await w.run(1, turning: 0.8);
+    await w.run(20);
+    expect(w.repo.wants.length, 1);
+    expect(w.names(AskodoxLiveKind.person), ['Person']);
+    await w.tap('askodoxLiveAgain');
+    await w.tap('askodoxLiveConsent-yes');
+    await w.run(3);
+    expect(w.repo.wants.length, 2);
+  });
+
+  testWidgets('camera eyes has the camera: a no is one no, his tap asks again; a yes is not asked twice', (tester) async {
+    final eyes = AskodoxEyesSession.instance..set(running: true, ownCamera: true);
+    addTearDown(eyes.reset);
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    const claim = ValueKey('askodoxCameraClaim');
+    expect(find.byKey(claim), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await w.run(3);
+    expect(find.byKey(claim), findsNothing);
+    expect(w.camera.open, 0);
+    expect(find.textContaining('Camera eyes is using'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxLiveOpenAgain')));
+    await w.run(1);
+    await tester.tap(find.text('Yes'));
+    await w.run(2);
+    expect((w.camera.open, eyes.paused), (1, true));
+    w.router.push('/pos/b1/camera-eyes?on=x');
+    await tester.pumpAndSettle();
+    expect((w.camera.open, eyes.paused), (0, false), reason: 'camera eyes has its camera back meanwhile');
+    w.router.pop();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5)).catchError((Object _) => 0);
+    await w.run(2);
+    expect(find.byKey(claim), findsNothing);
+    expect((w.camera.open, eyes.paused), (1, true));
+  });
+
+  testWidgets('another app holds the camera: said, with a button that opens it', (tester) async {
+    final w = _World(tester);
+    w.camera.taken = true;
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.run(1);
+    expect(find.textContaining('Another app may be using it'), findsOneWidget);
+    w.camera.taken = false;
+    await tester.tap(find.byKey(const Key('askodoxLiveOpenAgain')));
+    await w.run(2);
+    expect(w.names(AskodoxLiveKind.person), ['Person']);
+  });
+
+  testWidgets('stopped before there was a video: said, and the live picture comes back by itself', (tester) async {
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.run(1);
+    w.camera.noVideo = true;
+    await w.tap('askodoxUnloadRecord');
+    await w.tap('askodoxUnloadRecord');
+    await w.run(2);
+    expect(find.textContaining('The video was not saved'), findsOneWidget);
+    expect(w.there('askodoxClipLookAsk-yes'), isFalse, reason: 'there is no video to tell about');
+    expect(w.camera.log.last, 'look');
+    expect(w.names(AskodoxLiveKind.person), ['Person']);
+    expect(w.camera.open, 1);
+  });
+
+  testWidgets('recording out of the rest: the picture is free again; very hot while recording = written, the video goes on', (tester) async {
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    w.things = const [];
+    w.now = w.now.add(const Duration(minutes: 11));
+    w.camera.shoot();
+    await w.run(2);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    w.health = {'deviceTotalMb': 6000, 'thermalStatus': 4, 'batteryPercent': 80};
+    await w.tap('askodoxUnloadRecord');
+    await w.run(32);
+    expect(w.there('askodoxLiveRest'), isFalse);
+    expect(w.there('askodoxLiveHot'), isTrue);
+    expect(w.camera.log.last, 'record');
+    await w.tap('askodoxUnloadRecord');
+    expect(w.camera.log.last, 'record off');
+  });
+
+  testWidgets('the voice is off: silent after a video too, and the button is still there; the next part is never spoken into', (tester) async {
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.tap('askodoxUnloadRecord');
+    await w.run(301);
+    expect(w.camera.log.where((l) => l == 'record').length, 2, reason: 'a new part every five minutes');
+    expect(w.spoken, isEmpty);
+    await w.tap('askodoxUnloadRecord');
+    await w.run(1);
+    expect(w.spoken.length, 1, reason: 'once, at the end');
+    await w.tap('askodoxLiveVoice');
+    await w.tap('askodoxUnloadRecord');
+    await w.run(3);
+    await w.tap('askodoxUnloadRecord');
+    await w.run(2);
+    expect(w.there('askodoxClipLookNote') || w.there('askodoxClipLookAsk'), isTrue);
+    expect(w.spoken.length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the mic given later: one tap, and the line goes', (tester) async {
+    final w = _World(tester);
+    w.camera.refuseMic = true;
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.run(1);
+    w.camera.dead = true;
+    await w.run(5); // opened again by itself: silent at once, Android does not ask again
+    expect(w.camera.log.where((l) => l == 'open high silent').length, 2);
+    w.camera
+      ..dead = false
+      ..refuseMic = false;
+    await w.tap('askodoxLiveMic');
+    await w.run(2);
+    expect(w.camera.log.lastWhere((l) => l.startsWith('open')), 'open high');
+    expect(w.there('askodoxLiveMic'), isFalse);
+  });
+
+  testWidgets('a phone without the finder shows movement', (tester) async {
+    final w = _World(tester)..finder = false;
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.run(2);
+    expect(w.boxes, isEmpty);
+    w.camera.walker = 1;
+    final seen = <AskodoxLiveKind>{};
+    for (var i = 0; i < 10; i++) {
+      await w.run(0.1);
+      seen.addAll([for (final b in w.boxes) b.kind]);
+    }
+    expect(seen, {AskodoxLiveKind.move});
+    w.camera.walker = 0;
+    await w.run(2);
+    expect(w.boxes, isEmpty);
   });
 
   test('which alert: asked only when a work really rings the phone', () {

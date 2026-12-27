@@ -42,7 +42,10 @@ class AskodoxLiveFrame {
 }
 
 /// Why the server's names are not coming (each has its own written line).
-enum AskodoxLiveQuiet { none, usedUp, dayCap, notHere, noNet, noBlur }
+enum AskodoxLiveQuiet { none, usedUp, dayCap, notHere, noNet, noBlur, noAnswer, nothing }
+
+/// After this many looks in a row that brought nothing it waits for him (a turn of the phone, or "look again").
+const askodoxLiveGiveUp = 5;
 
 class AskodoxLiveLook extends ChangeNotifier {
   AskodoxLiveLook({
@@ -101,13 +104,23 @@ class AskodoxLiveLook extends ChangeNotifier {
   int _looks = 0, _most = askodoxLiveLooks, _turn = 0, _failed = 0;
   String _told = '';
   bool _seeing = false, _reading = false, _again = false;
-  DateTime? _firstFrame, _gridAt, _lookAt, _dueAt, _askedAt, _readAt, _turnedAt;
+  DateTime? _firstFrame, _gridAt, _lookAt, _dueAt, _askedAt, _readAt;
+
+  /// The boxes belong to a picture from before the phone was turned: they stay away until the next answer.
+  bool _old = false;
+  double? _darkAt; // how bright the picture was when the server found it too dark
+  int _darkLooks = 0;
+
+  /// He tapped "look again" and no answer came yet.
+  bool tapped = false;
   DateTime _seeAfter = DateTime(2000);
   DateTime _silentTill = DateTime(2000);
   List<int>? _grid;
   List<AskodoxEyesBox> _rings = const [];
 
   bool get _allowed => consent == 'yes' || consent == 'once';
+  bool get _here => !motion.moved && !_old;
+  bool get gaveUp => _failed >= askodoxLiveGiveUp;
   AskodoxLivePlace? get question => talk.question;
 
   /// The scale he said yes to, while its digits can be read from here.
@@ -143,18 +156,23 @@ class AskodoxLiveLook extends ChangeNotifier {
   void _newGrid(List<int> g, DateTime now) {
     final before = _grid;
     _grid = g;
-    final moved = motion.moved;
-    motion.grid(g);
-    if (motion.moved && !moved) _turnedAway(now);
+    final moved = motion.moved, had = _rings.isNotEmpty, dark = _darkAt;
+    motion.grid(g, now);
+    if (motion.moved && !moved) _turnedAway();
+    if (dark != null && askodoxLiveBright(g) - dark >= 20) {
+      _darkAt = null;
+      _again = true; // the light was put on
+    }
     _rings = before == null || !motion.still(now) ? const [] : askodoxLiveMoves(before, g, askodoxEyesGridW, askodoxEyesGridH);
+    if (had || _rings.isNotEmpty) _draw(); // a phone without the finder draws nothing else
   }
 
   void turn((double, double, double) v) {
     if (_gone) return;
     final moved = motion.moved, now = _clock();
     motion.turn(v.$1, v.$2, v.$3, now);
-    if (motion.moved && !moved) _turnedAway(now);
-    if (!motion.moved && question == null && !_paused && talk.places.any((p) => p.box != null)) _draw(); // it stays on its thing
+    if (motion.moved && !moved) _turnedAway();
+    if (_here && question == null && !_paused && talk.places.any((p) => p.box != null)) _draw(); // it stays on its thing
   }
 
   void lean((double, double, double) v) {
@@ -165,23 +183,21 @@ class AskodoxLiveLook extends ChangeNotifier {
   }
 
   /// The picture shows something else now: a box of the last server picture would lie on the wrong thing.
-  void _turnedAway(DateTime now) {
-    _turnedAt = now;
-    scale.clear();
+  void _turnedAway() {
+    scale.forget();
     _draw();
     _changed();
   }
 
   Future<void> _see(AskodoxLiveFrame f) async {
     _seeing = true;
-    final copy = f.copy, turn = _turn;
+    final copy = f.copy, turn = _turn, at = _clock();
     try {
       final seen = copy == null ? null : await senses.see(copy);
       // a look the phone could not do is no look: the boxes stay as they are
       if (_gone || _paused || turn != _turn || seen == null || seen.busy) return;
       _track.look(seen.things);
-      final now = _clock(), turned = _turnedAt;
-      events.people(_track.people, now, turned: turned != null && now.difference(turned) < const Duration(seconds: 4));
+      events.people(_track.people, at, turnedAt: motion.turnedAt);
       onSeen?.call(seen.things);
       _draw();
       _changedLines();
@@ -202,7 +218,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       boxes.value = [if (box != null) AskodoxLiveBox(box, AskodoxLiveKind.asked, name)];
       return;
     }
-    final here = !motion.moved;
+    final here = _here;
     final places = [
       if (here)
         for (final p in talk.places)
@@ -228,12 +244,17 @@ class AskodoxLiveLook extends ChangeNotifier {
   }
 
   /// A box of the last server picture, where its thing is on the screen now (null = slid off it).
-  AskodoxEyesBox? _now(AskodoxEyesBox? b) {
-    if (b == null) return null;
+  AskodoxEyesBox? _now(AskodoxEyesBox? was) {
+    if (was == null) return null;
+    final b = _slid(was);
+    if (b.cx < 0 || b.cx > 1 || b.cy < 0 || b.cy > 1) return null;
+    return AskodoxEyesBox(b.l.clamp(0.0, 1.0), b.t.clamp(0.0, 1.0), b.r.clamp(0.0, 1.0), b.b.clamp(0.0, 1.0));
+  }
+
+  AskodoxEyesBox _slid(AskodoxEyesBox b) {
     final (x, y) = motion.slid(_picture);
     final dx = x / visible.w, dy = y / visible.h;
-    if (b.cx + dx < 0 || b.cx + dx > 1 || b.cy + dy < 0 || b.cy + dy > 1) return null;
-    return AskodoxEyesBox((b.l + dx).clamp(0.0, 1.0), (b.t + dy).clamp(0.0, 1.0), (b.r + dx).clamp(0.0, 1.0), (b.b + dy).clamp(0.0, 1.0));
+    return AskodoxEyesBox(b.l + dx, b.t + dy, b.r + dx, b.b + dy);
   }
 
   String? _nameOf(String key) {
@@ -249,7 +270,7 @@ class AskodoxLiveLook extends ChangeNotifier {
         quiet == AskodoxLiveQuiet.usedUp || quiet == AskodoxLiveQuiet.dayCap || quiet == AskodoxLiveQuiet.notHere ||
         first == null || now.difference(first) < const Duration(seconds: 1) ||
         (_lookAt != null && now.difference(_lookAt!) < askodoxLiveLookGap * (1 + (_failed > 4 ? 4 : _failed))) ||
-        !(_lookAt == null || motion.moved || _again);
+        !(_lookAt == null || motion.moved || (_again && !gaveUp));
     if (wait) {
       _dueAt = null;
       return false;
@@ -259,6 +280,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (!motion.still(now) && now.difference(_dueAt!) < const Duration(seconds: 5)) return false;
     if (_looks >= _most) {
       quiet = AskodoxLiveQuiet.usedUp;
+      tapped = false;
       _changed();
       return false;
     }
@@ -274,6 +296,13 @@ class AskodoxLiveLook extends ChangeNotifier {
     _lookAt = now;
     _dueAt = null;
     _looks++;
+    if (motion.moved) {
+      _old = true;
+    } else if (!_old) {
+      // the same view: the boxes keep the place the hand swayed them to
+      talk.slide(_slid);
+      _others = [for (final o in _others) AskodoxLiveOther(o.te, o.en, _slid(o.box))];
+    }
     motion.looked();
     scale.clear();
     _changed();
@@ -288,14 +317,25 @@ class AskodoxLiveLook extends ChangeNotifier {
       }
       final answer = AskodoxLiveAnswer.from(await ask(base64Encode(safe), want));
       if (stale()) return;
-      quiet = AskodoxLiveQuiet.none;
+      if (!answer.read) {
+        quiet = AskodoxLiveQuiet.noAnswer; // nothing was looked at: nothing is claimed
+        _nothingCame();
+        return;
+      }
       _want = '';
+      _failed = 0;
       _others = answer.others;
       still = safe;
-      talk.looked(answer.places, want: want);
-      _failed = answer.read ? 0 : _failed + 1;
+      talk.looked(answer.places, want: want, turned: _old, dark: answer.dark);
+      _old = false;
+      final dark = answer.dark.$1.isNotEmpty;
+      _darkLooks = dark ? _darkLooks + 1 : 0;
+      _darkAt = dark && _grid != null ? askodoxLiveBright(_grid!) : null;
       // a dark or blurred thing is looked at again also when only the light was put on; not for ever
-      _again = (!answer.read && _failed < 3) || (talk.advice?.box != null && !talk.offered);
+      _again = (dark && _darkLooks < 3) || (talk.advice?.box != null && !talk.offered);
+      quiet = dark || answer.others.isNotEmpty || talk.advice != null || talk.places.any((p) => p.box != null)
+          ? AskodoxLiveQuiet.none
+          : AskodoxLiveQuiet.nothing;
       _tell();
     } on AskodoxPosException catch (e) {
       if (stale()) return;
@@ -310,7 +350,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       quiet = AskodoxLiveQuiet.noNet;
       _nothingCame();
     } finally {
-      if (turn == _turn) looking = false;
+      if (turn == _turn) looking = tapped = false;
       if (!_gone) {
         _draw();
         _changed();
@@ -332,9 +372,9 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (q != null) {
       if (!q.quiet) _say(t ? q.ask.$1 : q.ask.$2);
     } else if (talk.offer != null) {
-      _say(offerLine(t));
-    } else if (talk.advice != null && talk.adviceNew) {
-      _say(t ? talk.advice!.say.$1 : talk.advice!.say.$2);
+      if (!talk.offer!.quiet) _say(offerLine(t));
+    } else if (talk.advice != null && talk.adviceNew && !talk.advice!.quiet) {
+      _say(t ? talk.advice!.say.$1 : talk.advice!.say.$2); // never aloud about the cash box, customers stand there
     }
   }
 
@@ -454,9 +494,10 @@ class AskodoxLiveLook extends ChangeNotifier {
   void again({String want = ''}) {
     hush();
     _want = want;
-    _again = true;
+    _again = tapped = true;
     _lookAt = null;
-    _failed = 0;
+    _failed = _darkLooks = 0;
+    talk.open(want);
     if (_looks >= _most) _most += askodoxLiveLooks;
     if (quiet != AskodoxLiveQuiet.notHere) quiet = AskodoxLiveQuiet.none;
     if (question != null) {
@@ -472,13 +513,28 @@ class AskodoxLiveLook extends ChangeNotifier {
   void allow(String how) {
     hush();
     consent = how;
+    if (!_allowed) {
+      // taken back: a picture still being made does not go, and the names that came from pictures go away
+      _turn++;
+      looking = tapped = _again = fixing = false;
+      _want = '';
+      if (question != null) talk.unanswered();
+      talk.offerDone();
+      talk.places = const [];
+      talk.advice = null;
+      _others = const [];
+      still = null;
+      quiet = AskodoxLiveQuiet.none;
+      scale.forget();
+      _draw();
+    }
     _changed();
   }
 
   // ------------------------------------------------------------------------------------------------ the scale's number
 
   bool _digitsDue(DateTime now) {
-    if (_reading || motion.moved || question != null || looking || motion.sideways) return false;
+    if (_reading || !_here || question != null || looking || motion.sideways) return false;
     if (_scaleHere?.display == null) return false;
     return _readAt == null || now.difference(_readAt!) >= Duration(milliseconds: 1500 * slow);
   }
@@ -492,10 +548,10 @@ class AskodoxLiveLook extends ChangeNotifier {
       final here = _now(p!.display), whole = _now(p.box);
       if (here == null || whole == null) return;
       final near = askodoxLiveWhole(here, visible);
-      final lines = await senses.digits(copy, askodoxLiveWhole(whole, visible), near);
-      if (_gone || turn != _turn || look != _looks || motion.moved) return;
+      final lines = await senses.digits(copy, askodoxLiveWhole(whole, visible), near, scale.decimals);
+      if (_gone || turn != _turn || look != _looks || !_here) return;
       scale.read(askodoxLivePick(lines, near: near, decimals: scale.decimals));
-      events.scale(scale.shown, _clock());
+      events.scale(scale.stands, _clock());
       _draw();
       _changedLines();
     } catch (_) {
@@ -511,7 +567,7 @@ class AskodoxLiveLook extends ChangeNotifier {
     if (_paused) return;
     _paused = true;
     _turn++;
-    looking = false;
+    looking = tapped = false;
     hush();
     if (question != null) talk.unanswered();
     still = null;
@@ -529,9 +585,10 @@ class AskodoxLiveLook extends ChangeNotifier {
     _lookAt = null;
     _grid = null;
     _dueAt = null;
+    _old = true; // he may stand somewhere else now
     talk.places = const [];
     _others = const [];
-    scale.clear();
+    scale.forget();
     _changed();
   }
 
@@ -539,7 +596,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   void record(bool on) {
     recording = on;
     _turn++;
-    looking = false;
+    looking = tapped = false;
     if (on) {
       hush();
       if (question != null) talk.unanswered();

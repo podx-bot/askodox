@@ -37,6 +37,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.newlook.old.v1',
   'askodox.newlook.asks.v1', // Home's asks answered కాదు today
   'askodox.earlyaccess.card.stop.v1',
+  'askodox.clip.ai.v1', // "look at my videos": his own yes, never the next account's
   'askodox.live.ai.v1', // live camera: may pictures go to the AI, and which things this shop has (owner 2026-12-27)
   'askodox.live.places.v1',
   'askodox.todayboard.v1', // today board: month target said yes to, savings jar (owner 2026-12-19)

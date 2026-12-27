@@ -75,15 +75,27 @@ def test_what_to_do_is_worked_out_in_code(change, state, moves, words):
 
 def test_a_dark_picture_is_dark_even_when_the_model_says_clear():
     out = live.clean({"dark": True, "places": [SCALE]}, ROWS)
-    assert out["dark"] and place(out, "scale")["state"] == "dark"
+    assert out["dark"] and place(out, "scale")["state"] == "dark" and out["say_te"] == ""  # the scale's own line says it
+    # nothing found because it is dark: that is said, never "I cannot see the scale" (also in a shop without a scale)
+    for rows in (ROWS, live.things_of(ce.plan_for("restaurant", ["2"]))):
+        out = live.clean({"dark": True, "places": []}, rows)
+        assert out["read"] and "చీకటిగా" in out["say_te"] and "dark" in out["say_en"]
+
+
+def test_no_answer_is_not_an_empty_answer():
+    """The AI was busy: the page must not say "I cannot see the scale" while he holds the phone right at it."""
+    for nothing in (None, {}, [], "sorry", {"error": "x"}, {"places": "x", "others": 3}):
+        assert live.clean(nothing, ROWS) == {"read": False, "dark": False, "say_te": "", "say_en": "", "places": [], "things": []}
+    wall = live.clean({"dark": False, "places": [], "others": []}, ROWS)
+    assert wall["read"] and all(p["state"] == "not_seen" for p in wall["places"]) and wall["say_te"] == ""
 
 
 def test_junk_never_becomes_a_box():
-    for junk in (None, [], "x", {}, {"places": "x", "others": 3}, {"places": [None, {"key": "scale"}]},
+    for junk in ({"places": [None, {"key": "scale"}]},
                  {"places": [{"key": "scale", "box": [0.5, 0.5, 0.5, 0.5]}, {"key": "scale", "box": [0, 0, 1, 1]}]},
                  {"places": [{"key": "night", "box": [0.1, 0.1, 0.5, 0.5]}]}):
         out = live.clean(junk, ROWS)
-        assert not out["read"] and out["things"] == [] and all(p["state"] == "not_seen" for p in out["places"])
+        assert out["things"] == [] and all(p["state"] == "not_seen" for p in out["places"])
 
 
 def test_one_thing_one_question_and_the_surer_one_wins():
@@ -102,6 +114,15 @@ def test_others_are_goods_never_people_numbers_or_the_same_thing_again():
         {"te": "బోర్డు", "en": "9876543210", "box": box}, {"te": "తూకం", "en": "Balance", "box": SCALE["box"]},
         {"te": "", "en": "Knife", "box": box}, "x"]}, ROWS)
     assert [t["en"] for t in out["things"]] == ["Chicken"]
+
+
+@pytest.mark.parametrize("te, en, goods", [
+    ("మేక తల", "Goat head", True), ("కోడి కాళ్ళు", "Chicken legs", True), ("చేతులు కడిగే సబ్బు", "Hand wash", True),
+    ("బేబీ పౌడర్", "Baby powder", True), ("బెండకాయ", "Lady finger", True), ("ఫ్రిజ్", "Fridge", True),
+    ("కసాయి", "Butcher", False), ("పిల్లలు", "Children", False), ("చెయ్యి", "Worker's hand", False), ("ముఖం", "Raised face", False),
+    ("చెయ్యి", "Left hands", False), ("మనిషి", "Object", False)])
+def test_cut_meat_is_goods_and_a_person_never_is(te, en, goods):
+    assert live._is_person(te, en) is not goods
 
 
 def test_who_may_look_what_it_costs_and_the_daily_cap(tmp_path, monkeypatch):
@@ -132,9 +153,19 @@ def test_an_older_database_gets_the_new_count(tmp_path, monkeypatch):
     eyes, biz = shop(tmp_path, monkeypatch)
     with sqlite3.connect(eyes.db_path) as conn:
         conn.execute("ALTER TABLE camera_eye_usage DROP COLUMN lives")
-    CameraEyes(eyes.db_path, eyes.store).live_look(biz, OWNER, b"j", "image/jpeg", "", Images({}))
+    CameraEyes(eyes.db_path, eyes.store).live_look(biz, OWNER, b"j", "image/jpeg", "", Images({"places": []}))
     with sqlite3.connect(eyes.db_path) as conn:
         assert conn.execute("SELECT lives FROM camera_eye_usage").fetchone()[0] == 1
+
+
+def test_a_look_the_ai_did_not_answer_is_given_back(tmp_path, monkeypatch):
+    eyes, biz = shop(tmp_path, monkeypatch)
+    monkeypatch.setattr(ce, "LIVES_A_SHOP_DAY", 1)
+    for _ in range(3):
+        assert not eyes.live_look(biz, OWNER, b"j", "image/jpeg", "", Images({}))["read"]
+    assert eyes.live_look(biz, OWNER, b"j", "image/jpeg", "", Images({"places": []}))["read"]
+    with pytest.raises(EyesError):
+        eyes.live_look(biz, OWNER, b"j", "image/jpeg", "", Images({"places": []}))
 
 
 def test_thinking_is_off_only_for_the_live_look():
@@ -167,6 +198,31 @@ def test_thinking_is_off_only_for_the_live_look():
     http.refuse = True
     assert service.analyze_with_prompt([(b"x", "image/jpeg")], "p", think=False)[0] == {"places": []}
     assert "thinking" in sent[-2] and "thinking" not in sent[-1]
+
+
+def test_he_does_not_wait_for_a_second_reader_after_a_slow_one(monkeypatch):
+    waits, asked = [], []
+
+    class Http:
+        def post(self, url, headers=None, json=None, timeout=None):  # noqa: A002 - httpx keyword
+            waits.append(timeout)
+            raise OSError("busy")
+
+    class Gemini:
+        class models:  # noqa: N801 - the library's own shape
+            @staticmethod
+            def generate_content(**kw):
+                asked.append(kw["model"])
+                return type("A", (), {"text": '{"places": []}'})()
+
+    service = UniversalImageService(api_key="", model="", pending_repository=None, live_capture_service=None, client=Gemini(),
+                                    http_client=Http(), anthropic_api_key="a", anthropic_model="m")
+    look = lambda **kw: service.analyze_with_prompt([(b"x", "image/jpeg")], "p", fast=True, **kw)[0]  # noqa: E731
+    assert look(think=False) == {"places": []} and waits[-1] == 15.0 and len(asked) == 1  # refused at once: the next one
+    now = iter(range(0, 10_000, 14))
+    monkeypatch.setattr("app.services.universal_image_service.time.monotonic", lambda: next(now))
+    assert look(think=False) == {} and len(asked) == 1
+    assert look() == {"places": []} and waits[-1] == 75.0  # every other caller as before
 
 
 def test_after_a_video_the_works_that_ring_come_first():

@@ -2228,14 +2228,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'ప్రతి సరుకు ఒక లైన్ గా వస్తుంది: అవును = yield page లో lot, సరిచెయ్యి = లెక్క నేర్పు, కాదు = ఈ లైన్లు వద్దు.',
   ]),
   '/pos/:id/unload-live': _H('My phone camera, live', 'నా ఫోన్ కెమెరా, లైవ్', [
-    'Opened from the camera page, the picture is live at once: boxes come round people and things. For the names of the scale, the cash box and the counter it asks once: may I show the AI one picture at a time? Faces are blurred on this phone first and no picture is kept. No = only the boxes this phone makes itself.',
+    'Opened from the camera page, the picture is live at once: boxes come round people and things. For the names of the things here (the scale, the cash box) it asks once: may I show the AI one picture at a time? Faces are blurred on this phone first and no picture is kept. No = only the boxes this phone makes itself. "No pictures to the AI" takes a yes back at any time.',
     'It asks "this is the scale, right?" with a yellow box: yes, change (tap the right place on the picture, pick the name) or no. You can say the answer on the mic below too. Far, dark or blurred: it tells you what to do.',
     'The number on the scale is read on this phone and shown only when it is sure. It is not a bill.',
     'The speaker button on the picture turns this page\'s voice off and on.',
     'Record: your own phone takes the video, with sound. It is saved in your phone gallery; the video is not sent to ASKODOX. When you stop it asks once: shall I look? Yes = a few pictures of the video, faces blurred, go to the AI and it tells what happened and asks which alert you want. 5 or more people for 20 seconds sends one loud ASKODOX alert to the owner\'s phone.',
     'Opened for unloading: for each trip tap the count, then the weight, then "Add the trip"; "Undo last" takes one back. "All unloaded": enter the rate and the lot is saved on Yield & rates.',
   ], [
-    'కెమెరా పేజీ నుంచి తెరవగానే లైవ్‌లో చూస్తుంది: మనుషుల చుట్టూ, వస్తువుల చుట్టూ బాక్సులు వస్తాయి. కాటా, గల్లా పెట్టె, కౌంటర్ పేర్లు చెప్పడానికి ఒక్కసారి అడుగుతుంది: ఒక్కో ఫోటో AI కి చూపించనా? ముందు ముఖాలు ఈ ఫోన్‌లోనే మసక చేస్తుంది, ఫోటో దాచదు. కాదు అంటే ఈ ఫోన్ తానే వేసే బాక్సులు మాత్రమే.',
+    'కెమెరా పేజీ నుంచి తెరవగానే లైవ్‌లో చూస్తుంది: మనుషుల చుట్టూ, వస్తువుల చుట్టూ బాక్సులు వస్తాయి. ఇక్కడి వస్తువుల (కాటా, గల్లా పెట్టె) పేర్లు చెప్పడానికి ఒక్కసారి అడుగుతుంది: ఒక్కో ఫోటో AI కి చూపించనా? ముందు ముఖాలు ఈ ఫోన్‌లోనే మసక చేస్తుంది, ఫోటో దాచదు. కాదు అంటే ఈ ఫోన్ తానే వేసే బాక్సులు మాత్రమే. అవును అన్నాక వద్దనుకుంటే "ఫోటోలు AI కి వద్దు" నొక్కండి.',
     'పసుపు బాక్స్ చూపించి "ఇది కాటా కదా?" అని అడుగుతుంది: అవును, సరిచెయ్యి (ఫోటో మీద సరైన చోట తాకి, పేరు నొక్కండి), కాదు. కింద మైక్‌లో మాటతో కూడా చెప్పొచ్చు. దూరంగా, చీకటిగా, మసకగా ఉంటే ఏం చేయాలో చెప్తుంది.',
     'కాటా మీద అంకె ఈ ఫోన్‌లోనే చదువుతుంది; సరిగ్గా తెలిసినప్పుడే చూపిస్తుంది. అది బిల్లు కాదు.',
     'ఫోటో మీద స్పీకర్ బటన్ నొక్కితే ఈ పేజీ మాటలు ఆగుతాయి, మళ్ళీ నొక్కితే వస్తాయి.',
