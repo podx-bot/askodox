@@ -1,5 +1,7 @@
 # Live camera (owner ask 2026-12-27, `owner_ask.md`)
 
+**Section 8 (V2, after three fresh reviewers) is BINDING for P1. Where it differs from sections 1-7, section 8 wins.**
+
 Facts under this draft come from four readers + one critic over the code at e03aac01 (nothing was run on a phone).
 Rule for every part: Dart + server only = a patch on 1.0.0+2018, seen first by staff numbers only (`askodoxEarlyAccessFull`),
 a demo on the owner's phone, his ok, then everybody. Every kind of shop, never chicken-shop code: places, jobs and questions are data.
@@ -132,3 +134,112 @@ Real model: a hand-run check with made-up shop pictures (drawn), never his photo
 ## 7. Owner decisions (asked only when their part comes)
 P2: does the phone at the counter speak in front of customers, or only his own phone? (demo: the phone that looks.) P5: a new Play file for
 screen-off watching: yes / no.
+
+## 8. V2 -- BINDING for P1 (after three fresh reviewers, 2026-12-27)
+
+The reviewers read only this file and the code. All blockers are taken in; what was not taken is in 8.12.
+
+### 8.1 Doors
+- Step 1 of the one camera page: the link (key `askodoxCameraLookVideo`) is the FIRST full button in every state of the step, also when the step is
+  folded ("not needed"). Words: "లైవ్‌లో చూసి చెప్పు" / "Look live and tell me". The trial's own button comes under it.
+- The second door, `askodoxEyesMyPhone` in camera eyes, gets the same promise in its words.
+- No gate inside the page: `/pos/:id/unload-live` is a staff page by the route gate. A door is not drawn for a person whose page is not open
+  (`askodoxEarlyAccessSoon`). After his ok the release step is one line: the page joins the companions of `/pos/<id>/camera`.
+- `/unload-live` without `look=1` (the trip pad) stays exactly as it is.
+
+### 8.2 When the live look works
+Only when: `look=1`, the pad is not open, not recording for questions / server looks (boxes stay), no finished record on the page, the app in front, no page on top.
+- Record: hush, the open question goes back to "not asked", no voice, no server look. Boxes and the running line stay.
+- After Stop: today's story and its one question first. The live look stays off until "ఇంకా చూపిస్తాను" / "Show me more" is tapped.
+- App in the background, or another page on top: hush, the answer on its way is dropped, a recording is saved as today, the camera is closed, the screen may
+  sleep. Back = the camera opens again and everything is looked at afresh (names already answered are kept).
+- No frame for 3 s while in front: opened again once; then one line says that the camera stopped.
+- 10 minutes without a touch and nobody in the picture = the stream rests, "నొక్కితే మళ్ళీ చూస్తాను".
+- Very hot (`askodoxEyesHeat` 2) = the stream rests with its reason; warm / low battery = looks three times slower.
+- 2 GB phones: medium picture. Microphone refused = the camera opens without sound and says so.
+- Held upright; the lock is taken off in dispose. Phone turned sideways (gravity) = "ఫోన్ నిలువుగా పట్టుకోండి", no server look, no digits.
+
+### 8.3 Consent
+Before the FIRST server look one card, once per phone (own key `askodox.live.ai.v1`): "కాటా, గల్లా పెట్టె గుర్తుపట్టడానికి ఒక్కో ఫోటో, ముఖాలు ఈ ఫోన్‌లోనే మసక చేసి, AI కి చూపిస్తాను. ఫోటో దాచను. సరేనా?"
+అవును = kept for ever; సరిచెయ్యి = "this time only" / "always" / "never"; కాదు = the phone's own boxes only, a small button keeps the way back. The help of the page and
+`askodoxClipHint` are rewritten in the same change. Test: no live-look before the yes.
+
+### 8.4 Things, not camera jobs (`camera_live_look.THINGS`, data)
+| key | te | en | from the plan's place | least width |
+|---|---|---|---|---|
+| scale | కాటా | scale | `counter_scale`, or any place with a `display` piece | 0.22 |
+| cashbox | గల్లా పెట్టె | cash box | `drawer` | 0.12 |
+| counter | కౌంటర్ | counter | `counter` | 0 |
+| cutting | కోసే చోటు | cutting place | `cut` | 0 |
+| stove | పొయ్యి | stove | `kitchen` | 0 |
+| table | టేబుల్ | table | `table` | 0 |
+| chair | కుర్చీ | chair | `chair` | 0 |
+| bay | బండి పని చేసే చోటు | work bay | `bay` | 0 |
+| door | తలుపు | door | `door` | 0 |
+A shop gets the rows whose place is in ITS plan (`plan['places']`, opt-in ones too), in this order. `night`, `staff`, `counter_bill`, `queue`, `floor`, plain `unload` are never asked. One thing =
+one question; two answers on one box (overlap over 0.6) keep the first. A new thing = one row.
+
+### 8.5 The server look
+`POST .../camera-eyes/live-look` {data, mime, want} -> {read, dark, places: [{key, te, en, ask_te, ask_en, state, box, sure, moves, display, say_te, say_en}], things: [{te, en, box}]}
+- `state`: clear | far | blurred | dark | hidden | not_seen. `far` and `moves` are worked out in code from the box; `clear` with a far box becomes far.
+- `display` = the box of the lit weight digits only (scale). `say_*` = the one what-to-do line, made in code. `ask_*`: sure "ఇది కాటా కదా?", not sure "ఇది కాటానా?".
+- `things`: at most 5 others, a name of 1-3 words, never a person, body, name or number.
+- The picture: colour, the part HE SEES (the preview is cut to fill the screen), 720 wide, faces blurred on the phone first; blur failed = not sent.
+- 12 looks an opening by itself, at least 6 s apart, then a written line + "మళ్ళీ చూడు". 80 a shop a day (`lives`), then "ఈ రోజుకి AI చూపులు అయిపోయాయి. మనుషుల బాక్సులు మాత్రం వస్తాయి."
+- Thinking off: an argument of `analyze_with_prompt` that only this look passes (`think=False`), with the 400 fallback. Every other caller is unchanged.
+
+### 8.6 Still, moved, and what is drawn
+- Still = the turning sensor under 0.15 rad/s for 1 s. A phone without that sensor: the 48 x 32 grid (average brightness taken out) changed under 12 % between two looks.
+- Moved since the last server picture = turned more than 4 degrees in all (small shaking cancels out), or the grid changed 30 %. Then place boxes and digits go AT ONCE.
+- Due when nothing was looked at yet, or the phone moved since. Not still within 5 s = looks anyway.
+- While a question is open the page shows the STILL that was asked about, with its box, not the live picture. Live again after the answer, or after 25 s without one
+  (then it is not counted as asked).
+- Boxes are drawn over the visible part only; a phone box whose middle is outside it is left out.
+- ONE caller of the on-phone detector (score 0.35; new boxes from 0.5; people for the rush count from 0.4). While recording, one result every 3 s goes to `watch.people`, as today.
+  A busy or failed look is no look, never a miss.
+- Tracker: joined by overlap or by the nearest box of the same name within one box width; a big step jumps, a small one goes half way; gone after 2 misses.
+- Named by the phone: person, bird (కోడి / పక్షి), bottle, cup, bowl, knife, chair, table, fridge, phone, bicycle, motorcycle, car, bus, truck, cat, dog, cow, goat / sheep. Nothing else (no
+  microwave, no elephant). A phone box lying on a place box is not drawn. At most 12 boxes, people first.
+- Movement rings: only when the whole picture stands still, at most 2, never over a named box.
+
+### 8.7 One thing at a time
+1. Questions of this look (at most 4 in one OPENING). A thing answered is not asked again in the opening. A thing he once confirmed on this phone for this shop is drawn gold without asking when the
+   server is sure.
+   - అవును = gold name; kept; then its what-to-do line if it is far / dark / blurred.
+   - సరిచెయ్యి = the still stays; ONE tap puts the box there, "పెద్దది / చిన్నది", names as chips; then అవును. The corrected thing is not guessed again in this opening.
+   - కాదు = the box goes.
+   Said on the bar too (`AskodoxEyeBarWords.takeQuick`): yes / change / no words, or a thing's name.
+2. Spoken what-to-do line: for at most ONE thing a look -- a thing found but far / dark / blurred / hidden (first in the table), else the shop's scale when nothing like it was seen yet in this
+   opening. Everything else out of view is one quiet written line, never a fault.
+3. A thing still not good at the second look after its line: once per opening "ఇక్కడి నుంచి కాటా సరిగ్గా కనిపించడం లేదు. అక్కడ ఇంకో ఫోన్ పెడదామా? దానిలో ASKODOX, ఇదే Wi-Fi ఉండాలి."
+   అవును = the old-phone page; సరిచెయ్యి = old phone / CCTV; కాదు = quiet.
+
+### 8.8 The weight
+Read on the phone from the `display` box, at most every 1.5 s, only while not moved. A number is shown only when its point was read and two reads agree ("3.605" is shown as read). After the
+point was seen twice, a read without it is placed by the same count of digits. 0.000 is an EMPTY scale. Six reads without a number = once "అంకెలు ఇంకా సరిగ్గా చదవలేకపోతున్నాను".
+Shown, never spoken, never a bill. (R1 for the camera phone's own reader stays with P2, where its runner is changed.)
+
+### 8.9 The running line (his point 2, written, in P1)
+Under the picture, newest first, at most 3: "ఒకరు వచ్చారు" / "ముగ్గురు ఉన్నారు" / "ఇప్పుడు ఎవరూ లేరు" / "కాటా మీద సరుకు ఉంది · 3.605" / "తూచడం అయింది, కాటా ఖాళీ". A change is written only when seen twice
+and the phone did not move ("came" is never said because the phone was turned).
+
+### 8.10 Voice
+`askodoxGuideSpeakerProvider`; obeys `askodoxGuideHelpProvider.voice`; a voice button on the picture is remembered. Spoken: questions (not the cash box one: written only) and the one
+what-to-do line. A payment row on this phone hushes at once and nothing is said for 6 s. Never while recording. `eye-bar.md` names this one page.
+
+### 8.11 After a video (small half of P3)
+The end question becomes "ఇక్కడి నుంచి మీకు ఏ అలర్ట్ కావాలి?" when a work that can ring is among the jobs (`rings`), those first; else today's words.
+
+### 8.12 Not taken, with the reason
+- Rest after 3 minutes without a touch: 10 minutes and nobody in view, because he will leave the phone on the counter to see it work.
+- Kept places never carry their box to another opening or another phone; only THAT the shop has the thing.
+- R4 (words of the camera phone page) and R5 (smoke alarm switch) are small and go in with P1 only if their tests stay small; else P2 / P5.
+
+### 8.13 The message with the demo (Telugu, sent with the patch)
+"లైవ్ కెమెరా మొదటి భాగం మీ ఫోన్‌లో వచ్చింది. కెమెరా పేజీ తెరిచి 'లైవ్‌లో చూసి చెప్పు' నొక్కండి. మనుషుల చుట్టూ బాక్సులు వస్తాయి, కాటా, గల్లా పెట్టె చూపిస్తే 'ఇది కాటా కదా?' అని అడుగుతుంది, దూరంగా ఉంటే దగ్గరగా రమ్మంటుంది.
+ఇంకా చేయనివి: ఆర్డర్ అయ్యేవరకు మాటలతో చెప్పడం, కెమెరాలు కలిపి చూడటం, మీరు లేనప్పుడు చూడటం. అవి తర్వాతి భాగాలు.
+రెండు నిజాలు: కోసిన కోళ్ళని కెమెరా ఇంకా లెక్కపెట్టలేదు. ఫోన్ స్క్రీన్ ఆఫ్‌లో ఉంటే చూడటానికి ప్లే స్టోర్‌కి కొత్త ఫైల్, గూగుల్‌కి ఒక వీడియో కావాలి."
+Then the two questions, one at a time: the Play file (yes / no), and whether the phone at the counter may speak in front of customers.
+
+### 8.14 Paperwork in the same change
+Registry entry `live_look` + `clip_what_happened` updated; `tool/app_words.py`; `screen_help.dart`; `eye-bar.md` line; the two prefs keys account-scoped; the `lives` column by ALTER.
