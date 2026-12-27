@@ -69,6 +69,24 @@ def small(im: Image.Image, share: float) -> tuple[Image.Image, list[float]]:
     return page, [x / 720, y / 1280, (x + w) / 720, (y + im.height) / 1280]
 
 
+def pixels(prompt: str) -> str:
+    """The same question with boxes in pixels of a picture whose size is told."""
+    return prompt.replace("(0..1 of width / height)", "in pixels of this %(w)s x %(h)s picture").replace(
+        "ONE still picture", "ONE still picture of %(w)s x %(h)s pixels", 1)
+
+
+def shares(raw, w: int, h: int):
+    def box(b):
+        return [b[0] / w, b[1] / h, b[2] / w, b[3] / h] if isinstance(b, list) and len(b) == 4 else None
+
+    for row in [*(raw.get("places") or []), *(raw.get("others") or [])]:
+        if isinstance(row, dict):
+            row["box"] = box(row.get("box"))
+            if "digits" in row:
+                row["digits"] = box(row["digits"])
+    return raw
+
+
 def main() -> None:
     rows = live.things_of(camera_eyes.plan_for("meat_fish", ["1"], ["chicken"]))
     prompt = live.prompt_for(rows)
@@ -87,30 +105,40 @@ def main() -> None:
         jobs.append((key, "other", im, None, None))
     jobs.append(("dark", "dark", picture("test/dba694b701c70b02").point(lambda v: v // 14), [0.05, 0.03, 0.97, 0.97], None))
 
+    # which way of telling a place does the model get right: shares of the picture, or its pixels?
+    jobs = [("shares", *j) for j in jobs] + [("pixels", *j) for j in jobs if j[1] in ("near", "far")]
+
     def look(job):
-        key, how, im, box, digits = job
+        way, key, how, im, box, digits = job
+        data = jpeg(im)
+        w, h = Image.open(io.BytesIO(data)).size
+        text = prompt if way == "shares" else pixels(prompt).replace("%(w)s", str(w)).replace("%(h)s", str(h))
         start = time.time()
         with ai_usage_meter.collect() as used:
-            raw, _ = model.analyze_with_prompt([(jpeg(im), "image/jpeg")], prompt, fast=True, think=False)
+            raw, _ = model.analyze_with_prompt([(data, "image/jpeg")], text, fast=True, think=False)
+        if way == "pixels":
+            raw = shares(raw, w, h)
         out = live.clean(raw, rows)
         return job, out, time.time() - start, used, raw
 
     tally: dict = {}
     took, tokens = [], [0, 0]
     with ThreadPoolExecutor(4) as pool:
-        for (key, how, im, box, digits), out, secs, used, raw in pool.map(look, jobs):
+        for (way, key, how, im, box, digits), out, secs, used, raw in pool.map(look, jobs):
+            how = how if way == "shares" else f"{how} in pixels"
             scale = next(p for p in out["places"] if p["key"] == "scale")
             took.append(secs)
             for r in used:
                 tokens[0] += int(r["input_tokens"])
                 tokens[1] += int(r["output_tokens"])
-            t = tally.setdefault(how, {"n": 0, "found": 0, "sure": 0, "box ok": 0, "digits ok": 0, "digits": 0, "state": {}})
+            t = tally.setdefault(how, {"n": 0, "found": 0, "sure": 0, "fit": 0.0, "box ok": 0, "digits ok": 0, "digits": 0, "state": {}})
             t["n"] += 1
             t["found"] += scale["box"] is not None
             t["sure"] += scale["box"] is not None and scale["sure"]
             t["state"][scale["state"]] = t["state"].get(scale["state"], 0) + 1
             fit = live._overlap(scale["box"], box) if scale["box"] and box else 0.0
             t["box ok"] += fit >= 0.5
+            t["fit"] = round(t["fit"] + fit, 2)
             if digits:
                 t["digits"] += 1
                 d = scale["display"]

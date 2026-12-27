@@ -39,7 +39,7 @@ THINGS TO FIND (key: what it looks like):
 something else; leave it out when it is only a guess from the kind of shop.
 Reply ONLY with JSON:
 {"dark": true only when the whole picture is too dark to see things,
- "places": [at most one for each key {"key": "...", "box": [left, top, right, bottom] tight around it (0..1 of width / height),
+ "places": [at most one for each key {"key": "...", "box": [left, top, right, bottom] around the WHOLE thing with its plate, body and stand (0..1 of width / height),
    "sure": true or false, "how": "clear" | "blurred" (out of focus or shaken) | "dark" | "hidden" (something stands in front),
    "digits": for "scale" only: [left, top, right, bottom] tight around the lit WEIGHT digits when they can be seen, else null}],
  "others": up to %(others)s other big or useful goods, tools or machines clearly seen, each {"te": "...", "en": "...", "box": [...]}}
