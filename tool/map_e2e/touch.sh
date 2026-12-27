@@ -3,9 +3,11 @@
 set -u
 PKG=com.askodox.askodox
 bad=0
-log() { adb logcat -d | grep -E 'MAP_E2E|ASKODOX MAP|FATAL EXCEPTION|AndroidRuntime|E/flutter|E flutter|Google Maps Android'; }
+log() { adb logcat -d | grep -E 'MAP_E2E|ASKODOX MAP|FATAL EXCEPTION|AndroidRuntime|E/flutter|E flutter|Google Maps Android API: Auth'; }
 last() { log | grep -oE "MAP_E2E $1 .*" | tail -1 | cut -d' ' -f3-; }
 count() { log | grep -c 'MAP_E2E NAMED'; }
+ok() { echo "OK   $1"; }
+no() { echo "::error::$1"; bad=1; }
 shot() { adb exec-out screencap -p > "$1.png"; python3 - "$1" <<'PY' || true
 import base64, io, sys
 from PIL import Image
@@ -13,24 +15,32 @@ im = Image.open(sys.argv[1] + '.png').convert('RGB'); im.thumbnail((400, 900)); 
 print('SHOT', sys.argv[1], base64.b64encode(b.getvalue()).decode())
 PY
 }
+# metres between two "lat lng"
+far() { python3 -c 'import math,sys; a,b,c,d=map(float,sys.argv[1:5]); print(round(math.hypot((a-c)*111320,(b-d)*111320*math.cos(math.radians(a)))))' $1 $2; }
+marked() { # name, names asked before, seconds
+  sleep "$3"; if [ "$(count)" -gt "$2" ]; then ok "$1 -> $(last NAMED)"; else no "$1 marked nothing | $(last LINE)"; fi
+}
 pip install -q pillow >/dev/null 2>&1 || true
 adb install -r map.apk
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
 for i in $(seq 1 30); do sleep 3; [ -n "$(last RECT)" ] && [ "$(count)" -gt 0 ] && break; done
 sleep 4
-echo "opened: rect=$(last RECT) named=$(last NAMED) line=$(last LINE)"; shot opened
-check() { # name, how many names were asked before, seconds to wait
-  sleep "$3"; local now; now=$(count)
-  if [ "$now" -gt "$2" ]; then echo "OK   $1 -> $(last NAMED) | $(last LINE)"; else echo "::error::$1 marked nothing | $(last LINE)"; bad=1; fi
-}
-[ "$(count)" -gt 0 ] && echo "OK   by itself -> $(last NAMED)" || { echo "::error::the phone's own place was not taken"; bad=1; }
-set -- $(last RECT); X=$(($1 + $3 / 2)); Y=$(($2 + $4 / 2)); D=$(($3 / 5))
-n=$(count); adb shell input swipe $X $Y $((X - D)) $((Y - D)) 500; check 'moving the map' "$n" 5; shot moved
-n=$(count); adb shell input tap $((X - D)) $((Y + D)); check 'a short tap' "$n" 5; shot tapped
-n=$(count); adb shell input swipe $((X + D)) $((Y + D)) $((X + D + 6)) $((Y + D + 5)) 130; check 'a real finger (130 ms, slips a little)' "$n" 5
-n=$(count); adb shell input swipe $((X - D)) $((Y - D)) $((X - D)) $((Y - D)) 900; check 'a slow press' "$n" 5
-n=$(count); adb shell input tap $(last PLUS); sleep 3; n2=$(count); [ "$n2" -eq "$n" ] && echo "OK   + keeps the place" || echo "note: + asked the name again ($n -> $n2)"
+[ -n "$(last GOOGLE)" ] && ok "Google's map draws it" || no "not Google's map"
+[ "$(count)" -gt 0 ] && ok "by itself -> $(last NAMED)" || no "the phone's own place was not taken"; shot opened
+set -- $(last RECT); X=$(($1 + $3 / 2)); Y=$(($2 + $4 / 2)); D=$(($3 / 5)); TOP=$(($2 / 6))
+r=$(log | grep -c 'RAW moved'); adb shell input swipe $((X - D)) $TOP $((X - 2 * D)) $TOP 500; sleep 3
+[ "$(log | grep -c 'RAW moved')" -gt "$r" ] && ok "a plain Google map moves here" || echo "note: even a plain Google map does not move in this emulator"
+n=$(count); before=$(last NAMED); adb shell input swipe $((X + D)) $((Y + D)) $X $Y 500; marked 'moving the map' "$n" 5; shot moved
+m=$(far "$before" "$(last NAMED)"); [ "$m" -gt 30 ] && [ "$m" -lt 400 ] && ok "moved $m m" || no "moving the map: $m m"
+n=$(count); adb shell input swipe $((X - D)) $((Y + D)) $((X - D + 30)) $((Y + D)) 300; sleep 5; a=$(last NAMED)
+n=$(count); before=$(last NAMED); adb shell input tap $((X - D)) $((Y + D)); marked 'a short tap' "$n" 5; shot tapped
+far1=$(far "$before" "$(last NAMED)")
+before=$(last NAMED); adb shell input swipe $((X + 1)) $((Y + 1)) $((X + 1)) $((Y + 1)) 900; sleep 5
+m=$(far "$before" "$(last NAMED)"); [ "$m" -lt 8 ] && ok "a slow press on the pin itself keeps the place ($m m): the tapped place came under it" || no "the tapped place did not come under the pin: $m m"
+adb shell input tap $(last PLUS); sleep 3
+n=$(count); before=$(last NAMED); adb shell input tap $((X - D)) $((Y + D)); marked 'a tap after +' "$n" 5
+far2=$(far "$before" "$(last NAMED)"); [ $((far2 * 2)) -lt "$far1" ] && ok "+ came closer ($far1 m -> $far2 m for the same finger)" || no "+ did not come closer ($far1 m -> $far2 m)"
 shot closer
-log | grep -vE 'RECT|PLUS|LINE' | cut -c1-240 | tail -30
+log | grep -vE 'RECT|PLUS|LINE|GOOGLE|RAW moved' | cut -c1-220 | tail -25
 exit $bad

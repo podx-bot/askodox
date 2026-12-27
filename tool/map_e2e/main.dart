@@ -30,6 +30,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Timer.periodic(const Duration(seconds: 3), (_) {
     void look(Element e) {
+      if (e.widget is g.GoogleMap && (e.widget as g.GoogleMap).onCameraMove != null && !(e.widget as g.GoogleMap).compassEnabled) say('GOOGLE draws it');
       if (e.widget is AskodoxMap && (e.widget as AskodoxMap).moves) {
         final box = e.renderObject! as RenderBox, dpr = View.of(e).devicePixelRatio, at = box.localToGlobal(Offset.zero) * dpr, size = box.size * dpr;
         say('RECT ${at.dx.round()} ${at.dy.round()} ${size.width.round()} ${size.height.round()}');
@@ -58,6 +59,7 @@ void main() {
                 markers: {const g.Marker(markerId: g.MarkerId('google'), position: g.LatLng(16.36, 80.84))},
                 zoomControlsEnabled: false,
                 onMapCreated: (_) => say('RAW created'),
+                onCameraMove: (_) => say('RAW moved'),
               ),
             ),
             const SizedBox(width: 4),

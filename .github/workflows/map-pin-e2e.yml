@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: map-pin-e2e-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   touch:
@@ -58,6 +58,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk map.apk
           flutter build apk --release --target-platform android-x64 -t tool/map_e2e/panes.dart
           cp build/app/outputs/flutter-apk/app-release.apk panes.apk
+          rm -f android/app/askodox-release.jks android/key.properties # nothing after this step sees the key
       - name: Touch it
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -65,6 +66,6 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          disable-animations: true
+          disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: bash tool/map_e2e/panes.sh; bash tool/map_e2e/touch.sh
