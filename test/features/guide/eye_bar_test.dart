@@ -52,6 +52,7 @@ void main() {
     expect(askodoxEyeBarShownOn('/pos/:id/items', '/pos/b1/items'), isTrue);
     expect(askodoxEyeBarShownOn('/money-home', '/money-home'), isTrue, reason: 'side pages get it too now');
     expect(askodoxEyeBarShownOn('/profile', '/profile'), isTrue);
+    expect(askodoxEyeBarShownOn('/shopkeeper-talk', '/shopkeeper-talk'), isFalse, reason: 'a talk has its own box (owner 2026-12-27)');
     expect(askodoxEyeBarShownOn('/', '/'), isFalse, reason: 'Home is the chat itself');
     expect(askodoxEyeBarShownOn('/onboarding', '/onboarding'), isFalse);
     expect(askodoxEyeBarShownOn('/payment/x', '/payment/x'), isFalse);

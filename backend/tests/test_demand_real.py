@@ -35,8 +35,12 @@ class Maps:
         hit = next((p for name, p in self.places.items() if query.startswith(name)), None)
         return {"name": f"{query}, map", "latitude": hit[0], "longitude": hit[1]} if hit else None
 
+    def search_places(self, words, **near):
+        self.looked = [*getattr(self, "looked", []), words]
+        return getattr(self, "shops", {}).get(words, [])
+
     def compute_route(self, points):
-        return {"distance_km": 5.0, "duration_minutes": 14}
+        return {"distance_km": 5.0, "duration_minutes": 14, "encoded_polyline": "_p~iF~ps|U_ulLnnqC"}
 
 
 class World:
@@ -381,7 +385,7 @@ def test_a_place_that_is_not_on_the_map_is_marked_by_hand(w):
     customer = w.person()
     first = w.go(customer, "మా ఇల్లు నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from": "మా ఇల్లు", "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], [say("ఇల్లు ఎక్కడో మ్యాప్‌లో పెట్టండి.")])
     assert first["pin"] == {"which": "from", "words": "మా ఇల్లు"} and first["paper"] is None
-    put = w.go(customer, "", [say("సరే, చూడండి.")], mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
+    put = w.go(customer, "", mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
     assert put["pin"] is None and put["paper"]["which"] == "slip" and rows(put["paper"])["మ్యాప్‌లో (నుంచి)"] == "Gandhi road"
     here = w.person()
     got = w.go(here, "నేను ఉన్న చోటు నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], OK, here={"lat": w.a[0], "lng": w.a[1], "address": "Vuyyuru"})
@@ -393,7 +397,7 @@ def test_a_phone_that_tells_no_place_gets_the_map_button(w):
     customer = w.person()
     got = w.go(customer, "ఇక్కడి నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], [say("మీ చోటు మ్యాప్‌లో పెట్టండి.")])
     assert got["pin"] == {"which": "from", "words": "మీరు ఉన్న చోటు"} and "మీరు ఉన్న చోటు" not in " ".join(w.maps.asked)
-    put = w.go(customer, "", [say("సరే, చూడండి.")], mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
+    put = w.go(customer, "", mark="from", marked={"lat": w.a[0], "lng": w.a[1], "address": "Gandhi road"})
     assert put["paper"]["which"] == "slip"
     again = w.go(customer, "మా ఇంటి నుంచే, క్యాష్ ఇస్తాను", [use("tell", {"way": "ride", "from": "మా ఇల్లు", "to": "రైల్వే స్టేషన్", "vehicle": "auto", "pay": "cash"}), use("answer", {"says": "asks"})], OK)
     assert again["pin"] is None and again["stage"] == "slip" and [p["which"] for p in again["papers"]] == ["slip"], "what they marked themselves stays"
@@ -525,3 +529,144 @@ def test_a_ride_asked_in_the_home_chat_opens_the_talk_with_their_words(w, monkey
         assert re.match(rule, got["app_action"]["route"]) and ".." not in got["app_action"]["route"]
     else:
         assert got["chat_card"] == "fare" and not got["app_action"]
+
+
+# ------------------------------------------------------------------ the trip card (owner's phone 2026-12-27, docs/designs/ride-map)
+def spot(at, name="Benz Circle"):
+    return {"lat": at[0], "lng": at[1], "address": name}
+
+
+def test_the_card_is_there_at_once_and_a_ride_is_booked_with_fingers_only(w):
+    one, me = w.worker("ride_auto", name="Ravi"), w.person()
+    here = {"here": spot(w.a, "Vuyyuru, Andhra Pradesh"), "here_exact": True}
+    first = w.go(me, enter=True, **here)["trip"]
+    assert first["from"]["words"] == "మీరు ఉన్న చోటు" and first["from"]["lat"] == w.a[0] and first["needs"] == ["to", "vehicle"] and not first["open"] and first["rupees"] == 0
+    put = w.go(me, mark="to", marked=spot(w.b), **here)
+    trip = put["trip"]
+    assert trip["open"] and trip["way"] == "ride" and trip["vehicle"] == "auto" and trip["pay"] == "cash" and trip["needs"] == [] and trip["minutes"] == 14 and trip["line"] and trip["km"] == 5.0
+    assert {v["id"]: v["rupees"] for v in trip["vehicles"]}["auto"] == trip["rupees"] and len(trip["vehicles"]) == 4 and trip["card"] == put["paper"]["card"]
+    bike = w.go(me, vehicle="bike", **here)["trip"]
+    assert bike["vehicle"] == "bike" and bike["rupees"] == {v["id"]: v["rupees"] for v in trip["vehicles"]}["bike"] and bike["card"] != trip["card"]
+    auto = w.go(me, vehicle="auto", pay="online", **here)["trip"]
+    assert auto["pay"] == "online"
+    said = w.go(me, "క్యాష్ ఇస్తాను", [use("tell", {"way": "ride", "pay": "cash", "to": "Benz Circle"}), use("answer", {"says": "asks"})], OK, **here)["trip"]
+    assert said["minutes"] == 14 and said["line"] and said["pay"] == "cash" and said["to"]["lat"] == w.b[0], "the words after it lose neither the road nor the pin"
+    asked = w.go(me, "అవును", OK, yes=True, card=said["card"], **here)
+    assert asked["job_id"] and asked["trip"] is None
+    assert w.job(asked)["pickup"]["label"] == "Vuyyuru, Andhra Pradesh", "the driver never reads 'where you are'"
+    assert "Vuyyuru" in w.go(one, enter=True, job=asked["job_id"])["reply"]
+
+
+def test_a_moved_pin_is_never_booked_with_the_old_yes(w):
+    w.worker("ride_auto")
+    me = w.person()
+    w.go(me, mark="from", marked=spot(w.a, "Vuyyuru"))
+    old = w.go(me, mark="to", marked=spot(w.b, "Vuyyuru"))["trip"]
+    new = w.go(me, mark="to", marked=spot((w.b[0] + 0.01, w.b[1]), "Vuyyuru"))["trip"]
+    assert new["open"] and new["rupees"] == old["rupees"] and new["card"] != old["card"], "same name, same amount, another place"
+    late = w.go(me, "అవును", yes=True, card=old["card"])
+    assert not late["job_id"] and late["trip"]["open"]
+    same = w.go(me, mark="to", marked=spot(w.a, "Vuyyuru"))["trip"]
+    assert not same["open"] and same["problem"] and same["rupees"] == 0 and same["card"] == ""
+    no_card = w.go(me, "", yes=True, card=new["card"])
+    assert not no_card["job_id"]
+    back = w.go(me, mark="to", marked=spot(w.b, "Vuyyuru"))["trip"]
+    turned = w.go(me, swap=True)["trip"]
+    assert turned["open"] and (turned["from"]["lat"], turned["to"]["lat"]) == (back["to"]["lat"], back["from"]["lat"])
+
+
+def test_no_on_the_card_books_nothing_and_a_tap_begins_again(w):
+    me = w.person()
+    w.go(me, mark="from", marked=spot(w.a))
+    card = w.go(me, mark="to", marked=spot(w.b))["trip"]["card"]
+    no = w.go(me, "కాదు", no=True, card=card)
+    assert no["trip"]["needs"] == ["to"] and not no["trip"]["open"] and not no["job_id"] and no["trip"]["from"]["lat"] == w.a[0]
+    assert w.go(me, mark="to", marked=spot(w.b))["trip"]["open"]
+
+
+def test_a_parcel_by_fingers_waits_for_what_it_is(w):
+    me = w.person()
+    w.go(me, mark="from", marked=spot(w.a))
+    w.go(me, mark="to", marked=spot(w.b))
+    parcel = w.go(me, way="parcel")["trip"]
+    assert parcel["needs"] == ["what"] and not parcel["open"] and parcel["vehicle"] == "parcel_bike" and all(v["rupees"] for v in parcel["vehicles"])
+    told = w.go(me, "పుస్తకాల పెట్టె", [use("tell", {"way": "parcel", "what": "పుస్తకాల పెట్టె"})], OK)["trip"]
+    assert told["open"] and told["what"] == "పుస్తకాల పెట్టె"
+
+
+def test_a_whole_town_is_never_taken_for_the_station(w):
+    me, asked = w.person(), []
+    town = {"name": "Vuyyuru, Andhra Pradesh 521165, India", "latitude": w.a[0], "longitude": w.a[1], "types": ["locality", "political"]}
+    w.maps.geocode = lambda q: asked.append(q) or (dict(town) if "Vuyyuru" in q else None)
+    here = {"here": spot(w.a, "Vuyyuru, Andhra Pradesh"), "here_exact": True}
+    tell = [use("tell", {"way": "ride", "from_here": True, "to": "railway station", "vehicle": "auto"})]
+    lost = w.go(me, "ఇక్కడి నుంచి railway station కి ఆటో", tell, OK, **here)
+    assert lost["trip"]["needs"] == ["to"] and not lost["trip"]["open"] and lost["paper"] is None
+    count = len(asked)
+    w.go(me, "క్యాష్", [use("tell", {"way": "ride", "to": "railway station", "pay": "cash"})], OK, **here)
+    assert len(asked) == count, "a place that was not found is not paid for again"
+    w.maps.shops = {"railway station": [{"name": "Gudivada Junction", "address": "9R8V+XCV, Gudivada, Andhra Pradesh", "latitude": w.b[0], "longitude": w.b[1], "types": ["train_station"]}]}
+    got = w.go(w.person(), "ఇక్కడి నుంచి railway station కి ఆటో", tell, OK, **here)["trip"]
+    assert got["open"] and got["to"]["label"] == "Gudivada Junction, Gudivada, Andhra Pradesh"
+
+
+def test_a_town_picked_by_hand_is_not_where_they_stand(w):
+    me = w.person()
+    rough = {"here": spot(w.a, "Vuyyuru"), "here_exact": False}
+    assert w.go(me, enter=True, **rough)["trip"]["from"]["lat"] is None
+    got = w.go(me, "ఇక్కడి నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from_here": True, "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], OK, **rough)
+    assert got["trip"]["needs"] == ["from"] and got["pin"]["which"] == "from"
+
+
+def test_my_home_is_never_looked_for_and_a_work_at_home_has_no_trip_card(w):
+    me = w.person()
+    got = w.go(me, "మా ఇల్లు నుంచి రైల్వే స్టేషన్ కి ఆటో", [use("tell", {"way": "ride", "from": "మా ఇల్లు", "to": "రైల్వే స్టేషన్", "vehicle": "auto"})], OK)
+    assert got["trip"]["needs"] == ["from"] and not any("ఇల్లు" in q for q in w.maps.asked)
+    assert w.go(w.person(), "గాంధీ నగర్ లో ఏసీ పని", [use("tell", {"way": "visit", "what": "ఏసీ పని", "to": "గాంధీ నగర్"})], OK)["trip"] is None
+
+
+def ride(to, **more):
+    return use("tell", {"way": "ride", "to": to, **more})
+
+
+def test_a_pin_put_by_hand_moves_only_when_another_place_is_named(w):
+    me, far = w.person(), (w.b[0] + 0.02, w.b[1])
+    w.maps.places["Benz Circle"] = far
+    w.go(me, mark="from", marked=spot(w.a, "Vuyyuru"))
+    w.go(me, mark="to", marked=spot(w.b, "Benz Circle, Vijayawada"))
+    short = w.go(me, "బైక్ కావాలి", [ride("Benz Circle", vehicle="bike"), use("answer", {"says": "asks"})], OK)["trip"]
+    assert short["open"] and short["to"]["lat"] == w.b[0]
+    other = w.go(me, "క్యాష్ ఇస్తాను", [ride("గాంధీ సెంటర్", pay="cash"), use("answer", {"says": "asks"})], OK)["trip"]
+    assert other["to"]["lat"] == w.b[0] and other["to"]["words"] == "Benz Circle", "nobody named it: neither the pin nor its name changes"
+    lost = w.go(me, "no, to the railway station", [ride("railway station"), use("answer", {"says": "asks"})], OK)["trip"]
+    assert lost["needs"] == ["to"] and not lost["open"], "never the old pin under a new name"
+
+
+def test_a_work_at_home_never_goes_where_the_ride_was_to_go(w):
+    me = w.person()
+    w.go(me, mark="from", marked=spot(w.a))
+    w.go(me, mark="to", marked=spot(w.b))
+    got = w.go(me, "మా ఇంట్లో ఏసీ పని చేయట్లేదు", [use("tell", {"way": "visit", "what": "ఏసీ", "to_here": True}), use("answer", {"says": "asks"})], OK, here=spot(w.a, "Vuyyuru"), here_exact=True)
+    assert got["trip"] is None and dict(rows(got["paper"])) and "Benz Circle" not in str(got["paper"])
+    nowhere = w.person()
+    w.go(nowhere, mark="to", marked=spot(w.b))
+    asked = w.go(nowhere, "మా ఇంట్లో ఏసీ పని చేయట్లేదు", [use("tell", {"way": "visit", "what": "ఏసీ", "to_here": True})], OK)
+    assert asked["paper"] is None and asked["pin"]["which"] == "to"
+
+
+def test_only_a_town_they_named_is_taken_as_a_town(w):
+    town = {"name": "Vuyyuru, Andhra Pradesh 521165, India", "latitude": w.b[0], "longitude": w.b[1], "types": ["locality", "political"]}
+    w.maps.geocode = lambda q: dict(town) if "Vuyyuru" in q else None
+    here = {"here": spot(w.a, "Penamaluru"), "here_exact": True}
+    say_to = lambda words: w.go(w.person(), f"ఇక్కడి నుంచి {words} కి ఆటో", [ride(words, from_here=True, vehicle="auto")], OK, **here)["trip"]  # noqa: E731
+    assert say_to("Vuyyuru railway station")["needs"] == ["to"]
+    assert say_to("Vuyyuru")["open"]
+    w.maps.shops = {"ఉయ్యూరు": [{"name": "Vuyyuru", "address": "Vuyyuru, Andhra Pradesh", **{k: town[k] for k in ("latitude", "longitude", "types")}}]}
+    assert say_to("ఉయ్యూరు")["open"]
+
+
+@pytest.mark.parametrize("words", ["మా ఆఫీస్", "my office", "ఇక్కడ", "మా ఇంటి నుంచి", "मेरा घर"])
+def test_words_only_they_understand_are_never_looked_up(w, words):
+    w.maps.search_places = lambda *a, **k: [{"name": "Sai Office", "address": "", "latitude": w.a[0], "longitude": w.a[1], "types": ["store"]}]
+    got = w.go(w.person(), f"{words} రైల్వే స్టేషన్ ఆటో", [ride("రైల్వే స్టేషన్", vehicle="auto", **{"from": words})], OK, here=spot(w.a, "Vuyyuru"), here_exact=False)
+    assert got["trip"]["needs"] == ["from"]

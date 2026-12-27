@@ -27447,6 +27447,55 @@
       ]
     },
     {
+      "id": "ride_map_card",
+      "name": "A ride on the map: From, To, road, time, vehicles, one Yes",
+      "purpose": "Owner 2026-12-27: From and To chosen on the map, the auto's picture, about how long, about how much, shall I book?",
+      "expected_behavior": "In the real talk (/shopkeeper-talk?mode=demand&real=1, staff + testers) a ride or parcel not booked yet is the card AskodoxTripSlip, drawn from the answer's `trip`: both ends open the map picker (with 'Where I am now'), swap, road line, minutes, every vehicle with its amount, cash / online, one Yes / Change / No above the box. Taps (mark, swap, vehicle, pay, way) are code only, no model. The card a yes is for holds both pins; a moved pin drops the old slip first. A whole town is never taken for a place in it; 'my home / here' is never looked up; a pin put by hand moves only when another place is named. The driver never reads 'where you are'. A talk page has no page bar.",
+      "roles": [
+        "buyer"
+      ],
+      "domains": [
+        "mobility",
+        "chat"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/me/demand-talk"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTripSlip",
+          "askodoxTripSwap",
+          "askodoxTripBook",
+          "askodoxPinHere"
+        ],
+        "symbols": [
+          "AskodoxTripSlip",
+          "AskodoxVehiclePicture",
+          "askodoxRoadLine"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "demand_talk_real",
+        "one_map_google_or_open"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_demand_real.py"
+        ],
+        "flutter": [
+          "test/features/shopkeeper_talk/demand_real_screen_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-27 owner: normally there are From and To, the map opens for each, the auto from here to there, time, about 40 rupees, shall I book?"
+      ]
+    },
+    {
       "id": "demand_talk_real",
       "name": "Something needed now for real: ride, parcel, a work at home (staff + testers)",
       "purpose": "Owner 2026-12-26 (docs/designs/full-setup part F): the on demand talk makes a real job; the one who comes says yes on his own phone.",

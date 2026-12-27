@@ -195,6 +195,24 @@ TOOLS = {
 
 # ------------------------------------------------------------------ the job, live --
 # A place that is wherever they stand: never looked up by its name.
+_END = r"[\w\u0900-\u0d7f\u200c]*"
+_MINE = re.compile(  # nobody else's map knows it: a stranger's business of that name would come
+    r"(?:(?:మా|నా|మన|my|our|मेरा|मेरे|मेरी|हमारा|हमारे|हमारी|maa|naa|mana)\s+)?(?:ఇల్లు|ఇంటి" + _END + r"|ఇంట్లో|home|house|illu|inti|घर)(?:\s+(?:దగ్గర|నుంచి|నుండి|నుంచే|पर|से))?"
+    r"|(?:మా|నా|మన|my|our|मेरा|मेरे|मेरी|हमारा|हमारे|हमारी|maa|naa|mana)\s+(?:office|shop|store|work|workplace|village|room|hostel|ఆఫీస" + _END + r"|ఆఫీసు" + _END + r"|షాప" + _END + r"|కొట్టు|దుకాణం|ఊరు|ఊరి" + _END
+    + r"|గది|రూమ్|హాస్టల్|ऑफिस|दफ्तर|दुकान|गाँव|गांव)", re.I)
+_HERE_SAID = re.compile(r"ఇక్కడ|ఉన్న చోట|\bhere\b|where i am|यहाँ|यहां|यहीं|\bikkad|\byahan", re.I)
+_tokens = lambda text: set(re.findall(r"[\w\u0900-\u0d7f]+", str(text or "").casefold()))  # noqa: E731
+_indic = lambda text: bool(re.search(r"[\u0900-\u0d7f]", str(text or "")))  # noqa: E731
+
+
+def _own_words(words: str) -> bool:
+    """"My home", "here": only they know where that is."""
+    return bool(_MINE.fullmatch(words.strip())) or words in HERE.values() or len(_tokens(words)) <= 4 and bool(_HERE_SAID.search(words))
+
+
+_WHOLE_TOWN = {"locality", "postal_code", "country", "colloquial_area", *(f"administrative_area_level_{n}" for n in range(1, 6))}
+_PLUS_CODE = re.compile(r"^[2-9CFGHJMPQRVWX]{4,8}\+[2-9CFGHJMPQRVWX]{2,3}[,\s]*", re.I)
+_FIRST_VEHICLE = {"ride": "auto", "parcel": "parcel_bike"}
 HERE = {"te": "మీరు ఉన్న చోటు", "hi": "आप जहाँ हैं", "en": "where you are"}
 
 
@@ -206,9 +224,11 @@ class Real:
     TOOLS = TOOLS
 
     def __init__(self, container: Any, user: str, *, side: str, draft: dict[str, Any], language: str = "te", here: Optional[dict[str, Any]] = None,
-                 shops: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> None:
+                 shops: Optional[Callable[[str], list[dict[str, Any]]]] = None, exact: Optional[bool] = None) -> None:
         self.box, self.user, self.side, self.language = container, user, side, language
         self.here, self.shops, self.wrote, self.fee_now, self.unseen = here, shops or (lambda words: []), False, False, False
+        self.stands = here if exact is not False else None  # where they really stand; a town picked by hand is only good to look near it
+        self.exact, self.own, self.problem = exact is True, "", ""
         self.rd = _dispatch()
         self.jobs = self.rd._delivery().jobs(container)
         self.draft = dict(draft or {})
@@ -394,42 +414,114 @@ class Real:
         return {"rupees": dt.due(job), "upi_link": link} if link else None
 
     # ------------------------------------------------------------------- places, road
+    def _look_up(self, words: str, anchor: Optional[tuple[float, float]]) -> Optional[dict[str, Any]]:
+        """The place of these words: never a whole town that came for something in it (owner's phone 2026-12-27: "railway station" became the middle of the town)."""
+        from app.api.routes.discover import geocode_text
+
+        maps, near = getattr(self.box, "google_maps_service", None), str((self.here or {}).get("label") or "")
+
+        def right(at: Optional[dict[str, Any]], ours: bool = False) -> bool:
+            if not at or at.get("latitude") is None or at.get("longitude") is None or anchor and dj._km(*anchor, float(at["latitude"]), float(at["longitude"])) > FAR_KM:
+                return False
+            if not _WHOLE_TOWN & set(at.get("types") or []):
+                return True
+            called = f"{at.get('label') or ''} {at.get('name') or ''}"  # a town only when they named the town and nothing in it; another script: only a single word
+            return not ours and (len(_tokens(words)) == 1 if _indic(words) != _indic(called) else _tokens(words) <= _tokens(called))
+
+        if near and near.casefold() not in words.casefold() and right(hit := geocode_text(maps, f"{words}, {near}").get("point"), ours=True):
+            return hit
+        if anchor:
+            found = maps.search_places(words, latitude=anchor[0], longitude=anchor[1], radius_m=30000, limit=3) if maps is not None and getattr(maps, "enabled", False) else []
+            if place := next((p for p in found if right(p)), None):
+                address = _PLUS_CODE.sub("", place.get("address") or "")
+                return {**place, "label": address if address.casefold().startswith(place["name"].casefold()) else ", ".join(x for x in (place["name"], address) if x)}
+        hit = geocode_text(maps, words).get("point")
+        return hit if right(hit) else None
+
     def _place(self, job: dict[str, Any], key: str) -> dict[str, Any]:
         """The place they named becomes a point on the map, near where they are; not found = they mark it themselves."""
         words, at = job[key], job.get(f"{key}_at") or {}
         if not words or at.get("words") == words:
             return job
-        from app.api.routes.discover import geocode_text
-
-        near = str((self.here or {}).get("label") or "")
-        maps, point = getattr(self.box, "google_maps_service", None), None
-        for query in [] if words in HERE.values() else ([f"{words}, {near}"] if near and near.casefold() not in words.casefold() else []) + [words]:
-            hit = geocode_text(maps, query).get("point")
-            if hit and (not self.here or dj._km(float(self.here["lat"]), float(self.here["lng"]), float(hit["latitude"]), float(hit["longitude"])) <= FAR_KM):
-                point = hit
-                break
         lost = {k: v for k, v in (job.get("no_pin") or {}).items() if k != key}
-        if point is None and at.get("hand"):  # they put it on the map themselves: another word for the same home does not lose it
-            return {**job, f"{key}_at": {**at, "words": words}, "no_pin": lost}
+        if at.get("hand"):  # they put it on the map themselves
+            if _tokens(words) <= _tokens(f"{at['words']} {at.get('label')}") or _own_words(words) and _own_words(at["words"]):
+                return {**job, f"{key}_at": {**at, "words": words}, "no_pin": lost}  # the same place, said shorter
+            if self.own and not join_talk.told_of(words, self.own):
+                return {**job, key: at["words"], "no_pin": lost}  # nobody named another place just now: the model wrote it another way
+        if (job.get("no_pin") or {}).get(key) == words:
+            return {**job, f"{key}_at": None}  # looked for already
+        other = job.get("to_at" if key == "from" else "from_at") or {}
+        anchor = (float(self.here["lat"]), float(self.here["lng"])) if self.here else (other["lat"], other["lng"]) if other else None
+        point = None if _own_words(words) else self._look_up(words, anchor)
         if point is None:
             return {**job, f"{key}_at": None, "no_pin": {**lost, key: words}}
-        return {**job, f"{key}_at": {"words": words, "label": str(point.get("label") or "")[:120], "lat": float(point["latitude"]), "lng": float(point["longitude"])}, "no_pin": lost}
+        label = _PLUS_CODE.sub("", str(point.get("label") or ""))[:120]
+        return {**job, f"{key}_at": {"words": words, "label": label, "lat": float(point["latitude"]), "lng": float(point["longitude"])}, "no_pin": lost}
 
-    def mark(self, key: str, place: dict[str, Any], name: str) -> str:
-        """They marked it on the map themselves."""
+    def stand_here(self, job: dict[str, Any]) -> dict[str, Any]:
+        """A trip starts where they are, when the phone knows it exactly and nothing else was said."""
+        if job["from"] and (job["from"] not in HERE.values() or job.get("from_at")) or job["way"] == "visit" or not self.exact or not self.here:
+            return job
+        words = HERE.get(self.language, HERE["en"])
+        return {**job, "no_pin": {k: v for k, v in (job.get("no_pin") or {}).items() if k != "from"}, "from": words, "from_at": {"words": words, "label": self.here.get("label") or "", "lat": self.here["lat"], "lng": self.here["lng"]}}
+
+    def tap(self, *, mark: str = "", place: Optional[dict[str, Any]] = None, name: str = "", swap: bool = False, vehicle: str = "", pay: str = "", way: str = "") -> str:
+        """Something set with a finger on the trip card -> what was done, for the talk's own memory. The old slip is gone first: a yes is never for new pins at an old amount."""
         job = self.job
-        if job.get("id") or key not in ("from", "to"):
+        if job.get("id") or self.side != "customer" or job.get("looking"):
             return ""
-        words = name or job[key] or "మ్యాప్‌లో పెట్టిన చోటు"
-        self.job = {**job, key: words, f"{key}_at": {"words": words, "label": str(place.get("label") or "")[:120], "lat": place["lat"], "lng": place["lng"], "hand": True},
-                    "no_pin": {k: v for k, v in (job.get("no_pin") or {}).items() if k != key}}
-        if job["way"] and not self.lacks(self.job):
+        new = {**job, "stage": "", "prices": None, "amounts": [], "slip_note": ""}  # the km stay with their road (`_road`)
+        trip = job["way"] != "visit" or way in _FIRST_VEHICLE
+        if trip:
+            if way in _FIRST_VEHICLE and way != job["way"]:
+                new.update(way=way, vehicle="", what="", trade="", fee=0)
+            new["way"] = new["way"] or "ride"
+            if vehicle in dt.VEHICLES[new["way"]]:
+                new["vehicle"] = vehicle
+            new["vehicle"] = new["vehicle"] or _FIRST_VEHICLE[new["way"]]
+            new["pay"] = pay if pay in ("cash", "online") else new["pay"] or "cash"
+            if new["pay"] == "online":
+                new["cash_note"] = 0
+            new = self.stand_here(new)
+        if mark in ("from", "to") and place:
+            # What they called it ("my home") stays beside the pin; a place chosen anew on the map is called as the map calls it.
+            called = name or (job[mark] if (job.get("no_pin") or {}).get(mark) or (not job.get(f"{mark}_at") and job[mark]) else "") or str(place.get("label") or "")[:120] or "మ్యాప్‌లో పెట్టిన చోటు"
+            new.update({mark: called, f"{mark}_at": {"words": called, "label": str(place.get("label") or "")[:120], "lat": place["lat"], "lng": place["lng"], "hand": True},
+                        "no_pin": {k: v for k, v in (new.get("no_pin") or {}).items() if k != mark}})
+        if swap and trip:
+            lost, turned = new.get("no_pin") or {}, {"from": "to", "to": "from"}
+            new.update({"from": new["to"], "to": new["from"], "from_at": new.get("to_at"), "to_at": new.get("from_at"), "no_pin": {turned[k]: v for k, v in lost.items()}})
+        self.job, self.problem = new, ""
+        if not self.lacks(new):
             try:
-                self.job, told, _ = self.lay(self.job)
-            except (HTTPException, JobError) as error:
-                told = _said(error) if isinstance(error, HTTPException) else str(error)
-            return "The place is marked. " + told
-        return "The place is marked." + (f" It still needs: {self.lacks(self.job)[0]}." if job["way"] else "")
+                self.job, _, _ = self.lay(new)
+            except (HTTPException, JobError):
+                self.problem = _line("same_spot", self.language)
+        now = self.job
+        return "; ".join(f"{k}: {now[k]}" for k in ("from", "to", "vehicle", "pay") if now[k])
+
+    def trip(self) -> Optional[dict[str, Any]]:
+        """What the trip card on their screen draws: both ends, the road, the vehicles with their amounts. None = no trip, or it is asked for already."""
+        job = self.job
+        if self.side != "customer" or job.get("id") or job.get("looking") or job["stage"] not in ("", "slip") or job["way"] not in ("", "ride", "parcel"):
+            return None
+        way, te, rows = job["way"] or "ride", self.language == "te", []
+        end = lambda k: {"words": job[k], "label": (job.get(f"{k}_at") or {}).get("label") or "", "lat": (job.get(f"{k}_at") or {}).get("lat"), "lng": (job.get(f"{k}_at") or {}).get("lng")}  # noqa: E731
+        if job.get("from_at") and job.get("to_at") and not self.problem:
+            try:
+                job = self._road(job)
+                for v in dt.VEHICLES[way]:
+                    p, job = self._numbers({**job, "way": way}, v)
+                    rows.append({"id": v, "name": fares.VEHICLES[v]["te" if te else "en"], "rupees": p["p1"]})
+                self.job = {**job, "way": self.job["way"]}
+            except (HTTPException, JobError):
+                rows, self.problem = [], _line("same_spot", self.language)
+        info, slip = job.get("way_info") or {}, self.job["stage"] == "slip" and not self.problem
+        return {"way": job["way"], "from": end("from"), "to": end("to"), "what": job["what"] if way == "parcel" else "", "km": job["km"] if rows else 0, "minutes": info.get("minutes") if rows else None,
+                "line": info.get("line") or "" if rows else "", "vehicles": rows or [{"id": v, "name": fares.VEHICLES[v]["te" if te else "en"], "rupees": 0} for v in dt.VEHICLES[way]],
+                "vehicle": job["vehicle"], "pay": job["pay"], "rupees": self.job["prices"]["p1"] if slip else 0, "open": slip, "card": card_of(self.job, "slip") if slip else "", "problem": self.problem,
+                "needs": [k for k in ("from", "to") if not job.get(f"{k}_at")] + (["what"] if way == "parcel" and not job["what"] else []) + ([] if job["vehicle"] else ["vehicle"])}
 
     def lacks(self, job: dict[str, Any]) -> list[str]:
         way = job["way"]
@@ -454,16 +546,19 @@ class Real:
         pair = [a["lat"], a["lng"], b["lat"], b["lng"]]
         if job.get("road") == pair:
             return job
-        maps, km = getattr(self.box, "google_maps_service", None), 0.0
+        if dj._km(*pair) < 0.05:
+            raise JobError("Both places are the same spot. Ask kindly where it goes.")
+        maps, km, route = getattr(self.box, "google_maps_service", None), 0.0, None
         try:
             route = maps.compute_route([{"latitude": a["lat"], "longitude": a["lng"]}, {"latitude": b["lat"], "longitude": b["lng"]}]) if maps is not None else None
             km = float((route or {}).get("distance_km") or 0)
         except Exception:
             km = 0.0
+        info = {"minutes": (route or {}).get("duration_minutes") or None, "line": str((route or {}).get("encoded_polyline") or "")} if km else {}
+        if len(info.get("line") or "") > 12000:
+            info["line"] = ""  # a very long road: the card draws the straight line
         km = km or dj._km(*pair) * 1.3  # no road from the map: the straight line and a little more
-        if km < 0.1:
-            raise JobError("Both places are the same spot. Ask kindly where it goes.")
-        return {**job, "km": round(max(0.5, km), 1), "road": pair, "rush": {}}
+        return {**job, "km": round(max(0.5, km), 1), "road": pair, "way_info": info, "rush": {}}
 
     def _numbers(self, job: dict[str, Any], vehicle: str) -> tuple[dict[str, Any], dict[str, Any]]:
         """The amounts of this vehicle on this road now, and the rush they were worked out from (kept: a slip does not change by itself)."""
@@ -538,7 +633,7 @@ class Real:
         rd, way = self.rd, job["way"]
         start, end, one = job["to_at"] if way == "visit" else job["from_at"], job["to_at"], job["prices"]["p1"]
         kind = self._kind(job, job["vehicle"])
-        point = lambda at, words: rd.Point(label=words[:160], latitude=at["lat"], longitude=at["lng"])  # noqa: E731
+        point = lambda at, words: rd.Point(label=((at.get("label") or "మ్యాప్‌లో పెట్టిన చోటు") if words in HERE.values() else words)[:160], latitude=at["lat"], longitude=at["lng"])  # noqa: E731
         body = rd.RequestBody(kind=kind, vehicle=job["vehicle"], pickup=point(start, job["to"] if way == "visit" else job["from"]), drop=point(end, job["to"]), item=job["what"][:200], notes=job["note"][:300])
         run = {"limit": one, "offer_seconds": rd.OFFER_SECONDS_FOR.get(kind, 20), "quote_seconds": rd.CUSTOMER_SECONDS}
         kept: dict[str, Any] = {"run": run, "talk": {k: job[k] for k in ("way", "worker_called", "name", "pay", "cash_note") if job[k]}}
@@ -638,21 +733,27 @@ class Real:
             raise JobError("You are still looking for the last one. They want something else: first `keep_looking` with on false.")
         if given.get("way") not in WAYS:
             raise JobError("Things from a shop go with `find_shop`.")
+        for key, flag in (("from", "from_here"), ("to", "to_here")):
+            if given.get(key) and _own_words(str(given[key])) and (given.get(flag) is True or not _MINE.fullmatch(str(given[key]).strip())):
+                given = {**{k: v for k, v in given.items() if k != key}, flag: True}  # "here" is no name of a place
+        if job["way"] and not job.get("id") and "visit" in (job["way"], given["way"]) and job["way"] != given["way"]:
+            job = {**job, "from": "", "to": "", "from_at": None, "to_at": None, "no_pin": {}, "road": None, "way_info": {}, "rush": {}}  # a repair is not where a ride was to go
         plain = {k: v for k, v in given.items() if k not in ("km", "visit_fee", "when", "from_here", "to_here", "trade")}
         clean = {**job, "km": 0.0, "fee": 0, "prices": None, **({"stage": ""} if job["stage"] == "slip" else {})}
         new, told, _ = dt.act("tell", plain, clean, "customer", known, self.language, own, "")
         if new["stage"] in ("over", "cancelled"):
             return job, told, ""
-        fresh = job["stage"] in ("over", "cancelled", "nobody")
-        keep = {k: job.get(k) for k in ("from_at", "to_at", *(() if fresh else ("no_pin", "road", "rush")))}
+        self.own, fresh = own, job["stage"] in ("over", "cancelled", "nobody")
+        keep = {k: job.get(k) for k in ("from_at", "to_at", *(() if fresh else ("no_pin", "road", "way_info", "rush")))}
         new = {**{k: v for k, v in new.items() if k in dt.new_job()}, **{k: v for k, v in keep.items() if v}, "stage": "", "fee": 0, "km": job["km"] if keep.get("road") else 0.0, "amounts": job.get("amounts") or []}
         if new["way"] == "visit":
             new["from"] = ""
             new["trade"] = given["trade"] if given.get("trade") in dj.TRADES else "" if fresh else job.get("trade") or ""
         for key, flag in (("from", "from_here"), ("to", "to_here")):
-            if given.get(flag) is True and self.here:
+            put, said_here = (new.get(f"{key}_at") or {}).get("hand"), _HERE_SAID.search(own or "")
+            if given.get(flag) is True and self.stands and (not put or said_here):
                 words = HERE.get(self.language, HERE["en"])
-                new.update({key: words, f"{key}_at": {"words": words, "label": self.here.get("label") or "", "lat": self.here["lat"], "lng": self.here["lng"]}})
+                new.update({key: words, f"{key}_at": {"words": words, "label": self.stands.get("label") or "", "lat": self.stands["lat"], "lng": self.stands["lng"]}})
             elif given.get(flag) is True and not given.get(key) and not (new.get(f"{key}_at") or {}).get("hand") and (new["way"] != "visit" or key == "to"):  # their phone does not tell where they are: the map button comes
                 new[key], new[f"{key}_at"] = HERE.get(self.language, HERE["en"]), None
         for key in ("from", "to") if new["way"] != "visit" else ("to",):
@@ -947,7 +1048,8 @@ class Real:
 
 def card_of(job: dict[str, Any], which: str) -> str:
     """What exactly a yes would say yes to: another amount or another estimate is another card."""
-    return ":".join(str(x) for x in ("slip", job["stage"], job["way"], job["vehicle"], job["from"], job["to"], job["wants"] or (job["prices"] or {}).get("p1")) if x) if which == "slip" else \
+    pins = "" if job.get("id") else "/".join(f"{at['lat']:.5f},{at['lng']:.5f}" for at in (job.get("from_at"), job.get("to_at")) if at) + f"/{job['km']:g}"
+    return ":".join(str(x) for x in ("slip", job["stage"], job["way"], job["vehicle"], job["from"], job["to"], job["wants"] or (job["prices"] or {}).get("p1"), pins) if x) if which == "slip" else \
         f"work:{(job['work'] or {}).get('id')}" if which == "work" else f"offer:{(job['prices'] or {}).get('p1')}" if which == "offer" else which
 
 
@@ -983,6 +1085,11 @@ _LINES: dict[str, dict[str, str]] = {
     "w_end": {"te": "₹{due} తీసుకోవాలి. వచ్చాక చెప్పండి.{change}", "hi": "₹{due} लेने हैं। मिलते ही बताइए।{change}", "en": "₹{due} is to be paid to you. Tell me when it came.{change}"},
     "w_over": {"te": "పూర్తయింది, ధన్యవాదాలండి.", "hi": "पूरा हुआ, धन्यवाद।", "en": "It is done, thank you."},
     "w_cancelled": {"te": "కస్టమర్ రద్దు చేశారండి.{fee}", "hi": "ग्राहक ने रद्द कर दिया।{fee}", "en": "The customer cancelled it.{fee}"},
+    "hello": {"te": "నమస్కారం! ఎక్కడికి వెళ్ళాలో మ్యాప్‌లో చూపించండి. పార్సిల్, ఇంట్లో ఏదైనా పని అయినా ఇక్కడే చెప్పండి.", "hi": "नमस्ते! कहाँ जाना है, नक्शे पर दिखाइए। पार्सल या घर का कोई काम हो तो यहीं बताइए।", "en": "Hello! Show me on the map where you want to go. A parcel or some work at home? Just say it here."},
+    "slip_lies": {"te": "సుమారు {km} కి.మీ., ₹{rupees}. బుక్ చేయమంటారా?", "hi": "लगभग {km} कि.मी., ₹{rupees}। बुक करूँ?", "en": "About {km} km, ₹{rupees}. Shall I book it?"},
+    "set": {"te": "సరే, పెట్టాను.", "hi": "ठीक है, लगा दिया।", "en": "All right, it is set."},
+    "same_spot": {"te": "రెండూ ఒకే చోటు లాగా ఉన్నాయి. ఒకదాన్ని మ్యాప్‌లో మార్చండి.", "hi": "दोनों एक ही जगह लगती हैं। एक को नक्शे पर बदलिए।", "en": "Both look like the same spot. Change one of them on the map."},
+    "not_booked": {"te": "సరేనండి, బుక్ చేయలేదు. వేరే చోటు ఉంటే చూపించండి.", "hi": "ठीक है, बुक नहीं किया। कोई और जगह हो तो दिखाइए।", "en": "All right, nothing is booked. Show me another place if you like."},
     "no_thanks": {"te": "సరేనండి, పర్లేదు. కొత్తది రాగానే చెప్తాను.", "hi": "ठीक है, कोई बात नहीं। नया आते ही बताऊँगा।", "en": "All right, no problem. I will tell you when a new one comes."},
     "changed": {"te": "ఇది ఇప్పుడే మారిందండి, ఒకసారి చూడండి.", "hi": "यह अभी बदल गया, एक बार देख लीजिए।", "en": "This has just changed, please look once."},
     "range": {"te": "₹{minimum} నుంచి ₹{max} లోపల చెప్పండి.", "hi": "₹{minimum} से ₹{max} के बीच बताइए।", "en": "Please say an amount between ₹{minimum} and ₹{max}."},
@@ -1081,7 +1188,8 @@ def is_news(container: Any, user: str, state: dict[str, Any]) -> bool:
 
 
 def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False, no: bool = False, tick: bool = False, card: str = "",
-         job_id: str = "", here: Optional[dict[str, Any]] = None, mark: str = "", marked: Optional[dict[str, Any]] = None, shops: Optional[Callable[[str], list[dict[str, Any]]]] = None) -> dict[str, Any]:
+         job_id: str = "", here: Optional[dict[str, Any]] = None, mark: str = "", marked: Optional[dict[str, Any]] = None, shops: Optional[Callable[[str], list[dict[str, Any]]]] = None,
+         exact: Optional[bool] = None, taps: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """One thing said, or a look at how it stands (``tick`` / ``enter`` with a running job: by code). ``card`` = the paper on their screen when they tapped, ``mark`` + ``marked`` = a place put on the map."""
     started, text = time.monotonic(), str(words or "").strip()[:2000]
     draft = dict(state.get("job") or {})
@@ -1090,17 +1198,18 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
         state = {**state, "side": whose(container, user, job_id) if job_id else "customer"}
         draft = {"id": job_id} if job_id else {}
     side = state["side"]
-    real = Real(container, user, side=side, draft=draft, language=language, here=here, shops=shops)
+    real = Real(container, user, side=side, draft=draft, language=language, here=here, shops=shops, exact=exact)
     paper = real.waits(real.job, side)
 
     def out(done: dict[str, Any]) -> dict[str, Any]:
         """The talk's answer with what only the real one has."""
+        trip = real.trip()
         job = real.job
         kept = {**done["state"], "real": True, "demand": True, "side": side, "job": real.kept(), "sign": _sign(job, side), "card": card_of(job, w) if (w := real.waits(job, side)) else ""}
         lost = next(iter(job.get("no_pin") or {}), "")
         return {**done, "state": kept, "real": True, "stage": job["stage"], "live": bool(job.get("id")) and (job["stage"] in LIVE or (side == "worker" and job["stage"] == "")), "seconds": job.get("seconds") or 0,
                 "pin": {"which": lost, "words": job[lost]} if lost else None, "doors": job.get("doors") or [], "job_id": job.get("id") or "",
-                "apps": real.apps(job) if side == "customer" and job.get("id") and job["stage"] == "nobody" else [], "pay": real.pay(job)}
+                "apps": real.apps(job) if side == "customer" and job.get("id") and job["stage"] == "nobody" else [], "pay": real.pay(job), "trip": trip}
 
     def by_code(reply: str, show: str = "", quiet: bool = False) -> dict[str, Any]:
         """Said without a model; the model's own memory of the talk goes on with it."""
@@ -1123,6 +1232,16 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
         return by_code("", quiet=True) if now == told else by_code(line(real, only_words=now[:-1] == told[:-1]), paper)
     if enter and real.job.get("id"):
         return by_code(line(real), paper)
+    if enter and side == "customer" and not text and not state.get("log"):  # the card lies there at once; no model for a hello
+        real.job = real.stand_here(real.job)
+        return by_code(_line("hello", language))
+    if mark and marked or any((taps or {}).values()):
+        given = {**(taps or {}), **({"mark": mark, "place": marked, "name": "" if text.startswith("(") else text} if mark and marked else {})}
+        done_so = real.tap(**given)
+        text = done_so or text or "-"
+        now = real.job
+        return by_code(real.problem or (_line("slip_lies", language, km=f"{now['km']:g}", rupees=now["prices"]["p1"]) if now["stage"] == "slip" and now["way"] != "visit" else _line("set", language)),
+                       "slip" if now["stage"] == "slip" else "")
     # What lay on their screen last: a yes, tapped or said, is only for that (review 2026-12-26: a typed yes agreed to a new amount nobody had seen).
     shown, bare = card or state.get("card") or "", re.sub(r"[.!,।\s]+", " ", text).strip().casefold()
     real.unseen = bool(paper) and bool(shown) and shown != card_of(real.job, paper)
@@ -1153,14 +1272,13 @@ def turn(container: Any, user: str, state: dict[str, Any], words: str, *, ask: C
                 return by_code(_line("range", language, **p), "offer")
             real.again()
             return by_code(line(real) if real.job["stage"] != "finding" else _consent(error, language), real.waits(real.job, side))
-    before = lies = ""
-    if mark and marked:
-        before = real.mark(mark, marked, "" if text.startswith("(") else text)
-        lies = "slip" if real.job["stage"] == "slip" else ""
-        text = text or real.job.get(mark) or "-"
-    elif no and paper:
+    before = ""
+    if no and paper == "slip" and real.job["stage"] == "slip" and not real.job.get("id") and real.job["way"] in ("ride", "parcel"):
+        real.job = {**real.job, "stage": "", "prices": None, "to": "", "to_at": None}
+        return by_code(_line("not_booked", language))
+    if no and paper:
         _, before = real.take_no(real.job, side)
-    done = dt.turn({**state, "job": None}, text, side, ask=ask, language=language, enter=enter, yes=yes, real=real, before=before, lies=lies)
+    done = dt.turn({**state, "job": None}, text, side, ask=ask, language=language, enter=enter, yes=yes, real=real, before=before)
     real.job = done["state"]["job"]
     return out(done)
 

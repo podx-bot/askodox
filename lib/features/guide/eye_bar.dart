@@ -33,6 +33,9 @@ const askodoxEyeBarHeight = 64.0;
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
 
+/// A page that IS a talk has its own box and mic; the bar beside it would be a second pair (owner's phone 2026-12-25 and 12-27).
+const askodoxAskTalkPages = {'/shopkeeper-talk'};
+
 /// Pages that explain themselves: no "shall I explain this page?", no feedback question by itself (the bar stays).
 const askodoxEyeQuietOn = {'/me/practice', '/pos/:id/desk-phone'};
 
@@ -53,6 +56,7 @@ bool askodoxEyeBarShownOn(String pattern, String path, {bool pageTyping = false,
     askodoxEyeBarOn &&
     pattern.isNotEmpty &&
     !askodoxEyeBarHiddenOn.contains(pattern) &&
+    !askodoxAskTalkPages.contains(pattern) &&
     !askodoxGuideIsPrivate(path) &&
     !pageTyping &&
     !guiding;

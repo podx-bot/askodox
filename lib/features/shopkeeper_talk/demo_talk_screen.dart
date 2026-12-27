@@ -88,7 +88,7 @@ class _AskodoxDemoTalkScreenState extends State<AskodoxDemoTalkScreen> {
           ),
         ),
       if (_care) AskodoxCareTalkScreen(key: ValueKey('askodoxDemoCareTalk-$_inside'), fromJoin: _inside, top: top),
-      if (_demand) AskodoxCareTalkScreen(key: const ValueKey('askodoxDemoDemandTalk'), demand: true, real: widget.real, say: widget.say, top: top),
+      if (_demand) AskodoxCareTalkScreen(key: const ValueKey('askodoxDemoDemandTalk'), demand: true, real: widget.real, say: widget.say, top: widget.say.isEmpty ? top : null),
       if (!_join && !_care && !_demand) AskodoxShopkeeperTalkScreen(key: ValueKey('askodoxDemoShop-$_inside'), fromJoin: _inside, top: top),
     ]);
   }

@@ -340,6 +340,11 @@ class DemandBody(BaseModel):
     here: Optional[Place] = None  # where the phone is, when it tells
     mark: str = Field(default="", pattern="^(|from|to)$")  # a place put on the map ...
     marked: Optional[Place] = None  # ... and where
+    here_exact: Optional[bool] = None  # `here` is where the phone stands now, not a town picked by hand (None = an older app)
+    swap: bool = False  # the trip card (owner 2026-12-27): from and to change places ...
+    vehicle: str = Field(default="", max_length=20)  # ... another vehicle ...
+    pay: str = Field(default="", pattern="^(|cash|online)$")  # ... how they pay ...
+    way: str = Field(default="", pattern="^(|ride|parcel)$")  # ... a person or a parcel
 
 
 def _point(place: Optional[Place]) -> Optional[dict]:
@@ -362,8 +367,10 @@ def _shops_for(request: Request, words: str, town: str) -> list[dict]:
 
 def _demand_for_real(body: DemandBody, request: Request, user: str) -> dict:
     """The person speaks as the customer; the one who takes it speaks on his own phone, in the same page, when he opens it from the push."""
-    rate_limit.check(request, "demand_look" if body.tick else "shopkeeper_talk", limit=40 if body.tick else 20)
-    if not (body.text.strip() or body.enter or body.yes or body.no or (body.mark and body.marked) or (body.tick and body.talk_id)):
+    taps = {"swap": body.swap, "vehicle": body.vehicle, "pay": body.pay, "way": body.way}
+    by_code = body.tick or bool(body.mark and body.marked) or any(taps.values())
+    rate_limit.check(request, "demand_look" if by_code else "shopkeeper_talk", limit=40 if by_code else 20)
+    if not (body.text.strip() or any(taps.values()) or body.enter or body.yes or body.no or (body.mark and body.marked) or (body.tick and body.talk_id)):
         raise HTTPException(status_code=422, detail="Say something")
     container, db = request.app.state.container, store(request)
     kept = db.read(user, body.talk_id) if body.talk_id else {}
@@ -375,7 +382,7 @@ def _demand_for_real(body: DemandBody, request: Request, user: str) -> dict:
     here = _point(body.here)
     try:
         done = demand_real.turn(container, user, state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, no=body.no, tick=body.tick, card=body.card, job_id=body.job, here=here,
-                                mark=body.mark, marked=_point(body.marked), shops=lambda words: _shops_for(request, words, (here or {}).get("label", "")))
+                                mark=body.mark, marked=_point(body.marked), exact=body.here_exact, taps=taps, shops=lambda words: _shops_for(request, words, (here or {}).get("label", "")))
     except KeyError:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That work is not yours to see")
@@ -387,7 +394,7 @@ def _demand_for_real(body: DemandBody, request: Request, user: str) -> dict:
     use = done["state"].get("usage") or {}
     ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX DEMAND REAL: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'} job={done['job_id'] or '-'}", flush=True)
-    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place", "real", "live", "seconds", "pin", "doors", "apps", "pay", "job_id")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place", "real", "live", "seconds", "pin", "doors", "apps", "pay", "job_id", "trip")}}
 
 
 @router.post("/api/me/demand-talk")
