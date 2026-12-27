@@ -16,7 +16,7 @@ import '../../features/home/application/saved_options.dart' show askodoxSavedOpt
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
 import '../../features/pos/data/pos_repository.dart' show askodoxPosInt, askodoxPosMap;
-import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
+import '../../features/pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'header_menu.dart' show askodoxNewChatMenuValue, askodoxRestoreChatPrefix;
 import 'page_use.dart' show askodoxChatStarsProvider;
@@ -114,7 +114,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     // person the owner lets see reports.
     if (AskodoxLook.fresh && hub != null) {
       final money = askodoxBizAllowed('reports', pair!.$1);
-      today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
+      today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxShortPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
           '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -13,7 +13,7 @@ import '../../buddy/buddy_store.dart' show askodoxBuddyProvider;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
-import '../../pos/domain/pos_money.dart' show askodoxPaise;
+import '../../pos/domain/pos_money.dart' show askodoxShortPaise;
 import '../../pos/domain/money_ledger.dart' show askodoxItemsFromPhone;
 import '../../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import '../domain/shopping_mode.dart';
@@ -55,7 +55,7 @@ int? askodoxYesterdayPaise(Object? month) {
 (String, bool)? askodoxYesterdayLine(int today, int? yesterday, String lang) {
   if (yesterday == null || yesterday <= 0) return null;
   if (today > yesterday) {
-    final more = askodoxPaise(today - yesterday);
+    final more = askodoxShortPaise(today - yesterday);
     return (
       switch (lang) {
         'te' => 'నిన్నటి కంటే $more ఎక్కువ',
@@ -65,7 +65,7 @@ int? askodoxYesterdayPaise(Object? month) {
       true
     );
   }
-  final y = askodoxPaise(yesterday);
+  final y = askodoxShortPaise(yesterday);
   return (switch (lang) { 'te' => 'నిన్న మొత్తం $y', 'hi' => 'कल कुल $y', _ => 'Yesterday in all $y' }, false);
 }
 
@@ -103,14 +103,14 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
           'dues',
           t(
               people > 1
-                  ? '$people మంది దగ్గర ${askodoxPaise(duesPaise)} బాకీ ఉంది. గుర్తు పంపనా?'
-                  : '${askodoxPaise(duesPaise)} బాకీ రావాలి. గుర్తు పంపనా?',
+                  ? '$people మంది దగ్గర ${askodoxShortPaise(duesPaise)} బాకీ ఉంది. గుర్తు పంపనా?'
+                  : '${askodoxShortPaise(duesPaise)} బాకీ రావాలి. గుర్తు పంపనా?',
               people > 1
-                  ? '$people लोगों से ${askodoxPaise(duesPaise)} लेना है। याद दिलाऊँ?'
-                  : '${askodoxPaise(duesPaise)} लेना है। याद दिलाऊँ?',
+                  ? '$people लोगों से ${askodoxShortPaise(duesPaise)} लेना है। याद दिलाऊँ?'
+                  : '${askodoxShortPaise(duesPaise)} लेना है। याद दिलाऊँ?',
               people > 1
-                  ? '$people people owe you ${askodoxPaise(duesPaise)}. Shall I send reminders?'
-                  : '${askodoxPaise(duesPaise)} is due to you. Shall I send a reminder?'),
+                  ? '$people people owe you ${askodoxShortPaise(duesPaise)}. Shall I send reminders?'
+                  : '${askodoxShortPaise(duesPaise)} is due to you. Shall I send a reminder?'),
           say: t('బాకీ గుర్తులు పంపు', 'बाकी की याद भेजो', 'Send dues reminders')),
     if (low > 0)
       AskodoxHomeOffer(
@@ -205,7 +205,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final front = TickerMode.of(context); // false while another page or tab covers this one
+    final front = TickerMode.valuesOf(context).enabled; // false while another page or tab covers this one
     if (front == _front) return;
     _front = front;
     if (front) WidgetsBinding.instance.addPostFrameCallback((_) => _fetchAgain());
@@ -346,7 +346,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(askodoxPaise(paise),
+                child: Text(askodoxShortPaise(paise),
                     maxLines: 1,
                     style: TextStyle(
                         fontSize: small ? 52 : 68,
