@@ -44,7 +44,10 @@ def test_names_outside_the_list_are_not_found():
 
 def test_eight_families_two_weights():
     assert len(DOWNLOADED_FONT_FAMILIES) == 8
-    assert len([n for n in ALLOWED if n.endswith(".ttf")]) == 16
+    noto = [n for n in ALLOWED if n.startswith("Noto") and n.endswith(".ttf")]
+    assert len(noto) == 16
+    # The new look's own Telugu letters beside them (owner 2026-12-27).
+    assert {n for n in ALLOWED if n.endswith(".ttf")} - set(noto) == {"AnekTelugu-Regular.ttf", "AnekTelugu-Bold.ttf"}
 
 
 # The app pins these (lib/features/camera_ai/ai_vision.dart askodoxAiModels): a changed file must get a new name.
