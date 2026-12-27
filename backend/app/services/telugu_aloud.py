@@ -157,6 +157,8 @@ def _day(m: Match[str]) -> str:
 
 _PHONE = re.compile(r"(?<![\w.,:/\-₹])(?:\+?91[\s-]?)?([6-9]\d{4}[\s-]?\d{5})(?!\d)")
 _CODE = re.compile(r"((?:OTP|PIN|పిన్|కోడ్|code|ఓటీపీ)\s?(?:నంబర్\s?)?[:=]?\s?)(\d{3,8})(?![\d.,:/])", re.I)
+# Numbers people ring for help are said one by one, never "వెయ్యి తొమ్మిది వందల ముప్పై".
+_HELP = re.compile(r"(?<![\w.,:/\-₹])(100|101|104|108|112|181|1091|1098|1906|1930|14416)(?=(?:కి|కు)(?![ఀ-౿])|\s?(?:నంబర్|కాల్|ఫోన్|హెల్ప్))")
 _PERCENT = re.compile(rf"{_LEFT}({_NUM})(?:\.(\d))?\s?%")
 _COUNT = re.compile(rf"{_LEFT}({_NUM}){_RIGHT}( ?)(?=[ఀ-౿])(?:(మంది)(కి|కు|(?= దగ్గర| నుంచి| పేర్ల))?(?![ఀ-౿])|(వ)(?![ఀ-౿]))?")
 _RANGE = re.compile(rf"(?<![\w.,:/\-₹])(₹\s?)?({_NUM})\s?-\s?₹?({_NUM})(?![\d:/\-]|[.,]\d)(?=(\s?)([ఀ-౿])?)")
@@ -190,6 +192,7 @@ def _range(m: Match[str]) -> str:
 
 def _spoken(text: str) -> str:
     text = _PHONE.sub(lambda m: digits(m[1]), text)
+    text = _HELP.sub(lambda m: digits(m[1]), text)
     text = _CODE.sub(lambda m: m[1] + digits(m[2]), text)
     text = _DAY.sub(_day, text)
     text = _CLOCK.sub(_clock, text)
