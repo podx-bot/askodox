@@ -250,9 +250,9 @@ Registry entry `live_look` + `clip_what_happened` updated; `tool/app_words.py`; 
 - Not sure = "ఇది కాటా అనుకుంటున్నాను, అవునా?". Two more states: `half` (part of it is out of the picture) and `no_digits` (the scale is clear, its digits are not).
 - THE WEIGHT: the real model's box of the digits held them whole in only 3 of 11 public pictures, so it is a hint. The phone reads the WHOLE scale: a line that is only a number, as tall as the
   digits the server saw, never the small print ("Max 30kg e=0.005kg"); between windows of one size (weight / rate / amount) the one where the server saw the weight; not clear = nothing shown.
-- REAL MODEL CHECK (`live-look-check.yml`, 14 scales near / far / blurred, 16 other pictures, one dark; run of 2026-12-27 on Haiku): near 13 of 14 found (all 13 boxed right), far 13 of 14 and always
-  told "far", blurred 13 of 14 and always told "blurred"; other things: 1 of 16 wrongly certain (a calculator's lit digits filling the picture), 1 asked as unsure (a kitchen mixer). About 1 second a
-  look. European kitchen and laboratory scales, not an Indian shop: his shop is the real test. The cash box was NOT checked with real pictures.
+- REAL MODEL CHECK (`live-look-check.yml`, 14 scales near / far / blurred, 16 other pictures, one dark; last run of 2026-12-27 on Haiku, commit 5eb853dc): near 14 of 14 found (13 boxed right), far
+  14 of 14 and always told "far", blurred 13 of 14 (12 told "blurred"); other things: none wrongly certain, 1 of 16 asked as unsure (a calculator's lit digits filling the picture; the run before had it
+  as certain once). About 1 second a look. European kitchen and laboratory scales, not an Indian shop: his shop is the real test. The cash box was NOT checked with real pictures.
 - AFTER FOUR FRESH REVIEWERS (30 findings, all taken in, each with a test):
   - no answer from the AI is not "I cannot see the scale": `read` false = nothing is claimed, the look is given back, five tries, then it waits for him;
   - the old boxes stay away (`_old`) from a turn of the phone until the next answer; from the same spot they go along with the hand;
@@ -264,4 +264,15 @@ Registry entry `live_look` + `clip_what_happened` updated; `tool/app_words.py`; 
   - camera eyes' "pause it?" is asked once an opening; a camera that another app holds, or a recorder that broke, is told / opened again; a rest lets the screen sleep;
   - one voice gate for the whole page, also after a video; a refused microphone is not asked again at every return;
   - at most about six squares across a face; his yes can be taken back; the yes for videos is kept per account.
+- AFTER TWO MORE FRESH READERS over those repairs (11 findings, all true, each with a test):
+  - a scale with rate and amount: the weight is the ONE window with three digits after the point, never "the nearest one"; a number with two
+    digits counts only where the server's box is that one window; nothing sure = nothing shown;
+  - his yes is about what he saw: from another view an unsure guess is only a guess (no gold, no digits), and gone when he said no to such a one
+    before; "కాటా కాదు" also works when nothing was asked (`refuse`);
+  - his words: only real endings may be joined to a name ("కాటన్", "కాటానా?" are no yes; "కాటాకాదు" is a no);
+  - the page is silent while the bar's mic is open (`AskodoxPageChatBar.listening`) and for 6 s after a payment, also a video's story; behind
+    another app every voice stops;
+  - a broken recording: a line that stays on the page (`askodoxUnloadLost`), the camera is opened again, also on the trip pad;
+  - camera eyes: only a real answer is remembered; "look again" lifts a rest, drops a look on its way and keeps his wish;
+  - chicks, goat kids, cats and pillows are goods, not people.
 - While a question is open the page's other words step aside, a new question scrolls into view, the question is in big letters; recording is a dark button, only the answer is gold.

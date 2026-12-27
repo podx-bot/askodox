@@ -124,7 +124,7 @@ def main() -> None:
                     cover = max(0.0, min(d[2], digits[2]) - max(d[0], digits[0])) * max(0.0, min(d[3], digits[3]) - max(d[1], digits[1]))
                     cover /= (digits[2] - digits[0]) * (digits[3] - digits[1])
                 t["digits ok"] += cover >= 0.6
-            print(json.dumps({"key": key, "how": how, "state": scale["state"], "sure": scale["sure"], "fit": round(fit, 2),
+            print(json.dumps({"key": key, "how": how, "dark": out["dark"], "state": scale["state"], "sure": scale["sure"], "fit": round(fit, 2),
                               "box": scale["box"], "display": scale["display"], "secs": round(secs, 1),
                               "seen": [f"{p['key']}{'' if p['sure'] else '?'}" for p in out["places"] if p["box"]],
                               "others": [f"{o['te']} / {o['en']}" for o in out["things"]]}, ensure_ascii=False), flush=True)

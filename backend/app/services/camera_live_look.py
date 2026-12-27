@@ -51,7 +51,11 @@ _WHO = frozenset("""person people man men woman women boy girl child children ba
 shopkeeper owner butcher vendor cook cashier helper worker staff buyer waiter tailor barber""".split())
 _BODY = frozenset("hand face head arm leg foot feet body hair eye".split())
 _FILL = frozenset("a an the his her their left right raised open old young two some".split())
-_WHO_TE = ("మనిషి", "మనుషులు", "వ్యక్తి", "పిల్ల", "కసాయి", "కస్టమర్", "అమ్మేవ", "కొనేవ", "ఓనర్", "యజమాని", "ముఖం", "చెయ్యి", "చేతులు")
+_WHO_TE = ("మనిషి", "మనుషులు", "వ్యక్తి", "కసాయి", "కస్టమర్", "అమ్మేవ", "కొనేవ", "ఓనర్", "యజమాని", "ముఖం", "చెయ్యి", "చేతులు")
+# "కోడి పిల్లలు", "goat kid" are goods in many shops; a child is one only without an animal's name.
+_CHILD = frozenset("child children baby kid".split()) | {"పిల్ల", "పిల్లలు", "పిల్లవాడు", "పిల్లాడు", "పాప", "బాబు"}
+_ANIMAL = frozenset("goat sheep chicken hen chick duck dog cat cow calf buffalo pig rabbit bird lamb fish".split()) | {
+    "కోడి", "కోళ్ళ", "మేక", "గొర్రె", "కుక్క", "ఆవు", "గేదె", "బాతు", "పంది", "కుందేలు", "పక్షి", "చేప"}
 
 
 def _is_person(te: str, en: str) -> bool:
@@ -60,8 +64,11 @@ def _is_person(te: str, en: str) -> bool:
              for w in re.findall(r"[a-z]+", re.sub(r"['’]s\b", "", en.lower()))]
     if not words:
         return True
+    te_words = te.split()
+    if _ANIMAL & {*words, *te_words} and {words[-1], te_words[-1]} & _CHILD:
+        return False
     who = words[-1] in _WHO or (words[-1] in _BODY and all(w in _WHO | _BODY | _FILL for w in words[:-1]))
-    return who or te.split()[-1].startswith(_WHO_TE)
+    return who or te_words[-1] in _CHILD or te_words[-1].startswith(_WHO_TE)
 
 
 def things_of(plan: Dict[str, Any]) -> List[Dict[str, Any]]:

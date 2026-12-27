@@ -271,6 +271,33 @@ void main() {
       expect(talk.confirmed('scale'), isTrue);
     });
 
+    test('his yes was about the real scale: another thing the server guesses later is not drawn as his, and he can say no unasked', () {
+      const there = AskodoxEyesBox(0.05, 0.05, 0.35, 0.3);
+      final mixer = place('scale', 'కాటా', sure: false), real = place('scale', 'కాటా', box: there);
+      final talk = AskodoxLiveTalk()..looked([mixer]);
+      talk.no();
+      talk.looked([real], turned: true);
+      talk.yes();
+      expect(talk.confirmed('scale'), isTrue);
+      talk.looked([place('scale', 'కాటా', box: there, sure: false)]);
+      expect(talk.places.single.box, isNotNull, reason: 'the same view: it is the one he said yes to');
+      talk.looked([mixer], turned: true);
+      expect((talk.places.single.box, talk.question), (null, null), reason: 'he said no to such a one before');
+      talk.looked([real], turned: true);
+      expect(talk.confirmed('scale'), isTrue, reason: 'sure: his scale again, without a question');
+
+      final never = AskodoxLiveTalk()..looked([real]);
+      never.yes();
+      never.looked([mixer], turned: true);
+      expect((never.places.single.box != null, never.confirmed('scale')), (true, false), reason: 'only a guess: named, not his, no digits');
+      never.looked([real], turned: true);
+      expect(never.refuse('scale'), isTrue);
+      expect((never.places.single.box, never.known.isEmpty, never.confirmed('scale')), (null, true, false));
+      never.looked([real]);
+      expect((never.places.single.box, never.question), (null, null), reason: 'not the same thing again');
+      expect(never.refuse('cashbox'), isFalse, reason: 'no such name on the picture');
+    });
+
     test('put right by hand: the same wrong guess does not come back, his box stays, the server may add the digits to it', () {
       const his = AskodoxEyesBox(0.6, 0.6, 0.8, 0.8);
       final wrong = place('scale', 'కాటా');
@@ -334,7 +361,16 @@ void main() {
       for (final no in ['కాటా కాదు', 'ఇది కాటా కాదు', 'కాటా లేదు', 'ఇక్కడ కాటా లేదు.', 'not the scale', 'ఇది కాదు']) {
         expect(about(no), 'no', reason: no);
       }
-      for (final yes in ['కాటా', 'ఇది కాటా కదా', 'అవును కాటా', 'ఇదే కాటా అండి', 'yes this is the scale']) {
+      for (final no in ['ఇది కాటాకాదు', 'కాటాలేదు', 'కాటా కాదండి', 'కాటా అక్కడ లేదు', 'కాదండి']) {
+        expect(about(no), 'no', reason: no);
+      }
+      for (final not in ['ఇది కాటన్', 'కాటానా?', 'కాటా అక్కడ', 'కాటన్ బాక్స్', 'అవును కాదు', 'scaled down']) {
+        expect(about(not), isNull, reason: '$not is no yes to "is this the scale?"');
+      }
+      expect(about('కాదండి, అది గల్లా పెట్టె'), 'name:cashbox');
+      expect(about('ఇది కౌంటరు', 'counter'), 'yes');
+      expect(about('టేబుల్లో కాదు', 'table'), 'no');
+      for (final yes in ['కాటా', 'ఇది కాటా కదా', 'అవును కాటా', 'ఇదే కాటా అండి', 'yes this is the scale', 'అవునండి, కాటానే', 'అవును అక్కడ']) {
         expect(about(yes), 'yes', reason: yes);
       }
       for (final other in ['గల్లా పెట్టె', 'అది గల్లా పెట్టె', 'కాటా కాదు, గల్లా పెట్టె', 'this is the cash box']) {
@@ -347,7 +383,8 @@ void main() {
       }
       expect(about('కాటా చూడు', ''), 'name:scale');
       expect(about('కాటా', ''), 'name:scale');
-      expect(about('కాటా లేదు', ''), isNull);
+      expect(about('కాటా కాదు', ''), 'not:scale');
+      expect(about('అది కాటా కాదండి', ''), 'not:scale');
       expect(about('అవును', ''), isNull);
     });
   });
@@ -372,8 +409,8 @@ void main() {
       expect(askodoxLivePick([print, line('3.605', 0.12, 0.6, 0.05)], near: at), '3.605');
       final windows = [line('1.250', 0.1, 0.5, 0.05), line('220.00', 0.35, 0.5, 0.05), line('275.00', 0.6, 0.5, 0.05), print];
       expect(askodoxLivePick(windows, near: at), '1.250');
-      expect(askodoxLivePick(windows, near: const AskodoxEyesBox(0.22, 0.5, 0.33, 0.55)), isNull, reason: 'between two windows');
-      expect(askodoxLivePick(windows), isNull);
+      expect(askodoxLivePick(windows, near: const AskodoxEyesBox(0.22, 0.5, 0.33, 0.55)), '1.250', reason: 'only a weight has three digits after the point');
+      expect(askodoxLivePick(windows.sublist(1)), isNull);
       expect(askodoxLivePick([line('KERN', 0.1, 0.5, 0.05)], near: at), isNull);
       expect(askodoxLivePick([print], near: at), isNull, reason: 'the small print is never the weight, also when nothing else is read');
       expect(askodoxLivePick([line('0.005', 0.1, 0.7, 0.01)], near: at), isNull);
@@ -384,6 +421,26 @@ void main() {
       expect(askodoxLivePick([windows[1]], near: at), isNull);
       expect(askodoxLivePick([line('-0.350', 0.1, 0.5, 0.05)], near: at), '-0.350');
       expect(askodoxLivePick([line('O.OOO', 0.1, 0.5, 0.05)], near: at), '0.000');
+      expect(askodoxLivePick([line('25.50', 0.1, 0.5, 0.05)], near: at), '25.50', reason: 'a scale with two places, the box is on it');
+    });
+
+    test('a scale with rate and amount: the windows stand close, the server\'s box is only a hint', () {
+      AskodoxLiveText at(String s, double cx, {double cy = 0.5, double w = 0.12, double h = 0.05}) =>
+          AskodoxLiveText(s, AskodoxEyesBox(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2));
+      const all = AskodoxEyesBox(0.3, 0.47, 0.72, 0.53); // round the whole panel
+      final kg = at('1.250', 0.36), rate = at('220.00', 0.51), sum = at('275.00', 0.66);
+      expect(askodoxLivePick([kg, rate, sum], near: all), '1.250', reason: 'not the middle one because it is nearest');
+      expect(askodoxLivePick([rate, sum], near: all), isNull, reason: 'the weight was not read: nothing, never the rate');
+      expect(askodoxLivePick([rate], near: all), isNull);
+      expect(askodoxLivePick([rate], near: kg.box), isNull, reason: 'beside the window, a number with two places is no weight');
+      expect(askodoxLivePick([rate, sum], near: kg.box), isNull);
+      expect(askodoxLivePick([at('1250 220.00', 0.43, w: 0.27)], near: kg.box), isNull, reason: 'two windows read as one line');
+      expect(askodoxLivePick([kg, at('1000', 0.51)], near: all, decimals: 3), isNull, reason: 'a rate of 1000 looks like 1.000 there');
+      expect(askodoxLivePick([rate, const AskodoxLiveText('PRICE/kg', AskodoxEyesBox(0.45, 0.4, 0.57, 0.42))], near: rate.box), isNull);
+      // the windows one under the other
+      final under = [at('1.250', 0.5, cy: 0.4), at('220.00', 0.5, cy: 0.5), at('275.00', 0.5, cy: 0.6)];
+      expect(askodoxLivePick(under, near: under[0].box), '1.250');
+      expect(askodoxLivePick(under.sublist(1), near: under[0].box), isNull);
     });
 
     test('shown after two equal reads; a changing scale shows no old number', () {

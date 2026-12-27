@@ -84,7 +84,7 @@ class AskodoxLiveVoice extends StatelessWidget {
 /// Under the picture: ONE question or ONE thing to do, then what happens, in writing.
 class AskodoxLivePanel extends StatefulWidget {
   const AskodoxLivePanel(
-      {super.key, required this.live, required this.te, required this.onAllow, required this.onOther, this.noMic = false, this.noAi = false, this.onMic});
+      {super.key, required this.live, required this.te, required this.onAllow, required this.onOther, this.noMic = false, this.noAi = false, this.onMic, required this.onAgain});
   final AskodoxLiveLook live;
   final bool te, noMic, noAi;
 
@@ -96,6 +96,7 @@ class AskodoxLivePanel extends StatefulWidget {
 
   /// He wants to give the microphone after all.
   final VoidCallback? onMic;
+  final VoidCallback onAgain;
 
   /// Another phone / the CCTV there: 'oldPhone' | 'dvr'.
   final ValueChanged<String> onOther;
@@ -279,7 +280,7 @@ class AskodoxLivePanelState extends State<AskodoxLivePanel> {
         Wrap(spacing: 8, children: [
           TextButton(
               key: const Key('askodoxLiveAgain'),
-              onPressed: allowed ? live.again : () => widget.onAllow(''),
+              onPressed: allowed ? widget.onAgain : () => widget.onAllow(''),
               child: Text(allowed ? askodoxWords(te, 'మళ్ళీ చూడు', 'Look again') : askodoxWords(te, 'వస్తువుల పేర్లు కూడా చెప్పు', 'Name the things too'))),
           if (allowed)
             TextButton(

@@ -119,6 +119,8 @@ def test_others_are_goods_never_people_numbers_or_the_same_thing_again():
 @pytest.mark.parametrize("te, en, goods", [
     ("మేక తల", "Goat head", True), ("కోడి కాళ్ళు", "Chicken legs", True), ("చేతులు కడిగే సబ్బు", "Hand wash", True),
     ("బేబీ పౌడర్", "Baby powder", True), ("బెండకాయ", "Lady finger", True), ("ఫ్రిజ్", "Fridge", True),
+    ("కోడి పిల్లలు", "Chicks", True), ("మేక పిల్ల", "Goat kid", True), ("మేక పిల్ల", "Baby goat", True), ("పిల్లి", "Cat", True),
+    ("పిల్లో", "Pillow", True), ("పాప", "Small one", False), ("పిల్లాడు", "Kid", False),
     ("కసాయి", "Butcher", False), ("పిల్లలు", "Children", False), ("చెయ్యి", "Worker's hand", False), ("ముఖం", "Raised face", False),
     ("చెయ్యి", "Left hands", False), ("మనిషి", "Object", False)])
 def test_cut_meat_is_goods_and_a_person_never_is(te, en, goods):

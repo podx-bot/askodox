@@ -20,6 +20,7 @@ import 'package:podx/features/guide/in_app_guide.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/yield/clip_story.dart';
 import 'package:podx/features/yield/unload_live.dart';
+import 'package:podx/shared/widgets/askodox_page_chat_bar.dart' show AskodoxPageChatBar;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Owner 2026-12-27: the page the owner opens, with a camera, a finder and a server that are made here.
@@ -164,7 +165,8 @@ class _World {
   final WidgetTester tester;
   final camera = _Camera();
   final repo = _Repo();
-  final spoken = <String>[];
+  final spoken = <String>[], native = <String>[];
+  bool look = true;
   final turns = StreamController<(double, double, double)>.broadcast(sync: true);
   final leans = StreamController<(double, double, double)>.broadcast(sync: true);
   DateTime now = DateTime(2026, 12, 27, 19);
@@ -180,7 +182,10 @@ class _World {
     SharedPreferences.setMockInitialValues(prefs);
     CameraPlatform.instance = camera;
     final calls = tester.binding.defaultBinaryMessenger;
-    calls.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async => call.method == 'deviceHealth' ? health : true);
+    calls.setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (call) async {
+      native.add(call.method);
+      return call.method == 'deviceHealth' ? health : true;
+    });
     calls.setMockMethodCallHandler(const MethodChannel('com.askodox.app/phone_os'), (call) async => {'mic_camera': !camera.refuseMic});
     calls.setMockMethodCallHandler(SystemChannels.platform, (call) async {
       if (call.method == 'SystemChrome.setPreferredOrientations') upright.add((call.arguments as List).length);
@@ -191,7 +196,7 @@ class _World {
     addTearDown(tester.view.reset);
     router = GoRouter(initialLocation: '/pos/b1/unload-live?look=1', routes: [
       GoRoute(path: '/', builder: (_, __) => const Text('HOME'), routes: [
-        GoRoute(path: 'pos/:id/unload-live', builder: (_, s) => AskodoxUnloadLiveScreen(businessId: s.pathParameters['id']!, look: true)),
+        GoRoute(path: 'pos/:id/unload-live', builder: (_, s) => AskodoxUnloadLiveScreen(businessId: s.pathParameters['id']!, look: look)),
         GoRoute(path: 'pos/:id/camera-eyes', builder: (_, s) => Text('EYES ${s.uri.queryParameters['on']}')),
       ]),
     ]);
@@ -639,6 +644,33 @@ void main() {
     expect((w.camera.open, eyes.paused), (1, true));
   });
 
+  testWidgets('camera eyes started or stopped after the live page was opened: asked then, and an old no does not stand for ever', (tester) async {
+    final eyes = AskodoxEyesSession.instance;
+    addTearDown(eyes.reset);
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    const claim = ValueKey('askodoxCameraClaim');
+    expect(find.byKey(claim), findsNothing);
+    Future<void> there(void Function() what) async {
+      w.router.push('/pos/b1/camera-eyes?on=x');
+      await w.run(1);
+      what();
+      w.router.pop();
+      await w.run(2);
+    }
+
+    await there(() => eyes.set(running: true, ownCamera: true));
+    expect(find.byKey(claim), findsOneWidget, reason: 'he started it a moment ago: never paused without a question');
+    expect(eyes.paused, isFalse);
+    await tester.tap(find.text('No'));
+    await w.run(1);
+    expect(w.camera.open, 0);
+    await there(eyes.reset);
+    expect(find.byKey(claim), findsNothing);
+    expect(w.camera.open, 1, reason: 'nothing uses the camera any more');
+    expect(w.names(AskodoxLiveKind.person), ['Person']);
+  });
+
   testWidgets('another app holds the camera: said, with a button that opens it', (tester) async {
     final w = _World(tester);
     w.camera.taken = true;
@@ -664,6 +696,152 @@ void main() {
     expect(w.camera.log.last, 'look');
     expect(w.names(AskodoxLiveKind.person), ['Person']);
     expect(w.camera.open, 1);
+  });
+
+  testWidgets('a call takes the camera while recording: when he is back the page says that the video was lost', (tester) async {
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    await w.tap('askodoxUnloadRecord');
+    await w.run(3);
+    w.camera.noVideo = true;
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await w.run(3);
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await w.run(12);
+    expect(w.words('askodoxUnloadLost'), contains('was not saved'), reason: 'still there, he may have talked for long');
+    expect(w.names(AskodoxLiveKind.person), ['Person']);
+    w.camera.noVideo = false;
+    await w.tap('askodoxUnloadRecord');
+    await w.run(2);
+    expect(w.there('askodoxUnloadLost'), isFalse);
+  });
+
+  testWidgets('the trip pad: a broken recording opens the camera again, the next one works; behind another app only when he is back', (tester) async {
+    final w = _World(tester)..look = false;
+    await w.open(const {});
+    w.camera.noVideo = true;
+    await w.tap('askodoxUnloadRecord');
+    await w.tap('askodoxUnloadRecord');
+    await w.run(1);
+    expect(w.words('askodoxUnloadLost'), contains('was not saved'));
+    expect(w.camera.open, 1);
+    await w.tap('askodoxUnloadRecord');
+    expect(w.camera.log.last, 'record');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await w.run(1);
+    final before = w.camera.log.length;
+    expect(w.camera.log.last, 'record off', reason: 'the other app holds the camera');
+    w.camera.noVideo = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await w.run(1);
+    expect(w.camera.log.sublist(before), ['close', 'open high']);
+    await w.tap('askodoxUnloadRecord');
+    expect(w.camera.log.last, 'record');
+    await w.tap('askodoxUnloadRecord');
+    expect(w.there('askodoxUnloadLost'), isFalse);
+  });
+
+  testWidgets('record tapped on the stopped camera: it is opened again first', (tester) async {
+    final w = _World(tester);
+    await w.open(const {askodoxLiveAiPrefs: 'no'});
+    w.camera.dead = true;
+    await w.run(12);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    final opened = w.camera.log.where((l) => l.startsWith('open')).length;
+    w.camera.dead = false;
+    await w.tap('askodoxUnloadRecord');
+    await w.run(1);
+    expect(w.camera.log.where((l) => l.startsWith('open')).length, opened + 1);
+    expect(w.camera.log.last, 'record');
+    expect(w.there('askodoxLiveRest'), isFalse);
+  });
+
+  testWidgets('its voice stops when another app comes, also a video\'s question; it never speaks into the open mic or over a payment', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    w.repo.wait = Completer<void>();
+    await w.run(2);
+    expect(w.repo.wants.length, 1);
+    w.native.clear();
+    AskodoxPageChatBar.listening.value = true;
+    addTearDown(() => AskodoxPageChatBar.listening.value = false);
+    await w.run(0.1);
+    expect(w.native, contains('stopSpeaking'), reason: 'what it was saying is not recorded as his words');
+    w.repo.wait!.complete();
+    w.repo.wait = null;
+    await w.run(1);
+    expect(w.there('askodoxLiveAsk-yes'), isTrue, reason: 'written');
+    expect(w.spoken, isEmpty, reason: 'his own question to the bar would hear "is this the scale?" as his yes');
+    AskodoxPageChatBar.listening.value = false;
+    await w.tap('askodoxLiveAsk-yes');
+    await w.tap('askodoxUnloadRecord');
+    await w.run(3);
+    await w.tap('askodoxUnloadRecord');
+    await w.run(1);
+    expect(w.spoken, isNotEmpty);
+    w.native.clear();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await w.run(0.5);
+    expect(w.native, contains('stopSpeaking'), reason: 'the story is not read out over the ringing phone');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await w.run(1);
+  });
+
+  testWidgets('yes taken back and given again on a phone that lies still: it looks again; "look again" also lifts the rest', (tester) async {
+    final w = _World(tester);
+    w.repo.places = const [];
+    await w.open(_yes);
+    await w.run(3);
+    expect(w.repo.wants.length, 1);
+    await w.tap('askodoxLiveNoMore');
+    await w.tap('askodoxLiveAgain');
+    await w.tap('askodoxLiveConsent-yes');
+    await w.run(3);
+    expect(w.repo.wants.length, 2);
+    w.things = const [];
+    w.now = w.now.add(const Duration(minutes: 11));
+    w.camera.shoot();
+    await w.run(2);
+    expect(w.there('askodoxLiveRest'), isTrue);
+    await w.tap('askodoxLiveAgain');
+    await w.run(3);
+    expect(w.there('askodoxLiveRest'), isFalse);
+    expect(w.repo.wants.length, 3);
+  });
+
+  testWidgets('"show me the scale" said while a look is on its way is not forgotten; "not the scale" takes a wrong name away', (tester) async {
+    final w = _World(tester);
+    await w.open(_yes);
+    final say = AskodoxEyeBarWords.quickFor('/pos/:id/unload-live')!;
+    w.repo.places = [_noCash, {..._scale, 'state': 'not_seen', 'box': null, 'display': null}];
+    await w.run(3);
+    final slow = w.repo.wait = Completer<void>();
+    await w.run(0.4, turning: 0.6);
+    await w.run(6);
+    expect(w.repo.wants, ['', ''], reason: 'the second look is on its way');
+    expect(say('scale'), isTrue);
+    w.repo.wait = null;
+    slow.complete();
+    await w.run(3);
+    expect(w.repo.wants, ['', '', 'scale']);
+    w.repo.places = const [_scale];
+    expect(say('look at the scale'), isTrue);
+    await w.run(3);
+    await w.tap('askodoxLiveAsk-yes');
+    expect(w.names(AskodoxLiveKind.confirmed), ['scale']);
+    expect(say('this is not the scale'), isTrue);
+    await w.run(0.2);
+    expect(w.names(AskodoxLiveKind.confirmed), isEmpty);
+    expect(say('this is not the scale'), isFalse, reason: 'no such name on the picture any more: the bar answers');
+    expect((await SharedPreferences.getInstance()).getString(askodoxLiveKnownPrefs), '{"b1":[]}');
   });
 
   testWidgets('recording out of the rest: the picture is free again; very hot while recording = written, the video goes on', (tester) async {

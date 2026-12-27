@@ -100,6 +100,10 @@ class AskodoxLiveLook extends ChangeNotifier {
   AskodoxEyesBox visible = const AskodoxEyesBox(0, 0, 1, 1);
   double _aspect = 0.5625, _picture = 0.5625;
   List<AskodoxLiveOther> _others = const [];
+  List<AskodoxLivePlace> _named = const [];
+
+  /// The shop's things the server spoke of last, for his words on the bar (also right after a video, before the next look).
+  List<AskodoxLivePlace> get named => talk.places.isEmpty ? _named : talk.places;
   String _want = '';
   int _looks = 0, _most = askodoxLiveLooks, _turn = 0, _failed = 0;
   String _told = '';
@@ -325,6 +329,7 @@ class AskodoxLiveLook extends ChangeNotifier {
       _want = '';
       _failed = 0;
       _others = answer.others;
+      _named = answer.places;
       still = safe;
       talk.looked(answer.places, want: want, turned: _old, dark: answer.dark);
       _old = false;
@@ -379,7 +384,7 @@ class AskodoxLiveLook extends ChangeNotifier {
   }
 
   void _say(String line) {
-    if (line.isEmpty || recording || _clock().isBefore(_silentTill)) return;
+    if (line.isEmpty || recording || silent) return;
     speak(line);
   }
 
@@ -389,6 +394,9 @@ class AskodoxLiveLook extends ChangeNotifier {
         ? 'ఇక్కడి నుంచి $name సరిగ్గా కనిపించడం లేదు. అక్కడ ఇంకో ఫోన్ పెడదామా? దానిలో ASKODOX, ఇదే Wi-Fi ఉండాలి.'
         : 'The $name is not seen well from here. Shall we put another phone there? It needs ASKODOX and the same Wi-Fi.';
   }
+
+  /// A payment is being said on this phone just now.
+  bool get silent => _clock().isBefore(_silentTill);
 
   /// Money came on this phone: that voice is the one to hear.
   void moneyCame() {
@@ -426,6 +434,17 @@ class AskodoxLiveLook extends ChangeNotifier {
     talk.no();
     _answered();
     onKnown?.call(talk.known);
+  }
+
+  /// "That is not the scale" about a name on the picture that nobody asked about. False = no such name there.
+  bool refuse(String key) {
+    if (!talk.refuse(key)) return false;
+    hush();
+    scale.forget();
+    onKnown?.call(talk.known);
+    _draw();
+    _changed();
+    return true;
   }
 
   void edit() {
@@ -493,6 +512,8 @@ class AskodoxLiveLook extends ChangeNotifier {
   /// He says (or taps) what to look for, or simply "look again".
   void again({String want = ''}) {
     hush();
+    _turn++; // a look on its way was not asked for this
+    looking = false;
     _want = want;
     _again = tapped = true;
     _lookAt = null;
@@ -527,6 +548,9 @@ class AskodoxLiveLook extends ChangeNotifier {
       quiet = AskodoxLiveQuiet.none;
       scale.forget();
       _draw();
+    } else {
+      _lookAt = null; // looked at now, also when the phone stands on the counter and never turns
+      _failed = 0;
     }
     _changed();
   }

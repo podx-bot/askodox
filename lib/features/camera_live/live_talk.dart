@@ -92,6 +92,7 @@ class AskodoxLiveTalk {
   /// Things this shop has, said yes on this phone (also on another day).
   final Set<String> known;
   final Set<String> _yes = {}; // said yes in this opening
+  final Set<String> _yesHere = {}; // ... and the phone still shows that view
   final Map<String, int> _bad = {};
   final Set<String> _said = {};
   final Set<String> _seen = {};
@@ -116,7 +117,9 @@ class AskodoxLiveTalk {
   AskodoxLivePlace? advice;
   bool adviceNew = false;
 
-  bool confirmed(String key) => _yes.contains(key);
+  /// His own yes, for what is on the picture now: a guess the server is not sure of, from another view, is only a guess.
+  bool confirmed(String key) =>
+      _yes.contains(key) && (_yesHere.contains(key) || _hand.containsKey(key) || !places.any((p) => p.key == key && p.box != null && !p.sure));
 
   /// "Shall we put another phone there?" was asked in this opening.
   bool get offered => _offered;
@@ -132,6 +135,7 @@ class AskodoxLiveTalk {
   /// The server's answer. [turned] = the phone shows another view than at the look before.
   void looked(List<AskodoxLivePlace> now, {String want = '', bool turned = false, (String, String) dark = ('', '')}) {
     if (turned) {
+      _yesHere.clear();
       for (final key in {..._hand.keys, ..._notThis.keys}.where(_against.containsKey)) {
         if (_against[key]! < 2) _again.add(key);
         _yes.remove(key); // he said it about that spot; from here it is a new sight
@@ -154,12 +158,17 @@ class AskodoxLiveTalk {
   /// The server's [p] beside what he himself said about it.
   AskodoxLivePlace _his(AskodoxLivePlace p) {
     final hand = _hand[p.key], not = _notThis[p.key], box = p.box;
-    if (hand != null) return box != null && hand.overlap(box) > 0.15 ? p : p.at(hand);
+    if (hand != null) return box != null && _same(hand, box) ? p : p.at(hand);
     if (box == null) return p;
-    if (not != null) return not.overlap(box) > 0.3 || !p.sure || _against[p.key]! >= 2 ? p.left : p;
-    if (!_against.containsKey(p.key) || _yes.contains(p.key)) return p;
+    if (not != null) return _same(not, box) || !p.sure || _against[p.key]! >= 2 ? p.left : p;
+    if (!_against.containsKey(p.key)) return p;
+    // the server took something else for it once: from another view only a sure guess counts, also after his yes
+    if (_yes.contains(p.key)) return p.sure || _yesHere.contains(p.key) ? p : p.left;
     return p.sure && _again.contains(p.key) ? p : p.left;
   }
+
+  /// One and the same thing, also when he came closer and it is much bigger now.
+  static bool _same(AskodoxEyesBox a, AskodoxEyesBox b) => a.cover(b) > 0.4 * (a.area < b.area ? a.area : b.area);
 
   /// What is shown now: the next question, else the one thing to do, else (after two looks that did not help) another phone.
   void _next({String want = '', (String, String) dark = ('', '')}) {
@@ -207,6 +216,7 @@ class AskodoxLiveTalk {
     if (q == null) return;
     question = null;
     _yes.add(q.key);
+    _yesHere.add(q.key);
     known.add(q.key);
     _next();
   }
@@ -219,6 +229,19 @@ class AskodoxLiveTalk {
     _wrong(q);
     places = [for (final p in places) p.key == q.key ? p.left : p];
     _next();
+  }
+
+  /// "That is not the scale", said about a name on the picture without being asked. False = it is not on the picture.
+  bool refuse(String key) {
+    final p = places.where((p) => p.key == key && p.box != null).firstOrNull;
+    if (p == null) return false;
+    known.remove(key);
+    _yes.remove(key);
+    _hand.remove(key);
+    _wrong(p);
+    places = [for (final o in places) o.key == key ? o.left : o];
+    if (advice?.key == key) advice = null;
+    return true;
   }
 
   void _wrong(AskodoxLivePlace p) {
@@ -244,6 +267,7 @@ class AskodoxLiveTalk {
     _hand[key] = box;
     _notThis.remove(key);
     _yes.add(key);
+    _yesHere.add(key);
     known.add(key);
     _seen.add(key);
     _next();
@@ -271,19 +295,24 @@ class AskodoxLiveTalk {
   List<AskodoxLivePlace> get out => [for (final p in places) if (p.state == 'not_seen' && !_seen.contains(p.key)) p];
 }
 
-/// What his words on the bar mean while the live picture is open: 'yes', 'no', `name:` + its key (it is that thing / look for
-/// that thing), or null = not about the picture, the bar answers it. [asked] = the thing the open question names. Every
-/// word must be understood: "క్యాష్ ఎంత" is a question about money, "కాటా లేదు" is a no.
+/// What his words on the bar mean while the live picture is open: 'yes', 'no', `name:` + a thing's key (it is that thing /
+/// look for that thing), `not:` + key (a name on the picture is wrong, nothing was asked), or null = not about the picture,
+/// the bar answers it. [asked] = the thing the open question names. Every word must be understood: "క్యాష్ ఎంత" is a question
+/// about money, "కాటన్" is no scale, "కాటానా?" is he who asks.
 String? askodoxLiveSaid(String words, List<AskodoxLivePlace> places, {String asked = ''}) {
-  var said = ' ${words.toLowerCase().replaceAll(RegExp(r'[.,?!;:"“”।-]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim()} ';
+  var said = ' ${words.toLowerCase().replaceAll(RegExp('[\u200b-\u200d]'), '').replaceAll(RegExp(r'[.,?!;:"“”।-]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim()} ';
   final named = <String>{};
+  var no = false;
   for (final p in places) {
     final ways = [p.te, p.en.toLowerCase(), ...?_alsoSaid[p.key]]..sort((a, b) => b.length.compareTo(a.length));
     for (final way in ways) {
-      final at = RegExp(' ${RegExp.escape(way)}[^ ]*(?= )');
-      if (!at.hasMatch(said)) continue;
-      named.add(p.key);
-      said = said.replaceAll(at, '');
+      said = said.replaceAllMapped(RegExp(' ${RegExp.escape(way)}([^ ]*)(?= )'), (m) {
+        final end = _ending.firstMatch(m[1]!);
+        if (end == null) return m[0]!; // another word that only begins like it
+        named.add(p.key);
+        if (end[1] != null) no = true; // "కాటాకాదు", written as one word
+        return '';
+      });
     }
   }
   final left = said.split(' ').where((w) => w.isNotEmpty).toList();
@@ -293,37 +322,44 @@ String? askodoxLiveSaid(String words, List<AskodoxLivePlace> places, {String ask
     return left.length < n;
   }
 
-  final no = take(_noWords), yes = take(_yesWords);
+  no = take(_noWords) || no;
+  final yes = take(_yesWords), there = take(_thereWords);
   take(_smallWords);
   if (asked.isEmpty) take(_lookWords);
   if (left.isNotEmpty || (no && yes)) return null;
-  if (asked.isEmpty) return named.length == 1 && !no ? 'name:${named.single}' : null;
+  if (asked.isEmpty) return named.length != 1 ? null : '${no ? 'not' : 'name'}:${named.single}';
   final other = named.where((k) => k != asked).toList();
   if (other.length == 1 && (no || named.length == 1)) return 'name:${other.single}';
   if (other.isNotEmpty) return null;
   if (no) return 'no';
-  return yes || named.isNotEmpty ? 'yes' : null;
+  // "the scale is over there" is no yes to this one
+  return yes || (named.isNotEmpty && !there) ? 'yes' : null;
 }
 
-const _noWords = {'కాదు', 'కాద', 'లేదు', 'లేవు', 'నో', 'नहीं', 'नही', 'not', 'no', 'kadu', 'kaadu', 'ledu', 'nahi'};
-const _yesWords = {'అవును', 'ఔను', 'సరే', 'కరెక్ట్', 'ఎస్', 'हाँ', 'हां', 'सही', 'yes', 'right', 'correct', 'avunu', 'haan'};
+/// What may be joined to a thing's name in Telugu, and the joined "is not".
+final _ending = RegExp(r'^[్ుూ]?(?:s|లు|ల|లని|ని|ను|నే|లో|కి|కు)?(?:ండి|అండి|నండి)?(కాదు|లేదు|కాదండి|లేదండి)?$');
+const _noWords = {'కాదు', 'కాద', 'కాదండి', 'కాదండీ', 'లేదు', 'లేదండి', 'లేవు', 'నో', 'नहीं', 'नही', 'not', 'no', 'kadu', 'kaadu', 'ledu', 'nahi'};
+const _yesWords = {
+  'అవును', 'అవునండి', 'అవునండీ', 'ఔను', 'ఔనండి', 'సరే', 'కరెక్ట్', 'కరెక్టే', 'ఎస్', 'हाँ', 'हां', 'सही', 'yes', 'right', 'correct', 'avunu', 'haan',
+};
+const _thereWords = {'అక్కడ', 'there', 'वहाँ', 'वहां'};
 const _smallWords = {
-  'ఇది', 'ఇదే', 'అది', 'అదే', 'ఇదిగో', 'అదిగో', 'కదా', 'కదండి', 'నే', 'అండి', 'మా', 'నా', 'ఇక్కడ', 'అక్కడ', 'यह', 'ये', 'है', 'मेरा',
-  'this', 'that', 'is', 'the', 'a', 'it', 'my', 'here', 'there', 'idi', 'adi', 'ide', 'kada', 'maa',
+  'ఇది', 'ఇదే', 'అది', 'అదే', 'ఇదిగో', 'అదిగో', 'కదా', 'కదండి', 'నే', 'అండి', 'మా', 'నా', 'ఇక్కడ', 'यह', 'ये', 'है', 'मेरा',
+  'this', 'that', 'is', 'the', 'a', 'it', 'my', 'here', 'idi', 'adi', 'ide', 'kada', 'maa',
 };
 const _lookWords = {
   'చూడు', 'చూడండి', 'చూసి', 'చెప్పు', 'చెప్పండి', 'చూపిస్తా', 'చూపిస్తాను', 'చూపిస్తున్నా', 'చూపిస్తున్నాను', 'గుర్తుపట్టు', 'ఎక్కడ', 'ఉంది',
   'देखो', 'दिखाओ', 'कहाँ', 'look', 'at', 'see', 'find', 'where', 'show', 'choodu', 'chudu', 'ekkada',
 };
 const _alsoSaid = <String, List<String>>{
-  'scale': ['కాట', 'తూకం', 'త్రాసు', 'weighing scale', 'kata', 'kaata', 'तराजू', 'कांटा'],
-  'cashbox': ['గల్లా', 'డబ్బుల పెట్టె', 'డబ్బు పెట్టె', 'క్యాష్ బాక్స్', 'క్యాష్ పెట్టె', 'galla', 'cash box', 'गल्ला'],
+  'scale': ['కాంటా', 'తూకం', 'త్రాసు', 'weighing scale', 'kata', 'kaata', 'तराजू', 'कांटा'],
+  'cashbox': ['గల్లా', 'గల్లాపెట్టె', 'డబ్బుల పెట్టె', 'డబ్బు పెట్టె', 'క్యాష్ బాక్స్', 'క్యాష్ పెట్టె', 'galla', 'cash box', 'गल्ला'],
   'counter': ['కౌంటర', 'काउंटर'],
   'cutting': ['కోసే చోట', 'కొట్టే చోట', 'cutting'],
-  'stove': ['పొయ్యి', 'స్టవ్', 'चूल्हा'],
+  'stove': ['పొయ్యి', 'స్టవ', 'चूल्हा'],
   'table': ['టేబుల', 'బల్ల', 'मेज'],
   'chair': ['కుర్చీ', 'कुर्सी'],
-  'door': ['తలుపు', 'డోర్', 'షటర్', 'दरवाज़ा', 'दरवाजा'],
+  'door': ['తలుపు', 'డోర', 'షటర', 'दरवाज़ा', 'दरवाजा'],
 };
 
 // ------------------------------------------------------------------------------------------------ the scale's number
@@ -391,6 +427,7 @@ String? askodoxLiveNumber(String raw, {int? decimals}) {
       .replaceAll(',', '.')
       .replaceAll(RegExp(r'\s*\.\s*'), '.');
   final parts = [for (final p in text.split(RegExp(r'[^0-9.]+'))) if (p.isNotEmpty && p != '.') p];
+  if (parts.where((p) => p.length > 1).length > 1) return null; // two windows were read as one line
   final whole = [for (final p in parts) if (RegExp(r'^\d{1,3}\.\d{1,3}$').hasMatch(p)) p];
   String? out;
   if (whole.length == 1) {
@@ -411,9 +448,10 @@ class AskodoxLiveText {
   final AskodoxEyesBox box;
 }
 
-/// Which of the lines on the scale is the weight: a line that is ONLY digits, as tall as the digits the server saw (never
-/// the small print "Max 30kg e=0.005kg") and near them; between windows of one size (weight, rate, amount) the nearest one,
-/// also when its point was not read -- then it is null, never the rate instead. Below zero = "-0.350". Not clear = null.
+/// Which of the lines on the scale is the weight: a line that is ONLY digits, as tall as the digits the server saw (never the
+/// small print "Max 30kg e=0.005kg"). A scale that also shows a rate and an amount writes the weight with THREE digits after
+/// the point and money with two: there only that window counts, never the nearest one instead (the server's box [near] is a
+/// hint, it may lie round the whole panel). Below zero = "-0.350". Not clear = null.
 String? askodoxLivePick(List<AskodoxLiveText> lines, {AskodoxEyesBox? near, int? decimals}) {
   bool digits(String s) =>
       s.replaceAll(RegExp(r'k?gs?m?\b', caseSensitive: false), '').replaceAll(RegExp(r'[0-9oOlI|.,\s]'), '').length <= 1 &&
@@ -423,20 +461,29 @@ String? askodoxLivePick(List<AskodoxLiveText> lines, {AskodoxEyesBox? near, int?
   final found = [for (final l in lines) if (digits(l.text) && tall(l.box) >= least) l]..sort((a, b) => tall(b.box).compareTo(tall(a.box)));
   if (found.isEmpty) return null;
   final same = [for (final f in found) if (tall(f.box) * 1.5 > tall(found.first.box)) f];
-  if (near == null && same.length > 1) return null;
-  if (near != null) {
-    double far(AskodoxLiveText f) {
-      final x = f.box.cx - near.cx, y = f.box.cy - near.cy;
-      return x * x + y * y;
-    }
-
-    same.sort((a, b) => far(a).compareTo(far(b)));
-    if (same.length > 1 && far(same[0]) * 4 >= far(same[1])) return null; // not at least twice as near: which one?
-    // the server's box is a hint, not exact; a number far from it is the rate or the amount
-    if ((same.first.box.cx - near.cx).abs() > near.w * 1.5 || (same.first.box.cy - near.cy).abs() > near.h * 3) return null;
+  String? kg(AskodoxLiveText l) {
+    final n = askodoxLiveNumber(l.text, decimals: decimals);
+    return n != null && n.split('.').last.length == 3 ? n : null;
   }
-  final n = askodoxLiveNumber(same.first.text, decimals: decimals);
-  return n != null && RegExp(r'[-–−]\s*[0-9oO]').hasMatch(same.first.text) ? '-$n' : n;
+
+  final money = same.length > 1 || lines.any((l) => RegExp(r'price|rate|amount|total|₹|\brs\b', caseSensitive: false).hasMatch(l.text));
+  final three = [for (final l in same) if (kg(l) != null) l];
+  final AskodoxLiveText it;
+  if (money) {
+    if (three.length != 1) return null;
+    it = three.single;
+  } else {
+    it = same.single;
+  }
+  if (near != null && near.cover(it.box) <= 0) {
+    // beside the server's box: only a number that is surely a weight, and not far away
+    if ((it.box.cx - near.cx).abs() > near.w * 1.5 || (it.box.cy - near.cy).abs() > near.h * 3) return null;
+    if (!RegExp(r'[.,]\s*[0-9oOlI|]{3}(?![0-9])').hasMatch(it.text)) return null;
+  }
+  final n = askodoxLiveNumber(it.text, decimals: decimals);
+  // two digits after the point may be a rate whose neighbours were not read: only where the server's box is this one window
+  if (n != null && n.split('.').last.length != 3 && near != null && near.area > it.box.area * 3) return null;
+  return n != null && RegExp(r'[-–−]\s*[0-9oO]').hasMatch(it.text) ? '-$n' : n;
 }
 
 // ------------------------------------------------------------------------------------------------ the running line
