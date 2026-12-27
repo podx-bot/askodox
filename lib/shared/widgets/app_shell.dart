@@ -218,6 +218,10 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
+    // Somebody signed in while the app was open: ask which look they may have.
+    ref.listen(authSessionProvider.select((s) => s.user?.id), (previous, next) {
+      if (next != null && next != previous) unawaited(_newLookWho());
+    });
     // Glasses Mode: a press brings the Home chat to the front (the chat itself starts listening).
     ref.listen<int>(askodoxGlassesProvider.select((s) => s.presses), (previous, next) {
       if (previous != null && next > previous) context.go('/');

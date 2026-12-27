@@ -10,7 +10,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
 import '../../buddy/buddy_corner.dart';
 import '../../buddy/buddy_store.dart' show askodoxBuddyProvider;
-import '../../business/presentation/biz_hub.dart' show askodoxBizHubProvider, askodoxBizRoute;
+import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../../pos/domain/pos_money.dart' show askodoxPaise;
@@ -76,10 +76,13 @@ class AskodoxHomeOffer {
   final String id, words, say, open;
 }
 
-const _reportRoles = {'owner', 'manager', 'accountant'};
+/// Today's date in India, as the server writes it (the hub's own `date`).
+String askodoxIndiaDay(DateTime now) =>
+    now.toUtc().add(const Duration(hours: 5, minutes: 30)).toIso8601String().substring(0, 10);
 
-/// The shop's offers that are due now, the most waiting first (new orders, then dues, then low stock). [shop] = its id.
-List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String lang) {
+/// The shop's offers that are due now, the most waiting first (new orders, then dues, then low stock). [shop] = its id;
+/// [money] = this person may see the shop's money (the owner's ticks, not the role's name).
+List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String lang, {required bool money}) {
   String t(String te, String hi, String en) => switch (lang) { 'te' => te, 'hi' => hi, _ => en };
   final orders = askodoxPosInt(askodoxPosMap(hub['orders'])['new']);
   final dues = askodoxPosMap(hub['dues']);
@@ -95,7 +98,7 @@ List<AskodoxHomeOffer> askodoxHomeOffers(AskodoxJson hub, String shop, String la
               orders == 1 ? 'One new order came. Shall I show it?' : '$orders new orders came. Shall I show them?'),
           say: t('కొత్త ఆర్డర్లు చూపించు', 'नए ऑर्डर दिखाओ', 'Show the new orders'),
           open: askodoxBizRoute(shop, 'orders.incoming')),
-    if (duesPaise > 0 && _reportRoles.contains('${hub['role'] ?? ''}'))
+    if (duesPaise > 0 && money)
       AskodoxHomeOffer(
           'dues',
           t(
@@ -181,6 +184,7 @@ class AskodoxFreshHome extends ConsumerStatefulWidget {
 
 class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with WidgetsBindingObserver {
   Timer? _every;
+  bool _front = true;
   String _noDay = '';
   Set<String> _no = {};
 
@@ -197,6 +201,16 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
     unawaited(_loadNo());
   }
 
+  /// Back on Home from a page over it (a bill was made, an order taken): the numbers are read again at once.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final front = TickerMode.of(context); // false while another page or tab covers this one
+    if (front == _front) return;
+    _front = front;
+    if (front) WidgetsBinding.instance.addPostFrameCallback((_) => _fetchAgain());
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -211,7 +225,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
 
   /// The numbers and the greeting are read again (the old ones stay on screen until the new ones are here).
   void _fetchAgain() {
-    if (!mounted) return;
+    if (!mounted || !_front) return;
     final life = WidgetsBinding.instance.lifecycleState;
     if (life != null && life != AppLifecycleState.resumed) return;
     final shop = ref.read(askodoxSidePagesProvider).valueOrNull?.shop;
@@ -257,16 +271,21 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
         ref.watch(authSessionProvider).user?.displayName ??
         '';
     final shop = seller ? ref.watch(askodoxSidePagesProvider).valueOrNull?.shop : null;
-    final hub = shop == null ? null : ref.watch(askodoxBizHubProvider(shop)).valueOrNull?.$2;
-    final sales = hub == null || hub['sales'] is! Map ? null : askodoxPosInt(askodoxPosMap(hub['sales'])['paise']);
-    final yesterday = shop == null || sales == null || !_reportRoles.contains('${hub?['role'] ?? ''}')
+    final pair = shop == null ? null : ref.watch(askodoxBizHubProvider(shop)).valueOrNull;
+    // An answer kept from yesterday (the app left open, no net) is never shown as today's.
+    final hub = pair == null || '${pair.$2['date'] ?? ''}' != askodoxIndiaDay(widget.clock()) ? null : pair.$2;
+    // The shop's money in big letters only for a person the owner lets see reports.
+    final money = pair != null && askodoxBizAllowed('reports', pair.$1);
+    final sales =
+        hub == null || !money || hub['sales'] is! Map ? null : askodoxPosInt(askodoxPosMap(hub['sales'])['paise']);
+    final yesterday = shop == null || sales == null
         ? null
         : ref.watch(_yesterdayProvider(shop)).valueOrNull;
     final came = seller ? 0 : (ref.watch(_cameTodayProvider).valueOrNull ?? 0);
     final quiet = _noDay == _today ? _no : const <String>{};
     final offer = shop == null || hub == null
         ? null
-        : askodoxHomeOffers(hub, shop, lang).where((o) => !quiet.contains(o.id)).firstOrNull;
+        : askodoxHomeOffers(hub, shop, lang, money: money).where((o) => !quiet.contains(o.id)).firstOrNull;
 
     return Column(key: const Key('askodoxFreshHome'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (askodoxBuddyCornerShown(buddy))

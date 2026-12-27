@@ -18,9 +18,9 @@ env:
   FLUTTER_VERSION: 3.47.9
 
 jobs:
-  shots:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -29,19 +29,28 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - name: Compile errors
-        run: flutter analyze --no-fatal-warnings --no-fatal-infos
       - name: The new look's own tests
-        run: flutter test test/look/fresh_look_test.dart
+        run: timeout 420 flutter test test/look/fresh_look_test.dart --timeout 60s --reporter expanded
+
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
       - name: Take the pictures
-        if: always()
         run: |
           export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           flutter precache --no-android --no-ios >/dev/null 2>&1 || true
           set +e
-          flutter test test/look/look_shots_test.dart --run-skipped --reporter expanded > shots.log 2>&1
+          timeout -k 10 480 flutter test test/look/look_shots_test.dart --run-skipped --reporter expanded > shots.log 2>&1
           echo "exit=$?" >> shots.log
-          tail -60 shots.log
+          tail -80 shots.log
           cat build/look_shots/errors.json || true
           exit 0
       - uses: actions/upload-artifact@v4

@@ -9,7 +9,7 @@ import '../../core/providers/backend_providers.dart';
 import '../../core/ui/mode_names.dart';
 import '../../features/agents/agent_pages.dart' show askodoxAutoAgent;
 import '../../features/agents/agent_picker.dart' show askodoxAgentProvider, askodoxSideColor;
-import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
+import '../../features/business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider;
 import '../../features/home/application/conversation_archive.dart'
     show AskodoxConversationSnapshot, askodoxConversationArchiveProvider;
 import '../../features/home/application/saved_options.dart' show askodoxSavedOptionsProvider;
@@ -103,12 +103,20 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     final shops = ref.watch(askodoxMyShopsProvider).valueOrNull ?? const [];
     final shop = askodoxPickShop(shops, ref.watch(askodoxMoneyShopProvider));
     final id = shop == null ? null : '${shop['id']}';
-    final hub = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull?.$2;
-    final today = hub == null
+    final pair = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull;
+    final hub = pair?.$2;
+    var today = hub == null
         ? null
         : '${askodoxWords(te, 'అమ్మకం', 'Sales')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['sales'])['paise']))} · '
             '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · '
             '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
+    // New look: the day's sales stand big on Home; what still waits (dues, orders) stays in sight here. Money only for a
+    // person the owner lets see reports.
+    if (AskodoxLook.fresh && hub != null) {
+      final money = askodoxBizAllowed('reports', pair!.$1);
+      today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
+          '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
+    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       InkWell(
         key: const ValueKey('askodoxMenu-shop'),
@@ -119,8 +127,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
           child: Row(children: [
             Expanded(
                 child: _title(shop == null ? askodoxWords(te, 'ఇంకా షాప్ లేదు', 'No shop yet') : '${shop['name'] ?? ''}',
-                    // New look: today's numbers stand on Home, not twice.
-                    line: AskodoxLook.fresh ? null : today)),
+                    line: today)),
             Icon(_shops ? Icons.expand_less_rounded : Icons.expand_more_rounded,
                 color: AskodoxLook.muted, semanticLabel: askodoxWords(te, 'షాప్ మార్చు', 'Change shop')),
           ]),
@@ -462,7 +469,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                           size: 20, color: stars.contains(c.id) ? AskodoxLook.accentInk : AskodoxLook.muted),
                     ),
                 ]),
-              if (chats.isNotEmpty || all || _find.text.isNotEmpty)
+              if (chats.isNotEmpty || all || ref.watch(askodoxSavedOptionsProvider).isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: OutlinedButton(

@@ -8035,8 +8035,9 @@ class _AskodoxPrimaryHomeScreenState
           busy: _sending,
           onSay: (words) => unawaited(_send(words)),
           onEdit: (words) {
-            _controller.text = words;
-            _controller.selection = TextSelection.collapsed(offset: words.length);
+            // Words already typed stay; these come after them.
+            _controller.text = askodoxMergeVoiceDraft(_controller.text, words);
+            _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
             _focusNode.requestFocus();
           },
           chosen: askodoxOneSetupOn &&
@@ -8140,6 +8141,12 @@ class _AskodoxPrimaryHomeScreenState
     );
   }
 
+  /// The new counter is taller: on a small phone with the keyboard open the box grows to 3 lines, so Send stays in sight.
+  int _boxLines() {
+    final view = View.of(context);
+    return (view.physicalSize.height - view.viewInsets.bottom) / view.devicePixelRatio < 440 ? 3 : 5;
+  }
+
   Widget _composer(bool te) => Container(
         padding: EdgeInsets.fromLTRB(
             10, AskodoxLook.fresh ? 10 : 8, 10, (AskodoxLook.fresh ? 10 : 8) + MediaQuery.paddingOf(context).bottom),
@@ -8175,7 +8182,7 @@ class _AskodoxPrimaryHomeScreenState
           // Owner phone 2026-11-28 (a friend's test): Enter starts the next line (the box grows to 5 lines); the round
           // up-arrow sends.
           multiline: true,
-          maxLines: 5,
+          maxLines: AskodoxLook.fresh ? _boxLines() : 5,
           hint: AskodoxLook.fresh
               ? (te ? 'చెప్పండి, నేను చేస్తాను' : 'Tell me, I will do it')
               : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : 'Tell me what you need…',

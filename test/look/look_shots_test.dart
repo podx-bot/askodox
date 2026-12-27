@@ -1,5 +1,5 @@
 @Tags(['screen-audit'])
-@Timeout(Duration(minutes: 4))
+@Timeout(Duration(seconds: 90))
 library;
 
 // PICTURES OF THE REAL APP for the owner (he reads pictures, not text; owner 2026-12-19). The real app (router, shell,
@@ -28,7 +28,7 @@ import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-final _now = DateTime.now();
+final _now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // the shop's day is India's
 String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
 class _ShopApi implements ApiClient {
@@ -114,6 +114,7 @@ const _files = 'backend/app/assets/app_files';
 final _shot = GlobalKey();
 
 Future<void> _save(WidgetTester tester, String name) async {
+  debugPrint('SHOT $name');
   await tester.runAsync(() async {
     final box = _shot.currentContext!.findRenderObject()! as dynamic;
     final ui.Image image = await box.toImage(pixelRatio: 2.0) as ui.Image;

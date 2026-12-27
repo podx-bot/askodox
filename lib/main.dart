@@ -272,6 +272,7 @@ class _AnalyticsBootstrapState extends ConsumerState<_AnalyticsBootstrap> {
     }
     await askodoxPayAlertsSessionOver(prefs, account);
     await askodoxStashAccountData(prefs, account);
+    askodoxResetNewLook();
     await ref.read(authSessionProvider.notifier).logout();
     if (mounted) AskodoxAppRestart.restart(context);
   }

@@ -33,10 +33,11 @@ Not changed: what any button does, routes, the brain, voice, ONE SETUP rules (no
 - Sign out = off.
 
 ## 4. Home's numbers and the one ask
-- Shop side: `hub` (sales, dues, orders, low stock: any member already sees them in ☰). Yesterday from `hub/month`, only
-  owner / manager / accountant, and not on the 1st (no yesterday in that answer): then the line is left out.
+- Shop side: `hub`. Money (sales, yesterday, dues) only for a person the owner's ticks let see reports; an answer whose
+  `date` is not today in India is not drawn; read again when Home comes back to the front, on resume, every 3 minutes. Yesterday from `hub/month`, only
+  with reports, and not on the 1st (no yesterday in that answer): then the line is left out.
   More than yesterday = "నిన్నటి కంటే ₹X ఎక్కువ" (green); else only the fact "నిన్న మొత్తం ₹X" (never "తక్కువ": the day is not over).
-- One ask, first that is due: new orders -> opens the orders page; dues (owner / manager / accountant) -> "బాకీ గుర్తులు పంపు" in the
+- One ask, first that is due: new orders -> opens the orders page; dues (with reports) -> "బాకీ గుర్తులు పంపు" in the
   chat, which shows what will be sent before sending as today; low stock -> the chat's list. కాదు hides that ask for today. సరిచెయ్యి puts the
   sentence in the box.
 - Me side: money that came in today as this phone saw it (nothing seen = no line), then the chips.
@@ -49,3 +50,9 @@ Big tablets keep the docked menu (same drawer content).
 ## 6. Next parts (after his OK on the phone)
 2 history (one page), settings, modes, talk screen · 3 order placing end to end · 4 all inner pages by group (`pages.md`) · 5 staff / testers, then everyone.
 How every page and the chat talk: `talk_guide.md`.
+
+## Review (one fresh reviewer, 2026-12-27)
+10 findings, 9 fixed (stale numbers after a page, yesterday's answer shown as today's, money shown to staff without the tick,
+sign-out paths, his old-look choice after signing in again, sign-in inside a running app, tall box on a small phone, saved items
+with no chats, typed words kept on సరిచెయ్యి). Not changed: the friend's face is not in the header while a chat is open (the picture he
+approved has none); his money cheer shows on Home only, the payment voice speaks everywhere as before.

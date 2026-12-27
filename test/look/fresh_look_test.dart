@@ -48,14 +48,14 @@ const _hub = <String, Object?>{
   'menu': {'low_stock': 2},
 };
 
-List<Override> _shop({Map<String, Object?> hub = _hub}) => [
+List<Override> _shop({Map<String, Object?> hub = _hub, String role = 'owner', List<String> may = const []}) => [
       askodoxSidePagesProvider.overrideWith((ref) => const AsyncValue.data(AskodoxSidePages([], shop: 'S1'))),
-      askodoxBizHubProvider.overrideWith((ref, id) async => (const <String, Object?>{'id': 'S1'}, hub)),
+      askodoxBizHubProvider.overrideWith((ref, id) async => (<String, Object?>{'id': 'S1', 'role': role, 'permissions': may}, hub)),
     ];
 
 AskodoxFreshHome _home({List<String>? said, List<String>? edited, String lang = 'te'}) => AskodoxFreshHome(
       lang: lang,
-      clock: () => DateTime(2026, 12, 27, 18, 30),
+      clock: () => DateTime.utc(2026, 12, 27, 17), // evening here, still the 27th in India
       onSay: (w) => said?.add(w),
       onEdit: (w) => edited?.add(w),
       asks: (offered) => offered ? const SizedBox.shrink() : const Text('chips'),
@@ -137,13 +137,13 @@ void main() {
     });
 
     test('offers: what waits first; reminders only for people who see the money', () {
-      expect([for (final o in askodoxHomeOffers(_hub, 'S1', 'te')) o.id], ['dues', 'stock']);
+      expect([for (final o in askodoxHomeOffers(_hub, 'S1', 'te', money: true)) o.id], ['dues', 'stock']);
       expect([
-        for (final o in askodoxHomeOffers({..._hub, 'role': 'cashier', 'orders': {'new': 3}}, 'S1', 'te')) o.id
+        for (final o in askodoxHomeOffers({..._hub, 'orders': {'new': 3}}, 'S1', 'te', money: false)) o.id
       ], ['orders', 'stock']);
-      expect(askodoxHomeOffers(const {'role': 'owner'}, 'S1', 'te'), isEmpty);
+      expect(askodoxHomeOffers(const {}, 'S1', 'te', money: true), isEmpty);
       for (final lang in ['te', 'hi', 'en']) {
-        for (final o in askodoxHomeOffers({..._hub, 'orders': {'new': 1}}, 'S1', lang)) {
+        for (final o in askodoxHomeOffers({..._hub, 'orders': {'new': 1}}, 'S1', lang, money: true)) {
           expect(o.words.contains('ఆపు'), isFalse);
           expect(o.say, isNotEmpty);
         }
@@ -171,7 +171,22 @@ void main() {
     });
 
     testWidgets('numbers that did not come are not drawn (never a false ₹0)', (tester) async {
-      await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop(hub: const {'role': 'owner'}));
+      await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop(hub: const {'role': 'owner', 'date': '2026-12-27'}));
+      await tester.pump();
+      expect(find.byKey(const Key('askodoxHomeToday')), findsNothing);
+      expect(find.text('chips'), findsOneWidget);
+    });
+
+    testWidgets('staff without the owner\'s tick see no money', (tester) async {
+      await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop(role: 'waiter', may: ['view']));
+      await tester.pump();
+      expect(find.byKey(const Key('askodoxHomeToday')), findsNothing);
+      expect(find.byKey(const ValueKey('askodoxHomeOffer-dues')), findsNothing);
+      expect(find.byKey(const ValueKey('askodoxHomeOffer-stock')), findsOneWidget);
+    });
+
+    testWidgets('an answer kept from yesterday is never shown as today', (tester) async {
+      await _pump(tester, ListView(children: [_home()]), seller: true, overrides: _shop(hub: {..._hub, 'date': '2026-12-26'}));
       await tester.pump();
       expect(find.byKey(const Key('askodoxHomeToday')), findsNothing);
       expect(find.text('chips'), findsOneWidget);
