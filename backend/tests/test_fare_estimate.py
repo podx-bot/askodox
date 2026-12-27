@@ -47,3 +47,44 @@ def test_route_answers_with_km_in_the_words():
     client = TestClient(create_app())
     r = client.post("/api/mobility/estimate", json={"text": "bike 6 km entha", "te": True})
     assert r.status_code == 200 and r.json()["card"]["km"] == 6
+
+
+def test_the_two_places_are_heard_however_they_are_said():
+    """Owner's phone 2026-12-27: "bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి" was asked how many km it is."""
+    for words, want in (("bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి", ("bus stand", "railway station")),
+                        ("బస్టాండ్ నుంచి రైల్వే స్టేషన్‌కి ఆటో కావాలి", ("బస్టాండ్", "రైల్వే స్టేషన్")),
+                        ("ఉయ్యూరు నుంచి విజయవాడకి ఆటో ఎంత", ("ఉయ్యూరు", "విజయవాడ")), ("ఉయ్యూరు నుండి గుడివాడ వరకు బైక్", ("ఉయ్యూరు", "గుడివాడ")),
+                        ("bus stand nunchi railway station daggariki auto", ("bus stand", "railway station")),
+                        ("बस स्टैंड से रेलवे स्टेशन तक ऑटो", ("बस स्टैंड", "रेलवे स्टेशन")), ("Guntur se Tenali tak cab", ("Guntur", "Tenali"))):
+        assert fares.places(words) == want, words
+
+
+def test_the_bus_stand_is_the_one_of_their_own_town(monkeypatch):
+    from server import app, container
+
+    class Maps:
+        enabled = True
+        asked = []
+
+        def geocode(self, place, region="in"):
+            self.asked.append(place)
+            return {"name": place, "latitude": 16.37 if "Vuyyuru" in place or place == "Guntur" else 28.6, "longitude": 80.85 if "Vuyyuru" in place or place == "Guntur" else 77.2}
+
+        def reverse_geocode(self, lat, lng):
+            return {"city": "Vuyyuru"}
+
+        def compute_route(self, points):
+            return {"distance_km": 3.0, "duration_minutes": 9} if all(p["latitude"] == 16.37 for p in points) else {"distance_km": 900.0, "duration_minutes": 900}
+
+    maps = Maps()
+    monkeypatch.setattr(container, "google_maps_service", maps, raising=False)
+    if getattr(container, "pos_delivery_jobs", None) is not None:
+        monkeypatch.setattr(container.pos_delivery_jobs, "maps", maps, raising=False)
+    from app.api.routes import pos_delivery
+
+    from types import SimpleNamespace
+
+    request = SimpleNamespace(app=app)
+    body = pos_delivery.FareIn(text="x", latitude=16.36, longitude=80.84)
+    assert pos_delivery._near_them(request, "bus stand", body) == "Vuyyuru" and pos_delivery._near_them(request, "Guntur", body) == ""
+    assert pos_delivery._near_them(request, "bus stand", pos_delivery.FareIn(text="x")) == ""

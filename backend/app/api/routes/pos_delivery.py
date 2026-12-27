@@ -306,6 +306,23 @@ def _heat_here(request: Request, text: str, body: "FareIn") -> str:
         return "calm"
 
 
+def _near_them(request: Request, start: str, body: "FareIn") -> str:
+    """"Bus stand" is the one of THEIR town: when the map finds the start far from where they are, both are looked for near them."""
+    maps = getattr(request.app.state.container, "google_maps_service", None)
+    if body.latitude is None or body.longitude is None or not getattr(maps, "enabled", False):
+        return ""
+    from app.services.delivery_jobs import _km
+
+    try:
+        hit = maps.geocode(start)
+        if hit and hit.get("latitude") is not None and _km(body.latitude, body.longitude, float(hit["latitude"]), float(hit["longitude"])) <= 60:
+            return ""
+        here = maps.reverse_geocode(body.latitude, body.longitude) or {}
+        return str(here.get("city") or here.get("label") or "")
+    except Exception:
+        return ""
+
+
 @router.post("/api/mobility/estimate")
 def fare_estimate(body: FareIn, request: Request) -> dict:
     from app.services import fare_estimate as fares
@@ -317,6 +334,6 @@ def fare_estimate(body: FareIn, request: Request) -> dict:
     km = body.km if body.km is not None else fares.km_said(text)
     minutes = None
     if km is None and a and b:
-        got = _jobs(request).route(a, b)
+        got = _jobs(request).route(a, b, near=_near_them(request, a, body))
         km, minutes = got.get("km"), got.get("minutes")
     return fares.estimate(text, km, minutes, te=body.te, a=a, b=b, heat=_heat_here(request, text, body))

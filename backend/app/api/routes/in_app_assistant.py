@@ -429,6 +429,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
+        if decision and decision.get("chat_card") == "fare":
+            needed = _needed_now(request, decision, user_words, locale, capabilities)
+            if needed:
+                _release_credits(request, metered) if metered else None
+                return needed
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
             talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here)
@@ -693,6 +698,31 @@ def _upi_page(request: Request, business: str, user: str, paise: int) -> str:
         return str(pos._with_share(request, made).get("share_url") or "")
     except Exception:
         return ""
+
+
+def _needed_now(request: Request, decision: dict, words: str, locale: str | None, capabilities: list[str]) -> AssistantDecision | None:
+    """The AI heard that they want a ride / parcel taken: staff and testers go to the talk that really gets it (demand_real), with their own words;
+    everybody else keeps the fare card. Nothing is asked of anybody before their yes there."""
+    from app.services import chat_actions
+
+    user = _signed_user(request)
+    if not user or not {chat_actions.CAPABILITY, chat_actions.AUTO_OPEN_CAPABILITY} <= set(capabilities):
+        return None
+    try:
+        from app.api.routes.test_runs import who_tests
+
+        if not any(who_tests(request, user)):
+            return None
+    except Exception:
+        return None
+    from urllib.parse import urlencode
+
+    lang = str(locale or "te")[:2].lower()
+    reply = {"te": "సరే, తెరుస్తున్నాను. వివరాలు చూసి అవును అన్నాకే ఎవరినైనా అడుగుతాను.",
+             "hi": "ठीक है, खोल रहा हूँ। आपके हाँ कहने के बाद ही किसी से पूछूँगा।"}.get(lang, "All right, opening it. Nobody is asked before you see it and say yes.")
+    return AssistantDecision(reply=reply, domain="GENERAL", transactional=False, action="open_page", confidence=1.0, source="universal_ai", search_ready=False,
+                             app_action={"key": "needed_now", "route": "/shopkeeper-talk?" + urlencode({"mode": "demand", "real": "1", "say": words[:400]}),
+                                         "label": {"te": "రైడ్ / డెలివరీ మాట్లాడదాం", "hi": "सवारी / डिलीवरी"}.get(lang, "Ride / delivery")}, reply_language=str(locale or ""))
 
 
 def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
