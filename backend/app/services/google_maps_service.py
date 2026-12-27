@@ -74,6 +74,7 @@ class GoogleMapsService:
             "latitude": lat,
             "longitude": lon,
             "place_id": str(first.get("place_id") or ""),
+            "types": [str(t) for t in (first.get("types") or [])],
         }
 
     def api_status(self, latitude: float = 22.5, longitude: float = 79.0) -> dict[str, str]:

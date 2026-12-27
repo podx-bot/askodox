@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -17,10 +18,12 @@ import '../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxAn
 import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../home/presentation/question_mic.dart';
 import '../location/application/location_controller.dart';
+import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../trips/presentation/trip_card.dart' show askodoxOpenOutsideApp;
 import 'hear_all.dart';
+import 'trip_slip.dart';
 
 /// The people of one patient's way, in the order they come (`care_talk.SIDES`).
 const askodoxCareSides = ['patient', 'desk', 'doctor', 'helper', 'lab', 'shop', 'manager'];
@@ -86,6 +89,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   String _place = '';
   String _note = '';
   bool _busy = false;
+  late bool _opening = widget.demand && widget.real; // looking where the phone stands, before the first word
   bool _spoke = false;
   bool _byVoice = false;
   bool _listening = false;
@@ -95,6 +99,15 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   Timer? _clock;
   int _beat = 0;
   int _left = 0;
+  final _tripKey = GlobalKey(), _lastKey = GlobalKey();
+  bool _toCard = false; // the card is what is new, not an answer in words
+  LatLng? _stands;
+  DateTime _stoodAt = DateTime(2000);
+  Map<String, Object?>? _unsent; // set on the card, but it never arrived: nothing is booked before it does
+  (Map<String, Object?>, String)? _later; // set on the trip card while an answer was still coming
+
+  /// A ride or a parcel that is not booked yet: drawn as a card with a map instead of a paper (owner 2026-12-27).
+  Map<String, Object?>? get _trip => _real && _now['trip'] is Map ? (_now['trip'] as Map).cast<String, Object?>() : null;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
   String get _first => widget.demand ? 'customer' : 'patient';
@@ -108,7 +121,12 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(widget.say.trim().isEmpty ? _send('', enter: true) : _send(widget.say)));
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Where the phone stands, asked now: a place kept from yesterday is no pick-up. A slow answer fills the card later.
+      if (_real) await _stand().timeout(const Duration(milliseconds: 1500), onTimeout: () {});
+      if (mounted) setState(() => _opening = false);
+      if (mounted) unawaited(widget.say.trim().isEmpty ? _send('', enter: true) : _send(widget.say));
+    });
   }
 
   @override
@@ -171,7 +189,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     _left = (data['seconds'] as num?)?.toInt() ?? 0;
     _papers = (papers as List?)?.whereType<Map>().map((p) => p.cast<String, Object?>()).toList() ?? const [];
     if (reply.isNotEmpty) {
-      final line = _Line(false, reply, paper: paper is Map ? paper.cast<String, Object?>() : null);
+      final line = _Line(false, reply, paper: paper is Map && data['trip'] is! Map ? paper.cast<String, Object?>() : null);
       final at = before == null || before > _lines.length ? _lines.length : before;
       _lines.insert(at, line);
     }
@@ -180,7 +198,74 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
 
   Map<String, Object?>? get _here {
     final place = ref.read(locationControllerProvider);
+    if (_hereExact) {
+      final at = _stands!, near = place.hasPlace && const Distance()(LatLng(place.centre.latitude, place.centre.longitude), at) < 1500;
+      return {'lat': at.latitude, 'lng': at.longitude, 'address': near ? place.displayLocation ?? '' : ''};
+    }
     return place.hasPlace ? {'lat': place.centre.latitude, 'lng': place.centre.longitude, 'address': place.displayLocation ?? ''} : null;
+  }
+
+  /// The phone stands there now: not a town picked by hand, not an old or a rough place.
+  bool get _hereExact => _stands != null && DateTime.now().difference(_stoodAt) < const Duration(minutes: 5);
+
+  /// Reads the phone's place once. Nobody is asked for a permission here: the map has its own button for it.
+  Future<void> _stand() async {
+    try {
+      final gate = ref.read(deviceLocationGatewayProvider);
+      if (await gate.checkPermission() != LocationPermissionStatus.granted || await gate.isApproximate()) return;
+      final p = await gate.getCurrentPosition();
+      if (p == null || (p.accuracyM ?? 0) > 100 || !mounted) return;
+      _stands = LatLng(p.latitude, p.longitude);
+      _stoodAt = DateTime.now();
+      final trip = _trip, from = trip?['from'];
+      if (trip != null && from is Map && from['lat'] == null && !_busy) await _set({'way': trip['way'] == 'parcel' ? 'parcel' : 'ride'});
+    } catch (_) {
+      // No place from the phone: From is shown on the map.
+    }
+  }
+
+  /// From or To on the trip card: the map opens where the pin is, else near them.
+  Future<void> _pickEnd(String which) async {
+    final te = _te, parcel = _trip?['way'] == 'parcel';
+    final now = AskodoxTripSlip.pointOf(_trip?[which]), other = AskodoxTripSlip.pointOf(_trip?[which == 'from' ? 'to' : 'from']);
+    final end = _trip?[which], here = ref.read(locationControllerProvider);
+    final near = other != null ? (other.latitude, other.longitude) : here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null;
+    final AskodoxPlace? got = await AskodoxMapPinPicker.open(context,
+        title: which == 'from'
+            ? (parcel ? askodoxWords(te, 'ఎక్కడ తీసుకోవాలి?', 'Where to pick it up?') : askodoxWords(te, 'ఎక్కడి నుంచి?', 'From where?'))
+            : (parcel ? askodoxWords(te, 'ఎక్కడ ఇవ్వాలి?', 'Where to hand it over?') : askodoxWords(te, 'ఎక్కడికి?', 'To where?')),
+        initial: now == null ? null : AskodoxPlace(latitude: now.latitude, longitude: now.longitude, label: end is Map ? '${end['label'] ?? ''}' : ''),
+        center: near);
+    if (got == null || !mounted) return;
+    await _set({'mark': which, 'marked': {'lat': got.latitude, 'lng': got.longitude, 'address': got.label}});
+  }
+
+  /// Something set with a finger: no words in the talk, the card itself changes.
+  Future<void> _set(Map<String, Object?> what) async {
+    if (_busy) {
+      _later = (what, _talk);
+      return;
+    }
+    await _send('', set: what);
+  }
+
+  String _vehicleName(Map<String, Object?> trip) => '${(trip['vehicles'] as List?)?.whereType<Map>().where((v) => v['id'] == trip['vehicle']).firstOrNull?['name'] ?? ''}';
+
+  /// "Change": which end, or in their own words. Vehicle and payment lie open on the card.
+  Future<void> _changeTrip() async {
+    final te = _te;
+    final what = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(key: const Key('askodoxTripChange-from'), title: Text(askodoxWords(te, 'ఎక్కడి నుంచి మార్చాలి', 'Change where it starts')), onTap: () => Navigator.of(context).pop('from')),
+          ListTile(key: const Key('askodoxTripChange-to'), title: Text(askodoxWords(te, 'ఎక్కడికి మార్చాలి', 'Change where it goes')), onTap: () => Navigator.of(context).pop('to')),
+          ListTile(key: const Key('askodoxTripChange-say'), title: Text(askodoxWords(te, 'మాటల్లో చెప్తాను', 'I will say it')), onTap: () => Navigator.of(context).pop('say')),
+        ]),
+      ),
+    );
+    if (what == null || !mounted) return;
+    what == 'say' ? _focus.requestFocus() : await _pickEnd(what);
   }
 
   /// A place the map does not know by its name: they show it themselves.
@@ -198,18 +283,27 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _scroll.hasClients) {
+          if (_trip != null) {
+            // An answer is read from its first word, with the card under it; after a tap the card from its top.
+            _scroll.jumpTo(_scroll.position.maxScrollExtent);
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final card = (_toCard ? _tripKey : _lastKey).currentContext ?? _tripKey.currentContext;
+              if (mounted && card != null && card.mounted) unawaited(Scrollable.ensureVisible(card, alignment: 0));
+            });
+            return;
+          }
           _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
         }
       });
 
-  Future<void> _send(String words, {bool enter = false, bool step = false, bool spoken = false, bool yes = false, String photo = '', String ask = '', String pick = '', bool no = false, String mark = '', Map<String, Object?>? marked}) async {
+  Future<void> _send(String words, {bool enter = false, bool step = false, bool spoken = false, bool yes = false, String photo = '', String ask = '', String pick = '', bool no = false, String mark = '', Map<String, Object?>? marked, Map<String, Object?>? set}) async {
     final text = words.trim();
-    if (!mounted || _busy || (text.isEmpty && !enter && !step && photo.isEmpty)) return;
+    if (!mounted || _busy || (text.isEmpty && !enter && !step && photo.isEmpty && set == null)) return;
     _hush();
     final te = _te;
     final lang = Localizations.localeOf(context).languageCode;
     final visit = _visit, side = _side;
-    final own = !enter && !step;
+    final own = !enter && !step && set == null;
     final aim = ask.isNotEmpty ? ask : (own && !yes ? _aim : '');
     final mine = _Line(true, text, photo: photo.isNotEmpty);
     final keptAim = pick.isEmpty ? aim : _aim, keptWords = pick.isEmpty ? text : (_aim.isEmpty ? '' : _box.text);
@@ -244,7 +338,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
               if (no) 'no': true,
               if ((yes || no) && _openCard.isNotEmpty) 'card': _openCard,
               if (enter && widget.job.isNotEmpty) 'job': widget.job,
-              if (_here != null) 'here': _here,
+              if (_here != null) ...{'here': _here, 'here_exact': _hereExact},
+              ...?set,
               if (mark.isNotEmpty) ...{'mark': mark, 'marked': marked},
             },
             if (_talk.isEmpty && widget.fromJoin.isNotEmpty) 'from_join': widget.fromJoin,
@@ -260,7 +355,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       final paper = data['paper'], guide = data['guide'], papers = data['papers'];
       final waiting = (data['box'] as List?)?.whereType<Map>().map((q) => q.cast<String, Object?>()).toList() ?? const <Map<String, Object?>>[];
       final aloud = reply.isEmpty && waiting.isNotEmpty ? '${waiting.first['words']}. ${waiting.first['draft']}' : askodoxAloud(data, reply);
-      if (_byVoice && aloud.isNotEmpty) {
+      if (_byVoice && aloud.isNotEmpty && set == null) {
         _spoke = true;
         try {
           await ref.read(askodoxAnswerSpeakerProvider)(aloud, lang).timeout(askodoxAnswerTextWait);
@@ -272,9 +367,14 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       if (_real) {
         setState(() {
           _busy = false;
-          _take(data, reply);
+          _unsent = null;
+          _toCard = set != null || own && mine.text == widget.say;
+          _take(data, set != null && data['trip'] is Map ? '' : reply); // the card shows what was set
         });
         _toEnd();
+        final later = _later;
+        _later = null;
+        if (later != null && _trip != null && (later.$2.isEmpty || later.$2 == _talk)) await _set(later.$1);
         return;
       }
       setState(() {
@@ -295,9 +395,12 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
       _toEnd();
       return;
     }
+    final late = _later?.$1;
+    _later = null;
     final failure = result is ApiError<Map<String, Object?>> ? result.failure : null;
     setState(() {
       _busy = false;
+      if (_trip != null && (set ?? late) != null) _unsent = {...?set, ...?late};
       if (own) {
         _lines.remove(mine); // not heard: the words go back to the box
         if (_box.text.isEmpty) _box.text = keptWords;
@@ -322,6 +425,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
 
   /// The paper that waits now: a yes is for this one, never for one that changed meanwhile.
   String get _openCard {
+    if (_trip case final trip?) return '${trip['card'] ?? ''}';
     for (final line in _lines.reversed) {
       final paper = line.paper;
       if (paper != null) return paper['state'] == 'open' ? '${paper['card'] ?? ''}' : '';
@@ -371,6 +475,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
     _clock = null;
     setState(() {
       _now = const {};
+      _later = null;
+      _unsent = null;
       _left = 0;
       _visit++;
       _talks.clear();
@@ -456,7 +562,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                     : askodoxWords(te, 'డెమో: నిజమైన వైద్యం కాదు. ఎమర్జెన్సీ అయితే 108 కి ఫోన్ చేయండి.', 'Demo: not real treatment. In an emergency call 108.'),
                 style: TextStyle(color: AskodoxLook.warnText, fontSize: 13)),
           ),
-          if (widget.demand && widget.job.isEmpty && !typing)
+          if (widget.demand && widget.job.isEmpty && widget.say.isEmpty && !typing)
             TextButton(
               key: const Key('askodoxDemandReal'),
               onPressed: _busy ? null : _changeWay,
@@ -483,7 +589,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                 ),
             ]),
           ),
-          if (_papers.isNotEmpty && !typing)
+          if (_papers.isNotEmpty && _trip == null && !typing)
             TextButton(
               key: const Key('askodoxCarePapers'),
               onPressed: _showPapers,
@@ -495,7 +601,8 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
               controller: _scroll,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
               children: [
-                for (final (i, line) in _lines.indexed) _line(line, i == last),
+                for (final (i, line) in _lines.indexed)
+                  if (_trip == null || i < _lines.length - 1) _line(line, i == last),
                 for (final q in _waiting)
                   AskodoxDoctorBox(
                     question: q,
@@ -505,8 +612,14 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
                     onNo: () => unawaited(_send(askodoxWords(te, 'కాదు', 'No'), ask: '${q['id']}', pick: 'no')),
                     onPass: () => unawaited(_send(askodoxWords(te, 'ఇది అసిస్టెంట్ చూస్తారు', 'The assistant answers this'), ask: '${q['id']}', pick: 'pass')),
                   ),
+                if (_trip case final trip?)
+                  Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    // One piece with the last thing said, so that both can be brought into sight.
+                    if (_lines.isNotEmpty) KeyedSubtree(key: _lastKey, child: _line(_lines.last, false)),
+                    AskodoxTripSlip(key: _tripKey, trip: trip, busy: _busy, onPlace: (which) => unawaited(_pickEnd(which)), onSet: (what) => unawaited(_set(what)), onWhat: _focus.requestFocus),
+                  ]),
                 if (_real && !_busy) ..._beside(te),
-                if (_busy)
+                if (_busy || _opening)
                   const Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))),
@@ -514,10 +627,41 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
               ],
             ),
           ),
+          if (_trip case final trip? when trip['open'] == true && _unsent == null && !typing)
+            Container(
+              key: const Key('askodoxTripBook'),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(askodoxWords(te, '${_vehicleName(trip)} ₹${trip['rupees']}. బుక్ చేయమంటారా?', '${_vehicleName(trip)} ₹${trip['rupees']}. Shall I book it?'), style: TextStyle(color: AskodoxLook.text, fontSize: 18, fontWeight: FontWeight.w800)),
+                Text(
+                    askodoxWords(te, 'ఎంతసేపట్లో వస్తారో ఒకరు ఒప్పుకోగానే చెప్తాను. ఇంతకంటే ఎక్కువ అడిగితే ముందు మిమ్మల్నే అడుగుతాను.',
+                        'When somebody takes it I tell you how soon they come. If they ask for more, I ask you first.'),
+                    style: TextStyle(color: AskodoxLook.muted, fontSize: 13, height: 1.35)),
+                const SizedBox(height: 8),
+                AskodoxYesNoStop(
+                  keyPrefix: 'askodoxCare',
+                  busy: _busy,
+                  onYes: () => unawaited(_send(askodoxWords(te, 'అవును', 'Yes'), yes: true)),
+                  onEdit: () => unawaited(_changeTrip()),
+                  onNo: () => unawaited(_send(askodoxWords(te, 'కాదు, ఇప్పుడు వద్దు', 'No, not now'), no: true)),
+                ),
+              ]),
+            ),
           if (_note.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               child: Text(_note, key: const Key('askodoxCareNote'), style: TextStyle(color: AskodoxLook.bad)),
+            ),
+          if (_unsent case final what?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              child: FilledButton(
+                key: const Key('askodoxTripResend'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: _busy ? null : () => unawaited(_set(what)),
+                child: Text(askodoxWords(te, 'మళ్ళీ ప్రయత్నించు', 'Try again')),
+              ),
             ),
           if (_aim.isNotEmpty)
             Padding(
@@ -594,7 +738,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(askodoxWords(te, 'ఇంకా $_left సెకన్లు', '$_left seconds left'), key: const Key('askodoxDemandLeft'), style: TextStyle(color: AskodoxLook.accentText, fontSize: 15, fontWeight: FontWeight.w700)),
         ),
-      if (pin is Map) button('askodoxDemandPin', '${askodoxWords(te, 'మ్యాప్‌లో చూపించండి', 'Show it on the map')}: ${pin['words'] ?? ''}', () => unawaited(_mark(pin))),
+      if (pin is Map && _trip == null) button('askodoxDemandPin', '${askodoxWords(te, 'మ్యాప్‌లో చూపించండి', 'Show it on the map')}: ${pin['words'] ?? ''}', () => unawaited(_mark(pin))),
       for (final d in rows('doors')) button('askodoxDemandDoor-${d['id']}', '${d['words'] ?? ''}', () => unawaited(context.push<Object?>('${d['route']}'))),
       if (pay is Map)
         button('askodoxDemandPay', '₹${pay['rupees']} ${askodoxWords(te, 'ఆన్‌లైన్‌లో కట్టండి', 'pay online')}', () async {
@@ -631,7 +775,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
         if (paper != null) ...[
           const SizedBox(height: 10),
           AskodoxCarePaper(paper: paper, real: _real),
-          if (last && paper['state'] == 'open') ...[
+          if (last && _trip == null && paper['state'] == 'open') ...[
             const SizedBox(height: 10),
             AskodoxYesNoStop(
               keyPrefix: 'askodoxCare',

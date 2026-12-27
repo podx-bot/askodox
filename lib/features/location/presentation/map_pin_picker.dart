@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:podx/shared/maps/askodox_map.dart';
 
 import '../../../services/place_name_service.dart';
+import '../application/location_controller.dart';
+import '../domain/geo_models.dart';
 import '../../growth/data/growth_repository.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
@@ -167,6 +169,39 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     if (results.isNotEmpty) _choose(results.first, keepAlternatives: true);
   }
 
+  /// Where the phone stands now, read once; the app's own location is not changed.
+  Future<void> _standHere() async {
+    if (_searching) return;
+    setState(() {
+      _searching = true;
+      _searchMessage = null;
+    });
+    final before = (_pin, _pinned);
+    LatLng? at;
+    var rough = false;
+    try {
+      final gate = ref.read(deviceLocationGatewayProvider);
+      if (await gate.ensurePermission() == LocationPermissionStatus.granted) {
+        final p = await gate.getCurrentPosition();
+        if (p != null) at = LatLng(p.latitude, p.longitude);
+        rough = p != null && ((p.accuracyM ?? 0) > 100 || await gate.isApproximate());
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _searching = false;
+      if (at == null) _searchMessage = askodoxWords(_te, 'ఫోన్ లొకేషన్ దొరకలేదు. లొకేషన్ ఆన్ చేయండి, లేదా మ్యాప్ మీద నొక్కండి.', 'The phone gave no location. Switch location on, or tap the map.');
+    });
+    if (at == null || before != (_pin, _pinned)) return; // they showed a place meanwhile: theirs stays
+    if (rough) {
+      setState(() => _searchMessage = askodoxWords(_te, 'ఫోన్ సుమారు చోటు మాత్రమే చెప్తోంది. సరిగ్గా ఎక్కడో మ్యాప్ మీద నొక్కండి.', 'The phone tells only a rough place. Tap your exact spot on the map.'));
+      if (widget.showTiles) _map.move(at, 14);
+      return;
+    }
+    unawaited(_dropPin(at));
+    if (widget.showTiles) _map.move(at, 17);
+  }
+
   void _choose(AskodoxPlace place, {bool keepAlternatives = false}) {
     final point = LatLng(place.latitude, place.longitude);
     final alternatives = keepAlternatives ? _results : const <AskodoxPlace>[];
@@ -210,6 +245,15 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               border: const OutlineInputBorder(),
               isDense: true,
             ),
+          ),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const Key('askodoxPinHere'),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 14)),
+            onPressed: _searching ? null : () => unawaited(_standHere()),
+            child: Text(askodoxWords(_te, 'నేను ఇప్పుడు ఉన్న చోటు', 'Where I am now'), style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),
         if (_searchMessage != null)
@@ -277,7 +321,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               Expanded(
                 child: Text(
                   !_pinned
-                      ? (askodoxWords(_te, 'ఇంటి చోటు మీద నొక్కండి', 'Tap the map to drop a pin'))
+                      ? (askodoxWords(_te, 'మ్యాప్‌లో ఆ చోటు మీద నొక్కండి, లేదా పైన పేరు వెతకండి', 'Tap the map to drop a pin'))
                       : (_naming ? (askodoxWords(_te, 'చోటు పేరు చూస్తున్నాను…', 'Finding the place name…')) : _pinText),
                   key: const Key('askodoxPinLabel'),
                   maxLines: 2,
