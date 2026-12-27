@@ -21,6 +21,7 @@ typedef _H = AskodoxScreenHelp;
 
 /// Screens that intentionally have no guide button (with the reason).
 const askodoxScreenHelpExempt = <String, String>{
+  '/staff-calls': 'opens the staff page (its own words are on it); only ASKODOX staff',
   '/me/payments/voice-start': 'the page IS a spoken guide: it says and shows each tap for this phone, one step at a time',
   '/soon': 'Early Access: the page itself says what the page being built will do and asks how the person wants it',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
@@ -1354,8 +1355,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'In a saree shop, "Turn my saree photo into a 360 view": one photo, then you hear the voice, write the price and it stands in this shop. A picture marked 360 turns when you tap it.',
     'The bill has the shop and its address, your name and phone, and what that trade needs: patient and doctor, or colour and size. After the yes a paper you need later is kept in My bills: show the phone, or send it on WhatsApp. Need it printed? Just say so.',
     '"Join with my business" on top: tell ASKODOX what you run; it writes everything down. Photo = show the doctors\' board or a rate list. At the end see the paper and say Yes; then you can go in as a customer yourself.',
+    'Opened from "Really open a shop": it is not a demo. Tell your shop, its prices, GST or none, your UPI (show the QR with Photo). Your Yes makes the shop, closed; make one test order yourself, accept it, say it is right, and it opens.',
     '"See the hospital" on top: one patient from home until well. You speak as each person in turn: patient, OP desk, doctor, lab, medical shop, management. The button above the box says who speaks next, or lets a day pass.',
-    '"Ride, delivery, work" on top: a bike, auto, cab, parcel, food, groceries, an AC repair or any such work. You speak as each person in turn: customer, shop, the one who comes, the agency. Nobody really comes and no money goes.',
+    '"Ride, delivery, work" on top: a bike, auto, cab, parcel, food, groceries, an AC repair or any such work. You speak as each person in turn: customer, shop, the one who comes, the agency. Nobody really comes and no money goes. "Need somebody for real?" there: people of the test team are really asked; say yes to the amount first, show a place on the map if asked.',
     'It is a demo: Claude is the seller, nothing is ordered and nothing is paid. Insurance or a credit card: your details go to the advisor only when you tap Yes on the card. "New shop" starts again.',
   ], [
     'ఏ షాప్‌కైనా వెళ్ళినట్టు టైప్ చేసి లేదా మైక్‌తో మాట్లాడండి: బట్టలు, భోజనం, రిపేర్, డాక్టర్ అపాయింట్‌మెంట్. ఆ షాప్ వెంటనే తెరుచుకుంటుంది.',
@@ -1363,8 +1365,9 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'చీరల షాప్‌లో "నా చీర ఫోటోని 360 వ్యూ చేయి": ఒక్క ఫోటో, వాయిస్ వినడం, ధర రాయడం, అంతే, ఈ షాప్‌లో ఉంటుంది. 360 అని ఉన్న ఫోటో నొక్కితే చుట్టూ తిరుగుతుంది.',
     'బిల్లులో షాప్ పేరు, అడ్రస్, మీ పేరు, ఫోన్, ఆ పనికి కావాల్సిన వివరాలు ఉంటాయి: పేషెంట్, డాక్టర్, లేదా రంగు, సైజ్. అవును తర్వాత, మళ్ళీ కావాల్సిన కాగితం నా బిల్లులులో ఉంటుంది: ఫోన్ చూపించండి, లేదా WhatsApp లో పంపండి. ప్రింట్ కావాలంటే చెప్పండి.',
     'పైన "బిజినెస్ చేర్చాలి" నొక్కితే: మీరు ఏం నడుపుతున్నారో చెప్పండి, ASKODOX తనే రాసుకుంటుంది. డాక్టర్ల బోర్డ్, రేట్ల లిస్ట్ ఉంటే "ఫోటో" నొక్కి చూపించండి. చివర కాగితం చూసి అవును అనండి; తర్వాత మీరే కస్టమర్‌గా లోపలికి వెళ్ళి చూడొచ్చు.',
+    '"నిజంగా షాపు తెరవండి" నుంచి వస్తే ఇది డెమో కాదు. మీ షాపు, ధరలు, GST ఉందా లేదా, మీ UPI చెప్పండి (ఫోటోతో QR చూపించవచ్చు). మీ అవునుతో షాపు తయారవుతుంది, మూసి ఉంటుంది; మీరే ఒక పరీక్ష ఆర్డర్ చేసి, ఒప్పుకుని, బాగుంది అంటే తెరుచుకుంటుంది.',
     'పైన "హాస్పిటల్ చూడాలి" నొక్కితే: ఒక పేషెంట్ ఇంటి నుంచి తగ్గేదాకా. పేషెంట్, ఓపీ డెస్క్, డాక్టర్, ల్యాబ్, మందుల షాపు, మేనేజ్‌మెంట్: ఒక్కొక్కరుగా మీరే మాట్లాడండి. తర్వాత ఎవరు మాట్లాడాలో బాక్స్ పైన ఉన్న బటన్ చెప్తుంది; ఒక రోజు ముందుకు కూడా అదే తీసుకెళ్తుంది.',
-    'పైన "రైడ్, డెలివరీ, పని" నొక్కితే: బైక్, ఆటో, క్యాబ్, పార్సిల్, ఫుడ్, సరుకులు, ఏసీ రిపేర్ లాంటి ఏ పనైనా. కస్టమర్, షాప్, వచ్చే మనిషి, ఏజెన్సీ: ఒక్కొక్కరుగా మీరే మాట్లాడండి. నిజంగా ఎవరూ రారు, డబ్బు పోదు.',
+    'పైన "రైడ్, డెలివరీ, పని" నొక్కితే: బైక్, ఆటో, క్యాబ్, పార్సిల్, ఫుడ్, సరుకులు, ఏసీ రిపేర్ లాంటి ఏ పనైనా. కస్టమర్, షాప్, వచ్చే మనిషి, ఏజెన్సీ: ఒక్కొక్కరుగా మీరే మాట్లాడండి. నిజంగా ఎవరూ రారు, డబ్బు పోదు. అక్కడే "నిజంగా ఎవరైనా రావాలా?" నొక్కితే టెస్టర్లలో నిజంగా ఒకరిని పిలుస్తుంది; ముందు ధరకి అవును చెప్పండి, అడిగితే చోటు మ్యాప్‌లో చూపించండి.',
     'ఇది డెమో: సెల్లర్ Claude, నిజమైన ఆర్డర్, డబ్బు లేవు. ఇన్సూరెన్స్, క్రెడిట్ కార్డ్ అయితే కార్డ్ మీద అవును నొక్కితేనే మీ వివరాలు సలహాదారుకి వెళ్తాయి. "కొత్త షాప్" నొక్కితే మళ్ళీ మొదలవుతుంది.',
   ]),
   '/me/advisor-desk': _H('My seller desk', 'నా సెల్లర్ డెస్క్', [

@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/features/shopkeeper_talk/demo_talk_screen.dart';
+import 'package:podx/features/shopkeeper_talk/join_talk_screen.dart';
 import 'package:podx/services/chat_attachment_service.dart';
 import 'package:podx/services/media_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -142,5 +144,53 @@ void main() {
     await say(tester, 'Six beds');
     expect(find.byKey(const Key('askodoxJoinNote')), findsOneWidget);
     expect(find.widgetWithText(TextField, 'Six beds'), findsOneWidget);
+  });
+
+  testWidgets('a real joining: the QR on the photo is read on the phone, the yes makes the shop, its owner goes in to try it', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('com.askodox.app/device'), (_) async => null);
+    final api = _Askodox()
+      ..answers.addAll([
+        _answer('Welcome!'),
+        _answer('Is this all right?', paper: 'open'),
+        {..._answer('Your shop is made. Try it once.', paper: 'done'), 'code': 'ASKODOX-ORDER:biz_1'},
+      ]);
+    await tester.binding.setSurfaceSize(const Size(360, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final went = <String>[];
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const AskodoxDemoTalkScreen(open: true)),
+      GoRoute(
+          path: '/shopkeeper-talk',
+          builder: (_, state) {
+            went.add(state.uri.queryParameters['code'] ?? '');
+            return const SizedBox();
+          }),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        askodoxSignedApiProvider.overrideWithValue(SignedApiClient(api, 'tok')),
+        askodoxMediaPickerProvider.overrideWithValue(_Photos()),
+        askodoxUpiQrProvider.overrideWithValue((_) async => 'upi://pay?pa=lakshmi@ybl'),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    expect(api.sent.first.$2['real'], true);
+    expect(find.byKey(const Key('askodoxDemoBuy')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxJoinPhoto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxJoinCamera')));
+    await tester.pumpAndSettle();
+    expect(api.sent[1].$2['qr'], 'upi://pay?pa=lakshmi@ybl');
+    await tester.ensureVisible(find.byKey(const Key('askodoxJoinYes')));
+    await tester.tap(find.byKey(const Key('askodoxJoinYes')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxJoinOrders')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('askodoxJoinGoIn')));
+    await tester.tap(find.byKey(const Key('askodoxJoinGoIn')));
+    await tester.pumpAndSettle();
+    expect(went, ['ASKODOX-ORDER:biz_1']);
   });
 }

@@ -24,7 +24,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from app.services import fair_deal
+from app.services import fair_deal, food_gst
 from app.services.account_identity import phone_key
 from app.services.pos_store import PAY_METHODS, PosError, PosStore, _clean, _id
 
@@ -263,6 +263,7 @@ class PosBills:
             "tax_paise": int(totals.get("tax_paise") or 0), "cgst_paise": int(totals.get("cgst_paise") or 0),
             "sgst_paise": int(totals.get("sgst_paise") or 0), "igst_paise": int(totals.get("igst_paise") or 0),
             "round_off_paise": int(totals.get("round_off_paise") or 0),
+            "gst_note": food_gst.note(int(totals.get("gst_by_app_paise") or 0)),
             "cash_paise": cash, "online_paise": online, "online_apps": apps, "bill_kind": kind,
             "revised_from": "",
         }
@@ -481,7 +482,7 @@ class PosBills:
                 if not phone and inv["customer_id"]:
                     c = conn.execute("SELECT phone FROM pos_customers WHERE id = ?", (inv["customer_id"],)).fetchone()
                     phone = str(c["phone"] or "") if c else ""
-                if q and q not in str(inv["number"]).lower() and q not in _digits(phone):
+                if q and q not in str(inv["number"]).lower() and q not in _digits(phone) and q not in re.sub(r"\s+", "", str(customer.get("name") or "")).lower():
                     continue
                 due = self._due(conn, inv)
                 if only_due and due <= 0:
@@ -500,11 +501,13 @@ class PosBills:
                         mode = mode_of(p["method"], p["app"] or "")
                         totals[mode] = totals.get(mode, 0) + int(p["amount_paise"])
                     totals["due"] += due
+                back = conn.execute("SELECT totals FROM pos_invoices WHERE original_invoice_id = ? AND status = 'issued'", (inv["id"],)).fetchall()
                 share = conn.execute("SELECT channel, seen_at, customer_says_paid_at FROM pos_bill_shares WHERE invoice_id = ?"
                                      " ORDER BY created_at DESC LIMIT 1", (inv["id"],)).fetchone()
                 bills.append({
                     "id": inv["id"], "number": inv["number"], "issued_at": inv["issued_at"], "local_date": inv["local_date"],
                     "status": inv["status"], "total_paise": int(json.loads(inv["totals"]).get("grand_total_paise") or 0),
+                    "returned_paise": sum(int(json.loads(r["totals"]).get("grand_total_paise") or 0) for r in back),
                     "due_paise": due, "modes": list(dict.fromkeys(mode_of(p["method"], p["app"] or "") for p in pays)),
                     "customer_id": inv["customer_id"] or "", "customer_name": customer.get("name") or "", "customer_phone_last4": _digits(phone)[-4:],
                     "sent": share["channel"] if share else "", "seen": bool(share and share["seen_at"]),

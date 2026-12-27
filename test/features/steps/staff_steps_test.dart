@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
@@ -70,6 +71,36 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxAttStepsMark-r2-P')));
     await tester.pumpAndSettle();
     expect(api.calls.keys.any((k) => k.startsWith('POST') && k.contains('attendance')), isTrue);
+  });
+
+  testWidgets('owner 2026-12-26: a person\'s month opens from the attendance row, and "Add staff" opens the adding page',
+      (tester) async {
+    var people = <Map<String, Object?>>[
+      {'ref': 'r1', 'name': 'Ravi', 'role': 'cashier', 'today': null},
+    ];
+    final api = _Api((method, path, body) => {'counts': {'present': 0}, 'people': people});
+    final router = GoRouter(initialLocation: '/today', routes: [
+      GoRoute(path: '/today', builder: (_, __) => const AskodoxAttendanceStepsScreen(businessId: 'b1')),
+      GoRoute(path: '/pos/:id/staff', builder: (_, __) => const Text('staff page')),
+      GoRoute(path: '/biz/:id/staff/person/:ref', builder: (_, s) => Text('month ${s.pathParameters['ref']}')),
+    ]);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't'))],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttendanceStepsRow-r1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttStepsMonth-r1')));
+    await tester.pumpAndSettle();
+    expect(find.text('month r1'), findsOneWidget);
+    people = [];
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxAttendanceStepsNoneAdd')));
+    await tester.pumpAndSettle();
+    expect(find.text('staff page'), findsOneWidget);
   });
 
   testWidgets('salary: what is left to give and the give button', (tester) async {

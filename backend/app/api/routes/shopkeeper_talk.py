@@ -12,13 +12,15 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from app.services import advisor_desk, care_talk, counter_talk, demand_talk, join_talk, kept_papers, rate_limit
+from app.services import advisor_desk, ai_usage_meter, care_talk, counter_after, counter_talk, demand_real, demand_talk, join_open, join_talk, kept_papers, online_plans, rate_limit
 from app.services import shopkeeper_talk as st
+from app.services.aloud import spoken
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["shopkeeper-talk"])
@@ -27,6 +29,8 @@ router = APIRouter(tags=["shopkeeper-talk"])
 class Place(BaseModel):
     address: str = Field(default="", max_length=300)
     pin: str = Field(default="", max_length=10)
+    lat: Optional[float] = Field(default=None, ge=-90, le=90)  # marked on the map
+    lng: Optional[float] = Field(default=None, ge=-180, le=180)
 
 
 class Buyer(BaseModel):
@@ -141,12 +145,13 @@ def _claim(request: Request, user: str, talk: str, *, kind: str = "") -> tuple[A
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
     if state is None:
         raise HTTPException(status_code=409, detail="The seller is still answering")
-    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "") != kind:
+    if state["turns"] and ("join" if state.get("join") else "care" if state.get("care") else "demand" if state.get("demand") else "counter" if state.get("counter") else "order_care" if state.get("order_care") else "") != kind:
         db.save(talk_id, None)
         raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
-    if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand") else 1):  # several people speak in one case
+    if state["turns"] >= st.MAX_TURNS * (3 if kind in ("care", "demand", "join") else 1):  # several people speak in one case
         db.save(talk_id, None)
         raise HTTPException(status_code=409, detail="This talk is long enough. Start a new shop")
+    ai_usage_meter.in_talk(talk_id, kind or "demo_shop")
     return service, talk_id, state
 
 
@@ -186,9 +191,10 @@ def talk(body: TalkBody, request: Request) -> dict:
     _keep(request, user, done)
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
+        ai_usage_meter.talk_turn(talk_id)
         print(f"ASKODOX SHOPKEEPER TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} goods={len(done['goods'])} bill={bool(done['checkout'])}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders")}, "paper": done.get("paper"), "cloth": bool(done.get("cloth")),
             "my_desk": advisor_desk.may_join(user), "real_desk": bool((done["state"].get("desk") or {}).get("id"))}
 
 
@@ -199,6 +205,8 @@ class JoinBody(BaseModel):
     language: str = Field(default="te", max_length=8)
     yes: bool = False  # the paper's Yes button
     photo: str = Field(default="", max_length=12_000_000)  # base64: the doctors' board, a rate list
+    real: bool = False  # the shop is really made (staff and testers for now), not the practice
+    qr: str = Field(default="", max_length=600)  # the UPI QR the phone read on the photo
 
 
 def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
@@ -214,9 +222,23 @@ def _wishes_to_the_team(request: Request, user: str, file: dict) -> None:
             logger.exception("join_talk: a wish was not kept")
 
 
+def _opener(request: Request, user: str) -> Any:
+    """What a real joining needs: the same services the app's own pages use."""
+    from app.api.routes.hospital import kit as hospital_kit
+    from app.api.routes.payment_methods import payment_methods
+    from app.api.routes.pos import _payment_alerts, _store
+    from app.api.routes.pos_frontdesk import _desk as frontdesk
+    from app.api.routes.shop_plans import shop_plans
+    from app.services.shop_follows import ShopFollows
+
+    pos, container = _store(request), request.app.state.container
+    return join_open.Opener(user, store=pos, desk=frontdesk(request), follows=ShopFollows(pos.db_path), methods=payment_methods(container), alerts=_payment_alerts(request),
+                            hospital=hospital_kit(request), trial=getattr(shop_plans(container), "start_trial", None), locate=lambda words: _locate(container, words))
+
+
 @router.post("/api/me/join-talk")
 def join(body: JoinBody, request: Request) -> dict:
-    """A business joins by a talk: a practice, nothing real is made."""
+    """A business joins by a talk. ``real`` = its yes makes the shop (join_open.py); else a practice, nothing is made."""
     import base64
 
     from app.api.routes.cloth_view import _bytes, _jpeg
@@ -227,7 +249,7 @@ def join(body: JoinBody, request: Request) -> dict:
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
     rate_limit.check(request, "shopkeeper_talk", limit=20)
-    if not body.text.strip() and not body.enter and not body.photo:
+    if not body.text.strip() and not body.enter and not body.photo and not body.qr:
         raise HTTPException(status_code=422, detail="Say something")
     photo = None
     if body.photo:
@@ -235,8 +257,9 @@ def join(body: JoinBody, request: Request) -> dict:
         photo = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": data}}
     service, talk_id, state = _claim(request, user, body.talk_id, kind="join")
     db = store(request)
+    real = bool(state.get("real")) if state["turns"] else body.real  # a talk never changes its kind on the way
     try:
-        done = join_talk.turn(state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter and not state["turns"], yes=body.yes, photo=photo)
+        done = join_talk.turn(state, body.text, opener=_opener(request, user) if real else None, qr=body.qr if real else "", ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter and not state["turns"], yes=body.yes, photo=photo)
     except Exception:
         db.save(talk_id, None)
         logger.exception("join_talk: turn failed")
@@ -245,9 +268,11 @@ def join(body: JoinBody, request: Request) -> dict:
     if done["state"]["paper"] == "done" and state.get("paper") != "done":
         _wishes_to_the_team(request, user, done["state"]["file"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX JOIN TALK: calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} "
           f"kind={done['state']['file']['kind']} paper={done['state']['paper'] or 'no'}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "paper", "file", "go")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "paper", "file", "go")},
+            "code": f"ASKODOX-ORDER:{done['state']['shop']}" if real and done["state"].get("shop") and join_open.by_order(done["state"]["file"]) else ""}
 
 
 class CareBody(JoinBody):
@@ -293,8 +318,9 @@ def care(body: CareBody, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="No answer came. Say it once more")
     db.save(talk_id, None if done["quiet"] else done["state"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX CARE TALK: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage']}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "quiet", "paper", "papers", "box", "guide", "stage", "place")}}
 
 
 class DemandBody(BaseModel):
@@ -305,6 +331,63 @@ class DemandBody(BaseModel):
     enter: bool = False
     step: bool = False  # a little time passes in the practice
     yes: bool = False
+    # for real (owner 2026-12-26, demand_real.py)
+    real: bool = False
+    no: bool = False  # the paper's No button
+    card: str = Field(default="", max_length=600)  # which paper was on the screen at the tap
+    tick: bool = False  # nobody spoke: is there news?
+    job: str = Field(default="", max_length=40)  # opened from a push
+    here: Optional[Place] = None  # where the phone is, when it tells
+    mark: str = Field(default="", pattern="^(|from|to)$")  # a place put on the map ...
+    marked: Optional[Place] = None  # ... and where
+
+
+def _point(place: Optional[Place]) -> Optional[dict]:
+    return {"lat": place.lat, "lng": place.lng, "label": place.address} if place and place.lat is not None and place.lng is not None else None
+
+
+def _shops_for(request: Request, words: str, town: str) -> list[dict]:
+    """Real shops by their name, or that have the thing today."""
+    from app.api.routes.pos_frontdesk import _desk
+
+    desk, out = _desk(request), []
+    near = desk.find_items(words, 4, town.split(",")[0]) if town else []
+    for row in [*near, *desk.search_shops(words, 3), *desk.find_shops(words, 3), *desk.find_items(words, 4)]:
+        code, items = str(row.get("code") or ""), row.get("matched") or row.get("items")
+        if code and row.get("open", True) and code not in {o["code"] for o in out}:
+            has = [i.get("name") if isinstance(i, dict) else i for i in items[:3]] if isinstance(items, list) else []
+            out.append({"code": code, "name": str(row.get("name") or ""), "has": ", ".join(str(h) for h in has), "where": str(row.get("address") or "")[:80]})
+    return out[:4]
+
+
+def _demand_for_real(body: DemandBody, request: Request, user: str) -> dict:
+    """The person speaks as the customer; the one who takes it speaks on his own phone, in the same page, when he opens it from the push."""
+    rate_limit.check(request, "demand_look" if body.tick else "shopkeeper_talk", limit=40 if body.tick else 20)
+    if not (body.text.strip() or body.enter or body.yes or body.no or (body.mark and body.marked) or (body.tick and body.talk_id)):
+        raise HTTPException(status_code=422, detail="Say something")
+    container, db = request.app.state.container, store(request)
+    kept = db.read(user, body.talk_id) if body.talk_id else {}
+    if body.talk_id and kept and not kept.get("real"):
+        raise HTTPException(status_code=404, detail="That talk is over. Start a new one")
+    if body.tick and not demand_real.is_news(container, user, kept):  # a look costs nothing and is no turn
+        return {"talk_id": body.talk_id, "aloud": "", "reply": "", "quiet": True, "real": True, "live": True}
+    service, talk_id, state = _claim(request, user, body.talk_id, kind="demand")
+    here = _point(body.here)
+    try:
+        done = demand_real.turn(container, user, state, body.text, ask=st.asker(service), language=body.language[:2].lower(), enter=body.enter, yes=body.yes, no=body.no, tick=body.tick, card=body.card, job_id=body.job, here=here,
+                                mark=body.mark, marked=_point(body.marked), shops=lambda words: _shops_for(request, words, (here or {}).get("label", "")))
+    except KeyError:
+        db.save(talk_id, None)
+        raise HTTPException(status_code=404, detail="That work is not yours to see")
+    except Exception:
+        db.save(talk_id, None)
+        logger.exception("demand_real: turn failed")
+        raise HTTPException(status_code=503, detail="No answer came. Say it once more")
+    db.save(talk_id, None if done["quiet"] else done["state"])
+    use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
+    print(f"ASKODOX DEMAND REAL: side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'} job={done['job_id'] or '-'}", flush=True)
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place", "real", "live", "seconds", "pin", "doors", "apps", "pay", "job_id")}}
 
 
 @router.post("/api/me/demand-talk")
@@ -316,6 +399,8 @@ def demand(body: DemandBody, request: Request) -> dict:
     user = _authenticated_app_user(request)
     if not any(who_tests(request, user)):
         raise HTTPException(status_code=403, detail="Only ASKODOX staff and tester numbers can use the demo")
+    if body.real:
+        return _demand_for_real(body, request, user)
     rate_limit.check(request, "shopkeeper_talk", limit=20)
     if body.side not in demand_talk.SIDES or not (body.text.strip() or body.enter or (body.talk_id and body.step)):
         raise HTTPException(status_code=422, detail="Say something")
@@ -329,8 +414,9 @@ def demand(body: DemandBody, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="No answer came. Say it once more")
     db.save(talk_id, None if done["quiet"] else done["state"])
     use = done["state"].get("usage") or {}
+    ai_usage_meter.talk_turn(talk_id)
     print(f"ASKODOX DEMAND TALK: way={done['state']['job']['way'] or 'no'} side={done['side']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} out={use.get('output_tokens', 0)} stage={done['stage'] or 'talk'}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), **{k: done[k] for k in ("reply", "side", "sides", "quiet", "paper", "papers", "guide", "stage", "place")}}
 
 
 class CounterBody(BaseModel):
@@ -342,6 +428,11 @@ class CounterBody(BaseModel):
     enter: bool = False
     tick: bool = False  # nobody spoke: did the shop move the order on?
     place: Optional[Place] = None
+    spoken: Optional[bool] = None  # did they speak (so the answer is said)? None = an older app: taken as spoken
+
+
+class _TalkOver(Exception):
+    """This shopper's free answers of the day are used up."""
 
 
 class _Bargain:
@@ -370,11 +461,25 @@ class _Bargain:
             return {}
 
 
+def _locate(container: Any, words: str) -> Optional[list[float]]:
+    from app.api.routes.discover import geocode_text
+
+    try:
+        point = geocode_text(getattr(container, "google_maps_service", None), words).get("point")
+    except Exception:
+        logger.exception("counter_talk: place not found")
+        return None
+    return [point["latitude"], point["longitude"]] if point else None
+
+
 @router.post("/api/me/counter-talk")
 def counter(body: CounterBody, request: Request) -> dict:
     """A REAL shop's AI seller: its own menu, and a real order after the yes (staff and tester numbers for now)."""
+    from app.api.routes.change_money import engine as change_engine
     from app.api.routes.cloth_view import base_of
+    from app.api.routes.fair_deal import engine as fair_engine
     from app.api.routes.in_app_deal import _authenticated_app_user
+    from app.api.routes.order_care import engine as care_engine
     from app.api.routes.pos_frontdesk import _desk as frontdesk
     from app.api.routes.test_runs import who_tests
     from app.services.pos_store import PosError
@@ -402,9 +507,23 @@ def counter(body: CounterBody, request: Request) -> dict:
         # The shop of a talk never changes on the way, whatever is sent later.
         state["counter"] = where = state.get("counter") or where
         shop = shop_of(where, running=bool(state.get("order")))
-        done = counter_talk.turn(state, body.text, ask=st.asker(service), desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
+        ai_usage_meter.in_talk(talk_id, "counter", shop["id"])
+        ask, shopper = st.asker(service), where["door"] == "phone"
+        left = online_plans.talk_left(db.db_path, user, datetime.now(timezone.utc)) if shopper else {"answers": True, "voice": True}
+
+        def within(**more: Any) -> dict:  # the limit is on the AI's answers: a yes to the bill and the shop's news still work
+            if not left["answers"]:
+                raise _TalkOver()
+            return ask(**more)
+
+        done = counter_talk.turn(state, body.text, ask=within, desk=orders, shop=shop, user=user, talk=talk_id, language=body.language[:2].lower(),
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
-                                 tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]))
+                                 tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]),
+                                 after=counter_after.After(orders, change_engine(request), fair_engine(request), user, care_engine(request)),
+                                 locate=lambda words: _locate(request.app.state.container, words))
+    except _TalkOver:
+        db.save(talk_id, None)
+        return {"talk_id": talk_id, **counter_talk.over_for_today(shop, body.language[:2].lower())}
     except HTTPException:
         db.save(talk_id, None)
         raise
@@ -415,9 +534,13 @@ def counter(body: CounterBody, request: Request) -> dict:
     db.save(talk_id, None if done.get("quiet") else done["state"])
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
+        if shopper:
+            online_plans.talked(db.db_path, user, datetime.now(timezone.utc), spoken=body.spoken is not False and not body.enter and left["voice"])
+        ai_usage_meter.talk_turn(talk_id, str((done["state"].get("order") or {}).get("id") or ""))
         print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
-    return {"talk_id": talk_id, **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
+    return {"talk_id": talk_id, "aloud": spoken(done["reply"]), "voice": left["voice"],
+            **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
 
 
 @router.get("/api/me/kept-papers")

@@ -95,6 +95,8 @@ final askodoxPaymentMethodRoutes = <GoRoute>[
   // The Payments tab (redesign 2026-11-13): today, the week, latest payments, QR / alerts / accounts.
   GoRoute(
       path: '/me/payments',
+      // Its doors all have their own place (page audit 2026-12-26): the person's own money page opens instead.
+      redirect: (context, state) => askodoxOneSetupOn ? '/money?owner=me&lock=1' : null,
       builder: (context, state) => AskodoxPaymentsHubScreen(mineOnly: state.uri.queryParameters['mine'] == '1')),
   // Bills (owner 2026-11-16): the customer's own bills from shops, and a shop's bill history.
   GoRoute(
@@ -392,6 +394,8 @@ final askodoxPosRoutes = <GoRoute>[
           AskodoxCustomerAccountStepsScreen(businessId: state.pathParameters['id']!, customerId: state.pathParameters['cid']!)),
   GoRoute(
       path: '/pos/:id/invoices',
+      // One list of bills (page audit 2026-12-26): Bill history, now also by the customer's name and with what came back.
+      redirect: (context, state) => askodoxOneSetupOn ? '/biz/${state.pathParameters['id']}/money/history' : null,
       builder: (context, state) => AskodoxInvoicesStepsScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/invoice/:iid',

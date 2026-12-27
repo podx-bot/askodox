@@ -1447,6 +1447,12 @@ class _AskodoxPrimaryHomeScreenState
       return;
     }
     final prompt = request.prompt;
+    if (request.edit) {
+      _controller.text = (prompt ?? '').trim();
+      _controller.selection = TextSelection.collapsed(offset: _controller.text.length);
+      _focusNode.requestFocus();
+      return;
+    }
     if (prompt != null && prompt.trim().isNotEmpty) {
       _pendingForcedSearch = request.search;
       await _send(prompt);
@@ -7819,6 +7825,7 @@ class _AskodoxPrimaryHomeScreenState
                 te: te,
                 critical: support.critical,
                 supportCase: _supportCaseByTurn[index],
+                signedIn: ref.read(authSessionProvider).user != null,
                 onCheckReply: (caseId) {
                   final session = ref.read(authSessionProvider);
                   return ref.read(askodoxSupportEscalationServiceProvider).caseStatus(
@@ -8779,6 +8786,7 @@ class _SupportCard extends StatefulWidget {
     required this.onChat,
     required this.onOpen,
     this.supportCase,
+    this.signedIn = false,
     this.onCheckReply,
     this.onSendReply,
   });
@@ -8786,6 +8794,8 @@ class _SupportCard extends StatefulWidget {
   final bool te;
   final bool critical;
   final AskodoxSupportCase? supportCase;
+  /// Only somebody who is signed in has a number to be called on.
+  final bool signedIn;
   final Future<Map<String, Object?>?> Function(String caseId)? onCheckReply;
   final Future<Map<String, Object?>?> Function(String caseId, String message)? onSendReply;
   final Future<void> Function() onChat;
@@ -8899,12 +8909,12 @@ class _SupportCardState extends State<_SupportCard> {
         else ...[
           Text(
             te
-                ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). సమాధానం ఇక్కడే వస్తుంది.'
-                : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). The answer comes back here.',
+                ? 'టికెట్ #${supportCase.caseId} ASKODOX టీమ్‌కి పంపాం (ఈ సంభాషణ మొత్తం వారికి చేరింది, మళ్ళీ చెప్పనక్కర్లేదు). ${widget.signedIn ? 'మా మనిషి మీకు తిరిగి కాల్ చేస్తారు.' : 'సమాధానం ఇక్కడే వస్తుంది.'}'
+                : 'Ticket #${supportCase.caseId} sent to the ASKODOX team (with this whole conversation -- no need to explain again). ${widget.signedIn ? 'Our person will call you back.' : 'The answer comes back here.'}',
             key: const Key('askodoxSupportCaseCreated'),
             style: TextStyle(color: AskodoxLook.adapt(const Color(0xFF2B8239)), fontWeight: FontWeight.w700),
           ),
-          // No live chat / call with staff (owner 2026-11-15, pani D): the team answers the ticket here.
+          // The team calls back (owner 2026-12-27) or answers the ticket here.
           Wrap(spacing: 8, children: [
             if (widget.onCheckReply != null)
               TextButton.icon(

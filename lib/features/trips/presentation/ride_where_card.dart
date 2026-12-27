@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:podx/shared/maps/askodox_map.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -99,24 +99,16 @@ class _RideWhereState extends State<AskodoxRideWhereCard> {
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
                 height: 130,
-                child: FlutterMap(
+                child: AskodoxMap(
                   key: ValueKey('${a?.latitude},${a?.longitude},${b?.latitude},${b?.longitude}'),
-                  options: points.length == 2
-                      ? MapOptions(
-                          initialCameraFit: CameraFit.coordinates(coordinates: points, padding: const EdgeInsets.all(24)),
-                          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none))
-                      : MapOptions(initialCenter: points.first, initialZoom: 13,
-                          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none)),
-                  children: [
-                    if (widget.showTiles)
-                      TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.askodox.askodox'),
-                    if (points.length == 2)
-                      PolylineLayer(polylines: [Polyline(points: points, strokeWidth: 4, color: AskodoxLook.accentText)]),
-                    CircleLayer(circles: [
-                      if (a != null) CircleMarker(point: LatLng(a.latitude, a.longitude), radius: 8, color: AskodoxLook.accentText),
-                      if (b != null) CircleMarker(point: LatLng(b.latitude, b.longitude), radius: 8, color: AskodoxLook.bad),
-                    ]),
+                  tiles: widget.showTiles,
+                  center: points.length == 1 ? points.first : null,
+                  padding: 24,
+                  line: points,
+                  lineColour: AskodoxLook.accentText,
+                  marks: [
+                    if (a != null) AskodoxMapMark(LatLng(a.latitude, a.longitude), AskodoxLook.accentText, size: 16),
+                    if (b != null) AskodoxMapMark(LatLng(b.latitude, b.longitude), AskodoxLook.bad, size: 16),
                   ],
                 ),
               ),

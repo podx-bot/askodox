@@ -35,6 +35,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
+from app.database.columns import add_column
 from app.services.pos_store import (ALERT_DEFAULT_ROLES, PERMISSIONS, ROLES, TOOL_PERMISSIONS, PosError, PosStore,
                                     role_tools)
 from app.services.shop_changes import bump as shop_changed
@@ -304,17 +305,17 @@ class PosPaymentAlerts:
             for statement in SCHEMA:
                 conn.execute(statement)
             try:  # added 2026-11-13: speak the payer's name in the thank-you (ALTER, never recreate)
-                conn.execute("ALTER TABLE pos_alert_settings ADD COLUMN say_name INTEGER NOT NULL DEFAULT 1")
+                add_column(conn, "ALTER TABLE pos_alert_settings ADD COLUMN say_name INTEGER NOT NULL DEFAULT 1")
             except sqlite3.OperationalError:
                 pass
             for column in ("health TEXT NOT NULL DEFAULT ''", "health_at TEXT NOT NULL DEFAULT ''"):  # 2026-11-18
                 try:
-                    conn.execute(f"ALTER TABLE pos_alert_devices ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE pos_alert_devices ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass
             for column in ("confirm_basis TEXT", "confirmed_at TEXT", "ref_key TEXT"):  # added 2026-10-27 (ALTER, never recreate)
                 try:
-                    conn.execute(f"ALTER TABLE pos_payment_requests ADD COLUMN {column}")
+                    add_column(conn, f"ALTER TABLE pos_payment_requests ADD COLUMN {column}")
                 except sqlite3.OperationalError:
                     pass
 

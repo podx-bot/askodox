@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
@@ -20,6 +21,7 @@ import 'kept_paper.dart';
 import 'see_on_me.dart';
 import 'talk_bill_pdf.dart';
 import 'talk_print.dart';
+import 'hear_all.dart';
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -94,9 +96,15 @@ num askodoxTalkBefore(Map<String, Object?> line) {
 /// The PIN code inside a map address ("Vuyyuru, Andhra Pradesh 521165, India"), or ''.
 String askodoxPinIn(String address) => RegExp(r'(?<!\d)[1-9]\d{5}(?!\d)').firstMatch(address)?.group(0) ?? '';
 
-/// Opens the map and gives the marked place's words (a provider, so tests need no map).
-final askodoxTalkMapProvider = Provider<Future<String?> Function(BuildContext context, String title)>(
-    (ref) => (context, title) async => (await AskodoxMapPinPicker.open(context, title: title))?.label);
+/// Opens the map and gives the marked place: its words and where it is (a provider, so tests need no map).
+typedef AskodoxTalkSpot = ({String label, double lat, double lng});
+final askodoxTalkMapProvider = Provider<Future<AskodoxTalkSpot?> Function(BuildContext context, String title)>((ref) => (context, title) async {
+      final place = await AskodoxMapPinPicker.open(context, title: title);
+      return place == null ? null : (label: place.label, lat: place.latitude, lng: place.longitude);
+    });
+
+/// Opens the shop's own UPI payment in the person's UPI app (a provider for tests).
+final askodoxTalkPayProvider = Provider<Future<bool> Function(String link)>((ref) => (link) => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication));
 
 class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperTalkScreen> {
   final _box = TextEditingController();
@@ -107,6 +115,8 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   final _phone = TextEditingController();
   final _facts = <String, TextEditingController>{}; // what this bill still asks for, by its label (patient, age ...)
   bool _placeMissing = false;
+  AskodoxTalkSpot? _spot; // marked on the map; another address typed later = it no longer stands
+  bool get _spotStands => _spot != null && _address.text.contains(_spot!.label);
   String _paperNote = '';
   VoidCallback? _paperAgain;
   String _billNo = '';
@@ -222,7 +232,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     ApiResult<Map<String, Object?>>? result;
     try {
       result = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>(_url,
-          body: {'talk_id': _talk, 'text': '', 'tick': true, 'language': lang}, options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
+          body: {'talk_id': _talk, 'text': '', 'tick': true, 'language': lang, if (_real) 'spoken': _byVoice}, options: const ApiRequestOptions(timeout: Duration(seconds: 40)));
     } catch (_) {
       result = null;
     }
@@ -235,10 +245,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     _missed = 0;
     final data = result.data;
     final reply = '${data['reply'] ?? ''}';
-    if (reply.isNotEmpty && _byVoice && !_listening && !_busy) {
+    if (reply.isNotEmpty && _byVoice && data['voice'] != false && !_listening && !_busy) {
       _spoke = true;
       try {
-        await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+        await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
       } catch (_) {
         // The words show now and the voice follows.
       }
@@ -310,8 +320,9 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             if (_talk.isEmpty) ..._where,
             'text': text,
             'language': lang,
+            if (_real) 'spoken': _byVoice,
             // What stands in the bill's own boxes goes along, however the yes is given.
-            if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim()},
+            if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim(), if (_spotStands) 'lat': _spot!.lat, if (_spotStands) 'lng': _spot!.lng},
             if (open?['needs_person'] == true) 'buyer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
             if (open != null && _asked(open).isNotEmpty) 'details': {for (final label in _asked(open)) label: _factBox(label).text.trim()},
             if (stars > 0) 'stars': stars,
@@ -334,12 +345,13 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       _touched();
       final reply = '${data['reply'] ?? ''}';
       final bill = data['checkout'], see = data['see'], lead = data['lead'];
-      if (_byVoice && reply.isNotEmpty) {
+      // voice false = the shopper's spoken answers of the day are used up: the words only.
+      if (_byVoice && reply.isNotEmpty && data['voice'] != false) {
         // In short parts with the live voice, words and voice together (owner 2026-12-25: the whole answer went to the
         // slow recording voice in one piece, so it was heard 10-20 seconds after the words).
         _spoke = true;
         try {
-          await ref.read(askodoxAnswerSpeakerProvider)(reply, lang).timeout(askodoxAnswerTextWait);
+          await ref.read(askodoxAnswerSpeakerProvider)(askodoxAloud(data, reply), lang).timeout(askodoxAnswerTextWait);
         } catch (_) {
           // Slower than that: the words show now and the voice follows.
         }
@@ -423,15 +435,29 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
   }
 
   Future<void> _onMap() async {
-    final label = await ref.read(askodoxTalkMapProvider)(context, askodoxWords(_te, 'ఎక్కడికి పంపాలి?', 'Where should it go?'));
-    if (label == null || !mounted) return;
+    final spot = await ref.read(askodoxTalkMapProvider)(context, askodoxWords(_te, 'ఎక్కడికి పంపాలి?', 'Where should it go?'));
+    if (spot == null || !mounted) return;
+    final label = spot.label;
     setState(() {
+      _spot = spot;
       final written = _address.text.trim(); // a house number already written stays in front
       _address.text = written.isEmpty || label.contains(written) ? label : '$written, $label';
       final pin = askodoxPinIn(label);
       if (pin.isNotEmpty) _pin.text = pin;
       _placeMissing = false;
     });
+  }
+
+  /// The money goes from their own UPI app straight to the shop; whether it came, only the shop can say.
+  Future<void> _payShop(String link) async {
+    var opened = false;
+    try {
+      opened = await ref.read(askodoxTalkPayProvider)(link);
+    } catch (_) {}
+    if (!opened && mounted) {
+      setState(() => _note = askodoxWords(_te, 'ఈ ఫోన్‌లో UPI యాప్ తెరుచుకోలేదు. క్యాష్ ఇవ్వొచ్చు, లేదా ఆర్డర్ పేజీలో QR చూడండి.',
+          'No UPI app opened on this phone. You can pay cash, or see the QR on the order page.'));
+    }
   }
 
   /// The paper the seller hands over: big on the screen, to WhatsApp, or to a printer when they spoke of one.
@@ -669,6 +695,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (line.text.isNotEmpty) Text(line.text, style: TextStyle(color: AskodoxLook.text, fontSize: 16, height: 1.5)),
+        AskodoxHearAll(text: line.text),
         if (line.goods.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -1017,6 +1044,16 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
                 key: const Key('askodoxTalkDone'), style: TextStyle(color: AskodoxLook.good, fontWeight: FontWeight.w700)),
           ),
           if (order != null) _way(order),
+          if (order != null && '${order['pay_link'] ?? ''}'.startsWith('upi://'))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: FilledButton(
+                key: const Key('askodoxTalkPay'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () => unawaited(_payShop('${order['pay_link']}')),
+                child: Text(askodoxWords(te, 'షాపుకి UPI తో ₹${order['due']} కట్టు', 'Pay the shop ₹${order['due']} by UPI')),
+              ),
+            ),
           if (real && '${b['order'] ?? ''}'.isNotEmpty)
             TextButton(
               key: const Key('askodoxTalkTrack'),

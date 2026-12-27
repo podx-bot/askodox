@@ -16,6 +16,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
+from app.services.aloud import SAY_LITTLE
 from app.services import advisor_desk, field_crypt, kept_papers, shopkeeper_order
 
 KEEP_DAYS = 30
@@ -31,7 +32,7 @@ listen, know your goods and are honest. This is a practice shop inside ASKODOX: 
 
 HOW YOU TALK
 - Like a real person at the counter, never like an app or a form. No menus, no numbered choices, no "select a size", no
-  headings, no lists, no markdown, no emoji. One to three short spoken sentences, then let them talk.
+  headings, no lists, no markdown, no emoji. """ + SAY_LITTLE + """ Then let them talk.
 - Follow THEM. They may bargain, joke, compare, change their mind, ask about something else, come back, or only look
   around. Answer what they just said first. There is no fixed order of questions.
 - A question they passed over is not asked again: go on with what you know, or say what you would take in both cases.
@@ -1327,7 +1328,8 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
     chosen = model or service.anthropic_model
 
     def ask(*, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]], force: str = "", quiet: bool = False, keep: bool = True) -> dict[str, Any]:
-        """``keep`` False = the talk is not cached: where the part before it changes at every answer it would only be paid for more (care_talk)."""
+        """``keep`` False = the talk is not cached: where the part before it changes at every answer it would only be paid for more (care_talk).
+        ``force`` = the tool it must use now, or "any"."""
         last = messages[-1]
         content = last["content"] if isinstance(last["content"], list) else [{"type": "text", "text": last["content"]}]
         marked = [*messages[:-1], {**last, "content": [*content[:-1],
@@ -1348,7 +1350,7 @@ def asker(service: Any, model: str = "") -> Callable[..., dict[str, Any]]:
                          "content-type": "application/json"},
                 json={"model": chosen, "max_tokens": 5000, **service._quick_thinking(chosen), "system": parts,
                       "tools": tools, "messages": marked,
-                      **({"tool_choice": {"type": "tool", "name": must}} if must else {"tool_choice": {"type": "none"}} if quiet else {})}, timeout=45.0)
+                      **({"tool_choice": {"type": "any"} if must == "any" else {"type": "tool", "name": must}} if must else {"tool_choice": {"type": "none"}} if quiet else {})}, timeout=45.0)
 
         response = post(force)
         if force and response.status_code == 400:  # a model that cannot be made to use a tool answers freely

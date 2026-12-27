@@ -638,7 +638,10 @@ _register(Resource(
           options=("food", "grocery", "parcel", "product", "pickup_drop", "documents", "other", "ride_taxi",
                    "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service", "medical", "local_delivery")),
+        F("trades", "Works at home (which)", "list", options=("ac_fridge", "electrician", "plumber", "carpenter", "painter", "cleaning", "appliances", "phone_computer",
+                                                              "mason", "beauty", "care", "cook", "other"),
+          help="Only for home service: empty = asked for every work."),
         F("vehicle", "Vehicle", "enum", options=("walk", "bicycle", "two_wheeler", "three_wheeler", "car",
                                                   "van", "truck", "any")),
         F("fleet_size", "Fleet: vehicles", "int", min=0, max=10000,
@@ -685,7 +688,7 @@ _register(Resource(
           options=("parcel", "food", "grocery", "product", "pickup_drop", "documents", "local_delivery", "other",
                    "ride_taxi", "ride_auto", "ride_bike", "ride_outstation", "ride_airport", "driver_only",
                    "goods_mini_truck", "goods_tempo", "goods_lorry", "packers_movers", "courier_intercity",
-                   "cold_chain")),
+                   "cold_chain", "home_service")),
         F("town", "Town / city (blank = everywhere)", filter=True, list_column=True),
         F("pricing_model", "Pricing model", "enum",
           options=("base_plus_distance", "fixed", "per_km", "per_kg", "per_hour", "per_stop", "quotation"),
@@ -1472,6 +1475,9 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "automation.stock_min_days": (1, 30, 3),  # an item younger than this gets no speed yet
     "automation.stock_soon_days": (1, 60, 7),  # "runs out within this many days" makes an order card
     "automation.stock_cover_days": (3, 120, 14),  # the order covers this many days of sales
+    # ASKODOX's own company agents (owner 2026-12-26, company_agents.py): off until the owner switches it on; AI rupees of one night.
+    "company.on": (0, 1, 0),
+    "company.rupees_a_night": (0, 500, 10),
     # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
     "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it
@@ -1497,6 +1503,8 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "notices.per_day_sender": (1, 20, 3),
     "notices.per_day_receiver": (1, 10, 3),
     "video_ai.daily_max": (0, 500, 40),  # AI product videos per day (all staff); 0 = off
+    "demand.visit_fee": (49, 999, 199),  # coming and looking at home, when neither the worker nor the services table says it
+    "demand.visit_cancel": (0, 500, 50),  # they cancel while the worker is already on the way (0 = nothing); never more than his coming costs
     "studio.voice_line_cost": (0.0, 100.0, 3.0),  # ₹ per NEW Studio voice line (cached lines cost 0)
     "video_upload.max_mb": (1, 200, 60),
     "advisor.max_questions_per_turn": (0, 3, 1),
@@ -1529,6 +1537,11 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "radio.geocode_inr_per_call": (0, 50, 0.42),
     "radio.cell_km": (0.5, 20, 5),
     "radio.nearby_places": (0, 1, 1),
+    # Care for orders (owner 2026-12-26): how long a shop has to answer before an ASKODOX person looks.
+    "care.food_minutes": (5, 240, 30),
+    "care.other_hours": (1, 72, 24),
+    "care.close_days": (1, 14, 3),  # silence after an answer closes a case, never while money or goods are owed
+    "care.everybody": (0, 1, 0),  # 0 = staff and tester numbers only
 }
 
 _register(Resource(

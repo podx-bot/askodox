@@ -154,6 +154,7 @@ def workspace_me(request: Request) -> dict:
         "items": bool(_types(principal)) or _can_publish(principal),
         "sources": _can(principal, "sources:view"),
         "tasks": _can(principal, "tasks:view"),
+        "calls": _can(principal, "support:edit"),
         "support": _can(principal, "support:view"),
         "feedback": _can(principal, "feedback:view"),
         "demand": _can(principal, "demand:view"),
@@ -169,6 +170,10 @@ def workspace_me(request: Request) -> dict:
                                            "review_status='DRAFT' AND submitted_by=?", (principal["id"],)).fetchone()[0]
     if sections["tasks"]:
         counts["tasks"] = len(_my_tasks(request, principal))
+    if sections["calls"]:
+        from app.services import call_back
+
+        counts["calls"] = len(call_back.waiting(container.settings.database_path))
     can_assign = _can(principal, "tasks:create")
     team = [{"id": str(m["id"]), "name": m["name"], "role": m["role"]}
             for m in command_center(container).list_staff() if m.get("active")] if can_assign else []

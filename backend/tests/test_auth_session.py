@@ -40,6 +40,7 @@ def env(monkeypatch, tmp_path):
     onboarding_auth._otps.clear()
     auth_session._push_tests.clear()
     firebase_id_token.clear_cache()
+    app.state.watch_sessions()  # another test file's app may have been made since: this app's own check again
     yield TestClient(app), monkeypatch, container
 
 

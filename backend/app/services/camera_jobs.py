@@ -17,6 +17,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from app.database.columns import add_column
+
 IST = timezone(timedelta(hours=5, minutes=30))
 BOSSES = ("owner", "manager")
 KEEP_DAYS = 30
@@ -264,7 +266,7 @@ class CameraJobs:
             for table, column, kind in ADDED_COLUMNS:
                 have = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
                 if column not in have:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                    add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
                     if column == "stepped_at":  # items open before this slice: no pass-on burst at deploy
                         conn.execute("UPDATE camera_job_items SET stepped_at = ? WHERE status IN ('open', 'going')",
                                      (_iso(_now()),))

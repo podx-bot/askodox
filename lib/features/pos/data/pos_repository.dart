@@ -279,6 +279,16 @@ class AskodoxPosRepository {
       _send('POST', '/api/pos/order-desk/mine/$orderId/fair/$id/answer', body: {'answer': answer, 'seen_paise': seen, 'amount_paise': amount});
   Future<AskodoxJson> fairGot(String orderId, String id, String answer, {required int seen, int amount = 0}) =>
       _send('POST', '/api/pos/order-desk/mine/$orderId/fair/$id/got', body: {'answer': answer, 'seen_paise': seen, 'amount_paise': amount});
+  // ---- Care for a troubled order (order_care.py, owner 2026-12-26).
+  Future<AskodoxJson> orderCare(String orderId) => _send('GET', '/api/me/order-care/orders/$orderId');
+  Future<AskodoxJson> orderCareAnswer(String id, String answer, {int amount = 0, String words = ''}) =>
+      _send('POST', '/api/me/order-care/$id', body: {'answer': answer, 'amount_paise': amount, 'words': words});
+  Future<AskodoxJson> orderCareTalk(String orderId, String text, {String talkId = '', required String language}) =>
+      _send('POST', '/api/me/order-care/talk',
+          body: {'order_id': orderId, 'text': text, 'talk_id': talkId, 'language': language}, timeout: const Duration(seconds: 60));
+  Future<AskodoxJson> shopCare(String biz) => _send('GET', '${_b(biz)}/care');
+  Future<AskodoxJson> shopCareAnswer(String biz, String id, String answer, {required int seen, String words = '', int amount = 0}) =>
+      _send('POST', '${_b(biz)}/care/$id', body: {'answer': answer, 'seen_paise': seen, 'words': words, 'amount_paise': amount});
   Future<AskodoxJson> riderRefused(String jobId) => _send('POST', '/api/me/delivery-jobs/$jobId/refused');
   Future<AskodoxJson> shopFair(String biz) => _send('GET', '${_b(biz)}/fair');
   Future<AskodoxJson> shopFairRule(String biz, AskodoxJson rule) => _send('PUT', '${_b(biz)}/fair/rule', body: rule);

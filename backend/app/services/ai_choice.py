@@ -76,7 +76,9 @@ _KEY_GATE = {**dict.fromkeys(MARKETING_KEYS, "skill_marketing"), **dict.fromkeys
              **dict.fromkeys(CAMERA_KEYS, "skill_camera")}
 _GATES = tuple(set(_KEY_GATE.values()))
 # With the talk these jobs have no card (owner 2026-12-24: no fixed cards, it goes by whatever is asked).
-TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders", "shop_day", "shop_gst", "shop_new_bill", "shop_items")
+TALK_KEYS: tuple[str, ...] = ("shop_dues", "shop_stock_in", "shop_attendance", "shop_prices", "shop_bills", "shop_salary", "shop_orders", "shop_day", "shop_gst", "shop_new_bill", "shop_items",
+                             "send_offer", "shop_link", "shop_customers",  # the marketing cards (owner 2026-12-27); only the picture post stays
+                             "shop_find", "camera_today", "camera_people")  # and the camera cards; counting from a photo stays
 
 # Exact chip texts ASKODOX itself shows (a tap = the person's own choice). The hooks write these chips from here.
 CHIPS = {
@@ -190,12 +192,18 @@ def unsure_of_shop(decision: dict[str, Any]) -> bool:
     """On the seller side the AI chose no job at all: it only asks back, or opens the workers' / items' page (real-model check
     2026-12-25: "100 rupees of rice given" was asked back once in a few runs). The books are looked at first."""
     action = str(decision.get("action") or "").strip().lower()
+    # Rupees the chat worked out by itself for a seller ("sell it at 200", no GST, no fee in it): the helper has the exact sums.
+    own_sum = action.startswith(("advise", "answer", "calc")) and re.search(r"(?:₹|Rs\.?|రూ\.?)\s*\d|\d\s*(?:రూపాయ|rupa|rupee|रुपय)", str(decision.get("reply") or ""), re.IGNORECASE)
+    if own_sum and decision.get("chat_card") == "seller_catalogue" and not decision.get("make"):  # asked what an item brings, not to list it
+        return True
     return not decision.get("chat_card") and not decision.get("make") and not decision.get("transactional") and (
-        action.startswith("clarify") or action in ("shop_staff", "shop_items", "shop_new_bill", "shop_customers"))
+        bool(own_sum) or action.startswith(("clarify", "shop_")) or "customer" in action or "contact" in action)  # its own names for a job of the shop: "shop_camera_eyes", "answer_contact_lookup"
 
 
 def _job_of(action: Any) -> str:
     name = str(action or "").strip().lower()
+    if name.removeprefix("shop_") in SKILL_CARD_KEYS:  # "shop_camera_today" (real-model check 2026-12-27)
+        return name.removeprefix("shop_")
     return next((key for pattern, key in _JOB_ACTIONS if pattern.match(name)), "")
 
 
@@ -331,7 +339,9 @@ _WITHOUT_TALK_KEYS = (
     ("shop_stock_in to enter stock that came in or see what is running low / ", ""),
     ("shop_dues when a customer paid their due (baaki), to see the dues / who owes ('show dues', 'baakilu chupinchu') or to remind them / ", ""),
     ("shop_attendance to mark which of their workers came, did not come, half day or leave today / ", ""),
-    (" or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil')", " ('where is the 5 litre oil'; how much is left = shop_talk)"),
+    ("shop_find when they ask where one of THEIR OWN shop's items is kept or how much of it is left ('oil stock entha undi', 'where is the 5 litre oil') / ", ""),
+    (" / camera_today for what the shop's cameras saw today or the work they found ('what did the cameras see today': you do not know it, the card does)"
+     " / camera_people to give the camera jobs to their workers ('camera panulu evariki', 'who gets the camera work')", ""),
     ("shop_prices to change the rates of items they already have / ", ""),
     ("shop_day to see today's count and close the day / ", ""),
     (" / shop_gst to see the GST on a month's sales or send it to their accountant", ""),
@@ -339,7 +349,8 @@ _WITHOUT_TALK_KEYS = (
     (" / shop_salary when they gave a worker salary or an advance, or to see salaries to give", ""),
     (" / shop_bills to look at bills already made: a day's, a month's, one bill number, or what one customer bought and when", ""),
     (" (a supplier's bill or slip; also when its photo came earlier in the chat -- the card reads that photo)", " when its PHOTO comes with this very message (told in words, or the photo came before = shop_talk)"),
-    (" (never dues: that is shop_dues)", " (never dues: that is shop_talk)"),
+    ("send_offer to tell many people about an offer or price / shop_link to make, see or share their shop's own web link / ", ""),
+    (" / shop_customers to add a customer, find one's number, or see the customer list (never dues: that is shop_dues)", ""),
 )
 
 
@@ -352,9 +363,9 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
     meaning = {
         "fare": "a ride / auto / cab / parcel price or a trip between two places",
         "recharge": "a mobile / DTH / bill recharge done through a shop",
-        "partner_join": "they want to drive or deliver with ASKODOX",
+        "partner_join": "they want to WORK with ASKODOX: drive, deliver, or repair / clean / cook at people's homes ('నేను AC రిపేర్ చేస్తాను, మీతో పని చేయాలి', 'delivery boy ga join avvali'), or ask how that application stands",
         "delivery_capability": "they ask whether ASKODOX can deliver / carry a thing",
-        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link: that is skill shop_link)",
+        "seller_catalogue": "a seller wants a ready ITEM LIST for their kind of shop (never their shop link)",
         "order_rule": ("a seller says when their shop accepts or declines orders, or WHEN customers pay it (first / on arrival, "
                        "with or without cash on delivery). A seller who STATES it ('customers must pay first for delivery', 'delivery ki munde dabbulu kattali', 'no "
                        "orders after 10 at night', 'minimum order 200', 'money on arrival is fine') is telling ASKODOX to set it "
@@ -393,10 +404,11 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
                   "job is not this"),
     }
     if "shop_talk" in cards:
+        meaning["seller_catalogue"] = "a seller wants a ready ITEM LIST for their kind of shop (a shop LINK, however it is said, is shop_talk)"
         meaning["order_rule"] += (" / NOT an order that waits now: 'ఆర్డర్ తీసుకుంటున్నా అని చెప్పు', 'tell them I take the order', "
                                   "'the order is ready', 'సీత ఆర్డర్ వద్దని చెప్పు' (one customer's order, by name or not) = shop_talk, which tells the customer: never say you cannot")
         meaning["shop_talk"] = (
-            "making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
+            "whatever a seller says, asks or wants done about THEIR OWN shop, also their shop LINK, OFFERS to people, their CUSTOMERS and a customer's phone number, what the shop's CAMERAS saw, and what reaches their hand at an ONLINE price: the talk has all of these and you have none, so never answer them yourself and never say you cannot see. In full: making a NEW BILL for a customer, adding a NEW ITEM to their shop or a NEW WORKER, a BILL OF GOODS THEY BOUGHT for the shop (a supplier's bill or slip read from a photo or talked about before: 'save it', 'enter this bill', 'మొత్తం సేవ్ చెయ్యి', 'కొన్న బిల్లులు చూపించు', 'where is that bill saved'), and anything about the DUES (baaki), STOCK, PRICES, TODAY'S COUNT and closing the day, OLD BILLS and sales, GST on a month's sales, customers' running ORDERS, workers' ATTENDANCE or SALARIES of their own shop, said or asked: '2 కిలోల బియ్యం బిల్లు వెయ్యి', a seller who just says counted goods ('2 coffee, 3 tea', with or without cash / UPI / baaki) sold them (on the seller side goods with counts, '2 పాలు, 1 నూనె', are ALWAYS a sale in their own shop: never clarify_need, never ask whether they want to buy), 'cancel that bill', 'closing the shop, 300 in the drawer', "
             "'steel bottle \u20b9510 na shop lo pettu', 'కొత్త వర్కర్ వెంకట్'; who owes, "
             "how much, a customer paid, will pay on a day, remind them; how much of an item is left, what came in, what is low, "
             "counted or spoiled; who came to work, who did not, leave, half day, one worker's month; a new rate ('make rice 65', 'all rates 5% up'); how much was sold today or on a day ('ఈరోజు అమ్మకం ఎంత?', 'ఈ రోజు లెక్క', 'ivala entha vachindi': never ask which shop or what they mean), 'close the day', a month's GST or sending it to the accountant, "
@@ -406,7 +418,10 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "which payment it is and never advise about the goods. Then reply = \"\" (leave it "
             "empty: the shop's helper answers from the books) and app_action null. Not this: what the word baaki means, how to mark attendance "
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
-            "WHERE an item is kept, counting from a photo. "
+            "counting from a photo, setting up a camera, a picture post for their followers. "
+            "ALSO this card: telling people an offer or a price ('ఆఫర్ అందరికీ పంపు', 'chicken 200 ani andariki cheppu', 'how did my offer do'), their shop's own web LINK "
+            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...', the phone number of a customer: 'రమేష్ నంబర్ ఎంత?': the list has it, never say you do not); what their "
+            "shop's CAMERAS saw today, the work they found, who does it ('ఈ రోజు కెమెరాలు ఏం చూశాయి?', 'camera panulu evariki'), and where an item is kept ('5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?'). "
             "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
             "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
         for old, new in _WITHOUT_TALK_KEYS:

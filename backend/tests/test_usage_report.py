@@ -152,8 +152,8 @@ def test_desk_shows_only_allowed_blocks_and_longest_wait_first(tmp_path):
                       list(cols.values()))
     out = desk(db, lambda p: p == "support:view", now=now)
     assert [w["id"] for w in out["waiting"]] == [2, 1] and out["overdue"] == 1 and out["waiting_for_user"] == 1
-    assert {b["id"] for b in out["blocks"]} == {"tickets", "recharge"}
-    assert len(desk(db, lambda p: True, now=now)["blocks"]) == 6
+    assert {b["id"] for b in out["blocks"]} == {"tickets", "recharge", "order_care"}
+    assert len(desk(db, lambda p: True, now=now)["blocks"]) == 7
 
 
 def test_every_page_is_placed_under_seven_headings():

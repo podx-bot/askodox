@@ -338,7 +338,7 @@ def test_the_day_is_told_and_closed_by_talk_only_after_the_yes(shop):
     assert late["wrote"] == 0 and "ఇంకోసారి" in late["reply"]
     # no cash said: what the books say should be there is asked
     asked = st.turn({}, "రోజు ముగించు", shop.desk(), ask=Brain([use("propose", changes=[{"kind": "day_close", "id": ref}])]))
-    assert "క్యాష్ ₹240. రోజు" in asked["reply"]
+    assert "లెక్క ప్రకారం ₹240 ఉండాలి. రోజు" in asked["reply"]
     done = st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
     assert done["wrote"] == 1 and done["reply"].startswith("రోజు ముగించాను. Sai Kirana")
     assert shop.store.day_summary(shop.id, OWNER, day)["closed"]["counted_cash_paise"] == 24000
@@ -518,6 +518,11 @@ def test_the_talk_goes_on_only_right_after_its_own_words():
     assert st.goes_on(state, "అవును", [{"role": "user", "text": "x"}, {"role": "assistant", "text": state["last"]}])
     assert not st.goes_on(state, "అవును", [{"role": "assistant", "text": "బిల్లు వేయనా?"}]) and not st.goes_on({}, "అవును", [])
     assert st.goes_on({"hint": {"words": "బాకీలు"}}, " బాకీలు ", [])
+
+
+def test_true_words_in_the_wrong_language_are_said_rather_than_lost(shop):
+    done = st.turn({}, "బియ్యం ఎంత ఉంది?", shop.desk(), ask=Brain(*[[say("There are one hundred kilos of rice left in the shop now.")]] * 3))
+    assert done["reply"].startswith("There are one hundred")
 
 
 def test_rupees_and_amounts():

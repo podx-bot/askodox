@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/providers/backend_providers.dart';
+import '../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../early_access/ready_for_you.dart';
 import '../guide/in_app_guide.dart' show AskodoxGuideFlow, AskodoxGuideStep, askodoxGuideProvider, askodoxAnswerSpeakerProvider, askodoxHushGuide;
 import '../../shared/widgets/askodox_page_chat_bar.dart';
@@ -156,6 +157,9 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
   /// "Open" / "Show" never lands on 🚧 (Early Access, owner 2026-12-09).
   Future<AskodoxJson> _confirm() async {
     final json = await _repo.interviewConfirm();
+    // A shop was made: Home opens on My Business with that shop (nothing made = the side stays as it is).
+    if (mounted) await askodoxShowNewShop(ref, AskodoxInterview.fromJson(json).newShopId);
+    if (!mounted) return json;
     await askodoxRefreshEarlyAccessPages(ref.read(askodoxSignedApiProvider));
     return json;
   }

@@ -30,7 +30,7 @@ def alert_text(case_id: Any, category: str, issue: str, critical: bool) -> Dict[
     head = "అత్యవసరం" if critical else "కొత్త"
     issue = " ".join(str(issue or "").split())[:160]
     title = f"ASKODOX Customer Care: {head} టికెట్ #{case_id}"
-    body = (f"టికెట్ #{case_id} ({category or 'GENERAL'}). AI పరిష్కరించలేకపోయింది, customer టీమ్‌కి పంపారు.\n"
+    body = (f"టికెట్ #{case_id} ({category or 'GENERAL'}). AI పరిష్కరించలేకపోయింది, customer టీమ్‌కి పంపారు. తిరిగి కాల్ చేయండి.\n"
             f"సమస్య: {issue}\n"
             f"Command Center -> Support లో మొత్తం సంభాషణ ఉంది: https://admin.askodox.com/admin/console")
     return {"title": title, "body": body}
@@ -57,7 +57,7 @@ def send(*, case_id: Any, category: str, issue: str, critical: bool, email: Call
         for person in staff:
             try:
                 out["pushed"] += int(push(person["app_user_id"], title=text["title"], body=text["body"][:170],
-                                          route="/admin/command-center", event_key=f"support_ticket:{case_id}") or 0)
+                                          route="/staff-calls", event_key=f"support_ticket:{case_id}") or 0)
             except Exception:
                 pass
     return out
@@ -80,6 +80,10 @@ def notify_ticket(container: Any, case: Dict[str, Any], *, category: str, issue:
                 staff = support_staff(command_center(container).list_staff(), gov.has_permission)
             except Exception:
                 staff = []
+            if not staff:  # nobody does support yet: the owner is told
+                from app.services.call_back import people
+
+                staff = [{"app_user_id": u} for u in people(container)]
             try:
                 messenger = platform(container).messenger
                 email = messenger.send

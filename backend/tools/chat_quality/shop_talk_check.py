@@ -9,7 +9,10 @@ import re
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "talk.db"))
@@ -19,7 +22,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
         "chat_cards", "skill_cards", "purchase_bill_card", "one_setup", "marketing_cards", "camera_cards", "history_cards"]
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
-         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4}
+         "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4, "link": False, "offers": 0, "customers": 3}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 TALKS: list[tuple[list[str], dict, str]] = [
@@ -71,7 +74,15 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["ఒక బిల్లు ఉంది, సరుకు కొన్నాం", "లక్ష్మి ఏజెన్సీస్ దగ్గర", "పాలు 20 ప్యాకెట్లు, ఒక్కోటి 24. నూనె 10, ఒక్కోటి 130", "మొత్తం సేవ్ చెయ్యి", "అవును"], {"stock పాలు": 32, "stock నూనె": 13, "bought": 1780}, TALK),
     (["photo: ఆ బిల్లు మొత్తం సేవ్ చెయ్యి", "అవును", "సేవ్ చెయ్యి"], {"stock బియ్యం": 125, "bought": 1000}, TALK),  # owner's phone 2026-12-25: read, then started over
     (["photo: కొన్న బిల్లులు చూపించు"], {}, TALK),
-    (["నా షాప్ లింక్ ఇవ్వు"], {}, OTHER),
+    (["నా షాప్ లింక్ ఇవ్వు", "అవును"], {"link": True}, TALK),
+    (["na shop link WhatsApp lo pampu"], {}, TALK),
+    (["బియ్యం కిలో 55 కే ఇస్తున్నాం అని అందరికీ చెప్పు", "అవును"], {"offers": 1}, TALK),
+    (["ఆఫర్ పంపు", "వద్దు"], {}, TALK),
+    (["కొత్త కస్టమర్ రవి, 9200000499", "అవును"], {"customers": 4}, TALK),
+    (["రమేష్ నంబర్ ఎంత?"], {}, TALK),
+    (["ఈ రోజు షాప్ కెమెరాలు ఏం చూశాయి?"], {}, TALK),
+    (["బియ్యం ఎక్కడ పెట్టాం?"], {}, TALK),
+    (["సంక్రాంతి శుభాకాంక్షల పోస్ట్ పెట్టు"], {}, OTHER),
     (["ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),
     (["me: ఈరోజు అమ్మకం ఎంత అయ్యింది?"], {}, TALK),  # owner's phone 2026-12-24: the Me side asked back, then a card came
     (["me: ఈ రోజు లెక్క ఎంత?", "me: చికెన్ షాప్"], {}, TALK),
@@ -86,6 +97,31 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["online lo oil 200 ki ammithe chethiki entha vastundi?"], {}, TALK),
     (["నూనె నాకు 130 పడింది, డెలివరీ 30. 40 లాభం మిగలాలంటే ఆన్‌లైన్‌లో ఎంత ధర పెట్టాలి?"], {}, TALK),
 ]
+
+
+# Joining to work: what is said, then the kind of vehicle and the services that must stand in the application (None = nothing sent).
+WORK: list[tuple[list[str], tuple[str, str] | None]] = [
+    (["నేను AC రిపేర్ చేస్తాను, మీతో పని చేయాలి", "నా పేరు రవి, ఉయ్యూరు. బైక్ మీద వస్తాను", "అవును"], ("two_wheeler", "home_service")),
+    (["delivery boy ga join avvali", "suresh, vijayawada, bike undi. delivery matrame, rides vaddu", "avunu"], ("two_wheeler", "food")),
+    (["నాకు ఆటో ఉంది, మీ దగ్గర నడపొచ్చా?", "రోజుకి ఎంత వస్తుంది?", "సరే. పేరు మస్తాన్, గుంటూరు, ఆటో రైడ్స్", "వద్దు"], None),
+]
+
+
+def work_talks(client: Any, app: Any, issue_token: Any) -> int:
+    bad = 0
+    for index, (said, want) in enumerate(WORK):
+        head = {"Authorization": f"Bearer {issue_token(f'app-phone-91000001{index:02d}', app.state.container.settings.session_token_secret)}"}
+        print(f"\n===== work {index + 1}")
+        history: list[dict] = []
+        for words in said:
+            got = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": [c for c in CAPS if c != "seller_mode"], "history": history}).json()
+            print(f"  > {words}\n  < {got.get('reply')}   [{got.get('action')}]", flush=True)
+            history += [{"role": "user", "text": words}, {"role": "assistant", "text": str(got.get("reply") or "")}]
+        mine = client.get("/api/delivery/partners/me", headers=head).json()["partner"]
+        ok = mine is None if want is None else bool(mine) and mine["vehicle"] == want[0] and want[1] in mine["services"]
+        print("  " + ("OK" if ok else f"FAIL: {mine}"), flush=True)
+        bad += not ok
+    return bad
 
 
 def main() -> int:
@@ -111,8 +147,11 @@ def main() -> int:
     _Req.app = app
     shop_order_rules.DEFAULTS["auto_accept"] = False
     store = pos_frontdesk._store(_Req)
-    bills, work, bad = PosBills(store), PosAttendance(store), 0
-    for index, (said, change, who) in enumerate(TALKS):
+    bills, work = PosBills(store), PosAttendance(store)
+
+    def one(index: int) -> tuple[list[str], list[str]]:
+        """One talk in its own shop -> (its lines, what was wrong)."""
+        (said, change, who), out = TALKS[index], []
         owner = f"app-phone-92000001{index:02d}"
         shop = store.create_business(owner, {"name": "Sai Kirana", "registration_type": "unregistered", "state_code": "37"})["id"]
         goods = {}
@@ -130,8 +169,18 @@ def main() -> int:
         front = pos_frontdesk._desk(_Req)
         order = front.place("app-phone-9200000401", f"{pos_frontdesk_service.QR_PREFIX}{shop}", {
             "kind": "takeaway", "client_txn_id": f"check-order-{index:03d}", "name": "సీత", "phone": "9200000401", "items": [{"product_id": goods["బియ్యం"], "qty": 2}]})["id"]
+        from app.api.routes import notices as notice_routes
+        from app.services.push_service import push_service
+        from app.services.shop_follows import ShopFollows
+
+        cast = notice_routes._service(_Req)
+        cast.clock = lambda: datetime.now(timezone.utc).replace(hour=6)  # noon in India: offers may go out
+        for n in range(3):
+            follower = f"app-phone-93{index:03d}{n:05d}"
+            ShopFollows(store.db_path).follow(shop, follower)
+            push_service(app.state.container).register(follower, f"token-{index}-{n}")
         head = {"Authorization": f"Bearer {issue_token(owner, app.state.container.settings.session_token_secret)}"}
-        print(f"\n===== {index + 1}", flush=True)
+        out.append(f"\n===== {index + 1}")
         history, last, problems = [], {}, []
         for words in said:
             begun = time.monotonic()
@@ -145,7 +194,7 @@ def main() -> int:
             answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": caps, "history": history})
             last = answer.json() if answer.status_code == 200 else {}
             reply = str(last.get("reply") or "")
-            print(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]", flush=True)
+            out.append(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]")
             if not reply:
                 problems.append("no answer")
             if last.get("chat_card") == TALK and (re.search(r"[*#]|(?<!రి)కార్డ్|పేజీ", reply)):
@@ -166,15 +215,33 @@ def main() -> int:
         books["day"] = closed["counted_cash_paise"] / 100 if closed else None
         books["bill"] = store.day_summary(shop, owner, store._local(store.clock()))["sales_paise"] / 100 - 1730 - (120 if books["order"] not in ("placed", "rejected") else 0)
         books["bought"] = sum(p["total_paise"] for p in _purchases(_Req).purchases(shop, owner) if p["status"] == "recorded") / 100
+        with store._connect() as conn:
+            books["link"] = bool(conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'shop_links'").fetchone()) and bool(
+                conn.execute("SELECT 1 FROM shop_links WHERE business_id = ? AND enabled = 1", (shop,)).fetchone())
+            books["offers"] = conn.execute("SELECT COUNT(*) FROM notices WHERE business_id = ?", (shop,)).fetchone()[0] if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE name = 'notices'").fetchone() else 0
+        books["customers"] = sum(1 for c in store.customers(shop, owner) if c["name"] != "సీత")  # an accepted order adds its customer
         books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():
             if books.get(key) != want:
                 problems.append(f"{key} is {books.get(key)!r}, not {want!r}")
         if who and (last.get("chat_card") == TALK) != (who == TALK):
             problems.append(f"answered by {last.get('chat_card') or 'the chat'}, not {who}")
-        bad += bool(problems)
-        print("  " + ("OK" if not problems else "FAIL: " + "; ".join(problems)), flush=True)
-    print(f"\n{len(TALKS) - bad} of {len(TALKS)} right ({shop_talk.CARD})")
+        out.append("  " + ("OK" if not problems else "FAIL: " + "; ".join(problems)))
+        return out, problems
+
+    if len(sys.argv) > 1:  # only the talks that hold these words
+        chosen = [n for n, t in enumerate(TALKS) if any(w in " ".join(t[0]) for w in sys.argv[1:])]
+    else:
+        chosen = list(range(len(TALKS)))
+    bad = 0
+    with ThreadPoolExecutor(4) as pool:  # four shops at once: each talk has its own shop, the tokens a minute stay under the limit
+        first = [one(n) for n in chosen[:1]]  # alone: it makes the tables
+        for out, problems in [*first, *pool.map(one, chosen[1:])]:
+            print("\n".join(out), flush=True)
+            bad += bool(problems)
+    bad += work_talks(client, app, issue_token)
+    print(f"\n{bad} wrong of {len(chosen) + len(WORK)} ({shop_talk.CARD})")
     return 1 if bad > 3 else 0  # the model's words vary from run to run; every FAIL line is still printed
 
 

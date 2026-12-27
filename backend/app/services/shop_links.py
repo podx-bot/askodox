@@ -665,6 +665,7 @@ class ShopLinks:
             view["pack"] = self._pack().latest_for_customer(row["customer_user"], row["order_id"])["pack"]
         except Exception:
             view["pack"] = None
+        view["care_user"] = row["customer_user"]  # for the route only, it never reaches the page
         return view
 
     def _pack(self):

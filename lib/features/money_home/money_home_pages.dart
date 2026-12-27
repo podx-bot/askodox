@@ -243,7 +243,7 @@ const askodoxMoneySectionIds = {
 /// billing pages are a shop's main work, so they stand on the business page AND in Money.
 /// Owner 2026-12-18 (step groups): the whole selling job, step by step (collect, bills, dues, day close), stands on the
 /// business page in its group too, and stays in Money.
-const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history', 's.collect', 's.bills', 's.dues', 's.day'};
+const askodoxBothSectionIds = {'s.bill', 's.counter', 's.history', 's.collect', 's.dues', 's.day'};
 
 /// The pages of one section: `money` (the Money tab) or `side` (the కొను / అమ్ము page).
 List<AskodoxLaunchPage> askodoxPagesFor(List<AskodoxLaunchPage> pages, String section) => [
@@ -437,8 +437,6 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   // page's button) get a tile of their own, in their step group. Each one's gate matches the server's tool ticks.
   _SellerSpec('s.collect', 'pos.collect', 'Collect by UPI', 'UPI తో కట్టించుకోండి', Icons.qr_code_scanner_rounded,
       AskodoxLook.tileGreen, tool: 'collect|customers', perm: 'collect'),
-  _SellerSpec('s.bills', 'pos.invoices', 'Bills', 'బిల్లులు', Icons.receipt_long_rounded, AskodoxLook.tileTeal,
-      tool: 'bills', perm: 'return|cancel'),
   _SellerSpec('s.prices', 'pos.prices', 'Change prices at once', 'ధరలు ఒకేసారి మార్చు', Icons.price_change_rounded,
       AskodoxLook.tileOrange, tool: 'items', perm: 'products'),
   _SellerSpec('s.expiry', 'pos.stock-report', 'Expiry & stock value', 'ఎక్స్‌పైరీ & స్టాక్ విలువ', Icons.timer_outlined,
@@ -448,9 +446,6 @@ List<_SellerSpec> get _sellerSpecs => <_SellerSpec>[
   // Owner 2026-12-25 ("why so many options?"): ONE camera page; trial, setup, eyes, racks, photo work, AI and jobs open from it.
   _SellerSpec('s.camera', 'pos.camera', 'Camera', 'కెమెరా', Icons.videocam_rounded, AskodoxLook.accentText,
       tool: 'camerawork|cameraai|camerajobs', perm: 'sell'),
-  // The staff list: every person's month opens from it (it had no tile of its own).
-  _SellerSpec('s.staffall', 'biz.staff', 'Staff & attendance', 'సిబ్బంది & హాజరు', Icons.people_alt_rounded,
-      AskodoxLook.tilePine, tool: 'staff', perm: 'members'),
   _SellerSpec('s.split', 'staff.split', 'Split an order', 'ఆర్డర్ పంచు', Icons.groups_rounded, AskodoxLook.tileSea,
       tool: 'staff', perm: 'members'),
   _SellerSpec('s.bargains', 'pos.bargains', 'Price asks', 'బేరాలు', Icons.handshake_rounded, AskodoxLook.tileOrange,
@@ -559,11 +554,11 @@ AskodoxLaunchLayout askodoxSellerShippedLayout() => const AskodoxLaunchLayout([
         's.rx', 's.followups', 's.today', 's.details', 's.printer', 's.selfshop', 's.plans',
       ]),
       AskodoxLaunchEntry.folder('step.a.money', '', [
-        's.qr', 's.voice', 's.collect', 's.bills', 's.dues', 's.day', 's.sales', 's.reports', 's.cashbook', 's.gst',
+        's.qr', 's.voice', 's.collect', 's.dues', 's.day', 's.sales', 's.reports', 's.cashbook', 's.gst',
         's.reportset', 's.advance',
       ]),
       AskodoxLaunchEntry.folder('step.a.people', '', [
-        's.checkin', 's.attendance', 's.tasks', 's.mymonth', 's.people', 's.attsetup', 's.kiosk', 's.staffall', 's.salary',
+        's.checkin', 's.attendance', 's.tasks', 's.mymonth', 's.people', 's.attsetup', 's.kiosk', 's.salary',
         's.team', 's.split', 's.branches',
       ]),
       AskodoxLaunchEntry.folder('step.a.orders', '', ['s.orders', 's.send', 's.alerts', 's.returns', 's.bargains']),

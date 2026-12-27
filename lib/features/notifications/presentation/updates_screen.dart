@@ -6,9 +6,22 @@ import '../../../core/net/outbound_clicks.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../application/askodox_notifications.dart';
 import '../../notices/offer_home_card.dart' show AskodoxReceivedOffers;
+import '../../pos/data/pos_repository.dart';
+import '../../steps/presentation/step_kit.dart' show AskodoxStepPersonRow, askodoxStepGreen, askodoxStepMuted;
 import '../data/promotions_repository.dart';
 import 'news_section.dart';
 import '../../../core/i18n/app_words.dart';
+
+/// The person's orders from shops (`/order-desk`): the button "My orders & updates" opens this page, and until 2026-12-26
+/// the page never read them. Any failure = none: the rest of the page stays as it is.
+final askodoxMyShopOrdersProvider = FutureProvider.autoDispose<List<AskodoxJson>>((ref) async {
+  if (ref.watch(authSessionProvider).user == null) return const [];
+  try {
+    return await ref.watch(askodoxPosRepositoryProvider).deskMine();
+  } catch (_) {
+    return const [];
+  }
+});
 
 /// "Updates": the ONE notification centre -- requests the user sent,
 /// requests sent to them, customer leads, demand opportunities (sellers /
@@ -22,8 +35,12 @@ class UpdatesScreen extends ConsumerWidget {
     String t(String en, String tel) => te ? tel : en;
     final signedIn = ref.watch(authSessionProvider).user != null;
     final updates = ref.watch(askodoxUpdatesProvider);
+    final hasShopOrders = ref.watch(askodoxMyShopOrdersProvider).valueOrNull?.isNotEmpty ?? false;
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(askodoxUpdatesProvider),
+      onRefresh: () async {
+        ref.invalidate(askodoxMyShopOrdersProvider);
+        ref.invalidate(askodoxUpdatesProvider);
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
@@ -40,6 +57,7 @@ class UpdatesScreen extends ConsumerWidget {
             ),
           ]),
           const AskodoxNotificationsOffBanner(),
+          if (signedIn) const AskodoxMyShopOrders(),
           if (signedIn) const AskodoxReceivedOffers(),
           if (signedIn) const AskodoxPromotionsSection(),
           const AskodoxNewsSection(),
@@ -68,7 +86,7 @@ class UpdatesScreen extends ConsumerWidget {
                 ),
               ),
               data: (items) => items.isEmpty
-                  ? Card(
+                  ? hasShopOrders ? const SizedBox.shrink() : Card(
                       key: const Key('askodoxUpdatesEmpty'),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
@@ -111,6 +129,68 @@ class UpdatesScreen extends ConsumerWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Orders from shops, on top: the running ones all, then the newest finished ones; "All" shows the rest in place.
+class AskodoxMyShopOrders extends ConsumerStatefulWidget {
+  const AskodoxMyShopOrders({super.key});
+
+  @override
+  ConsumerState<AskodoxMyShopOrders> createState() => _AskodoxMyShopOrdersState();
+}
+
+class _AskodoxMyShopOrdersState extends ConsumerState<AskodoxMyShopOrders> {
+  static const _closed = {'done', 'rejected', 'cancelled'};
+  static const _finishedShown = 2;
+  bool _all = false;
+
+  Future<void> _open(AskodoxJson o) async {
+    await context.push('/order-desk/track/${o['id']}');
+    if (mounted) ref.invalidate(askodoxMyShopOrdersProvider); // paid / cancelled / received there
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    final orders = ref.watch(askodoxMyShopOrdersProvider).valueOrNull ?? const <AskodoxJson>[];
+    if (orders.isEmpty) return const SizedBox.shrink();
+    final running = [for (final o in orders) if (!_closed.contains('${o['stage']}')) o];
+    final finished = [for (final o in orders) if (_closed.contains('${o['stage']}')) o];
+    final shown = [...running, ...(_all ? finished : finished.take(_finishedShown))];
+    return Column(
+      key: const Key('askodoxUpdatesShopOrders'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 6),
+          child: Text(askodoxWords(te, 'షాప్ ఆర్డర్లు', 'Orders from shops'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+        ),
+        for (final o in shown)
+          AskodoxStepPersonRow(
+            key: ValueKey('askodoxUpdatesShopOrder-${o['id']}'),
+            name: '${o['business_name'] ?? ''}',
+            sub: [
+              switch ('${o['kind']}') {
+                'dine_in' => askodoxWords(te, 'ఇక్కడ తింటాను', 'Dine in'),
+                'delivery' => askodoxWords(te, 'డెలివరీ', 'Delivery'),
+                _ => askodoxWords(te, 'పార్సిల్', 'Takeaway'),
+              },
+              '${(o['stage_text'] as Map?)?[te ? 'te' : 'en'] ?? ''}',
+            ].where((s) => s.isNotEmpty).join(' · '),
+            amount: '›',
+            amountColor: _closed.contains('${o['stage']}') ? askodoxStepMuted : askodoxStepGreen,
+            onTap: () => _open(o),
+          ),
+        if (shown.length < orders.length)
+          TextButton(
+            key: const Key('askodoxUpdatesShopOrdersAll'),
+            onPressed: () => setState(() => _all = true),
+            child: Text(askodoxWords(te, 'అన్ని షాప్ ఆర్డర్లు', 'All orders from shops')),
+          ),
+      ],
     );
   }
 }

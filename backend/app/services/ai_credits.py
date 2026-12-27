@@ -227,6 +227,24 @@ class AiCredits:
         return int(conn.execute("SELECT COALESCE(SUM(delta_paise), 0) FROM ai_credit_ledger WHERE user_id = ? AND"
                                 " mode = ?", (user_id, mode)).fetchone()[0])
 
+    @classmethod
+    def take_live(cls, conn: sqlite3.Connection, user_id: str, paise: int, ref: str, *, feature: str, note: str, at: str) -> bool:
+        """From the RECHARGE only (never plan or TEST credits), also while AI charging is OFF: an online order over the plan.
+        In the caller's transaction, all or nothing, once per ``ref``."""
+        if conn.execute("SELECT 1 FROM ai_credit_ledger WHERE ref = ?", (f"take:{ref}",)).fetchone():
+            return True
+        if cls._balance(conn, user_id, "live") < paise:
+            return False
+        conn.execute("INSERT INTO ai_credit_ledger(user_id, mode, delta_paise, kind, feature, ref, note, created_at) VALUES(?,'live',?,'usage',?,?,?,?)",
+                     (user_id, -int(paise), feature, f"take:{ref}", note[:200], at))
+        return True
+
+    @staticmethod
+    def give_live(conn: sqlite3.Connection, user_id: str, paise: int, ref: str, *, feature: str, note: str, at: str) -> None:
+        """What ``take_live`` took goes back, once."""
+        conn.execute("INSERT OR IGNORE INTO ai_credit_ledger(user_id, mode, delta_paise, kind, feature, ref, note, created_at) VALUES(?,'live',?,'release',?,?,?,?)",
+                     (user_id, int(paise), feature, f"giveback:{ref}", note[:200], at))
+
     def balance(self, user_id: str) -> Dict[str, int]:
         with closing(self._connect()) as conn:
             return {m: self._balance(conn, user_id, m) for m in MODES}
@@ -245,6 +263,10 @@ class AiCredits:
                                  note=f"purchase {purchase_id}")
             if added and pct > 0:
                 self._insert(conn, user_id, mode, paise * pct // 100, "bonus", f"bonus:{purchase_id}", note=why)
+            if added and mode == "live":  # online orders over the plan that were not paid yet: taken first (owner 2026-12-26)
+                from app.services import online_plans
+
+                online_plans.collect_owed(conn, user_id, self.clock())
             conn.execute("COMMIT")
             return added
         finally:

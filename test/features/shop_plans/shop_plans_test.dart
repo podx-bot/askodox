@@ -102,6 +102,27 @@ void main() {
     expect(find.textContaining('7 of 20 left'), findsOneWidget);
   });
 
+  testWidgets('online plans: orders used, GST apart from the price, the camera needs its plan', (tester) async {
+    final view = _view();
+    view['online'] = {
+      'on': true, 'ok': false, 'why': 'owed', 'this_month': 101, 'te': 'x', 'en': 'Online orders wait.', //
+      'term': {'name': 'Online 100', 'orders': 100, 'used': 101, 'ends_at': '2027-01-20T00:00:00+00:00'},
+    };
+    view['plans'] = [
+      ...view['plans']! as List,
+      {'code': 'online_300', 'family': 'online', 'name': 'Online 300', 'orders': 300, 'over_paise': 3000, 'limits': {'camera': -1}, 'a_day': {'camera': 600},
+        'credits_paise': 70000, 'full_price_paise': 799900, 'price_paise': 799900, 'gst_paise': 143982, 'total_paise': 943882, 'can_buy': true},
+      {'code': 'camera_addon', 'family': 'camera', 'name': 'Camera add-on', 'limits': {'camera': -1}, 'credits_paise': 0, 'full_price_paise': 49900, 'can_buy': false, 'why_not': 'ADDON_NEEDS_PLAN'},
+    ];
+    await _pump(tester, const AskodoxShopPlansScreen(businessId: 'b1'), view, width: 320);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining('101 of 100 used'), findsOneWidget);
+    expect(find.text('Online orders wait.'), findsOneWidget);
+    expect(find.text('Plan ₹7,999 + GST ₹1,439.82 = ₹9,438.82 in all'), findsOneWidget);
+    expect(find.textContaining('10 hours a day'), findsOneWidget);
+    expect(find.text('Take Online 100 first'), findsOneWidget);
+  });
+
   testWidgets('before the switch an ordinary shop only reads that everything is free', (tester) async {
     await _pump(tester, const AskodoxShopPlansScreen(businessId: 'b1'), _view(on: false, show: false));
     expect(find.byKey(const Key('askodoxPlansSoon')), findsOneWidget);

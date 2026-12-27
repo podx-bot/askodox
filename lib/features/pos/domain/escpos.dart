@@ -113,6 +113,10 @@ List<String> askodoxReceiptLines(Map<String, Object?> invoice, {int columns = 32
   if ((totals['cess_paise'] as num? ?? 0) != 0) lines.add(pair('Cess', money(totals['cess_paise'])));
   if ((totals['round_off_paise'] as num? ?? 0) != 0) lines.add(pair('Round off', money(totals['round_off_paise'])));
   lines.add(pair('TOTAL Rs', money(totals['grand_total_paise'])));
+  if ((totals['gst_by_app_paise'] as num? ?? 0) != 0) {
+    lines.add(pair('Food GST in it', money(totals['gst_by_app_paise'])));
+    lines.add('paid by ASKODOX, s. 9(5)');
+  }
   for (final raw in (invoice['payments'] as List? ?? const [])) {
     final p = Map<String, Object?>.from(raw as Map);
     lines.add(pair('Paid ${p['method']}', money(p['amount_paise'])));

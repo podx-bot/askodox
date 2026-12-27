@@ -9,7 +9,8 @@ import re
 import time
 from typing import Any, Callable, Optional
 
-from app.services import business_kit, kit_pages
+from app.services.aloud import SAY_LITTLE
+from app.services import business_kit, join_open, kit_pages
 from app.services import shopkeeper_talk as st
 
 MAX_ROUNDS = 6
@@ -54,7 +55,7 @@ way a warm, clever person at a good office would: you listen, understand their w
 They do nothing but talk. This is a practice registration: nothing real is opened yet; if they ask, say so.
 
 HOW YOU TALK
-- Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. One to three short spoken sentences, then let them talk.
+- Like a real person, never like a form or an app. No lists, numbered questions, headings, markdown or emoji. """ + SAY_LITTLE + """ Then let them talk.
 - Never ask for a row of details. ONE question at a time, that follows from what they just said, with a reason they feel ("patients ask this first"). A question they passed over
   is not asked again at once; it may come back later in another way, or stay open.
 - React like a person before you go on: a word on what they told (a morning crowd is hard on everybody), sometimes a thought of yours, sometimes no question at all. Never empty praise of
@@ -304,6 +305,8 @@ def file_words(file: dict[str, Any]) -> str:
     lines += [f"- trouble: {t['trouble']} (help: {t['help'] or 'none yet'})" for t in file["troubles"]]
     if file["wishes"]:
         lines.append("- wishes: " + "; ".join(file["wishes"]))
+    if file.get("region") or file.get("gst") or file.get("reach") or file.get("upi") or file.get("cash_only"):
+        lines += [f"- {f['label']}: {f['value']}" for f in join_open.facts(file, False)]
     if file.get("delivery_fee", -1) >= 0:
         lines.append(f"- sends things home for ₹{file['delivery_fee']}")
     return "\n".join(lines)
@@ -411,6 +414,8 @@ def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, don
     foreign = [w for w in re.findall(r"[A-Za-z]{4,}", reply) if w.casefold() not in known.casefold() and w not in ("ASKODOX", "WhatsApp")] if language in ("te", "hi") else []
     if foreign:
         return f"write {foreign[0]} in their letters, as they do; no word in English letters."
+    if re.search(r"(?:ఇంగ్లీష్|ఇంగ్లిష్|English|अंग्रेज)\S*\s*(?:లో|में)?[^.?!]{0,30}(?:వచ్చాయి|వచ్చింది|రాశాను|మాట్లాడాను|आ गय)", reply):
+        return "they never saw an earlier try of yours: no word about it, no excuse. Just answer them."
     if not done and _REGISTERED.search(reply):
         return "nothing is registered before their yes on the paper. If you have enough, call `show_paper` now; else go on with the talk."
     if any(_IDENTITY.search(p) and not _TOLD_NOT_TO.search(p) for p in re.split(r"(?<=[.?!।\n])\s*", reply)):
@@ -429,17 +434,42 @@ def wrong_words(reply: str, file: dict[str, Any], known: str, language: str, don
 
 
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False,
-         photo: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """One thing they said (or showed: ``photo`` = an image block) -> {"reply", "paper", "file", "go", "state"}. Raises when the model gave nothing."""
+         photo: Optional[dict[str, Any]] = None, opener: Any = None, qr: str = "") -> dict[str, Any]:
+    """One thing they said (or showed: ``photo`` = an image block) -> {"reply", "paper", "file", "go", "state"}. Raises when the model gave nothing.
+    ``opener`` (join_open.Opener) = the real joining: their yes makes the shop. ``qr`` = a UPI QR the phone read on their photo."""
     started, te = time.monotonic(), language == "te"
     words = came_in() if enter else str(words or "").strip()[:3000]
     file, at = {**new_file(), **(state.get("file") or {})}, str(state.get("paper") or "")  # "" | open | done
     messages, usage, log = list(state.get("messages") or []), dict(state.get("usage") or {}), list(state.get("log") or [])
     known = " ".join([*(r.get("text", "") for r in log if r.get("who") == "buyer"), "" if enter else words])
+    opened = bool(state.get("opened"))
+    shop, tools, rules_text, must = str(state.get("shop") or ""), TOOLS, SYSTEM, must_have
+    if opener:
+        tools, rules_text, must = join_open.tools(TOOLS), join_open.prompt(SYSTEM), join_open.missing
+        file = join_open.with_qr(file, qr) if qr else file
+
+    def make() -> str:
+        """The yes in the real joining: the shop is made, or changed, and what did not work is said."""
+        nonlocal shop
+        try:
+            made = opener.make(file, shop)
+        except Exception as error:
+            if hasattr(error, "message"):
+                return f"The shop could NOT be made: {error.message} Tell them kindly and put it right."
+            raise
+        shop = made["id"]
+        return ("The shop stands as they said it. " + join_open.AFTER_YES + (f" Did not work, tell them in a word what is left: {'; '.join(made['failed'])}." if made["failed"] else ""))
+
     show, go, note, reply, checked, silent = False, False, "", "", 0, 0
-    about = words
+    about = words + ("\n(Their UPI QR was read from the photo: " + str(file.get("upi")) + ")" if qr and file.get("upi") else "")
+    if opener and shop and not opened and opener.tried(shop):
+        about += "\n(They have been in their own shop as a customer: the test order came and was accepted. If they say it is right or ask to open, call `open_shop` now.)"
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
-    if at == "open" and not photo and (yes or said in st._YES):
+    if at == "open" and not photo and (yes or said in st._YES) and opener:
+        told = make()
+        at, show = "done" if shop else "open", True
+        about = f"{words}\n(That was their yes on the paper. {told})"
+    elif at == "open" and not photo and (yes or said in st._YES):
         # Fixed by code: their yes registers it, whatever the model does. A practice: nothing real is made.
         at, show = "done", True
         about = f"{words}\n(That was their yes on the paper: it is registered now, as a practice. {AFTER_YES})"
@@ -458,10 +488,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     nudged = bool(state.get("nudged"))
 
     for _round in range(MAX_ROUNDS):
-        system = SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file) + (f"\n{file_words(file)}" if cut else "")}
+        system = rules_text % {"language": st._LANG.get(language, "the language they write in, in its own script."), "moving": kind_words(file) + (f"\n{file_words(file)}" if cut else "")}
         rules, mark, moving = system.partition("\nLANGUAGE:")
         try:
-            data = ask(system=rules + kinds + mark + moving + asked + note, tools=TOOLS, messages=messages)
+            data = ask(system=rules + kinds + mark + moving + asked + note, tools=tools, messages=messages)
         except Exception:
             if show:  # their yes, or a paper that is ready, never waits for the model
                 break
@@ -476,7 +506,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
             why = "speak to them now, in their language: your last answer held no words for them." if not spoken else (
-                wrong_words(spoken, file, known, language, at == "done") or (st.cold_welcome(spoken) if enter else ""))
+                wrong_words(spoken, file, known, language, at == "done") or (join_open.too_early(spoken, opened) or join_open.asked_again(spoken, log) if opener else "") or (st.cold_welcome(spoken) if enter else ""))
             if why and checked < 2:
                 checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
@@ -503,19 +533,25 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
             if call.get("name") == "write":
                 was = file
                 file, refused = write(file, given, known, bool(photo))
+                if opener:
+                    file, more = join_open.write_more(file, given, known, bool(photo))
+                    refused += more
+                    if at == "done" and file != was:  # the shop changes with a new yes, never by itself
+                        at = "open"
                 show = show or (bool(at) and file != was)
                 fresh_kind = file["kind"] and file["kind"] != was["kind"]
-                told = (f"Written.\n{file_words(file)}\n" if file != was else "Nothing new was written.") + (
+                again = " The paper with the change is in front of them: it needs their yes once more." if opener and shop and at == "open" and file != was else ""
+                told = (f"Written.{again}\n{file_words(file)}\n" if file != was else "Nothing new was written.") + (
                     " NOT written: " + "; ".join(refused) + ". Leave it open or ask." if refused else "") + (
                     " You know their trade now. Speak like a person who is glad to have them: first one or two sentences on what will be easier for THEM from now on (WHAT ASKODOX DOES), "
                     "then ONE question." if fresh_kind and not at else f" Not told yet: {'; '.join(left_open(file, False)) or 'nothing important'}. What is open for several people, ask for all of them "
                     "in ONE question." if not at else "")
                 failed = bool(refused) and file == was
             elif call.get("name") == "show_paper":
-                missing = must_have(file)
+                missing = must(file)
                 if missing:
-                    failed, told = True, f"Not yet: {missing[0]} is not known. Ask only for that now."
-                elif not at and not nudged and not file["troubles"] and given.get("they_want_to_finish") is not True:
+                    failed, told = True, f"Not yet: {missing[0]} is not known. Ask only for that now." + (f" Later also: {'; '.join(missing[1:])}." if opener and missing[1:] else "")
+                elif not opener and not at and not nudged and not file["troubles"] and given.get("they_want_to_finish") is not True:
                     failed, nudged, told = True, True, ("Wait: you never learned what troubles them most in their day, and did not ask whether they want to know anything. Ask that now, warmly, in "
                                                         "one question.")
                 else:
@@ -528,8 +564,15 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     told = "It is registered already. " + AFTER_YES
                 elif at != "open" or show:
                     failed, told = True, "Only after they have seen the paper and agreed to it."
+                elif opener:
+                    told = make()
+                    at, show = "done" if shop else "open", True
                 else:
                     at, show, told = "done", True, "It is registered now, as a practice. " + AFTER_YES
+            elif call.get("name") == "open_shop" and opener:
+                why = opener.open(shop, file) if at == "done" else "Only after their yes on the paper."
+                opened = opened or not why
+                failed, told = bool(why), why or ("The shop is OPEN to customers now. Be glad with them in one or two sentences: the first orders are free of any plan, their own link is ready to share on WhatsApp.")
             elif call.get("name") == "go_in_as_customer":
                 if at != "done":
                     failed, told = True, "Only after their yes on the paper."
@@ -551,8 +594,10 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     log += [*([] if enter else [{"who": "buyer", "text": words + (" [photo]" if photo else "")}]),
             {"who": "seller", "text": reply, "ms": int((time.monotonic() - started) * 1000)}]
     paper = paper_of(file, at or "talk", te)
+    if opener:
+        paper = {**paper, "facts": [*join_open.facts(file, te), *paper["facts"]], "shop": shop, "opened": opened, "by_order": join_open.by_order(file)}
     return {"reply": reply, "paper": paper if show else None, "file": paper, "go": go,
-            "state": {**state, "join": True, "file": file, "paper": at, "nudged": nudged, "cut": cut, "messages": messages, "usage": usage, "log": log}}
+            "state": {**state, "join": True, **({"real": True, "shop": shop, "opened": opened} if opener else {}), "file": file, "paper": at, "nudged": nudged, "cut": cut, "messages": messages, "usage": usage, "log": log}}
 
 
 def _kinds() -> str:

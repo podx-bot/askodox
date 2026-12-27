@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/flags/askodox_release_phase.dart' show askodoxPlayStoreBuild;
 import '../../shared/widgets/askodox_app_bar.dart';
+import '../../shared/widgets/more_note.dart';
 import '../plans/data/plans_repository.dart';
 import '../plans/presentation/ai_credits_screen.dart' show askodoxCredits;
 import '../plans/presentation/plans_screen.dart' show AskodoxPaymentStatusDialog;
@@ -16,7 +19,14 @@ import '../../core/i18n/app_words.dart';
 /// The order on the page (owner's approved picture, 2026-12-16): our advice first.
 const askodoxPlanOrder = ['shop_gold', 'shop_silver', 'shop_platinum', 'shop_diamond'];
 
+/// Month plans counted in online orders (owner 2026-12-26): shown first, they are what keeps orders coming.
+const askodoxOnlinePlanOrder = ['online_300', 'online_100', 'camera_addon', 'online_1000'];
+
 const _metal = {
+  'online_100': AskodoxLook.planSilver,
+  'camera_addon': AskodoxLook.planSilver,
+  'online_300': AskodoxLook.planGold,
+  'online_1000': AskodoxLook.planPlatinum,
   'shop_silver': AskodoxLook.planSilver,
   'shop_gold': AskodoxLook.planGold,
   'shop_platinum': AskodoxLook.planPlatinum,
@@ -26,6 +36,18 @@ const _metal = {
 /// What a plan holds, in a shop owner's words.
 List<String> askodoxPlanLines(AskodoxJson plan, bool te) {
   final limits = askodoxPosMap(plan['limits']);
+  if ('${plan['family'] ?? 'shop'}' != 'shop') {
+    final orders = askodoxPosInt(plan['orders']), over = askodoxPosInt(plan['over_paise']);
+    final minutes = askodoxPosInt(askodoxPosMap(plan['a_day'])['camera']);
+    return [
+      if (orders > 0) te ? 'కస్టమర్ ఫోన్ నుంచి వచ్చే ఆన్‌లైన్ ఆర్డర్లు: నెలకి $orders' : 'Online orders from customers\' phones: $orders a month',
+      if (orders > 0) te ? 'దాటితే ఒక్కో ఆర్డర్‌కి ${_rs(over)} + GST, మీ రీఛార్జ్ నుంచి' : 'After that ${_rs(over)} + GST an order, from your recharge',
+      if (limits.containsKey('camera'))
+        minutes > 0
+            ? (te ? 'కెమెరా కళ్ళు: రోజుకి ${minutes ~/ 60} గంటలు' : 'Camera eyes: ${minutes ~/ 60} hours a day')
+            : askodoxWords(te, 'కెమెరా కళ్ళు, రాత్రి కాపలా', 'Camera eyes, night watch'),
+    ];
+  }
   final voice = askodoxPosInt(limits['voice']), photo = askodoxPosInt(limits['photo']);
   return [
     te ? 'గొంతుతో బిల్లు, బాకీ: నెలకి $voice' : 'Bills and dues by voice: $voice a month',
@@ -39,6 +61,10 @@ List<String> askodoxPlanLines(AskodoxJson plan, bool te) {
 }
 
 String askodoxPlanWho(String code, bool te) => switch (code) {
+      'online_100' => askodoxWords(te, 'రోజుకి 3, 4 ఆన్‌లైన్ ఆర్డర్లు వచ్చే షాపుకి', 'For 3 or 4 online orders a day'),
+      'online_300' => askodoxWords(te, 'రోజుకి 10 ఆన్‌లైన్ ఆర్డర్లు వచ్చే షాపుకి', 'For 10 online orders a day'),
+      'online_1000' => askodoxWords(te, 'రోజుకి 30 పైన ఆన్‌లైన్ ఆర్డర్లు వచ్చే షాపుకి', 'For more than 30 online orders a day'),
+      'camera_addon' => askodoxWords(te, 'Online 100 ప్లాన్‌కి కెమెరా కలపడానికి', 'To add the camera to Online 100'),
       'shop_silver' => askodoxWords(te, 'చిన్న షాపుకి', 'For a small shop'),
       'shop_gold' => askodoxWords(te, 'రోజూ బిజీగా ఉండే షాపుకి', 'For a shop that is busy every day'),
       'shop_platinum' => askodoxWords(te, 'కెమెరాతో షాపు నడపడానికి', 'To run the shop with cameras'),
@@ -49,6 +75,7 @@ String askodoxPlanWho(String code, bool te) => switch (code) {
 String askodoxPlanWhyNot(String? why, bool te) => switch (why) {
       null || '' => '',
       'TRIAL_TAKEN' => askodoxWords(te, 'ఈ ట్రయల్ వాడేశారు', 'This trial is used'),
+      'ADDON_NEEDS_PLAN' => askodoxWords(te, 'ముందు Online 100 తీసుకోండి', 'Take Online 100 first'),
       'PLAN_SOON' => askodoxWords(te, 'త్వరలో', 'Soon'),
       _ => askodoxWords(te, 'ఇంకా అమ్మకానికి రాలేదు', 'Not on sale yet'),
     };
@@ -56,8 +83,9 @@ String askodoxPlanWhyNot(String? why, bool te) => switch (why) {
 String _rs(Object? paise) => '₹${askodoxRupeeText(askodoxPosInt(paise))}';
 
 String askodoxRupeeText(int paise) {
-  final text = askodoxCredits(paise * 10 ~/ 100); // the same Indian commas
-  return text;
+  final text = askodoxCredits(paise ~/ 100 * 10); // the same Indian commas, whole rupees
+  final rest = paise % 100;
+  return rest == 0 ? text : '$text.${rest.toString().padLeft(2, '0')}';
 }
 
 String _day(Object? iso) {
@@ -168,7 +196,23 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
             child: Text(askodoxWords(te, 'ఇప్పుడు అన్నీ ఫ్రీ. ఏ లిమిట్ నడవడం లేదు.', 'Everything is free now. No limit runs.'),
                 key: const Key('askodoxPlansOff'), style: TextStyle(fontSize: 16, color: AskodoxLook.muted)),
           ),
+        if (view.online.isNotEmpty) _Online(online: view.online, te: te),
         for (final term in view.terms) _Term(term: term, te: te),
+        if (view.bills.isNotEmpty)
+          _card(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(askodoxWords(te, 'మీ GST బిల్లులు', 'Your GST bills'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            for (final bill in view.bills)
+              TextButton(
+                key: ValueKey('askodoxPlanBill-${bill['number']}'),
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), alignment: AlignmentDirectional.centerStart),
+                onPressed: () {
+                  final url = Uri.tryParse('${bill['url']}');
+                  if (url != null) unawaited(ref.read(askodoxPayLauncherProvider)(url));
+                },
+                child: Text(
+                    '${bill['credit'] == true ? askodoxWords(te, 'డబ్బు తిరిగి ఇచ్చిన బిల్', 'Money returned') : askodoxWords(te, 'బిల్', 'Bill')} ${bill['number']} · ${_rs(bill['total_paise'])}'),
+              ),
+          ])),
         if (view.on && view.terms.isEmpty) _Taste(view: view, te: te),
         if (view.on && view.owner)
           _card(Material(
@@ -188,14 +232,14 @@ class _AskodoxShopPlansScreenState extends ConsumerState<AskodoxShopPlansScreen>
             child: Text(askodoxWords(te, 'ఈ వెర్షన్‌లో కొనడం ఇంకా రాలేదు.', 'Buying is not in this version yet.'),
                 key: const Key('askodoxPlansNoPlay'), style: TextStyle(fontSize: 16, color: AskodoxLook.warnText)),
           ),
-        for (final code in askodoxPlanOrder)
+        for (final code in [...askodoxOnlinePlanOrder, ...askodoxPlanOrder])
           if (codes[code] != null)
             _Plan(
               plan: codes[code]!,
               trial: view.trialOf(code),
               te: te,
               owner: view.owner,
-              running: '${view.running?['code']}' == code,
+              running: view.terms.any((t) => t['kind'] == 'plan' && t['running'] == true && '${t['code']}' == code),
               onBuy: _busy || askodoxPlayStoreBuild ? null : (item) => _buy(item, te),
             ),
         _card(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -253,7 +297,8 @@ class _Plan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final code = '${plan['code']}';
-    final advice = code == 'shop_gold';
+    final advice = code == 'shop_gold' || code == 'online_300';
+    final gst = askodoxPosInt(plan['gst_paise']), credits = askodoxPosInt(plan['credits_paise']);
     final soon = plan['soon'] == true;
     final off = askodoxPosInt(plan['full_price_paise']) - askodoxPosInt(plan['price_paise']);
     final why = askodoxPlanWhyNot(plan['can_buy'] == true ? null : plan['why_not'] as String?, te);
@@ -286,9 +331,11 @@ class _Plan extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(askodoxCredits(askodoxPosInt(plan['credits_paise'])),
-                style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
-            Text(askodoxWords(te, 'credits, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
+            if (credits > 0) ...[
+              Text(askodoxCredits(credits),
+                  style: TextStyle(fontSize: 42, height: 1.1, fontWeight: FontWeight.w900, color: AskodoxLook.accentText)),
+              Text(askodoxWords(te, 'credits, ప్రతి నెలా', 'credits every month'), style: const TextStyle(fontSize: 17)),
+            ],
             const SizedBox(height: 10),
             Text('${_rs(plan['full_price_paise'])} / ${te ? 'నెల' : 'month'}',
                 style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
@@ -318,6 +365,16 @@ class _Plan extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(te ? 'ఇప్పటి ప్లాన్ అయ్యాక, ${_day(plan['starts_after'])} న మొదలవుతుంది.' : 'Begins on ${_day(plan['starts_after'])}, after the present plan.'),
                 ),
+              if (gst > 0)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                      te
+                          ? 'ప్లాన్ ${_rs(plan['price_paise'])} + GST ${_rs(gst)} = మొత్తం ${_rs(plan['total_paise'])}'
+                          : 'Plan ${_rs(plan['price_paise'])} + GST ${_rs(gst)} = ${_rs(plan['total_paise'])} in all',
+                      key: ValueKey('askodoxPlanGst-$code'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
               FilledButton(
                 key: ValueKey('askodoxPlanBuy-$code'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
@@ -340,6 +397,49 @@ class _Plan extends StatelessWidget {
             ],
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+/// Online orders: how many came, how many the plan holds, and what is not counted.
+class _Online extends StatelessWidget {
+  const _Online({required this.online, required this.te});
+  final AskodoxJson online;
+  final bool te;
+
+  @override
+  Widget build(BuildContext context) {
+    final term = askodoxPosMap(online['term']);
+    final orders = askodoxPosInt(term['orders']), used = askodoxPosInt(term['used']);
+    final said = '${online[te ? 'te' : 'en'] ?? ''}', ok = online['ok'] != false;
+    return Container(
+      key: const Key('askodoxOnlineOrders'),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+          color: AskodoxLook.sheet,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: ok ? AskodoxLook.line : AskodoxLook.warnStrong, width: ok ? 1 : 2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(askodoxWords(te, 'ఆన్‌లైన్ ఆర్డర్లు', 'Online orders'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+        if (online['on'] == true && orders > 0)
+          _Bar(
+              label: '${term['name']}',
+              text: te ? '$orders లో $used అయ్యాయి, ${_day(term['ends_at'])} వరకు' : '$used of $orders used, until ${_day(term['ends_at'])}',
+              share: used / orders,
+              near: used * 100 >= orders * 80)
+        else
+          Text(te ? 'ఈ నెల ${online['this_month']} వచ్చాయి' : '${online['this_month']} came this month', style: const TextStyle(fontSize: 17)),
+        if (said.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(said, key: const Key('askodoxOnlineSaid'), style: TextStyle(fontSize: 16, color: ok ? AskodoxLook.text : AskodoxLook.warnStrong)),
+        ],
+        const SizedBox(height: 8),
+        AskodoxMoreNote(te: te, title: askodoxWords(te, 'ఏ ఆర్డర్లు లెక్కలోకి వస్తాయి?', 'Which orders are counted?'), lines: [
+          askodoxWords(te, 'కస్టమర్ తన ఫోన్ నుంచి పెట్టిన పార్సెల్, డెలివరీ ఆర్డర్లే.', 'Only parcel and delivery orders a customer sends from their own phone.'),
+          askodoxWords(te, 'టేబుల్, కౌంటర్, బుకింగ్‌లు, టోకెన్లు, జాబ్ కార్డులు లెక్కపెట్టం.', 'Tables, the counter, bookings, tokens and job cards are not counted.'),
+        ]),
       ]),
     );
   }

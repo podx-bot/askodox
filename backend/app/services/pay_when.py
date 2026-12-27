@@ -118,6 +118,17 @@ def request_of(conn: sqlite3.Connection, order_id: str) -> Optional[sqlite3.Row]
         return None
 
 
+def said_paise(conn: sqlite3.Connection, row: Any) -> int:
+    """Money of this order that the customer says he paid, or whose notice came, and nobody has confirmed. 0 = nothing is said."""
+    request = request_of(conn, row["id"])
+    if not row["pay_said_at"] and not (request is not None and request["status"] == "matched"):
+        return 0
+    if request is not None:
+        return int(request["amount_paise"])
+    due = due_paise(conn, row["invoice_id"])
+    return int(due if due is not None else row["bill_paise"] or 0)
+
+
 def close_request(conn: sqlite3.Connection, order_id: str, now: str) -> None:
     try:
         conn.execute("UPDATE pos_payment_requests SET status = 'cancelled', updated_at = ? WHERE ref_key = ? AND status IN"
@@ -142,11 +153,11 @@ def view(conn: sqlite3.Connection, row: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {"pay_when": FIRST if is_first(row) else "arrival"}
     if row["refund_state"]:
         amount = rupees(int(row["refund_paise"] or 0))
-        out["refund"] = {"state": row["refund_state"], "amount_paise": int(row["refund_paise"] or 0),
-                         "te": (f"షాప్ మీకు {amount} తిరిగి ఇవ్వాలి" if row["refund_state"] == "owed"
-                                else f"షాప్ {amount} తిరిగి ఇచ్చానని చెప్పింది"),
-                         "en": (f"The shop must return {amount} to you" if row["refund_state"] == "owed"
-                                else f"The shop says it returned {amount}")}
+        te, en = {"owed": (f"షాప్ మీకు {amount} తిరిగి ఇవ్వాలి", f"The shop must return {amount} to you"),
+                  "claimed": (f"మీరు కట్టిన {amount} వచ్చిందా అని షాపుని అడిగాం", f"The shop was asked whether the {amount} you paid came"),
+                  "denied": (f"{amount} రాలేదని షాప్ అంటోంది", f"The shop says {amount} did not come"),
+                  }.get(row["refund_state"], (f"షాప్ {amount} తిరిగి ఇచ్చానని చెప్పింది", f"The shop says it returned {amount}"))
+        out["refund"] = {"state": row["refund_state"], "amount_paise": int(row["refund_paise"] or 0), "te": te, "en": en}
     if not is_first(row):
         return out
     if row["stage"] in ("cancelled", "rejected"):

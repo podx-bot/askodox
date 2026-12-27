@@ -1361,6 +1361,8 @@ class UniversalAIAssistantService:
                   f"out_tokens={usage.get('output_tokens', '-')} "
                   f"in_tokens={usage.get('input_tokens', '-')} cache_read={usage.get('cache_read_input_tokens', '-')} "
                   f"cache_write={usage.get('cache_creation_input_tokens', '-')}", flush=True)
+            from app.services import ai_usage_meter
+            ai_usage_meter.streamed("anthropic", chosen, usage)
             _observe_ai("anthropic", ok=bool(text))
             return text
         except Exception as exc:

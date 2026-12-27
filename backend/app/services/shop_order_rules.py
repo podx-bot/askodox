@@ -30,7 +30,7 @@ SCHEMA = ("CREATE TABLE IF NOT EXISTS pos_order_rules (business_id TEXT PRIMARY 
           " NOT NULL DEFAULT 0, max_km REAL, no_delivery INTEGER NOT NULL DEFAULT 0, said TEXT NOT NULL DEFAULT '',"
           " updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, auto_steps INTEGER NOT NULL DEFAULT 1)")
 DEFAULTS = {"auto_accept": True, "close_after": "", "open_from": "", "min_order_paise": 0, "max_km": None,
-            "no_delivery": False, "auto_steps": True, "pay_first": []}
+            "no_delivery": False, "auto_steps": True, "pay_first": [], "delivery_fee_paise": 0}
 
 _NIGHT = r"రాత్రి|night|pm|p\.m|సాయంత్రం|evening|shaam|raat|रात|शाम"
 _MORNING = r"ఉదయం|పొద్దున|morning|am|a\.m|subah|सुबह"
@@ -148,6 +148,8 @@ def describe(rules: Dict[str, Any], te: bool = True) -> str:
         bits.append(f"కనీసం ₹{rules['min_order_paise'] // 100}" if te else f"minimum ₹{rules['min_order_paise'] // 100}")
     if rules.get("max_km"):
         bits.append(f"{rules['max_km']:g} km దాటితే డెలివరీ వద్దు" if te else f"no delivery beyond {rules['max_km']:g} km")
+    if rules.get("delivery_fee_paise"):
+        bits.append(f"డెలివరీ ఛార్జ్ ₹{rules['delivery_fee_paise'] / 100:g}" if te else f"delivery charge ₹{rules['delivery_fee_paise'] / 100:g}")
     if rules.get("no_delivery"):
         bits.append("డెలివరీ ఆపారు" if te else "delivery off")
     head = ("స్టాక్ ఉన్న ఆర్డర్లు ASKODOX తనే ఒప్పుకుంటుంది (ముందే డబ్బు కట్టినవి, పాత కస్టమర్ల క్యాష్ ఆర్డర్లు; కొత్త కస్టమర్ క్యాష్"
@@ -206,6 +208,9 @@ def decide(rules: Dict[str, Any], order: Dict[str, Any], now: datetime, *, short
         return reject("too_far", f"మీ చోటు {km:g} km — ఈ షాప్ {rules['max_km']:g} km లోపే డెలివరీ చేస్తుంది.",
                       f"You are {km:g} km away -- this shop delivers within {rules['max_km']:g} km.",
                       "టేక్‌అవే ఎంచుకోండి లేదా దగ్గర్లోని షాప్ చూడండి.", "Choose takeaway or a shop nearer to you.")
+    if kind == "delivery" and rules.get("max_km") and km is None:  # a place nobody could measure is never taken by itself (2026-12-26)
+        return {"action": "owner", "code": "distance_unknown", "te": f"ఎంత దూరమో తెలియదు (మీ రూల్ {rules['max_km']:g} km). అడ్రస్ చూసి చెప్పండి: అవును / కాదు",
+                "en": f"The distance is not known (your rule: {rules['max_km']:g} km). Look at the address and answer: Yes / No"}
     minimum = int(rules.get("min_order_paise") or 0)
     if minimum and int(order.get("total_paise") or 0) < minimum:
         gap = (minimum - int(order.get("total_paise") or 0) + 99) // 100

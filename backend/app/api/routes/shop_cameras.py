@@ -103,6 +103,9 @@ def read_picture(business_id: str, cam_no: int, body: PictureIn, request: Reques
         raise
     except Exception:
         pass
+    from app.api.routes.shop_plans import camera_minute
+
+    camera_minute(container, business_id)
     try:  # one AI Credits image use per picture (free while charging is OFF), given back when nothing was read
         credits.reserve(user, "photo_read", ref, business_id=business_id)
     except CreditsError as error:

@@ -245,7 +245,8 @@ class AskodoxChatRequest {
         voice = false,
         hubAction = null,
         search = false,
-        videoRef = null;
+        videoRef = null,
+        edit = false;
   AskodoxChatRequest.newConversation()
       : conversationId = null,
         prompt = null,
@@ -253,13 +254,25 @@ class AskodoxChatRequest {
         voice = false,
         hubAction = null,
         search = false,
-        videoRef = null;
+        videoRef = null,
+        edit = false;
   AskodoxChatRequest.ask(this.prompt, {this.search = false})
       : conversationId = null,
         newConversation = false,
         voice = false,
         hubAction = null,
-        videoRef = null;
+        videoRef = null,
+        edit = false;
+
+  /// [prompt] waits in the Home chat's box to be changed by the person; it is never sent by itself.
+  AskodoxChatRequest.edit(this.prompt)
+      : conversationId = null,
+        newConversation = false,
+        voice = false,
+        hubAction = null,
+        search = false,
+        videoRef = null,
+        edit = true;
 
   /// The centre ASKODOX button: open Main Chat and start listening at once.
   AskodoxChatRequest.voice()
@@ -269,7 +282,8 @@ class AskodoxChatRequest {
         voice = true,
         hubAction = null,
         search = false,
-        videoRef = null;
+        videoRef = null,
+        edit = false;
 
   /// A companion action (Voice, Chat, Camera, Photos, Video, Files,
   /// Location) chosen outside Main Chat -- nav avatar or floating companion
@@ -280,7 +294,8 @@ class AskodoxChatRequest {
         newConversation = false,
         voice = false,
         search = false,
-        videoRef = null;
+        videoRef = null,
+        edit = false;
 
   /// "Ask about this video": Main Chat continues with THIS video as the
   /// context ([videoRef] `nv_<id>`, [prompt] = its title).
@@ -290,7 +305,8 @@ class AskodoxChatRequest {
         newConversation = false,
         voice = false,
         hubAction = null,
-        search = false;
+        search = false,
+        edit = false;
 
   final String? videoRef;
 
@@ -303,6 +319,7 @@ class AskodoxChatRequest {
   /// A next step ASKODOX itself offered ("AC service near me" from a video):
   /// always a search with what is known, never routed as general chat.
   final bool search;
+  final bool edit;
 }
 
 final askodoxChatRequestProvider = StateProvider<AskodoxChatRequest?>((ref) => null);

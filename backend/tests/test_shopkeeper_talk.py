@@ -549,7 +549,7 @@ def test_one_reduction_is_not_given_twice():
 def test_an_op_slip_is_kept_shown_and_never_printed_for_a_patient(tmp_path):
     from app.services import kept_papers
 
-    op = {"called": "ఓపీ నంబర్", "day": "2026-12-26", "starts": "09:00", "ahead": 3, "minutes_each": 10}
+    op = {"called": "ఓపీ నంబర్", "day": (st.datetime.now(st.timezone.utc) + st.timedelta(days=2)).date().isoformat(), "starts": "09:00", "ahead": 3, "minutes_each": 10}
     given = {"lines": [{"id": "g2", "qty": 1}], "delivery": False, "details": [], "keep_paper": True, "turn": op, "buyer_name": "సుజాత"}
     shelf = {**opened()["shelf"], "person_called": "పేషెంట్ పేరు", "paper_called": "ఓపీ చీటీ"}
     me = {"name": "", "phone": "9000000001"}

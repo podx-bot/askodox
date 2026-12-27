@@ -368,6 +368,13 @@ class NoticeOffers:
         except Exception:
             return b"", ""
 
+    def picture_of(self, user: str, business_id: str, title: str, ref: str) -> Tuple[bytes, str]:
+        """The picture of an offer said yes to in the talk (the talk keeps words, not pictures)."""
+        with closing(self.cast._connect()) as conn:
+            shop = self._shop(conn, business_id, user)
+            item = next((p for p in self._items(conn, business_id) if p["id"] == str(ref).rsplit(":", 1)[-1]), None)
+            return self._picture(conn, shop, {"title": title, "item": item})
+
     def _other_names(self, conn: sqlite3.Connection, item: Dict[str, Any]) -> str:
         """The item's other names already made for every shop (``item_names``): బిర్యానీ -> biryani. No AI call here."""
         from app.services.item_names import name_key

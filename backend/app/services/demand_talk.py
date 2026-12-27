@@ -4,14 +4,16 @@ testers: they speak as each person in turn (customer, shop, driver / delivery pe
 THE JOB is one record for every trade; only its WAY differs (a person rides, a thing is carried, things come from a shop, somebody comes to work). Code holds the
 prices, who may write what, the code word at the door, the money and where the job stands; the model only talks. Real rules kept (owner): three prices as plain
 numbers, no payment before, cash change asked in time, a small amount for a late cancel, 112 on a ride, a trouble settled fairly without blame.
-Design: docs/designs/demand-demo/design_draft.md."""
+Design: docs/designs/demand-demo/design_draft.md. For real (owner 2026-12-26): ``turn(real=...)``, demand_real.py: the same talk over the delivery engines."""
 from __future__ import annotations
 
 import random
 import re
+import sys
 import time
 from typing import Any, Callable, Optional
 
+from app.services.aloud import SAY_LITTLE
 from app.services import fare_estimate, join_talk
 from app.services import shopkeeper_talk as st
 
@@ -34,7 +36,6 @@ VEHICLES = {"ride": ("bike", "auto", "cab", "cab_xl"), "parcel": ("parcel_bike",
 SIDE_NAMES = {"customer": {"te": "కస్టమర్", "hi": "ग्राहक", "en": "Customer"}, "shop": {"te": "షాప్", "hi": "दुकान", "en": "Shop"},
               "worker": {"te": "పని చేసే మనిషి", "hi": "काम करने वाला", "en": "Worker"}, "office": {"te": "ఏజెన్సీ", "hi": "एजेंसी", "en": "Agency"}}
 SIDES = tuple(SIDE_NAMES)
-VISIT_CANCEL = 50  # the worker had started already
 # Practice people. When one says no the next is asked; the tester plays them all.
 PEOPLE = ({"te": "రమేష్", "hi": "रमेश", "en": "Ramesh", "stars": 4.6, "km": 1.8}, {"te": "సురేష్", "hi": "सुरेश", "en": "Suresh", "stars": 4.4, "km": 2.6}, {"te": "నాగరాజు", "hi": "नागराजू", "en": "Nagaraju", "stars": 4.8, "km": 3.4})
 HELP = {"112": "112", "108": "108", "101": "101", "1906": "1906"}
@@ -43,7 +44,7 @@ SYSTEM = """You are ASKODOX, the helper through whom people in India get somethi
 practice: one tester plays each person in turn, and you talk with whoever is there now (WHO IS TALKING). You carry ONE job from the first word until it is done, paid and everybody is content.
 
 HOW YOU TALK
-- Like a kind, able person, never like an app or a form. No lists, headings, numbered questions, markdown or emoji. One to three short spoken sentences, then let them talk.
+- Like a kind, able person, never like an app or a form. No lists, headings, numbered questions, markdown or emoji. """ + SAY_LITTLE + """ Then let them talk.
 - Answer what they just said first. ONE question at a time, and only when the answer changes something. Never ask what THE JOB already holds, nor what their words already told.
 - They are in a hurry: the shortest way to the slip wins. What you can sensibly take as given, take it and let them see it on the slip.
 - What you must do next for them, do it by yourself with the tools and say it in a few words. Never say that something is written, told or sent when no tool did it.
@@ -107,8 +108,10 @@ Something is not there: `shop_says` with it in missing, and what they offer inst
 _S = {"type": "string"}
 ANSWER = {"name": "answer", "description": "What they said to the paper that lay before them already (a slip, an offer, a cost, a settlement), by its meaning.",
           "input_schema": {"type": "object", "required": ["says"], "properties": {
-              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed"},
+              "says": {"type": "string", "enum": ["yes", "no", "asks"], "description": "yes = they agree or take it ('fine, send him', 'send it without that', 'వస్తున్నా', 'తీసుకుంటా'; a driver who names no amount takes the first one); no = they do not want it; asks = they only ask, tell or want something changed ('tell him to take a little less' is asks, not no: the amount named is his own, they take it or say no themselves)"},
               "rupees": {"type": "integer", "description": "only a driver or worker who names his own amount for coming"}, "words": {"type": "string", "description": "with a no: why or what instead, only if said"}}}}
+# Only offered when an answer without a tool is sent back and one must be used.
+NOTHING = {"name": "nothing_to_write", "description": "They only asked, or what waits has not happened yet: there is nothing to write.", "input_schema": {"type": "object", "properties": {}}}
 PASS_WORD = {"name": "pass_word", "description": "Tell another person of this job something, in their words.",
              "input_schema": {"type": "object", "required": ["to", "words"], "properties": {"to": {"type": "string", "enum": list(SIDES)}, "words": _S}}}
 TROUBLE = {"name": "trouble", "description": "Something went wrong and must be put right: the agency hears it (for an order the shop too).",
@@ -144,7 +147,7 @@ TOOLS: dict[str, list[dict[str, Any]]] = {
          "input_schema": {"type": "object", "required": ["now"], "properties": {"now": {"type": "string", "enum": ["arrived", "started", "at_the_door", "finished"]}, "code": {"type": "string", "description": "the number the customer told him, only if he said one"}}}},
         {"name": "found", "description": "What a work needs, for the customer's yes: only parts and rupees he said.", "input_schema": {"type": "object", "required": ["found", "lines"], "properties": {
             "found": _S, "lines": {"type": "array", "minItems": 1, "maxItems": 8, "items": {"type": "object", "required": ["name", "rupees"], "properties": {"name": _S, "rupees": {"type": "integer"}}}}}}},
-        {"name": "paid", "description": "The money came.", "input_schema": {"type": "object", "required": ["by"], "properties": {"by": {"type": "string", "enum": ["cash", "online"]}, "given": {"type": "integer", "description": "the cash handed over, only if he said it"}}}},
+        {"name": "paid", "description": "The money came: write it the moment he says so. Which note it was is never asked; the change only when he told the note or asks.", "input_schema": {"type": "object", "required": ["by"], "properties": {"by": {"type": "string", "enum": ["cash", "online"]}, "given": {"type": "integer", "description": "the cash handed over, only if he said it"}}}},
         {"name": "gives_up", "description": "He cannot come or go on.", "input_schema": {"type": "object", "properties": {"why": _S}}}, PASS_WORD, TROUBLE],
     "office": [{"name": "settle", "description": "What the agency offers to put the trouble right.", "input_schema": {"type": "object", "required": ["words", "then"], "properties": {
         "words": {"type": "string", "description": "in their words"}, "rupees_back": {"type": "integer", "description": "taken off or given back, only an amount they said"},
@@ -200,6 +203,8 @@ def price_of(job: dict[str, Any], vehicle: str) -> dict[str, Any]:
 
 
 def minutes_away(job: dict[str, Any]) -> int:
+    if job.get("minutes"):  # the engine's own (demand_real)
+        return job["minutes"]
     if job["stage"] == "coming" and job["person"]:
         return max(4, round(job["person"]["km"] * 3))
     return max(3, round(job["km"] * 2.5)) if job["stage"] == "moving" else 0
@@ -222,6 +227,8 @@ STAGE_FACT = {
 
 def fact(job: dict[str, Any]) -> str:
     way, stage = job["way"], job["stage"]
+    if job.get("fact"):
+        return job["fact"]
     if stage in STAGE_FACT:
         return STAGE_FACT[stage]
     away = f"about {minutes_away(job)} minutes"
@@ -238,7 +245,7 @@ def _money(job: dict[str, Any]) -> str:
     p = job["prices"]
     if job["rupees"]:
         return f"agreed ₹{job['rupees']}"
-    return f"₹{p['p1']}, ₹{p['p2']} or ₹{p['p3']}" if p else "not worked out yet"
+    return (f"₹{p['p1']}" if p["p1"] == p["p3"] else f"₹{p['p1']}, ₹{p['p2']} or ₹{p['p3']}") if p else "not worked out yet"
 
 
 def job_words(job: dict[str, Any], side: str, language: str) -> str:
@@ -263,7 +270,7 @@ def job_words(job: dict[str, Any], side: str, language: str) -> str:
         what = "for coming and looking (nothing of it is added when the work is done)" if job["way"] == "visit" else "for bringing it" if job["way"] == "order" else "for the trip"
         out.append(f"- {what}: {_money(job)}" + (f"; the worker asks ₹{job['wants']}" if job["stage"] == "quoted" else ""))
     if job["person"] and side != "shop":
-        out.append(f"- the one who comes: {job['person'].get(language) or job['person']['en']} ({worker_name(job, language)}), {job['person']['stars']} stars" + (" = the person you talk with" if side == "worker" else ""))
+        out.append(f"- the one who comes: {job['person'].get(language) or job['person']['en']} ({worker_name(job, language)}), " + (f"{job['person']['stars']} stars" if job["person"]["stars"] else "no stars yet") + (" = the person you talk with" if side == "worker" else ""))
     if job["work"] and side != "shop":
         w = job["work"]
         out.append(f"- found: {w['found']}; needs " + "; ".join(f"{x['name']} ₹{x['rupees']}" for x in w["lines"]) + f"; together ₹{sum(x['rupees'] for x in w['lines'])}; " + {"open": "waits for the customer's yes", "yes": "the customer said yes", "no": "the customer said no" + ("" if job["agreed"] else ": only the coming is paid")}[w["state"]])
@@ -303,10 +310,12 @@ def open_money(job: dict[str, Any]) -> int:
 
 
 def cancel_fee(job: dict[str, Any]) -> int:
+    if job.get("cancel_costs") is not None:  # the engine's own (demand_real)
+        return job["cancel_costs"]
     if job["stage"] not in ("coming", "there"):
         return 0
     if job["way"] == "visit":
-        return job["rupees"] if job["stage"] == "there" else min(VISIT_CANCEL, job["rupees"])
+        return job["rupees"] if job["stage"] == "there" else min(fare_estimate.visit_cancel(), job["rupees"])
     return fare_estimate.cancel_fee(job["vehicle"] or "parcel_bike")
 
 
@@ -318,6 +327,8 @@ def waits(job: dict[str, Any], side: str) -> str:
             return "settle"
         if (job["work"] or {}).get("state") == "open" and job["stage"] in ("there", "working"):
             return "work"
+        if job["stage"] == "nobody" and job.get("may_wait"):  # for real only: shall I go on looking for ten minutes?
+            return "retry"
         return {"slip": "slip", "quoted": "slip"}.get(job["stage"], "")
     if side == "shop":
         return "order" if job["stage"] == "shop" else ""
@@ -390,7 +401,7 @@ def papers(job: dict[str, Any], side: str, language: str) -> list[dict[str, Any]
     if side == "shop" and lines and job["stage"] != "slip":
         mine("order", word("ఆర్డర్", "Order"), "open" if job["stage"] == "shop" else "done", [*lines, (word("మొత్తం", "Total"), f"₹{goods(job)}"), (word("డబ్బు", "Paid by"), pay), (word("గమనిక", "Note"), job["note"])])
     if side in ("customer", "office") and job["stage"] and p:
-        amount = f"₹{job['wants']}" if job["stage"] == "quoted" else f"₹{job['rupees']}" if job["rupees"] else word(f"₹{p['p1']} నుంచి ₹{p['p3']}", f"₹{p['p1']} to ₹{p['p3']}")
+        amount = f"₹{job['wants']}" if job["stage"] == "quoted" else f"₹{job['rupees']}" if job["rupees"] else f"₹{p['p1']}" if p["p1"] == p["p3"] else word(f"₹{p['p1']} నుంచి ₹{p['p3']}", f"₹{p['p1']} to ₹{p['p3']}")
         low, high = goods(job) + (job["wants"] if job["stage"] == "quoted" else job["rupees"] or p["p1"]), goods(job) + (job["wants"] if job["stage"] == "quoted" else job["rupees"] or p["p3"])
         mine("slip", WAYS[way]["paper"].get(language, WAYS[way]["paper"]["en"]), "open" if side == "customer" and job["stage"] in ("slip", "quoted") else "done", [
             (word("ఏమిటి", "What"), things(job)), (word("పేరు", "Name"), job["name"]), *trip, *lines, (word("సరుకులు", "Goods"), f"₹{goods(job)}" if lines else ""), (fee_called, amount),
@@ -489,7 +500,7 @@ def _settled(job: dict[str, Any]) -> dict[str, Any]:
 
 
 _TAKES = re.compile(r"(?:(?:సరే|సరేనండి|సరేనండీ|ఓకే|ఒకే|ok|okay|अच्छा|ठीक है|అవును|yes|हाँ|हां)[ ,]*)?(?:నేను |मैं |i )?(?:ఇప్పుడే |ఈ పని |పని |ये काम |काम )?"
-                    r"(?:ఒప్పుకుంటున్నాను?|ఒప్పుకుంటాను?|ఒప్పుకున్నాను?|వస్తున్నాను?|వస్తాను?|వెళ్తున్నాను?|వెళ్తాను?|వెళతాను?|చేస్తాను?|తీసుకుంటున్నాను?|తీసుకుంటాను?|తీసుకున్నాను?|బయలుదేరుతున్నాను?|"
+                    r"(?:ఒప్పుకుంటున్నా(?:ను|న)?|ఒప్పుకుంటా(?:ను|న)?|ఒప్పుకున్నా(?:ను|న)?|వస్తున్నా(?:ను|న)?|వస్తా(?:ను|న)?|వెళ్తున్నా(?:ను|న)?|వెళ్తా(?:ను|న)?|వెళతా(?:ను|న)?|చేస్తా(?:ను|న)?|తీసుకుంటున్నా(?:ను|న)?|తీసుకుంటా(?:ను|న)?|తీసుకున్నా(?:ను|న)?|బయలుదేరుతున్నా(?:ను|న)?|"
                     r"accepted?|i accept|coming|i will come|i will do it|आ रहा हूँ|आता हूँ|कर दूँगा|ले लेता हूँ)(?: అండి| అండీ|ండి| जी| sir)?", re.IGNORECASE)
 
 
@@ -998,7 +1009,7 @@ def cold(reply: str) -> str:
 
 def real_money(job: dict[str, Any]) -> set[int]:
     p, w = job["prices"] or {}, job["work"] or {"lines": []}
-    out = {p.get(k) for k in ("p1", "p2", "p3", "minimum", "max")} | {job["rupees"], job["wants"], job["cash_note"], goods(job), due(job), change_back(job), cancel_fee(job)}
+    out = set(job.get("amounts") or []) | {p.get(k) for k in ("p1", "p2", "p3", "minimum", "max")} | {job["rupees"], job["wants"], job["cash_note"], goods(job), due(job), change_back(job), cancel_fee(job)}
     out |= {goods(job) + p[k] for k in ("p1", "p2", "p3") if k in p} | {goods(job) + job["wants"]}
     out |= {job["less"], job["refunded"], sum(x["rupees"] for x in job["agreed"]), *(x["rupees"] for x in job["agreed"])}
     out |= {x["rupees"] for x in w["lines"]} | {sum(x["rupees"] for x in w["lines"])} | {i["rupees"] for i in (job["shop"] or {"items": []})["items"]} | {n * x["rupees"] for x in job["lines"] for n in (1, x["qty"])}
@@ -1054,34 +1065,39 @@ def _noted(note: str, known: str) -> str:
     return note if sum(w[:4] in low for w in words) * 5 >= len(words) * 3 else ""
 
 
-def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False, step: bool = False) -> dict[str, Any]:
+def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", enter: bool = False, yes: bool = False, step: bool = False,
+         real: Any = None, before: str = "", lies: str = "") -> dict[str, Any]:
     """One thing said by one person -> {"reply", "side", "sides", "paper", "papers", "guide", "stage", "quiet", "state"}. ``enter`` = this person comes now, ``step`` = a little time passes; both:
-    ASKODOX speaks first."""
+    ASKODOX speaks first. ``real`` (demand_real.Real) = the job lives in the delivery engines: it brings its own rules, tools and papers under the same names. ``before`` = what was done
+    just now by code (told to the model), ``lies`` = the paper that lies there from it."""
+    rules: Any = real or sys.modules[__name__]
     if side not in SIDES:
         raise KeyError(side)
     started, te = time.monotonic(), language == "te"
-    job = {**new_job(), **(state.get("job") or {})}
+    job = start = real.job if real else {**new_job(), **(state.get("job") or {})}
     talks, usage, log = dict(state.get("talks") or {}), dict(state.get("usage") or {}), list(state.get("log") or [])
     if step:
         job, side, enter = pass_time(job), FIRST, True
     mine, who_came = talks.get(side) or {}, (job["person"] or {}).get("en")
     messages, text = list(mine.get("messages") or []), str(words or "").strip()[:2000]
-    seen = job_words(job, side, language).partition("\n")[2]  # without the clock
+    seen = rules.job_words(job, side, language).partition("\n")[2]  # without the clock
 
     def done(reply: str, paper: str = "", quiet: bool = False) -> dict[str, Any]:
-        now = papers(job, side, language)
-        return {"reply": reply, "side": side, "sides": sides(job, language), "quiet": quiet, "paper": next((p for p in now if p["which"] == paper), None), "papers": now, "guide": guide(job, side, language), "stage": job["stage"],
+        now = rules.papers(job, side, language)
+        return {"reply": reply, "side": side, "sides": rules.sides(job, language), "quiet": quiet, "paper": next((p for p in now if p["which"] == paper), None), "papers": now, "guide": rules.guide(job, side, language), "stage": job["stage"],
                 "place": "ASKODOX", "state": {**state, "demand": True, "job": job, "talks": talks, "usage": usage, "log": log}}
 
     if enter and not step and messages and mine.get("seen") == seen:
         return done("", quiet=True)  # nothing changed since they were here: no word, no cost
     known = " ".join([*(r["text"] for r in log if r["who"] == side), text])
-    said, about, show, waited = re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, "", waits(job, side)
+    said, about, show, waited = re.sub(r"[.!,।\s]+", " ", text).strip().casefold(), text, lies, rules.waits(job, side)
     if waited and (yes or said in st._YES or (waited == "offer" and takes_it(text))) and not enter:
-        job, told, show = take_yes(job, side)
+        job, told, show = rules.take_yes(job, side)
         about = f"{text}\n({told})"
+    elif before and not enter:
+        about = f"{text}\n({before})"
     if enter:
-        about = f"({SIDE_NAMES[side]['en']} is with you {'now' if not messages else 'again'}; you speak first. {news(job, side, not messages)})"
+        about = f"({SIDE_NAMES[side]['en']} is with you {'now' if not messages else 'again'}; you speak first. {rules.news(job, side, not messages)})"
         show = waited
     danger = danger_in(text, side) if not enter else ""
     if len(messages) > MAX_MESSAGES:
@@ -1093,15 +1109,15 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     reply, note, checked, silent, beside, acted, must, read, wrote, heart = "", "", 0, 0, "", False, "", False, False, _heart(job)
     remind = not enter and about == text and len(text) > 8 and not danger
     to_whom = "" if side == FIRST else f" You are talking with the {worker_name(job, 'en') if side == 'worker' else SIDE_NAMES[side]['en']}, not with the customer: answer them."
-    check = lambda t: wrong_words(t, job, side, known, language, danger)  # noqa: E731
+    check = lambda t: rules.wrong_words(t, job, side, known, language, danger)  # noqa: E731
 
     for _round in range(MAX_ROUNDS):
         try:
-            data = ask(system=SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "who": f"{SIDE_NAMES[side]['en']}. {SIDE_WORDS[side]}", "moving": job_words(job, side, language)} + asked + note,
-                       tools=TOOLS[side], messages=messages, keep=False, **({"force": must} if must else {}))
+            data = ask(system=rules.SYSTEM % {"language": st._LANG.get(language, "the language they write in, in its own script."), "who": f"{SIDE_NAMES[side]['en']}. {rules.SIDE_WORDS[side]}", "moving": rules.job_words(job, side, language)} + asked + note,
+                       tools=[*rules.TOOLS[side], NOTHING] if must == "any" else rules.TOOLS[side], messages=messages, keep=False, **({"force": must} if must else {}))
             must = ""
         except Exception:
-            if show or danger:
+            if show or danger or (real and real.wrote):
                 break
             raise
         for key, count in (data.get("usage") or {}).items():
@@ -1111,10 +1127,15 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         spoken = "\n".join(t for t in (st.without_thoughts(st.plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t)
         calls = [b for b in blocks if b.get("type") == "tool_use"]
-        if not calls and waited and waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
+        if not calls and waited and rules.waits(job, side) == waited and not read and not enter and about == text and not danger and _heart(job) == heart:
             remind, acted, read, must = False, True, True, "shop_says" if side == "shop" else "answer"  # a paper lay before them: what they said to it is never left unread
             continue
-        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and _no_place(job):
+        if not calls and side == "worker" and job["stage"] == "at_end" and not job["paid"] and due(job) and not acted and not enter and about == text and not danger:
+            # Only the money waits now. "He gave cash" was answered with "how much?" and never written (real model 2026-12-26, twice).
+            remind, acted, must = False, True, "any"
+            note = "\n\nBEFORE YOU ANSWER THIS TIME: only the money waits now. He says that it came -> `paid`, the note is never needed for it. Something else for THE JOB -> its tool. He only asked or it has not come -> `nothing_to_write`."
+            continue
+        if not calls and side == FIRST and not enter and not wrote and about == text and len(text) > 8 and not danger and (_no_place(job) or job.get("no_pin") and not job.get("id")):
             remind, wrote, must = False, True, "tell"  # seen with the real AI: a place told beside a question was not written, and asked for again
             continue
         if not calls and remind and not acted and spoken and not check(spoken):
@@ -1133,7 +1154,7 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
                 break
             reply = join_talk.less_clerk(spoken, [{"who": "seller" if r["who"] == f"to:{side}" else "x", "text": r["text"]} for r in log])
             if check(reply):  # the last net: the sentence that may not be said is left out
-                reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not wrong_words(p, job, side, known, language, "")).strip()
+                reply = " ".join(p for p in re.split(r"(?<=[.?!।\n])\s+", reply) if not rules.wrong_words(p, job, side, known, language, "")).strip()
             break
         messages.append({"role": "assistant", "content": blocks})
         answers, beside, acted, read, wrote = [], spoken or beside, True, read or any(c.get("name") in ("answer", "shop_says") for c in calls), wrote or any(c.get("name") == "tell" for c in calls)
@@ -1142,7 +1163,10 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
             try:
                 if enter:
                     raise JobError("They have said nothing yet: there is nothing to write. Speak to them.")
-                job, told, paper = act(str(call.get("name")), given, job, side, known, language, text, waited)
+                if call.get("name") == NOTHING["name"]:
+                    answers.append({"type": "tool_result", "tool_use_id": call.get("id"), "content": "Then answer what they said." + to_whom})
+                    continue
+                job, told, paper = rules.act(str(call.get("name")), given, job, side, known, language, text, waited)
                 show = paper or show
             except (JobError, st.ToolError, ValueError) as error:
                 told, failed = str(error), True
@@ -1154,15 +1178,15 @@ def turn(state: dict[str, Any], words: str, side: str, *, ask: Callable[..., dic
     if danger and danger not in reply:  # never left to the model
         reply = f"{help_[danger]} {reply}".strip()
     if not reply.strip():
-        if not show and job == {**new_job(), **(state.get("job") or {})}:
+        if not show and job == start:
             raise RuntimeError("no words from the model")
         reply = "సరేనండి." if te else "All right."
     reply = reply.strip()
     messages.append({"role": "assistant", "content": [{"type": "text", "text": reply}]})
     if enter:
         job = {**job, "heard": side == "worker" or bool(job.get("heard")), "said": [{**m, "told": True} if m["to"] == side else m for m in job["said"]]}
-    talks[side] = {"messages": messages, "seen": job_words(job, side, language).partition("\n")[2]}
-    if (job["person"] or {}).get("en") != who_came or job["stage"] == "nobody":
+    talks[side] = {"messages": messages, "seen": rules.job_words(job, side, language).partition("\n")[2]}
+    if not real and ((job["person"] or {}).get("en") != who_came or job["stage"] == "nobody"):
         talks.pop("worker", None)  # somebody else comes: he hears the offer himself and knows nothing of the other one's talk
     log += [*([] if enter else [{"who": side, "text": text}]), {"who": f"to:{side}", "text": reply, "ms": int((time.monotonic() - started) * 1000)}]
     return done(reply, show)

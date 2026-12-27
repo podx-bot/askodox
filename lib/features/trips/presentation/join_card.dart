@@ -19,6 +19,13 @@ const askodoxJoinVehicles = <String, (String, String, List<String>)>{
   'any': ('ఇంటి పనులు (ప్లంబర్, ఎలక్ట్రీషియన్...)', 'Home service (plumber, electrician...)', ['home_service']),
 };
 
+/// The same ids as the server's `delivery_jobs.TRADES`.
+const _tradeWords = {
+  'ac_fridge': ('AC, ఫ్రిజ్', 'AC, fridge'), 'electrician': ('కరెంట్ పని', 'Electrician'), 'plumber': ('ప్లంబర్', 'Plumber'), 'carpenter': ('వడ్రంగి', 'Carpenter'),
+  'painter': ('పెయింటర్', 'Painter'), 'cleaning': ('క్లీనింగ్', 'Cleaning'), 'appliances': ('వాషింగ్ మెషిన్, TV, మిక్సీ', 'Washing machine, TV, mixer'),
+  'phone_computer': ('ఫోన్, కంప్యూటర్', 'Phone, computer'), 'mason': ('తాపీ పని', 'Mason'), 'beauty': ('బ్యూటీ', 'Beauty'), 'care': ('నర్స్, చూసుకోవడం', 'Nurse, care'), 'cook': ('వంట', 'Cook'), 'other': ('ఇంకేదైనా', 'Other'),
+};
+
 const _serviceWords = <String, (String, String)>{
   'ride_bike': ('బైక్ రైడ్', 'Bike ride'), 'ride_auto': ('ఆటో రైడ్', 'Auto ride'), 'ride_taxi': ('క్యాబ్', 'Cab'),
   'ride_outstation': ('ఊరు బయట', 'Outstation'), 'ride_airport': ('ఎయిర్‌పోర్ట్', 'Airport'), 'parcel': ('పార్సెల్', 'Parcel'),
@@ -65,6 +72,9 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
     super.dispose();
   }
 
+  /// Works at home he can do; none told = asked for all of them.
+  final Set<String> _trades = {};
+
   Future<void> _apply() async {
     if (_name.text.trim().length < 2 || _services.isEmpty || !_agree) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -77,6 +87,7 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
       await (widget.again ? repo.partnerAgain : repo.partnerApply)({
         'name': _name.text.trim(),
         'services': _services.toList(),
+        if (_services.contains('home_service') && _trades.isNotEmpty) 'trades': _trades.toList(),
         'vehicle': _vehicle,
         'town': _town.text.trim(),
         'trip_location_consent': true,
@@ -161,6 +172,20 @@ class _JoinCardState extends ConsumerState<AskodoxJoinCard> {
                   onSelected: (on) => setState(() => on ? _services.add(s.key) : _services.remove(s.key)),
                 ),
             ]),
+            if (_services.contains('home_service')) ...[
+              const SizedBox(height: 12),
+              Text(askodoxWords(te, 'ఇంటి పనుల్లో మీకు ఏవి వచ్చు? వాటికే పిలుస్తాం.', 'Which works at home can you do? You are asked only for those.'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final t in _tradeWords.entries)
+                  FilterChip(
+                    key: ValueKey('askodoxJoinTrade-${t.key}'),
+                    label: Text(te ? t.value.$1 : t.value.$2),
+                    selected: _trades.contains(t.key),
+                    onSelected: (on) => setState(() => on ? _trades.add(t.key) : _trades.remove(t.key)),
+                  ),
+              ]),
+            ],
             CheckboxListTile(
               key: const Key('askodoxJoinConsent'),
               contentPadding: EdgeInsets.zero,

@@ -65,6 +65,7 @@ STATE_CODES: Dict[str, str] = {
 # Union Territories without a legislature levy UTGST instead of SGST.
 UTGST_CODES = frozenset({"04", "26", "31", "35", "38", "97"})
 
+BY_APP = "by_app"  # online restaurant food: the app pays its GST (food_gst.py); set on a bill line only, never on an item
 TAX_CATEGORIES = ("taxable", "exempt", "nil_rated", "non_gst", "zero_rated_lut")
 ALLOWED_RATES_BP = frozenset({0, 10, 25, 100, 150, 300, 500, 600, 1200, 1800, 2800, 4000})
 
@@ -153,7 +154,7 @@ def line_tax(*, qty_milli: int, unit_price_paise: int, discount_paise: int = 0, 
         raise TaxError("qty", "Quantity must be more than zero.")
     if unit_price_paise < 0 or discount_paise < 0:
         raise TaxError("amount", "Price and discount cannot be negative.")
-    if category not in TAX_CATEGORIES:
+    if category not in TAX_CATEGORIES and category != BY_APP:
         raise TaxError("category", f"Unknown tax category '{category}'.")
     if rate_bp not in ALLOWED_RATES_BP:
         raise TaxError("rate", f"GST rate {rate_bp / 100}% is not a configured GST rate.")
@@ -202,8 +203,11 @@ def document_type(registration_type: str, lines: Iterable[Dict[str, Any]]) -> st
         return "bill"
     if registration_type == "composition":
         return "bill_of_supply"
+    lines = list(lines)
     # Zero-rated supplies (exports / SEZ under LUT) are taxable supplies at 0: tax invoice.
     taxable = any(l.get("category", "taxable") in ("taxable", "zero_rated_lut") for l in lines)
+    if not taxable and any(l.get("category") == BY_APP for l in lines):
+        return "bill"
     return "tax_invoice" if taxable else "bill_of_supply"
 
 

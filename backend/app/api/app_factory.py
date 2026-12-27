@@ -399,9 +399,10 @@ def create_app() -> FastAPI:
 
     app.include_router(auth_session_router)
     # ... and a session the user signed out of (that session only).
-    session_tokens.set_revocation_check(revocation_check(
+    app.state.watch_sessions = lambda: session_tokens.set_revocation_check(revocation_check(
         container, lambda db, user_id, issued_at: deleted_before(db, user_id, issued_at)
         or logged_out(db, user_id, issued_at)))
+    app.state.watch_sessions()
     from app.api.routes.growth import admin_router as growth_admin_router, router as growth_router
 
     app.include_router(growth_router)
@@ -487,6 +488,12 @@ def create_app() -> FastAPI:
 
     app.include_router(fair_router)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
     app.include_router(fair_admin_router)
+    from app.api.routes.call_back import router as call_back_router
+    from app.api.routes.order_care import admin_router as care_admin_router, router as care_router
+
+    app.include_router(care_router)  # owner 2026-12-26: a trouble about an order stays open until it is settled
+    app.include_router(care_admin_router)
+    app.include_router(call_back_router)
     from app.api.routes.pos_returns import router as pos_returns_router
 
     app.include_router(pos_returns_router)
@@ -558,9 +565,15 @@ def create_app() -> FastAPI:
 
     app.include_router(shop_retention_admin_router)
     app.include_router(usage_report_router)
+    from app.api.routes.company_today import router as company_today_router
+
+    app.include_router(company_today_router)
     from app.api.routes.own_bills import router as own_bills_router
 
     app.include_router(own_bills_router)
+    from app.api.routes.company_agents import router as company_agents_router
+
+    app.include_router(company_agents_router)
     # ONDC buyer app (owner 2026-12-19; design docs/designs/ondc-buyer/): off until ASKODOX_ONDC_MODE says otherwise.
     from app.api.routes.ondc import admin_router as ondc_admin_router, protocol_router as ondc_protocol_router
     from app.api.routes.ondc import router as ondc_router

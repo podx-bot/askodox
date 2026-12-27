@@ -60,6 +60,8 @@ const _directLaunchers = {
   'lib/shared/widgets/header_menu.dart',
   'lib/shared/widgets/picture_viewer.dart',
   'lib/shared/widgets/video_viewer.dart',
+  'lib/features/shopkeeper_talk/care_talk_screen.dart', // the driver's own UPI link
+  'lib/features/shopkeeper_talk/shopkeeper_talk_screen.dart', // the shop's own UPI link
 };
 
 void main() {
