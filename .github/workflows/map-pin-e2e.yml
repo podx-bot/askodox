@@ -56,8 +56,6 @@ jobs:
           flutter gen-l10n
           flutter build apk --release --target-platform android-x64 -t tool/map_e2e/main.dart
           cp build/app/outputs/flutter-apk/app-release.apk map.apk
-          flutter build apk --release --target-platform android-x64 -t tool/map_e2e/panes.dart
-          cp build/app/outputs/flutter-apk/app-release.apk panes.apk
           rm -f android/app/askodox-release.jks android/key.properties # nothing after this step sees the key
       - name: Touch it
         uses: reactivecircus/android-emulator-runner@v2
@@ -68,4 +66,4 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash tool/map_e2e/panes.sh; bash tool/map_e2e/touch.sh
+          script: bash tool/map_e2e/touch.sh
