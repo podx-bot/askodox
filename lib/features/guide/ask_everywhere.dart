@@ -31,6 +31,7 @@ import '../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../location/application/location_controller.dart' show deviceLocationGatewayProvider, locationControllerProvider;
 import '../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../location/presentation/map_pin_picker.dart';
+import '../../shared/maps/place_row.dart' show AskodoxPickedPlaces;
 import 'guide_watch.dart';
 import 'guide_pages.dart';
 import 'guide_sheet.dart';
@@ -977,10 +978,10 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
         chips = {...help.chips, ...saved}.take(4).toList();
         buttons = [
           AskodoxEyeButton('askodoxEyePlaceHere', te ? 'ఇప్పుడున్న చోటు' : 'Where I am now',
-              () => unawaited(_pickPlace(title, pick, here: true)),
+              () => unawaited(_pickPlace(title, pick, editable.controller, here: true)),
               icon: Icons.my_location_rounded),
           AskodoxEyeButton('askodoxEyePlaceMap', te ? 'మ్యాప్‌లో ఎంచుకో' : 'Pick on the map',
-              () => unawaited(_pickPlace(title, pick)),
+              () => unawaited(_pickPlace(title, pick, editable.controller)),
               icon: Icons.map_outlined),
         ];
       } else if (kind == AskodoxBoxKind.time) {
@@ -1005,7 +1006,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   /// "Where I am now" reads the phone's position ONCE (the app's own location is never changed) and opens the map
   /// there; "Pick on the map" opens it as it is. The person confirms on the map with one tap.
-  Future<void> _pickPlace(String title, ValueChanged<String> pick, {bool here = false}) async {
+  Future<void> _pickPlace(String title, ValueChanged<String> pick, TextEditingController box, {bool here = false}) async {
     final nav = _navContext;
     if (nav == null) return;
     AskodoxPlace? start;
@@ -1019,9 +1020,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       } catch (_) {}
     }
     if (!mounted || !nav.mounted) return;
-    final place = await AskodoxMapPinPicker.open(nav, title: title.isEmpty ? 'Location' : title, initial: start);
+    final near = ref.read(locationControllerProvider);
+    final place = await AskodoxMapPinPicker.open(nav,
+        title: title.isEmpty ? 'Location' : title,
+        initial: start,
+        center: near.hasPlace ? (near.centre.latitude, near.centre.longitude) : null);
     final label = place?.label.trim() ?? '';
-    if (label.isNotEmpty) pick(label);
+    if (place == null || label.isEmpty) return;
+    AskodoxPickedPlaces.keep(box, place); // the page gets the point too, not only the words
+    pick(label);
   }
 
   /// "Another day": the phone's own date + time pickers, written back as plain words.

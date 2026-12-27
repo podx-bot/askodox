@@ -425,13 +425,18 @@ class _TripStripState extends ConsumerState<AskodoxTripStrip> {
           child: Text('${steps[step]} · ${askodoxWords(te, 'లొకేషన్ షేర్ అవుతోంది', 'location shared')}',
               style: TextStyle(color: AskodoxLook.accentText, fontWeight: FontWeight.w700)),
         ),
-      Row(children: [
+      Wrap(children: [
         if ('${d['maps_url'] ?? ''}'.isNotEmpty)
           TextButton.icon(
             key: ValueKey('askodoxTripDirections-$id'),
             icon: Icon(Icons.navigation, color: AskodoxLook.accentText),
-            label: Text(askodoxWords(te, 'దారి', 'Directions')),
-            onPressed: () => launchUrl(Uri.parse('${d['maps_url']}'), mode: LaunchMode.externalApplication),
+            // An older server's way always leads to the drop.
+            label: Text(switch (d['engine'] == 'shop' && d['way_url'] == null ? '' : '${d['heading_to'] ?? ''}') {
+              'pickup' => askodoxWords(te, 'తీసుకునే చోటికి దారి', 'Way to the pickup'),
+              'drop' => askodoxWords(te, 'ఇవ్వాల్సిన చోటికి దారి', 'Way to the drop'),
+              _ => askodoxWords(te, 'దారి', 'Directions'),
+            }),
+            onPressed: () => launchUrl(Uri.parse('${d['way_url'] ?? d['maps_url']}'), mode: LaunchMode.externalApplication),
           ),
         if ('${d['customer_phone'] ?? ''}'.isNotEmpty)
           TextButton.icon(

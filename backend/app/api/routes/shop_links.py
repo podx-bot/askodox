@@ -309,6 +309,8 @@ def shop_go(slug: str, kind: str, request: Request):
         from app.services.outside_apps import JOIN_PLAY
 
         target = JOIN_PLAY
+    elif kind == "map" and page.get("pin"):  # a small town's address in words is often not found by a search
+        target = "https://www.google.com/maps/dir/?api=1&destination={},{}".format(*page["pin"])
     elif kind == "map" and page.get("address"):
         target = "https://www.google.com/maps/search/?api=1&query=" + quote(f"{page['name']}, {page['address']}", safe="")
     elif kind == "chat" or kind == "wa":

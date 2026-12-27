@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from typing import Callable, Optional
 from contextlib import closing
 
 from fastapi import APIRouter, HTTPException, Request
@@ -138,10 +139,15 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
     report = getattr(request.app.state.container, "usage_report", None)
     if report is not None:
         report.forget(user_id)
-    return erase_account(_db(request), user_id)
+    from app.services.push_service import push_service
+
+    def tell(who: str, title: str, body: str, route: str, key: str) -> None:
+        push_service(request.app.state.container).notify_async(who, title=title, body=body, route=route, event_key=f"{key}:{who}")
+
+    return erase_account(_db(request), user_id, tell)
 
 
-def erase_account(db_path: str, user_id: str) -> dict:
+def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]] = None) -> dict:
     """Everything "Delete account" removes for one person (also used by the owner's test reset, test_reset.py)."""
     now = int(time.time())
     done: dict[str, int] = {}
@@ -153,7 +159,9 @@ def erase_account(db_path: str, user_id: str) -> dict:
         pass
     with closing(sqlite3.connect(db_path)) as conn:
         _ensure(conn)
-        tables = {t for t, _ in _user_tables(conn)}
+        # EVERY table, not only those _user_tables names: a table that calls the person "customer_user", "owner" or
+        # "caller" was never found there, so its lines below had never run (2026-12-27).
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         if "seller_products" in tables:
             done["listings_removed"] = conn.execute(
                 "UPDATE seller_products SET active=0 WHERE seller_user_id=? AND active=1", (user_id,)).rowcount
@@ -169,11 +177,10 @@ def erase_account(db_path: str, user_id: str) -> dict:
             conn.execute("DELETE FROM push_tokens WHERE user_id=?", (user_id,))  # no more notifications
         if "push_prefs" in tables:
             conn.execute("DELETE FROM push_prefs WHERE user_id=?", (user_id,))
-        names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         for ride_table, col in (("trip_cancel_fees", "customer"), ("trip_cancel_fees", "partner_user"),
                                 ("trip_sos", "by_user"), ("trip_shares", "customer"), ("trip_checks", "customer"),
                                 ("partner_pay_when", "user_id")):
-            if ride_table in names:  # rides safety (2026-12-22): fees, SOS rows, shared links, ride checks
+            if ride_table in tables:  # rides safety (2026-12-22): fees, SOS rows, shared links, ride checks
                 conn.execute(f"DELETE FROM {ride_table} WHERE {col}=?", (user_id,))
         if "flow_progress" in tables:  # the manager agent's setup asks go with the account
             conn.execute("DELETE FROM flow_progress WHERE user_id=?", (user_id,))
@@ -218,6 +225,17 @@ def erase_account(db_path: str, user_id: str) -> dict:
         from app.services.order_care import erase_in as erase_order_care
 
         erase_order_care(conn, user_id)  # their words about a troubled order; an open case ends
+        from app.services.forget_places import erase_in as erase_order_places
+        from app.services.pos_delivery_jobs import erase_in as erase_fetch_places
+
+        erase_order_places(conn, user_id)  # home address + map point on orders that are over (running ones: periodic job)
+        erase_fetch_places(conn, user_id)  # a delivery person on the way to fetch their return
+        from app.services.pos_returns import erase_in as erase_return_places
+
+        erase_return_places(conn, user_id)  # where their returned things were to be picked up
+        from app.services.workforce import erase_in as erase_workforce
+
+        waiting = erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired
         from app.services.shop_talk import erase_in as erase_shop_talks
 
         erase_shop_talks(conn, user_id)  # the last words of a shop talk
@@ -243,6 +261,8 @@ def erase_account(db_path: str, user_id: str) -> dict:
             pos_job_cols = {r[1] for r in conn.execute("PRAGMA table_info(pos_jobs)")}
             if "measurements" in pos_job_cols:
                 conn.execute("UPDATE pos_jobs SET measurements = '', pickup_addr = '' WHERE customer_user = ?", (user_id,))
+            if "pickup_lat" in pos_job_cols:
+                conn.execute("UPDATE pos_jobs SET pickup_lat = NULL, pickup_lng = NULL WHERE customer_user = ?", (user_id,))
         if "rx_requests" in tables:  # wave 2B: prescription photos, the asks and the shops' replies go with the account
             conn.execute("DELETE FROM rx_photos WHERE request_id IN (SELECT id FROM rx_requests WHERE user_id=?)", (user_id,))
             conn.execute("DELETE FROM rx_targets WHERE request_id IN (SELECT id FROM rx_requests WHERE user_id=?)",
@@ -330,5 +350,10 @@ def erase_account(db_path: str, user_id: str) -> dict:
                 conn.execute(f"DELETE FROM {team_table} WHERE user_id=?", (user_id,))
         conn.execute("INSERT OR REPLACE INTO account_deletions(user_id, deleted_at) VALUES(?,?)", (user_id, now))
         conn.commit()
+    for notice in waiting if tell else ():  # somebody was waiting for this person
+        try:
+            tell(*notice)
+        except Exception:
+            pass
     return {"deleted": True, **done,
             "kept": "Orders already made with another person stay on record for them."}

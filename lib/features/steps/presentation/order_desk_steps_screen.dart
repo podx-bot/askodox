@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../../core/flags/early_access.dart' show askodoxEarlyAccessFull;
 import '../../../core/providers/backend_providers.dart';
 import '../../../shared/widgets/video_viewer.dart' show askodoxOpenVideo;
 import '../../../shared/widgets/chat_pins.dart' show askodoxLiveOrdersProvider;
-import '../../location/presentation/map_pin_picker.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_item_icons.dart';
@@ -21,6 +21,8 @@ import 'marketplace_widgets.dart';
 import '../../change_money/change_money.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/filled_address_ask.dart';
+import '../../../shared/maps/place_row.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 38): the customer's menu & order page `/order-desk`.
 /// 1 what would you like (ONE list of the shop's menu: tap = one more, hold = less / note; the mic is the same
@@ -60,8 +62,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   bool _vegOnly = false;
   /// The menu group chosen on the chips ('' = all); search words look in every group.
   String _group = '';
-  double? _lat;
-  double? _lng;
+  LatLng? _at;
+  // The last delivery's place as this page filled it: other words, or a place far from it, take its parts away again.
+  String _filledAddress = '';
+  String _filledLandmark = '';
+  bool _lastPlaceLooked = false;
   bool _busy = false;
   String _txn = askodoxNewTxnId();
 
@@ -71,6 +76,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   @override
   void initState() {
     super.initState();
+    _address.addListener(_addressWords);
     unawaited(_load());
   }
 
@@ -155,6 +161,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         }
       });
       unawaited(_loadDeals());
+      if (_step == 2 && _kind == 'delivery') unawaited(_fillLastPlace());
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -275,16 +282,57 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     }
   }
 
-  Future<void> _pin() async {
-    final te = _te;
-    final place = await AskodoxMapPinPicker.open(context, title: askodoxWords(te, 'డెలివరీ చోటు', 'Delivery spot'));
-    if (place == null || !mounted) return;
-    setState(() {
-      _lat = place.latitude;
-      _lng = place.longitude;
-      if (_address.text.trim().isEmpty) _address.text = place.label;
-    });
+  /// The person's own last delivery place, put in the boxes only while they are on the screen: never sent unseen.
+  Future<void> _fillLastPlace() async {
+    if (_lastPlaceLooked) return;
+    _lastPlaceLooked = true;
+    try {
+      final mine = await _repo.deskMine();
+      if (!mounted || _address.text.trim().isNotEmpty || _at != null) return;
+      if (_step != 2 || _kind != 'delivery') {
+        _lastPlaceLooked = false;
+        return;
+      }
+      for (final o in mine) {
+        final address = '${o['address'] ?? ''}'.trim();
+        if (o['kind'] != 'delivery' || address.length < 6) continue;
+        final lat = o['lat'], lng = o['lng'];
+        setState(() {
+          _filledAddress = _address.text = address;
+          _filledLandmark = '${o['landmark'] ?? ''}'.trim();
+          if (_landmark.text.trim().isEmpty) _landmark.text = _filledLandmark;
+          _at = lat is num && lng is num && (lat != 0 || lng != 0) ? LatLng(lat.toDouble(), lng.toDouble()) : null;
+        });
+        return;
+      }
+    } catch (_) {} // signed out / no net: the place is simply asked
   }
+
+  void _dropFilledLandmark() {
+    if (_filledLandmark.isNotEmpty && askodoxWordsKeepPin(_filledLandmark, _landmark.text)) _landmark.clear();
+    _filledLandmark = '';
+  }
+
+  void _addressWords() {
+    if (_filledAddress.isEmpty || askodoxWordsKeepPin(_filledAddress, _address.text)) return;
+    _filledAddress = '';
+    _dropFilledLandmark();
+  }
+
+  Future<void> _pointed(LatLng? at) async {
+    if (at != null && askodoxMaybeOtherPlace(filled: _filledAddress, words: _address.text, before: _at, at: at)) {
+      final got = await askodoxAskFilledAddress(context, words: _address.text, at: at, te: _te, title: _mapTitle);
+      if (got == null || !mounted) return;
+      setState(() {
+        _address.text = got.$1; // other words take the old landmark away too
+        _at = got.$2;
+      });
+      return;
+    }
+    setState(() => _at = at);
+  }
+
+  String get _mapTitle => askodoxWords(_te, 'డెలివరీ చోటు', 'Delivery spot');
 
   /// Owner 2026-12-11: put the chosen items (or one) in the ONE cart that spans shops, then open it.
   Future<void> _toCart({String? only}) async {
@@ -327,10 +375,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         'kind': _kind,
         'name': _name.text.trim(),
         'phone': _phone.text.trim(),
-        'address': _address.text.trim(),
-        'landmark': _landmark.text.trim(),
-        'lat': _lat,
-        'lng': _lng,
+        // Only a delivery tells where the person lives.
+        'address': _kind == 'delivery' ? _address.text.trim() : '',
+        'landmark': _kind == 'delivery' ? _landmark.text.trim() : '',
+        'lat': _kind == 'delivery' ? _at?.latitude : null,
+        'lng': _kind == 'delivery' ? _at?.longitude : null,
         'notes': _notes.text.trim(),
         'client_txn_id': _txn,
         'pay_first_ask': true,
@@ -576,8 +625,9 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       // One way only and it is not delivery: nothing to ask.
       final modes = _modes;
       setState(() => _step = modes.length <= 1 && _kind != 'delivery' ? 3 : 2);
+      if (_step == 2 && _kind == 'delivery') unawaited(_fillLastPlace());
     } else if (_step == 2) {
-      if (_kind == 'delivery' && _address.text.trim().isEmpty && _lat == null) {
+      if (_kind == 'delivery' && _address.text.trim().isEmpty && _at == null) {
         askodoxPosSnack(context, askodoxWords(te, 'డెలివరీకి అడ్రస్ రాయండి (లేదా మ్యాప్‌లో పిన్ పెట్టండి).', 'Delivery needs an address (or a map pin).'));
         return;
       }
@@ -796,28 +846,27 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 ? (askodoxWords(te, 'టేబుల్ దగ్గరికి తెస్తారు', 'Served at the table'))
                 : (m == 'delivery' ? (askodoxWords(te, 'మీ అడ్రస్‌కి తెస్తారు', 'Brought to your address')) : (askodoxWords(te, 'సిద్ధమైతే వచ్చి తీసుకోండి', 'Collect it when it is ready'))),
             selected: _kind == m,
-            onTap: () => setState(() => _kind = m),
+            onTap: () {
+              setState(() => _kind = m);
+              if (m == 'delivery') unawaited(_fillLastPlace());
+            },
           ),
         ),
       if (_kind == 'delivery') ...[
-        TextField(
-            key: const Key('askodoxOrderDeskStepsAddress'),
-            controller: _address,
-            maxLines: 2,
-            decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'డెలివరీ అడ్రస్', 'Delivery address'))),
-        const SizedBox(height: 8),
+        AskodoxPlaceRow(
+          boxKey: const Key('askodoxOrderDeskStepsAddress'),
+          mapKey: const Key('askodoxOrderDeskStepsPin'),
+          controller: _address,
+          point: _at,
+          onPoint: (at) => unawaited(_pointed(at)),
+          te: te,
+          label: askodoxWords(te, 'డెలివరీ అడ్రస్', 'Delivery address'),
+          title: _mapTitle,
+        ),
+        const SizedBox(height: 14),
         TextField(
             controller: _landmark,
             decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ల్యాండ్‌మార్క్', 'Landmark'))),
-        const SizedBox(height: 8),
-        AskodoxStepChoice(
-          key: const Key('askodoxOrderDeskStepsPin'),
-          icon: Icons.place_rounded,
-          color: askodoxStepInfo,
-          title: _lat == null ? (askodoxWords(te, 'మ్యాప్‌లో పిన్', 'Pin on the map')) : (askodoxWords(te, 'పిన్ పెట్టాం ✓', 'Pin set ✓')),
-          sub: askodoxWords(te, 'డెలివరీ వ్యక్తికి సరిగ్గా చోటు తెలుస్తుంది', 'The delivery person finds the exact spot'),
-          onTap: _pin,
-        ),
       ],
     ]);
   }
@@ -842,6 +891,14 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             onTap: () => _itemSheet(e.key),
           ),
       if (_kind == 'delivery') ...[
+        AskodoxStepPersonRow(
+          key: const Key('askodoxOrderDeskStepsTo'),
+          name: askodoxWords(te, 'ఎక్కడికి', 'Where to'),
+          sub: _address.text.trim().isEmpty ? askodoxWords(te, 'మ్యాప్‌లో చూపిన చోటు', 'The place shown on the map') : _address.text.trim(),
+          amount: '›',
+          amountColor: askodoxStepMuted,
+          onTap: () => setState(() => _step = 2),
+        ),
         const SizedBox(height: 14),
         Text(askodoxWords(te, 'క్యాష్ అయితే ఎంత ఇస్తారు?', 'If you pay cash, how much will you give?'),
             key: const Key('askodoxOrderDeskStepsCashAsk'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),

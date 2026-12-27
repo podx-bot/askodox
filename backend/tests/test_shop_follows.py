@@ -145,3 +145,75 @@ def test_ready_categories_store_keys_and_show_names_in_both_languages(env):
     assert saved["category"] == "Meat & fish"
     other = follows.save_profile(shop, OWNER, {"category": "meat_fish", "subcategory": "other:Country chicken"})
     assert other["profile"]["labels"]["subcategory"] == {"en": "Country chicken", "te": "Country chicken"}
+
+
+# ---- owner 2026-12-27: the shop's place on the map, saved alone
+def _verify(follows, shop):
+    with follows._connect() as conn:
+        conn.execute("UPDATE shop_profiles SET verified_at = '2026-12-01T00:00:00+00:00' WHERE business_id = ?", (shop,))
+
+
+def test_the_pin_alone_keeps_every_other_detail_and_the_check(env):
+    follows, shop, _ = env
+    assert follows.get(shop, OWNER)["has_pin"] is False
+    before = follows.save_profile(shop, OWNER, {
+        "category": "meat_fish", "subcategory": "chicken", "description": "Fresh", "address": "Main Road, Vuyyuru",
+        "hours": "6 AM - 9 PM", "reg_number": "37ABCDE1234F1Z5", "more": "mutton"})["profile"]["fields"]
+    _verify(follows, shop)
+    out = follows.save_pin(shop, OWNER, 16.3611, 80.8433, "Bus stand, Vuyyuru")
+    assert out["profile"]["status"] == "verified"
+    assert out["profile"]["fields"] == {**before, "lat": "16.361100", "lng": "80.843300"}, "the owner's own address stays"
+    assert out["has_pin"] is True and follows.get(shop, FOLLOWER)["has_pin"] is True
+
+
+def test_the_maps_words_fill_only_an_empty_address(env):
+    follows, _, bare = env
+    out = follows.save_pin(bare, FOLLOWER, 16.3611, 80.8433, "  Bus   stand, Vuyyuru ")
+    assert out["address"] == "Bus stand, Vuyyuru"
+    assert follows.save_pin(bare, FOLLOWER, 16.4, 80.9, "Gudivada")["address"] == "Bus stand, Vuyyuru"
+
+
+@pytest.mark.parametrize("lat,lng", [(0, 0), (91, 80), (16, 181), (float("nan"), 80), (None, 80)])
+def test_no_place_is_never_saved_as_the_shop(env, lat, lng):
+    follows, shop, _ = env
+    with pytest.raises(PosError) as bad:
+        follows.save_pin(shop, OWNER, lat, lng)
+    assert bad.value.status == 400 and bad.value.code == "pin"
+    assert follows.get(shop, OWNER)["has_pin"] is False
+    follows.save_profile(shop, OWNER, {"address": "Main Road", "lat": str(lat or ""), "lng": str(lng)})
+    fields = follows.get(shop, OWNER)["profile"]["fields"]
+    assert "lat" not in fields and "lng" not in fields and fields["address"] == "Main Road"
+
+
+def test_only_the_owner_moves_the_shop_on_the_map(env):
+    follows, shop, _ = env
+    with pytest.raises(PosError) as other:
+        follows.save_pin(shop, FOLLOWER, 16.3611, 80.8433)
+    assert other.value.status == 403
+    with pytest.raises(PosError) as missing:
+        follows.save_pin("no-such-shop", OWNER, 16.3611, 80.8433)
+    assert missing.value.status == 404
+
+
+def test_the_pin_route(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    client = TestClient(app)
+
+    def head(user):
+        return {"Authorization": f"Bearer {issue_token(user, container.settings.session_token_secret)}"}
+
+    owner, other = "app-phone-9411100091", "app-phone-9411100092"
+    biz = client.post("/api/pos/businesses", headers=head(owner), json={"name": "Pin Kirana", "state_code": "37"}).json()["id"]
+    url, place = f"/api/shops/{biz}/pin", {"lat": 16.3611, "lng": 80.8433}
+    assert client.put(url, json=place).status_code == 401
+    assert client.put(url, headers=head(other), json=place).status_code == 403
+    zero = client.put(url, headers=head(owner), json={"lat": 0, "lng": 0})
+    assert zero.status_code == 400 and zero.json()["detail"]["message_te"]
+    assert client.put(url, headers=head(owner), json={"lat": 16.3}).status_code == 422, "half a place is no place"
+    saved = client.put(url, headers=head(owner), json=place)
+    assert saved.status_code == 200 and saved.json()["has_pin"] is True
+    assert client.get(f"/api/shops/{biz}", headers=head(owner)).json()["profile"]["fields"]["lat"] == "16.361100"

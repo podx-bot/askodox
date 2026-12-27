@@ -71,7 +71,7 @@ class RxAskIn(BaseModel):
     photos: List[str] = Field(default_factory=list, max_length=3)
     lat: float = 0.0
     lng: float = 0.0
-    area: str = Field(default="", max_length=80)
+    area: str = Field(default="", max_length=600)  # the map's words are long; kept: 80 letters
     note: str = Field(default="", max_length=200)
     business_ids: List[str] = Field(default_factory=list, max_length=3)
     client_txn_id: str = Field(default="", max_length=64)
@@ -83,8 +83,8 @@ class RxAnswerIn(BaseModel):
     kind: str = Field(default="takeaway", pattern="^(takeaway|delivery)$")
     address: str = Field(default="", max_length=240)
     phone: str = Field(default="", max_length=20)
-    lat: float = 0.0
-    lng: float = 0.0
+    lat: float | None = None  # never 0.0: that was a pin in the sea on every order from this page
+    lng: float | None = None
 
 
 @router.get("/pos/rx/pharmacies")
@@ -158,7 +158,7 @@ class PostDraftIn(BaseModel):
     photos: List[str] = Field(default_factory=list, max_length=6)
     lat: float = 0.0
     lng: float = 0.0
-    area: str = Field(default="", max_length=80)
+    area: str = Field(default="", max_length=600)  # the map's words are long; kept: 80 letters
     title: str = Field(default="", max_length=60)
     about: str = Field(default="", max_length=600)
     details: Dict[str, str] = Field(default_factory=dict)
@@ -169,9 +169,12 @@ class PostDraftIn(BaseModel):
 class PostEditIn(BaseModel):
     title: str | None = Field(default=None, max_length=60)
     about: str | None = Field(default=None, max_length=600)
-    area: str | None = Field(default=None, max_length=80)
+    area: str | None = Field(default=None, max_length=600)
     details: Dict[str, str] | None = None
     price_paise: int | None = Field(default=None, ge=0, le=100_000_000_000)
+    lat: float | None = None
+    lng: float | None = None
+    same_place: bool | None = None  # other area words, the same spot on the map
 
 
 class PostAnswerIn(BaseModel):

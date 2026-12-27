@@ -126,12 +126,13 @@ class PinBody(BaseModel):
     lng: float
     label: str = Field(default="", max_length=160)
     ref: str = Field(default="", max_length=80)
+    by: str = Field(default="", max_length=10)
 
 
 @router.post("/pin")
 def pin(body: PinBody, request: Request) -> Dict[str, Any]:
     return _call(service(request.app.state.container).pin, _user(request, "remove", 60), body.lat, body.lng,
-                 body.label, body.ref)
+                 body.label, body.ref, body.by)
 
 
 @router.post("/confirm")

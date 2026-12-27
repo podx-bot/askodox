@@ -305,7 +305,25 @@ def mine(request: Request) -> dict:
 
 @router.get("/order-desk/mine/{order_id}")
 def mine_one(order_id: str, request: Request) -> dict:
-    return _call(_desk(request).view_mine, _user(request, "desk-track", 240), order_id)
+    desk = _desk(request)
+    order = _call(desk.view_mine, _user(request, "desk-track", 240), order_id)
+    return _on_the_map(request, desk, order)
+
+
+def _on_the_map(request: Request, desk: PosFrontDesk, order: Dict[str, Any]) -> Dict[str, Any]:
+    """The buyer's own order + its map (owner 2026-12-27): ``shop_place``, and ``live`` while somebody brings it. The page
+    reads this every few seconds: no paid map call, and the order is shown also when the map part fails."""
+    try:
+        from app.api.routes.pos_delivery import _jobs
+
+        pin = desk.shop_pins([order["business_id"]]).get(order["business_id"]) or (None, None)
+        with desk.store._connect() as conn:
+            address = desk.store._business_row(conn, order["business_id"])["address"] or ""
+        given = (order.get("track") or {}).get("status") in ("given", "picked")
+        live = _jobs(request).for_customer(order) if given else None
+        return {**order, "shop_place": {"address": address, "lat": pin[0], "lng": pin[1]}, **({"live": live} if live else {})}
+    except Exception:
+        return order
 
 
 class PayChoiceIn(BaseModel):
@@ -315,7 +333,8 @@ class PayChoiceIn(BaseModel):
 @router.post("/order-desk/mine/{order_id}/pay-choice")
 def mine_pay_choice(order_id: str, body: PayChoiceIn, request: Request) -> dict:
     """The customer says how they will pay: cash (at the counter / table) or online (the shop's own UPI)."""
-    return _call(_desk(request).set_pay_choice, _user(request, "desk-paychoice", 30), order_id, body.choice)
+    desk = _desk(request)
+    return _on_the_map(request, desk, _call(desk.set_pay_choice, _user(request, "desk-paychoice", 30), order_id, body.choice))
 
 
 @router.post("/order-desk/mine/{order_id}/cancel")
@@ -2042,7 +2061,8 @@ class PayAnswerIn(BaseModel):
 @router.post("/order-desk/mine/{order_id}/paid")
 def said_paid(order_id: str, request: Request) -> dict:
     """Pay-first order (owner 2026-12-22): the buyer says "కట్టాను"; the shop checks and answers."""
-    return _call(_desk(request).said_paid, _user(request, "desk-paid", 12), order_id)
+    desk = _desk(request)
+    return _on_the_map(request, desk, _call(desk.said_paid, _user(request, "desk-paid", 12), order_id))
 
 
 @router.post("/businesses/{business_id}/desk/orders/{order_id}/pay-first")

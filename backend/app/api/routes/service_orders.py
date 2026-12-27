@@ -4,7 +4,7 @@ need the shop role (``PosStore._require``); customer routes act only on the call
 from __future__ import annotations
 
 import base64
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
@@ -43,6 +43,8 @@ class ServiceAskIn(BaseModel):
     details: str = Field(default="", max_length=600)
     pickup: bool = False
     pickup_addr: str = Field(default="", max_length=200)
+    pickup_lat: Optional[float] = None
+    pickup_lng: Optional[float] = None
     pickup_when: str = Field(default="", max_length=20)
     photos: List[str] = Field(default_factory=list, max_length=4)
     file: str = Field(default="", max_length=_FILE)

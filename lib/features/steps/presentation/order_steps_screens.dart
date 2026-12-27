@@ -21,7 +21,9 @@ import 'marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../../change_money/change_money.dart';
 import '../../fair_deal/fair_deal.dart';
 import '../../order_care/order_care.dart';
+import '../../shops/domain/shop_pin.dart' show askodoxPinOf;
 import 'step_kit.dart';
+import '../../../shared/maps/place_row.dart' show AskodoxStillMap;
 import 'supplier_sheet.dart';
 import '../../../core/net/outbound_clicks.dart';
 import '../../../core/net/shop_changes_watch.dart';
@@ -512,6 +514,13 @@ class _OrdersStepsState extends ConsumerState<AskodoxOrdersStepsScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w800)),
             if (o['kind'] == 'delivery' && '${o['address'] ?? ''}'.isNotEmpty)
               Text('${o['address']}${'${o['landmark'] ?? ''}'.isEmpty ? '' : ' · ${o['landmark']}'}'),
+            if (o['kind'] == 'delivery')
+              if (askodoxPinOf(o['lat'], o['lng']) case final pin?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: AskodoxStillMap(
+                      key: Key('askodoxDeskPlace-${o['id']}'), at: pin, semantics: askodoxWords(te, 'కస్టమర్ చోటు మ్యాప్‌లో', "The customer's place on the map")),
+                ),
             if (o['kind'] == 'delivery' && ('${o['maps_url'] ?? ''}'.isNotEmpty || '${o['customer_phone'] ?? ''}'.isNotEmpty))
               Wrap(spacing: 8, children: [
                 if ('${o['maps_url'] ?? ''}'.isNotEmpty)

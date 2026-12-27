@@ -207,3 +207,15 @@ def test_routes_gate_repeat_rules_and_near(monkeypatch):
         assert any(s["partner"] and s["test"] for s in shows)
     finally:
         flags.set_flag(ticket_partners.FLAG, False, "test:tickets")
+
+
+def test_my_ticket_says_where_to_go(venue):
+    """Owner 2026-12-27: the ticket names the hall, its address and its place on the map."""
+    store, seats, owner, biz, unit = venue
+    buyer = _user()
+    seats.book(buyer, biz, _show(seats, owner, biz, unit)["id"], ["A1"])
+    bare = seats.mine(buyer)[0]
+    assert (bare["venue"], bare["address"], bare["lat"], bare["lng"]) == ("TEST Raja Theatre", "", None, None)
+    ShopFollows(store.db_path).save_profile(biz, owner, {"address": "Station road", "lat": "16.5062", "lng": "80.6480"})
+    there = seats.mine(buyer)[0]
+    assert (there["address"], there["lat"], there["lng"]) == ("Station road", 16.5062, 80.648)

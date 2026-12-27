@@ -25,6 +25,7 @@ import 'money_home_pages.dart';
 import 'money_home_store.dart';
 import 'one_touch.dart';
 import 'payment_voice_sheet.dart';
+import 'shop_place_card.dart';
 import 'shop_setup_card.dart';
 import 'side_now.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -302,6 +303,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             _shopChips(te, list, id),
             AskodoxPosQueueCard(
                 key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
+            if (_side) const AskodoxShopPlaceCard(margin: EdgeInsets.fromLTRB(12, 6, 12, 0)),
           ]),
         );
       },

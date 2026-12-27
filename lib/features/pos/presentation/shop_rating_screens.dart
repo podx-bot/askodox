@@ -7,8 +7,10 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/providers/backend_providers.dart';
+import '../../../shared/maps/place_row.dart';
 import '../../../shared/widgets/navigator_section.dart' show AskodoxNavSection;
 import '../../../services/media_picker.dart';
+import '../../shops/domain/shop_pin.dart';
 import '../data/pos_repository.dart';
 import '../domain/order_steps.dart' show askodoxClockWords;
 import 'pos_common.dart';
@@ -245,6 +247,9 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
     final b = askodoxPosMap(p['business']);
     final prof = askodoxPosMap(p['profile']);
     final rating = askodoxPosMap(p['rating']);
+    final pin = askodoxPinOf(prof['lat'], prof['lng']), address = '${b['address'] ?? ''}'.trim();
+    void way() =>
+        unawaited(askodoxOpenWay(context, lat: pin?.latitude, lng: pin?.longitude, words: '${b['name'] ?? ''}, $address'));
     final following = p['following'] == true;
     final photos = askodoxPosList(p['photos']);
     final dist = askodoxPosMap(rating['by_stars']);
@@ -310,7 +315,13 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             if (_category(prof, te).isNotEmpty) Text('· ${_category(prof, te)}'),
             Text('· ${p['followers'] ?? 0} ${te ? 'మంది ఫాలో' : 'followers'}'),
           ]),
-          if ('${b['address'] ?? ''}'.isNotEmpty) Text('${b['address']}', style: const TextStyle(color: Color(0xFF54402D))),
+          if (address.isNotEmpty) Text(address, style: const TextStyle(color: Color(0xFF54402D))),
+          if (pin != null) ...[
+            const SizedBox(height: 6),
+            AskodoxStillMap(
+                key: const Key('askodoxShopMap'), at: pin, onTap: way, semantics: askodoxWords(te, 'షాప్‌కి దారి', 'The way to the shop')),
+            const SizedBox(height: 6),
+          ],
           if ('${prof['hours'] ?? ''}'.isNotEmpty)
             Text('${askodoxWords(te, 'సమయం', 'Hours')}: ${prof['hours']}', style: const TextStyle(color: Color(0xFF2B8251), fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
@@ -327,12 +338,8 @@ class _AskodoxShopPageScreenState extends ConsumerState<AskodoxShopPageScreen> {
             if (!_kitFlows(p).contains('3') || _kitFlows(p).contains('1') || _kitFlows(p).contains('2'))
               action('askodoxShopMenu', Icons.restaurant_menu, askodoxWords(te, 'మెనూ', 'Menu'),
                   () => context.push('/order-desk?code=${Uri.encodeQueryComponent('${p['code']}')}'), 1),
-            action('askodoxShopDirections', Icons.directions_outlined, askodoxWords(te, 'దారి', 'Directions'), () {
-              final lat = '${prof['lat'] ?? ''}', lng = '${prof['lng'] ?? ''}';
-              unawaited(_open(lat.isNotEmpty && lng.isNotEmpty
-                  ? 'https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'
-                  : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeQueryComponent('${b['name']} ${b['address']}')}'));
-            }, 2),
+            if (pin != null || address.isNotEmpty)
+              action('askodoxShopDirections', Icons.directions_outlined, askodoxWords(te, 'దారి', 'Directions'), way, 2),
             if ('${b['phone'] ?? ''}'.isNotEmpty)
               action('askodoxShopCall', Icons.call_outlined, askodoxWords(te, 'కాల్', 'Call'), () => unawaited(_open('tel:${b['phone']}')), 3),
           ]),

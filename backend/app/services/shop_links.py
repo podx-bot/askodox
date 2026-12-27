@@ -527,10 +527,15 @@ class ShopLinks:
                                              (business_id,)).fetchone()["n"])
             except Exception:
                 pass
+            from app.services.shop_follows import profile_place
+
+            # The owner hid the map: neither the pin nor the address of the shop's details gets out here.
+            words, pin = profile_place(conn, business_id) if settings["show_map"] else ("", None)
         upi = (self.upi(biz["owner_user_id"]) or {}) if settings["show_pay"] else {}
         kind_en, kind_te = KIND_LABELS.get(biz["template"], KIND_LABELS["general"])
         return {"business_id": business_id, "slug": found["slug"], "url": PUBLIC_BASE + found["slug"],
-                "name": biz["name"], "kind_en": kind_en, "kind_te": kind_te, "address": biz["address"] or "",
+                "name": biz["name"], "kind_en": kind_en, "kind_te": kind_te, "address": biz["address"] or words,
+                "pin": pin,
                 "phone": ten_digits(biz["phone"]) if settings["show_call"] else "",
                 "whatsapp": settings["whatsapp"], "status": status, "settings": settings,
                 "color": COLORS.get(settings["color"], COLORS["green"]), "items": items, "rating": rating,

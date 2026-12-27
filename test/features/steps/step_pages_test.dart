@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/features/fast_bill/fast_bill_widgets.dart';
@@ -12,6 +13,7 @@ import 'package:podx/features/steps/presentation/bill_steps_screen.dart';
 import 'package:podx/features/steps/presentation/checkin_steps_screen.dart';
 import 'package:podx/features/steps/presentation/day_steps_screen.dart';
 import 'package:podx/features/steps/presentation/dues_steps_screen.dart';
+import 'package:podx/shared/maps/place_row.dart';
 
 /// Owner 2026-11-22: every second page in 3 pieces, every job in 3 steps. Made-up shop data only.
 class _Api implements ApiClient {
@@ -510,6 +512,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxCheckInAskOwner')), findsOneWidget);
     expect(find.textContaining('2.2 km'), findsOneWidget);
+    // owner 2026-12-27: why it was refused is seen -- the shop, the metres that count, and where I stand
+    final far = tester.widget<AskodoxStillMap>(find.byKey(const Key('askodoxCheckInMapFar')));
+    expect((far.at, far.other, far.metres), (const LatLng(16.3650, 80.8470), const LatLng(16.385, 80.847), 150.0));
     await tester.pumpWidget(const SizedBox());
     // fake GPS: sent as such -- the server refuses and tells the owner
     await _pump(tester, api, const AskodoxCheckInStepsScreen(businessId: 'b1'),
@@ -523,6 +528,7 @@ void main() {
     await _pump(tester, api, const AskodoxCheckInStepsScreen(businessId: 'b1'), place: _Place(const GeoPoint(16.3651, 80.8471)));
     await tester.tap(find.byKey(const Key('askodoxCheckInStepsGo-in')));
     await tester.pumpAndSettle();
+    expect(tester.widget<AskodoxStillMap>(find.byKey(const Key('askodoxCheckInMapHere'))).at, const LatLng(16.3651, 80.8471));
     await tester.tap(find.byKey(const Key('askodoxCheckInPinHere')));
     await tester.pumpAndSettle();
     expect(pin['lat'], 16.3651);

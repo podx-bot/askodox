@@ -72,6 +72,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   String? _label;
   bool _pinned = false;
   bool _naming = false;
+  bool _leaving = false;
   bool _searching = false;
   String? _searchMessage;
   List<AskodoxPlace> _results = const [];
@@ -211,6 +212,18 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     if (widget.showTiles) _map.move(point, place.kind == 'area' ? 13 : 16);
   }
 
+  /// "Use this location". On a slow net the place's name may still be coming: it is waited for a moment, or the
+  /// address would have no words.
+  Future<void> _use() async {
+    final page = ModalRoute.of(context), nav = Navigator.of(context);
+    setState(() => _leaving = true);
+    for (var i = 0; i < 30 && mounted && _naming && page?.isCurrent != false; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (!mounted || page?.isCurrent == false) return; // Back was pressed meanwhile: the page under the map stays
+    nav.pop(AskodoxPlace(latitude: _pin.latitude, longitude: _pin.longitude, label: askodoxLabelNearJunction(_pinText, _junction)));
+  }
+
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
   String get _pinText => _label?.trim().isNotEmpty == true
@@ -331,13 +344,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               const SizedBox(width: 8),
               FilledButton(
                 key: const Key('askodoxUsePin'),
-                onPressed: !_pinned
-                    ? null
-                    : () => Navigator.of(context).pop(AskodoxPlace(
-                          latitude: _pin.latitude,
-                          longitude: _pin.longitude,
-                          label: askodoxLabelNearJunction(_pinText, _junction),
-                        )),
+                onPressed: !_pinned || _leaving ? null : () => unawaited(_use()),
                 child: Text(askodoxWords(_te, 'ఇదే చోటు', 'Use this location')),
               ),
             ]),

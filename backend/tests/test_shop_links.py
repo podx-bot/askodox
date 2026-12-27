@@ -301,3 +301,43 @@ def test_link_name_never_cuts_a_word():
     out = slug_from_name("శ్రీ వెంకటేశ్వర ఎలక్ట్రానిక్స్ మరియు ఫర్నిచర్ షోరూమ్")
     assert len(out) <= 26 and slug_problem(out) == "" and out.startswith("sri-venkateshvara")
     assert slug_from_name("***") == ""
+
+
+def test_the_way_uses_the_pin_else_the_words(monkeypatch):
+    """Owner 2026-12-27: a small town's address in words is often not found; the shop's own pin is."""
+    from fastapi.testclient import TestClient
+
+    from app.services import rate_limit
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    rate_limit.reset_for_tests()
+    for name in ("pos_store", "pos_frontdesk", "pos_bills", "shop_links"):
+        monkeypatch.setattr(container, name, None, raising=False)
+    client = TestClient(app)
+    h = {"Authorization": f"Bearer {issue_token('app-phone-9411100093', container.settings.session_token_secret)}"}
+
+    def shop(name, **extra):
+        biz = client.post("/api/pos/businesses", headers=h, json={"name": name, "template": "kirana", "state_code": "37", **extra}).json()["id"]
+        slug = name.lower().replace(" ", "-")
+        assert client.put(f"/api/pos/businesses/{biz}/link", headers=h, json={"slug": slug}).status_code == 200
+        return biz, slug
+
+    def way(slug):
+        return unquote(client.get(f"/s/{slug}/go/map", follow_redirects=False).headers["location"])
+
+    biz, slug = shop("Way One Kirana", address="Temple street")
+    assert "query=Way One Kirana, Temple street" in way(slug)
+    assert client.put(f"/api/shops/{biz}/pin", headers=h, json={"lat": 16.3611, "lng": 80.8433}).status_code == 200
+    assert way(slug).endswith("destination=16.3611,80.8433")
+
+    biz, slug = shop("Way Two Kirana")
+    assert "/go/map" not in client.get(f"/s/{slug}").text and way(slug) == f"/s/{slug}"
+    client.put(f"/api/shops/{biz}/pin", headers=h, json={"lat": 16.4, "lng": 80.9})
+    assert "/go/map" in client.get(f"/s/{slug}").text and way(slug).endswith("destination=16.4,80.9")
+    client.put(f"/api/pos/businesses/{biz}/link", headers=h, json={"show_map": False})
+    assert "/go/map" not in client.get(f"/s/{slug}").text and way(slug) == f"/s/{slug}", "a hidden map tells no place"
+
+    biz, slug = shop("Way Three Kirana")
+    client.put(f"/api/shops/{biz}/profile", headers=h, json={"address": "Main Road, Vuyyuru"})
+    assert "Main Road, Vuyyuru" in client.get(f"/s/{slug}").text and "Main Road, Vuyyuru" in way(slug)

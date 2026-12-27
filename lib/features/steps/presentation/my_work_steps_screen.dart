@@ -4,17 +4,20 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../location/application/location_controller.dart' show deviceLocationGatewayProvider;
 import '../../location/domain/geo_models.dart' show LocationPermissionStatus;
 import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/delivery_jobs_screens.dart' show askodoxRupee;
 import '../../pos/presentation/pos_common.dart';
+import 'hire_steps_screen.dart' show askodoxAboutKm;
 import 'live_face_screen.dart';
 import 'step_kit.dart';
 import 'package:podx/features/camera_eyes/eyes_session.dart' show askodoxCameraClaim, askodoxCameraDone;
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart';
 
 /// Owner 2026-11-25 (3-step design, batch 25): a worker's own page `/me/work`.
 /// No card yet = 3 steps (what work -> name, town, 18+ -> ✓ card up). With a card: top = ONE number (things waiting for
@@ -40,6 +43,46 @@ String _docName(String k, bool te) => switch (k) {
       _ => k,
     };
 
+LatLng? _pin(Object? lat, Object? lng) => lat is num && lng is num && (lat != 0 || lng != 0) ? LatLng(lat.toDouble(), lng.toDouble()) : null;
+
+/// The town as every business reads it on the card: not the corner beside his home that the map adds, nor "the place
+/// shown on the map", which names no town.
+String askodoxWorkTownWords(String box, {required bool pinned, required bool te}) {
+  var town = box.trim();
+  if (pinned) {
+    town = town.replaceFirst(askodoxWithoutNumbers('0.000, 0.000', te), '').replaceFirst(RegExp(r',\s*near .*$', caseSensitive: false), '').trim();
+  }
+  return town.length > 60 ? town.substring(0, 60) : town; // the server refuses more
+}
+
+/// Town + his own place, used only to count how far a work is.
+class _TownRow extends StatelessWidget {
+  const _TownRow({required this.controller, required this.boxKey, required this.mapKey, required this.point, required this.onPoint, required this.te});
+  final TextEditingController controller;
+  final Key boxKey;
+  final Key mapKey;
+  final LatLng? point;
+  final ValueChanged<LatLng?> onPoint;
+  final bool te;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        AskodoxPlaceRow(
+            controller: controller,
+            boxKey: boxKey,
+            mapKey: mapKey,
+            label: askodoxWords(te, 'ఊరు / ఏరియా', 'Town / area'),
+            title: askodoxWords(te, 'మీరు ఎక్కడ నుంచి వస్తారు?', 'Where do you come from?'),
+            point: point,
+            onPoint: onPoint,
+            te: te),
+        const SizedBox(height: 4),
+        Text(
+            askodoxWords(te, 'మ్యాప్‌లో మీ చోటు ఎవరికీ చూపించం. పని ఎంత దూరమో లెక్కకే.', 'Nobody else sees your place on the map. It only tells how far a work is.'),
+            style: TextStyle(color: askodoxStepMuted)),
+      ]);
+}
+
 class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   AskodoxJson? _me;
   AskodoxJson _orders = const {};
@@ -50,6 +93,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   final Set<String> _types = {};
   final _name = TextEditingController();
   final _town = TextEditingController();
+  LatLng? _home;
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -97,12 +141,15 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
 
   Future<void> _saveCard() async {
     if (_saving) return;
+    final te = _te;
     setState(() => _saving = true);
     try {
       await _repo.saveMyWork({
         'name': _name.text.trim(),
         'work_types': _types.toList(),
-        'town': _town.text.trim(),
+        'town': askodoxWorkTownWords(_town.text, pinned: _home != null, te: te),
+        'lat': _home?.latitude,
+        'lon': _home?.longitude,
         'km': 10,
         'free_when': const ['day'],
         'adult': _adult,
@@ -144,17 +191,19 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
   }
 
   /// One sheet with a title, a line and big buttons; returns the chosen value.
-  Future<String?> _ask(String title, String line, List<(String, String, bool)> buttons, String keyBase) =>
+  Future<String?> _ask(String title, String line, List<(String, String, bool)> buttons, String keyBase, {List<Widget> way = const []}) =>
       showModalBottomSheet<String>(
         context: context,
         showDragHandle: true,
+        isScrollControlled: true,
         builder: (ctx) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               if (line.isNotEmpty) Text(line, style: TextStyle(color: askodoxStepMuted)),
               const SizedBox(height: 12),
+              ...way,
               for (final (value, label, main) in buttons) ...[
                 main
                     ? FilledButton(
@@ -179,12 +228,51 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
     final id = '${o['id']}';
     final v = await _ask(
       '${o['label'] ?? ''} ${te ? o['work_te'] ?? '' : o['work_en'] ?? ''}'.trim(),
-      ['${o['authority'] ?? ''}', '${o['place'] ?? ''}', '${o['at_text'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
+      _offerLine(o),
       [('take', askodoxWords(te, 'వెళ్తా', 'Take'), true), ('no', askodoxWords(te, 'కుదరదు', 'No'), false)],
       'askodoxMyWorkStepsOffer-$id',
     );
     if (v == null || !mounted) return;
     await _do(() => _repo.answerWorkOrder(id, v == 'take'));
+  }
+
+  String _offerLine(AskodoxJson o) => [
+        '${o['authority'] ?? ''}',
+        '${o['place'] ?? ''}',
+        if (o['km_away'] != null) askodoxAboutKm(o['km_away'], _te),
+        '${o['at_text'] ?? ''}',
+      ].where((x) => x.isNotEmpty).join(' · ');
+
+  /// The work he took: the place on a small map and the way there. An older order has only words; the way still opens.
+  List<Widget> _way(AskodoxJson o) {
+    final te = _te, id = '${o['id']}';
+    final from = _pin(o['lat'], o['lng']), to = _pin(o['drop_lat'], o['drop_lng']);
+    final words = '${o['place'] ?? ''}'.split('→').map((x) => x.trim()).toList();
+    final moves = to != null || words.length > 1;
+    final drop = words.length > 1 ? words.last : '';
+    Widget button(String key, String label, LatLng? at, String words) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton.icon(
+              key: ValueKey('$key-$id'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              onPressed: () => unawaited(askodoxOpenWay(context, lat: at?.latitude, lng: at?.longitude, words: words)),
+              icon: const Icon(Icons.directions_rounded),
+              label: Text(label)),
+        );
+    return [
+      if (from != null || to != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AskodoxStillMap(
+              key: ValueKey('askodoxMyWorkStepsMap-$id'),
+              at: to ?? from,
+              other: to == null ? null : from,
+              semantics: askodoxWords(te, 'పని ఎక్కడ', 'Where the work is')),
+        ),
+      if (from != null || words.first.isNotEmpty)
+        button('askodoxMyWorkStepsWay', moves ? askodoxWords(te, 'తీసుకునే చోటికి దారి', 'Way to the pickup') : askodoxWords(te, 'అక్కడికి దారి', 'Way there'), from, words.first),
+      if (to != null || drop.isNotEmpty) button('askodoxMyWorkStepsWayDrop', askodoxWords(te, 'ఇచ్చే చోటికి దారి', 'Way to the drop'), to, drop),
+    ];
   }
 
   Future<void> _job(AskodoxJson o) async {
@@ -203,6 +291,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
       ].where((x) => x.isNotEmpty).join(' · '),
       done ? [('got', askodoxWords(te, 'డబ్బు అందింది', 'Money received'), true)] : [('done', askodoxWords(te, 'పని అయింది', 'Job done'), true)],
       'askodoxMyWorkStepsJobDo-$id',
+      way: done ? const [] : _way(o),
     );
     if (v == null || !mounted) return;
     await _do(() => v == 'got' ? _repo.workShareReceived(id) : _repo.workOrderDone(id));
@@ -419,11 +508,13 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             style: const TextStyle(fontSize: 20),
             decoration: InputDecoration(labelText: askodoxWords(te, 'పేరు', 'Name'), border: const OutlineInputBorder())),
         const SizedBox(height: 12),
-        TextField(
-            key: const Key('askodoxMyWorkStepsTown'),
+        _TownRow(
             controller: _town,
-            style: const TextStyle(fontSize: 20),
-            decoration: InputDecoration(labelText: askodoxWords(te, 'ఊరు / ఏరియా', 'Town / area'), border: const OutlineInputBorder())),
+            boxKey: const Key('askodoxMyWorkStepsTown'),
+            mapKey: const Key('askodoxMyWorkStepsTownMap'),
+            point: _home,
+            onPoint: (p) => setState(() => _home = p),
+            te: te),
         CheckboxListTile(
           key: const Key('askodoxMyWorkStepsAdult'),
           contentPadding: EdgeInsets.zero,
@@ -511,7 +602,7 @@ class _MyWorkStepsState extends ConsumerState<AskodoxMyWorkStepsScreen> {
             AskodoxStepPersonRow(
               key: ValueKey('askodoxMyWorkStepsOfferRow-${o['id']}'),
               name: work(o),
-              sub: ['${o['authority'] ?? ''}', '${o['place'] ?? ''}', '${o['at_text'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
+              sub: _offerLine(o),
               amount: '?',
               amountColor: askodoxStepWarn,
               onTap: () => _offer(o),
@@ -581,6 +672,7 @@ class _CardEditSheetState extends State<_CardEditSheet> {
   late final _upi = TextEditingController(text: '${_w['upi'] ?? ''}');
   late final Set<String> _types = {for (final t in askodoxPosList(_w['work_types'])) '${t['key']}'};
   late final Set<String> _when = {for (final x in (_w['free_when'] as List?) ?? const ['day']) '$x'};
+  late LatLng? _home = _pin(_w['lat'], _w['lon']);
   late double _km = ((_w['km'] as num?) ?? 10).toDouble().clamp(1, 50).toDouble();
   bool _adult = true;
 
@@ -622,10 +714,13 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                 ),
             ]),
             const SizedBox(height: 10),
-            TextField(
-                key: const Key('askodoxWorkTown'),
+            _TownRow(
                 controller: _town,
-                decoration: InputDecoration(labelText: askodoxWords(te, 'ఊరు / ఏరియా', 'Town / area'), border: const OutlineInputBorder())),
+                boxKey: const Key('askodoxWorkTown'),
+                mapKey: const Key('askodoxWorkTownMap'),
+                point: _home,
+                onPoint: (p) => setState(() => _home = p),
+                te: te),
             const SizedBox(height: 6),
             Text(te ? 'ఎంత దూరం వెళ్తారు: ${_km.round()} km' : 'How far you go: ${_km.round()} km',
                 style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -681,7 +776,9 @@ class _CardEditSheetState extends State<_CardEditSheet> {
                   ? () => Navigator.pop<AskodoxJson>(context, {
                         'name': _name.text.trim(),
                         'work_types': _types.toList(),
-                        'town': _town.text.trim(),
+                        'town': askodoxWorkTownWords(_town.text, pinned: _home != null, te: te),
+                        'lat': _home?.latitude,
+                        'lon': _home?.longitude,
                         'km': _km.round(),
                         'free_when': _when.isEmpty ? const ['day'] : _when.toList(),
                         'adult': _adult,

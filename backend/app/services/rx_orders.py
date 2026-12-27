@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional
 from app.services.pos_store import PosError
 from app.services.service_orders import _clean, _id, _rupees, photo_bytes
 from app.services.shop_directory import _km, pin, shop_rows
+from app.services.workforce import _about_km
 
 MAX_SHOPS = 3
 MAX_KM = 15.0
@@ -148,11 +149,12 @@ class RxOrders:
             d = _km(near, s["pin"]) if near and s["pin"] else None
             if not chosen and (d is None or d > MAX_KM):
                 continue
-            targets.append({**s, "distance_km": round(d, 1) if d is not None else None})
+            targets.append({**s, "distance_km": d})
         if chosen and len(targets) != len(set(chosen)):
             raise PosError(400, "shops", "ఒక షాప్ ఫార్మసీ కాదు లేదా ఇప్పుడు తెరిచి లేదు (A shop is not an open pharmacy).")
         targets.sort(key=lambda s: s["distance_km"] if s["distance_km"] is not None else 1e9)
-        targets = targets[:MAX_SHOPS]
+        # A shop is told whole km from a ~1 km grid: the exact distance, asked from a few places, gives a home away.
+        targets = [{**s, "distance_km": _about_km(near, s["pin"]) if s["distance_km"] is not None else None} for s in targets[:MAX_SHOPS]]
         if not targets:
             raise PosError(404, "no_pharmacy", "దగ్గర్లో ASKODOX లో తెరిచి ఉన్న మెడికల్ షాప్ లేదు (No open pharmacy nearby).")
         names = read_names(self.image_service, photos)
@@ -185,7 +187,7 @@ class RxOrders:
     def _buyer_view(self, conn: sqlite3.Connection, req: sqlite3.Row) -> Dict[str, Any]:
         replies = []
         for t in conn.execute("SELECT t.*, b.name AS shop FROM rx_targets t JOIN pos_businesses b ON b.id ="
-                              " t.business_id WHERE t.request_id = ? ORDER BY t.distance_km", (req["id"],)):
+                              " t.business_id WHERE t.request_id = ? ORDER BY t.distance_km, t.rowid", (req["id"],)):
             item = {"business_id": t["business_id"], "shop": t["shop"], "status": t["status"],
                     "distance_km": t["distance_km"]}
             if t["status"] in ("replied", "picked", "declined", "closed"):

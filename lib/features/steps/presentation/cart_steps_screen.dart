@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
+import '../../../core/i18n/app_words.dart';
+import '../../../shared/maps/place_row.dart';
 import '../../pos/data/pos_repository.dart';
 import '../../pos/domain/marketplace_view.dart';
 import '../../pos/domain/pos_money.dart';
@@ -30,6 +33,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   bool _busy = false;
   String _kind = 'takeaway';
   final _address = TextEditingController();
+  LatLng? _at;
   final _phone = TextEditingController();
   final _name = TextEditingController();
 
@@ -75,6 +79,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   AskodoxJson _body({String totalsHash = '', String txn = ''}) => {
         'kind': _kind,
         if (_kind == 'delivery') 'address': _address.text.trim(),
+        if (_kind == 'delivery' && _at != null) ...{'lat': _at!.latitude, 'lng': _at!.longitude},
         'phone': _phone.text.trim(),
         'name': _name.text.trim(),
         if (totalsHash.isNotEmpty) 'totals_hash': totalsHash,
@@ -182,6 +187,7 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = _cart;
+    final te = askodoxPosTe(context);
     final shops = cart == null ? const <AskodoxJson>[] : askodoxCartShops(cart);
     return AskodoxStepScaffold(
       title: 'నా కార్ట్ (My cart)',
@@ -207,12 +213,20 @@ class _CartStepsState extends ConsumerState<AskodoxCartStepsScreen> {
                             onSelected: (_) => setState(() => _kind = k),
                           ),
                       ]),
-                      if (_kind == 'delivery')
-                        TextField(
-                          key: const Key('askodoxCartAddress'),
+                      if (_kind == 'delivery') ...[
+                        const SizedBox(height: 8),
+                        AskodoxPlaceRow(
+                          boxKey: const Key('askodoxCartAddress'),
+                          mapKey: const Key('askodoxCartMap'),
                           controller: _address,
-                          decoration: const InputDecoration(labelText: 'అడ్రస్ (Address)'),
+                          point: _at,
+                          onPoint: (at) => setState(() => _at = at),
+                          te: te,
+                          label: askodoxWords(te, 'డెలివరీ అడ్రస్', 'Delivery address'),
+                          title: askodoxWords(te, 'డెలివరీ చోటు', 'Delivery spot'),
                         ),
+                        const SizedBox(height: 8),
+                      ],
                       TextField(
                         key: const Key('askodoxCartPhone'),
                         controller: _phone,

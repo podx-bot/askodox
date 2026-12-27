@@ -913,7 +913,7 @@ class PosFrontDesk:
             for r in conn.execute("SELECT customer_phone, customer_name, address, landmark, lat, lng FROM pos_desk_orders"
                                   " WHERE business_id = ? AND customer_phone != '' AND kind = 'delivery' ORDER BY placed_at"
                                   " DESC LIMIT 500", (business_id,)):
-                add(r["customer_phone"], r["customer_name"], r["address"], r["landmark"], r["lat"], r["lng"])
+                add(r["customer_phone"], r["customer_name"], r["address"], r["landmark"], *self._pin(r["lat"], r["lng"]))
             for r in conn.execute("SELECT phone, name, address FROM pos_customers WHERE business_id = ? ORDER BY updated_at"
                                   " DESC LIMIT 1000", (business_id,)):
                 add(r["phone"], r["name"], r["address"])
@@ -1932,12 +1932,13 @@ class PosFrontDesk:
 
     @staticmethod
     def _pin(lat: Any, lng: Any) -> tuple:
-        """A map pin only when both numbers are real coordinates; otherwise no pin (the typed address still works)."""
+        """A map pin only when both numbers are real coordinates; otherwise no pin (the typed address still works). 0,0 is an
+        empty box, not a place: prescription orders sent it and their pins stood in the sea."""
         try:
             a, b = float(lat), float(lng)
         except (TypeError, ValueError):
             return None, None
-        return (a, b) if -90 <= a <= 90 and -180 <= b <= 180 else (None, None)
+        return (a, b) if -90 <= a <= 90 and -180 <= b <= 180 and (a, b) != (0.0, 0.0) else (None, None)
 
     # ------------------------------------------------------------------ views
     def _timeline(self, conn: sqlite3.Connection, order_id: str) -> List[Dict[str, Any]]:
@@ -1961,6 +1962,7 @@ class PosFrontDesk:
         nxt = None
         if row["stage"] in flow and row["stage"] != flow[-1]:
             nxt = flow[flow.index(row["stage"]) + 1]
+        pin = self._pin(row["lat"], row["lng"])
         out: Dict[str, Any] = {
             "id": row["id"], "business_id": row["business_id"], "business_name": business["name"] if business else "",
             "source": row["source"], "kind": row["kind"], "table_name": table["name"] if table else None,
@@ -1969,8 +1971,8 @@ class PosFrontDesk:
                 {"product_id": i["product_id"], "name": i["name"], "qty": round(i["qty_milli"] / 1000, 3),
                  "price_paise": i["price_paise"], "note": i.get("note", ""), "status": i.get("status", "ok")} for i in items],
             "estimate_paise": estimate, "bill_paise": int(row.get("bill_paise") or 0) or estimate, "customer_name": row["customer_name"], "notes": row["notes"],
-            "address": row["address"], "landmark": row["landmark"], "lat": row["lat"], "lng": row["lng"],
-            "maps_url": _maps_url(row["lat"], row["lng"], row["address"]) if row["kind"] == "delivery" else "",
+            "address": row["address"], "landmark": row["landmark"], "lat": pin[0], "lng": pin[1],
+            "maps_url": _maps_url(*pin, row["address"]) if row["kind"] == "delivery" else "",
             "assignee": row["assignee"], "assignee_user": row.get("assignee_user") or "", "placed_at": row["placed_at"], "updated_at": row["updated_at"],
             "can_cancel": row["stage"] in ("placed", "awaiting_pay"), "timeline": self._timeline(conn, row["id"]),
             "gst": bool(business and business["registration_type"] != "unregistered"),
@@ -2312,11 +2314,13 @@ class PosFrontDesk:
             self._event(conn, order_id, row["business_id"], row["stage"], "customer", "చోటు పెట్టారు (marked the place)")
             return dict(conn.execute("SELECT * FROM pos_desk_orders WHERE id = ?", (order_id,)).fetchone())
 
-    def say_place(self, business_id: str, user: str, order_id: str, text: str, phone: str = "") -> Dict[str, Any]:
+    def say_place(self, business_id: str, user: str, order_id: str, text: str, phone: str = "", lat: Any = None,
+                  lng: Any = None) -> Dict[str, Any]:
         """Owner 2026-12-17: the cashier SAYS where the delivery goes, before or after it was sent ("near the bus stand").
-        The words are kept as said, never turned into a map pin by guess; a pin that was there is for another place."""
-        said, number = _clean(text, 240), phone_key(phone or "")[-10:]
-        if len(said) < 2 and len(number) < 10:
+        The words are kept as said, never turned into a map pin by guess; a pin that was there is for another place, unless
+        the cashier showed this one on the map (``lat`` / ``lng``; a pin alone keeps the words)."""
+        said, number, pin = _clean(text, 240), phone_key(phone or "")[-10:], self._pin(lat, lng)
+        if len(said) < 2 and len(number) < 10 and pin[0] is None:
             raise PosError(400, "address", "Give the delivery address (or drop a map pin).")
         with self.store._tx() as conn:
             self.store._require(conn, business_id, user, "sell")
@@ -2327,9 +2331,12 @@ class PosFrontDesk:
             if row["stage"] in CLOSED or row["stage"] == "delivered":
                 raise PosError(409, "stage", "This order is closed.")
             if len(said) >= 2:
-                conn.execute("UPDATE pos_desk_orders SET address = ?, landmark = '', lat = NULL, lng = NULL WHERE id = ?",
-                             (said, order_id))
+                conn.execute("UPDATE pos_desk_orders SET address = ?, landmark = '', lat = ?, lng = ? WHERE id = ?",
+                             (said, *pin, order_id))
                 self._event(conn, order_id, business_id, row["stage"], user, "చోటు చెప్పారు (the shop said the place)")
+            elif pin[0] is not None:
+                conn.execute("UPDATE pos_desk_orders SET lat = ?, lng = ? WHERE id = ?", (*pin, order_id))
+                self._event(conn, order_id, business_id, row["stage"], user, "మ్యాప్‌లో చోటు చూపించారు (the shop marked the place)")
             if len(number) == 10:
                 conn.execute("UPDATE pos_desk_orders SET customer_phone = ? WHERE id = ?", (number, order_id))
             conn.execute("UPDATE pos_desk_orders SET updated_at = ? WHERE id = ?", (self._now().isoformat(), order_id))

@@ -225,10 +225,14 @@ class _AskodoxPosSaleScreenState extends ConsumerState<AskodoxPosSaleScreen> {
       askodoxPosSnack(context, askodoxPosTe(context) ? 'వినబడలేదు. మళ్ళీ చెప్పండి, లేదా అలాగే పంపండి.' : 'Not heard. Say it again, or just send.');
       return;
     }
+    // Another number is another person: the first one's name, home and pin never go along.
+    final had = '${_delivery?['phone'] ?? ''}';
+    final another = said.phone.isNotEmpty && had.isNotEmpty && had != said.phone;
     setState(() {
       _kind = 'delivery';
       _delivery = {
-        ...?_delivery,
+        for (final e in (_delivery ?? const <String, Object?>{}).entries)
+          if (!another || !const {'name', 'address', 'lat', 'lng'}.contains(e.key)) e.key: e.value,
         if (said.place.isNotEmpty) ...{'address': said.place, 'lat': null, 'lng': null},
         if (said.phone.isNotEmpty) 'phone': said.phone,
       };

@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../shared/maps/place_row.dart';
 import '../pos/data/pos_repository.dart';
+import '../shops/domain/shop_pin.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -568,6 +570,9 @@ class _MyTicketsState extends ConsumerState<AskodoxMyTicketsScreen> {
 /// Owner 2026-12-11: the buyer's e-ticket. The venue's gate scans this QR (`/biz/:id/seats/gate`); it lets in once.
 void _showQr(BuildContext context, AskodoxJson t, bool te) {
   final code = '${t['qr']}';
+  // Where to go (an older server says nothing). No map picture here: the gate needs the QR big and bright.
+  final venue = '${t['venue'] ?? ''}'.trim(), address = '${t['address'] ?? ''}'.trim();
+  final pin = askodoxPinOf(t['lat'], t['lng']);
   showDialog<void>(
     context: context,
     builder: (d) => AlertDialog(
@@ -577,6 +582,8 @@ void _showQr(BuildContext context, AskodoxJson t, bool te) {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('${t['when']} · ${(t['seats'] as List? ?? const []).join(', ')}',
               textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (venue.isNotEmpty)
+            Text([venue, if (address.isNotEmpty) address].join(' · '), key: const Key('askodoxTicketVenue'), textAlign: TextAlign.center),
           const SizedBox(height: 10),
           SizedBox(
             width: 220,
@@ -586,6 +593,16 @@ void _showQr(BuildContext context, AskodoxJson t, bool te) {
           const SizedBox(height: 8),
           Text(askodoxWords(te, 'గేట్ దగ్గర ఈ QR చూపండి. ఒక్కసారే లోపలికి.', 'Show this QR at the gate. It lets you in once.'),
               textAlign: TextAlign.center),
+          if (pin != null || address.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const Key('askodoxTicketWay'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () => unawaited(askodoxOpenWay(d, lat: pin?.latitude, lng: pin?.longitude, words: '$venue, $address')),
+              icon: const Icon(Icons.directions_outlined),
+              label: Text(askodoxWords(te, 'అక్కడికి దారి', 'Way there')),
+            ),
+          ],
           const SizedBox(height: 4),
           SelectableText(code, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
         ]),

@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
@@ -13,6 +14,7 @@ import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
 import '../steps/presentation/step_kit.dart';
 import 'domain/service_view.dart';
 import '../../core/i18n/app_words.dart';
+import '../../shared/maps/place_row.dart';
 
 /// Marketplace wave 2 (owner 2026-12-11): pickup -> work -> drop for every shop that takes things in -- laundry,
 /// ironing, tailoring, printing, phone / TV / AC / appliance repair, bike / car service. ONE flow on the job card.
@@ -51,6 +53,7 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
   final _item = TextEditingController();
   final _details = TextEditingController();
   final _addr = TextEditingController();
+  LatLng? _at;
   final _photos = <String>[];
   (String, String)? _file;
   List<AskodoxJson> _measures = const [];
@@ -119,7 +122,8 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
         'item': _item.text.trim(),
         'details': _details.text.trim(),
         'pickup': _pickup,
-        'pickup_addr': _pickup ? _addr.text.trim() : '',
+        'pickup_addr': !_pickup ? '' : (_addr.text.trim().length > 200 ? _addr.text.trim().substring(0, 200) : _addr.text.trim()),
+        if (_pickup && _at != null) ...{'pickup_lat': _at!.latitude, 'pickup_lng': _at!.longitude},
         'pickup_when': _pickup ? _when : '',
         'photos': _photos,
         if (_file != null) 'file': _file!.$2,
@@ -285,12 +289,16 @@ class _AskState extends ConsumerState<AskodoxServiceAskStepsScreen> {
             ),
             if (_pickup) ...[
               const SizedBox(height: 10),
-              TextField(
-                key: const Key('askodoxServiceAddr'),
+              AskodoxPlaceRow(
+                boxKey: const Key('askodoxServiceAddr'),
+                mapKey: const Key('askodoxServiceMap'),
                 controller: _addr,
-                maxLines: 2,
-                decoration: InputDecoration(border: const OutlineInputBorder(), labelText: askodoxWords(te, 'ఎక్కడ నుంచి', 'Collect from')),
-                onChanged: (_) => setState(() {}),
+                point: _at,
+                onPoint: (at) => setState(() => _at = at),
+                onWords: (_) => setState(() {}),
+                te: te,
+                label: askodoxWords(te, 'ఎక్కడ నుంచి', 'Collect from'),
+                title: askodoxWords(te, 'ఎక్కడికి వచ్చి తీసుకోవాలి?', 'Where to pick it up?'),
               ),
               const SizedBox(height: 8),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -602,6 +610,26 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
     }
   }
 
+  /// The customer's place, only while the shop has to go there (the server tells the exact point only then).
+  List<Widget> _door(AskodoxJson j, String status, bool te) {
+    final lat = j['pickup_lat'], lng = j['pickup_lng'], words = '${j['pickup_addr'] ?? ''}'.trim();
+    final at = lat is num && lng is num && (lat != 0 || lng != 0) ? LatLng(lat.toDouble(), lng.toDouble()) : null;
+    if (const {'delivered', 'cancelled', 'declined'}.contains(status) || (at == null && words.isEmpty)) return const [];
+    return [
+      const SizedBox(height: 6),
+      AskodoxStillMap(key: const Key('askodoxJobPlace'), at: at, semantics: askodoxWords(te, 'కస్టమర్ ఇల్లు మ్యాప్‌లో', 'The customer\'s place on the map')),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const Key('askodoxJobWay'),
+          onPressed: () => unawaited(askodoxOpenWay(context, lat: at?.latitude, lng: at?.longitude, words: words)),
+          icon: const Icon(Icons.directions_rounded, size: 20),
+          label: Text(askodoxWords(te, 'దారి చూపించు', 'Way there')),
+        ),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = _te;
@@ -630,9 +658,11 @@ class _ShopJobState extends ConsumerState<AskodoxShopServiceJobScreen> {
       question: quoting ? (askodoxWords(te, 'ఎంత అవుతుంది?', 'How much will it cost?')) : askodoxServiceStatus(status, te),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
         if ('${j['details'] ?? ''}'.isNotEmpty) Text('${j['details']}', style: const TextStyle(fontSize: 16)),
-        if (j['pickup'] == true)
+        if (j['pickup'] == true) ...[
           Text('${askodoxWords(te, 'తీసుకోవాలి', 'Collect')}: ${j['pickup_addr'] ?? ''} · ${askodoxServiceWhens['${j['pickup_when']}']?.$2 ?? ''}',
               style: const TextStyle(fontWeight: FontWeight.w700)),
+          ..._door(j, status, te),
+        ],
         if (measures.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text('${askodoxWords(te, 'కొలతలు', 'Measurements')} (${measures['unit'] ?? ''}): '

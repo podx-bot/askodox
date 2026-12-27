@@ -18,6 +18,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional
 
+from app.services.pos_delivery_jobs import spot
 from app.services.pos_store import PosError
 
 logger = logging.getLogger(__name__)
@@ -109,13 +110,16 @@ def ride(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, rider
             "place_known": order.get("lat") is not None or len(order.get("address") or "") >= 6}
 
 
-def say_place(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, text: str, phone: str = "") -> Dict[str, Any]:
-    """The cashier said where it goes; the people asked / going are told."""
-    order = desk.say_place(business_id, user, order_id, text, phone)
+def say_place(desk: Any, jobs: Any, business_id: str, user: str, order_id: str, text: str, phone: str = "", lat: Any = None,
+              lng: Any = None) -> Dict[str, Any]:
+    """The cashier said where it goes, or showed it on the map; the people asked / going are told."""
+    order = desk.say_place(business_id, user, order_id, text, phone, lat, lng)
     job = jobs.of_order(business_id, user, order_id)
-    if job and job["status"] in ("asking", "given", "picked") and len(str(text or "").strip()) >= 2:
+    if job and job["status"] in ("asking", "given", "picked") and (
+            len(str(text or "").strip()) >= 2 or spot(lat, lng)):
         jobs.place_came(jobs.token_of(job["id"]), order, by_shop=True)
-    return {"order_id": order_id, "place": order["address"] or "", "customer_phone": order["customer_phone"] or ""}
+    return {"order_id": order_id, "place": order["address"] or "", "customer_phone": order["customer_phone"] or "",
+            "place_marked": order["lat"] is not None}
 
 
 def waiting(job: Dict[str, Any]) -> bool:

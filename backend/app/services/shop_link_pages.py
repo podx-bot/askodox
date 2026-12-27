@@ -155,7 +155,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
     acts = []
     if page.get("phone"):
         acts.append(f'<a class="act" href="tel:+91{esc(page["phone"])}" ping="/s/{slug}/c/call"><i>📞</i>కాల్</a>')
-    if s.get("show_map") and page.get("address"):
+    if s.get("show_map") and (page.get("pin") or page.get("address")):
         acts.append(f'<a class="act" href="/s/{slug}/go/map"><i>📍</i>దారి</a>')
     if page.get("whatsapp"):
         acts.append(f'<a class="act" href="/s/{slug}/go/wa"><i>💬</i>WhatsApp</a>')
