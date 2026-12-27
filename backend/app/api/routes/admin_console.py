@@ -97,6 +97,8 @@ aside a small{color:#a9cfd0;font-size:12.5px}aside a.on small{color:#57432f}asid
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 14px;cursor:pointer;transition:transform .12s,box-shadow .12s}.tile .tt{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
 .todo{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:8px}.tcard{border-left:4px solid var(--warn);font-size:13px}.tcard.lvl-red{border-left-color:var(--bad)}.okcard{border-left:4px solid var(--ok)}
+/* price / limit boxes and the day's figures fit a phone: nothing runs out of its card */
+@media(max-width:700px){.card>table{table-layout:fixed}.card>table th,.card>table td{white-space:normal;overflow-wrap:break-word;padding:9px 6px}.card>table input:not([type=checkbox]){width:100%;min-width:0}.tdt th{white-space:normal}.tdt td,.tdt th{padding:9px 6px}}
 @media(max-width:700px){.cts{grid-template-columns:1fr 1fr;gap:10px}.ct{padding:13px;min-height:108px}.cols{grid-template-columns:1fr}.stiles{grid-template-columns:1fr 1fr;gap:10px}.stile{padding:12px}.stile .si{font-size:22px}.stile .tw{display:none}.tiles{grid-template-columns:1fr}.guide{grid-template-columns:1fr}.top .search{min-width:0}}
 @media(max-width:900px){#env,.who{display:none}.hits{width:92vw}.app{grid-template-columns:1fr}aside{position:fixed;left:-260px;width:248px;z-index:30;transition:left .2s}aside.open{left:0}.menu{display:inline-block}.page{padding:14px}}
 </style></head><body>
@@ -498,10 +500,10 @@ async function apDecide(id,ok,risk){if(ok&&risk==="RED"&&!confirm("Approve a RED
 /* ---------------------------------------------------- ASKODOX today (routes/company_today.py) -- */
 const TD_BASIS={measured:["లెక్కపెట్టింది","b-ok"],estimate:["అంచనా","b-warn"],typed:["మీరు రాసింది","b-info"]};
 function tdVal(v,unit){return v===null||v===undefined?'<span class="muted">డేటా లేదు</span>':unit==="count"?String(v):"₹"+(v/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
-function tdRows(rows){return '<div class="tbl"><table><thead><tr><th></th><th>ఆ రోజు</th><th>నెలలో ఇప్పటిదాకా</th><th></th></tr></thead><tbody>'+rows.map(r=>{const b=TD_BASIS[r.basis];
-  return '<tr><td><b>'+esc(r.label)+'</b>'+(r.note?'<div class="muted">'+esc(r.note)+'</div>':'')+'</td><td>'+tdVal(r.day,r.unit)+'</td><td>'+tdVal(r.month,r.unit)+'</td><td><span class="badge '+b[1]+'">'+b[0]+'</span></td></tr>'}).join("")+'</tbody></table></div>'}
+function tdRows(rows){return '<div class="tbl tdt"><table><thead><tr><th></th><th>ఆ రోజు</th><th>నెలలో ఇప్పటిదాకా</th></tr></thead><tbody>'+rows.map(r=>{const b=TD_BASIS[r.basis];
+  return '<tr><td><b>'+esc(r.label)+'</b> <span class="badge '+b[1]+'">'+b[0]+'</span>'+(r.note?'<div class="muted">'+esc(r.note)+'</div>':'')+'</td><td>'+tdVal(r.day,r.unit)+'</td><td>'+tdVal(r.month,r.unit)+'</td></tr>'}).join("")+'</tbody></table></div>'}
 function tdWay(rows){if(!rows.length)return '<div class="card muted">డేటా లేదు: ఈ నెల కొత్తగా ఎవరూ రాలేదు.</div>';
-  return '<div class="tbl"><table><thead><tr><th>అడుగు</th><th>ఆ రోజు</th><th>నెలలో</th><th>ఇక్కడ ఆగినవాళ్ళు (నెలలో)</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.label)+'</td><td>'+s.day+'</td><td><b>'+s.month+'</b></td><td>'+(s.stopped_month===null?"":s.stopped_month)+'</td></tr>').join("")+'</tbody></table></div>'}
+  return '<div class="tbl tdt"><table><thead><tr><th>అడుగు</th><th>ఆ రోజు</th><th>నెలలో</th><th>ఇక్కడ ఆగినవాళ్ళు (నెలలో)</th></tr></thead><tbody>'+rows.map(s=>'<tr><td>'+esc(s.label)+'</td><td>'+s.day+'</td><td><b>'+s.month+'</b></td><td>'+(s.stopped_month===null?"":s.stopped_month)+'</td></tr>').join("")+'</tbody></table></div>'}
 function tdAgents(a,may){if(!a)return '<div class="card muted">ఇంకా లేదు: కంపెనీ ఏజెంట్లు ఈ server లో ఇంకా రాలేదు.</div>';
   const P=STATE.tdProposals=(a.proposals||[]);
   return (a.on===false?'<div class="card muted">ఏజెంట్లు OFF లో ఉన్నాయి. కింద సెట్టింగ్స్‌లో on చేయొచ్చు.</div>':'')+(a.reports||[]).map(r=>'<div class="card"><b>'+esc(r.name||r.role)+'</b> <span class="muted">'+esc(r.night||"")+'</span>'+
