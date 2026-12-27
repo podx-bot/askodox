@@ -1,0 +1,73 @@
+name: Look shots (real app pictures)
+
+# Owner 2026-12-27 (docs/designs/new-look): pictures of the REAL app widgets (home, menu, chat, settings ...) in the old and
+# the new look, on a small phone, a phone and a tablet, light and dark. No device, no server: test/look/look_shots_test.dart.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/new-look**"]
+
+permissions:
+  contents: write # the pictures (demo names only) go to the branch look-shots-pictures
+
+concurrency:
+  group: look-pictures-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: The new look's own tests
+        run: timeout 420 flutter test test/look/fresh_look_test.dart --timeout 60s --reporter expanded
+
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Take the pictures
+        run: |
+          export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+          flutter precache --no-android --no-ios >/dev/null 2>&1 || true
+          set +e
+          timeout -k 10 480 flutter test test/look/look_shots_test.dart --run-skipped --reporter expanded > shots.log 2>&1
+          echo "exit=$?" >> shots.log
+          tail -80 shots.log
+          cat build/look_shots/errors.json || true
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: look-shots
+          path: |
+            build/look_shots
+            shots.log
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/look_shots || exit 0
+          cp -r build/look_shots /tmp/pics; cp shots.log /tmp/pics/ || true
+          cd /tmp && git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" -b look-shots-pictures out \
+            || { mkdir -p out && cd out && git init -q -b look-shots-pictures && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" && cd ..; }
+          cd out && git rm -rqf . >/dev/null 2>&1 || true
+          cp -r /tmp/pics/. .
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pictures of ${GITHUB_SHA::7}" && git push -q origin look-shots-pictures

@@ -1,0 +1,51 @@
+name: Order flow check (every kind of shop, no AI, no release)
+
+# Owner 2026-12-27: "when orders are placed, how does the flow come; test it". tool/demo_world/world.py on a TEST server
+# started inside the job: one demo shop of every kind; orders placed, taken, made ready, billed, cancelled, refused, sent
+# home and paid, from the desk, the shop link and the cart. Free; the answer is in the job's log and its artifact only.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/order-flow**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: order-flow-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEMO_SECRET: demo-world-only-secret-not-a-real-key-0001
+  PODX_DATABASE_PATH: /tmp/demo_world/askodox.db
+
+jobs:
+  orders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: pip install -q -r backend/requirements.txt
+      - name: Start the TEST server
+        run: |
+          mkdir -p /tmp/demo_world out
+          cd backend
+          SESSION_TOKEN_SECRET="$DEMO_SECRET" nohup uvicorn server:app --host 127.0.0.1 --port 8765 > ../out/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8765/health && break; sleep 2; done
+      - name: Orders in every kind of shop
+        run: python tool/demo_world/world.py --base http://127.0.0.1:8765 --secret "$DEMO_SECRET" --out out/kits.json | tee out/kits.txt
+      - name: Server errors during the run
+        if: always()
+        run: |
+          grep -cE '" 5[0-9][0-9] ' out/server.log || true
+          grep -E 'Traceback|Error:' out/server.log | sort | uniq -c | sort -rn | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: order-flow
+          path: out/kits.txt

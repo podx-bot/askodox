@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../config/theme/askodox_new_look.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
@@ -238,9 +239,11 @@ class _PrivacyCenterScreenState extends ConsumerState<PrivacyCenterScreen> {
     }
     // Forget the session on this phone too.
     final prefs = await SharedPreferences.getInstance();
-    for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name']) {
+    for (final key in ['askodox.auth.token', 'askodox.onboarding.complete', 'askodox.profile.mobile', 'askodox.profile.name',
+        askodoxNewLookMayKey, askodoxNewLookOldKey, 'askodox.newlook.asks.v1']) {
       await prefs.remove(key);
     }
+    askodoxResetNewLook();
     await askodoxPayAlertsForget(prefs);
     AskodoxStartupHint.onboardingComplete = false;
     await ref.read(locationControllerProvider.notifier).clearSaved();

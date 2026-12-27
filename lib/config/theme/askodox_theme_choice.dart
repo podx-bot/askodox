@@ -46,7 +46,11 @@ Brightness _phoneBrightness() {
 /// Turns the look to [dark] and redraws every page already on screen (pages read their colours when they draw, so
 /// each one is drawn again once). Call only outside a build (a tap, a phone setting change, a load).
 void askodoxApplyDark(bool dark) {
-  if (!AskodoxLook.setDark(dark)) return;
+  if (AskodoxLook.setDark(dark)) askodoxRedrawEveryPage();
+}
+
+/// Draws every page on screen again (after a look change; never inside a build).
+void askodoxRedrawEveryPage() {
   final root = WidgetsBinding.instance.rootElement;
   if (root == null) return;
   void mark(Element element) {

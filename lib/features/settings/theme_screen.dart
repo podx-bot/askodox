@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../config/theme/askodox_new_look.dart';
 import '../../config/theme/askodox_theme_choice.dart';
 import '../../shared/widgets/askodox_app_bar.dart';
 import '../../shared/widgets/header_menu.dart';
@@ -58,6 +59,31 @@ class _AskodoxThemeScreenState extends State<AskodoxThemeScreen> {
         Text(
           askodoxWords(te, 'ఫోన్ లాగా = మీ ఫోన్ సెట్టింగ్‌లో డార్క్ మోడ్ ఆన్ అయితే ASKODOX కూడా డార్క్, ఆఫ్ అయితే వైట్.', 'Same as phone = dark when your phone is in dark mode, light when it is not.'),
           style: TextStyle(fontSize: 13, color: AskodoxLook.muted),
+        ),
+        // The new look (owner 2026-12-27): only for an account the server named; he can go back and forth here.
+        ValueListenableBuilder<bool>(
+          valueListenable: askodoxNewLookMay,
+          builder: (context, may, _) => !may
+              ? const SizedBox.shrink()
+              : Padding(
+                  key: const Key('askodoxNewLookChoice'),
+                  padding: const EdgeInsets.only(top: 20),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final fresh in const [true, false])
+                      ChoiceChip(
+                        key: ValueKey('askodoxNewLook-${fresh ? 'new' : 'old'}'),
+                        selected: AskodoxLook.fresh == fresh,
+                        showCheckmark: false,
+                        label: Text(askodoxNewLookName(fresh, te: te)),
+                        labelStyle: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: AskodoxLook.fresh == fresh ? AskodoxLook.onAccent : AskodoxLook.accentText),
+                        selectedColor: AskodoxLook.accent,
+                        backgroundColor: AskodoxLook.bg,
+                        onSelected: (_) => unawaited(askodoxChooseNewLook(fresh)),
+                      ),
+                  ]),
+                ),
         ),
       ]),
     );

@@ -86,7 +86,9 @@ class AskodoxFontLoader {
 
   /// True once [family] is registered (from disk or freshly fetched).
   Future<bool> ensure(String family) {
-    if (!_enabled || !askodoxDownloadedFontFamilies.contains(family)) return Future.value(false);
+    if (!_enabled || !(askodoxDownloadedFontFamilies.contains(family) || askodoxLookFontFamilies.contains(family))) {
+      return Future.value(false);
+    }
     if (loaded.contains(family)) return Future.value(true);
     // A block body: `=> _inFlight.remove(family)` would hand whenComplete this very future to wait on (deadlock).
     return _inFlight[family] ??= _ensure(family).whenComplete(() {

@@ -41,10 +41,12 @@ class _ConnectivityBannerState extends ConsumerState<ConnectivityBanner> {
                       ),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       onPressed: () => ref.read(connectivityServiceProvider).setStatus(ConnectivityStatus.reconnecting),
                       child: Text(l10n.retry),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 6)),
                       onPressed: () => context.push('/sync-status'),
                       child: Text(l10n.syncStatus),
                     ),

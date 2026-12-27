@@ -1887,8 +1887,10 @@ class _EyeOverlayContent extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: scope.lift,
-          child: Padding(
+          child: Container(
             padding: EdgeInsets.only(bottom: scope.bottomSafe),
+            // New look: the teal counter reaches the edge of the screen (its own round top corners stay the page's colour).
+            color: AskodoxLook.fresh ? AskodoxLook.dock : null,
             child: AskodoxEyeBar(
                 focusNode: scope.focusNode,
                 onSend: scope.onSend,

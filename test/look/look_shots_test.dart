@@ -1,0 +1,288 @@
+@Tags(['screen-audit'])
+@Timeout(Duration(seconds: 90))
+library;
+
+// PICTURES OF THE REAL APP for the owner (he reads pictures, not text; owner 2026-12-19). The real app (router, shell,
+// theme, fonts) on a small phone, a normal phone and a tablet, with a fake server that knows one shop. Writes
+// build/look_shots/<name>.png. Runs only in .github/workflows/look-shots.yml. Names and amounts are examples.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:podx/app.dart';
+import 'package:podx/config/router/app_router.dart';
+import 'package:podx/config/theme/askodox_look.dart';
+import 'package:podx/config/theme/askodox_new_look.dart';
+import 'package:podx/core/api/api_client.dart';
+import 'package:podx/core/api/api_models.dart';
+import 'package:podx/core/persistence/local_store.dart';
+import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/providers/offline_providers.dart';
+import 'package:podx/core/offline/offline_models.dart';
+import 'package:podx/core/startup/startup_hint.dart';
+import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/buddy/buddy_store.dart';
+import 'package:podx/features/home/application/conversation_archive.dart';
+import 'package:podx/features/home/domain/shopping_mode.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _now = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // the shop's day is India's
+String _day(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+
+class _ShopApi implements ApiClient {
+  final asked = <String>[];
+
+  Object? _answer(String path) {
+    asked.add(path);
+    if (path == '/api/pos/businesses') {
+      return {
+        'businesses': [
+          {'id': 'S1', 'name': 'చికెన్ మరియు మటన్ షాప్', 'role': 'owner', 'status': 'open'}
+        ]
+      };
+    }
+    if (path.endsWith('/hub/month')) {
+      final y = _now.subtract(const Duration(days: 1));
+      return {
+        'today': _day(_now),
+        'days': [
+          {'date': _day(y), 'paise': 778000},
+          {'date': _day(_now), 'paise': 842000},
+        ],
+      };
+    }
+    if (path.endsWith('/hub')) {
+      return {
+        'role': 'owner',
+        'date': _day(_now),
+        'sales': {'paise': 842000, 'bills': 12},
+        'dues': {'paise': 125000, 'people': 1},
+        'orders': {'new': 0},
+        'menu': {'low_stock': 0},
+      };
+    }
+    if (path == '/api/pos/businesses/S1') {
+      return {'id': 'S1', 'name': 'చికెన్ మరియు మటన్ షాప్', 'role': 'owner', 'status': 'open'};
+    }
+    return null;
+  }
+
+  Future<ApiResult<T>> _give<T>(String path) async {
+    final own = _answer(path);
+    if (own is T && own != null) return ApiSuccess<T>(own as T);
+    final map = <String, Object?>{};
+    if (map is T) return ApiSuccess<T>(map as T);
+    final list = <Object?>[];
+    if (list is T) return ApiSuccess<T>(list as T);
+    return ApiError<T>(const ApiFailure(ApiFailureType.network, message: 'shots: no server'));
+  }
+
+  @override
+  Future<ApiResult<T>> get<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _give<T>(path);
+  @override
+  Future<ApiResult<T>> post<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _give<T>(path);
+  @override
+  Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _give<T>(path);
+  @override
+  Future<ApiResult<T>> patch<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
+      _give<T>(path);
+  @override
+  Future<ApiResult<T>> delete<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _give<T>(path);
+  @override
+  Future<ApiResult<Uri>> upload(String path,
+          {required List<int> bytes, required String fileName, ApiRequestOptions options = const ApiRequestOptions()}) async =>
+      ApiSuccess(Uri.parse('https://example.invalid/$fileName'));
+}
+
+Future<void> _font(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  var any = false;
+  for (final path in files) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    loader.addFont(Future.value(ByteData.view(file.readAsBytesSync().buffer)));
+    any = true;
+  }
+  if (any) await loader.load();
+}
+
+const _files = 'backend/app/assets/app_files';
+final _shot = GlobalKey();
+
+Future<void> _save(WidgetTester tester, String name) async {
+  debugPrint('SHOT $name');
+  await tester.runAsync(() async {
+    final box = _shot.currentContext!.findRenderObject()! as dynamic;
+    final ui.Image image = await box.toImage(pixelRatio: 2.0) as ui.Image;
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    final dir = Directory('build/look_shots')..createSync(recursive: true);
+    File('${dir.path}/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+  });
+}
+
+Future<void> _frames(WidgetTester tester, [int n = 16]) async {
+  for (var i = 0; i < n; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+AskodoxConversationSnapshot _chat(String id, String title, int minutes, [List<(bool, String)> turns = const []]) =>
+    AskodoxConversationSnapshot(
+      id: id,
+      title: title,
+      updatedAt: _now.subtract(Duration(minutes: minutes)),
+      status: AskodoxConversationStatus.active,
+      data: {
+        'turns': [
+          for (final (me, text) in turns) {'text': text, 'isUser': me}
+        ]
+      },
+    );
+
+void main() {
+  final errors = <String>[];
+  setUpAll(() async {
+    await _font('NotoSansTelugu', ['assets/fonts/noto/NotoSansTelugu-Regular.ttf', 'assets/fonts/noto/NotoSansTelugu-Bold.ttf']);
+    await _font('AnekTelugu', ['$_files/AnekTelugu-Regular.ttf', '$_files/AnekTelugu-Bold.ttf']);
+    await _font('AskodoxBrand', ['assets/fonts/brand/AskodoxBrand-Black.otf']);
+    final material = '${Platform.environment['FLUTTER_ROOT'] ?? ''}/bin/cache/artifacts/material_fonts';
+    await _font('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
+    await _font('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
+    askodoxApplyOwnerUi();
+    askodoxNewLookAsked = false; // the pictures choose the look themselves
+    AskodoxBuddyPictures.instance.fetch = (name) async {
+      final f = File('$_files/$name');
+      return f.existsSync() ? f.readAsBytesSync() : null;
+    };
+  });
+  tearDownAll(() {
+    AskodoxLook.setFresh(false);
+    AskodoxLook.setDark(false);
+    Directory('build/look_shots').createSync(recursive: true);
+    File('build/look_shots/errors.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(errors));
+  });
+
+  const sizes = <(String, double, double, double)>[
+    ('phone', 390, 844, 1),
+    ('small', 320, 600, 1.15),
+    ('tablet', 1180, 820, 1),
+  ];
+  for (final fresh in [true, false]) {
+    for (final dark in [false, true]) {
+      for (final (size, w, h, scale) in sizes) {
+        if (!fresh && (dark || size != 'phone')) continue; // the old look once, to put beside the new one
+        if (dark && size == 'small') continue;
+        final tag = '${fresh ? 'new' : 'old'}-$size${dark ? '-dark' : ''}';
+        testWidgets(tag, (tester) async {
+          final previous = FlutterError.onError;
+          FlutterError.onError = (d) {
+            errors.add('$tag: ${d.exceptionAsString().split('\n').first} ${d.toString().contains('relevant error') ? RegExp(r'lib/\S+').firstMatch(d.toString())?.group(0) : ''}');
+          };
+          tester.view.physicalSize = Size(w * 2, h * 2);
+          tester.view.devicePixelRatio = 2;
+          tester.platformDispatcher.textScaleFactorTestValue = scale;
+          AskodoxLook.setFresh(fresh);
+          askodoxNewLookMay.value = fresh;
+          AskodoxLook.setDark(dark);
+          SharedPreferences.setMockInitialValues({
+            'askodox.onboarding.complete': true,
+            'askodox.auth.token': 'shots-token',
+            'askodox.profile.mobile': '919999999999',
+            'askodox.profile.name': 'రవి',
+            'askodox.locale': 'te',
+            askodoxNewLookMayKey: fresh,
+            'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
+          });
+          AskodoxStartupHint.onboardingComplete = true;
+          await tester.pumpWidget(RepaintBoundary(
+            key: _shot,
+            child: ProviderScope(overrides: [
+              apiClientProvider.overrideWithValue(_ShopApi()),
+              localStoreProvider.overrideWithValue(MemoryLocalStore()),
+              connectivityStatusProvider.overrideWith((ref) => Stream.value(ConnectivityStatus.online)),
+            ], child: const PodxApp()),
+          ));
+          await _frames(tester, 6);
+          final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
+          debugPrint('STAGE $tag signed in');
+          unawaited(box.read(authSessionProvider.notifier).completeOnboarding(
+              mobile: '9999999999', displayName: 'రవి', token: 'shots-token'));
+          await _frames(tester, 4);
+          await askodoxSetSellerModeForShots(box);
+          final router = box.read(appRouterProvider);
+          router.go('/');
+          await _frames(tester);
+          await tester.runAsync(() async {
+            for (final pose in ['buddy-puppy-idle-v2.webp', 'buddy-puppy-idle-v1.webp']) {
+              final bytes = File('$_files/$pose').readAsBytesSync();
+              await precacheImage(MemoryImage(bytes), tester.element(find.byType(PodxApp)))
+                  .timeout(const Duration(seconds: 5), onTimeout: () => debugPrint('STAGE $tag picture late'));
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 500));
+          });
+          await _frames(tester);
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+          await _frames(tester);
+          debugPrint('STAGE $tag home');
+          await _save(tester, '$tag-1-home');
+
+          final archive = box.read(askodoxConversationArchiveProvider.notifier);
+          await tester.runAsync(() async {
+            await archive.save(_chat('c5', 'ఆదివారం ఆఫర్', 500)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c4', 'స్టాక్ తక్కువ ఉన్నవి', 400)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c3', 'సురేష్ గారి బాకీ', 300)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c2', 'రేపటి 20 బిర్యానీలు', 200)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c1', 'సుబ్బారావు గారి బిల్లు', 5, const [
+              (true, 'సుబ్బారావు గారికి 2 కిలోల చికెన్, ఒక కిలో మటన్ బిల్'),
+              (false, 'బిల్లు రెడీ.\n\n- చికెన్ 2 కిలోలు: ₹480\n- మటన్ 1 కిలో: ₹800\n\n**మొత్తం ₹1,280**\n\nడబ్బు ఎలా ఇస్తున్నారు?'),
+              (true, 'UPI'),
+              (false, 'సరే, QR చూపిస్తున్నాను. డబ్బు రాగానే చెప్తాను.'),
+            ])).timeout(const Duration(seconds: 5), onTimeout: () {});
+          });
+          await _frames(tester, 4);
+          final menu = find.byKey(const Key('askodoxHeaderMenu'));
+          if (menu.evaluate().isNotEmpty) {
+            await tester.tap(menu);
+            await _frames(tester, 10);
+            await _save(tester, '$tag-2-menu');
+            await tester.tap(find.byKey(const Key('askodoxMenuClose')));
+            await _frames(tester, 10);
+          }
+          box.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.restore('c1');
+          await _frames(tester, 20);
+          await _save(tester, '$tag-3-chat');
+          if (size == 'phone') {
+            for (final (name, page) in const [
+              ('4-settings', '/me/setup'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
+            ]) {
+              router.go(page);
+              await _frames(tester, 20);
+              await _save(tester, '$tag-$name');
+            }
+          }
+          FlutterError.onError = previous;
+          for (var e = tester.takeException(); e != null; e = tester.takeException()) {
+            errors.add('$tag: $e'.split('\n').first);
+          }
+          await tester.pumpWidget(const SizedBox());
+          await tester.pump(const Duration(minutes: 1));
+          for (var e = tester.takeException(); e != null; e = tester.takeException()) {}
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+          tester.view.reset();
+        });
+      }
+    }
+  }
+}
+
+/// The shop side, as a shop owner's phone opens.
+Future<void> askodoxSetSellerModeForShots(ProviderContainer box) async {
+  box.read(askodoxSellerModeProvider.notifier).state = true;
+}

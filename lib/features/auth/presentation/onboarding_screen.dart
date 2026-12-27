@@ -1,3 +1,4 @@
+import '../../../config/theme/askodox_new_look.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxEyeShown;
 import '../../signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
 import '../../money_home/pay_voice_first_logic.dart' show askodoxPayVoiceFirstOn, askodoxPayVoiceFirstLocation;
@@ -974,6 +975,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // This account's own phone-side data (chats, saved options, roles) comes
     // back if it was put away at sign-out on this phone.
     final restored = await askodoxRestoreAccountData(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}');
+    await askodoxLoadNewLook(); // the look this account had on this phone
     await prefs.setString(_mobileKey, account);
     await prefs.setString(_nameKey, _name.text.trim());
     final token = _verifiedToken?.trim();
