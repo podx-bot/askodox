@@ -8,7 +8,7 @@ import '../../core/i18n/app_words.dart';
 /// kind word stays [text] (the plain hint + choices).
 enum AskodoxBoxKind { place, time, phone, money, count, search, text }
 
-final _search = RegExp(r'search|find|వెతుక|వెదుక|खोज|ढूंढ|ढूँढ', caseSensitive: false);
+final _search = RegExp(r'search|find|వెతుక|వెదుక|వెతక|వెదక|खोज|ढूंढ|ढूँढ', caseSensitive: false);
 final _phone = RegExp(r'phone|mobile|ఫోన్|మొబైల్|నంబర్|నెంబర్|फ़ोन|फोन|मोबाइल|नंबर', caseSensitive: false);
 final _place = RegExp(
     r'address|location|place|where|area|town|city|village|pickup|drop|అడ్రస్|చిరునామా|ఎక్కడ|చోటు|ప్రాంతం|ఊరు|'

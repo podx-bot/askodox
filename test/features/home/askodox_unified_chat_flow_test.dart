@@ -5851,6 +5851,26 @@ void main() {
       expect(find.byKey(const Key('askodoxStopSpeaking')), findsNothing);
     });
 
+    testWidgets('a video opened from the chat: the answer being read stops (2026-12-27)', (tester) async {
+      final playing = Completer<Object?>();
+      mockRecorder(extra: (call) async {
+        if (call.method == 'playReplyAudio' && !playing.isCompleted) return playing.future;
+        if (call.method == 'stopSpeaking' && !playing.isCompleted) playing.complete(false);
+        return null;
+      });
+      final h = _Harness(matches: _FakeMatchRepository([StateError('unused')]), assistant: _Assistant((_) => const {}));
+      h.replySpeech.audio = Uint8List.fromList([1, 2, 3]);
+      await h.pump(tester);
+      final home = find.byType(AskodoxPrimaryHomeScreen);
+      unawaited((tester.state(home) as dynamic).speakReplyForTest('Speaking now.') as Future<void>);
+      await tester.pump();
+      calls.clear();
+      ProviderScope.containerOf(tester.element(home)).read(askodoxDetailPagesOpenProvider.notifier).state++;
+      await _Harness.settle(tester);
+      expect(methods(), contains('stopSpeaking'));
+      expect(find.byKey(const Key('askodoxStopSpeaking')), findsNothing);
+    });
+
     testWidgets('mute stops the voice and keeps later replies silent; replay speaks on request', (tester) async {
       final playing = Completer<Object?>();
       mockRecorder(extra: (call) async {

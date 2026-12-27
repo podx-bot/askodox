@@ -1325,6 +1325,10 @@ class _AskodoxPrimaryHomeScreenState
         unawaited(_refreshResultsForPlace(before, after));
       }
     });
+    // A video opened from the chat: the answer being read stops, or two voices are heard.
+    ref.listenManual<int>(askodoxDetailPagesOpenProvider, (previous, next) {
+      if (next > (previous ?? 0) && (_voicePhase == _VoicePhase.speaking || _speechPaused)) unawaited(_stopSpeaking());
+    });
     ref.listenManual<AskodoxChatRequest?>(askodoxChatRequestProvider,
         (previous, next) {
       if (next != null) unawaited(_handleChatRequest(next));
@@ -6129,11 +6133,7 @@ class _AskodoxPrimaryHomeScreenState
     // study page pushed on top is closed first, so the hub, the composer and
     // the voice controls are visible instead of opening underneath it.
     ref.listen<bool>(askodoxCompanionHubOpenProvider, (previous, open) {
-      if (!open || !mounted) return;
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) {
-        Navigator.of(context).popUntil((r) => r == route || r.isFirst);
-      }
+      if (open && mounted) _closeOverHome();
     });
     // The voice conversation covers the WHOLE screen (header + bottom bar): the root overlay.
     // ignore: deprecated_member_use
@@ -6604,16 +6604,21 @@ class _AskodoxPrimaryHomeScreenState
     if (!_sending) unawaited(_startVoice());
   }
 
+  /// A video or study page lies over the whole screen, a sheet over this tab: both go, or the chat works unseen.
+  void _closeOverHome() {
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) Navigator.of(context).popUntil((r) => r == route || r.isFirst);
+    if (ref.read(askodoxDetailPagesOpenProvider) == 0) return;
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.settings is Page<Object?> || r.isFirst);
+  }
+
   /// Voice, Chat, Camera, Photos, Video, Files, Location -- from the ring,
   /// the nav avatar or the floating companion -- into THIS conversation.
   Future<void> _companionAction(AskodoxHubAction action) async {
     ref.read(askodoxCompanionHubOpenProvider.notifier).state = false;
     // "Ask" from the nav while a video / details page sits on top of Main
     // Chat: close it first so the voice controls are visible.
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) {
-      Navigator.of(context).popUntil((r) => r == route || r.isFirst);
-    }
+    _closeOverHome();
     switch (action) {
       case AskodoxHubAction.voice:
         // The centre "Ask": the full-screen voice conversation (owner 2026-11-15, pani E).
@@ -7259,7 +7264,7 @@ class _AskodoxPrimaryHomeScreenState
     pages.state++;
     final String? result;
     try {
-      result = await Navigator.of(context).push<String>(MaterialPageRoute(
+      result = await Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
         builder: (context) => Scaffold(
           appBar: AskodoxAppBar(title: Text(askodoxChatLabel('video_study_ask', lang))),
           body: ListView(padding: const EdgeInsets.all(16), children: [
@@ -9779,7 +9784,7 @@ class _MatchCardState extends ConsumerState<_MatchCard> {
     pages.state++;
     final String? result;
     try {
-      result = await Navigator.of(context).push<String>(MaterialPageRoute(
+      result = await Navigator.of(context, rootNavigator: true).push<String>(MaterialPageRoute(
         builder: (_) => AskodoxVideoViewerScreen(
           video: _match,
           telugu: _te,

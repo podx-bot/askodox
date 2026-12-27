@@ -2200,7 +2200,7 @@ class _PurchaseBillCardState extends ConsumerState<AskodoxPurchaseBillSkillCard>
   }
 
   Future<void> _big() async {
-    final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+    final saved = await Navigator.of(context, rootNavigator: true).push<bool>(MaterialPageRoute(
         builder: (_) => AskodoxPosBillPhotoScreen(
             businessId: _shopId,
             read: _lines.isEmpty
