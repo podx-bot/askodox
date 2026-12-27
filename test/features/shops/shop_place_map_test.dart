@@ -17,12 +17,13 @@ import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/location/application/location_controller.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
 import 'package:podx/features/location/presentation/map_pin_picker.dart';
-import 'package:podx/features/money_home/money_home_screen.dart';
+import 'package:podx/features/agents/agent_picker.dart' show askodoxSidePagesProvider;
 import 'package:podx/features/money_home/shop_place_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/presentation/shop_rating_screens.dart';
 import 'package:podx/features/seats/seats_screens.dart';
 import 'package:podx/features/shops/application/shop_place_taker.dart';
+import 'package:podx/features/settings/one_settings_screen.dart';
 import 'package:podx/features/shops/domain/shop_pin.dart';
 import 'package:podx/features/shops/presentation/my_business_screens.dart';
 import 'package:podx/features/signup_interview/interview_screen.dart';
@@ -233,7 +234,7 @@ void main() {
 
     testWidgets('a place the map has no name for: the street is asked for, our own words are never saved as the address', (tester) async {
       final api = shop({});
-      await pump(tester, api, page);
+      await pump(tester, api, page, size: const Size(360, 3200));
       await tap(tester, 'askodoxBusinessMapPick');
       await mark(tester, _nameless);
       expect(find.byKey(const Key('askodoxBusinessAddressHint')), findsOneWidget);
@@ -503,6 +504,7 @@ void main() {
                   {'id': 'b1', 'name': 'Test shop', 'role': role}
                 ]
               },
+            'GET /api/pos/businesses/b1' => <String, Object?>{'id': 'b1', 'name': 'Test shop', 'role': role},
             'GET /api/shops/b1' => now,
             'PUT /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': ''},
             'DELETE /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': false, 'take_place': '', 'place_by': ''},
@@ -523,13 +525,24 @@ void main() {
       }
     });
 
-    testWidgets('on My Business Home, small phone too, for its owner; never on Money', (tester) async {
-      for (final (section, role, there) in [('side', 'owner', true), ('side', 'manager', false), ('money', 'owner', false)]) {
-        await pump(tester, api(waits, role: role), Scaffold(body: AskodoxMoneyHomeScreen(section: section)), seller: true, te: true, size: const Size(320, 640));
-        expect(find.byKey(card), there ? findsOneWidget : findsNothing, reason: '$section $role');
+    testWidgets('on My shop setup, small phone too, for its owner only; the row in Settings says so', (tester) async {
+      for (final (state, role, there) in [(waits, 'owner', true), (shown, 'owner', true), ({...waits, 'is_owner': false}, 'manager', false)]) {
+        final box = await pump(tester, api(state, role: role), const AskodoxSetupShopScreen(), seller: true, te: true, size: const Size(320, 640));
+        await tester.pump(const Duration(seconds: 1));
+        expect(box.read(askodoxSidePagesProvider).valueOrNull?.shop, 'b1');
+        expect(find.byKey(card), there ? findsOneWidget : findsNothing, reason: role);
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       }
+      await pump(tester, api(waits), const AskodoxOneSettingsScreen(), seller: true, size: const Size(360, 1600));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining("I found your shop's place"), findsOneWidget);
+    });
+
+    testWidgets('on the shop link page it takes the place of the question', (tester) async {
+      await pump(tester, api(waits), const Scaffold(body: SingleChildScrollView(child: AskodoxShopPlaceCard(shopId: 'b1'))));
+      expect(find.byKey(card), findsOneWidget);
+      expect(find.byKey(const Key('askodoxShopPlaceCard')), findsNothing);
     });
 
     testWidgets('waiting: it says nobody sees it, shows both places; yes shows it to customers', (tester) async {

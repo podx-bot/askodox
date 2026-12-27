@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:podx/app.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
@@ -13,10 +16,12 @@ import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/core/update/patch_status.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/location/presentation/map_pin_picker.dart';
+import 'package:podx/features/shops/application/shop_place_taker.dart' show askodoxShopSpotsKey;
 import 'package:podx/shared/maps/askodox_map.dart';
+import 'package:podx/shared/widgets/chat_pins.dart' show AskodoxChatPinStrip;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// An owner whose shop has no place on the map; everything else is empty.
+/// An owner whose shop's place was found by his phone and waits for his yes; everything else is empty.
 class _Api implements ApiClient {
   Future<ApiResult<T>> _go<T>(String path) async {
     final Object out = switch (path.split('?').first) {
@@ -25,7 +30,7 @@ class _Api implements ApiClient {
             {'id': 'b1', 'name': 'Test Kirana', 'role': 'owner'}
           ]
         },
-      '/api/shops/b1' => <String, Object?>{'is_owner': true, 'has_pin': false},
+      '/api/shops/b1' => <String, Object?>{'is_owner': true, 'has_pin': false, 'take_place': 'ask'},
       _ => <String, Object?>{},
     };
     return out is T ? ApiSuccess<T>(out as T) : ApiError<T>(const ApiFailure(ApiFailureType.network, message: 'test: no server'));
@@ -57,8 +62,11 @@ class _Auth extends AuthController {
 }
 
 void main() {
-  testWidgets('the WHOLE app, as the owner has it: Yes on "Where is your shop?" opens the map, Back comes home (2026-12-27)', (tester) async {
-    SharedPreferences.setMockInitialValues({'askodox.onboarding.complete': true, 'askodox.locale': 'te'});
+  testWidgets('the WHOLE app, as the owner has it: the map opens over the Home chat and over My shop setup, Back comes back (2026-12-27)', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'askodox.onboarding.complete': true, 'askodox.locale': 'te', //
+      askodoxShopSpotsKey: '{"b1":{"lat":16.36,"lng":80.84,"acc":10,"at":1,"found":true}}',
+    });
     askodoxApplyOwnerUi();
     AskodoxStartupHint.onboardingComplete = true;
     tester.view.physicalSize = const Size(1080, 2340);
@@ -82,7 +90,10 @@ void main() {
     await frames(20);
     ProviderScope.containerOf(tester.element(find.byType(PodxApp))).read(askodoxSellerModeProvider.notifier).state = true;
     await frames(30);
-    await tester.tap(find.byKey(const Key('askodoxShopPlaceYes')));
+    expect(find.byKey(const Key('askodoxShopPlaceFoundCard')), findsNothing, reason: 'never above the Home chat');
+    expect(find.byKey(const Key('askodoxShopPlaceCard')), findsNothing);
+    // As a card of the Home chat opens it (from inside the tab: that hung the whole app).
+    unawaited(AskodoxMapPinPicker.open(tester.element(find.byType(AskodoxChatPinStrip)), title: 'మీ షాప్ ఎక్కడ ఉంది?'));
     await frames(10);
     expect(find.byType(AskodoxMapPinPicker), findsOneWidget);
     expect(find.byType(AskodoxMap), findsOneWidget);
@@ -101,7 +112,17 @@ void main() {
     await tester.binding.handlePopRoute(); // the phone's own Back
     await frames(10);
     expect(find.byType(AskodoxMapPinPicker), findsNothing);
-    expect(find.byKey(const Key('askodoxShopPlaceYes')), findsOneWidget);
+    expect(find.byType(AskodoxChatPinStrip), findsOneWidget);
+    // The same from the page where the found place is asked about.
+    unawaited(GoRouter.of(tester.element(find.byType(AskodoxChatPinStrip))).push('/me/setup/shop'));
+    await frames(20);
+    await tester.tap(find.byKey(const Key('askodoxShopPlaceFoundEdit')));
+    await frames(10);
+    expect(find.byType(AskodoxMapPinPicker), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await frames(10);
+    expect(find.byType(AskodoxMapPinPicker), findsNothing);
+    expect(find.byKey(const Key('askodoxShopPlaceFoundEdit')), findsOneWidget);
     FlutterError.onError = onError;
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));

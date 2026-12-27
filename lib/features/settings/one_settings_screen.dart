@@ -20,6 +20,7 @@ import '../home/domain/shopping_mode.dart';
 import '../location/application/location_controller.dart';
 import '../money_home/money_home_pages.dart';
 import '../money_home/payment_voice_sheet.dart' show askodoxOpenPaymentVoice;
+import '../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard, askodoxShopPlaceFoundProvider;
 import '../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 
 /// One line of Settings: picture, name, what it is set to now, arrow. The same line on every settings page.
@@ -118,7 +119,11 @@ class AskodoxOneSettingsScreen extends ConsumerWidget {
         Divider(color: AskodoxLook.line, height: 13),
         if (seller && askodoxSellerSetupIds.any((id) => id != 's.voice' && ids.contains(id)))
           AskodoxSetupRow('shop', Icons.storefront_outlined, askodoxWords(te, 'నా షాప్ సెటప్', 'My shop setup'),
-              () => go('/me/setup/shop')),
+              () => go('/me/setup/shop'),
+              // Found by the phone, not answered yet: its card stands on that page.
+              line: ref.watch(askodoxShopPlaceFoundProvider(side?.shop ?? '')).valueOrNull == null
+                  ? null
+                  : askodoxWords(te, 'షాప్ చోటు గుర్తించాను, చూసి చెప్పండి', 'I found your shop\'s place: look and tell me')),
         if (!seller || ids.contains('s.voice'))
           AskodoxSetupRow('voice', Icons.volume_up_rounded, askodoxWords(te, 'పేమెంట్ వాయిస్', 'Payment voice'),
               () => seller
@@ -202,6 +207,7 @@ class AskodoxSetupShopScreen extends ConsumerWidget {
       key: const Key('askodoxSetupShop'),
       title: askodoxWords(te, 'నా షాప్ సెటప్', 'My shop setup'),
       children: [
+        AskodoxShopPlaceFoundCard(shopId: side?.shop ?? '', margin: const EdgeInsets.only(bottom: 12)),
         for (final id in askodoxSellerSetupIds)
           if (id != 's.voice' && have[id] != null)
             AskodoxSetupRow(id, have[id]!.icon, askodoxWords(te, have[id]!.te, have[id]!.en),

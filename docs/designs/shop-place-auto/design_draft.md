@@ -18,8 +18,9 @@ customer). So "found" and "shown to customers" are two steps, and only shops peo
 3. ONE YES everywhere else (`take_place: "ask"`): the found spot stays on the phone, nobody sees it, one notification and one
    card ask "Shall I show it to customers?". `take_place: ""` (has a place / he took it off / the trade works at the
    customer's place, `business_kit.VISIT_SUBS`) = the phone never looks.
-4. THE CARD `AskodoxShopPlaceFoundCard` stands on My Business Home and Business details, never in the Home chat, until it is
-   answered. Two forms: already shown ("customers see this place now") and waiting ("nobody sees it yet"). Yes = PUT the same
+4. THE CARD `AskodoxShopPlaceFoundCard` stands on "My shop setup" (Settings; its row says so), Business details and the shop link page, never in
+   the Home chat, until it is answered. (Found while building: with the one setup My Business Home is only a door to the chat,
+   so a card there would never be seen.) Two forms: already shown ("customers see this place now") and waiting ("nobody sees it yet"). Yes = PUT the same
    point as his own, with the words. Change = the map. No = DELETE: the pin goes, `place_off` stays, never taken again by
    itself; "you can still show it on the map here".
 5. TAKING IT OFF is as easy: Business details has one line under the map, "Take it off the map", for any pin. DELETE at once.

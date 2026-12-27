@@ -111,6 +111,8 @@ class _AskodoxShopPlaceCardState extends ConsumerState<AskodoxShopPlaceCard> {
 
   @override
   Widget build(BuildContext context) {
+    // The phone knows it already: that is the question then.
+    if (ref.watch(askodoxShopPlaceFoundProvider(_shop)).valueOrNull != null) return AskodoxShopPlaceFoundCard(shopId: _shop, margin: widget.margin);
     if (ref.watch(askodoxShopPlaceAskProvider(_shop)).valueOrNull != true) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
     // Small phone, big letters: the question alone.
@@ -158,7 +160,8 @@ final askodoxShopPlaceFoundProvider = FutureProvider.autoDispose.family<AskodoxF
   }
 });
 
-/// "I found your shop's place": on My Business Home and the shop's details page until he answers, never in the Home chat.
+/// "I found your shop's place": on My shop setup, the shop's details and its link page until he answers, never in the Home
+/// chat.
 class AskodoxShopPlaceFoundCard extends ConsumerStatefulWidget {
   const AskodoxShopPlaceFoundCard({super.key, required this.shopId, this.margin = const EdgeInsets.only(bottom: 8), this.map = true, this.onAnswer});
   final String shopId;
