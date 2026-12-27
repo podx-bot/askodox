@@ -23,7 +23,7 @@ void main() {
   AskodoxPlace? picked;
   var landmarks = 0, names = 0;
 
-  Future<void> open(WidgetTester tester, {(double, double)? center = _town, Size size = const Size(360, 780), double letters = 1, FakeDeviceLocationGateway? phone}) async {
+  Future<void> open(WidgetTester tester, {(double, double)? center = _town, Size size = const Size(360, 780), double letters = 1, FakeDeviceLocationGateway? phone, bool here = true, AskodoxPlace? initial, AskodoxJunction? landmark}) async {
     picked = null;
     landmarks = names = 0;
     tester.view.physicalSize = size;
@@ -39,14 +39,15 @@ void main() {
               builder: (_) => AskodoxMapPinPicker(
                 title: 'Shop',
                 center: center,
-                here: phone != null,
+                here: phone != null && here,
+                initial: initial,
                 namer: (lat, lng) async {
                   names++;
                   return 'Temple Street';
                 },
                 junctionLookup: (lat, lng) async {
                   landmarks++;
-                  return null;
+                  return landmark;
                 },
               ),
             )),
@@ -168,5 +169,42 @@ void main() {
     expect(use(tester).onPressed, isNull);
     expect(find.byKey(const Key('askodoxPlaceSearchMessage')), findsNothing);
     expect(line(tester), contains('red pin'));
+  });
+
+  testWidgets('a place was marked and the phone knows only roughly: the old place is not given for the new view', (tester) async {
+    await open(tester,
+        initial: const AskodoxPlace(latitude: 16.36, longitude: 80.84, label: 'Old place'),
+        phone: FakeDeviceLocationGateway(position: const GeoPoint(16.5, 80.64, accuracyM: 900)));
+    expect(line(tester), 'Old place');
+    await tester.tap(find.byKey(const Key('askodoxPinHere')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(use(tester).onPressed, isNull, reason: 'the pin stands on another town now');
+    expect(line(tester), contains('red pin'));
+  });
+
+  testWidgets('"Pin here" on the landmark while the map still glides: the pin is there, the button works', (tester) async {
+    await open(tester,
+        phone: FakeDeviceLocationGateway(position: const GeoPoint(16.3712, 80.8456, accuracyM: 12)),
+        landmark: const AskodoxJunction(name: 'Clock Tower', latitude: 16.372, longitude: 80.846, distanceM: 90));
+    await tester.drag(find.byType(AskodoxMap), const Offset(-30, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byKey(const Key('askodoxUseJunction')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(line(tester), 'Clock Tower');
+    expect(find.byKey(const Key('askodoxPinStanding')), findsNothing);
+    await tester.tap(find.byKey(const Key('askodoxUsePin')));
+    await tester.pump(const Duration(seconds: 1));
+    expect([picked!.latitude, picked!.longitude], [16.372, 80.846]);
+  });
+
+  testWidgets('taps on a far map come closer until the place is taken by itself', (tester) async {
+    await open(tester, center: null);
+    for (var i = 0; i < 3; i++) {
+      expect(use(tester).onPressed, isNull);
+      await tester.tapAt(tester.getCenter(find.byType(AskodoxMap)) + const Offset(20, 20));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(use(tester).onPressed, isNotNull);
   });
 }

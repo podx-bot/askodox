@@ -159,6 +159,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     final zoom = _map.zoom ?? _zoom;
     if (zoom < _near) {
       _map.move(point, zoom + 4);
+      if (zoom + 4 >= _near) return unawaited(_dropPin(point));
       setState(() {
         _pin = point;
         _pinned = _naming = _moving = _finding = _standing = false;
@@ -200,8 +201,9 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     final point = LatLng(j.latitude, j.longitude);
     setState(() {
       _pin = point;
+      _pinned = true;
       _label = j.name;
-      _naming = false;
+      _naming = _moving = _standing = _finding = _far = false;
     });
     if (widget.showTiles) _map.move(point, 17);
   }
@@ -271,7 +273,12 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
 
   void _stand(LatLng at, bool rough) {
     if (rough) {
-      setState(() => _searchMessage = askodoxWords(_te, 'ఫోన్ సుమారు చోటు మాత్రమే చెప్తోంది. మ్యాప్‌ను జరిపి పిన్‌ను సరిగ్గా పెట్టండి.', 'The phone tells only a rough place. Move the map until the pin is right.'));
+      setState(() {
+        _pin = at; // what was marked before is no longer under the pin
+        _pinned = _naming = _standing = _finding = _far = false;
+        _label = _junction = null;
+        _searchMessage = askodoxWords(_te, 'ఫోన్ సుమారు చోటు మాత్రమే చెప్తోంది. మ్యాప్‌ను జరిపి పిన్‌ను సరిగ్గా పెట్టండి.', 'The phone tells only a rough place. Move the map until the pin is right.');
+      });
       if (widget.showTiles) _map.move(at, 16);
       return;
     }
@@ -355,11 +362,11 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
       : '${_pin.latitude.toStringAsFixed(5)}, ${_pin.longitude.toStringAsFixed(5)}';
 
   String get _line {
-    if (_moving) return askodoxWords(_te, 'పిన్‌ను మీ చోటు మీద పెట్టి వేలు తీయండి', 'Put the pin on your place, then lift the finger');
+    if (_moving) return askodoxWords(_te, 'పిన్‌ను ఆ చోటు మీద పెట్టి వేలు తీయండి', 'Put the pin on the place, then lift the finger');
     if (_pinned) return _naming ? askodoxWords(_te, 'చోటు పేరు చూస్తున్నాను…', 'Finding the place name…') : _pinText;
     if (_finding) return askodoxWords(_te, 'మీరు ఉన్న చోటు చూస్తున్నాను…', 'Looking where you are…');
     if (_far) return askodoxWords(_te, 'ఇంకా దగ్గరగా చూపించండి: + నొక్కండి', 'Come closer: press +');
-    return askodoxWords(_te, 'మ్యాప్‌ను జరిపి ఎర్ర పిన్‌ను మీ చోటు మీదకి తెండి', 'Move the map until the red pin stands on your place');
+    return askodoxWords(_te, 'మ్యాప్‌ను జరిపి ఎర్ర పిన్‌ను ఆ చోటు మీదకి తెండి', 'Move the map until the red pin stands on the place');
   }
 
   @override
@@ -486,7 +493,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                   Text(_line, key: const Key('askodoxPinLabel'), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (_standing && _pinned && !_moving && !typing)
                     Text(askodoxWords(_te, 'మీరు ఇప్పుడు ఉన్న చోటు ఇది. వేరే చోటైతే మ్యాప్‌ను జరపండి.', 'This is where you are now. Another place? Move the map.'),
-                        key: const Key('askodoxPinStanding'), style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
+                        key: const Key('askodoxPinStanding'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
                 ]),
               ),
               const SizedBox(width: 8),

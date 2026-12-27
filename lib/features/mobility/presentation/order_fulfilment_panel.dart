@@ -40,7 +40,7 @@ class _AskodoxFulfilmentPanelState extends ConsumerState<AskodoxFulfilmentPanel>
     Map<String, Object?>? pickup;
     Map<String, Object?>? drop;
     if (mode == 'ASKODOX_NETWORK_DRIVER') {
-      final a = await AskodoxMapPinPicker.open(context, title: t('Pickup point', 'పికప్ ఎక్కడ?'), here: true);
+      final a = await AskodoxMapPinPicker.open(context, title: t('Pickup point', 'పికప్ ఎక్కడ?')); // buyer or seller may choose: the pickup is the shop, not where they stand
       if (a == null || !mounted) return;
       final b = await AskodoxMapPinPicker.open(context, title: t('Drop point', 'డ్రాప్ ఎక్కడ?'));
       if (b == null || !mounted) return;

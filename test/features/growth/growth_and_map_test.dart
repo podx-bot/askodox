@@ -267,7 +267,7 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Move the map until the red pin stands on your place'), findsOneWidget);
+    expect(find.text('Move the map until the red pin stands on the place'), findsOneWidget);
     await tester.tap(find.byKey(const Key('askodoxMapSurface')));
     await tester.pumpAndSettle();
     expect(find.text('Benz Circle, Vijayawada, Andhra Pradesh'), findsOneWidget);

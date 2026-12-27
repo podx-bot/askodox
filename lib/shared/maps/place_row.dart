@@ -275,7 +275,7 @@ class _AskodoxPlaceRowState extends ConsumerState<AskodoxPlaceRow> {
     final centre = widget.centre;
     final place = await AskodoxMapPinPicker.open(context,
         title: widget.title ?? widget.label,
-        here: widget.own,
+        here: widget.own && widget.controller.text.trim().isEmpty, // words of another place in the box: never the phone's place under them
         initial: p == null ? null : AskodoxPlace(latitude: p.latitude, longitude: p.longitude, label: widget.controller.text),
         center: centre != null ? (centre.latitude, centre.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
     if (place == null || !mounted) return;

@@ -141,6 +141,9 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
   Timer? _tap, _still;
   int _fingers = 0;
   bool _byHand = false, _moving = false;
+
+  /// The map moved under this press, or the press stopped a gliding map: it is no tap.
+  bool _slid = false;
   LatLng? _middle;
   double _zoom = 0;
 
@@ -179,6 +182,7 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
   void _camera(LatLng middle, double zoom) {
     _middle = middle;
     _zoom = zoom;
+    _slid = true;
     if (_byHand) _wanted = (middle, zoom);
     widget.controller?.zoom = zoom;
     if (!_byHand || widget.onRest == null) return;
@@ -212,7 +216,8 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
   }
 
   void _go(LatLng to, double zoom) {
-    _byHand = _moving = false;
+    _byHand = _fingers > 0; // a finger on the map: what it does next is still theirs
+    _moving = false;
     _still?.cancel();
     _wanted = (to, zoom);
     if (_google case final map?) {
@@ -303,6 +308,7 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
         _many = _tap?.isActive ?? false; // the second tap of a zoom
         _tap?.cancel();
         if (_down != null) _many = true; // two fingers
+        _slid = _moving;
         _down = e.localPosition;
         _downAt = e.timeStamp;
       },
@@ -310,8 +316,10 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
       onPointerUp: (e) {
         final began = _down;
         _down = null;
-        if (began == null || _many || (e.localPosition - began).distance > kTouchSlop || e.timeStamp - _downAt > const Duration(seconds: 2)) return;
-        _tap = Timer(const Duration(milliseconds: 280), () => unawaited(_tapped(e.localPosition)));
+        if (began == null || _many || _slid || (e.localPosition - began).distance > kTouchSlop || e.timeStamp - _downAt > const Duration(seconds: 2)) return;
+        _tap = Timer(const Duration(milliseconds: 280), () {
+          if (!_slid) unawaited(_tapped(e.localPosition)); // the phone tells a move a little later than the finger
+        });
       },
       child: map,
     );
