@@ -30,6 +30,9 @@ DOWNLOADED_FONT_FAMILIES = (
     "NotoSansGurmukhi", "NotoSansTamil", "NotoSansArabic",
 )
 
+# The new look's letters (owner 2026-12-27, docs/designs/new-look; SIL Open Font License).
+LOOK_FONT_FAMILIES = ("AnekTelugu",)
+
 _TYPES = {".ttf": "font/ttf", ".html": "text/html; charset=utf-8", ".txt": "text/plain; charset=utf-8",
           ".tflite": "application/octet-stream", ".webp": "image/webp", ".mp4": "video/mp4", ".bin": "application/octet-stream"}
 
@@ -64,7 +67,7 @@ BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 SAREE_FILES = ("saree-drape-v1.bin",) + tuple(f"saree-{name}{kind}-v1.webp" for name in ("wine", "blue") for kind in ("", "-front"))
 
 ALLOWED = frozenset(
-    [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES for weight in ("Regular", "Bold")]
+    [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES + LOOK_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
     + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)

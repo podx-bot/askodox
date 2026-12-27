@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 
 /// Owner 2026-12-12 (voice note with two Claude app screenshots): EVERY chat box in the app looks and works like
@@ -208,6 +209,11 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
     return camera ? AskodoxBarSlot.camera : (eye ? AskodoxBarSlot.eye : null);
   }
 
+  // New look (owner 2026-12-27): the bar is the teal counter, its round button is gold. The older look keeps the theme's.
+  bool get _fresh => AskodoxLook.fresh;
+  Color _ink(ColorScheme cs) => _fresh ? AskodoxLook.dockInk : cs.onSurface;
+  Color _faint(ColorScheme cs) => _fresh ? AskodoxLook.dockSoft : cs.onSurfaceVariant;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -216,29 +222,29 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: cs.surfaceContainerHighest,
+        color: _fresh ? AskodoxLook.dock : cs.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+        border: _fresh ? null : Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: widget.recording ? _recordingRow(cs) : _idleRow(cs),
     );
   }
 
   /// The round light button (Claude's white circle): the theme's text colour as the fill, the page colour inside.
-  ButtonStyle _round(ColorScheme cs) => IconButton.styleFrom(
-        backgroundColor: cs.onSurface,
-        foregroundColor: cs.surface,
-        disabledBackgroundColor: cs.onSurface.withValues(alpha: 0.3),
-        disabledForegroundColor: cs.surface,
-        fixedSize: const Size(48, 48),
-        minimumSize: const Size(48, 48),
+  ButtonStyle _round(ColorScheme cs, {double size = 48}) => IconButton.styleFrom(
+        backgroundColor: _fresh ? AskodoxLook.accent : cs.onSurface,
+        foregroundColor: _fresh ? AskodoxLook.onAccent : cs.surface,
+        disabledBackgroundColor: _fresh ? AskodoxLook.dockRaised : cs.onSurface.withValues(alpha: 0.3),
+        disabledForegroundColor: _fresh ? AskodoxLook.dockSoft : cs.surface,
+        fixedSize: Size(size, size),
+        minimumSize: Size(size, size),
         padding: EdgeInsets.zero,
       );
 
   /// The round dark button while recording (X and Stop).
   ButtonStyle _roundDark(ColorScheme cs) => IconButton.styleFrom(
-        backgroundColor: cs.onSurface.withValues(alpha: 0.10),
-        foregroundColor: cs.onSurface,
+        backgroundColor: _fresh ? AskodoxLook.dockRaised : cs.onSurface.withValues(alpha: 0.10),
+        foregroundColor: _ink(cs),
         fixedSize: const Size(48, 48),
         minimumSize: const Size(48, 48),
         padding: EdgeInsets.zero,
@@ -250,6 +256,8 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
     final showSend = _hasText || widget.hasContent || widget.onTalk == null;
     final slot = _slot;
     final agent = widget.agent;
+    // Home's counter has the one big gold button; a page's bar keeps its height.
+    final big = _fresh && agent != null ? 60.0 : 48.0;
     final lead = widget.leading ??
           (widget.onPlus == null
               ? const SizedBox(width: 8)
@@ -260,7 +268,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
                     tooltip: askodoxBarTip(te, 'ఫోటో / ఫైల్', 'Photo / file'),
                     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                     onPressed: on ? widget.onPlus : null,
-                    icon: Icon(Icons.add_rounded, color: cs.onSurface),
+                    icon: Icon(Icons.add_rounded, color: _ink(cs)),
                   )));
     final words = _also(
           'field',
@@ -276,11 +284,12 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             maxLength: widget.maxLength,
             minLines: widget.multiline ? widget.minLines : 1,
             maxLines: widget.multiline ? widget.maxLines : 1,
-            cursorColor: cs.primary,
-            style: widget.textStyle ?? TextStyle(color: cs.onSurface, fontSize: 16, fontWeight: FontWeight.w500),
+            cursorColor: _fresh ? AskodoxLook.accent : cs.primary,
+            style: widget.textStyle ??
+                TextStyle(color: _ink(cs), fontSize: _fresh && agent != null ? 19 : 16, fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: widget.hint,
-              hintStyle: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w400),
+              hintStyle: TextStyle(color: _faint(cs), fontWeight: FontWeight.w400),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
               focusedBorder: InputBorder.none,
@@ -306,7 +315,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () => widget.onEye!(!widget.eyeOn),
             icon: Icon(widget.eyeOn ? Icons.visibility_rounded : Icons.visibility_off_rounded,
-                color: widget.eyeOn ? cs.onSurface : cs.onSurfaceVariant),
+                color: widget.eyeOn ? _ink(cs) : _faint(cs)),
           ),
           ),
         )
@@ -318,7 +327,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             tooltip: askodoxBarTip(te, 'కెమెరా', 'Camera'),
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: on ? widget.onCamera : null,
-            icon: Icon(Icons.photo_camera_rounded, color: cs.onSurface),
+            icon: Icon(Icons.photo_camera_rounded, color: _ink(cs)),
           ),
         ),
       if (widget.reading)
@@ -328,7 +337,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
           height: 48,
           child: Center(
               child: SizedBox(
-                  width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onSurface))),
+                  width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: _ink(cs)))),
         )
       else if (widget.onMic != null)
         _also('mic', _mic(cs, on)),
@@ -340,7 +349,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             key: _key('Send', widget.sendKey),
             tooltip: askodoxBarTip(te, 'పంపు', 'Send'),
             onPressed: on ? widget.onSend : null,
-            style: _round(cs),
+            style: _round(cs, size: big),
             icon: const Icon(Icons.arrow_upward_rounded),
           ),
         )
@@ -351,8 +360,8 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
             key: _key('Talk'),
             tooltip: askodoxBarTip(te, 'మాట్లాడు', 'Talk'),
             onPressed: on ? widget.onTalk : null,
-            style: _round(cs),
-            icon: const Icon(Icons.graphic_eq_rounded),
+            style: _round(cs, size: big),
+            icon: Icon(Icons.graphic_eq_rounded, size: big > 48 ? 28 : null),
           ),
         ),
     ];
@@ -363,6 +372,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
       Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: words),
       Row(children: [
         lead,
+        if (_fresh) const SizedBox(width: 8),
         // The name shrinks (…) on a small phone; the buttons keep their full 48.
         Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: agent)),
         ...buttons,
@@ -380,7 +390,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
           radius: 24,
           onTap: on ? widget.onMic : null,
           onLongPress: on ? widget.onMicLongPress : null,
-          child: SizedBox(width: 48, height: 48, child: Icon(Icons.mic_rounded, color: cs.onSurface)),
+          child: SizedBox(width: 48, height: 48, child: Icon(Icons.mic_rounded, color: _ink(cs))),
         ),
       );
 
@@ -447,7 +457,7 @@ class _AskodoxChatBarState extends State<AskodoxChatBar> {
               duration: const Duration(milliseconds: 150),
               width: 3,
               height: 3 + 27 * (level == null ? 0.0 : level(i).clamp(0.0, 1.0)),
-              decoration: BoxDecoration(color: cs.onSurface, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(color: _ink(cs), borderRadius: BorderRadius.circular(2)),
             ),
           ),
         ),

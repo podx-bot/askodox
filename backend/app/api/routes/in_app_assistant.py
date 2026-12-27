@@ -2391,6 +2391,8 @@ class SpeakRequest(BaseModel):
     engine: str = Field(default="", pattern="^(|elevenlabs|sarvam)$")
     # "guide" = a fixed page-guide line: recorded once on the server and played to everyone after that.
     purpose: str = Field(default="", pattern="^(|guide)$")
+    # The new look's phones ask for it (owner 2026-12-27: his phone first): Telugu money, weights, times said as words.
+    words: bool = False
 
 
 # ElevenLabs eleven_v3 sometimes needs > 8 s for a long Telugu part; a part asked for with engine=elevenlabs is
@@ -2431,6 +2433,11 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 if payload.purpose != "guide" and voice_tags.speaks_tags(getattr(eleven, "model", "")):
                     said = voice_tags.for_speech(payload.text)
                 said = for_voice(said, payload.locale)  # "షాప్ / టేబుల్" is said "షాప్ లేదా టేబుల్", never "slash"
+                # Guide lines are recorded once: their words must not change. ASKODOX_NUMBERS_ALOUD=all = every phone.
+                everyone = (os.getenv("ASKODOX_NUMBERS_ALOUD") or "").strip().lower() == "all"
+                if payload.purpose != "guide" and (payload.words or everyone):
+                    from app.services.telugu_aloud import aloud
+                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,

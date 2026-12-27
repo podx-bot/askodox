@@ -44,7 +44,10 @@ def test_names_outside_the_list_are_not_found():
 
 def test_eight_families_two_weights():
     assert len(DOWNLOADED_FONT_FAMILIES) == 8
-    assert len([n for n in ALLOWED if n.endswith(".ttf")]) == 16
+    noto = [n for n in ALLOWED if n.startswith("Noto") and n.endswith(".ttf")]
+    assert len(noto) == 16
+    # The new look's own Telugu letters beside them (owner 2026-12-27).
+    assert {n for n in ALLOWED if n.endswith(".ttf")} - set(noto) == {"AnekTelugu-Regular.ttf", "AnekTelugu-Bold.ttf"}
 
 
 # The app pins these (lib/features/camera_ai/ai_vision.dart askodoxAiModels): a changed file must get a new name.
@@ -98,3 +101,11 @@ def test_brownie_videos_are_small_mp4_and_match_the_app():
     from app.services import buddy_acts
 
     assert set(PET_VIDEOS) <= set(buddy_acts.BROWNIE)  # every clip can be asked for
+
+
+def test_the_new_look_letters_are_served():
+    """Owner 2026-12-27: Anek Telugu reaches phones without a Play upload (docs/designs/new-look)."""
+    for weight in ("Regular", "Bold"):
+        r = _client().get(f"/api/app-files/AnekTelugu-{weight}.ttf")
+        assert r.status_code == 200 and r.content[:4] == b"\x00\x01\x00\x00"
+        assert len(r.content) < 400_000

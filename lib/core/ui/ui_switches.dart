@@ -94,6 +94,10 @@ bool askodoxOfferCardOn = false;
 /// The shop's place is found by itself where its bills are made (owner 2026-12-27, shop_place_taker.dart). Off in tests.
 bool askodoxTakeShopPlace = false;
 
+/// THE NEW LOOK (owner 2026-12-27, docs/designs/new-look): the app asks the server whether this account may have it.
+/// The look itself is `AskodoxLook.fresh`. Off in tests; on for the app in [askodoxApplyOwnerUi].
+bool askodoxNewLookAsked = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxSkillCardsOn = true;
@@ -118,4 +122,5 @@ void askodoxApplyOwnerUi() {
   askodoxOneSetupOn = true;
   askodoxOfferCardOn = true;
   askodoxTakeShopPlace = true;
+  askodoxNewLookAsked = true;
 }

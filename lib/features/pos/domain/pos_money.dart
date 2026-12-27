@@ -28,6 +28,12 @@ int? _parseScaled(String text, int decimals) {
   return int.parse(match.group(1)!) * scale + (fraction.isEmpty ? 0 : int.parse(fraction.padRight(decimals, '0')));
 }
 
+/// Money for a glance or for speaking: whole rupees lose their ".00" (₹8,420), odd paise stay (₹8,420.50).
+String askodoxShortPaise(int paise) {
+  final text = askodoxPaise(paise);
+  return text.endsWith('.00') ? text.substring(0, text.length - 3) : text;
+}
+
 /// Indian digit grouping: 1234567 paise -> "₹12,345.67".
 String askodoxPaise(int paise, {bool symbol = true}) {
   final negative = paise < 0;

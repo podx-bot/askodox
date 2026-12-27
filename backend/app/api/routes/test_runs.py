@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+import os
+import re
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -53,6 +55,21 @@ def who_tests(request: Request, app_user: str) -> tuple[dict | None, bool]:
     return staff, (not staff) and store(request).is_tester(app_user)
 
 
+def new_look_for(app_user: str) -> bool:
+    """The new look (owner 2026-12-27, docs/designs/new-look): the owner's own number first, then the numbers in
+    ASKODOX_NEW_LOOK_PHONES (10 digits, comma), or `all`. Widening it needs no app patch."""
+    from app.services.owner_otp import owner_phone
+
+    extra = (os.getenv("ASKODOX_NEW_LOOK_PHONES") or "").strip()
+    if extra.lower() == "all":
+        return bool(app_user)
+    if not str(app_user or "").startswith("app-phone-"):
+        return False
+    mine = re.sub(r"\D", "", app_user[len("app-phone-"):])[-10:]
+    allowed = {re.sub(r"\D", "", p)[-10:] for p in extra.split(",")} | {owner_phone()}
+    return len(mine) == 10 and mine in allowed
+
+
 def _staff_only(request: Request) -> tuple[str, dict]:
     user = _app_user(request)
     staff, _ = who_tests(request, user)
@@ -88,7 +105,7 @@ def test_scripts(request: Request) -> dict:
 def me_tester(request: Request) -> dict:
     user = _app_user(request)
     staff, tester = who_tests(request, user)
-    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester}
+    return {"allowed": bool(staff) or tester, "staff": bool(staff), "tester": tester, "new_look": new_look_for(user)}
 
 
 @router.get("/api/me/testers")

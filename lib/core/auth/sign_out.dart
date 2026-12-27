@@ -14,6 +14,7 @@ import 'app_restart.dart';
 import 'phone_auth.dart';
 import '../startup/startup_hint.dart';
 import '../../config/theme/askodox_look.dart';
+import '../../config/theme/askodox_new_look.dart' show askodoxResetNewLook;
 
 /// Sign-out: ONE flow for Profile -> Settings & Privacy and the side menu.
 ///
@@ -32,6 +33,9 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.auth.token',
   'askodox.earlyaccess.full.v1', // Early Access: staff view + pages the interview opened (owner 2026-12-09)
   'askodox.earlyaccess.unlocked.v1',
+  'askodox.newlook.may.v1', // the new look: may this account have it, and its own choice (owner 2026-12-27)
+  'askodox.newlook.old.v1',
+  'askodox.newlook.asks.v1', // Home's asks answered కాదు today
   'askodox.earlyaccess.card.stop.v1',
   'askodox.live.ai.v1', // live camera: may pictures go to the AI, and which things this shop has (owner 2026-12-27)
   'askodox.live.places.v1',
@@ -254,6 +258,7 @@ Future<AskodoxSignOutServer> askodoxSignOut(WidgetRef ref, {BuildContext? restar
     await askodoxPayAlertsSignedOut(prefs, account);
   } catch (_) {}
   await askodoxStashAccountData(prefs, account);
+  askodoxResetNewLook(); // the next account opens in the old look until the server says otherwise
   askodoxResetEarlyAccess(); // the next account starts with no staff view and nothing opened
   await ref.read(authSessionProvider.notifier).logout();
   final context = restartFrom;

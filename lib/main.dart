@@ -48,6 +48,7 @@ import 'features/yield/closing_alert.dart';
 import 'core/security/app_integrity_check.dart';
 import 'core/update/patch_status.dart';
 import 'config/theme/askodox_font_loader.dart';
+import 'config/theme/askodox_new_look.dart';
 import 'core/i18n/app_words.dart';
 
 void main() {
@@ -86,6 +87,7 @@ void main() {
   runApp(const AskodoxAppRestart(child: AskodoxAppRoot()));
   // Owner 2026-12-19: light / dark / same as phone, read once (never blocks the first screen).
   unawaited(askodoxLoadThemeChoice());
+  unawaited(askodoxLoadNewLook()); // owner 2026-12-27: the new look, for the accounts the server named
   // Speed fix 7 (2026-12-11): letters for the 8 scripts not inside the app -- kept ones from disk, the app
   // language's family fetched once if missing (askodox_font_loader.dart). Never blocks the first screen.
   unawaited(_startFontLoader());
@@ -295,6 +297,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
     }
     await askodoxPayAlertsSessionOver(prefs, account);
     await askodoxStashAccountData(prefs, account);
+    askodoxResetNewLook();
     await ref.read(authSessionProvider.notifier).logout();
     if (mounted) AskodoxAppRestart.restart(context);
   }

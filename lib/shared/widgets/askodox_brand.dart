@@ -47,7 +47,7 @@ class AskodoxBrand extends StatelessWidget {
     // In the dark look the violet name cannot be read on the dark page: it takes its light shades (paper, which is
     // always light, keeps the violet).
     final onDark = this.onDark || Theme.of(context).brightness == Brightness.dark;
-    final fontSize = size * 0.68;
+    final fontSize = size * (AskodoxLook.fresh ? 0.6 : 0.68);
     final word = Text.rich(
       TextSpan(children: [
         const TextSpan(text: 'ASKO'),
@@ -73,7 +73,7 @@ class AskodoxBrand extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (showMark) ...[
             ClipRRect(borderRadius: BorderRadius.circular(size * 0.24), child: AskodoxLogo(size: size)),
-            SizedBox(width: size * 0.3),
+            SizedBox(width: size * (AskodoxLook.fresh ? 0.28 : 0.3)),
           ],
           word,
         ]),

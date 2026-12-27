@@ -321,10 +321,13 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
     final eyeOn = ref.watch(askodoxEyeOnProvider);
     return Material(
       key: const Key('askodoxEyeBar'),
-      color: AskodoxLook.sheet,
+      color: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.sheet,
       child: Container(
         constraints: const BoxConstraints(minHeight: askodoxEyeBarHeight),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
+        decoration: AskodoxLook.fresh
+            ? BoxDecoration(
+                color: AskodoxLook.dock, borderRadius: const BorderRadius.vertical(top: Radius.circular(26)))
+            : BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
         child: AskodoxPageChatBar(
           keyPrefix: 'askodoxEyeBar',
