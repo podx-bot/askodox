@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -8,18 +9,25 @@ import 'package:podx/app.dart';
 import 'package:podx/main.dart' show AskodoxAppRoot;
 import 'package:podx/config/router/app_router.dart';
 import 'package:podx/core/api/api_models.dart';
+import 'package:podx/core/auth/auth_models.dart';
 import 'package:podx/core/auth/phone_auth.dart';
 import 'package:podx/core/auth/sms_code_listener.dart';
 import 'package:podx/core/config/environment.dart';
 import 'package:podx/core/net/net_quality.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/navigation/top_route.dart';
 import 'package:podx/core/startup/startup_hint.dart';
+import 'package:podx/features/home/application/conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
+import 'package:podx/features/shops/domain/shop_link_install.dart' show askodoxShopLinkInstallAskedKey, askodoxShopLinkOpenKey;
+import 'package:podx/services/chat_attachment_service.dart' show ChatAttachment;
+import 'package:podx/services/media_picker.dart';
 import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/companion/companion_hub.dart' show AskodoxHubAction;
 import 'package:podx/features/guide/eye_bar.dart' show askodoxEyeWatchOn;
 import 'package:podx/features/money_home/pay_voice_first_logic.dart';
 import 'package:podx/features/money_home/pay_voice_memory.dart';
-import 'package:podx/features/pos/data/payment_history_keep.dart' show askodoxPayAlertsForget;
+import 'package:podx/features/pos/data/payment_history_keep.dart' show askodoxPayAlertOwnerKey, askodoxPayAlertsForget;
 import 'package:podx/features/pos/data/pos_payment_alerts.dart';
 import 'package:podx/core/auth/sign_out.dart' show askodoxAccountScopedKeys;
 import 'package:podx/features/signup_interview/interview_logic.dart' show askodoxSignupInterviewOn;
@@ -54,14 +62,35 @@ void _signedInBefore([Map<String, Object> more = const {}]) => SharedPreferences
       ...more,
     });
 
+/// The phone's own storage at an ordinary start: the saved person is there (never the token), and writing takes a moment --
+/// Home is built from the saved person before main.dart has the token back.
+class _PhoneDisk extends MemoryLocalStore {
+  _PhoneDisk() {
+    unawaited(super.write(LocalKeys.session, AuthSession(
+      user: const AuthUser(id: 'phone-919876543210', role: UserRole.buyer, displayName: 'Asha K'),
+      status: AuthStatus.loggedIn,
+      expiresAt: DateTime.now().add(const Duration(days: 20)),
+    ).toJson()));
+  }
+  @override
+  Future<void> write(String key, Object? value) async {
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    await super.write(key, value);
+  }
+}
+
 /// The app opened the way a phone opens it: main.dart's own first widget, nobody signs in.
 Future<void> _open(WidgetTester tester, FakeAuthApi api, {int frames = 60, List<Override> more = const []}) async {
   AskodoxStartupHint.onboardingComplete = false;
   AskodoxStartupHint.checkInterview = false;
   AskodoxStartupHint.checkPayVoice = false;
+  askodoxStaffVoicesJoining = null;
+  askodoxAutoJoinStaffVoices = true; // as in main()
   await tester.pumpWidget(ProviderScope(key: UniqueKey(), overrides: [
+    appConfigProvider.overrideWithValue(
+        AppConfig.fromEnvironment(const {'API_BASE_URL': 'https://example.invalid', 'BACKEND_PROVIDER': 'rest'})),
     apiClientProvider.overrideWithValue(api),
-    localStoreProvider.overrideWithValue(MemoryLocalStore()),
+    localStoreProvider.overrideWithValue(_PhoneDisk()),
     askodoxPhoneAuthProvider.overrideWithValue(FakePhoneAuth(available: false)),
     askodoxSmsCodeSourceProvider.overrideWithValue(FakeSmsSource()),
     ...more,
@@ -92,6 +121,24 @@ FakeAuthApi _server({bool returning = false, String interview = 'none'}) => Fake
           }))
   ..on('GET /api/me/interview', (_) => ApiSuccess<Object?>({'status': interview, 'turns': const <Object?>[]}))
   ..on('GET /api/pos/businesses', (_) => const ApiSuccess<Object?>({'businesses': <Object?>[]}));
+
+FakeAuthApi _staffServer() => _server(interview: 'done')
+  ..on('GET /api/pos/businesses',
+      (_) => const ApiSuccess<Object?>({'businesses': [{'id': 'biz_a', 'name': 'Tea shop', 'my_role': 'cashier'}]}))
+  ..on('POST /api/pos/businesses/biz_a/payment-alerts/devices', (_) => const ApiSuccess<Object?>({'device_id': 'dev_1'}));
+
+class _Camera implements AskodoxMediaPicker {
+  final photo = Completer<List<ChatAttachment>>();
+  int asked = 0;
+  @override
+  Future<List<ChatAttachment>> pick(String source) {
+    asked++;
+    return photo.future;
+  }
+}
+
+/// A 1 x 1 picture.
+const _dot = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 void _asInTheRealApp(WidgetTester tester) {
   askodoxApplyOwnerUi();
@@ -222,20 +269,29 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('a staff phone that joined its shop by itself is not asked for a switch or a permission', (tester) async {
+    testWidgets('a staff phone is never asked: known at the first start after the update, and without net', (tester) async {
       _asInTheRealApp(tester);
-      askodoxAutoJoinStaffVoices = true;
-      _phone({..._fresh, 'enabled': true, 'batteryUnrestricted': true});
+      _phone(_fresh); // what joining leaves on a real phone: nothing switched on, no permission, the battery limit still on
       _signedInBefore();
-      final api = _server(interview: 'done')
-        ..on('GET /api/pos/businesses',
-            (_) => const ApiSuccess<Object?>({'businesses': [{'id': 'biz_a', 'name': 'Tea shop', 'my_role': 'cashier'}]}))
-        ..on('POST /api/pos/businesses/biz_a/payment-alerts/devices', (_) => const ApiSuccess<Object?>({'device_id': 'dev_1'}));
-      await _open(tester, api, more: [
-        appConfigProvider.overrideWithValue(AppConfig.fromEnvironment({'API_BASE_URL': 'https://example.invalid', 'BACKEND_PROVIDER': 'rest'})),
-      ]);
+      await _open(tester, _staffServer());
       expect(_page(tester), '/');
+      expect(find.byKey(const Key('askodoxPaymentAlertBanner')), findsNothing);
       expect((await SharedPreferences.getInstance()).getBool(askodoxPayAlertJoinedKey), isTrue);
+      await _close(tester);
+
+      // the next morning without net: still known
+      await _open(tester, _staffServer()..on('GET /api/pos/businesses', (_) => networkError()));
+      expect(_page(tester), '/');
+      await _close(tester);
+    });
+
+    testWidgets('nobody could say yet whether it is a staff phone (no net): nothing opens on a guess', (tester) async {
+      _asInTheRealApp(tester);
+      _phone(_fresh);
+      _signedInBefore();
+      await _open(tester, _server(interview: 'done')..on('GET /api/pos/businesses', (_) => networkError()));
+      expect(_page(tester), '/');
+      expect(AskodoxStartupHint.checkPayVoice, isTrue);
       await _close(tester);
     });
 
@@ -246,6 +302,67 @@ void main() {
       await _open(tester, _server(interview: 'done'));
       expect(_page(tester), '/');
       expect(find.byKey(const Key('askodoxPaymentAlertBanner')), findsNothing);
+      await _close(tester);
+
+      // switched off with an older app, which did not write it down: the setup was finished once and its switch is off now
+      _signedInBefore({
+        askodoxMyPhoneAlertsKey: jsonEncode({'enabled': false, 'setup_done': true}),
+        askodoxPayVoiceFirstKey: jsonEncode(AskodoxPayVoiceMemory(doneAt: DateTime(2026, 12, 14).millisecondsSinceEpoch).toJson()),
+      });
+      await _open(tester, _server(interview: 'done'));
+      expect(_page(tester), '/');
+      expect(find.byKey(const Key('askodoxPaymentAlertBanner')), findsNothing);
+      await _close(tester);
+    });
+
+    testWidgets('the payment page was only looked at, never switched on: that phone IS asked', (tester) async {
+      _asInTheRealApp(tester);
+      _phone(_fresh);
+      _signedInBefore({askodoxMyPhoneAlertsKey: jsonEncode({'enabled': false, 'setup_done': true})});
+      await _open(tester, _server(interview: 'done'));
+      expect(_page(tester), startsWith(askodoxPayVoiceFirstRoute));
+      await _close(tester);
+    });
+
+    testWidgets('the camera is open, or a photo waits to be sent: Home is not taken away from under it', (tester) async {
+      _asInTheRealApp(tester);
+      _phone(_fresh);
+      _signedInBefore();
+      final camera = _Camera();
+      await _open(tester, _server(interview: 'done'), frames: 8, more: [askodoxMediaPickerProvider.overrideWithValue(camera)]);
+      _container(tester).read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.action(AskodoxHubAction.camera);
+      await _frames(tester, 40);
+      expect(camera.asked, 1);
+      expect(_page(tester), '/');
+      camera.photo.complete([ChatAttachment(name: 'bill.png', bytes: base64Decode(_dot), mimeType: 'image/png')]);
+      await _frames(tester, 40);
+      expect(_page(tester), '/');
+      expect(find.byKey(const Key('askodoxAttachmentPreview')), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('a page opened by hand lies over Home: nothing opens under it', (tester) async {
+      _asInTheRealApp(tester);
+      _phone(_fresh);
+      _signedInBefore();
+      await _open(tester, _server(interview: 'done'), frames: 8);
+      final nav = _container(tester).read(appRouterProvider).routerDelegate.navigatorKey.currentState!;
+      unawaited(nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('A VIDEO')))));
+      await _frames(tester, 40);
+      expect(find.text('A VIDEO'), findsOneWidget);
+      expect(_page(tester), '/');
+      expect(AskodoxStartupHint.checkPayVoice, isTrue);
+      await _close(tester);
+    });
+
+    testWidgets('installed from the link of a shop: the shop never opens on top of the setup, it waits for the next start',
+        (tester) async {
+      _asInTheRealApp(tester);
+      _phone(_fresh);
+      _signedInBefore({askodoxShopLinkOpenKey: 'biz_link', askodoxShopLinkInstallAskedKey: true});
+      await _open(tester, _server(interview: 'done'));
+      expect(askodoxTopRoute(_container(tester).read(appRouterProvider)).$2, askodoxPayVoiceFirstRoute);
+      expect((await SharedPreferences.getInstance()).getString(askodoxShopLinkOpenKey), 'biz_link');
       await _close(tester);
     });
 
@@ -294,6 +411,40 @@ void main() {
     final memory = askodoxPayVoiceRemembered(prefs);
     expect(askodoxPayVoiceShouldOpen(_fresh, memory, now.add(const Duration(days: 2)), ordinaryStart: true), isNull);
     expect(askodoxPayVoiceShouldOpen(_fresh, memory, now.add(const Duration(days: 8)), ordinaryStart: true), 'first');
+  });
+
+  test('a second no never brings the strip back earlier', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime(2026, 12, 28, 9);
+    await askodoxPayVoiceSaidNo(prefs, now, strip: const Duration(days: 7)); // X on the strip
+    await askodoxPayVoiceSaidNo(prefs, now.add(const Duration(days: 1))); // no in the setup the next day
+    expect(prefs.getInt(askodoxPayAlertSnoozeKey), now.add(const Duration(days: 7)).millisecondsSinceEpoch);
+  });
+
+  test('the shop\'s own switch turned off by hand counts, where "My phone" is not on', () async {
+    SharedPreferences.setMockInitialValues({});
+    await askodoxShopVoiceSwitched(false);
+    expect((await AskodoxMyPhoneAlerts.load()).offByHand, isTrue);
+    await askodoxShopVoiceSwitched(true);
+    expect((await AskodoxMyPhoneAlerts.load()).offByHand, isFalse);
+  });
+
+  testWidgets('an older app left another number\'s "asked today" on the phone: this number is asked all the same', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'askodox.locale': 'en',
+      askodoxPayAlertOwnerKey: 'phone-919000000001',
+      askodoxPayVoiceFirstKey: jsonEncode(
+          AskodoxPayVoiceMemory(askedDay: askodoxPayVoiceDay(DateTime.now()), stoppedAt: DateTime.now().millisecondsSinceEpoch, stops: 3)
+              .toJson()),
+      askodoxPayAlertHearOnlyKey: true,
+    });
+    _asInTheRealApp(tester);
+    _phone(_fresh);
+    await _signUp(tester, _server(returning: true, interview: 'done'), returning: true);
+    expect(_page(tester), startsWith(askodoxPayVoiceFirstRoute));
+    expect((await SharedPreferences.getInstance()).containsKey(askodoxPayAlertHearOnlyKey), isFalse);
+    await _close(tester);
   });
 
   test('another number on the same phone is asked anew, a deleted account too', () async {

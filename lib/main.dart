@@ -30,7 +30,10 @@ import 'features/home/presentation/askodox_primary_home_screen.dart' show askodo
 import 'services/in_app_assistant_service.dart' show askodoxAutoOpenAppActions;
 import 'features/location/application/location_controller.dart' show LocationController;
 import 'features/pos/data/payment_history_keep.dart' show askodoxPayAlertsSessionOver;
-import 'features/pos/data/pos_payment_alerts.dart' show askodoxAutoJoinStaffVoices;
+import 'features/pos/data/pos_payment_alerts.dart'
+    show askodoxAutoJoinStaffVoices, askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import 'features/pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
+import 'core/navigation/top_route.dart' show askodoxTopRoute;
 import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
 import 'features/business_story/about_you_interview.dart';
@@ -178,11 +181,18 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   Future<void> _openLinkedShop() async {
     if (_linkedShopOpened || !_hasUsableSession()) return;
     try {
-      final id = await askodoxTakeShopLinkToOpen(await askodoxStartupPrefs());
+      final prefs = await askodoxStartupPrefs();
+      final id = await askodoxTakeShopLinkToOpen(prefs);
       if (id == null || !mounted) return;
       _linkedShopOpened = true;
       await Future<void>.delayed(const Duration(milliseconds: 1500)); // Home settles first
-      if (mounted) unawaited(ref.read(appRouterProvider).push('/shops/$id'));
+      if (!mounted) return;
+      if (askodoxTopRoute(ref.read(appRouterProvider)).$1 != '/') {
+        // Another page is already open (the payment voice setup speaks): never on top of it. Kept for the next start.
+        await prefs.setString(askodoxShopLinkOpenKey, id);
+        return;
+      }
+      unawaited(ref.read(appRouterProvider).push('/shops/$id'));
     } catch (_) {}
   }
 
@@ -233,6 +243,11 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
           token: (token == null || token.isEmpty) ? null : token,
         );
     _sessionTimer?.cancel();
+    // A shop's staff phone joins its shop NOW: Home was built from the saved person, before the token was back.
+    if (mounted) {
+      unawaited(askodoxJoinStaffShopVoices(ref.read(askodoxPosRepositoryProvider), ref.read(askodoxPaymentAlertsBridgeProvider),
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: token ?? ''));
+    }
     await _verifySession(token);
   }
 

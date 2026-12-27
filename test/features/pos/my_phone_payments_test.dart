@@ -200,8 +200,8 @@ void main() {
     expect(find.byKey(const Key('askodoxMineWhy')), findsOneWidget);
     expect(find.textContaining('The phone that gets the bank SMS'), findsOneWidget);
     expect(find.textContaining('the owner adds that number'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxMineWhyBattery')));
-    expect(calls.map((c) => c.method), contains('openBatterySettings'));
+    await tester.tap(find.byKey(const Key('askodoxMineWhyAgain')));
+    expect(calls.map((c) => c.method), contains('openListenerSettings')); // the battery limit is already off here
     await tester.tap(find.byKey(const Key('askodoxMineWhySent')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxMineWhy')), findsNothing); // "What to say" is open now

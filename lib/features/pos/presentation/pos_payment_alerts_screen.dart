@@ -298,7 +298,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     final samsung = '${_status['maker'] ?? ''}'.contains('samsung');
     switch (step.kind) {
       case 'shop_on':
-        await (_phoneOnly ? _enterPhoneOnly(enable: true) : _save({'enabled': true}));
+        await _switchShop(true);
       case 'access':
         await _turnOnAccess();
       case 'battery':
@@ -531,6 +531,12 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   }
 
   String get _phoneOnlyKey => 'askodox.pos.payalert.phoneonly.$_id';
+
+  /// The shop's switch, turned by the person's own hand.
+  Future<void> _switchShop(bool on) async {
+    await askodoxShopVoiceSwitched(on);
+    await (_phoneOnly ? _enterPhoneOnly(enable: on) : _save({'enabled': on}));
+  }
 
   Future<void> _enterPhoneOnly({bool? enable}) async {
     final prefs = await SharedPreferences.getInstance();
@@ -931,7 +937,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
                   ? Switch(
                       key: const Key('askodoxPayAlertEnable'),
                       value: on,
-                      onChanged: _busy ? null : (v) => _phoneOnly ? _enterPhoneOnly(enable: v) : _save({'enabled': v}))
+                      onChanged: _busy ? null : (v) => unawaited(_switchShop(v)))
                   : null),
           if (!unavailable && _status['listenerDeclared'] == false)
             row(const Key('askodoxPayAlertNeedsPlayBuild'), false,

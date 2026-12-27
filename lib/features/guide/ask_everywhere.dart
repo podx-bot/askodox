@@ -37,7 +37,13 @@ import 'guide_sheet.dart';
 import 'page_brain.dart';
 import '../pos/data/pos_repository.dart' show AskodoxPosRepository, askodoxPosMap, askodoxPosRepositoryProvider;
 import '../pos/data/pos_payment_alerts.dart'
-    show AskodoxMyPhoneAlerts, askodoxPayAlertHearsOnly, askodoxPaymentAlertsBridgeProvider, askodoxStaffVoicesJoining;
+    show
+        AskodoxMyPhoneAlerts,
+        askodoxAutoJoinStaffVoices,
+        askodoxPayAlertHearsOnly,
+        askodoxPayAlertJoinedKey,
+        askodoxPaymentAlertsBridgeProvider,
+        askodoxStaffVoicesJoining;
 import '../money_home/pay_voice_first_logic.dart';
 import '../money_home/pay_voice_memory.dart';
 import '../../shared/widgets/page_boxes.dart';
@@ -1583,9 +1589,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
 
   bool _homeChecking = false;
 
-  /// Home is in front and nobody is using it: no keyboard, nothing written or asked, no mic.
-  bool get _homeFree =>
-      mounted && _where().$1 == '/' && View.of(context).viewInsets.bottom == 0 && AskodoxStartupHint.homeBusy?.call() != true;
+  /// Home is in front and nobody is using it: no keyboard, nothing written, picked or asked, no mic, nothing lying over it
+  /// (a sheet, a video, the camera), the app itself on the screen.
+  bool get _homeFree {
+    if (!mounted || _where().$1 != '/' || View.of(context).viewInsets.bottom > 0) return false;
+    if (AskodoxStartupHint.homeBusy?.call() == true) return false;
+    final app = WidgetsBinding.instance.lifecycleState;
+    if (app != null && app != AppLifecycleState.resumed) return false;
+    return !askodoxCovered(widget.router?.routerDelegate.navigatorKey.currentState);
+  }
 
   /// Once after a start or a sign-in: the payment voice setup FIRST (owner 2026-12-13), then the introduction. True = a page
   /// was opened. One runner, never two at once. A check that could decide nothing (the phone / the server did not answer,
@@ -1611,13 +1623,19 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       // A staff phone is joining its shop's voice at this very moment: known before it is asked anything.
       await askodoxStaffVoicesJoining?.timeout(const Duration(seconds: 4), onTimeout: () => 0);
       final prefs = await SharedPreferences.getInstance();
+      final ordinary = !AskodoxStartupHint.signedInNow;
+      if (ordinary && askodoxAutoJoinStaffVoices && prefs.getBool(askodoxPayAlertJoinedKey) == null) {
+        // Nobody has said yet whether this is a shop's staff phone (no net, a slow answer): it is not asked on a guess.
+        AskodoxStartupHint.checkPayVoice = true;
+        return false;
+      }
       final memory = askodoxPayVoiceRemembered(prefs);
       final now = DateTime.now();
       final reason = askodoxPayVoiceShouldOpen(status, memory, now,
           confirmed: (prefs.getStringList(askodoxPayVoiceConfirmedKey) ?? const []).toSet(),
-          ordinaryStart: !AskodoxStartupHint.signedInNow,
+          ordinaryStart: ordinary,
           hearsShopOnly: askodoxPayAlertHearsOnly(prefs),
-          offByHand: (await AskodoxMyPhoneAlerts.load()).offByHand);
+          offByHand: askodoxPayVoiceOffByHand(await AskodoxMyPhoneAlerts.load(), memory, status));
       if (reason == null) return false;
       if (!_homeFree) {
         AskodoxStartupHint.checkPayVoice = true;

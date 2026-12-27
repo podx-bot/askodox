@@ -369,8 +369,12 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Somebody asked or spoke here since the app was opened: no page of ours opens over this chat by itself any more.
   bool _usedThisRun = false;
+  int _picking = 0; // the camera / gallery / file list is open
   bool _inUse() =>
       _usedThisRun ||
+      _picking > 0 ||
+      _attachments.isNotEmpty ||
+      askodoxCovered(Navigator.maybeOf(context)) ||
       _sending ||
       _talkMode ||
       _analyzingAttachments ||
@@ -1253,6 +1257,7 @@ class _AskodoxPrimaryHomeScreenState
   /// Camera / Photos / Video / Files from the companion -> the ONE
   /// attachment pipeline (real bytes, analyzed on Send).
   Future<void> _pickAttachment(String choice) async {
+    _picking++;
     try {
       final picked = await ref.read(askodoxMediaPickerProvider).pick(choice);
       for (final attachment in picked) {
@@ -1264,6 +1269,8 @@ class _AskodoxPrimaryHomeScreenState
     } catch (_) {
       if (!mounted) return;
       _attachmentNotice('attach_open_failed');
+    } finally {
+      _picking--;
     }
   }
 
@@ -1349,6 +1356,7 @@ class _AskodoxPrimaryHomeScreenState
     ref.listenManual<AskodoxSkillCardRequest?>(askodoxSkillCardRequestProvider, (previous, next) {
       if (next == null) return;
       ref.read(askodoxSkillCardRequestProvider.notifier).state = null;
+      _usedThisRun = true;
       unawaited(_skillCardTurn(next.key, said: next.said));
     }, fireImmediately: true);
     // Glasses Mode: a press on Bluetooth glasses / earbuds = the listen button.

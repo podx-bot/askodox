@@ -30,6 +30,21 @@ B.  "A payment was not said?" says only what is ALWAYS true (the first draft gue
     number in the shop's staff list; and, when the phone itself reports it, (4) "the phone stopped ASKODOX" -> battery page.
 C.  One log line per app start `ASKODOX PAYALERT HEALTH: user=..1234 state=<word> sound=<on|off|?> shops=<n>` (last 4 like the
     ACK line; no amount, no payer, no app). Sent also while the strip is hidden.
+
+### After the review of the built code (three fresh reviewers, each finding checked by another one; all real ones fixed)
+- A phone that only hears a shop is never asked at an ordinary start, not even for the battery limit.
+- The staff phone joins its shop when the sign-in TOKEN is back (main.dart); Home is built earlier, from the saved person.
+  While nobody could say yet whether it is a staff phone (no net), nothing opens on a guess. The strip waits for the token too.
+- Switched off by hand before this version (not written down then) = setup finished once + switch off now. A page that was only
+  opened (`setup_done`) proves nothing: that phone is asked. The shop's own switch turned off by hand counts too.
+- "Home is in use" also means: a sheet, a page opened by hand, the camera, a photo waiting to be sent, an opened card.
+- The shop of an install link never opens on top of the setup; it waits for the next start.
+- What an older version left of another number on this phone is removed at sign-in (`askodoxPayVoiceAccountKeys`).
+- A second no never brings the strip back earlier. A staff phone that speaks is reported 'ok', not 'off'.
+- "A payment was not said?": the battery advice was wrong there (the limit is already off when that part shows): ASKODOX switch
+  off and on once. The line about money sent only while it is off.
+- Left for the owner: a phone with ONLY the battery limit left is asked once a day until three no's, then weekly.
+
 Left: see "Not in this round".
 
 # First draft

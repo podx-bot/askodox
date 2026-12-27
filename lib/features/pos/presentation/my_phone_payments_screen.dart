@@ -399,7 +399,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       part('history', Icons.history, askodoxWords(te, 'చెప్పిన పేమెంట్లు', 'Payments it said'), '', () => [_historyCard(m, te)]),
       if (m.enabled && !_setupLeft(m))
         part('check', Icons.help_outline_rounded, askodoxWords(te, 'పేమెంట్ చెప్పలేదా?', 'A payment was not said?'), '',
-            () => [_whyCard(te), _setupCard(m, te)]),
+            () => [_whyCard(m, te), _setupCard(m, te)]),
       const SizedBox(height: 6),
       AskodoxMoreNote(key: const Key('askodoxPayAlertDisclaimer'), te: te, lines: [
         askodoxWords(te, 'ఇవన్నీ ఈ ఫోన్‌లోనే ఉంటాయి. మీరు ఎంచుకున్న యాప్‌ల నోటిఫికేషన్ / బ్యాంక్ SMS నోటిఫికేషన్ మాత్రమే చదువుతుంది — SMS ఇన్‌బాక్స్ కాదు.', 'All of this stays on this phone. It reads only the notification of the apps / bank SMS you choose — never your SMS inbox.'),
@@ -410,7 +410,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
 
   /// "A payment was not said?" (owner 2026-12-27: the staff phone spoke, the other one did not). Only what is ALWAYS true:
   /// the rows cannot tell "said" from "the sound was off", and some messages leave no row at all.
-  Widget _whyCard(bool te) {
+  Widget _whyCard(AskodoxMyPhoneAlerts m, bool te) {
     final connected = (_status['connectedAt'] as num?)?.toInt() ?? 0;
     final dropped = (_status['disconnectedAt'] as num?)?.toInt() ?? 0;
     Widget fact(String text) => Padding(
@@ -422,18 +422,21 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (dropped > connected) ...[
-          fact(askodoxWords(te, 'ఫోన్ ASKODOX ని మధ్యలో ఆపేసింది. బ్యాటరీ పరిమితి తీసేయండి.', 'The phone stopped ASKODOX. Remove the battery limit.')),
+          // The battery limit is already off here (this part shows only then): off and on once makes Android start it again.
+          fact(askodoxWords(te, 'ఫోన్ ASKODOX ని మధ్యలో ఆపేసింది. ASKODOX స్విచ్ ఒకసారి ఆఫ్ చేసి మళ్లీ ఆన్ చేయండి.', 'The phone stopped ASKODOX. Switch ASKODOX off and on once.')),
           TextButton(
-              key: const Key('askodoxMineWhyBattery'),
-              onPressed: () => unawaited(_bridge.openBatterySettings()),
-              child: Text(askodoxWords(te, 'బ్యాటరీ పేజీ తెరువు', 'Open the battery page'))),
+              key: const Key('askodoxMineWhyAgain'),
+              onPressed: () => unawaited(_bridge.openListenerSettings()),
+              child: Text(askodoxWords(te, 'ఆ స్విచ్ ఉన్న పేజీ తెరువు', 'Open the page with that switch'))),
         ],
-        fact(askodoxWords(te, 'డబ్బు ఏ ఖాతాకి వచ్చిందో, ఆ SMS లేదా UPI యాప్ ఉన్న ఫోనే చెబుతుంది.', 'The phone that gets the bank SMS or the UPI app message says it.')),
-        fact(askodoxWords(te, 'ఈ ఫోన్ నుంచి మీరు పంపిన డబ్బు మామూలుగా చెప్పదు.', 'Money you SEND from this phone is normally not said.')),
-        TextButton(
-            key: const Key('askodoxMineWhySent'),
-            onPressed: () => setState(() => _section = 'say'),
-            child: Text(askodoxWords(te, 'పంపినవి కూడా చెప్పాలా? ఇక్కడ మార్చండి', 'Say money sent too? Change it here'))),
+        fact(askodoxWords(te, 'డబ్బు వచ్చిన ఖాతా SMS లేదా UPI యాప్ ఏ ఫోన్‌లో ఉంటే ఆ ఫోనే చెబుతుంది.', 'The phone that gets the bank SMS or the UPI app message says it.')),
+        if (!m.announceDebits) ...[
+          fact(askodoxWords(te, 'ఈ ఫోన్ నుంచి మీరు పంపిన డబ్బు చెప్పదు. అది ఇప్పుడు ఆఫ్‌లో ఉంది.', 'Money you SEND from this phone is not said. That is switched off now.')),
+          TextButton(
+              key: const Key('askodoxMineWhySent'),
+              onPressed: () => setState(() => _section = 'say'),
+              child: Text(askodoxWords(te, 'పంపినవి కూడా చెప్పాలా? ఇక్కడ మార్చండి', 'Say money sent too? Change it here'))),
+        ],
         fact(askodoxWords(te, 'షాప్ డబ్బు వేరే ఫోన్‌లో వినాలంటే, యజమాని ఆ నంబర్‌ని షాప్ సిబ్బందిలో చేర్చాలి.', 'To hear a shop\'s money on another phone, the owner adds that number to the shop\'s staff.')),
       ]),
     );

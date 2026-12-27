@@ -29,6 +29,14 @@ void main() {
     expect(askodoxHearOnlyHealth(AskodoxAlertHealth.noVoice, hearOnly: false, joined: true, mineEnabled: false), AskodoxAlertHealth.noVoice);
     expect(askodoxHearOnlyHealth(AskodoxAlertHealth.off, hearOnly: true, mineEnabled: false), AskodoxAlertHealth.off);
   });
+  test('the server hears "ok" from a staff phone that speaks, "off" from one that is off', () {
+    AskodoxAlertHealth tell(Map<String, Object?> s, {bool joined = true, bool mine = false}) =>
+        askodoxAlertHealthToTell(askodoxAlertHealthOf(s, mineEnabled: mine, mineApps: 0), s, joined: joined, mineEnabled: mine);
+    expect(tell(st()), AskodoxAlertHealth.ok);
+    expect(tell(st(tts: false)), AskodoxAlertHealth.noVoice);
+    expect(tell({...st(), 'soundOn': false}), AskodoxAlertHealth.off);
+    expect(tell(st(), joined: false), AskodoxAlertHealth.off);
+  });
   test('a broken setup comes back sooner than the first nudge', () {
     expect(askodoxAlertSnooze(AskodoxAlertHealth.off) > askodoxAlertSnooze(AskodoxAlertHealth.needsAccess), isTrue);
     expect(askodoxAlertHealthText(AskodoxAlertHealth.needsAccess, true).isNotEmpty, isTrue);

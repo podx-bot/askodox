@@ -29,7 +29,7 @@ import '../../guide/guide_switch.dart';
 import '../../location/application/location_controller.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
-import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertsSignedIn;
+import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertOwnerKey, askodoxPayAlertsSignedIn, askodoxPayVoiceAccountKeys;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
 import '../../profile/data/user_profile_repository.dart';
@@ -975,6 +975,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final goOn = _goOn();
     final prefs = await SharedPreferences.getInstance();
     final account = askodoxAccountDigits(_verifiedAccount) ?? (_e164 ?? _mobile.text.trim());
+    // Another number was on this phone before (signed out by an older version, which left these behind): its "asked today"
+    // and its "no" are not this person's.
+    final before = prefs.getString(askodoxPayAlertOwnerKey) ?? '';
+    if (before.isNotEmpty && before != 'phone-${account.replaceAll(RegExp(r'\D'), '')}') {
+      for (final key in askodoxPayVoiceAccountKeys) {
+        await prefs.remove(key);
+      }
+    }
     // This account's own phone-side data (chats, saved options, roles) comes
     // back if it was put away at sign-out on this phone.
     final restored = await askodoxRestoreAccountData(prefs, 'phone-${account.replaceAll(RegExp(r'\D'), '')}');

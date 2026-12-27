@@ -890,27 +890,47 @@ const askodoxPayAlertJoinedKey = 'askodox.payalert.joined.v1';
 /// This account only HEARS the shop's payments (waiter, kitchen ...): the server's `reports_payments` is false.
 const askodoxPayAlertHearOnlyKey = 'askodox.payalert.hear_only.v1';
 
+/// The SHOP's own switch, turned by hand on this phone. Where "My phone" is not on, OFF there is OFF for the whole phone:
+/// the setup never comes by itself after it (owner 2026-12-14: OFF means OFF). ON forgets it.
+Future<void> askodoxShopVoiceSwitched(bool on) async {
+  final mine = await AskodoxMyPhoneAlerts.load();
+  if (mine.enabled || mine.offByHand == !on) return;
+  mine.offByHand = !on;
+  await mine.save();
+}
+
 /// A phone that speaks a shop's payments from the server needs no switch and no permission of its own.
 bool askodoxPayAlertHearsOnly(SharedPreferences prefs) =>
     prefs.getBool(askodoxPayAlertJoinedKey) == true || prefs.getBool(askodoxPayAlertHearOnlyKey) == true;
 
+///
+/// Without a session token nothing is asked and nothing is remembered: at an ordinary start the saved person is back
+/// before the token is (main.dart asks again the moment it is). Once per token.
 Future<int> askodoxJoinStaffShopVoices(AskodoxPosRepository repo, AskodoxPaymentAlertsBridge bridge,
-        {required String baseUrl, required String token}) =>
-    askodoxStaffVoicesJoining = _joinStaffShopVoices(repo, bridge, baseUrl: baseUrl, token: token);
+    {required String baseUrl, required String token}) {
+  if (!askodoxAutoJoinStaffVoices || token.isEmpty || baseUrl.isEmpty) return Future.value(0);
+  final running = askodoxStaffVoicesJoining;
+  if (running != null && _joiningToken == token) return running;
+  _joiningToken = token;
+  return askodoxStaffVoicesJoining = _joinStaffShopVoices(repo, bridge, baseUrl: baseUrl, token: token);
+}
+
+String _joiningToken = '';
 
 /// The joining of this app start (never throws): Home waits for it before it asks about this phone's own payment voice.
 Future<int>? askodoxStaffVoicesJoining;
 
 Future<int> _joinStaffShopVoices(AskodoxPosRepository repo, AskodoxPaymentAlertsBridge bridge,
     {required String baseUrl, required String token}) async {
-  if (!askodoxAutoJoinStaffVoices || token.isEmpty || baseUrl.isEmpty) return 0;
   var joined = 0;
-  var missed = 0;
+  var staff = 0;
+  var unsure = false; // no net / no answer for a shop: what was known before stays
   try {
     final key = await askodoxPaymentAlertInstallKey();
     for (final shop in await repo.businesses()) {
       final role = '${shop['my_role'] ?? ''}';
       if (role.isEmpty || role == 'owner') continue;
+      staff++;
       try {
         final out = await repo.registerAlertDevice('${shop['id']}', {
           'device_key': key,
@@ -920,13 +940,17 @@ Future<int> _joinStaffShopVoices(AskodoxPosRepository repo, AskodoxPaymentAlerts
         });
         final device = '${out['device_id'] ?? ''}';
         if (device.isNotEmpty && await bridge.joinShop('${shop['id']}', device, baseUrl: baseUrl, token: token)) joined++;
-      } on AskodoxPosException {
-        missed++; // this shop does not use payment alerts, the owner turned them off, or no net: skip it
+      } on AskodoxPosException catch (e) {
+        if (e.retryable) unsure = true; // else: this shop does not use payment alerts, or the owner turned them off
       }
     }
-    // No net for one start does not turn a staff phone into one that is asked to set things up.
-    if (joined > 0 || missed == 0) await (await SharedPreferences.getInstance()).setBool(askodoxPayAlertJoinedKey, joined > 0);
-  } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    if (joined > 0 || !unsure) await prefs.setBool(askodoxPayAlertJoinedKey, joined > 0);
+    if (staff == 0) await prefs.remove(askodoxPayAlertHearOnlyKey); // left by an earlier number, or no longer staff
+  } catch (_) {
+    unsure = true;
+  }
+  if (unsure && _joiningToken == token) _joiningToken = ''; // asked again when Home opens anew
   return joined;
 }
 

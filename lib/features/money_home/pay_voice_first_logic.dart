@@ -112,17 +112,16 @@ bool askodoxPayVoiceMainDone(List<AskodoxPayVoiceStep> steps) =>
 /// - కాదు = not again that day; కాదు 3 times in a row = once a week (never nagging);
 /// - finished and healthy = never (a missing sound test or Autostart alone does not re-open it);
 /// - switched OFF by the person ([offByHand], or the one sound switch) = never: OFF means OFF (owner 2026-12-14);
-/// - [ordinaryStart] (the app was opened; nobody signed in just now): only when a MAIN step is missing, and a phone that
-///   only HEARS a shop ([hearsShopOnly]) needs no switch and no permission (owner 2026-11-18, 2026-11-20).
+/// - [ordinaryStart] (the app was opened; nobody signed in just now): only when a MAIN step is missing, and never on a
+///   phone that only HEARS a shop ([hearsShopOnly]): it needs no setup at all (owner 2026-11-18, 2026-11-20).
 String? askodoxPayVoiceShouldOpen(Map<String, Object?> status, AskodoxPayVoiceMemory memory, DateTime now,
     {Set<String> confirmed = const {}, bool ordinaryStart = false, bool hearsShopOnly = false, bool offByHand = false}) {
   final steps = askodoxPayVoiceSteps(status, confirmed: confirmed);
   if (steps.isEmpty) return null;
   if (status['error'] != null) return null; // the phone did not answer: never guess
   if (offByHand || status['soundOn'] == false) return null;
-  final hears = ordinaryStart && hearsShopOnly && status['personalEnabled'] != true;
-  final mainDone = askodoxPayVoiceMainDone(
-      hears ? [for (final s in steps) if (s.id != 'on' && s.id != 'access') s] : steps);
+  if (ordinaryStart && hearsShopOnly && status['personalEnabled'] != true) return null;
+  final mainDone = askodoxPayVoiceMainDone(steps);
   final String reason;
   if (memory.doneAt > 0) {
     if (mainDone) return null;

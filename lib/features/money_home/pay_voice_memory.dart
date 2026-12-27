@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../pos/data/pos_payment_alerts.dart' show AskodoxMyPhoneAlerts;
 import 'pay_voice_first_logic.dart';
 
 /// What the phone remembers about the payment voice setup, for the account that is signed in (sign_out.dart puts it away).
@@ -30,6 +31,13 @@ Future<void> askodoxPayVoiceSaidNo(SharedPreferences prefs, DateTime now, {Durat
     ..askedDay = askodoxPayVoiceDay(now)
     ..awayAt = 0;
   await askodoxPayVoiceKeep(prefs, memory);
-  final quiet = strip ?? Duration(days: memory.stops >= 3 ? 7 : 1);
-  await prefs.setInt(askodoxPayAlertSnoozeKey, now.add(quiet).millisecondsSinceEpoch);
+  final until = now.add(strip ?? Duration(days: memory.stops >= 3 ? 7 : 1)).millisecondsSinceEpoch;
+  // The later of the two: a second no never brings the strip back earlier.
+  if (until > (prefs.getInt(askodoxPayAlertSnoozeKey) ?? 0)) await prefs.setInt(askodoxPayAlertSnoozeKey, until);
 }
+
+/// The person switched the voice OFF with their own hand: OFF means OFF (owner 2026-12-14), never asked by itself again.
+/// Before 2026-12-28 the app did not write that down; a setup that was FINISHED and whose switch is off now can only have
+/// been switched off by hand. A page that was merely opened (`setupDone`) proves nothing: that phone is still asked.
+bool askodoxPayVoiceOffByHand(AskodoxMyPhoneAlerts mine, AskodoxPayVoiceMemory memory, Map<String, Object?> status) =>
+    !mine.enabled && (mine.offByHand || (memory.doneAt > 0 && mine.setupDone && status['enabled'] != true));
