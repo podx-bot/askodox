@@ -471,8 +471,9 @@ class PosDeliveryJobs:
 
     def _way(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str, role: str, shop: Dict[str, Any]) -> Dict[str, Any]:
         """Owner 2026-12-27: a home's exact point is only for the one who must come there. The person who has the job gets
-        the place to go NOW (the shop until picked, then the home); the shop gets the home; somebody who is only asked, or
-        whose work is over, gets no point and no link. ``way_to`` says whose place the way leads to."""
+        the place to go NOW (the shop until picked, then the home) as ``way_url`` + ``way_to`` (whose place that is);
+        ``maps_url`` stays the way to the end for apps from before. The shop gets the home; somebody who is only asked, or
+        whose work is over, gets no point and no link."""
         def at_shop(words: str) -> bool:
             return words.lower() == _clean(shop["name"], 80).lower()
 
@@ -489,7 +490,7 @@ class PosDeliveryJobs:
             return {"maps_url": ""}
         first = row["status"] == "given"
         pin, words = (start, row["from_text"]) if first else (end, row["to_text"])
-        out: Dict[str, Any] = {"maps_url": link(pin, words), "way_to": "shop" if at_shop(words) else
+        out: Dict[str, Any] = {"maps_url": link(end, row["to_text"]), "way_url": link(pin, words), "way_to": "shop" if at_shop(words) else
                                "customer" if row.get("desk_order_id") and not first else "place"}
         point = pin
         if point is None and self.trips is not None:  # where the map found the words: said as "about here"
@@ -508,6 +509,7 @@ class PosDeliveryJobs:
         view.pop("asks", None)
         if row["assignee_user"] != user:
             view["maps_url"] = ""
+            view.pop("way_url", None)
         return view
 
     def _change(self, conn: sqlite3.Connection, row: Dict[str, Any], viewer: str, carriers: set) -> Optional[Dict[str, Any]]:

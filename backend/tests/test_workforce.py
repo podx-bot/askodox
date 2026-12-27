@@ -467,3 +467,25 @@ def test_the_places_through_the_app_routes(monkeypatch):
     assert placed["lng"] == HOUSE["lng"]
     assert "lat" not in client.post("/api/hire/orders", json=order, headers=auth(CUSTOMER)).json(), "an older app"
     assert client.get("/api/hire/options?work_type=delivery&lat=16.361&lon=80.841", headers=auth(CUSTOMER)).status_code == 200
+
+
+def test_nobody_waits_for_a_person_whose_account_is_gone(env, tmp_path):
+    from app.api.routes.account_privacy import erase_account
+
+    store, wf, jobs, shop, _, _, _ = env
+    db, told = str(tmp_path / "pos.db"), []
+    _team(wf, jobs, shop, (LAXMI, "Laxmi"), (RAJU, "Raju"))
+    work = {"work_type": "delivery", "business_id": shop, "place": "4-12, Temple Street"}
+    first = wf.place(CUSTOMER, work)["id"]
+    wf.worker_answer(LAXMI, first, True)
+
+    erase_account(db, LAXMI, lambda *notice: told.append(notice))
+    seen = wf.my_orders(CUSTOMER)["orders"][0]
+    assert (seen["status"], seen["taken_by"]) == ("open", "")
+    assert {n[0] for n in told} == {OWNER, CUSTOMER}
+    assert wf.assign(shop, OWNER, first, RAJU)["status"] == "assigned", "the shop can send somebody else"
+
+    told.clear()
+    erase_account(db, CUSTOMER, lambda *notice: told.append(notice))
+    assert [n[0] for n in told] == [RAJU], "he must not go to a house nobody waits in"
+    assert wf.worker_orders(RAJU)["mine"] == []

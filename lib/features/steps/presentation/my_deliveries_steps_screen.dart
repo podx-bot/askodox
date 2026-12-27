@@ -236,7 +236,7 @@ class _MyDeliveriesStepsState extends ConsumerState<AskodoxMyDeliveriesStepsScre
     if (action == null || !mounted) return;
     if (action == 'maps') {
       try {
-        await launchUrl(Uri.parse('${job['maps_url']}'), mode: LaunchMode.externalApplication);
+        await launchUrl(Uri.parse('${job['way_url'] ?? job['maps_url']}'), mode: LaunchMode.externalApplication);
       } catch (_) {}
     } else if (action == 'call') {
       try {

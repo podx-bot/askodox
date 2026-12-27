@@ -473,6 +473,10 @@ class _ShopPlaceOrOffer extends ConsumerWidget {
   const _ShopPlaceOrOffer();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ref.watch(askodoxShopPlaceAskProvider).valueOrNull == null ? const AskodoxOfferHomeCard() : const AskodoxShopPlaceCard();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ask = ref.watch(askodoxShopPlaceAskProvider);
+    if (ask.valueOrNull != null) return const AskodoxShopPlaceCard();
+    // Not known yet: nothing, or the offer would turn into the other question under the finger.
+    return ask.isLoading ? const SizedBox.shrink() : const AskodoxOfferHomeCard();
+  }
 }

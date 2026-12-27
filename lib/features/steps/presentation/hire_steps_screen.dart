@@ -165,6 +165,14 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
     }
   }
 
+  String _status(String s, bool te) => switch (s) {
+        'open' => askodoxWords(te, 'ఇంకా ఎవరూ ఒప్పుకోలేదు', 'Nobody has said yes yet'),
+        'taken' || 'assigned' => askodoxWords(te, 'వస్తున్నారు', 'Coming'),
+        'done' => askodoxWords(te, 'అయింది', 'Done'),
+        'cancelled' => askodoxWords(te, 'రద్దు అయింది', 'Cancelled'),
+        _ => s,
+      };
+
   Future<void> _order(AskodoxJson o) async {
     final te = _te;
     final id = '${o['id']}';
@@ -178,7 +186,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('${o['label'] ?? ''} ${te ? o['work_te'] ?? '' : o['work_en'] ?? ''}'.trim(),
                 style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            Text('${o['authority'] ?? ''} · ${o['status'] ?? ''}', style: TextStyle(color: askodoxStepMuted)),
+            Text('${o['authority'] ?? ''} · ${_status('${o['status'] ?? ''}', te)}', style: TextStyle(color: askodoxStepMuted)),
             if ('${o['worker_name'] ?? ''}'.isNotEmpty)
               Text('${askodoxWords(te, 'వచ్చేది', 'Coming')}: ${o['worker_name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             if ('${o['worker_phone'] ?? ''}'.isNotEmpty) SelectableText('${o['worker_phone']}', style: const TextStyle(fontSize: 17)),
@@ -250,7 +258,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
 
   Widget _home(String title, List<AskodoxStepMore> more) {
     final te = _te;
-    final open = [for (final o in _orders) if ('${o['status']}' != 'done') o];
+    final open = [for (final o in _orders) if (!const {'done', 'cancelled'}.contains('${o['status']}')) o];
     return AskodoxStepScaffold(
       key: const Key('askodoxHireSteps'),
       title: title,
@@ -265,7 +273,7 @@ class _HireStepsState extends ConsumerState<AskodoxHireStepsScreen> {
               key: ValueKey('askodoxHireStepsOrder-${o['id']}'),
               name: '${o['label'] ?? ''} ${te ? o['work_te'] ?? '' : o['work_en'] ?? ''}'.trim(),
               sub: ['${o['authority'] ?? ''}', '${o['worker_name'] ?? ''}'].where((x) => x.isNotEmpty).join(' · '),
-              amount: '${o['status']}' == 'done' ? (o['rated'] == true ? '✓' : '⭐') : '…',
+              amount: '${o['status']}' == 'done' ? (o['rated'] == true ? '✓' : '⭐') : ('${o['status']}' == 'cancelled' ? '✗' : '…'),
               amountColor: '${o['status']}' == 'done' ? askodoxStepDone : askodoxStepWarn,
               onTap: () => _order(o),
             ),

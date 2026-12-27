@@ -22,7 +22,7 @@ HOME, SHOP = (16.37, 80.85), (16.36, 80.84)
 
 
 def _goes_to(view):
-    return parse_qs(urlparse(view["maps_url"]).query).get("destination", [""])[0]
+    return parse_qs(urlparse(view.get("way_url") or view["maps_url"]).query).get("destination", [""])[0]
 
 
 def _delivery(env, txn, **extra):
@@ -57,10 +57,10 @@ def test_who_is_only_asked_never_sees_the_home(env):
     order, job = _delivery(env, "map-ask-0001", address="Main road", lat=HOME[0], lng=HOME[1])
     offer = jobs.mine(RAVI)["offers"][0]
     assert offer["to"] == "Main road" and offer["km"] == 2.1 and offer["shop"] == "Sai Tiffins"  # enough to decide
-    assert offer["maps_url"] == "" and "point" not in offer and "16.37" not in str(offer)
+    assert offer["maps_url"] == "" and "point" not in offer and "way_url" not in offer and "16.37" not in str(offer)
     assert jobs.answer(RAVI, job["id"], "10")["maps_url"] == ""
     for person in (RAVI, SITA):  # the shop's own list, read by its delivery people
-        assert all(j["maps_url"] == "" and "point" not in j for j in jobs.jobs(shop, person)["jobs"])
+        assert all(j["maps_url"] == "" and "point" not in j and "way_url" not in j for j in jobs.jobs(shop, person)["jobs"])
     assert _goes_to(jobs.job(shop, OWNER, job["id"])) == "16.370000,80.850000"
 
 
@@ -69,6 +69,8 @@ def test_the_shop_first_then_the_home_and_nothing_after(env):
     order, job = _delivery(env, "map-go-0001", address="Main road", lat=HOME[0], lng=HOME[1])
     given = jobs.answer(RAVI, job["id"], "now")
     assert given["status"] == "given" and _goes_to(given) == "16.360000,80.840000" and given["way_to"] == "shop"
+    # An app from before reads maps_url under a plain "Directions": it still leads to the customer.
+    assert "16.370000" in given["maps_url"]
     assert given["point"] == {"lat": 16.36, "lng": 80.84, "exact": True}
     assert _goes_to(jobs.of_order(shop, OWNER, order["id"])) == "16.370000,80.850000"  # the shop still sees the home
     picked = jobs.step(RAVI, job["id"], "picked")

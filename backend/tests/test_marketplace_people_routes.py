@@ -30,7 +30,10 @@ def test_routes_posts_directory_and_prescriptions():
     lat, lng = 16.5062 + (uuid.uuid4().int % 1000) / 1e5, 80.6480
     d = client.post("/api/posts", headers=head[poster], json={
         "kind": "item", "photos": [_photo()], "lat": lat, "lng": lng, "title": "TEST study table",
+        # what the map says of a place it found by search: longer than an area is kept
+        "area": "Kanaka Durga Temple, Arjuna Street, Mallikarjunapeta, Indrakeeladri, Vijayawada, Andhra Pradesh, near Bus stand",
         "price_paise": 150000, "details": {"condition": "good"}, "client_txn_id": f"t-{uuid.uuid4().hex[:10]}"}).json()
+    assert 0 < len(d["area"]) <= 80
     assert d["status"] == "draft" and d["choices"] == ["yes", "no", "stop"]
     assert client.get(f"/api/posts/photos/{d['photos'][0]}", headers=head[buyer]).status_code == 404
     live = client.post(f"/api/posts/{d['id']}/answer", headers=head[poster], json={"answer": "yes"}).json()

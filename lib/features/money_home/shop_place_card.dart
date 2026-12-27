@@ -35,8 +35,8 @@ final askodoxShopPlaceAskProvider = FutureProvider.autoDispose<String?>((ref) as
     final till = (await SharedPreferences.getInstance()).getInt(askodoxShopPlaceQuietKey(id)) ?? 0;
     if (DateTime.now().millisecondsSinceEpoch < till) return null;
     final state = await repo.shopState(id);
-    // Home is opened all day: a shop that has its place is not asked about again in this run.
-    if (state['has_pin'] == true) ref.keepAlive();
+    // Home is opened all day: the server is asked once in this run; the card asks again itself after an answer.
+    if (state['has_pin'] is bool) ref.keepAlive();
     return state['is_owner'] == true && state['has_pin'] == false ? id : null;
   } catch (_) {
     return null;

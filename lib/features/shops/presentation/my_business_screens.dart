@@ -14,6 +14,7 @@ import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
+import '../../money_home/shop_place_card.dart' show askodoxShopPlaceAskProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
@@ -729,6 +730,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
             'subcategory': _cat == null ? '' : _stored(_cat == 'other' ? 'other' : _sub, _subOther),
             'more': _more.join(','),
           });
+      if (mounted) ref.invalidate(askodoxShopPlaceAskProvider); // Home stops asking where the shop is
       final missing = askodoxPosMap(saved['profile'])['missing'];
       final left = missing is List ? missing.length : 0;
       if (mounted) {

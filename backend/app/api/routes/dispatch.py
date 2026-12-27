@@ -530,6 +530,7 @@ def _shop_driving(view: Dict[str, Any], te: bool) -> Dict[str, Any]:
             "status": status, "step": 1 if status == "given" else 3, "steps": [STEP_WORDS[s][0 if te else 1] for s in STEPS],
             "next": "picked" if status == "given" else "done", "needs_proof": "", "label": view.get("label", ""),
             "heading_to": "pickup" if status == "given" else "drop", "maps_url": view.get("maps_url", ""),
+            **({"way_url": view["way_url"]} if view.get("way_url") else {}),
             "from": view.get("from", ""), "to": view.get("to", ""), "collect_paise": view.get("collect_paise"),
             "change": view.get("change"),  # owner 2026-12-25: the note the customer gives, the change to bring
             "code_needed": bool(view.get("code_needed")),  # #687: the customer's 4-digit delivery code at the door

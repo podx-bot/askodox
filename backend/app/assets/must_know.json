@@ -2175,6 +2175,38 @@
    "not_in_ai_choice": true
   },
   {
+    "key": "home_shop_place",
+    "kind": "chat_card",
+    "who": "seller",
+    "must_know": [
+      {
+        "fact": "where the shop stands on the map",
+        "why": "distance, delivery and shops near me start there",
+        "if_missing": "ask"
+      }
+    ],
+    "checks": [
+      "the server says the shop has no place yet; a failed read asks nothing"
+    ],
+    "limits": [
+      "one card, owner only; No = quiet for 7 days on this phone"
+    ],
+    "permission": "owner",
+    "writes": [
+      "PUT /api/shops/{business_id}/pin"
+    ],
+    "screen_only": [
+      "the map"
+    ],
+    "talk": "",
+    "covered": "none",
+    "gaps": [
+      "no talk asks where an existing shop stands"
+    ],
+    "widget": "lib/features/money_home/shop_place_card.dart::AskodoxShopPlaceCard",
+    "not_in_ai_choice": true
+  },
+  {
    "key": "home_flow_ask",
    "kind": "chat_card",
    "who": "both",

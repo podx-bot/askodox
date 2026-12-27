@@ -215,12 +215,13 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   /// "Use this location". On a slow net the place's name may still be coming: it is waited for a moment, or the
   /// address would have no words.
   Future<void> _use() async {
+    final page = ModalRoute.of(context), nav = Navigator.of(context);
     setState(() => _leaving = true);
-    for (var i = 0; i < 30 && mounted && _naming; i++) {
+    for (var i = 0; i < 30 && mounted && _naming && page?.isCurrent != false; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    if (!mounted) return;
-    Navigator.of(context).pop(AskodoxPlace(latitude: _pin.latitude, longitude: _pin.longitude, label: askodoxLabelNearJunction(_pinText, _junction)));
+    if (!mounted || page?.isCurrent == false) return; // Back was pressed meanwhile: the page under the map stays
+    nav.pop(AskodoxPlace(latitude: _pin.latitude, longitude: _pin.longitude, label: askodoxLabelNearJunction(_pinText, _junction)));
   }
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';

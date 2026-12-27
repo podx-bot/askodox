@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from typing import Callable, Optional
 from contextlib import closing
 
 from fastapi import APIRouter, HTTPException, Request
@@ -138,10 +139,15 @@ def delete_my_account(request: Request, confirm: str = "") -> dict:
     report = getattr(request.app.state.container, "usage_report", None)
     if report is not None:
         report.forget(user_id)
-    return erase_account(_db(request), user_id)
+    from app.services.push_service import push_service
+
+    def tell(who: str, title: str, body: str, route: str, key: str) -> None:
+        push_service(request.app.state.container).notify_async(who, title=title, body=body, route=route, event_key=f"{key}:{who}")
+
+    return erase_account(_db(request), user_id, tell)
 
 
-def erase_account(db_path: str, user_id: str) -> dict:
+def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]] = None) -> dict:
     """Everything "Delete account" removes for one person (also used by the owner's test reset, test_reset.py)."""
     now = int(time.time())
     done: dict[str, int] = {}
@@ -229,7 +235,7 @@ def erase_account(db_path: str, user_id: str) -> dict:
         erase_return_places(conn, user_id)  # where their returned things were to be picked up
         from app.services.workforce import erase_in as erase_workforce
 
-        erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired
+        waiting = erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired
         from app.services.shop_talk import erase_in as erase_shop_talks
 
         erase_shop_talks(conn, user_id)  # the last words of a shop talk
@@ -344,5 +350,10 @@ def erase_account(db_path: str, user_id: str) -> dict:
                 conn.execute(f"DELETE FROM {team_table} WHERE user_id=?", (user_id,))
         conn.execute("INSERT OR REPLACE INTO account_deletions(user_id, deleted_at) VALUES(?,?)", (user_id, now))
         conn.commit()
+    for notice in waiting if tell else ():  # somebody was waiting for this person
+        try:
+            tell(*notice)
+        except Exception:
+            pass
     return {"deleted": True, **done,
             "kept": "Orders already made with another person stay on record for them."}

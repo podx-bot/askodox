@@ -293,10 +293,38 @@ def _tables(conn: sqlite3.Connection) -> None:
             add_column(conn, f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
-def erase_in(conn: sqlite3.Connection, user: str) -> None:
+def erase_in(conn: sqlite3.Connection, user: str) -> List[tuple]:
     """Account deletion (inside the caller's transaction): a worker's card, papers and place go; a business keeps the
-    orders it did, without the customer's address."""
+    orders it did, without the customer's address. Nobody is left waiting for a person who is gone: the answer is who has
+    to be told (user, title, body, route, key), after the commit."""
     _tables(conn)
+    now, tell = datetime.now(timezone.utc).isoformat(), []
+    columns = [r[1] for r in conn.execute("PRAGMA table_info(wf_orders)")]
+    for row in conn.execute("SELECT * FROM wf_orders WHERE (worker_user = ? AND status IN ('taken','assigned'))"
+                            " OR (business_id = ? AND status = 'open')", (user, f"ind:{user}")).fetchall():
+        o = dict(zip(columns, row))
+        if o["independent"]:
+            conn.execute("UPDATE wf_orders SET status = 'cancelled', updated_at = ? WHERE id = ?", (now, o["id"]))
+        else:  # the business can send somebody else
+            conn.execute("UPDATE wf_orders SET status = 'open', worker_user = '', taken_by = '', money_mode = '', updated_at = ?"
+                         " WHERE id = ?", (now, o["id"]))
+            owner = conn.execute("SELECT owner_user_id FROM pos_businesses WHERE id = ?", (o["business_id"],)).fetchone()
+            if owner:
+                tell.append((owner[0], f"#{o['order_no']} పనికి వేరే వాళ్ళని పంపండి · Send somebody else",
+                             "ఒప్పుకున్న వ్యక్తి రావడం లేదు · The worker is not coming", f"/pos/{o['business_id']}/team",
+                             f"wf:{o['id']}:reopened"))
+        if o["customer_user"] != user:
+            tell.append((o["customer_user"], f"#{o['order_no']} ఆ వ్యక్తి రావడం లేదు · The worker is not coming",
+                         "మళ్ళీ అడగండి · Please ask again" if o["independent"] else
+                         "షాపు వేరే వాళ్ళని పంపాలి · The business has to send somebody else", "/me/hire", f"wf:{o['id']}:gone"))
+    for row in conn.execute("SELECT * FROM wf_orders WHERE customer_user = ? AND status IN ('taken','assigned')", (user,)).fetchall():
+        o = dict(zip(columns, row))
+        conn.execute("UPDATE wf_orders SET status = 'cancelled', updated_at = ? WHERE id = ?", (now, o["id"]))
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pos_work_status'").fetchone():
+            conn.execute("UPDATE pos_work_status SET colour = 'free', reason = 'job_cancelled', set_at = ? WHERE user_id = ?"
+                         " AND colour = 'busy'", (now, o["worker_user"]))
+        tell.append((o["worker_user"], f"#{o['order_no']} పని రద్దు అయింది, వెళ్ళొద్దు · Cancelled, do not go", "", "/me/work",
+                     f"wf:{o['id']}:cancelled"))
     for table in ("wf_workers", "wf_docs", "wf_doc_codes"):
         conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user,))
     conn.execute("UPDATE wf_links SET status = 'left' WHERE user_id = ? AND status IN ('invited','joined')", (user,))
@@ -306,6 +334,7 @@ def erase_in(conn: sqlite3.Connection, user: str) -> None:
     # The agency keeps the days he came, not where he stood.
     conn.execute("UPDATE wf_post_attendance SET lat = NULL, lon = NULL WHERE posting_id IN (SELECT id FROM wf_postings"
                  " WHERE user_id = ?)", (user,))
+    return tell
 
 
 class Workforce:
