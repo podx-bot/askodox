@@ -47,7 +47,9 @@ def test_every_kind_named_is_real_and_none_is_in_both_lists():
 
 
 @pytest.mark.parametrize("sub, template, says", [
-    ("chicken", "general", "save"), ("", "meat_fish", "save"), ("", "kirana", "save"), ("tailor", "general", "ask"),
+    ("chicken", "general", "save"), ("tailor", "general", "ask"),
+    # Only the short setup's broad kind, never a pick of his own: "Clothes" may be sarees sold at home.
+    ("", "meat_fish", "ask"), ("", "kirana", "ask"), ("", "salon", "ask"), ("", "clothing", "ask"), ("other:home sarees", "clothing", "ask"),
     ("", "restaurant", "ask"), ("", "general", "ask"), ("plumber", "general", ""), ("cab", "general", "")])
 def test_who_is_shown_by_itself_who_is_asked_and_who_never(env, sub, template, says):
     store, follows, make = env
@@ -88,12 +90,19 @@ def test_the_spot_of_his_other_shop_is_not_this_shops(env):
     assert follows.save_pin(second, OWNER, *FAR, "", "work")["taken"] is True
 
 
+@pytest.mark.parametrize("sub, more, says", [("chicken", "mutton", "save"), ("electrical", "electrician", "ask"), ("clothes", "tailor", "ask")])
+def test_every_pick_of_a_mixed_shop_counts(env, sub, more, says):
+    _, follows, make = env
+    assert follows.get(make(sub, more=more), OWNER)["take_place"] == says
+
+
 def test_no_leaves_nothing_and_is_never_taken_again_by_itself(env):
     store, follows, make = env
     shop = make("chicken")
     follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
     out = follows.remove_pin(shop, OWNER)
-    assert out["has_pin"] is False and out["take_place"] == "" and out["place_words"] == ""
+    assert out["has_pin"] is False and out["take_place"] == "" and out["place_words"] == "" and out["place_off"] is True
+    assert "place_off" not in follows.get(shop, OTHER)
     assert "temple" not in json.dumps(_raw(store, shop)) and "16.36" not in json.dumps(_raw(store, shop))
     assert follows.save_pin(shop, OWNER, *AT, "", "work")["taken"] is False
     follows.save_profile(shop, OWNER, {"subcategory": "chicken", "hours": "9 to 9"})  # any later save: still no
@@ -137,8 +146,13 @@ def test_attendance_never_measures_from_a_place_he_has_not_looked_at(env):
     assert att.set_settings(shop, OWNER, {"grace_min": 25})["pin"] == {"lat": 16.36, "lng": 80.84}
     follows.save_pin(shop, OWNER, *FAR)  # the shop moved: no old copy stays in the attendance settings
     assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
-    follows.remove_pin(shop, OWNER)
-    assert att.get_settings(shop, OWNER)["pin"] is None
+    follows.remove_pin(shop, OWNER)  # off the public map: the staff still check in at the shop tomorrow
+    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
+    other = make("mutton")
+    att.set_settings(other, OWNER, {"grace_min": 20})
+    follows.save_pin(other, OWNER, 17.0, 81.0, "", "work")
+    follows.remove_pin(other, OWNER)  # found by the phone, maybe his home: never kept there
+    assert att.get_settings(other, OWNER)["pin"] is None
     att.set_settings(shop, OWNER, {"pin_lat": 16.36, "pin_lng": 80.84})
     assert att.set_settings(shop, OWNER, {"grace_min": 5})["pin"] == {"lat": 16.36, "lng": 80.84}
 
@@ -147,7 +161,10 @@ def test_a_deleted_account_leaves_no_place_on_the_map(env):
     store, follows, make = env
     shop = make("chicken", hours="9 to 9")
     follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    PosAttendance(store).set_settings(shop, OWNER, {"pin_lat": 16.36, "pin_lng": 80.84})
     erase_account(store.db_path, OWNER)
+    with sqlite3.connect(store.db_path) as conn:
+        assert conn.execute("SELECT pin_lat, pin_lng FROM pos_att_settings").fetchall() == [(None, None)]
     assert "16.36" not in json.dumps(_raw(store, shop)) and "temple" not in json.dumps(_raw(store, shop))
     assert _raw(store, shop).get("hours") == "9 to 9"
 
@@ -166,7 +183,9 @@ def test_over_http(tmp_path, monkeypatch):
     head = {"Authorization": "Bearer " + issue_token(OWNER, container.settings.session_token_secret)}
     shop = client.post("/api/pos/businesses", json={"name": "Test chicken", "state_code": "37", "template": "meat_fish"}, headers=head).json()["id"]
     url = f"/api/shops/{shop}/pin"
-    assert client.get(f"/api/shops/{shop}", headers=head).json()["take_place"] == "save"
+    assert client.get(f"/api/shops/{shop}", headers=head).json()["take_place"] == "ask"  # he picked no kind yet
+    picked = client.put(f"/api/shops/{shop}/profile", json={"category": "meat", "subcategory": "chicken"}, headers=head)
+    assert picked.status_code == 200 and picked.json()["take_place"] == "save", picked.text
     out = client.put(url, json={"lat": 16.36, "lng": 80.84, "address": "Near the temple", "by": "work"}, headers=head).json()
     assert out["taken"] is True and out["place_by"] == "work"
     assert client.put(url, json={"lat": 16.36, "lng": 80.84, "by": "else"}, headers=head).status_code == 422

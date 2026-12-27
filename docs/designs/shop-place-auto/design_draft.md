@@ -11,8 +11,9 @@ customer). So "found" and "shown to customers" are two steps, and only shops peo
    `offline: true`). Left out on purpose (often done away from the shop): `deskBill`, `cameraWorkSale`, `calcBillConfirm`,
    the counter camera's yes. Same spot = within 80 m, each fix <= 50 m, not mocked, precise location, two India days AND at
    least 8 hours apart; the better of the two fixes is kept. At most 3 GPS tries a day, 20 minutes apart, good or bad.
-2. SHOWN BY ITSELF only when the server says `take_place: "save"`: the shop's main pick is in `business_kit.WALK_IN_SUBS`
-   (data: chicken, kirana, medical shop ...; nothing that is often run from a home), the owner wrote no address, no other
+2. SHOWN BY ITSELF only when the server says `take_place: "save"`: EVERY pick of the shop is in `business_kit.WALK_IN_SUBS`
+   (data: chicken, kirana, medical shop ...; nothing that is often run from a home) and he picked it himself (the short
+   setup's broad kind, "Clothes", "Salon", is no pick: ask), the owner wrote no address, no other
    shop of the same owner stands within 80 m, and this phone can show a notification (else he would not know). Saved with
    `place_by: "work"`; the found words are kept privately (`place_words`), never as the public address.
 3. ONE YES everywhere else (`take_place: "ask"`): the found spot stays on the phone, nobody sees it, one notification and one
@@ -26,12 +27,20 @@ customer). So "found" and "shown to customers" are two steps, and only shops peo
 5. TAKING IT OFF is as easy: Business details has one line under the map, "Take it off the map", for any pin. DELETE at once.
 6. `save_profile` never sets `place_off`. Private keys are carried on; a different pin drops them; blank lat / lng while
    `place_by` is "work" keeps the pin (that page never showed it). BEGIN IMMEDIATE.
-7. Attendance ignores a pin while `place_by == "work"`, and a settings save no longer copies the profile's pin.
+7. Attendance ignores a pin while `place_by == "work"`, and a settings save no longer copies the profile's pin. When his OWN
+   pin leaves the public map, attendance keeps a private copy: staff can still check in the next morning.
 8. The question card (`AskodoxShopPlaceCard`, now with a shop id) stands on the shop link page, steps 1 and 3, for an owner
    whose shop has no place. A "no" there is quiet for a week, for the taker too.
 9. `flow_watch`: step `place` is gone; rows stuck as escalated on it go on with the next step.
 10. Promises kept true in the same PR: data note, Privacy Center, sign-up line, six website lines ("except your shop's place").
     Deleting the account removes the pin and the private keys of the person's shops.
+
+Code review (3 fresh reviewers + verifiers, same evening), all fixed: an answer lost on the way still tells him (a kept spot =
+not told yet); his answer on a page is heard in the same app run (the shop is read each time); the phone is looked at with its
+own location service, which never opens Google's "Location Accuracy" window over a bill; the found card shows the map where it
+asks and goes once he marks another place; "No" is not asked again by the other card; Undo in the automatic setup counts as No.
+KNOWN LIMIT: if he turned off only the notification category "ASKODOX updates" in Android, the phone cannot see that from Dart
+and he learns it from the card in Settings only; next Kotlin release: a check of the category itself.
 
 Told by ONE local notification (no server push: it can be off, lost or doubled). Not built: place from staff phones, from
 attendance, moving a shop that has a place. Play Data safety: location was already declared as collected.

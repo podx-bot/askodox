@@ -14,7 +14,7 @@ import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
-import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard;
+import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard, askodoxShopPlaceFoundProvider;
 import '../application/shop_place_taker.dart' show askodoxShopPlaceStateProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
@@ -486,6 +486,9 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
 
   /// What the address said when the place was marked (nothing where the map had no name for it).
   String _pinWords = '';
+
+  /// The place the server has. Another one marked on this page is his answer already: the found card goes.
+  LatLng? _pointWas;
   List<AskodoxJson> _cats = const [];
   String? _cat;
   String? _sub;
@@ -545,7 +548,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         entry.value.text = '${fields[entry.key] ?? ''}';
       }
       if (_boxes['address']!.text.isEmpty) _boxes['address']!.text = '${shop['address'] ?? ''}';
-      _point = askodoxPinOf(fields['lat'], fields['lng']);
+      _pointWas = _point = askodoxPinOf(fields['lat'], fields['lng']);
       _pinWords = askodoxShopAddress(_boxes['address']!.text);
       final (cat, catWords) = _choice('${fields['category'] ?? ''}', [for (final c in _cats) '${c['key']}']);
       _cat = cat;
@@ -803,19 +806,24 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
     return false;
   }
 
+  /// The found card stands on this page now.
+  bool _found(WidgetRef ref) =>
+      _point == _pointWas && ref.watch(askodoxShopPlaceFoundProvider(widget.businessId)).valueOrNull != null;
+
   /// Off the map now, not at Save: as easy as putting it there. The words of the address are his own and stay.
   Future<bool> _offTheMap(bool te) async {
     try {
       await ref.read(askodoxPosRepositoryProvider).removeShopPin(widget.businessId);
       if (!mounted) return false;
       setState(() {
-        _point = null;
+        _pointWas = _point = null;
         _pinWords = '';
       });
       ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId));
       return true;
     } on AskodoxPosException catch (e) {
-      if (mounted) setState(() => _message = e.message(te));
+      // Said where he is looking: the page's own line stands far below.
+      if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(e.message(te))));
       return false;
     }
   }
@@ -876,6 +884,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           te: te,
           label: '${f.must ? '★ ' : ''}${te ? f.te : f.en}',
           point: _point,
+          showMap: !_found(ref), // one map on a page: the found card shows it, where it asks
           // Other words do not drop the shop's place by themselves: Save asks (see [_placeRight]).
           onPoint: (p) {
             if (p == null) return;
@@ -984,18 +993,21 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                AskodoxShopPlaceFoundCard(
-                  shopId: widget.businessId,
-                  margin: const EdgeInsets.only(bottom: 14),
-                  map: _point == null, // else this page shows it below: one map on a page
-                  onAnswer: (point, words) => setState(() {
-                    // Save sends what this page holds: it holds the answer from now on.
-                    _point = point;
-                    final box = _boxes['address']!;
-                    if (point != null && box.text.trim().isEmpty) box.text = words;
-                    _pinWords = askodoxShopAddress(box.text);
-                  }),
-                ),
+                if (_point == _pointWas)
+                  AskodoxShopPlaceFoundCard(
+                    shopId: widget.businessId,
+                    margin: const EdgeInsets.only(bottom: 14),
+                    onAnswer: (point, words) {
+                      if (!mounted) return;
+                      setState(() {
+                        // Save sends what this page holds: it holds the answer from now on.
+                        _pointWas = _point = point;
+                        final box = _boxes['address']!;
+                        if (point != null && box.text.trim().isEmpty) box.text = words;
+                        _pinWords = askodoxShopAddress(box.text);
+                      });
+                    },
+                  ),
                 Text(askodoxWords(te, '★ ఉన్నవి తప్పనిసరి. మిగతావి మీ ఇష్టం. ఇవే కస్టమర్లకు ముందు కనిపిస్తాయి.', '★ are required. The rest is up to you. Customers see these first.')),
                 const SizedBox(height: 12),
                 TextField(

@@ -106,7 +106,6 @@ class AskodoxShopPlaceTaker {
 
   /// Nothing to look for in this app run: it has a place, he took it off, or the work is at the customer's home.
   final _settled = <String>{};
-  final _shops = <String, AskodoxJson>{};
   final _tries = <String, (String, int, DateTime)>{};
 
   static String _day(DateTime t) => t.toUtc().add(const Duration(hours: 5, minutes: 30)).toIso8601String().substring(0, 10);
@@ -132,14 +131,20 @@ class AskodoxShopPlaceTaker {
     final tried = _tries[shop], today = tried != null && tried.$1 == _day(now);
     if (today && (tried.$2 >= triesADay || now.difference(tried.$3) < between)) return;
     if (await gate().checkPermission() != LocationPermissionStatus.granted || await gate().isApproximate()) return;
-    final state = _shops[shop] ??= await repo().shopState(shop);
+    // Read each time (the tries above keep it to three a day): he may have answered on a page meanwhile.
+    final state = await repo().shopState(shop), name = '${state['name'] ?? ''}'.trim();
     final take = state['is_owner'] == true ? '${state['take_place'] ?? ''}' : '';
     if (take.isEmpty) {
+      // Put there after an earlier bill, but the answer was lost on the way: he has not been told yet.
+      if (before != null && state['is_owner'] == true && state['place_by'] == 'work') {
+        await _tell(shop, name, '${state['place_words'] ?? ''}', shown: true);
+      }
+      await AskodoxShopSpots.keep(shop, null);
       _settled.add(shop);
       return;
     }
     _tries[shop] = (_day(now), today ? tried.$2 + 1 : 1, now);
-    final p = await gate().getCurrentPosition(), sure = p?.accuracyM;
+    final p = await gate().getQuietPosition(), sure = p?.accuracyM;
     if (p == null || p.mocked || sure == null || sure > sureM) return;
     final here = AskodoxShopSpot(LatLng(p.latitude, p.longitude), accuracyM: sure, at: now);
     if (before == null || const Distance().as(LengthUnit.Meter, before.point, here.point) > sameSpotM) {
@@ -147,15 +152,15 @@ class AskodoxShopPlaceTaker {
     }
     final best = here.accuracyM <= before.accuracyM ? here : before;
     final words = await nameOf(best.point.latitude, best.point.longitude);
-    final name = '${state['name'] ?? ''}'.trim();
     // Shown by itself only where he will surely be told: this phone can show him a notification.
     if (take == 'save' && await phone().enabledInSystem() == true) {
       final out = await repo().saveShopPin(shop, best.point.latitude, best.point.longitude, address: words, byWork: true);
       if (out['taken'] == true || out['has_pin'] == true) {
-        await AskodoxShopSpots.keep(shop, null);
+        // The request goes twice when an answer is lost: the second finds the place there already, "by work".
+        if (out['taken'] == true || out['place_by'] == 'work') await _tell(shop, name, words, shown: true);
+        await AskodoxShopSpots.keep(shop, null); // only now: a kept spot = he has not been told
         _settled.add(shop);
         changed(shop);
-        if (out['taken'] == true) await _tell(shop, name, words, shown: true);
         return;
       }
     }

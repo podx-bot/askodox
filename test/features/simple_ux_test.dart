@@ -228,7 +228,7 @@ void main() {
       child: const MaterialApp(home: PrivacyCenterScreen()),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Exact location stays private'), findsOneWidget);
+    expect(find.text('Exact location stays private, except your shop’s place'), findsOneWidget);
     for (final word in ['mock', 'Mock', 'Placeholder', 'placeholder', 'Production']) {
       expect(find.textContaining(word), findsNothing, reason: '"$word" must never reach users');
     }

@@ -27,7 +27,8 @@ final askodoxShopPlaceAskProvider = FutureProvider.autoDispose.family<bool, Stri
     final till = (await SharedPreferences.getInstance()).getInt(askodoxShopPlaceQuietKey(shop)) ?? 0;
     if (DateTime.now().millisecondsSinceEpoch < till) return false;
     final state = await ref.watch(askodoxShopPlaceStateProvider(shop).future);
-    return state['is_owner'] == true && state['has_pin'] == false;
+    // Taken off the map by himself = answered.
+    return state['is_owner'] == true && state['has_pin'] == false && state['place_off'] != true;
   } catch (_) {
     return false;
   }
@@ -163,12 +164,9 @@ final askodoxShopPlaceFoundProvider = FutureProvider.autoDispose.family<AskodoxF
 /// "I found your shop's place": on My shop setup, the shop's details and its link page until he answers, never in the Home
 /// chat.
 class AskodoxShopPlaceFoundCard extends ConsumerStatefulWidget {
-  const AskodoxShopPlaceFoundCard({super.key, required this.shopId, this.margin = const EdgeInsets.only(bottom: 8), this.map = true, this.onAnswer});
+  const AskodoxShopPlaceFoundCard({super.key, required this.shopId, this.margin = const EdgeInsets.only(bottom: 8), this.onAnswer});
   final String shopId;
   final EdgeInsets margin;
-
-  /// False on a page that shows this place on a map already.
-  final bool map;
 
   /// The page's own boxes follow the answer: the place and its words, or null = off the map.
   final void Function(LatLng? point, String words)? onAnswer;
@@ -180,18 +178,28 @@ class AskodoxShopPlaceFoundCard extends ConsumerStatefulWidget {
 class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoundCard> {
   bool _busy = false;
 
+  /// Gone at once, not when the shop has been read again.
+  bool _answered = false;
+
+  @override
+  void didUpdateWidget(AskodoxShopPlaceFoundCard old) {
+    super.didUpdateWidget(old);
+    if (old.shopId != widget.shopId) _answered = false;
+  }
+
   /// Saves an answer. Everything it needs is taken when it is made: while the map is open the page may rebuild without
   /// this card, and the place he marks there is saved even then.
   Future<void> Function(Future<AskodoxJson> Function(AskodoxPosRepository repo) save, String said, LatLng? point, String words) _answer(bool te) {
     final shop = widget.shopId, scope = ProviderScope.containerOf(context, listen: false), says = ScaffoldMessenger.maybeOf(context);
-    final repo = ref.read(askodoxPosRepositoryProvider);
+    final repo = ref.read(askodoxPosRepositoryProvider), tell = widget.onAnswer;
     askodoxHushGuide();
     return (save, said, point, words) async {
       if (mounted) setState(() => _busy = true);
       try {
         await save(repo);
         await AskodoxShopSpots.keep(shop, null);
-        if (mounted) widget.onAnswer?.call(point, words);
+        _answered = true;
+        tell?.call(point, words); // the page lives on when this card was scrolled away
         says?.showSnackBar(SnackBar(content: Text(said)));
         scope.invalidate(askodoxShopPlaceStateProvider(shop));
       } on AskodoxPosException catch (e) {
@@ -229,7 +237,7 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
   @override
   Widget build(BuildContext context) {
     final found = ref.watch(askodoxShopPlaceFoundProvider(widget.shopId)).valueOrNull;
-    if (found == null) return const SizedBox.shrink();
+    if (found == null || _answered) return const SizedBox.shrink();
     final te = Localizations.localeOf(context).languageCode == 'te';
     Widget line(String text, {double size = 15, bool strong = false}) => Padding(
         padding: const EdgeInsets.only(top: 4),
@@ -244,15 +252,14 @@ class _AskodoxShopPlaceFoundCardState extends ConsumerState<AskodoxShopPlaceFoun
           strong: true),
       if (found.words.isNotEmpty) line(found.words, strong: true),
       if (found.address.isNotEmpty && !found.shown) line(te ? 'మీరు రాసిన అడ్రస్: ${found.address}' : 'The address you wrote: ${found.address}'),
-      if (widget.map)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: AskodoxStillMap(
-              at: found.point,
-              height: 130,
-              onTap: _busy ? null : () => unawaited(_save(te, found, map: true)),
-              semantics: askodoxWords(te, 'మ్యాప్‌లో మీ షాప్', 'Your shop on the map')),
-        ),
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: AskodoxStillMap(
+            at: found.point,
+            height: 130,
+            onTap: _busy ? null : () => unawaited(_save(te, found, map: true)),
+            semantics: askodoxWords(te, 'మ్యాప్‌లో మీ షాప్', 'Your shop on the map')),
+      ),
       line(found.shown
           ? askodoxWords(te, 'కస్టమర్లకు ఈ చోటు ఇప్పుడు కనిపిస్తోంది.', 'Customers see this place now.')
           : askodoxWords(te, 'మీరు బిల్లులు వేసే చోటు ఇది. ఇప్పుడు ఎవరికీ కనిపించడం లేదు.', 'This is where you make your bills. Nobody sees it now.')),

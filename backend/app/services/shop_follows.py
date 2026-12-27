@@ -87,7 +87,12 @@ def _apart_m(a: Tuple[float, float], b: Tuple[float, float]) -> float:
 
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
-    """Account deleted: where the person's shops stand (often a home) leaves the map."""
+    """Account deleted: where the person's shops stand (often a home) leaves the map, and the staff check-in's copy of it."""
+    try:
+        conn.execute("UPDATE pos_att_settings SET pin_lat = NULL, pin_lng = NULL"
+                     " WHERE business_id IN (SELECT id FROM pos_businesses WHERE owner_user_id = ?)", (user,))
+    except sqlite3.OperationalError:  # attendance never used here
+        pass
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shop_profiles'").fetchone() is None:
         return
     for row in conn.execute("SELECT p.business_id, p.data FROM shop_profiles p JOIN pos_businesses b ON b.id = p.business_id"
@@ -140,7 +145,7 @@ class ShopFollows:
         if is_owner:
             kept = self._fields(conn, shop["id"])
             own = {"take_place": self._take_place(conn, shop, kept), "place_by": kept.get("place_by", ""),
-                   "place_words": kept.get("place_words", "")}
+                   "place_words": kept.get("place_words", ""), "place_off": bool(kept.get("place_off"))}
         return {
             **own,
             "business_id": shop["id"],
@@ -161,11 +166,13 @@ class ShopFollows:
         yes, "" = no: it has a place, he took it off the map, or the trade works at the customer's place."""
         if fields.get("place_off") or shop_pin(fields.get("lat"), fields.get("lng")) is not None:
             return ""
-        main = self.kit(conn, shop["id"], shop["template"]).get("main") or ""
-        if main in business_kit.VISIT_SUBS:
+        kit = self.kit(conn, shop["id"], shop["template"])
+        if kit["main"] in business_kit.VISIT_SUBS:
             return ""
         written = str(fields.get("address") or shop["address"] or "").strip()
-        return "save" if main in business_kit.WALK_IN_SUBS and not written else "ask"
+        # Only what the owner PICKED himself, and every pick: "Clothes" of the short setup, or a tailor beside it, may be a home.
+        walk_in = kit["main"] and not kit["inferred"] and set(kit["subs"]) <= set(business_kit.WALK_IN_SUBS)
+        return "save" if walk_in and not written else "ask"
 
     def _profile(self, conn: sqlite3.Connection, business_id: str, private: bool) -> Dict[str, Any]:
         row = conn.execute("SELECT data, verified_at FROM shop_profiles WHERE business_id = ?",
@@ -226,6 +233,8 @@ class ShopFollows:
                 fields["lat"], fields["lng"] = before["lat"], before["lng"]
             if now is None or (taken and _apart_m(now, old) < 1):
                 fields.update({k: before[k] for k in PLACE_KEYS if before.get(k)})
+            if now is None:
+                self._attendance_keeps(conn, business_id, before)
             self._follow_main_pick(conn, shop, before.get("subcategory", ""), fields.get("subcategory", ""))
             conn.execute(
                 "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
@@ -267,9 +276,24 @@ class ShopFollows:
             shop = self._shop(conn, business_id)
             if shop["owner_user_id"] != user:
                 raise PosError(403, "not_owner", "Only the shop owner can change these details.")
-            fields = {k: v for k, v in self._fields(conn, business_id).items() if k not in ("lat", "lng", *PLACE_KEYS)}
+            before = self._fields(conn, business_id)
+            self._attendance_keeps(conn, business_id, before)
+            fields = {k: v for k, v in before.items() if k not in ("lat", "lng", *PLACE_KEYS)}
             self._keep(conn, business_id, {**fields, "place_off": "1"})
             return self._state(conn, shop, user)
+
+    @staticmethod
+    def _attendance_keeps(conn: sqlite3.Connection, business_id: str, before: Dict[str, str]) -> None:
+        """His own pin leaves the public map: where the staff check in stays as it was (seen by nobody else). A place the
+        phone took by itself was never used there."""
+        pin = shop_pin(before.get("lat"), before.get("lng"))
+        if pin is None or before.get("place_by") == "work":
+            return
+        try:
+            conn.execute("UPDATE pos_att_settings SET pin_lat = ?, pin_lng = ? WHERE business_id = ? AND pin_lat IS NULL",
+                         (*pin, business_id))
+        except sqlite3.OperationalError:  # attendance never used here
+            pass
 
     @staticmethod
     def _keep(conn: sqlite3.Connection, business_id: str, fields: Dict[str, str]) -> None:

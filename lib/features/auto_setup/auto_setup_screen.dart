@@ -242,6 +242,8 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final next = {..._undone, field};
     try {
       await _repo.saveShopProfile(_shopId, d.toProfile(te: _te, without: next));
+      // The place he takes back is not put there again by itself (owner 2026-12-27).
+      if (field == 'address') await _repo.removeShopPin(_shopId);
       if (mounted) setState(() => _undone.add(field));
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(_te));

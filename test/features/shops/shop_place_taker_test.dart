@@ -37,10 +37,13 @@ class _Phone extends DeviceLocationGateway {
   @override
   Future<bool> isApproximate() async => rough;
   @override
-  Future<GeoPoint?> getCurrentPosition() async {
+  Future<GeoPoint?> getQuietPosition() async {
     looked++;
     return at;
   }
+
+  @override
+  Future<GeoPoint?> getCurrentPosition() => throw StateError('may open a window of the phone over the bill');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -236,6 +239,46 @@ void main() {
     await t.worked('b1');
     expect((await kept())['b1'], containsPair('found', true));
     expect(notes.said.single.$1, contains('I found its place'));
+  });
+
+  test('the answer of the save was lost on the way: he is still told, once', () async {
+    // The request went twice: the second found the place there already.
+    api.saved = {'has_pin': true, 'taken': false, 'place_by': 'work'};
+    var t = taker();
+    await t.worked('b1');
+    now = now.add(const Duration(days: 1));
+    await t.worked('b1');
+    expect(notes.said.single.$1, 'Test Chicken: put on the map');
+    expect(await kept(), isEmpty);
+    // Nothing came back at all, and the app was closed: the next bill finds it there.
+    SharedPreferences.setMockInitialValues({askodoxShopSpotsKey: '{"b1":{"lat":16.3612,"lng":80.8412,"acc":12,"at":1}}'});
+    notes.said.clear();
+    api.state = {'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': 'work', 'place_words': 'Vuyyuru, near Temple', 'name': 'Test Chicken'};
+    t = taker();
+    await t.worked('b1');
+    await t.worked('b1');
+    expect(notes.said.single.$2, contains('Vuyyuru, near Temple'));
+    expect(await kept(), isEmpty);
+  });
+
+  test('his answer on a page, in the same app run, is heard: no second question', () async {
+    for (final answer in [
+      <String, Object?>{'is_owner': true, 'has_pin': false, 'take_place': '', 'place_off': true}, // he said no
+      <String, Object?>{'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': ''}, // he marked it himself
+    ]) {
+      SharedPreferences.setMockInitialValues({});
+      api = _Api()..state['take_place'] = 'ask';
+      notes = _Notes();
+      final t = taker();
+      await t.worked('b1');
+      api.state = answer;
+      for (var i = 0; i < 3; i++) {
+        now = now.add(const Duration(days: 1));
+        await t.worked('b1');
+      }
+      expect(notes.said, isEmpty);
+      expect(await kept(), isEmpty);
+    }
   });
 
   test('nothing is looked for: a place there, taken off, staff, an older server, the week after his no', () async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -41,11 +43,16 @@ class _Api implements ApiClient {
   final bodies = <String, Map<Object?, Object?>>{};
   final calls = <String>[];
 
+  /// Answers that take their time, and calls the net loses.
+  final slow = <String, Future<void>>{};
+  final down = <String>{};
+
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     final call = '$method ${path.split('?').first}';
     calls.add(call);
     if (body is Map) bodies[call] = body;
-    final answer = reply(call);
+    await slow[call];
+    final answer = down.contains(call) ? null : reply(call);
     if (answer == null) return const ApiError(ApiFailure(ApiFailureType.server, statusCode: 500));
     return ApiSuccess(answer as T);
   }
@@ -320,6 +327,10 @@ void main() {
       await tap(tester, 'askodoxAutoSetupYes');
       await tap(tester, 'askodoxAutoSetupHereYes');
       expect(api.bodies[create], allOf(containsPair('lat', '16.100000'), containsPair('place', 'Vuyyuru')));
+      // Taken back there: off the map, and never put there again by itself.
+      await tap(tester, 'askodoxAutoSetupUndo-address');
+      expect(api.bodies['PUT /api/shops/new/profile']!.containsKey('lat'), isFalse);
+      expect(api.calls.last, 'DELETE /api/shops/new/pin');
     });
 
     testWidgets('change there: the new place is looked at first, and its State goes with it', (tester) async {
@@ -507,7 +518,7 @@ void main() {
             'GET /api/pos/businesses/b1' => <String, Object?>{'id': 'b1', 'name': 'Test shop', 'role': role},
             'GET /api/shops/b1' => now,
             'PUT /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': ''},
-            'DELETE /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': false, 'take_place': '', 'place_by': ''},
+            'DELETE /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': false, 'take_place': '', 'place_by': '', 'place_off': true},
             _ => <String, Object?>{},
           });
     }
@@ -543,6 +554,10 @@ void main() {
       await pump(tester, api(waits), const Scaffold(body: SingleChildScrollView(child: AskodoxShopPlaceCard(shopId: 'b1'))));
       expect(find.byKey(card), findsOneWidget);
       expect(find.byKey(const Key('askodoxShopPlaceCard')), findsNothing);
+      await tap(tester, 'askodoxShopPlaceFoundNo');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(card), findsNothing);
+      expect(find.byKey(const Key('askodoxShopPlaceCard')), findsNothing, reason: 'he has answered: the same is not asked again');
     });
 
     testWidgets('waiting: it says nobody sees it, shows both places; yes shows it to customers', (tester) async {
@@ -594,6 +609,44 @@ void main() {
       await tap(tester, 'askodoxShopPlaceFoundYes');
       await tap(tester, 'askodoxBusinessProfileSave');
       expect(b.bodies['PUT /api/shops/b1/profile'], allOf(containsPair('lat', '16.360000'), containsPair('address', 'Vuyyuru, near Temple')));
+    });
+
+    testWidgets('business details: his own place marked there is the answer; the old one is never saved over it', (tester) async {
+      final a = api(shown);
+      await pump(tester, a, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 3200));
+      expect(find.byType(AskodoxStillMap), findsOneWidget);
+      expect(find.descendant(of: find.byKey(card), matching: find.byType(AskodoxStillMap)), findsOneWidget, reason: 'the map stands where it asks');
+      await tap(tester, 'askodoxBusinessMapPick');
+      await mark(tester, const AskodoxPlace(latitude: 16.37, longitude: 80.85, label: 'Main road'));
+      expect(find.byKey(card), findsNothing);
+      expect(find.byType(AskodoxStillMap), findsOneWidget);
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(a.bodies['PUT /api/shops/b1/profile'], containsPair('lat', '16.370000'));
+      expect(find.byKey(card), findsNothing);
+    });
+
+    testWidgets('business details on a small phone, slow net: scrolled away while No goes, Save still sends no place', (tester) async {
+      final wait = Completer<void>();
+      final a = api(shown)..slow['DELETE /api/shops/b1/pin'] = wait.future;
+      await pump(tester, a, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 640));
+      await tap(tester, 'askodoxShopPlaceFoundNo');
+      final save = find.byKey(const Key('askodoxBusinessProfileSave'));
+      await tester.scrollUntilVisible(save, 500, scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(card), findsNothing);
+      wait.complete();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(a.bodies['PUT /api/shops/b1/profile'], containsPair('lat', ''));
+    });
+
+    testWidgets('no net: taking it off says so in front of him, the place stays', (tester) async {
+      final a = api(const {'is_owner': true, 'has_pin': true, 'profile': {'fields': {'lat': '16.36', 'lng': '80.84'}}})..down.add('DELETE /api/shops/b1/pin');
+      await pump(tester, a, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 3200));
+      await tap(tester, 'askodoxBusinessPlaceOff');
+      await tap(tester, 'askodoxBusinessPlaceOffYes');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(AskodoxStillMap), findsOneWidget);
     });
 
     testWidgets('any place leaves the map in one step, at once; the written address stays', (tester) async {
