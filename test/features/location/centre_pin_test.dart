@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,16 @@ class _Growth implements GrowthRepository {
 }
 
 const _town = (16.36, 80.84);
+
+/// A phone whose GPS needs its time, or whose location is off until it is switched on in the settings.
+class _SlowPhone extends FakeDeviceLocationGateway {
+  final fix = Completer<GeoPoint?>();
+  LocationPermissionStatus now = LocationPermissionStatus.granted;
+  @override
+  Future<LocationPermissionStatus> ensurePermission() async => now;
+  @override
+  Future<GeoPoint?> getCurrentPosition() => fix.future;
+}
 
 /// Owner's phone 2026-12-27: "the pin mark does not come". The pin is always there and the map moves under it.
 void main() {
@@ -206,5 +217,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(use(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('+ only looks closer: it marks nothing, and the phone\'s own place still comes', (tester) async {
+    final phone = _SlowPhone();
+    await open(tester, phone: phone);
+    expect(line(tester), contains('Looking where you are'));
+    await tester.tap(find.byKey(const Key('askodoxMapCloser')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(use(tester).onPressed, isNull, reason: 'the middle of the town is only a view');
+    phone.fix.complete(const GeoPoint(16.3712, 80.8456, accuracyM: 12));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.byKey(const Key('askodoxUsePin')));
+    await tester.pump(const Duration(seconds: 1));
+    expect([picked!.latitude, picked!.longitude], [16.3712, 80.8456]);
+  });
+
+  testWidgets('location was off: switched on in the settings, the place is taken when they come back', (tester) async {
+    final phone = _SlowPhone()..now = LocationPermissionStatus.servicesDisabled;
+    await open(tester, phone: phone);
+    expect(find.byKey(const Key('askodoxPlaceSearchMessage')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('askodoxPinHere')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(phone.locationSettingsOpened, 1);
+    phone
+      ..now = LocationPermissionStatus.granted
+      ..fix.complete(const GeoPoint(16.3712, 80.8456, accuracyM: 12));
+    for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused, AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('askodoxPlaceSearchMessage')), findsNothing);
+    expect(line(tester), 'Temple Street');
+    expect(use(tester).onPressed, isNotNull);
+  });
+
+  testWidgets('the smallest phone with everything on the page: the tip still stands in the middle of the map', (tester) async {
+    await open(tester,
+        size: const Size(320, 500),
+        letters: 1.4,
+        phone: FakeDeviceLocationGateway(position: const GeoPoint(16.3712, 80.8456, accuracyM: 12)),
+        landmark: const AskodoxJunction(name: 'Clock Tower', latitude: 16.372, longitude: 80.846, distanceM: 90));
+    expect(tester.takeException(), isNull);
+    final map = tester.getRect(find.byType(AskodoxMap)), pin = tester.getRect(find.byKey(const Key('askodoxCentrePin')));
+    expect(pin.center.dy, closeTo(map.center.dy, 0.6));
+    expect(pin.height, 104, reason: 'never squeezed');
+    expect(map.height, greaterThan(90));
   });
 }

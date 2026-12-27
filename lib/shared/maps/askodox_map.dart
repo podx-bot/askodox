@@ -54,7 +54,7 @@ class AskodoxMapMark {
 
 class AskodoxMapController {
   void Function(LatLng, double)? _go;
-  void Function(double)? _closer;
+  void Function(double, bool)? _closer;
 
   /// How close the map stands now; null before the first move.
   double? zoom;
@@ -62,8 +62,8 @@ class AskodoxMapController {
   /// Nothing happens while no map is shown.
   void move(LatLng to, double zoom) => _go?.call(to, zoom);
 
-  /// + / - buttons: the middle stays.
-  void closer(double by) => _closer?.call(by);
+  /// + / - buttons: the middle stays. [tells] = [AskodoxMap.onRest] hears of it like of a finger's move.
+  void closer(double by, {bool tells = false}) => _closer?.call(by, tells);
 }
 
 /// Where the camera stands so that all [points] are seen in a map of this size (web mercator, 256-point tiles).
@@ -204,8 +204,8 @@ class _AskodoxMapState extends ConsumerState<AskodoxMap> {
     if (_middle case final at?) widget.onRest?.call(at, _zoom);
   }
 
-  void _closer(double by) {
-    _byHand = true; // they press it: where it stands afterwards is said like after a finger's move
+  void _closer(double by, bool tells) {
+    if (tells) _byHand = true;
     if (_google case final map?) {
       unawaited(map.animateCamera(g.CameraUpdate.zoomBy(by)).catchError((Object _) {}));
     } else {

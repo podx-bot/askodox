@@ -374,6 +374,7 @@ class _OrderCardState extends ConsumerState<_OrderCard> {
           AskodoxFulfilmentPanel(
             orderId: order.id,
             te: Localizations.localeOf(context).languageCode == 'te',
+            seller: isSeller,
           ),
         // Added 2026-09-16 (round 8): the actual Accept/Decline step this
         // whole round exists to add -- see Master Architecture Point 13.

@@ -111,8 +111,18 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     }
   }
 
+  /// They are in the phone's settings, switching location on: when they come back it is looked at once more.
+  AppLifecycleListener? _back;
+
+  void _whenBack() => _back ??= AppLifecycleListener(onResume: () {
+        _back?.dispose();
+        _back = null;
+        if (mounted && !_pinned) unawaited(_findMe());
+      });
+
   @override
   void dispose() {
+    _back?.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -129,6 +139,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
       _standing = standing;
       _label = label;
       _naming = label == null;
+      _searchMessage = null; // answered
       _results = const [];
       _junction = same
           ? AskodoxJunction(name: landmark.name, latitude: landmark.latitude, longitude: landmark.longitude, distanceM: _metres(point, LatLng(landmark.latitude, landmark.longitude)).round())
@@ -159,11 +170,11 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     final zoom = _map.zoom ?? _zoom;
     if (zoom < _near) {
       _map.move(point, zoom + 4);
-      if (zoom + 4 >= _near) return unawaited(_dropPin(point));
+      if (zoom >= 12) return unawaited(_dropPin(point));
       setState(() {
         _pin = point;
         _pinned = _naming = _moving = _finding = _standing = false;
-        _far = true;
+        _far = zoom + 4 < _near;
         _label = _junction = null;
       });
       return;
@@ -243,10 +254,13 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   /// By itself when the page opens: first where the phone was a moment ago (only a view), then where it is. Whatever they
   /// do meanwhile is theirs and stays; a phone that says nothing is no error, the map is there.
   Future<void> _findMe() async {
-    if (!mounted) return;
+    if (!mounted || _finding) return;
     final before = (_pin, _pinned);
     bool mine() => mounted && before == (_pin, _pinned) && !_moving && !_searching && _search.text.isEmpty;
-    setState(() => _finding = true);
+    setState(() {
+      _finding = true;
+      _searchMessage = null;
+    });
     LatLng? at;
     var rough = false, off = false;
     try {
@@ -299,7 +313,18 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     try {
       final gate = ref.read(deviceLocationGatewayProvider);
       final allowed = await gate.ensurePermission();
-      if (allowed == LocationPermissionStatus.servicesDisabled) await gate.openLocationSettings();
+      final off = allowed == LocationPermissionStatus.servicesDisabled;
+      if (off || allowed == LocationPermissionStatus.deniedPermanently) {
+        _whenBack();
+        off ? await gate.openLocationSettings() : await gate.openAppSettings();
+        if (!mounted) return;
+        return setState(() {
+          _searching = false;
+          _searchMessage = off
+              ? askodoxWords(_te, 'ఫోన్‌లో లొకేషన్ ఆన్ చేసి ఇక్కడికి రండి, లేదా మ్యాప్‌ను జరపండి.', 'Switch location on and come back here, or move the map.')
+              : askodoxWords(_te, 'లొకేషన్ చూడటానికి అనుమతి లేదు. సెట్టింగ్స్‌లో ఇచ్చి ఇక్కడికి రండి, లేదా మ్యాప్‌ను జరపండి.', 'ASKODOX may not see the location. Allow it in the settings and come back here, or move the map.');
+        });
+      }
       if (allowed == LocationPermissionStatus.granted) {
         final p = await gate.getCurrentPosition();
         if (p != null) at = LatLng(p.latitude, p.longitude);
@@ -336,11 +361,14 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
     nav.pop(AskodoxPlace(latitude: _pin.latitude, longitude: _pin.longitude, label: askodoxLabelNearJunction(_pinText, _junction)));
   }
 
+  /// Looking closer marks nothing (the opening view is never an answer) -- only after they moved a map that was too far away.
+  void _look(double by) => _map.closer(by, tells: _far);
+
   Widget _zoomButton(String key, String sign, String says, double by) => Semantics(
         label: says,
         button: true,
         excludeSemantics: true,
-        onTap: () => _map.closer(by),
+        onTap: () => _look(by),
         child: Material(
           color: AskodoxLook.sheet,
           elevation: 3,
@@ -348,7 +376,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
           child: InkWell(
             key: Key(key),
             borderRadius: BorderRadius.circular(12),
-            onTap: () => _map.closer(by),
+            onTap: () => _look(by),
             child: SizedBox.square(
                 dimension: 48, child: Center(child: Text(sign, style: TextStyle(color: AskodoxLook.text, fontSize: 28, height: 1, fontWeight: FontWeight.w700)))),
           ),
@@ -373,6 +401,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
   Widget build(BuildContext context) {
     // Small phone: with the keyboard up only the search box, the map and the button have room.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    // Small phone or big letters: the map needs the room more than the landmark.
+    final tight = MediaQuery.sizeOf(context).height / MediaQuery.textScalerOf(context).scale(1) < 600;
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(widget.title)),
       body: Column(children: [
@@ -448,7 +478,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                       child: const SizedBox.expand(child: ColoredBox(color: Color(0xFFFFF6E8))),
                     ),
             ),
-            Positioned.fill(child: IgnorePointer(child: Center(child: _CentrePin(lifted: _moving)))),
+            Positioned.fill(child: IgnorePointer(child: ClipRect(child: _CentrePin(lifted: _moving)))),
             if (widget.showTiles)
               PositionedDirectional(
                 end: 10,
@@ -461,7 +491,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
               ),
           ]),
         ),
-        if (_pinned && _junction != null)
+        if (_pinned && _junction != null && !typing && !tight)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
             child: Row(children: [
@@ -493,7 +523,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
                   Text(_line, key: const Key('askodoxPinLabel'), maxLines: 2, overflow: TextOverflow.ellipsis),
                   if (_standing && _pinned && !_moving && !typing)
                     Text(askodoxWords(_te, 'మీరు ఇప్పుడు ఉన్న చోటు ఇది. వేరే చోటైతే మ్యాప్‌ను జరపండి.', 'This is where you are now. Another place? Move the map.'),
-                        key: const Key('askodoxPinStanding'), style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
+                        key: const Key('askodoxPinStanding'), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: AskodoxLook.muted, fontSize: 14)),
                 ]),
               ),
               const SizedBox(width: 8),
@@ -520,15 +550,18 @@ class _CentrePin extends StatelessWidget {
   final bool lifted;
   static const _size = 52.0;
 
+  /// Its own height whatever little room the map has: the tip never leaves the middle.
   @override
-  Widget build(BuildContext context) => SizedBox(
-        key: const Key('askodoxCentrePin'),
-        width: _size,
-        height: 2 * _size,
-        child: Stack(alignment: Alignment.center, children: [
+  Widget build(BuildContext context) => OverflowBox(
+        minHeight: 2 * _size,
+        maxHeight: 2 * _size,
+        minWidth: _size,
+        maxWidth: _size,
+        child: Stack(key: const Key('askodoxCentrePin'), alignment: Alignment.center, children: [
           DecoratedBox(
-              decoration: BoxDecoration(color: AskodoxLook.text.withValues(alpha: 0.55), shape: BoxShape.circle),
-              child: const SizedBox.square(dimension: 7)),
+              // The map is light in every theme: a fixed dark point with a white ring.
+              decoration: BoxDecoration(color: AskodoxLook.inkOnLight, shape: BoxShape.circle, border: Border.all(color: AskodoxLook.paperWhite, width: 1.5)),
+              child: const SizedBox.square(dimension: 9)),
           AnimatedPositioned(
             duration: const Duration(milliseconds: 120),
             // The tip of the drawn pin is 2/24 above the bottom of its square.
