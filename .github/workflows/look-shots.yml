@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: look-shots-${{ github.ref }}
+  group: look-pictures-${{ github.ref }}
   cancel-in-progress: true
 
 env:

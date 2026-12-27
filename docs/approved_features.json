@@ -28241,6 +28241,61 @@
    "history": [
     "2026-12-25 owner: why so many camera options; step 1 study and report, step 2 this camera must do this, then the moments in a box of small squares"
    ]
+  },
+  {
+   "id": "new_look_part1",
+   "name": "New look, part 1: logo, header, counter, Home, chat, menu",
+   "purpose": "The whole app gets one calm, bold look he approved in pictures; first on his phone only.",
+   "expected_behavior": "AskodoxLook.fresh (off for everyone the server does not name): GET /api/me/tester new_look = the owner's number, ASKODOX_NEW_LOOK_PHONES or `all`; kept per account, his own choice new / old in Theme, off at sign-out. On: the logo is drawn in teal / cream / gold (no asset), two-line menu and new-chat pen on the page colour, the teal counter with one gold talk button on every page, Home = friend, greeting for the time of day, today's sales (only with the reports tick and only when the answer is today's) beside yesterday, ONE offer answered yes / change / no, else the ask chips; menu = drawer from the left with five chats and all history under one button. Letters Anek Telugu come from /api/app-files. Off: every widget as before.",
+   "roles": [
+    "buyer",
+    "seller"
+   ],
+   "domains": [
+    "navigation",
+    "chat"
+   ],
+   "api": [
+    {
+     "method": "GET",
+     "path": "/api/me/tester"
+    },
+    {
+     "method": "GET",
+     "path": "/api/app-files/{name}"
+    }
+   ],
+   "ui": {
+    "keys": [
+     "askodoxFreshHome",
+     "askodoxHomeToday",
+     "askodoxHomeOfferYes",
+     "askodoxHomeOfferEdit",
+     "askodoxHomeOfferNo",
+     "askodoxNewLookChoice"
+    ],
+    "symbols": [
+     "AskodoxLogoPainter",
+     "AskodoxMarkButton",
+     "AskodoxFreshHome",
+     "askodoxSetNewLookMay"
+    ]
+   },
+   "flags": {},
+   "dependencies": [],
+   "tests": {
+    "backend": [
+     "tests/test_test_runs.py",
+     "tests/test_app_files.py"
+    ],
+    "flutter": [
+     "test/look/fresh_look_test.dart"
+    ]
+   },
+   "status": "approved",
+   "history": [
+    "2026-12-27 owner, after the design pictures: put the logo and the icon next to it like this everywhere, and start"
+   ]
   }
  ]
 }

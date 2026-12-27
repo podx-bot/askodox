@@ -5,6 +5,7 @@ library;
 // PICTURES OF THE REAL APP for the owner (he reads pictures, not text; owner 2026-12-19). The real app (router, shell,
 // theme, fonts) on a small phone, a normal phone and a tablet, with a fake server that knows one shop. Writes
 // build/look_shots/<name>.png. Runs only in .github/workflows/look-shots.yml. Names and amounts are examples.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -205,8 +206,10 @@ void main() {
           ));
           await _frames(tester, 6);
           final box = ProviderScope.containerOf(tester.element(find.byType(PodxApp)));
-          await box.read(authSessionProvider.notifier).completeOnboarding(
-              mobile: '9999999999', displayName: 'మనోహర్', token: 'shots-token');
+          debugPrint('STAGE $tag signed in');
+          unawaited(box.read(authSessionProvider.notifier).completeOnboarding(
+              mobile: '9999999999', displayName: 'మనోహర్', token: 'shots-token'));
+          await _frames(tester, 4);
           await askodoxSetSellerModeForShots(box);
           final router = box.read(appRouterProvider);
           router.go('/');
@@ -214,27 +217,29 @@ void main() {
           await tester.runAsync(() async {
             for (final pose in ['buddy-puppy-idle-v2.webp', 'buddy-puppy-idle-v1.webp']) {
               final bytes = File('$_files/$pose').readAsBytesSync();
-              await precacheImage(MemoryImage(bytes), tester.element(find.byType(PodxApp)));
+              await precacheImage(MemoryImage(bytes), tester.element(find.byType(PodxApp)))
+                  .timeout(const Duration(seconds: 5), onTimeout: () => debugPrint('STAGE $tag picture late'));
             }
             await Future<void>.delayed(const Duration(milliseconds: 500));
           });
           await _frames(tester);
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
           await _frames(tester);
+          debugPrint('STAGE $tag home');
           await _save(tester, '$tag-1-home');
 
           final archive = box.read(askodoxConversationArchiveProvider.notifier);
           await tester.runAsync(() async {
-            await archive.save(_chat('c5', 'ఆదివారం ఆఫర్', 500));
-            await archive.save(_chat('c4', 'స్టాక్ తక్కువ ఉన్నవి', 400));
-            await archive.save(_chat('c3', 'సురేష్ గారి బాకీ', 300));
-            await archive.save(_chat('c2', 'రేపటి 20 బిర్యానీలు', 200));
+            await archive.save(_chat('c5', 'ఆదివారం ఆఫర్', 500)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c4', 'స్టాక్ తక్కువ ఉన్నవి', 400)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c3', 'సురేష్ గారి బాకీ', 300)).timeout(const Duration(seconds: 5), onTimeout: () {});
+            await archive.save(_chat('c2', 'రేపటి 20 బిర్యానీలు', 200)).timeout(const Duration(seconds: 5), onTimeout: () {});
             await archive.save(_chat('c1', 'సుబ్బారావు గారి బిల్లు', 5, const [
               (true, 'సుబ్బారావు గారికి 2 కిలోల చికెన్, ఒక కిలో మటన్ బిల్'),
               (false, 'బిల్లు రెడీ.\n\n- చికెన్ 2 కిలోలు: ₹480\n- మటన్ 1 కిలో: ₹800\n\n**మొత్తం ₹1,280**\n\nడబ్బు ఎలా ఇస్తున్నారు?'),
               (true, 'UPI'),
               (false, 'సరే, QR చూపిస్తున్నాను. డబ్బు రాగానే చెప్తాను.'),
-            ]));
+            ])).timeout(const Duration(seconds: 5), onTimeout: () {});
           });
           await _frames(tester, 4);
           final menu = find.byKey(const Key('askodoxHeaderMenu'));
