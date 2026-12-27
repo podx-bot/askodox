@@ -102,6 +102,7 @@ class _LocationSetupScreenState extends ConsumerState<LocationSetupScreen> {
     final place = await AskodoxMapPinPicker.open(
       context,
       title: _t('Pick on map', 'మ్యాప్‌లో ఎంచుకోండి'),
+      here: true,
       initial: current == null
           ? null
           : AskodoxPlace(

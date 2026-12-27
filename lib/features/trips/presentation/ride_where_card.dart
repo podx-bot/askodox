@@ -45,6 +45,7 @@ class _RideWhereState extends State<AskodoxRideWhereCard> {
     final got = await AskodoxMapPinPicker.open(context,
         title: pickup ? askodoxWords(te, 'ఎక్కడి నుంచి?', 'From where?') : askodoxWords(te, 'ఎక్కడికి?', 'To where?'),
         initial: now,
+        here: pickup,
         center: now == null && other != null ? (other.latitude, other.longitude) : null);
     if (got == null || !mounted) return;
     setState(() => pickup ? _pickup = got : _drop = got);

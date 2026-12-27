@@ -166,6 +166,7 @@ class AskodoxPlaceRow extends ConsumerStatefulWidget {
     this.mapKey,
     this.title,
     this.centre,
+    this.own = true,
     this.hint,
     this.error,
     this.maxLines = 2,
@@ -189,6 +190,9 @@ class AskodoxPlaceRow extends ConsumerStatefulWidget {
 
   /// Where the big map opens before anything is marked (the shop); the person's own place when it is not given.
   final LatLng? centre;
+
+  /// The person's own door or shop: the map stands on the phone's own place by itself. False = somebody else's place.
+  final bool own;
   final String? hint;
   final String? error;
   final int maxLines;
@@ -271,6 +275,7 @@ class _AskodoxPlaceRowState extends ConsumerState<AskodoxPlaceRow> {
     final centre = widget.centre;
     final place = await AskodoxMapPinPicker.open(context,
         title: widget.title ?? widget.label,
+        here: widget.own,
         initial: p == null ? null : AskodoxPlace(latitude: p.latitude, longitude: p.longitude, label: widget.controller.text),
         center: centre != null ? (centre.latitude, centre.longitude) : (here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null));
     if (place == null || !mounted) return;

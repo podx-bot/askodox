@@ -235,6 +235,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
             ? (parcel ? askodoxWords(te, 'ఎక్కడ తీసుకోవాలి?', 'Where to pick it up?') : askodoxWords(te, 'ఎక్కడి నుంచి?', 'From where?'))
             : (parcel ? askodoxWords(te, 'ఎక్కడ ఇవ్వాలి?', 'Where to hand it over?') : askodoxWords(te, 'ఎక్కడికి?', 'To where?')),
         initial: now == null ? null : AskodoxPlace(latitude: now.latitude, longitude: now.longitude, label: end is Map ? '${end['label'] ?? ''}' : ''),
+        here: which == 'from',
         center: near);
     if (got == null || !mounted) return;
     await _set({'mark': which, 'marked': {'lat': got.latitude, 'lng': got.longitude, 'address': got.label}});
@@ -271,7 +272,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   /// A place the map does not know by its name: they show it themselves.
   Future<void> _mark(Map<Object?, Object?> pin) async {
     final here = ref.read(locationControllerProvider);
-    final AskodoxPlace? got = await AskodoxMapPinPicker.open(context, title: '${pin['words'] ?? ''}', center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+    final AskodoxPlace? got = await AskodoxMapPinPicker.open(context, title: '${pin['words'] ?? ''}', here: '${pin['which']}' == 'from', center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
     if (got == null || !mounted) return;
     await _send(got.label, mark: '${pin['which']}', marked: {'lat': got.latitude, 'lng': got.longitude, 'address': got.label});
   }

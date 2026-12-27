@@ -861,7 +861,7 @@ class _PostState extends ConsumerState<AskodoxPostScreen> {
                     text: [if (before.isNotEmpty) before, words].join(' → '));
                 if (!sheet.mounted || (answer != 'yes' && answer != 'no')) return; // సరిచెయ్యి: the boxes are still open
                 if (answer == 'yes') {
-                  final place = await AskodoxMapPinPicker.open(sheet, title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'));
+                  final place = await AskodoxMapPinPicker.open(sheet, title: askodoxWords(te, 'ఇది ఎక్కడ ఉంది?', 'Where is it?'), here: true);
                   if (place == null || !sheet.mounted) return;
                   at = LatLng(place.latitude, place.longitude);
                 } else {

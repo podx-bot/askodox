@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# Touches the map page like a person and prints what the page did (see .github/workflows/map-pin-e2e.yml).
+# Touches the map page like a person and checks what the page understood (see .github/workflows/map-pin-e2e.yml).
 set -u
 PKG=com.askodox.askodox
-lines() { adb logcat -d | grep -E 'MAP_E2E|ASKODOX MAP|FATAL EXCEPTION|E AndroidRuntime|E flutter|Google Android Maps|Authorization' | cut -c1-260; }
+bad=0
+log() { adb logcat -d | grep -E 'MAP_E2E|ASKODOX MAP|FATAL EXCEPTION|AndroidRuntime|E/flutter|E flutter|Google Maps Android'; }
+last() { log | grep -oE "MAP_E2E $1 .*" | tail -1 | cut -d' ' -f3-; }
+count() { log | grep -c 'MAP_E2E NAMED'; }
 shot() { adb exec-out screencap -p > "$1.png"; python3 - "$1" <<'PY' || true
 import base64, io, sys
 from PIL import Image
-im = Image.open(sys.argv[1] + '.png').convert('RGB'); im.thumbnail((360, 800)); b = io.BytesIO(); im.save(b, 'JPEG', quality=45)
+im = Image.open(sys.argv[1] + '.png').convert('RGB'); im.thumbnail((400, 900)); b = io.BytesIO(); im.save(b, 'JPEG', quality=50)
 print('SHOT', sys.argv[1], base64.b64encode(b.getvalue()).decode())
 PY
 }
@@ -14,13 +17,20 @@ pip install -q pillow >/dev/null 2>&1 || true
 adb install -r map.apk
 adb logcat -c
 adb shell am start -W -n $PKG/.MainActivity
-sleep 30
-adb shell wm size; adb shell wm density
-set -- $(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | tr x ' ')
-W=$1; H=$2; X=$((W / 2)); Y=$((H * 70 / 100))
-shot opened
-echo "--- short tap at $X,$Y"; adb shell input tap $X $Y; sleep 4; shot tapped
-echo "--- a finger: 120 ms, moves a little"; adb shell input swipe $((X - 60)) $((Y - 90)) $((X - 54)) $((Y - 86)) 120; sleep 4
-echo "--- slow press 700 ms"; adb shell input swipe $((X + 80)) $((Y + 60)) $((X + 80)) $((Y + 60)) 700; sleep 4
-echo "--- drag"; adb shell input swipe $X $Y $((X - 250)) $((Y - 200)) 500; sleep 4; shot dragged
-lines
+for i in $(seq 1 30); do sleep 3; [ -n "$(last RECT)" ] && [ "$(count)" -gt 0 ] && break; done
+sleep 4
+echo "opened: rect=$(last RECT) named=$(last NAMED) line=$(last LINE)"; shot opened
+check() { # name, how many names were asked before, seconds to wait
+  sleep "$3"; local now; now=$(count)
+  if [ "$now" -gt "$2" ]; then echo "OK   $1 -> $(last NAMED) | $(last LINE)"; else echo "::error::$1 marked nothing | $(last LINE)"; bad=1; fi
+}
+[ "$(count)" -gt 0 ] && echo "OK   by itself -> $(last NAMED)" || { echo "::error::the phone's own place was not taken"; bad=1; }
+set -- $(last RECT); X=$(($1 + $3 / 2)); Y=$(($2 + $4 / 2)); D=$(($3 / 5))
+n=$(count); adb shell input swipe $X $Y $((X - D)) $((Y - D)) 500; check 'moving the map' "$n" 5; shot moved
+n=$(count); adb shell input tap $((X - D)) $((Y + D)); check 'a short tap' "$n" 5; shot tapped
+n=$(count); adb shell input swipe $((X + D)) $((Y + D)) $((X + D + 6)) $((Y + D + 5)) 130; check 'a real finger (130 ms, slips a little)' "$n" 5
+n=$(count); adb shell input swipe $((X - D)) $((Y - D)) $((X - D)) $((Y - D)) 900; check 'a slow press' "$n" 5
+n=$(count); adb shell input tap $(last PLUS); sleep 3; n2=$(count); [ "$n2" -eq "$n" ] && echo "OK   + keeps the place" || echo "note: + asked the name again ($n -> $n2)"
+shot closer
+log | grep -vE 'RECT|PLUS|LINE' | cut -c1-240 | tail -30
+exit $bad

@@ -160,7 +160,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     final here = ref.read(locationControllerProvider);
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(_te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
-        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: true);
     if (place == null || !mounted) return;
     var words = askodoxShopAddress(place.label);
     if (words.length > 160) words = words.substring(0, 160); // the server takes 160

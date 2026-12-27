@@ -27496,6 +27496,47 @@
       ]
     },
     {
+      "id": "map_pin_always_in_the_middle",
+      "name": "The pin always stands on the map",
+      "purpose": "Owner phone 2026-12-27: Google's map opened, 'the pin mark does not come'.",
+      "expected_behavior": "Every page that marks a place (AskodoxMapPinPicker) shows a red pin in the middle of the map from the first moment, drawn by the app itself. Moving the map puts the place under the pin (named once the finger is lifted and the map stands still), a tap brings that place under the pin and comes closer, + and - buttons for who cannot pinch. The view it opens with is never an answer; a map of whole districts marks nothing until it is closer. A landmark is looked up only 1.5 s after the last move and not again within 80 m (it costs money). A real Android map is touched in CI (map-pin-e2e.yml).",
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "location"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxCentrePin",
+          "askodoxMapCloser",
+          "askodoxMapFarther",
+          "askodoxPinHere",
+          "askodoxUsePin"
+        ],
+        "symbols": [
+          "AskodoxMapPinPicker"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "one_map_google_or_open"
+      ],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/location/centre_pin_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-27 owner: the pin mark does not come"
+      ]
+    },
+    {
       "id": "page_opened_by_hand_never_hangs",
       "name": "A page opened from a tab by hand never stops the app",
       "purpose": "Owner phone 2026-12-27: 'the app hangs' -- Yes on the Home card 'Where is your shop?' froze the whole app.",

@@ -234,7 +234,7 @@ class _AskodoxChatShopMenuCardState extends ConsumerState<AskodoxChatShopMenuCar
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(widget.te, 'డెలివరీ చోటు', 'Delivery spot'),
         initial: lat == null || lng == null ? null : AskodoxPlace(latitude: lat, longitude: lng, label: _address.text),
-        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: true);
     if (place == null || !mounted) return;
     setState(() {
       _lat = place.latitude;

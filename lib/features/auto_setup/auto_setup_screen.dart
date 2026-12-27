@@ -402,7 +402,7 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
     final place = await AskodoxMapPinPicker.open(context,
         title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
         initial: d.lat == null || d.lng == null ? null : AskodoxPlace(latitude: d.lat!, longitude: d.lng!, label: d.place),
-        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null);
+        center: here.hasPlace ? (here.centre.latitude, here.centre.longitude) : null, here: true);
     if (place == null || !mounted) return;
     setState(() {
       _draft = _draft?.withPin(place.latitude, place.longitude, label: askodoxShopAddress(place.label));
