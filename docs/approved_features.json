@@ -27496,6 +27496,44 @@
       ]
     },
     {
+      "id": "page_opened_by_hand_never_hangs",
+      "name": "A page opened from a tab by hand never stops the app",
+      "purpose": "Owner phone 2026-12-27: 'the app hangs' -- Yes on the Home card 'Where is your shop?' froze the whole app.",
+      "expected_behavior": "The map, a video, a video study or a bill photo opened by hand from inside a tab (Home chat) opens at once, with the ASKODOX logo on its top bar, and Back comes home. go_router's own address lookup runs for ever there, so the app asks it in ONE place only: askodoxPageState (null = a page without an address). A test reads lib/ and fails when anything else calls GoRouterState.of.",
+      "roles": [
+        "buyer",
+        "seller",
+        "staff"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "ui": {
+        "keys": [
+          "askodoxBarLogo"
+        ],
+        "symbols": [
+          "askodoxPageState"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "one_map_google_or_open"
+      ],
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/core/navigation/page_state_test.dart",
+          "test/features/shops/home_map_opens_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-27 owner: the app hangs, the second time today, why is it like this whenever a patch comes?"
+      ]
+    },
+    {
       "id": "place_row_maps",
       "name": "The map wherever a place is asked or shown",
       "purpose": "Owner 2026-12-27: look everywhere in the app where the map is needed, for addresses or anything else, and put it there.",

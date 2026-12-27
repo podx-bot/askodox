@@ -18,6 +18,8 @@ void main() {
     expect(askodoxBoxKind('How many', TextInputType.number), AskodoxBoxKind.count);
     expect(askodoxBoxKind('Search items', TextInputType.text), AskodoxBoxKind.search,
         reason: 'a search box is the person\'s own question: never filled');
+    expect(askodoxBoxKind('ఊరు, వీధి, గుర్తు వెతకండి', TextInputType.text), AskodoxBoxKind.search,
+        reason: 'the map\'s own search box: a second map was offered over the map (2026-12-27)');
     expect(askodoxBoxKind('Item name', TextInputType.text), AskodoxBoxKind.text);
   });
 

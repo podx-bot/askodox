@@ -97,4 +97,49 @@ void main() {
     expect(told.last, isFalse, reason: 'Home itself may close the app');
     debugDefaultTargetPlatformOverride = null;
   });
+
+  testWidgets('a dialog closed over a page that still lies on Home: the phone still hands Back to the app', (tester) async {
+    final told = <bool>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.setFrameworkHandlesBack') told.add(call.arguments as bool);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    late BuildContext home;
+    final router = GoRouter(routes: [
+      StatefulShellRoute.indexedStack(builder: (_, __, shell) => shell, branches: [
+        StatefulShellBranch(routes: [
+          GoRoute(
+              path: '/',
+              builder: (context, _) {
+                home = context;
+                return const Text('home');
+              })
+        ]),
+      ]),
+    ]);
+    addTearDown(router.dispose);
+    final back = AskodoxBackGoesHome.of(router);
+    await tester.pumpWidget(MaterialApp.router(
+        routeInformationProvider: router.routeInformationProvider,
+        routeInformationParser: router.routeInformationParser,
+        routerDelegate: router.routerDelegate,
+        backButtonDispatcher: back,
+        onNavigationNotification: back.navigation));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    unawaited(Navigator.of(home).push(MaterialPageRoute<void>(builder: (_) => const Text('over home'))));
+    await tester.pumpAndSettle();
+    unawaited(showDialog<void>(context: home, builder: (_) => const Text('dialog')));
+    await tester.pumpAndSettle();
+    expect(find.text('dialog'), findsOneWidget);
+    Navigator.of(home, rootNavigator: true).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('over home'), findsOneWidget);
+    expect(told.last, isTrue, reason: 'or a new Android closes ASKODOX without asking it');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('home'), findsOneWidget);
+    expect(told.last, isFalse);
+  });
 }

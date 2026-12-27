@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/flags/askodox_release_phase.dart';
+import '../../../core/navigation/page_state.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxAskEverywhereOn, askodoxEyeBarOn, askodoxPageBrainOn;
 import '../../../shared/widgets/askodox_page_chat_bar.dart';
 import '../../guide/eye_bar.dart' show AskodoxEyeBarWords;
@@ -682,7 +683,7 @@ class _AskodoxAskBarState extends ConsumerState<AskodoxAskBar> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_pageBarHere || GoRouter.maybeOf(context) == null) return;
-    final pattern = GoRouterState.of(context).fullPath;
+    final pattern = askodoxPageState(context)?.fullPath;
     if (pattern == null || pattern == _pattern) return;
     if (_pattern != null) AskodoxEyeBarWords.releaseAsks(_pattern!, _fromPageBar);
     _pattern = pattern;

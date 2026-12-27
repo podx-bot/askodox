@@ -48,7 +48,8 @@ class AskodoxBackGoesHome extends RootBackButtonDispatcher {
   /// One dispatcher per router, so a rebuild never registers a second one.
   static AskodoxBackGoesHome of(GoRouter router) => _byRouter[router] ??= AskodoxBackGoesHome(router);
 
-  /// What the page's own navigator last said (a dialog, a sheet, a page under this one, a PopScope).
+  /// What a navigator last said (a dialog, a sheet, a page under this one, a PopScope). The last word is not enough: a
+  /// dialog closed over a sheet says "nothing to pop" while the sheet still stands, so the router is asked too.
   bool _canPop = false;
 
   String get _path => router.routerDelegate.currentConfiguration.uri.path;
@@ -62,7 +63,7 @@ class AskodoxBackGoesHome extends RootBackButtonDispatcher {
   void tellPhone() {
     final life = WidgetsBinding.instance.lifecycleState;
     if (life == null || life == AppLifecycleState.detached) return; // the engine is not ready yet
-    SystemNavigator.setFrameworkHandlesBack(askodoxAppHandlesBack(_path, canPop: _canPop || _leavesChat));
+    SystemNavigator.setFrameworkHandlesBack(askodoxAppHandlesBack(_path, canPop: _canPop || _leavesChat || router.canPop()));
   }
 
   /// Back from another app: a page opened while the engine was not ready is told now.

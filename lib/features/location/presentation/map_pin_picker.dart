@@ -51,8 +51,9 @@ class AskodoxMapPinPicker extends ConsumerStatefulWidget {
   /// Tests disable network map tiles; the pin/search/confirm logic is the same.
   final bool showTiles;
 
+  /// Over the whole screen, also from Home: inside the tab its + and three lines stayed live and changed the chat under the map.
   static Future<AskodoxPlace?> open(BuildContext context, {required String title, AskodoxPlace? initial, (double, double)? center}) =>
-      Navigator.of(context).push<AskodoxPlace>(MaterialPageRoute(
+      Navigator.of(context, rootNavigator: true).push<AskodoxPlace>(MaterialPageRoute(
         builder: (_) => AskodoxMapPinPicker(title: title, initial: initial, center: center),
       ));
 
@@ -232,6 +233,8 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
 
   @override
   Widget build(BuildContext context) {
+    // Small phone: with the keyboard up only the search box, the map and the button have room.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AskodoxAppBar(title: Text(widget.title)),
       body: Column(children: [
@@ -260,7 +263,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
             ),
           ),
         ),
-        Align(
+        if (!typing) Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton(
             key: const Key('askodoxPinHere'),
@@ -275,7 +278,7 @@ class _AskodoxMapPinPickerState extends ConsumerState<AskodoxMapPinPicker> {
             child: Text(_searchMessage!, key: const Key('askodoxPlaceSearchMessage'),
                 style: const TextStyle(color: Color(0xFFCF3117))),
           ),
-        if (_results.isNotEmpty)
+        if (_results.isNotEmpty && !typing)
           SizedBox(
             height: 132,
             child: ListView(children: [

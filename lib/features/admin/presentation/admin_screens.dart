@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/navigation/page_state.dart';
 import '../application/admin_controller.dart';
 import '../domain/admin_models.dart';
 import '../../communication/application/communication_controller.dart';
@@ -21,7 +22,7 @@ class AdminShell extends ConsumerWidget {
     final user = ref.watch(adminControllerProvider).user;
     if (user == null) return const AdminLoginScreen();
     final allowed = sectionsFor(user.role).toList();
-    final location = GoRouterState.of(context).uri.pathSegments.last;
+    final location = askodoxPageState(context)?.uri.pathSegments.lastOrNull;
     final current = allowed.indexWhere((e) => e.name == location);
     final destinations = [for (final section in allowed) NavigationRailDestination(icon: Icon(_icon(section)), label: Text(_label(section)))];
     return LayoutBuilder(builder: (context, constraints) { final wide = constraints.maxWidth >= 850; return Scaffold(appBar: AskodoxAppBar(title: Text('ASKODOX Admin • ${user.role.label}'), actions: [IconButton(tooltip:'Analytics and BI',onPressed:()=>context.push('/admin/analytics'),icon:const Icon(Icons.analytics_outlined)),IconButton(tooltip:'Report builder',onPressed:()=>context.push('/admin/reports'),icon:const Icon(Icons.summarize_outlined)),if (!wide) PopupMenuButton<AdminSection>(icon: const Icon(Icons.menu), onSelected: (s) => context.go('/admin/${s.name}'), itemBuilder: (_) => [for (final s in allowed) PopupMenuItem(value: s, child: Text(_label(s)))]), IconButton(tooltip: 'Sign out', onPressed: () => context.go('/admin/login'), icon: const Icon(Icons.logout))]), body: Row(children: [if (wide) NavigationRail(extended: constraints.maxWidth >= 1150, selectedIndex: current < 0 ? 0 : current, onDestinationSelected: (i) => context.go('/admin/${allowed[i].name}'), destinations: destinations), if (wide) const VerticalDivider(width: 1), Expanded(child: child)])); });
