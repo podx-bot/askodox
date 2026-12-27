@@ -243,3 +243,14 @@ Then the two questions, one at a time: the Play file (yes / no), and whether the
 
 ### 8.14 Paperwork in the same change
 Registry entry `live_look` + `clip_what_happened` updated; `tool/app_words.py`; `screen_help.dart`; `eye-bar.md` line; the two prefs keys account-scoped; the `lives` column by ALTER.
+
+### 8.15 As built (wins over the lines above where they differ)
+- 20 looks an opening, 25 s for an answer. A failed look backs off and is not counted.
+- "Moved" is 8 degrees, not 4: until then the boxes SLIDE with the hand (`AskodoxLiveMotion.slid`), so a small shake does not wipe them. With the turning sensor the grid rule is 50 %.
+- Not sure = "ఇది కాటా అనుకుంటున్నాను, అవునా?". Two more states: `half` (part of it is out of the picture) and `no_digits` (the scale is clear, its digits are not).
+- THE WEIGHT: the real model's box of the digits held them whole in only 3 of 11 public pictures, so it is a hint. The phone reads the WHOLE scale: a line that is only a number, as tall as the
+  digits the server saw, never the small print ("Max 30kg e=0.005kg"); between windows of one size (weight / rate / amount) the one where the server saw the weight; not clear = nothing shown.
+- REAL MODEL CHECK (`live-look-check.yml`, 14 scales near / far / blurred, 16 other pictures, one dark; run of 2026-12-27 on Haiku): near 13 of 14 found (all 13 boxed right), far 13 of 14 and always
+  told "far", blurred 13 of 14 and always told "blurred"; other things: 1 of 16 wrongly certain (a calculator's lit digits filling the picture), 1 asked as unsure (a kitchen mixer). About 1 second a
+  look. European kitchen and laboratory scales, not an Indian shop: his shop is the real test. The cash box was NOT checked with real pictures.
+- While a question is open the page's other words step aside, a new question scrolls into view, the question is in big letters; recording is a dark button, only the answer is gold.
