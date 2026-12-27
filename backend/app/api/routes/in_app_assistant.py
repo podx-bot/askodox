@@ -2431,6 +2431,9 @@ def speak_in_app_reply(payload: SpeakRequest, request: Request) -> Response:
                 if payload.purpose != "guide" and voice_tags.speaks_tags(getattr(eleven, "model", "")):
                     said = voice_tags.for_speech(payload.text)
                 said = for_voice(said, payload.locale)  # "షాప్ / టేబుల్" is said "షాప్ లేదా టేబుల్", never "slash"
+                if payload.purpose != "guide":  # guide lines are recorded once: their words must not change
+                    from app.services.telugu_aloud import aloud
+                    said = aloud(said)  # "₹1,280" is said "వెయ్యి రెండు వందల ఎనభై రూపాయలు"
                 # Owner 2026-12-09: no Sarvam voice any more, so a long line waits longer instead of switching.
                 wait = LOCKED_ELEVENLABS_TIMEOUT_S if (locked or len(said) > 150 or payload.purpose == "guide") else None
                 spoken = eleven.synthesize(said, voice="automatic", locale=payload.locale,
