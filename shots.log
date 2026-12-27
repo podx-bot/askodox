@@ -10,18 +10,18 @@ SHOT new-phone-4-settings
 SHOT new-phone-5-bills
 SHOT new-phone-6-dues
 SHOT new-phone-7-theme
-00:23 +1: new-small
+00:24 +1: new-small
 STAGE new-small signed in
 STAGE new-small home
 SHOT new-small-1-home
 SHOT new-small-2-menu
 SHOT new-small-3-chat
-00:44 +2: new-tablet
+00:46 +2: new-tablet
 STAGE new-tablet signed in
 STAGE new-tablet home
 SHOT new-tablet-1-home
 SHOT new-tablet-3-chat
-01:06 +3: new-phone-dark
+01:08 +3: new-phone-dark
 STAGE new-phone-dark signed in
 STAGE new-phone-dark home
 SHOT new-phone-dark-1-home
@@ -31,12 +31,12 @@ SHOT new-phone-dark-4-settings
 SHOT new-phone-dark-5-bills
 SHOT new-phone-dark-6-dues
 SHOT new-phone-dark-7-theme
-01:28 +4: new-tablet-dark
+01:30 +4: new-tablet-dark
 STAGE new-tablet-dark signed in
 STAGE new-tablet-dark home
 SHOT new-tablet-dark-1-home
 SHOT new-tablet-dark-3-chat
-01:50 +5: old-phone
+01:52 +5: old-phone
 STAGE old-phone signed in
 STAGE old-phone home
 SHOT old-phone-1-home
@@ -46,6 +46,6 @@ SHOT old-phone-4-settings
 SHOT old-phone-5-bills
 SHOT old-phone-6-dues
 SHOT old-phone-7-theme
-02:12 +6: (tearDownAll)
-02:12 +6: All tests passed!
+02:15 +6: (tearDownAll)
+02:15 +6: All tests passed!
 exit=0
