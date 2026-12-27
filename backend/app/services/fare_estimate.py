@@ -53,8 +53,10 @@ _WORDS = {
 _PRICE_WORDS = r"ఎంత|ఖర్చు|రేటు|ధర|ఛార్జ్|fare|price|cost|charge|how much|kitna|कितना|किराया|kiraya|entha"
 _FROM_TO = [
     re.compile(r"from\s+(?P<a>[^,.?]{2,40}?)\s+to\s+(?P<b>[^,.?]{2,40}?)(?:\s+(?:by|in|on)\b|[,.?]|$)", re.IGNORECASE),
-    re.compile(r"(?P<a>[^\d,.?]{2,40}?)\s+(?:నుంచి|నుండి|నుంచీ|nunchi|nundi|from|से|se)\s+(?P<b>[^,.?]{2,40}?)\s+"
-               r"(?:కి|కు|వరకు|ki|ku|to|tak|तक|varaku)\b", re.IGNORECASE),
+    # A word may be joined to the place ("స్టేషన్\u200cకి"), and people also say "దగ్గరికి" (owner's phone 2026-12-27). No \\b: it does not see the end
+    # of a Telugu or Hindi word that ends in a vowel sign.
+    re.compile(r"(?P<a>[^\d,.?]{2,40}?)[\s\u200c]+(?:నుంచి|నుండి|నుంచీ|nunchi|nundi|from|से|se)\s+(?P<b>[^,.?]{2,40}?)"
+               r"(?:[\s\u200c]*(?:దగ్గరికి|దగ్గరకి|దగ్గరకు|వరకు|దాకా|కి|కు)|\s+(?:के\s+पास|ki|ku|to|tak|तक|varaku|daggaraki|daggariki|daka))(?=[\s,.?]|$)", re.IGNORECASE),
     re.compile(r"(?P<a>[A-Za-z][A-Za-z .]{1,30}?)\s+to\s+(?P<b>[A-Za-z][A-Za-z .]{1,30}?)(?:\s+(?:auto|cab|bike|taxi|"
                r"car|fare|price|parcel)\b|[,.?]|$)", re.IGNORECASE),
 ]

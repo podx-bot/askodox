@@ -51,6 +51,16 @@ Future<void> _open(WidgetTester tester, _Askodox api, Widget page) async {
 }
 
 void main() {
+  testWidgets('what was said in the chat is said here once, without a welcome before it', (tester) async {
+    final api = _Askodox()..answers.add(_answer('Look at the slip.', which: 'slip', card: 'one'));
+    await _open(tester, api, const AskodoxDemoTalkScreen(demand: true, real: true, say: 'An auto from the bus stand'));
+    await tester.pumpAndSettle();
+    expect(api.sent.single['text'], 'An auto from the bus stand');
+    expect(api.sent.single.containsKey('enter'), isFalse);
+    expect(api.sent.single['real'], true);
+    expect(find.text('An auto from the bus stand'), findsOneWidget);
+  });
+
   testWidgets('a customer: from the demo to a real one, a yes to the paper that waits, news without asking', (tester) async {
     final api = _Askodox()
       ..answers.addAll([

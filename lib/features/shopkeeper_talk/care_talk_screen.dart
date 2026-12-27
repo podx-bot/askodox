@@ -38,7 +38,10 @@ String askodoxCareSide(bool te, String side) => switch (side) {
 /// One patient from the first word at home until well (owner 2026-12-25). A demo: the tester speaks as each person in turn, each with their own talk;
 /// ASKODOX carries the one case between them. Only the papers are fixed. Design: docs/designs/care-journey/.
 class AskodoxCareTalkScreen extends ConsumerStatefulWidget {
-  const AskodoxCareTalkScreen({super.key, this.top, this.fromJoin = '', this.demand = false, this.real = false, this.job = ''});
+  const AskodoxCareTalkScreen({super.key, this.top, this.fromJoin = '', this.demand = false, this.real = false, this.job = '', this.say = ''});
+
+  /// Their own words from the chat, so that nothing is told twice.
+  final String say;
 
   /// Something needed now instead of a patient (owner 2026-12-25): a ride, a parcel, an order, a work at home. The people of the job come from the server.
   /// Design: docs/designs/demand-demo/.
@@ -105,7 +108,7 @@ class _AskodoxCareTalkScreenState extends ConsumerState<AskodoxCareTalkScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_send('', enter: true)));
+    WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(widget.say.trim().isEmpty ? _send('', enter: true) : _send(widget.say)));
   }
 
   @override

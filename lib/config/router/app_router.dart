@@ -340,7 +340,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           // the work a push opened (owner 2026-12-26): the one who asked, or the one who is asked to come
           : (state.uri.queryParameters['job'] ?? '').isNotEmpty
           ? AskodoxCareTalkScreen(key: ValueKey('askodoxRealWork-${state.uri}'), demand: true, real: true, job: state.uri.queryParameters['job']!)
-          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', real: state.uri.queryParameters['real'] == '1', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand')),
+          : AskodoxDemoTalkScreen(open: state.uri.queryParameters['mode'] == 'open', real: state.uri.queryParameters['real'] == '1', join: state.uri.queryParameters['mode'] == 'join', care: state.uri.queryParameters['mode'] == 'care', demand: state.uri.queryParameters['mode'] == 'demand', say: state.uri.queryParameters['say'] ?? '')),
       GoRoute(path: '/me/advisor-desk', builder: (context, state) => const AskodoxAdvisorDeskScreen()),
       // Recharge & bills done by nearby shops (owner 2026-12-04): the shop's requests + one request from a push.
       GoRoute(path: '/services/shop', builder: (context, state) => const AskodoxServiceShopScreen()),

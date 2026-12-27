@@ -499,3 +499,22 @@ def test_every_line_can_be_said(language):
     values = {k: "1" for k in ("who", "words", "name", "wants", "minutes", "number", "apps", "found", "total", "due", "fee", "what", "from", "to", "km", "p1", "away", "rupees", "first", "change", "minimum", "max", "n", "code")}
     for key in (*dr._LINES, *dr._BITS):
         assert "{" not in dr._line(key, language, **values)
+
+
+@pytest.mark.parametrize("tester", [True, False])
+def test_a_ride_asked_in_the_home_chat_opens_the_talk_with_their_words(w, monkeypatch, tester):
+    """Owner's phone 2026-12-27: the home chat answered with the old fare card. Testers go to the real talk; others keep the card."""
+    from urllib.parse import parse_qs, urlparse
+
+    from types import SimpleNamespace
+
+    # A service of its own: another test may have left its own stand-in on the shared container.
+    service = SimpleNamespace(anthropic_api_key="x", decide=lambda *_a, **_k: {"reply": "ok", "domain": "GENERAL", "transactional": False, "action": "search_ride", "confidence": 0.9, "chat_card": "fare", "entities": {}})
+    monkeypatch.setattr(w.box, "universal_ai_assistant_service", service)
+    said = "bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి"
+    got = w.client.post("/api/in-app/assistant", headers=w.head(w.person(tester)), json={"message": said, "locale": "te", "capabilities": ["chat_cards", "app_actions", "auto_open"]}).json()
+    if tester:
+        at = urlparse(got["app_action"]["route"])
+        assert at.path == "/shopkeeper-talk" and parse_qs(at.query) == {"mode": ["demand"], "real": ["1"], "say": [said]} and got["chat_card"] == "" and not got["transactional"]
+    else:
+        assert got["chat_card"] == "fare" and not got["app_action"]
