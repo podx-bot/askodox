@@ -172,6 +172,17 @@ Future<void> _drop(File f) async {
   } catch (_) {}
 }
 
+/// The parts to pixelate for the found faces: each face with its hair and chin.
+List<(int, int, int, int)> askodoxEyesFaceRects(List<Face> faces) => [
+      for (final f in faces)
+        (
+          (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
+          (f.boundingBox.top - f.boundingBox.height * 0.4).round(),
+          (f.boundingBox.width * 1.6).round(),
+          (f.boundingBox.height * 1.8).round(),
+        )
+    ];
+
 /// A picture that may go to the AI: faces pixelated on this phone, at most [maxW] wide (640 for the setup picture). Null =
 /// not safe to send (the picture could not be read, or the face check failed: then nothing leaves the phone).
 Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) async {
@@ -181,17 +192,7 @@ Future<Uint8List?> askodoxEyesBlurForGuess(List<int> jpeg, {int maxW = 640}) asy
   final file = await _temp(img.encodeJpg(small, quality: 90));
   final detector = FaceDetector(options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.02));
   try {
-    final faces = await detector.processImage(InputImage.fromFilePath(file.path));
-    final rects = [
-      for (final f in faces)
-        (
-          (f.boundingBox.left - f.boundingBox.width * 0.3).round(),
-          (f.boundingBox.top - f.boundingBox.height * 0.4).round(),
-          (f.boundingBox.width * 1.6).round(),
-          (f.boundingBox.height * 1.8).round(),
-        )
-    ];
-    askodoxEyesPixelate(small, rects, block: 12);
+    askodoxEyesPixelate(small, askodoxEyesFaceRects(await detector.processImage(InputImage.fromFilePath(file.path))), block: 12);
     return img.encodeJpg(small, quality: 80);
   } catch (_) {
     return null;

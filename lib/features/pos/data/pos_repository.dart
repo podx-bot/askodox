@@ -1507,6 +1507,11 @@ class AskodoxPosRepository {
   Future<AskodoxJson> eyesViewLook(String id, String base64Jpeg, {String want = ''}) =>
       _send('POST', '${_b(id)}/camera-eyes/view-look',
           body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
+  /// The live look (owner 2026-12-27): one picture of what he shows now, faces already blurred on this phone.
+  Future<AskodoxJson> eyesLiveLook(String id, String base64Jpeg, {String want = ''}) =>
+      _send('POST', '${_b(id)}/camera-eyes/live-look',
+          body: {'data': base64Jpeg, 'mime': 'image/jpeg', 'want': want}, timeout: const Duration(seconds: 25));
+
   /// What happened in a video he recorded (owner 2026-12-25): its stills, faces already blurred on this phone.
   Future<AskodoxJson> eyesClipLook(String id, List<(int, String)> stills, int seconds) =>
       _send('POST', '${_b(id)}/camera-eyes/clip-look',

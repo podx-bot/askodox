@@ -380,12 +380,30 @@ class AskodoxPaymentAlertsBridge {
 
   /// A detection on this phone while the app is open (the screen refreshes).
   void onEvent(void Function(AskodoxJson event)? handler) {
-    _ch.setMethodCallHandler(handler == null
+    _screen = handler;
+    _wire();
+  }
+
+  static void Function(AskodoxJson event)? _screen;
+  static final Set<void Function()> _also = {};
+
+  /// Whoever must only KNOW that money came (the live camera falls silent for the payment voice), beside the screen that
+  /// shows the rows.
+  void alsoOnEvent(void Function() heard, {required bool on}) {
+    on ? _also.add(heard) : _also.remove(heard);
+    _wire();
+  }
+
+  void _wire() {
+    _ch.setMethodCallHandler(_screen == null && _also.isEmpty
         ? null
         : (call) async {
             if (call.method == 'paymentEvent') {
+              for (final heard in [..._also]) {
+                heard();
+              }
               try {
-                handler(askodoxPosMap(jsonDecode('${call.arguments}')));
+                _screen?.call(askodoxPosMap(jsonDecode('${call.arguments}')));
               } catch (_) {}
             }
             return null;

@@ -4,15 +4,18 @@ import '../camera_eyes/eyes_clips.dart';
 
 /// One thing a camera can do in this shop (the server's plan options / the answer to the owner's own words).
 class AskodoxCameraJob {
-  const AskodoxCameraJob({required this.key, required this.te, required this.en, required this.runs});
+  const AskodoxCameraJob({required this.key, required this.te, required this.en, required this.runs, this.rings = false});
 
   /// eyes = a fixed camera watches it, rack = the shelves page, ai_page = the camera AI page, hand = a photo he takes.
   final String key, te, en, runs;
 
+  /// It rings the owner's phone when it happens (owner 2026-12-27: "which alert do you want?"); the others are reports.
+  final bool rings;
+
   static AskodoxCameraJob? from(Object? raw) {
     if (raw is! Map || '${raw['key'] ?? ''}'.isEmpty) return null;
     final en = '${raw['en'] ?? raw['key']}';
-    return AskodoxCameraJob(key: '${raw['key']}', te: '${raw['te'] ?? en}', en: en, runs: '${raw['runs'] ?? 'eyes'}');
+    return AskodoxCameraJob(key: '${raw['key']}', te: '${raw['te'] ?? en}', en: en, runs: '${raw['runs'] ?? 'eyes'}', rings: raw['rings'] == true);
   }
 
   static List<AskodoxCameraJob> list(Object? raw) => [

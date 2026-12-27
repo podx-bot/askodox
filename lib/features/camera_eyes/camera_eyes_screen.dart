@@ -994,10 +994,10 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // owner 2026-12-20: any video (shop, counter, people, unloading, rack…), not only unloading
-            Text(askodoxWords(te, 'మీ ఫోన్‌తో వీడియో తీయండి', 'Record with your own phone'), style: Theme.of(context).textTheme.titleMedium),
+            Text(askodoxWords(te, 'మీ ఫోన్‌తో లైవ్‌లో చూపించండి', 'Show it live with your own phone'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             Text(
-                askodoxWords(te, 'ఏ వీడియో అయినా: షాప్, కౌంటర్, జనం, సరుకు దింపడం. ముగించగానే అక్కడ ఏం జరిగిందో చెప్తాను. వీడియో మీ గ్యాలరీలోనే ఉంటుంది.', 'Any video: the shop, the counter, people, unloading. When you stop, I tell you what happened there. The video stays in your gallery.'),
+                askodoxWords(te, 'మనుషులు, వస్తువులు, కాటా ఎక్కడున్నాయో లైవ్‌లో చూసి చెప్తాను. వీడియో కూడా తీయొచ్చు: ముగించగానే ఏం జరిగిందో చెప్తాను. అది మీ గ్యాలరీలోనే ఉంటుంది.', 'I look live and tell where the people, the things and the scale are. You can record too: when you stop, I tell you what happened. The video stays in your gallery.'),
                 style: const TextStyle(fontSize: 16)),
             const SizedBox(height: 10),
             FilledButton.icon(
@@ -1008,7 +1008,7 @@ class _AskodoxCameraEyesScreenState extends ConsumerState<AskodoxCameraEyesScree
                 await _loadClips();
               },
               icon: const Icon(Icons.videocam_rounded),
-              label: Text(askodoxWords(te, 'నా ఫోన్‌తో తీస్తాను', 'Use my phone'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+              label: Text(askodoxWords(te, 'నా ఫోన్‌తో చూపిస్తాను', 'Use my phone'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             ),
             ..._clipRecords(te),
           ]),
