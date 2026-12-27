@@ -511,10 +511,17 @@ def test_a_ride_asked_in_the_home_chat_opens_the_talk_with_their_words(w, monkey
     # A service of its own: another test may have left its own stand-in on the shared container.
     service = SimpleNamespace(anthropic_api_key="x", decide=lambda *_a, **_k: {"reply": "ok", "domain": "GENERAL", "transactional": False, "action": "search_ride", "confidence": 0.9, "chat_card": "fare", "entities": {}})
     monkeypatch.setattr(w.box, "universal_ai_assistant_service", service)
-    said = "bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి"
+    said = "bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి... 2+1 మంది ~ 5 & 'ఇప్పుడే'?"
     got = w.client.post("/api/in-app/assistant", headers=w.head(w.person(tester)), json={"message": said, "locale": "te", "capabilities": ["chat_cards", "app_actions", "auto_open"]}).json()
     if tester:
         at = urlparse(got["app_action"]["route"])
         assert at.path == "/shopkeeper-talk" and parse_qs(at.query) == {"mode": ["demand"], "real": ["1"], "say": [said]} and got["chat_card"] == "" and not got["transactional"]
+        # The phone drops a link it does not find plain: its own rule, read from the app (owner's phone 2026-12-27: nothing opened).
+        import re
+        from pathlib import Path
+
+        dart = (Path(__file__).resolve().parents[2] / "lib/services/in_app_assistant_service.dart").read_text(encoding="utf-8")
+        rule = re.search(r"bool askodoxIsInternalRoute.*?RegExp\(r'(.+?)'\)", dart, re.S).group(1)
+        assert re.match(rule, got["app_action"]["route"]) and ".." not in got["app_action"]["route"]
     else:
         assert got["chat_card"] == "fare" and not got["app_action"]
