@@ -1494,7 +1494,8 @@ def _foreign(reply: str, language: str) -> bool:
 
 def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., dict[str, Any]], language: str = "te",
          before: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
-    """One thing the shop keeper said -> {"reply", "chips", "state", "wrote"}; None = not for this talk (nothing changed).
+    """One thing the shop keeper said -> {"reply", "chips", "state", "wrote", "billed" = the shop a bill was just made for};
+    None = not for this talk (nothing changed).
     ``ask(system=, tools=, messages=)`` = one model call."""
     words = str(words or "").strip()[:1500]
     said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
@@ -1509,9 +1510,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     calls = 0
     written = list(state.get("wrote") or [])[-3:]  # what ASKODOX itself wrote in this talk, for the words that follow
 
-    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = ()) -> dict[str, Any]:
+    def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "") -> dict[str, Any]:
         kept = [*talk, {"role": "user", "text": words}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
-        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls,
+        return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed,
                 "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
 
     def write() -> dict[str, Any]:
@@ -1550,7 +1551,8 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
 
             why = "\n".join(f"{c['name']}: {(telugu(e.message) or e.message) if language == 'te' else e.message}" for c, e in bad)
             reply += ("\n" if reply else "") + ("ఇది కాలేదు: ", "यह नहीं हुआ: ", "This could not be done: ")[at] + why
-        return done(reply, wrote=len(good), chips=(BOUGHT_CHIP[at],) if bought else ())
+        return done(reply, wrote=len(good), chips=(BOUGHT_CHIP[at],) if bought else (),
+                    billed=next((c["business"] for c in good if c["kind"] == "bill"), ""))
 
     if asked and (said in _YES or said in _SAVE and all(c["kind"] == "purchase" for c in waiting["changes"])):
         return write()

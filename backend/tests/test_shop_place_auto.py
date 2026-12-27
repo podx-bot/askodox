@@ -1,0 +1,176 @@
+"""Owner 2026-12-27: the shop's place is taken by itself where the bills are made (docs/designs/shop-place-auto/ V2). A home,
+or a customer's home, never reaches customers without a yes; "no" leaves nothing behind. Made-up places only."""
+import dataclasses
+import json
+import sqlite3
+
+import pytest
+
+from app.api.routes.account_privacy import erase_account
+from app.services import business_kit
+from app.services.pos_attendance import PosAttendance
+from app.services.pos_store import PosError, PosStore
+from app.services.shop_follows import ShopFollows
+
+OWNER, OTHER = "app-phone-9400000701", "app-phone-9400000702"
+AT, NEAR, FAR = (16.36, 80.84), (16.36045, 80.84), (16.37, 80.85)  # NEAR is about 50 m away
+
+
+@pytest.fixture
+def env(tmp_path):
+    store = PosStore(str(tmp_path / "s.db"))
+    follows = ShopFollows(store.db_path)
+
+    def make(sub="", template="general", **fields):
+        shop = store.create_business(OWNER, {"name": "Test shop", "state_code": "37", "template": template})
+        if sub or fields:
+            follows.save_profile(shop["id"], OWNER, {"category": (business_kit.sub(sub) or {}).get("parent", ""), "subcategory": sub, **fields})
+        return shop["id"]
+
+    return store, follows, make
+
+
+def _raw(store, shop):
+    with sqlite3.connect(store.db_path) as conn:
+        row = conn.execute("SELECT data FROM shop_profiles WHERE business_id = ?", (shop,)).fetchone()
+    return json.loads(row[0]) if row else {}
+
+
+def test_every_kind_named_is_real_and_none_is_in_both_lists():
+    for key in (*business_kit.WALK_IN_SUBS, *business_kit.VISIT_SUBS):
+        assert business_kit.sub(key), key
+    assert not set(business_kit.WALK_IN_SUBS) & set(business_kit.VISIT_SUBS)
+    # Often run from a home, or no shop at all: one yes first.
+    for key in ("tailor", "ladies_tailor_maggam_work", "sarees", "pickles_podis", "mess_home_food", "cloud_kitchen", "beauty_parlour",
+                "tuition", "cakes", "milk", "flowers", "tiffin", "meals"):
+        assert business_kit.sub(key) and key not in business_kit.WALK_IN_SUBS, key
+
+
+@pytest.mark.parametrize("sub, template, says", [
+    ("chicken", "general", "save"), ("", "meat_fish", "save"), ("", "kirana", "save"), ("tailor", "general", "ask"),
+    ("", "restaurant", "ask"), ("", "general", "ask"), ("plumber", "general", ""), ("cab", "general", "")])
+def test_who_is_shown_by_itself_who_is_asked_and_who_never(env, sub, template, says):
+    store, follows, make = env
+    shop = make(sub, template)
+    assert follows.get(shop, OWNER)["take_place"] == says
+    assert "take_place" not in follows.get(shop, OTHER) and "place_by" not in follows.get(shop, OTHER)
+    out = follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    assert out["taken"] is (says == "save") and out["has_pin"] is (says == "save")
+    if says != "save":
+        assert "lat" not in _raw(store, shop)
+
+
+def test_taken_by_itself_its_words_stay_private_until_his_yes(env):
+    store, follows, make = env
+    shop = make("chicken")
+    out = follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    assert out["place_by"] == "work" and out["place_words"] == "Near the temple" and out["take_place"] == ""
+    seen = follows.get(shop, OTHER)
+    assert seen["address"] == "" and "temple" not in json.dumps(seen) and seen["has_pin"] is True
+    yes = follows.save_pin(shop, OWNER, *AT, out["place_words"])
+    assert yes["place_by"] == "" and yes["address"] == "Near the temple" and yes["taken"] is True
+
+
+def test_never_over_a_place_or_an_address_he_gave(env):
+    _, follows, make = env
+    placed, written = make("chicken"), make("kirana", address="Main bazaar")
+    follows.save_pin(placed, OWNER, *AT)
+    assert follows.save_pin(placed, OWNER, *FAR, "", "work")["profile"]["fields"]["lat"] == "16.360000"
+    assert follows.get(written, OWNER)["take_place"] == "ask"
+    assert follows.save_pin(written, OWNER, *FAR, "", "work")["taken"] is False
+
+
+def test_the_spot_of_his_other_shop_is_not_this_shops(env):
+    _, follows, make = env
+    first, second = make("chicken"), make("kirana")
+    follows.save_pin(first, OWNER, *AT)
+    assert follows.save_pin(second, OWNER, *NEAR, "", "work")["taken"] is False
+    assert follows.save_pin(second, OWNER, *FAR, "", "work")["taken"] is True
+
+
+def test_no_leaves_nothing_and_is_never_taken_again_by_itself(env):
+    store, follows, make = env
+    shop = make("chicken")
+    follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    out = follows.remove_pin(shop, OWNER)
+    assert out["has_pin"] is False and out["take_place"] == "" and out["place_words"] == ""
+    assert "temple" not in json.dumps(_raw(store, shop)) and "16.36" not in json.dumps(_raw(store, shop))
+    assert follows.save_pin(shop, OWNER, *AT, "", "work")["taken"] is False
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken", "hours": "9 to 9"})  # any later save: still no
+    assert follows.get(shop, OWNER)["take_place"] == ""
+    assert follows.save_pin(shop, OWNER, *FAR)["has_pin"] is True  # his own hand always may
+    assert "place_off" not in _raw(store, shop)
+
+
+def test_only_the_owner_writes_or_removes(env):
+    _, follows, make = env
+    shop = make("chicken")
+    for call in (lambda: follows.save_pin(shop, OTHER, *AT, "", "work"), lambda: follows.remove_pin(shop, OTHER)):
+        with pytest.raises(PosError) as error:
+            call()
+        assert error.value.status == 403
+
+
+def test_a_save_from_a_page_that_never_showed_the_place_is_no_answer(env):
+    store, follows, make = env
+    shop = make("chicken")
+    follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken", "offers": "10% off"})  # opened before the place was taken
+    state = follows.get(shop, OWNER)
+    assert state["has_pin"] is True and state["place_by"] == "work" and state["place_words"] == "Near the temple"
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken", "lat": "16.360000", "lng": "80.840000"})  # sent back unseen
+    assert follows.get(shop, OWNER)["place_by"] == "work"
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken", "lat": "16.370000", "lng": "80.850000"})  # another place: his
+    assert follows.get(shop, OWNER)["place_by"] == "" and "place_words" not in _raw(store, shop)
+    follows.save_profile(shop, OWNER, {"subcategory": "chicken"})  # his own pin taken out of the page, as before
+    state = follows.get(shop, OWNER)
+    assert state["has_pin"] is False and state["take_place"] == "save"
+
+
+def test_attendance_never_measures_from_a_place_he_has_not_looked_at(env):
+    store, follows, make = env
+    att, shop = PosAttendance(store), make("chicken")
+    follows.save_pin(shop, OWNER, *AT, "", "work")
+    assert att.get_settings(shop, OWNER)["pin"] is None
+    assert att.set_settings(shop, OWNER, {"grace_min": 20})["shop_pin"] is False
+    follows.save_pin(shop, OWNER, *AT)
+    assert att.set_settings(shop, OWNER, {"grace_min": 25})["pin"] == {"lat": 16.36, "lng": 80.84}
+    follows.save_pin(shop, OWNER, *FAR)  # the shop moved: no old copy stays in the attendance settings
+    assert att.get_settings(shop, OWNER)["pin"] == {"lat": 16.37, "lng": 80.85}
+    follows.remove_pin(shop, OWNER)
+    assert att.get_settings(shop, OWNER)["pin"] is None
+    att.set_settings(shop, OWNER, {"pin_lat": 16.36, "pin_lng": 80.84})
+    assert att.set_settings(shop, OWNER, {"grace_min": 5})["pin"] == {"lat": 16.36, "lng": 80.84}
+
+
+def test_a_deleted_account_leaves_no_place_on_the_map(env):
+    store, follows, make = env
+    shop = make("chicken", hours="9 to 9")
+    follows.save_pin(shop, OWNER, *AT, "Near the temple", "work")
+    erase_account(store.db_path, OWNER)
+    assert "16.36" not in json.dumps(_raw(store, shop)) and "temple" not in json.dumps(_raw(store, shop))
+    assert _raw(store, shop).get("hours") == "9 to 9"
+
+
+def test_over_http(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.services import rate_limit
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    rate_limit.reset_for_tests()
+    monkeypatch.setattr(container, "settings", dataclasses.replace(container.settings, database_path=str(tmp_path / "http.db")))
+    monkeypatch.setattr(container, "pos_store", None, raising=False)
+    client = TestClient(app)
+    head = {"Authorization": "Bearer " + issue_token(OWNER, container.settings.session_token_secret)}
+    shop = client.post("/api/pos/businesses", json={"name": "Test chicken", "state_code": "37", "template": "meat_fish"}, headers=head).json()["id"]
+    url = f"/api/shops/{shop}/pin"
+    assert client.get(f"/api/shops/{shop}", headers=head).json()["take_place"] == "save"
+    out = client.put(url, json={"lat": 16.36, "lng": 80.84, "address": "Near the temple", "by": "work"}, headers=head).json()
+    assert out["taken"] is True and out["place_by"] == "work"
+    assert client.put(url, json={"lat": 16.36, "lng": 80.84, "by": "else"}, headers=head).status_code == 422
+    assert client.delete(url).status_code == 401
+    assert client.delete(url, headers=head).json()["has_pin"] is False
+    # An app from before says nothing about who found it: his own hand.
+    assert client.put(url, json={"lat": 16.36, "lng": 80.84, "address": "Main road"}, headers=head).json()["place_by"] == ""

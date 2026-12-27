@@ -303,7 +303,8 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
             _shopChips(te, list, id),
             AskodoxPosQueueCard(
                 key: ValueKey('askodoxPosQueue-$id'), businessId: id, padding: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
-            if (_side) const AskodoxShopPlaceCard(margin: EdgeInsets.fromLTRB(12, 6, 12, 0)),
+            if (_side && '${shop['role']}' == 'owner')
+              AskodoxShopPlaceFoundCard(key: ValueKey('askodoxShopPlaceFound-$id'), shopId: id, margin: const EdgeInsets.fromLTRB(12, 6, 12, 0)),
           ]),
         );
       },

@@ -12,7 +12,6 @@ import '../../features/business_story/about_you_interview.dart';
 import '../../features/flow_asks/flow_ask_card.dart';
 import '../../features/early_access/ready_for_you.dart';
 import '../../features/guide_session/guide_reminders.dart';
-import '../../features/money_home/shop_place_card.dart';
 import '../../features/morning_brief/morning_brief_screen.dart';
 import '../../features/pos/data/pos_repository.dart';
 import '../../features/pos/domain/shop_page_names.dart';
@@ -364,7 +363,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AskodoxPlaceMovedCard(),
-            _ShopPlaceOrOffer(),
+            AskodoxOfferHomeCard(),
             AskodoxFlowAskCard(),
             AskodoxFlowChecklistCard(),
             AskodoxReadyForYouCard(),
@@ -395,7 +394,7 @@ class AskodoxChatPinStrip extends ConsumerWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (!quiet) ...const [
         AskodoxPlaceMovedCard(),
-        _ShopPlaceOrOffer(),
+        AskodoxOfferHomeCard(),
         AskodoxFlowAskCard(),
         AskodoxFlowChecklistCard(),
         AskodoxReadyForYouCard(),
@@ -465,18 +464,5 @@ class AskodoxChatPinStrip extends ConsumerWidget {
       ]),
       ),
     ]);
-  }
-}
-
-/// One question at a time on Home: a shop nobody can find yet comes before its offer.
-class _ShopPlaceOrOffer extends ConsumerWidget {
-  const _ShopPlaceOrOffer();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ask = ref.watch(askodoxShopPlaceAskProvider);
-    if (ask.valueOrNull != null) return const AskodoxShopPlaceCard();
-    // Not known yet: nothing, or the offer would turn into the other question under the finger.
-    return ask.isLoading ? const SizedBox.shrink() : const AskodoxOfferHomeCard();
   }
 }

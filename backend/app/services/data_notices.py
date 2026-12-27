@@ -41,20 +41,20 @@ ITEMS: List[Dict[str, Any]] = [
         "id": "location",
         "title": {"en": "Location", "te": "లొకేషన్"},
         "short": {
-            "en": "Location only finds shops near you. Your exact spot is never shown.",
-            "te": "దగ్గర షాపులు చూపడానికి మాత్రమే లొకేషన్. మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.",
+            "en": "Location finds shops near you. Your exact spot is never shown, except your shop’s place.",
+            "te": "దగ్గర షాపులు చూపడానికే లొకేషన్. మీ షాప్ చోటు తప్ప, మీ ఖచ్చితమైన చోటు ఎవరికీ చూపించం.",
         },
         "why": {
-            "en": "To show nearby shops and services and to name your area.",
-            "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి.",
+            "en": "To show nearby shops and services and to name your area. If you run a shop: to find where it stands, from the place you make its bills.",
+            "te": "దగ్గరి షాపులు, సేవలు చూపడానికి, మీ ప్రాంతం పేరు చెప్పడానికి. మీకు షాప్ ఉంటే, మీరు బిల్లులు వేసే చోటును బట్టి షాప్ ఎక్కడ ఉందో తెలుసుకోవడానికి.",
         },
         "kept": {
-            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center.",
-            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు.",
+            "en": "The place you choose is saved on this phone only. You can clear it in the Privacy Center. Your shop’s place is kept with the shop until you take it off the map in Business details.",
+            "te": "మీరు ఎంచుకున్న చోటు ఈ ఫోన్‌లో మాత్రమే సేవ్ అవుతుంది. ప్రైవసీ సెంటర్‌లో తీసేయొచ్చు. మీ షాప్ చోటు షాప్‌తో పాటు ఉంటుంది; బిజినెస్ వివరాల్లో మ్యాప్ నుంచి ఎప్పుడైనా తీసేయొచ్చు.",
         },
         "shared": {
-            "en": "Sellers see your area, never your exact location.",
-            "te": "విక్రేతలకు మీ ప్రాంతం మాత్రమే, ఖచ్చితమైన లొకేషన్ కాదు.",
+            "en": "Sellers see your area, never your exact location. Customers see where your shop stands: we tell you when it is put on the map, and a shop that may be a home is shown only after your yes.",
+            "te": "విక్రేతలకు మీ ప్రాంతం మాత్రమే, ఖచ్చితమైన లొకేషన్ కాదు. మీ షాప్ చోటు కస్టమర్లకు కనిపిస్తుంది: మ్యాప్‌లో పెట్టినప్పుడు మీకు చెప్తాం; ఇల్లు అయ్యే అవకాశం ఉన్న షాప్ అయితే మీరు అవును అన్నాకే చూపిస్తాం.",
         },
     },
     {

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -53,6 +54,11 @@ def category_labels(category: str, subcategory: str) -> Dict[str, Dict[str, str]
     return business_kit.labels(category, subcategory)
 
 
+# Kept beside the fields and never shown (owner 2026-12-27, docs/designs/shop-place-auto/): ``place_by`` "work" = the pin was
+# taken by itself where the bills are made and he has not answered yet; ``place_words`` = what the map calls that spot;
+# ``place_off`` "1" = he took his shop off the map: never by itself again.
+PLACE_KEYS = ("place_by", "place_words", "place_off")
+SAME_PLACE_M = 80
 PROFILE_PRIVATE = ("reg_number",)  # GST / Udyam number: for ASKODOX's check only, never shown to others
 MAX_IMAGE_BYTES = 2_000_000  # an AI-designed post picture (owner 2026-11-24) fits
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
@@ -72,6 +78,28 @@ def shop_pin(lat: Any, lng: Any) -> Optional[Tuple[float, float]]:
     except (TypeError, ValueError):
         return None
     return (la, ln) if -90 <= la <= 90 and -180 <= ln <= 180 and (la, ln) != (0.0, 0.0) else None
+
+
+def _apart_m(a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    up = math.radians(b[0] - a[0])
+    along = math.radians(b[1] - a[1]) * math.cos(math.radians((a[0] + b[0]) / 2))
+    return 6_371_000 * math.hypot(up, along)
+
+
+def erase_in(conn: sqlite3.Connection, user: str) -> None:
+    """Account deleted: where the person's shops stand (often a home) leaves the map."""
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shop_profiles'").fetchone() is None:
+        return
+    for row in conn.execute("SELECT p.business_id, p.data FROM shop_profiles p JOIN pos_businesses b ON b.id = p.business_id"
+                            " WHERE b.owner_user_id = ?", (user,)).fetchall():
+        try:
+            data = json.loads(row[1])
+        except ValueError:
+            continue
+        kept = {k: v for k, v in data.items() if k not in ("lat", "lng", *PLACE_KEYS)}
+        if kept != data:
+            conn.execute("UPDATE shop_profiles SET data = ? WHERE business_id = ?",
+                         (json.dumps(kept, ensure_ascii=False), row[0]))
 
 
 def profile_place(conn: sqlite3.Connection, business_id: str) -> Tuple[str, Optional[Tuple[float, float]]]:
@@ -108,7 +136,13 @@ class ShopFollows:
             "SELECT COUNT(*) AS n FROM shop_follows WHERE business_id = ?", (shop["id"],)).fetchone()["n"]
         is_owner = shop["owner_user_id"] == user
         profile = self._profile(conn, shop["id"], private=is_owner)
+        own: Dict[str, Any] = {}
+        if is_owner:
+            kept = self._fields(conn, shop["id"])
+            own = {"take_place": self._take_place(conn, shop, kept), "place_by": kept.get("place_by", ""),
+                   "place_words": kept.get("place_words", "")}
         return {
+            **own,
             "business_id": shop["id"],
             "name": shop["name"],
             "address": profile["fields"].get("address") or shop["address"],
@@ -121,6 +155,17 @@ class ShopFollows:
             "profile": profile,
             "kit": self.kit(conn, shop["id"], shop["template"]),
         }
+
+    def _take_place(self, conn: sqlite3.Connection, shop: sqlite3.Row, fields: Dict[str, str]) -> str:
+        """May the owner's phone find where the shop stands? "save" = shown to customers by itself, "ask" = found, then one
+        yes, "" = no: it has a place, he took it off the map, or the trade works at the customer's place."""
+        if fields.get("place_off") or shop_pin(fields.get("lat"), fields.get("lng")) is not None:
+            return ""
+        main = self.kit(conn, shop["id"], shop["template"]).get("main") or ""
+        if main in business_kit.VISIT_SUBS:
+            return ""
+        written = str(fields.get("address") or shop["address"] or "").strip()
+        return "save" if main in business_kit.WALK_IN_SUBS and not written else "ask"
 
     def _profile(self, conn: sqlite3.Connection, business_id: str, private: bool) -> Dict[str, Any]:
         row = conn.execute("SELECT data, verified_at FROM shop_profiles WHERE business_id = ?",
@@ -158,6 +203,7 @@ class ShopFollows:
     def save_profile(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
         """The owner's own details. Unknown fields are dropped; a changed profile needs a fresh check."""
         with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             shop = self._shop(conn, business_id)
             if shop["owner_user_id"] != user:
                 raise PosError(403, "not_owner", "Only the shop owner can change these details.")
@@ -170,9 +216,16 @@ class ShopFollows:
             more = business_kit.parse_more(fields.pop("more", ""), fields.get("subcategory", ""))
             if more:
                 fields["more"] = ",".join(more)
-            if shop_pin(fields.get("lat"), fields.get("lng")) is None:
+            now, old = shop_pin(fields.get("lat"), fields.get("lng")), shop_pin(before.get("lat"), before.get("lng"))
+            if now is None:
                 fields.pop("lat", None)
                 fields.pop("lng", None)
+            # A save from a page that never showed the taken place is no answer about it: only another pin is.
+            taken = before.get("place_by") == "work" and old is not None
+            if taken and now is None:
+                fields["lat"], fields["lng"] = before["lat"], before["lng"]
+            if now is None or (taken and _apart_m(now, old) < 1):
+                fields.update({k: before[k] for k in PLACE_KEYS if before.get(k)})
             self._follow_main_pick(conn, shop, before.get("subcategory", ""), fields.get("subcategory", ""))
             conn.execute(
                 "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
@@ -180,9 +233,11 @@ class ShopFollows:
                 " verified_at = NULL", (business_id, json.dumps(fields, ensure_ascii=False), _now()))
             return self._state(conn, shop, user)
 
-    def save_pin(self, business_id: str, user: str, lat: Any, lng: Any, address: str = "") -> Dict[str, Any]:
+    def save_pin(self, business_id: str, user: str, lat: Any, lng: Any, address: str = "", by: str = "") -> Dict[str, Any]:
         """Only the place on the map: every other detail and ASKODOX's check stay (``save_profile`` replaces them all).
-        The words are taken only where the shop has no address yet, never over the owner's own."""
+        The words are taken only where the shop has no address yet, never over the owner's own. ``by`` "work" = the phone
+        found it where the bills are made: written only while the shop may be shown by itself (``_take_place``), its words
+        stay private until he says yes; ``taken`` says which."""
         pin = shop_pin(lat, lng)
         if pin is None:
             raise PosError(400, "pin", "The shop location is not valid.")
@@ -192,15 +247,46 @@ class ShopFollows:
             if shop["owner_user_id"] != user:
                 raise PosError(403, "not_owner", "Only the shop owner can change these details.")
             fields = self._fields(conn, business_id)
-            fields["lat"], fields["lng"] = f"{pin[0]:.6f}", f"{pin[1]:.6f}"
             words = " ".join(str(address or "").split())[:PROFILE_FIELDS["address"]]
-            if words and not fields.get("address") and not shop["address"]:
+            if by == "work" and (self._take_place(conn, shop, fields) != "save" or self._other_shop_at(conn, shop, pin)):
+                return {**self._state(conn, shop, user), "taken": False}
+            for key in PLACE_KEYS:
+                fields.pop(key, None)
+            fields["lat"], fields["lng"] = f"{pin[0]:.6f}", f"{pin[1]:.6f}"
+            if by == "work":
+                fields.update({"place_by": "work", **({"place_words": words} if words else {})})
+            elif words and not fields.get("address") and not shop["address"]:
                 fields["address"] = words
-            conn.execute(
-                "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
-                " ON CONFLICT(business_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
-                (business_id, json.dumps(fields, ensure_ascii=False), _now()))
+            self._keep(conn, business_id, fields)
+            return {**self._state(conn, shop, user), "taken": True}
+
+    def remove_pin(self, business_id: str, user: str) -> Dict[str, Any]:
+        """The owner takes the shop off the map: at once, and never by itself again. The address in words is his own."""
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            shop = self._shop(conn, business_id)
+            if shop["owner_user_id"] != user:
+                raise PosError(403, "not_owner", "Only the shop owner can change these details.")
+            fields = {k: v for k, v in self._fields(conn, business_id).items() if k not in ("lat", "lng", *PLACE_KEYS)}
+            self._keep(conn, business_id, {**fields, "place_off": "1"})
             return self._state(conn, shop, user)
+
+    @staticmethod
+    def _keep(conn: sqlite3.Connection, business_id: str, fields: Dict[str, str]) -> None:
+        conn.execute(
+            "INSERT INTO shop_profiles (business_id, data, updated_at, verified_at) VALUES (?, ?, ?, NULL)"
+            " ON CONFLICT(business_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at",
+            (business_id, json.dumps(fields, ensure_ascii=False), _now()))
+
+    def _other_shop_at(self, conn: sqlite3.Connection, shop: sqlite3.Row, pin: Tuple[float, float]) -> bool:
+        """The owner sits in one shop and bills for the other: that spot is the other shop's already."""
+        for row in conn.execute("SELECT id FROM pos_businesses WHERE owner_user_id = ? AND id != ?",
+                                (shop["owner_user_id"], shop["id"])).fetchall():
+            fields = self._fields(conn, row["id"])
+            other = shop_pin(fields.get("lat"), fields.get("lng"))
+            if other is not None and _apart_m(other, pin) < SAME_PLACE_M:
+                return True
+        return False
 
     @staticmethod
     def _follow_main_pick(conn: sqlite3.Connection, shop: sqlite3.Row, old_main: str, new_main: str) -> None:

@@ -91,6 +91,9 @@ bool askodoxSkillCardsOn = false;
 /// The offer card on the shop's Home (owner 2026-12-22, paid notifications). Off in tests; on for the app.
 bool askodoxOfferCardOn = false;
 
+/// The shop's place is found by itself where its bills are made (owner 2026-12-27, shop_place_taker.dart). Off in tests.
+bool askodoxTakeShopPlace = false;
+
 /// The owner's app (2026-11-26): no guide chip, no mics on pages, one Ask button everywhere.
 void askodoxApplyOwnerUi() {
   askodoxSkillCardsOn = true;
@@ -114,4 +117,5 @@ void askodoxApplyOwnerUi() {
   askodoxCompanionInChatOn = false;
   askodoxOneSetupOn = true;
   askodoxOfferCardOn = true;
+  askodoxTakeShopPlace = true;
 }

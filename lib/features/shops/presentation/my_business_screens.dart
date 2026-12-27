@@ -14,7 +14,8 @@ import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
-import '../../money_home/shop_place_card.dart' show askodoxShopPlaceAskProvider;
+import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard;
+import '../application/shop_place_taker.dart' show askodoxShopPlaceStateProvider;
 import '../../pos/data/pos_repository.dart';
 import '../../business/presentation/biz_hub.dart';
 import '../../steps/presentation/marketplace_widgets.dart' show askodoxAskYesNoStop;
@@ -730,7 +731,7 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
             'subcategory': _cat == null ? '' : _stored(_cat == 'other' ? 'other' : _sub, _subOther),
             'more': _more.join(','),
           });
-      if (mounted) ref.invalidate(askodoxShopPlaceAskProvider); // Home stops asking where the shop is
+      if (mounted) ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId)); // its cards read the shop again
       final missing = askodoxPosMap(saved['profile'])['missing'];
       final left = missing is List ? missing.length : 0;
       if (mounted) {
@@ -784,8 +785,10 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         _pinWords = words;
         return true;
       case 'no':
-        setState(() => _point = null);
-        return true;
+        // A place the phone found by itself stays through a plain save (a page may not have shown it): it goes here.
+        if (ref.read(askodoxShopPlaceStateProvider(widget.businessId)).valueOrNull?['place_by'] == 'work' && !await _offTheMap(te)) return false;
+        if (mounted) setState(() => _point = null);
+        return mounted;
       case 'edit':
         final place = await AskodoxMapPinPicker.open(context,
             title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
@@ -798,6 +801,51 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
         return true;
     }
     return false;
+  }
+
+  /// Off the map now, not at Save: as easy as putting it there. The words of the address are his own and stay.
+  Future<bool> _offTheMap(bool te) async {
+    try {
+      await ref.read(askodoxPosRepositoryProvider).removeShopPin(widget.businessId);
+      if (!mounted) return false;
+      setState(() {
+        _point = null;
+        _pinWords = '';
+      });
+      ref.invalidate(askodoxShopPlaceStateProvider(widget.businessId));
+      return true;
+    } on AskodoxPosException catch (e) {
+      if (mounted) setState(() => _message = e.message(te));
+      return false;
+    }
+  }
+
+  Future<void> _takeOff(bool te) async {
+    final answer = await askodoxAskYesNoStop(context,
+        keyPrefix: 'askodoxBusinessPlaceOff',
+        title: askodoxWords(te, 'మ్యాప్ నుంచి తీసేయనా?', 'Take your shop off the map?'),
+        text: askodoxWords(te, 'కస్టమర్లకు మీ చోటు ఇక మ్యాప్‌లో కనిపించదు. పైన రాసిన అడ్రస్ అలాగే ఉంటుంది; అది కూడా వద్దంటే చెరిపి సేవ్ చేయండి.',
+            'Customers no longer see your place on the map. The address written above stays; to hide it too, clear it and save.'));
+    if (!mounted || answer == null || answer == 'no') return;
+    if (answer == 'edit') return _elsewhere(te);
+    if (await _offTheMap(te) && mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(askodoxWords(te, 'తీసేశాను. కస్టమర్లకు ఇక మ్యాప్‌లో కనిపించదు.', 'Done. Customers no longer see it on the map.'))));
+    }
+  }
+
+  /// "Change" there: the map; the place is saved with the page, as every other change on it.
+  Future<void> _elsewhere(bool te) async {
+    final at = _point, words = _boxes['address']!.text;
+    if (at == null) return;
+    final place = await AskodoxMapPinPicker.open(context,
+        title: askodoxWords(te, 'మీ షాప్ ఎక్కడ ఉంది?', 'Where is your shop?'),
+        initial: AskodoxPlace(latitude: at.latitude, longitude: at.longitude, label: words));
+    if (place == null || !mounted) return;
+    setState(() {
+      _point = LatLng(place.latitude, place.longitude);
+      _pinWords = words;
+    });
   }
 
   /// The right helper inside each box: mic for sentences, paste for links, clock for hours.
@@ -837,6 +885,16 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
             });
           },
         ),
+        if (_point != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('askodoxBusinessPlaceOff'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: _busy ? null : () => unawaited(_takeOff(te)),
+              child: Text(askodoxWords(te, 'మ్యాప్ నుంచి తీసేయి', 'Take it off the map')),
+            ),
+          ),
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _boxes[f.id]!,
           builder: (_, words, __) => _point == null || askodoxShopAddress(words.text).isNotEmpty
@@ -926,6 +984,18 @@ class _AskodoxBusinessProfileScreenState extends ConsumerState<AskodoxBusinessPr
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                AskodoxShopPlaceFoundCard(
+                  shopId: widget.businessId,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  map: _point == null, // else this page shows it below: one map on a page
+                  onAnswer: (point, words) => setState(() {
+                    // Save sends what this page holds: it holds the answer from now on.
+                    _point = point;
+                    final box = _boxes['address']!;
+                    if (point != null && box.text.trim().isEmpty) box.text = words;
+                    _pinWords = askodoxShopAddress(box.text);
+                  }),
+                ),
                 Text(askodoxWords(te, '★ ఉన్నవి తప్పనిసరి. మిగతావి మీ ఇష్టం. ఇవే కస్టమర్లకు ముందు కనిపిస్తాయి.', '★ are required. The rest is up to you. Customers see these first.')),
                 const SizedBox(height: 12),
                 TextField(

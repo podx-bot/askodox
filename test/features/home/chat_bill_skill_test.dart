@@ -54,7 +54,7 @@ class _Repo extends AskodoxPosRepository {
   }
 
   @override
-  Future<AskodoxJson> createInvoice(String id, AskodoxJson body) async {
+  Future<AskodoxJson> createInvoice(String id, AskodoxJson body, {bool here = true}) async {
     bills.add(body);
     return {'id': 'inv${bills.length}', 'number': 'B/1', 'totals': {'grand_total_paise': 6000}};
   }

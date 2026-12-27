@@ -357,7 +357,8 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(_send(bill));
   }
 
-  Future<void> _send(AskodoxFastBill bill) async {
+  /// [here] false = it waited (no net, the app was closed): it may be sent from home.
+  Future<void> _send(AskodoxFastBill bill, {bool here = true}) async {
     bill.stage = AskodoxFastStage.sending;
     _tell();
     final body = <String, Object?>{
@@ -370,7 +371,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     };
     try {
       if (bill.order != null) {
-        final out = await _repoNow().deskFast(businessId, orderBody(bill));
+        final out = await _repoNow().deskFast(businessId, orderBody(bill), here: here);
         bill.result = out;
         bill.token = askodoxPosInt(out['token']);
         if (bill.token > 0 && !identical(current, bill) && !identical(hidden, bill)) {
@@ -382,7 +383,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
           bill.invoice = {...inv, 'totals': {'grand_total_paise': askodoxPosInt(inv['total_paise'])}};
         }
       } else {
-        bill.invoice = await _repoNow().createInvoice(businessId, body);
+        bill.invoice = await _repoNow().createInvoice(businessId, body, here: here);
       }
       bill.stage = AskodoxFastStage.saved;
       _waiting.remove(bill);
@@ -463,7 +464,7 @@ class AskodoxFastBillDesk extends ChangeNotifier with WidgetsBindingObserver {
     _flushing = true;
     try {
       for (final bill in [..._waiting]) {
-        await _send(bill);
+        await _send(bill, here: false);
         if (bill.stage == AskodoxFastStage.waiting || bill.stage == AskodoxFastStage.kept) break; // still no net
       }
       final queue = _queueNow();

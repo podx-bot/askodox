@@ -22,9 +22,11 @@ import 'package:podx/features/money_home/shop_place_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/pos/presentation/shop_rating_screens.dart';
 import 'package:podx/features/seats/seats_screens.dart';
+import 'package:podx/features/shops/application/shop_place_taker.dart';
 import 'package:podx/features/shops/domain/shop_pin.dart';
 import 'package:podx/features/shops/presentation/my_business_screens.dart';
 import 'package:podx/features/signup_interview/interview_screen.dart';
+import 'package:podx/features/steps/presentation/shop_link_steps_screen.dart';
 import 'package:podx/shared/maps/askodox_map.dart';
 import 'package:podx/shared/maps/place_row.dart';
 import 'package:podx/shared/widgets/chat_pins.dart';
@@ -36,9 +38,11 @@ class _Api implements ApiClient {
   _Api(this.reply);
   final Object? Function(String call) reply;
   final bodies = <String, Map<Object?, Object?>>{};
+  final calls = <String>[];
 
   Future<ApiResult<T>> _go<T>(String method, String path, Object? body) async {
     final call = '$method ${path.split('?').first}';
+    calls.add(call);
     if (body is Map) bodies[call] = body;
     final answer = reply(call);
     if (answer == null) return const ApiError(ApiFailure(ApiFailureType.server, statusCode: 500));
@@ -53,6 +57,8 @@ class _Api implements ApiClient {
   @override
   Future<ApiResult<T>> put<T>(String path, {Object? body, ApiRequestOptions options = const ApiRequestOptions()}) =>
       _go('PUT', path, body);
+  @override
+  Future<ApiResult<T>> delete<T>(String path, {ApiRequestOptions options = const ApiRequestOptions()}) => _go('DELETE', path, null);
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
@@ -387,7 +393,7 @@ void main() {
           _ => <String, Object?>{},
         });
     const card = Key('askodoxShopPlaceCard');
-    const page = Scaffold(body: AskodoxShopPlaceCard());
+    const page = Scaffold(body: AskodoxShopPlaceCard(shopId: 'b1'));
     final bare = <String, Object?>{'is_owner': true, 'has_pin': false};
 
     testWidgets('only its owner, only when the server says there is none', (tester) async {
@@ -402,9 +408,6 @@ void main() {
         expect(find.byKey(card), shown ? findsOneWidget : findsNothing, reason: '$state $role');
         await tester.pumpWidget(const SizedBox());
       }
-      await pump(tester, shop(bare), page);
-      expect(find.byKey(card), findsNothing, reason: 'the Me side is about the person');
-      await tester.pumpWidget(const SizedBox());
       await pump(tester, shop(bare), page, seller: true, te: true, size: const Size(320, 640));
       expect(find.text('మీ షాప్ ఎక్కడ ఉంది? మ్యాప్‌లో చూపిస్తారా?'), findsOneWidget);
     });
@@ -457,27 +460,12 @@ void main() {
       expect(find.byKey(card), findsOneWidget, reason: 'the week is over');
     });
 
-    testWidgets('one setup (the real app): it stands above the empty Home chat, gone once a chat is open', (tester) async {
-      askodoxOneSetupOn = true;
-      addTearDown(() => askodoxOneSetupOn = false);
-      for (final (chatOpen, shown) in [(false, true), (true, false)]) {
-        await pump(tester, shop(bare), Scaffold(body: AskodoxChatPinStrip(chatOpen: chatOpen)), seller: true, te: true, size: const Size(320, 640));
-        expect(find.byKey(card), shown ? findsOneWidget : findsNothing, reason: 'chat open: $chatOpen');
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-      }
-    });
-
-    testWidgets('the search box of the map has a keyboard, which takes the card off Home: the place is still saved', (tester) async {
+    testWidgets('the page may go while the map is open: the place he marks is still saved', (tester) async {
       final api = _Api((call) => call == 'PUT /api/shops/b1/pin'
           ? <String, Object?>{'is_owner': true, 'has_pin': true, 'address': 'Bus stand'}
           : shop(bare).reply(call));
       await pump(
-          tester,
-          api,
-          // As Home does it.
-          Builder(builder: (context) => Scaffold(body: MediaQuery.viewInsetsOf(context).bottom > 0 ? const SizedBox() : const AskodoxChatPinStrip())),
-          seller: true);
+          tester, api, Builder(builder: (context) => Scaffold(body: MediaQuery.viewInsetsOf(context).bottom > 0 ? const SizedBox() : const AskodoxShopPlaceCard(shopId: 'b1'))));
       await tap(tester, 'askodoxShopPlaceYes');
       await tester.pump(const Duration(seconds: 1));
       tester.view.viewInsets = const FakeViewPadding(bottom: 260);
@@ -487,13 +475,128 @@ void main() {
       expect(api.bodies['PUT /api/shops/b1/pin'], {'lat': 16.36, 'lng': 80.84, 'address': 'Bus stand, Vuyyuru'});
     });
 
-    testWidgets("it sits on the shop's side page, also on a small phone, never on Money", (tester) async {
-      for (final (section, shown) in [('side', true), ('money', false)]) {
-        await pump(tester, shop(bare), Scaffold(body: AskodoxMoneyHomeScreen(section: section)), seller: true, size: const Size(320, 640));
-        expect(find.byKey(card), shown ? findsOneWidget : findsNothing, reason: section);
+    testWidgets('it stands on the shop link page, about THAT shop', (tester) async {
+      final api = _Api((call) => call == 'GET /api/pos/businesses/b2/link'
+          ? <String, Object?>{'can_change': true, 'shop': {'name': 'Second shop'}, 'link': <String, Object?>{}, 'suggested_slug': 'second'}
+          : call == 'GET /api/shops/b2'
+              ? bare
+              : shop(<String, Object?>{'is_owner': true, 'has_pin': true}).reply(call));
+      await pump(tester, api, const AskodoxShopLinkStepsScreen(businessId: 'b2'), size: const Size(360, 2400));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(card), findsOneWidget);
+    });
+  });
+
+  group('the place the phone found by itself (owner 2026-12-27)', () {
+    const card = Key('askodoxShopPlaceFoundCard');
+    const spot = '{"b1":{"lat":16.36,"lng":80.84,"acc":12,"at":1,"words":"Vuyyuru, near Temple","found":true}}';
+    const waits = <String, Object?>{'is_owner': true, 'has_pin': false, 'take_place': 'ask', 'name': 'Test Tailor', 'address': 'Canal road'};
+    const shown = <String, Object?>{
+      'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': 'work', 'place_words': 'Vuyyuru, near Temple', 'name': 'Test Chicken', //
+      'profile': {'fields': {'lat': '16.36', 'lng': '80.84'}}
+    };
+    _Api api(Map<String, Object?> state, {String role = 'owner'}) {
+      var now = state;
+      return _Api((call) => switch (call) {
+            'GET /api/pos/businesses' => <String, Object?>{
+                'businesses': [
+                  {'id': 'b1', 'name': 'Test shop', 'role': role}
+                ]
+              },
+            'GET /api/shops/b1' => now,
+            'PUT /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': true, 'take_place': '', 'place_by': ''},
+            'DELETE /api/shops/b1/pin' => now = {'is_owner': true, 'has_pin': false, 'take_place': '', 'place_by': ''},
+            _ => <String, Object?>{},
+          });
+    }
+
+    setUp(() => SharedPreferences.setMockInitialValues({askodoxShopSpotsKey: spot}));
+
+    testWidgets('never above the Home chat: neither the question nor what was found', (tester) async {
+      askodoxOneSetupOn = true;
+      addTearDown(() => askodoxOneSetupOn = false);
+      for (final state in [waits, shown, const <String, Object?>{'is_owner': true, 'has_pin': false, 'take_place': 'save'}]) {
+        await pump(tester, api(state), const Scaffold(body: AskodoxChatPinStrip()), seller: true, te: true);
+        expect(find.byKey(card), findsNothing);
+        expect(find.byKey(const Key('askodoxShopPlaceCard')), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('on My Business Home, small phone too, for its owner; never on Money', (tester) async {
+      for (final (section, role, there) in [('side', 'owner', true), ('side', 'manager', false), ('money', 'owner', false)]) {
+        await pump(tester, api(waits, role: role), Scaffold(body: AskodoxMoneyHomeScreen(section: section)), seller: true, te: true, size: const Size(320, 640));
+        expect(find.byKey(card), there ? findsOneWidget : findsNothing, reason: '$section $role');
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       }
+    });
+
+    testWidgets('waiting: it says nobody sees it, shows both places; yes shows it to customers', (tester) async {
+      final a = api(waits);
+      await pump(tester, a, const Scaffold(body: SingleChildScrollView(child: AskodoxShopPlaceFoundCard(shopId: 'b1'))));
+      expect(find.textContaining('Shall I show it to customers'), findsOneWidget);
+      expect(find.textContaining('Nobody sees it now'), findsOneWidget);
+      expect(find.text('The address you wrote: Canal road'), findsOneWidget);
+      expect(find.text('Vuyyuru, near Temple'), findsOneWidget);
+      expect(a.bodies, isEmpty, reason: 'nothing left the phone');
+      await tap(tester, 'askodoxShopPlaceFoundYes');
+      expect(a.bodies['PUT /api/shops/b1/pin'], {'lat': 16.36, 'lng': 80.84, 'address': 'Vuyyuru, near Temple'});
+      expect(find.byKey(card), findsNothing);
+      expect((await SharedPreferences.getInstance()).getString(askodoxShopSpotsKey), '{}');
+    });
+
+    testWidgets('already on the map: it says customers see it; no takes it off, change is his own place', (tester) async {
+      final a = api(shown);
+      const page = Scaffold(body: SingleChildScrollView(child: AskodoxShopPlaceFoundCard(shopId: 'b1')));
+      await pump(tester, a, page);
+      expect(find.textContaining('Customers see this place now'), findsOneWidget);
+      await tap(tester, 'askodoxShopPlaceFoundNo');
+      expect(a.calls, contains('DELETE /api/shops/b1/pin'));
+      expect(find.byKey(card), findsNothing);
+      expect(find.textContaining('nobody sees it'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      final b = api(shown);
+      await pump(tester, b, page);
+      await tap(tester, 'askodoxShopPlaceFoundEdit');
+      await mark(tester, null);
+      expect(b.bodies, isEmpty);
+      await tap(tester, 'askodoxShopPlaceFoundEdit');
+      await mark(tester, const AskodoxPlace(latitude: 16.37, longitude: 80.85, label: 'Main road'));
+      expect(b.bodies['PUT /api/shops/b1/pin'], {'lat': 16.37, 'lng': 80.85, 'address': 'Main road'});
+    });
+
+    testWidgets('business details: after No, its own Save never puts the place back; after Yes it keeps the words', (tester) async {
+      final a = api(shown);
+      await pump(tester, a, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 3200));
+      expect(find.byKey(card), findsOneWidget);
+      expect(find.byType(AskodoxStillMap), findsOneWidget, reason: 'one map on a page');
+      await tap(tester, 'askodoxShopPlaceFoundNo');
+      expect(find.byType(AskodoxStillMap), findsNothing);
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(a.bodies['PUT /api/shops/b1/profile'], allOf(containsPair('lat', ''), containsPair('address', '')));
+      await tester.pumpWidget(const SizedBox());
+      final b = api(shown);
+      await pump(tester, b, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 3200));
+      await tap(tester, 'askodoxShopPlaceFoundYes');
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(b.bodies['PUT /api/shops/b1/profile'], allOf(containsPair('lat', '16.360000'), containsPair('address', 'Vuyyuru, near Temple')));
+    });
+
+    testWidgets('any place leaves the map in one step, at once; the written address stays', (tester) async {
+      final a = api(const {'is_owner': true, 'has_pin': true, 'name': 'Test', 'profile': {'fields': {'lat': '16.36', 'lng': '80.84', 'address': 'Canal road'}}});
+      await pump(tester, a, const AskodoxBusinessProfileScreen(businessId: 'b1'), size: const Size(360, 3200));
+      await tap(tester, 'askodoxBusinessPlaceOff');
+      await tap(tester, 'askodoxBusinessPlaceOffNo');
+      await tester.pump(const Duration(seconds: 1));
+      expect(a.calls, isNot(contains('DELETE /api/shops/b1/pin')));
+      await tap(tester, 'askodoxBusinessPlaceOff');
+      await tap(tester, 'askodoxBusinessPlaceOffYes');
+      await tester.pump(const Duration(seconds: 1));
+      expect(a.calls, contains('DELETE /api/shops/b1/pin'));
+      expect(find.byType(AskodoxStillMap), findsNothing);
+      await tap(tester, 'askodoxBusinessProfileSave');
+      expect(a.bodies['PUT /api/shops/b1/profile'], allOf(containsPair('lat', ''), containsPair('address', 'Canal road')));
     });
   });
 

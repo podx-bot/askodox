@@ -73,6 +73,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.workout.v1',
   'askodox.yield.v1',
   'askodox.livestock.v1',
+  'askodox.shopplace.seen.v1', // where this person's bills were made, until the shop has its place (owner 2026-12-27)
   'askodox.stocksetup.v1',
   'askodox.vault.v1',
   'askodox.closing.v1',
