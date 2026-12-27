@@ -506,8 +506,11 @@ def test_a_ride_asked_in_the_home_chat_opens_the_talk_with_their_words(w, monkey
     """Owner's phone 2026-12-27: the home chat answered with the old fare card. Testers go to the real talk; others keep the card."""
     from urllib.parse import parse_qs, urlparse
 
-    service = w.box.universal_ai_assistant_service
-    monkeypatch.setattr(service, "decide", lambda *_a, **_k: {"reply": "ok", "domain": "GENERAL", "transactional": False, "action": "search_ride", "confidence": 0.9, "chat_card": "fare", "entities": {}})
+    from types import SimpleNamespace
+
+    # A service of its own: another test may have left its own stand-in on the shared container.
+    service = SimpleNamespace(anthropic_api_key="x", decide=lambda *_a, **_k: {"reply": "ok", "domain": "GENERAL", "transactional": False, "action": "search_ride", "confidence": 0.9, "chat_card": "fare", "entities": {}})
+    monkeypatch.setattr(w.box, "universal_ai_assistant_service", service)
     said = "bus stand నుంచి railway station దగ్గరికి ఆటో కావాలి"
     got = w.client.post("/api/in-app/assistant", headers=w.head(w.person(tester)), json={"message": said, "locale": "te", "capabilities": ["chat_cards", "app_actions", "auto_open"]}).json()
     if tester:
